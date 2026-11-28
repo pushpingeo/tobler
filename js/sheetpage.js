@@ -3,8 +3,7 @@
 // (js/basemapwarp.js) and shows the sheet as an SVG. ?kind=site | around | topic, &topic=<id> for a topic sheet.
 // Not linked from the app yet: the map series (step 2c) adds the button.
 import * as turf from "./vendor/turf.js";
-import { decodeRun } from "./share.js";
-import { loadProject } from "./projectstore.js";
+import { openRun } from "./runsource.js";
 import { projectorFor } from "./presentation.js";
 import { epsgViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, sheetSvg, frameBox, SHEET_KINDS } from "./mapsheet.js";
@@ -27,12 +26,9 @@ $("print").addEventListener("click", () => window.print());
 
 try {
   if (!location.hash) throw new Error("This page draws a map sheet from a run link. Open a run card in Tobler and choose Report, then change report.html to sheet.html in the address.");
-  const linked = await decodeRun(location.hash.slice(1));
-  // Opened from the run in Tobler (?p=<project>), the sheet draws the whole run as this browser keeps it (IndexedDB,
-  // js/projectstore.js): every feature found, full shapes. The link holds only the shapes the findings cite, so a
-  // sheet opened from a link elsewhere draws those and says so. The run must be the same one (id and start time).
-  const record = (await fullRun(q.get("p"), linked)) || linked;
-  window.__sheet.full = record !== linked;
+  // The whole run when opened from the run in Tobler (?p=), else the link's cited shapes (js/runsource.js).
+  const { record, full } = await openRun(location.hash, q.get("p"));
+  window.__sheet.full = full;
   const pc = record.tobler_run.presentation_crs;
   if (!pc?.code) throw new Error("This run has no presentation coordinate system (it was made before 28 Nov). Run the screen again to get one.");
   fillPicker(record);
@@ -58,16 +54,6 @@ try {
   window.__sheet.error = e.message || String(e);
 } finally {
   window.__sheet.ready = true;
-}
-
-async function fullRun(projectId, linked) {
-  if (!projectId) return null;
-  try {
-    const project = await loadProject(projectId);
-    const a = linked.tobler_run;
-    const hit = (project?.runs || []).find((x) => x?.tobler_run?.id === a.id && x.tobler_run.started_at === a.started_at && x.tobler_run.presentation_crs?.code === a.presentation_crs?.code);
-    return hit?.features?.some((f) => f.properties?.role === "site") ? hit : null;
-  } catch { return null; }
 }
 
 function fillPicker(record) {

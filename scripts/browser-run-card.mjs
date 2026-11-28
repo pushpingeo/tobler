@@ -259,6 +259,16 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     check(up.on === "reply" && up.rating === "up" && !!up.turn_at, `${label}: thumbs up on a reply is sent with the turn it's about`);
     await page.locator(".run .feedback").screenshot({ path: `/tmp/feedback-${label}.png` }).catch(() => {});
   }
+  // The map series button (step 2c): there for a run with a presentation CRS, and opens series.html for this run with
+  // this browser's project, so the series draws the whole run.
+  const serBtn = await page.evaluate(() => { const b = document.querySelector('.run [data-op="series"]'); return b ? { hidden: b.hidden, text: b.textContent } : null; });
+  if (serBtn && !serBtn.hidden) {
+    const [sp] = await Promise.all([page.waitForEvent("popup"), page.click('.run [data-op="series"]')]);
+    await sp.waitForURL(/series\.html\?/, { timeout: 30000 }).catch(() => {});
+    const su = new URL(sp.url());
+    check(/series\.html$/.test(su.pathname) && /^p-[\w-]+$/.test(su.searchParams.get("p") || "") && su.hash.startsWith("#v1."), `${label}: Map series opens the series page for this run, with this browser's project (${su.pathname}${su.search})`);
+    await sp.close();
+  } else check(!!serBtn, `${label}: the Map series button is on the card, hidden for a run with no presentation CRS`);
   // The report (and share link): opens in a new tab from the run's link, draws both maps, prints to A4.
   await page.context().route(/openfreemap/, (r) => r.abort());
   const [rp] = await Promise.all([page.waitForEvent("popup"), page.click('.run [data-op="report"]')]);
@@ -290,11 +300,13 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await rp.close();
   // Without clipboard permission (Rob's desktop app refused it, 20 Nov): the older copy command, or the link shown selected.
   await page.context().clearPermissions();
+  await page.evaluate(() => { document.querySelector(".run .more").open = true; });
   await page.click('.run [data-op="share"]');
   await page.waitForFunction(() => /Link copied|won't let Tobler copy|couldn't/.test(document.querySelector(".run .share-note")?.textContent || ""), null, { timeout: 10000 }).catch(() => {});
   const denied = await page.evaluate(() => ({ note: document.querySelector(".run .share-note").textContent, shown: document.querySelector(".run .share-note .share-link")?.value || "" }));
   check(/^Link copied/.test(denied.note) || (/won't let Tobler copy/.test(denied.note) && /\/report\.html\?u=metric#v1\./.test(denied.shown)), `${label}: with the clipboard refused, the link is still copied or shown to copy (${denied.note.slice(0, 50)})`);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:8000" });
+  await page.evaluate(() => { document.querySelector(".run .more").open = true; });
   await page.click('.run [data-op="share"]');
   await page.waitForFunction(() => /Link copied|couldn't/.test(document.querySelector(".run .share-note")?.textContent || ""), null, { timeout: 10000 }).catch(() => {});
   const copied = await page.evaluate(async () => ({ note: document.querySelector(".run .share-note").textContent, clip: await navigator.clipboard.readText().catch(() => "") }));
@@ -406,7 +418,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate(() => { document.querySelector(".run .more").open = true; document.querySelector(".run .disclaimer").scrollIntoView({ block: "end" }); });
   await page.waitForTimeout(200);
   check(await page.evaluate(() => document.querySelector('.run [data-op="download"]').checkVisibility()), `${label}: More opens with Show on map and Download`);
-  check(await page.evaluate(() => { const r = document.querySelector(".run"); const tops = [r.querySelector('[data-op="report"]'), r.querySelector('[data-op="share"]'), r.querySelector(".more > summary")].map((e) => Math.round(e.getBoundingClientRect().top)); const m = r.querySelector(".more-menu").getBoundingClientRect(); return new Set(tops).size === 1 && m.left >= 0 && m.right <= innerWidth; }), `${label}: Report, Copy share link and More on one row; the menu stays on screen`);
+  check(await page.evaluate(() => { const r = document.querySelector(".run"); const tops = [r.querySelector('[data-op="report"]'), r.querySelector('[data-op="series"]'), r.querySelector(".more > summary")].filter((e) => e.checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().top)); const m = r.querySelector(".more-menu").getBoundingClientRect(); return new Set(tops).size === 1 && m.left >= 0 && m.right <= innerWidth; }), `${label}: Report, Map series and More on one row; the menu (Copy share link, Show on map, Download) stays on screen`);
   await page.screenshot({ path: `/tmp/run-card-${label}-foot.png` });
   await page.evaluate(() => { document.querySelector(".run .more").open = false; });
   await page.evaluate(() => { document.querySelector(".run .gaps").open = true; document.querySelector(".run .nearest").scrollIntoView(); });

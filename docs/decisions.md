@@ -2670,3 +2670,20 @@ Rob chose: hand the whole run to the sheet in the browser (not a fatter link); e
 - **Approximations:** dataset title is the join between a check and its features (a title shared by two checks would
   give both to the earlier finding). A project is saved 0.7 s after a change; a sheet opened sooner falls back to the
   link. Neither changes a screening answer. No gate: no answer changes.
+
+## 28 Nov 2026, evening: step 2c, the map series (and the site as an outline)
+Rob, on the whole-run sheets: "the maps are good"; the site should be the red outline only, not filled (`8c7424a`).
+- **`series.html`** (`js/seriespage.js`, `css/sheet.css`): every sheet of a run on one page. On the site, around the
+  site, then one per topic with a finding, in the card's order (`seriesSheets` in `js/mapsheet.js`). All sheets show at
+  once without basemaps and can be printed straight away; the basemaps then draw one at a time (one MapLibre, removed
+  before the next). A contents line jumps between sheets without losing the run in the address. Prints a sheet to a page.
+- **The run card's row is now Report (PDF), Map series, More.** An existing check holds the row to one line, so Copy
+  share link moved into More (first in the menu). Map series shows only for a screen with a presentation CRS, not for
+  an area budget. It opens with `?p=` so the series draws the whole run; from a link alone it draws the cited shapes
+  and each sheet says so.
+- **`js/runsource.js`:** the one place a page gets its run (link, or the whole run from this browser's project).
+- **Topic sheets reach the topic's furthest finding** (`df840f0`); **around the site reaches the furthest thing found**
+  when the whole run is to hand (Rob saw it and liked it; the skill now says so). Stands unless Rob objects.
+- **Topics without a finding get no sheet**, even where the run found features of that topic; they're on the around map.
+- **Not done:** the report's Map sheet button still opens the single sheet. Step 2d decides how the report links to maps.
+- No gate: no answer changes.

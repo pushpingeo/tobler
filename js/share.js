@@ -138,3 +138,12 @@ export function sheetLink(href) {
   u.searchParams.set("kind", "around");
   return u.href;
 }
+
+// The map series page's address for a report's: same run code, units and project kept.
+export function seriesLink(href) {
+  const u = new URL(href);
+  u.pathname = u.pathname.replace(/(report|sheet)(\.html)?$/, "series.html");
+  if (!/series\.html$/.test(u.pathname)) u.pathname = u.pathname.replace(/\/?$/, "/series.html");
+  u.searchParams.delete("kind"); u.searchParams.delete("topic");
+  return u.href;
+}

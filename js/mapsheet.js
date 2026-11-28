@@ -673,4 +673,18 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
     small: [`Run ${r.id || "not recorded"}${r.finished_at ? ` · screened ${String(r.finished_at).slice(0, 10)}` : ""} · skill ${skill} · cartography 1.0 · printed ${printed.slice(0, 10)} · A3 · asktobler.com`],
   };
 }
+// The map series (plan step 2c): on the site, around the site, then one sheet per topic with a finding, in the card's
+// order (the topic of F-01 first). [{ kind, topic, label }]
+export function seriesSheets(record) {
+  const out = [{ kind: "site", topic: null, label: "On the site" }, { kind: "around", topic: null, label: "Around the site" }];
+  const seen = new Set();
+  for (const fl of record.tobler_run.flags || []) {
+    if (!fl.theme && !fl.topic) continue;
+    const t = topicOf(fl.theme || fl.topic);
+    if (seen.has(t)) continue;
+    seen.add(t);
+    out.push({ kind: "topic", topic: t, label: topicInfo(t).label });
+  }
+  return out;
+}
 const fmtArea = (km2) => (km2 >= 1 ? `${km2.toLocaleString("en-GB", { maximumFractionDigits: 1 })} km²` : `${(km2 * 100).toLocaleString("en-GB", { maximumFractionDigits: 1 })} ha`);

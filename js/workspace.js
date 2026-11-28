@@ -35,7 +35,7 @@ import { feedbackRow } from "./feedback.js";
 import { settlementNear } from "./gazetteer.js";
 import { coordinateNote } from "./coords.js";
 import { picksFor, pickMessage } from "./assetpicks.js";
-import { shareCode } from "./share.js";
+import { shareCode, seriesLink } from "./share.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "./outofdate.js";
 import { buildTree } from "./sitetree.js";
 import { saveProject, loadProject, listProjects, placeSnapshot, projectName, newProjectId } from "./projectstore.js";
@@ -1864,6 +1864,21 @@ function showRun(record) {
       sessionLog.push({ at: new Date().toISOString(), report: r.id, chars: s.chars });
     } catch (e) { w?.close(); shareNote.hidden = false; shareNote.textContent = `The report couldn't be made: ${e.message}`; }
   });
+  // The map series (step 2c): every A3 sheet of this run on one page, for runs that recorded a presentation CRS. It
+  // draws the whole run from this browser's project (?p), as the report's map sheet does.
+  const seriesBtn = card.querySelector('[data-op="series"]');
+  if (seriesBtn && r.presentation_crs?.code && r.kind !== "budget") {
+    seriesBtn.hidden = false;
+    seriesBtn.addEventListener("click", async () => {
+      const w = window.open("about:blank", "_blank");
+      try {
+        const s = entry.shareReady || await entry.share;
+        const u = new URL(seriesLink(s.url)); if (project.id) u.searchParams.set("p", project.id);
+        if (w) w.location.href = u.href; else location.assign(u.href);
+        sessionLog.push({ at: new Date().toISOString(), series: r.id, chars: s.chars });
+      } catch (e) { w?.close(); shareNote.hidden = false; shareNote.textContent = `The map series couldn't be made: ${e.message}`; }
+    });
+  }
   card.querySelector('[data-op="share"]').addEventListener("click", async () => {
     shareNote.hidden = false;
     try {

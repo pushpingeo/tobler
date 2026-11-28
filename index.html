@@ -61,7 +61,7 @@
   "./js/runreply.js": "./js/runreply.js?v=26b3d0d3",
   "./js/seavalues.js": "./js/seavalues.js?v=fd697cba",
   "./js/servicesite.js": "./js/servicesite.js?v=142927ba",
-  "./js/share.js": "./js/share.js?v=0fd23c27",
+  "./js/share.js": "./js/share.js?v=eec90c56",
   "./js/sharelog.js": "./js/sharelog.js?v=c41ca9c5",
   "./js/siterole.js": "./js/siterole.js?v=f9df2b66",
   "./js/sitetree.js": "./js/sitetree.js?v=c53a8072",
@@ -72,7 +72,7 @@
   "./js/vendor/fileread.js": "./js/vendor/fileread.js?v=c6e0d988",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
-  "./js/workspace.js": "./js/workspace.js?v=532ecc5b",
+  "./js/workspace.js": "./js/workspace.js?v=18fab075",
   "@turf/turf": "./js/vendor/turf.js?v=555787c6",
   "osmtogeojson": "./js/vendor/osmtogeojson.js?v=75ffea00"
  }
@@ -80,7 +80,7 @@
 </script>
 <script type="application/json" id="asset-versions">
 {
- "skills/cartography/SKILL.md": "skills/cartography/SKILL.md?v=294911e5",
+ "skills/cartography/SKILL.md": "skills/cartography/SKILL.md?v=94084540",
  "skills/contamination-desk-study/SKILL.md": "skills/contamination-desk-study/SKILL.md?v=bed4993b",
  "skills/coordinate-reference/SKILL.md": "skills/coordinate-reference/SKILL.md?v=30f0b981",
  "skills/coordinate-reference/datums.md": "skills/coordinate-reference/datums.md?v=d513687d",
@@ -382,9 +382,10 @@
     <details class="checked"><summary></summary><ul></ul></details>
     <div class="edit">
       <button type="button" data-op="report" class="primary">Report (PDF)</button>
-      <button type="button" data-op="share">Copy share link</button>
+      <button type="button" data-op="series" hidden>Map series</button>
       <details class="more"><summary>More</summary>
         <div class="more-menu">
+          <button type="button" data-op="share">Copy share link</button>
           <button type="button" data-op="show">Show on map</button>
           <button type="button" data-op="download">Download run (GeoJSON)</button>
         </div>
@@ -395,6 +396,6 @@
   </article>
 </template>
 
-<script type="module" src="js/workspace.js?v=532ecc5b"></script>
+<script type="module" src="js/workspace.js?v=18fab075"></script>
 </body>
 </html>

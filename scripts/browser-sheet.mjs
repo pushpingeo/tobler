@@ -59,7 +59,7 @@ const fullRecord = { ...record, features: [...record.features,
   evid(sq(-1.234, 51.6525, -1.232, 51.6535).geometry, { fid: "sw1", name: "Surface water flooding", theme: "water", dataset: SW, publisher: "A publisher", distance_km: 0 }),
   evid(sq(-1.228, 51.656, -1.226, 51.657).geometry, { fid: "sw2", name: "Surface water flooding", theme: "water", dataset: SW, publisher: "A publisher", distance_km: 0.1 })],
   tobler_run: { ...record.tobler_run, started_at: "2026-11-28T11:59:00Z", data_gaps: [], assessments: [],
-    flags: [...record.tobler_run.flags, { id: "F-04", risk: "Surface water flooding on the site", theme: "water", fids: [], evidence: [{ ref: "surface-water", check: "surface-water", traced: true }] }],
+    flags: [...record.tobler_run.flags.map((f, i) => ({ ...f, theme: ["water", "community-health", "material-assets"][i] })), { id: "F-04", risk: "Surface water flooding on the site", theme: "water", fids: [], evidence: [{ ref: "surface-water", check: "surface-water", traced: true }] }],
     checks: [...record.tobler_run.checks, { id: "surface-water", topic: "water", label: "Surface water flooding", state: "found", source: { dataset: SW, publisher: "A publisher" } }] } };
 const slimCode = await encodeRun(slimRun(fullRecord));
 
@@ -183,6 +183,24 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
       const pdf = readFileSync(`${OUT}/${f}`), pages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
       check(pages === 1 && pdf.length > 50000, `${label}: ${f} is one page with the sheet on it (${pages} page(s), ${Math.round(pdf.length / 1024)} KB)`);
     }
+  }
+  // The map series (step 2c): every sheet of the run on one page, each with its basemap, one PDF page each.
+  await page.goto(`http://localhost:8000/series.html?u=metric&p=p-test#${slimCode}`);
+  await page.waitForFunction(() => window.__series?.ready, null, { timeout: 240000 });
+  const ser = await page.evaluate(() => ({ error: window.__series.error || null, full: window.__series.full, sheets: window.__series.sheets, status: document.getElementById("status").textContent,
+    svgs: document.querySelectorAll("#sheets .page svg").length, images: document.querySelectorAll("#sheets .page svg image").length, maps: document.querySelectorAll(".maplibregl-map").length,
+    contents: [...document.querySelectorAll("#contents a")].map((a) => a.textContent), wide: document.documentElement.scrollWidth > window.innerWidth + 1 }));
+  check(!ser.error && ser.full === true && ser.svgs === 5 && ser.images === 5 && ser.sheets.every((x) => x.basemap === "drawn") && ser.maps === 0,
+    `${label}: the series draws five sheets, each with its warped basemap, and leaves no MapLibre behind (${ser.error || ser.sheets.map((x) => `${x.kind}${x.topic ? `:${x.topic}` : ""} 1:${x.scale}`).join(", ")})`);
+  check(ser.contents.join("|") === "On the site|Around the site|Water|Community and health|Material assets" && /5 sheets, ready/.test(ser.status) && !ser.wide,
+    `${label}: its contents line names the sheets in the card's order, and the page isn't wider than the screen (${ser.contents.join(" | ")})`);
+  await page.click("#contents a:nth-child(3)");
+  check(await page.evaluate(() => location.hash.startsWith("#v1.")), `${label}: jumping to a sheet keeps the run in the address`);
+  await page.screenshot({ path: `${OUT}/series-${label}.png`, fullPage: false });
+  if (label === "desktop") {
+    await page.pdf({ path: `${OUT}/series.pdf`, preferCSSPageSize: true, printBackground: true });
+    const pdf = readFileSync(`${OUT}/series.pdf`), pages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
+    check(pages === 5, `${label}: the series prints as five pages, a sheet on each (${pages} page(s), ${Math.round(pdf.length / 1024)} KB)`);
   }
   await ctx.close();
 }

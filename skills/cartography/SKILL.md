@@ -92,8 +92,11 @@ template makes by the rules written here; a person can override them.
 - What was checked and found nothing is said in the report, not the legend.
 
 ## 5. Extent and scale
+- The series (Rob, 28 Nov): on the site, around the site, then one sheet per topic with a finding, in the card's
+  order. One page, one PDF, a sheet to a page. Each sheet stands alone.
 - Map 1 (on the site): the site fills most of the frame.
-- Map 2 (around the site): the site grown by the furthest finding's distance, up to the run's furthest reach.
+- Map 2 (around the site): the site grown by the distance of the furthest thing found, up to the run's furthest reach
+  (from a shared link, the furthest finding: the link holds nothing else).
 - Topic maps: the site grown by that topic's furthest finding, so every finding on the topic's list is on its map.
 - Then the next standard scale up: 1:2,500, 1:5,000, 1:10,000, 1:25,000, 1:50,000, 1:100,000, 1:250,000. The frame
   is filled at that scale, so the map usually shows more than the minimum.
