@@ -2589,3 +2589,25 @@ A thinking session with Rob, from his review of EIA screening practice. Docs onl
   rather than overlap" decide which show, nearest first. Labels don't yet avoid the basemap's own labels or lines.
 - **Judgement calls:** labels are the findings' names, not F numbers (the report's F numbers are flags, not features;
   linking them is for 2d). Nearest first decides who wins a crowded spot.
+
+## 28 Nov 2026, evening: Rob's Wirral log (helper searches on the map, playing fields, road numbers, retail, SAC)
+
+- **Why:** Rob's run "build a supermarket on the Woodchurch High playing field, next to the school, adjacent to the
+  M53" (log 28 Nov 14:34). While the place was still being found, the analyst's two helper searches drew 25 features
+  on the map and its key; OpenStreetMap was never asked for the playing field; the copy found no M53 by name; the
+  supermarket was asked about again and the run recorded an unknown site; England's SAC check failed with HTTP 400.
+- **What:** (1) `find_features_near` round a *candidate* (the place not yet made) doesn't draw, unless the person's
+  latest message names that kind of thing (`askedForType`: "schools near Linlithgow" still draws); the analyst still
+  gets the results, with `on_map: "not drawn…"`. Round a place, as before. (2) A new feature type, "playing field or
+  sports pitch" (OpenStreetMap pitches, playing fields, sports centres, tracks, stadiums, recreation grounds). (3) A
+  name matches a road's number too (`ref`), in Tobler's copy and on Overpass. (4) Retail words in the asset table's
+  general rows ("retail development": supermarket, superstore, food store, retail park, retail unit, shopping centre,
+  shop), read from the person's words like housing and offices: general defaults, its own label, no search reaches.
+  (5) The SAC fault is the atlas's record (layer 0 gone; layer 1 now): request filed in `docs/atlas-requests.md`.
+- **Not changed:** the 3-second grace after the atlas answers stays (the playing field wasn't an OpenStreetMap type
+  anyway). The gap "coastal and tidal flood risk not checked" beside a rivers-and-sea flood check is the analyst's
+  wording (known fault 2).
+- **Tested:** unit tests for each (helper search not drawn, drawn when asked for or round a place; a motorway by its
+  number in the copy; "build a supermarket" read as retail, "next to the supermarket" and "workshop" not).
+- **Judgement calls:** "asked for" is word-level (a feature type's words of four letters or more, singular or plural,
+  in the person's latest message). Retail runs on general defaults with no reaches: no source reviewed yet.

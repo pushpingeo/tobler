@@ -250,6 +250,8 @@ export const FEATURE_TYPES = {
   "cemetery": ['nwr["landuse"="cemetery"]', 'nwr["amenity"="grave_yard"]'],
   "railway station": ['nwr["railway"~"^(station|halt)$"]'],
   "park or green space": ['nwr["leisure"~"^(park|nature_reserve|recreation_ground)$"]'],
+  // School and club pitches: rarely named, often inside a school's grounds (Rob's Wirral log, 28 Nov).
+  "playing field or sports pitch": ['nwr["leisure"~"^(pitch|playing_field|sports_centre|track|stadium)$"]', 'nwr["landuse"="recreation_ground"]'],
   "residential area": ['way["landuse"="residential"]'],
   "main road": ['way["highway"~"^(motorway|trunk|primary)$"]'],
   "railway": ['way["railway"="rail"]'],
@@ -337,7 +339,7 @@ export async function findFeaturesNearCopy(lonlat, featureType, radiusKm, { name
   for (const el of got.elements || []) {
     const t = el.tags || {};
     if (ft.extra && !ft.extra(t)) continue;
-    if (nameRe && !nameRe.test(t.name || "")) continue;
+    if (nameRe && !nameRe.test(t.name || "") && !nameRe.test(t.ref || "")) continue; // roads go by number (M53)
     const geometry = el.geojson;
     if (!geometry) continue;
     const c = candidate({
@@ -423,10 +425,12 @@ export async function findFeaturesNear(lonlat, featureType, radiusKm, { name = n
 async function findFeaturesNearOverpass(lonlat, featureType, radiusKm, { name, fetchFn, limit, headers }) {
   const parts = FEATURE_TYPES[featureType];
   const r = Math.min(Math.max(radiusKm, 0.5), 50) * 1000;
-  const nameFilter = name ? `["name"~"${name.replace(/["\\]/g, "")}",i]` : "";
+  // A name matches the name or, for roads, the number (ref): the M53 has no name.
+  const clean = name ? name.replace(/["\\]/g, "") : "";
+  const filters = name ? [`["name"~"${clean}",i]`, `["ref"~"${clean}",i]`] : [""];
   // Tags and bounding boxes only: cheap enough not to time out over a wide radius. Outlines are fetched later,
   // only for the feature that's actually used (featureOutline).
-  const q = `[out:json][timeout:14];(${parts.map((p) => `${p}${nameFilter}(around:${r},${lonlat[1]},${lonlat[0]});`).join("")});out tags bb 150;`;
+  const q = `[out:json][timeout:14];(${parts.flatMap((p) => filters.map((nf) => `${p}${nf}(around:${r},${lonlat[1]},${lonlat[0]});`)).join("")});out tags bb 150;`;
   const json = await overpass(q, fetchFn, headers);
   const cands = [];
   let turbines = 0;

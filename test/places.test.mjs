@@ -464,6 +464,51 @@ await test("a road search skips junction-point layers and keeps going until it f
   assert.ok(atl.found >= 1);
 });
 
+await test("helper searches round a candidate stay off the map unless the person asked for that kind of thing (Rob's Wirral log, 28 Nov)", async () => {
+  const { askedForType } = await import("../js/placetools.js");
+  assert.equal(askedForType("main road", "next to the school, adjacent to the m53"), false);
+  assert.equal(askedForType("park or green space", "build a supermarket on the playing field"), false);
+  assert.equal(askedForType("school", "what schools are near Linlithgow?"), true);
+  assert.equal(askedForType("hospital or clinic", "any clinics within 5 km"), true);
+  const run = async (said, anchorPlace) => {
+    const host = memoryHost();
+    const drawn = [];
+    host.addFindings = (l) => drawn.push(...l);
+    host.personMessages = () => [said];
+    host.atlas = async (tool) => (tool === "find_datasets" ? { matches: 1, results: [{ id: "lines", title: "Open Roads", publisher: "Mapping agency", publisher_type: "mapping-agency" }] }
+      : { returned: 1, features: [{ type: "Feature", properties: { road_number: "M53" }, geometry: { type: "LineString", coordinates: [[host.at[0] - 0.01, host.at[1]], [host.at[0] + 0.01, host.at[1]]] } }] });
+    host.fetchFn = async (url) => { if (/overpass|interpreter/.test(url)) throw new Error("timed out"); return fetchFn(url); };
+    const t = createPlaceTools(host);
+    const town = await t.exec("find_place", { query: "Jackdaw" });
+    host.at = [town.candidates[0].lon, town.candidates[0].lat];
+    let anchor = town.candidates[0].id;
+    if (anchorPlace) { const made = await t.exec("make_place", { anchor, shape: "point", match: "named_place" }); anchor = made.name || host.list.at(-1).name; }
+    const out = await t.exec("find_features_near", { anchor, feature_type: "main road", radius_km: 2 });
+    return { drawn, out };
+  };
+  const helper = await run("I'd like to build a supermarket next to the school, adjacent to the M53", false);
+  assert.ok(helper.out.listed >= 1, "the analyst still gets the results");
+  assert.equal(helper.drawn.length, 0, "nothing drawn round a candidate");
+  assert.match(helper.out.on_map, /not drawn/);
+  const asked = await run("show me the main roads near Jackdaw", false);
+  assert.ok(asked.drawn.length >= 1, "drawn when the person asked for main roads");
+  const round = await run("adjacent to the M53", true);
+  assert.ok(round.drawn.length >= 1, "drawn round a place");
+  assert.equal(round.out.on_map, undefined);
+});
+
+await test("a road is found by its number in Tobler's copy of OpenStreetMap (the M53 has no name)", async () => {
+  const { findFeaturesNearCopy } = await import("../js/gazetteer.js");
+  const at = [-3.08, 53.37];
+  const snapshot = async () => ({ data_as_of: "2026-11-24", elements: [
+    { type: "way", id: 1, tags: { highway: "motorway", ref: "M53" }, geojson: { type: "LineString", coordinates: [[-3.081, 53.36], [-3.079, 53.38]] } },
+    { type: "way", id: 2, tags: { highway: "primary", ref: "A551", name: "Arrowe Park Road" }, geojson: { type: "LineString", coordinates: [[-3.09, 53.37], [-3.085, 53.375]] } }] });
+  const r = await findFeaturesNearCopy(at, "main road", 1, { name: "M53", snapshot });
+  assert.deepEqual(r.candidates.map((c) => c.source.url), ["https://www.openstreetmap.org/way/1"]);
+  const byName = await findFeaturesNearCopy(at, "main road", 1, { name: "Arrowe Park", snapshot });
+  assert.equal(byName.candidates.length, 1);
+});
+
 await test("lookups in one step run at the same time; map changes run after them, in order", async () => {
   const { runTurn } = await import("../js/converse.js");
   const log = [];

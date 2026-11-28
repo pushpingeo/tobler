@@ -43,7 +43,7 @@ export function colourExpression(prop = "theme") {
 
 // When the analyst doesn't say which topic a search serves, take it from the feature type or the atlas concept.
 const BY_FEATURE_TYPE = {
-  "protected area": "biodiversity", river: "water", "park or green space": "biodiversity",
+  "protected area": "biodiversity", river: "water", "park or green space": "biodiversity", "playing field or sports pitch": "community-health",
   "heritage site": "heritage", cemetery: "heritage",
   settlement: "community-health", "residential area": "community-health", school: "community-health", "hospital or clinic": "community-health", "place of worship": "community-health",
 };

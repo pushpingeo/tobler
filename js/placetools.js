@@ -111,7 +111,7 @@ export function placeToolDefs(skills) {
     },
     {
       name: "find_features_near",
-      description: `Find features of a type (from the atlas catalogue and OpenStreetMap) within a radius of an anchor (a candidate or a place). For an area or line, distances are from its edge (0 = inside or touching); for a point, from the point, with bearing. Reports how many were found in all and how many are listed. Found features go on the map and stay there. Assets near a point come largest first, everything else nearest first. Use it for "schools near X" or "hospitals within 5 km of Area 1", and to find an asset once a town anchors the search. One call does the whole search: don't search by name for kinds of things. Types: ${Object.keys(FEATURE_TYPES).join(", ")}.`,
+      description: `Find features of a type (from the atlas catalogue and OpenStreetMap) within a radius of an anchor (a candidate or a place). For an area or line, distances are from its edge (0 = inside or touching); for a point, from the point, with bearing. Reports how many were found in all and how many are listed. Found features go on the map and stay there when the anchor is a place, or the person asked for that kind of thing; round a candidate they're for you only (to find a site) and aren't drawn. Assets near a point come largest first, everything else nearest first. Use it for "schools near X" or "hospitals within 5 km of Area 1", and to find an asset once a town anchors the search. One call does the whole search: don't search by name for kinds of things. Types: ${Object.keys(FEATURE_TYPES).join(", ")}.`,
       input_schema: {
         type: "object",
         properties: {
@@ -293,6 +293,13 @@ const SCREEN_ASKED = /\b(screen\w*|constraints?|risks?|sensitivit\w*|issues?|due
 
 const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 const an = (t) => `${/^[aeiou]/i.test(t) ? "an" : "a"} ${t}`;
+// Did the person ask for this kind of thing by name ("schools near Linlithgow")? Each word of the feature type
+// (four letters or more), as a word, singular or plural.
+export function askedForType(featureType, text) {
+  const words = String(featureType).split(/\s+|\bor\b/).filter((w) => w.length >= 4 && !/^(area|site|space)$/.test(w));
+  return words.some((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/s$/, "")}(?:s|es)?\\b`, "i").test(String(text || "")));
+}
+
 // The question above the asset picks, when what's planned wasn't in the person's words.
 function assetQuestion(name, settled, guess) {
   if (settled.ask === "several") return `You mentioned ${settled.options.map((o) => an(o.label)).join(" and ")}. Which should the screen of ${name} be for? It sets how far each check looks.`;
@@ -608,10 +615,14 @@ export function createPlaceTools(host) {
       }
       const total = shaped ? found.length : r.total;
       const list = found.slice(0, 15).map((c) => cands.get(keep(c)));
-      if (list.length) (host.addFindings ? host.addFindings(list, { theme: themeFor({ theme, featureType: feature_type }), dataset: feature_type, place: a.feature }) : host.onCandidates?.(list));
+      // Drawn when the search is round a place, or the person asked for these by name; a search round a candidate
+      // while the place is still being found is the analyst's working and stays off the map and its key (Rob's
+      // Wirral log, 28 Nov: 25 M53 and green-space features drew before any site existed).
+      const drawn = !a.cand || askedForType(feature_type, host.personMessages?.()?.at(-1) ?? host.personSaid?.() ?? "");
+      if (list.length && drawn) (host.addFindings ? host.addFindings(list, { theme: themeFor({ theme, featureType: feature_type }), dataset: feature_type, place: a.feature }) : host.onCandidates?.(list));
       return {
         anchor: a.label, feature_type, radius_km, measured_from: shaped ? `the edge of ${a.label} (0 = inside or touching)` : `the point ${a.label}`,
-        found: total, listed: list.length, ...(total > list.length ? { not_listed: `${total - list.length} more found but not listed (nearest ${list.length} shown). Say "${total} found", not ${list.length}.` } : {}),
+        found: total, listed: list.length, ...(list.length && !drawn ? { on_map: "not drawn: searched round a candidate while the place is still being found. Make the place first if the person wants to see them." } : {}), ...(total > list.length ? { not_listed: `${total - list.length} more found but not listed (nearest ${list.length} shown). Say "${total} found", not ${list.length}.` } : {}),
         ...(shaped && reach + radius_km > 50 ? { note_reach: "The shape is large, so the search was capped at 50 km from its centre; features further along it may be missed." } : {}),
         sources: r.sources, wind_turbines: r.wind_turbines, ...(r.note ? { note: r.note } : {}), candidates: list.map(compact),
       };

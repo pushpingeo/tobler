@@ -251,3 +251,14 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
     `data_as_of`; please keep that in the contract.
   - Keep the manifest small: it's 436 kB for the UK, read on a site's first lookup. A coarser outline, or the outline
     in its own file, would help phones.
+
+## 28 Nov 2026: England's SAC layer moved from layer 0 to layer 1 (Rob's Wirral run)
+- **Seen:** `bio.sac` for England (atlas id `a9cad137cd6e2466`, Natural England) came back "not checked" with HTTP 400 in a
+  live run on the Wirral, 28 Nov 14:36. SPA from the same publisher worked.
+- **Cause, checked from here:** `services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Special_Areas_of_Conservation_England/FeatureServer/0`
+  answers "The requested layer (layerId: 0) was not found." The service now holds one layer, **id 1** ("Special Areas of
+  Conservation (England) © Natural England"), with the same fields (`SAC_NAME`, `SAC_CODE`), and a query on layer 1
+  round the Wirral works.
+- **Ask:** point the record at layer 1 (or follow a service's only layer when the recorded one is gone), and have the
+  health check flag a layer id that's gone, since a must check now reads "not checked" for every English site.
+- **Tobler side:** nothing to change; the check keeps its atlas id. `fetch_features` to check after the fix.

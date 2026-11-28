@@ -12,6 +12,10 @@ const read = (t, o) => readAsset([t], table, o);
 
 ok("names with a word that sets them up are read", () => {
   assert.equal(read("Screen my drawn site as a 200-home scheme").planned, "housing development");
+  // Retail (Rob's Wirral log, 28 Nov: "build a supermarket" was asked again, then screened as an unknown site).
+  assert.equal(read("id like to build a supermarket on the wood church high playing field, next to the school, adjacent to the m53").planned, "retail development");
+  assert.equal(read("screen the site next to the supermarket"), null);
+  assert.equal(read("a workshop extension"), null);
   assert.equal(read("Screen my drawn site as a 200-home scheme").words, "a 200-home scheme");
   assert.equal(read("Find Barnston and screen it for housing").planned, "housing development");
   assert.equal(read("screen Area 1 for a solar farm").asset_type, "solar");

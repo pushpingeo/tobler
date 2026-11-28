@@ -43,7 +43,8 @@
           {"checks": ["heritage.scheduled-monuments", "heritage.parks-gardens", "heritage.battlefields"], "to_km": 2, "countries": ["United Kingdom"], "why": "settings of built heritage: a data centre's scoping uses 2 km (its views reach further north)", "source": "SDC M40 Campus data centre, Planning Inspectorate scoping opinion (9 Jun 2026), https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN0110030-000026-Scoping%20Opinion.pdf, ID 3.5.1, 3.5.3", "basis": "case", "not_extended": "Listed buildings stay at the check's own reach: towns have hundreds, and the layer's fetch limit would undercount them (Rob, 28 Nov, as for wind)."},
           {"checks": ["landscape.national-parks", "landscape.national-landscapes", "landscape.wild-land"], "to_km": 3, "countries": ["United Kingdom"], "why": "landscape and visual: 3 km, which the Inspectorate warned may not be enough where views reach 5 km", "source": "SDC M40 Campus data centre, Planning Inspectorate scoping opinion (9 Jun 2026), https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN0110030-000026-Scoping%20Opinion.pdf, ID 3.6.4", "basis": "case"}
         ] },
-      { "label": "office development", "names": ["offices", "office development", "office block", "office park"] }
+      { "label": "office development", "names": ["offices", "office development", "office block", "office park"] },
+      { "label": "retail development", "names": ["supermarket", "superstore", "food store", "foodstore", "retail park", "retail unit", "retail development", "shopping centre", "shop", "shops"] }
     ]
   },
   "protection": {
