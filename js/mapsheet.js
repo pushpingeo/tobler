@@ -649,7 +649,10 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   const flagOf = (p) => rankOf.get(p.fid) || rankByDataset.get(p.dataset) || null;
   const ranked = all.map((f) => (flagOf(f.properties) ? { ...f, properties: { ...f.properties, ...flagOf(f.properties) } } : f));
   const evidence = kind === "topic" ? ranked.filter((f) => topicOf(f.properties.theme) === t) : ranked;
-  const extent_km = kind === "site" ? 0 : Math.min(furthestOf(evidence) || (kind === "around" ? Math.min(furthestReach, 1) : 0.5), furthestReach);
+  // A topic sheet reaches its furthest finding (skill, section 2), not the furthest thing found: with the whole run
+  // to hand, context far out would otherwise shrink the map. With no finding in the topic, the furthest feature.
+  const cited = evidence.filter((f) => f.properties.flag);
+  const extent_km = kind === "site" ? 0 : Math.min(furthestOf(kind === "topic" && cited.length ? cited : evidence) || (kind === "around" ? Math.min(furthestReach, 1) : 0.5), furthestReach);
   const rings = (r.reach?.ladder || []).filter((v) => v <= extent_km * 1.5 + 1e-9);
   const place = s.name || "The site";
   const what = kind === "site" ? "on the site" : kind === "around" ? "around the site" : topicInfo(t).label.toLowerCase();

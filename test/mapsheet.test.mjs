@@ -192,6 +192,10 @@ await test("the map carries numbers; the panel's findings key says what each is,
   const svg4 = S.sheetSvg(plan4);
   assert.equal((svg4.match(/class="context"/g) || []).length, plan4.layers.filter((l) => l.draws && !l.flag).length, "what no finding cites draws as quiet context");
   assert.ok(plan4.layers.filter((l) => l.draws && !l.flag).length >= 5 && !plan4.notes.length);
+  // A topic sheet reaches its furthest finding, not far-off context of the same topic.
+  const farHome = ev({ type: "Point", coordinates: [-1.15, 51.652] }, { fid: "far", name: "A far home", theme: "community-health", dataset: "Nearest homes", distance_km: 5.5 });
+  const rec5 = record([homes, farHome, flood]); rec5.tobler_run.flags = rec2.tobler_run.flags;
+  assert.equal(S.sheetInputs(rec5, { kind: "topic", topic: "community-health" }).extent_km, 0.05);
   // From a link, the sheet says how much of the run it draws.
   rec4.tobler_run.shared = { at: "x" }; rec4.tobler_run.evidence_total = 646;
   assert.match(S.sheetInputs(rec4).notes.join(" "), /Drawn from a shared link: 8 of the 646 features found/);
