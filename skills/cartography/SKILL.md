@@ -63,9 +63,11 @@ template makes by the rules written here; a person can override them.
   labels carry the units ("mE", "mN").
 - **Coordinate statement:** the CRS by name and EPSG code, and the tick interval.
 - **Locator:** a small map placing the site in its country, filling the panel's width.
-- **Findings key** (Rob, 28 Nov): the run's findings drawn on this sheet, in the card's order, each number with
-  what it is ("F-01 Site lies within a World Heritage Site"), like a key to the numbers on the map. A finding with
-  nothing drawn on this sheet isn't listed. If they don't all fit, the key says how many more are in the report.
+- **Findings key** (Rob, 28 Nov): the run's findings, in the card's order, each number with what it is ("F-01 Site
+  lies within a World Heritage Site"), like a key to the numbers on the map. Every finding is listed, so the numbers
+  never skip: one with nothing drawn on this sheet (a check's result with no shape, say) is listed and marked "not
+  drawn on this map". A topic sheet lists its own topic's findings. If they don't all fit, the key says how many
+  more are in the report.
 - **Sources, in short, at the bottom of the panel** (Rob, 28 Nov): the publishers of what's drawn, the attributions
   their licences ask for (the Open Government Licence statement, © OpenStreetMap contributors), the basemap's
   attribution, a word if any licence isn't a standard open one or isn't stated, and a pointer to the report's Sources

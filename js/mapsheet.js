@@ -355,9 +355,12 @@ export function planSheet(inputs, projector) {
     locator = { shape: s, bounds: b, frameGround: ground };
   }
 
-  // The findings key: each flag with a feature drawn in this frame, in the card's order.
+  // The findings key: every flag this sheet is about, in the card's order, so the numbers never skip (Rob, 28 Nov:
+  // "F-01 is missing?"). A flag with nothing drawn in this frame (its evidence is a check's result with no shape, or
+  // its shapes aren't in the link) is still listed, and the key says it isn't drawn. Never left out: not drawn is not
+  // "not found".
   const drawnFlags = new Set(layers.filter((l) => l.draws && l.flag).map((l) => l.flag));
-  const findings = (inputs.flags || []).filter((f) => drawnFlags.has(f.id));
+  const findings = (inputs.flags || []).filter((f) => drawnFlags.has(f.id) || f.on_sheet !== false).map((f) => ({ ...f, drawn: drawnFlags.has(f.id) }));
   return { paper, frame, scale, ground, site: siteMm, rings, layers, legend, arrow, ticks, locator, labels, findings,
     scale_bar_m: scaleBarLength(scale), title: inputs.title || "", subtitle: inputs.subtitle || "", pc: inputs.pc || null,
     sources: [...src.values()].sort((a, b) => a.dataset.localeCompare(b.dataset)), small: inputs.small || [], wide_scale: WIDE_SCALES.includes(scale), notes: inputs.notes || [] };
@@ -535,7 +538,7 @@ export function sheetSvg(plan, { basemap = null } = {}) {
     out.push(heading("Findings", y)); y += 4.6;
     const FS = 2.6, numW = 9, room = bottomTop - 6;
     for (let i = 0; i < plan.findings.length; i++) {
-      const f = plan.findings[i], lines = wrap(f.risk || "See the report.", inner - numW, FS), last = i === plan.findings.length - 1;
+      const f = plan.findings[i], lines = wrap(`${f.risk || "See the report."}${f.drawn === false ? " (not drawn on this map: see the report)" : ""}`, inner - numW, FS), last = i === plan.findings.length - 1;
       if (y + (lines.length - 1) * FS * 1.3 > room - (last ? 0 : FS * 1.3 + 1)) { out.push(textBlock(X, y, [`… and ${plan.findings.length - i} more in the report.`], FS, { fill: GREY })); y += FS * 1.3 + 1; break; }
       out.push(`<text x="${f2(X)}" y="${f2(y)}" font-size="${FS}" font-weight="700" fill="${INK}">${esc(f.id)}</text>`);
       out.push(textBlock(X + numW, y, lines, FS)); y += lines.length * FS * 1.3 + 1.2;
@@ -625,7 +628,10 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
     const id = fl.id || `F-${String(i + 1).padStart(2, "0")}`;
     for (const fid of [...(fl.fids || []), ...(fl.evidence || []).map((e) => e.fid || e.ref)].filter(Boolean)) if (!rankOf.has(fid)) rankOf.set(fid, { flag_rank: i, flag: id });
   });
-  const flags = (r.flags || []).map((fl, i) => ({ id: fl.id || `F-${String(i + 1).padStart(2, "0")}`, risk: String(fl.risk || "").trim(), nearest_km: fl.nearest_km ?? null }));
+  // on_sheet: the flags this sheet is about (all of them, or the topic's own on a topic sheet); the key lists these
+  // whether or not anything of theirs draws.
+  const flags = (r.flags || []).map((fl, i) => ({ id: fl.id || `F-${String(i + 1).padStart(2, "0")}`, risk: String(fl.risk || "").trim(), nearest_km: fl.nearest_km ?? null,
+    on_sheet: kind !== "topic" || topicOf(fl.theme || fl.topic) === t }));
   const ranked = all.map((f) => (rankOf.has(f.properties.fid) ? { ...f, properties: { ...f.properties, ...rankOf.get(f.properties.fid) } } : f));
   const evidence = kind === "topic" ? ranked.filter((f) => topicOf(f.properties.theme) === t) : ranked;
   const extent_km = kind === "site" ? 0 : Math.min(furthestOf(evidence) || (kind === "around" ? Math.min(furthestReach, 1) : 0.5), furthestReach);

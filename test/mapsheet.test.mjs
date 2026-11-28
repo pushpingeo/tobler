@@ -172,7 +172,18 @@ await test("the map carries numbers; the panel's findings key says what each is,
     { id: "F-04", risk: "Something with nothing drawn here", fids: ["gone"], evidence: [] }];
   const plan = S.planSheet(S.sheetInputs(rec), PGB);
   assert.deepEqual(plan.labels.map((l) => l.text), ["F-01", "F-02", "F-03"]);
-  assert.deepEqual(plan.findings.map((f) => f.id), ["F-01", "F-02", "F-03"], "only flags drawn here, in order");
+  assert.deepEqual(plan.findings.map((f) => f.id), ["F-01", "F-02", "F-03", "F-04"], "every flag, in order: the numbers never skip");
+  assert.deepEqual(plan.findings.map((f) => f.drawn), [true, true, true, false]);
+  assert.ok(S.sheetSvg(plan).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").includes("not drawn on this map"), "a flag with no shape says so in the key");
+  // A flag that cites only a check's result (no shape) at the top of the card is still F-01 in the key.
+  const rec2 = record([homes]);
+  rec2.tobler_run.flags = [{ id: "F-01", risk: "Site is in a flood zone", theme: "water", fids: [], evidence: [{ ref: "flood_zones", check: "flood_zones" }] }, { id: "F-02", risk: "Homes beside the site", theme: "community-health", fids: ["h1"], evidence: [] }];
+  const plan2 = S.planSheet(S.sheetInputs(rec2), PGB);
+  assert.deepEqual(plan2.findings.map((f) => [f.id, f.drawn]), [["F-01", false], ["F-02", true]]);
+  assert.deepEqual(plan2.labels.map((l) => l.text), ["F-02"]);
+  // A topic sheet lists its own topic's flags only.
+  const plan3 = S.planSheet(S.sheetInputs(rec2, { kind: "topic", topic: "community-health" }), PGB);
+  assert.deepEqual(plan3.findings.map((f) => f.id), ["F-02"]);
   const svg = S.sheetSvg(plan);
   assert.ok(svg.includes(">FINDINGS<") && svg.includes(">Site lies within a World Heritage Site<"), "the key says what F-01 is");
   assert.ok(!svg.includes("Permit holder"), "unflagged names aren't on the sheet");

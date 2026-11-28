@@ -2643,3 +2643,14 @@ A thinking session with Rob, from his review of EIA screening practice. Docs onl
   top). The sheet browser check on desktop and phone sizes with three flags.
 - **Judgement calls:** the key uses the card's risk line, which is still the analyst's wording (fault 1). The number
   keeps the card's form, "F-01".
+
+## 28 Nov 2026, after the Edinburgh sheet with the key: every finding is listed (Rob: "F-01 is missing?")
+The key listed only flags with a feature drawn on the sheet, so a first flag with no shape made the numbers start at
+F-02 and read as a fault. A flag has no shape when its evidence is a check's result cited by the check's id (no `fids`),
+or its shapes aren't in the link.
+- **Now:** the key lists every flag in the card's order; one with nothing drawn in the frame ends "(not drawn on this
+  map: see the report)". A topic sheet lists its own topic's flags (and any other with a feature drawn on it).
+- **Not done:** giving a check-cited flag a shape. The link carries only shapes cited by `fid` (`js/share.js`), so the
+  check's own features don't travel. A lead, not in the order.
+- **Not confirmed:** which of the two causes Rob's F-01 had; the sheet's link wasn't to hand.
+- Skill `cartography` wording changed (findings key); version left at 1.0. No gate: no answer changes.
