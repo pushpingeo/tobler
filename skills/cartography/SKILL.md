@@ -1,6 +1,6 @@
 ---
 name: cartography
-version: 0.7-draft
+version: 0.8-draft
 description: How to make a printed map from a site screen that a consultant can hand on: the sheet, the projection, the furniture every map must carry, what goes in the legend, how the extent and scale are chosen, and how the map says what it is and isn't. Use whenever a map leaves the screen as a page (a report page, a map series sheet, an image for a document).
 ---
 
@@ -48,8 +48,8 @@ template makes by the rules written here; a person can override them.
   have (Rob, 28 Nov). So: no grid lines, no graticule, no true-north correction.
 
 ## 3. Furniture every map-series sheet carries (always)
-- **Title** from the place, the asset and the topic: "Culham BESS: heritage". A subtitle with what's planned, the
-  site's area and the date screened.
+- **Title** from the place, the asset and the topic: "Culham BESS: heritage". A subtitle with what's planned and the
+  site's area. The date screened goes in the small print with the run id (Rob, 28 Nov).
 - **North arrow** (grid north), on the map face. A simple arrow split down its length, one half black and one white,
   with a black outline (like the scale bar), so it reads on light and dark ground; an N above; no halo or circle;
   no convergence note. **Placement:** try the corners in order, top left, top right, bottom left, bottom right, and
@@ -66,7 +66,7 @@ template makes by the rules written here; a person can override them.
 - **Sources:** each layer drawn, with publisher, licence and the date it was queried, one line per publisher and
   licence; a caveat every layer in the line shares is printed once. A licence that isn't stated is
   printed as "licence not stated". The basemap's attribution, as its licence asks.
-- **Small print:** the run id, the skill and its version, the date printed, the paper size, asktobler.com.
+- **Small print:** the run id, the date screened, the skill and its version, the date printed, the paper size, asktobler.com.
 - **Disclaimer in the panel's small print**, beside the run details, exactly: "Made with Tobler from public web services,
   each named under Sources. A screening map: boundaries may have been generalised. Not a survey, title plan or legal
   boundary." It says what the map is for without talking it down.
@@ -77,7 +77,8 @@ template makes by the rules written here; a person can override them.
 - The site first, then the distance bands, then the topic's layers, then context layers, each named in plain
   words: the check's own name for the layer where a check read it ("Flood zones (rivers and sea)"), otherwise the
   source's title without its publisher, caveats or dates. The source's full title is under Sources.
-- One patch per thing: layers that read the same (same name, colour and kind of mark) share a patch.
+- One entry per topic (Rob, 28 Nov): the topic's colour, a mark for each kind of shape drawn (area, line, point),
+  and the topic's name in bold followed by the layers drawn ("Heritage: Listed buildings, Scheduled monuments").
 - Colour never carries meaning alone: each patch has its name, and similar colours differ in pattern or outline.
 - What was checked and found nothing is said in the report, not the legend.
 
@@ -93,8 +94,10 @@ template makes by the rules written here; a person can override them.
 - Distance bands are true buffers of the site's outline (geodesic), drawn faint and dashed, labelled by distance.
 - Topic colours come from the shared topic palette (at most eight); context layers are drawn quieter than the
   topic's own.
-- Labels for findings named in the report; others unlabelled unless the map is otherwise bare. Labels sit clear of
-  lines and other labels, with a halo.
+- Labels for the named findings drawn, nearest first, each name once: points beside the dot, lines along the line
+  (kept upright), areas inside when the name fits, beside them when it doesn't. Dark text with a white halo. A label
+  is left off rather than overlap another label or the north arrow. A name that only says what kind of thing it is
+  ("Power line (132 kV)", the layer's own title) isn't a label: the legend says that.
 
 ## 7. What a map never does
 - Show a feature the run didn't fetch without saying where it came from.

@@ -128,11 +128,14 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     const at = (re) => texts.find((t) => re.test(t.textContent));
     const leg = +at(/^LEGEND$/).getAttribute("y"), loc = +at(/^LOCATION$/).getAttribute("y");
     return { legend: texts.filter((t) => +t.getAttribute("y") > leg && +t.getAttribute("y") < loc && +t.getAttribute("x") > 330).map((t) => t.textContent),
+      labels: texts.filter((t) => t.getAttribute("paint-order") === "stroke" && t.getAttribute("font-weight") === "600").map((t) => t.textContent),
       lastY: Math.max(...texts.filter((t) => +t.getAttribute("x") >= 322).map((t) => +t.getAttribute("y"))), bottom: 297 - 12 };
   });
   const joined = panel.legend.join(" ");
-  check(new Set(panel.legend).size === panel.legend.length && /Schools/.test(joined) && /Flood zones \(rivers and sea\)/.test(joined) && !/completeness|Tobler's copy|Flood Map for Planning/.test(joined),
-    `${label}: the legend has one patch per thing, in plain words (${panel.legend.join(" | ")})`);
+  const topics = panel.legend.filter((t) => /^[A-Z][\w ,&-]+:/.test(t)).map((t) => t.split(":")[0]);
+  check(new Set(topics).size === topics.length && /Flood zones \(rivers and sea\)/.test(joined) && !/completeness|Tobler's copy|Flood Map for Planning/.test(joined),
+    `${label}: the legend has one entry per topic, in plain words (${panel.legend.join(" | ")})`);
+  check(panel.labels.includes("A415") && panel.labels.includes("Ancient wood") && !panel.labels.some((t) => /Power line|completeness/.test(t)), `${label}: named findings are labelled on the map (${panel.labels.join(", ")})`);
   check(panel.bottom - panel.lastY > 3 && panel.bottom - panel.lastY < 5, `${label}: the panel's small print sits on the bottom edge (${(panel.bottom - panel.lastY).toFixed(1)} mm above the border)`);
   if (label === "desktop") {
     // Printed three ways: as Chrome does it (paper from @page), forced A3, and on A4 portrait with margins, as a

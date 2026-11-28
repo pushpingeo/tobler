@@ -86,8 +86,8 @@ await test("the site's position on the sheet is the projector's: the site centre
 await test("legend: only what draws in the frame, site first, then bands, then layers by source; sources likewise", () => {
   const rec = record([heritage, wood, far]);
   const topic = S.planSheet(S.sheetInputs(rec, { kind: "topic", topic: "biodiversity" }), PGB);
-  assert.deepEqual(topic.legend.map((e) => e.kind), ["site", "band", "area"]);
-  assert.equal(topic.legend[2].label, "Ancient woodland");
+  assert.deepEqual(topic.legend.map((e) => e.kind), ["site", "band", "topic"]);
+  assert.equal(topic.legend[2].label, "Biodiversity: Ancient woodland");
   assert.deepEqual(topic.sources.map((s) => s.dataset), ["Ancient woodland"]);
   assert.equal(topic.title, "Culham battery storage: biodiversity");
   // A site sheet (map 1): the heritage point 2.3 km away isn't in it, so isn't in the legend.
@@ -133,11 +133,36 @@ await test("the legend has one patch per thing, in plain words; sources are grou
     "Environment Agency: Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England. Open Government Licence v3.0; queried 2026-11-28.",
     "Environment Agency: Mine waste. Licence not stated.",
     "OpenStreetMap contributors: schools; main roads (completeness varies; Tobler's copy, data as of 2026-11-24). ODbL 1.0."]);
-  // Two features of one source, and a check that names the layer: one patch, by the check's label.
-  const rec = record([heritage, { ...heritage, properties: { ...heritage.properties, fid: "h2" } }]);
+  // One patch per topic (Rob, 28 Nov): two features of one layer and a second heritage layer are one entry, named by
+  // the check's label where a check read the layer, with a mark for each kind of shape.
+  const rec = record([heritage, { ...heritage, properties: { ...heritage.properties, fid: "h2" } }, ev(sq(-1.234, 51.6535, -1.232, 51.6545).geometry, { name: "Old cross", theme: "heritage", dataset: "Scheduled monuments", distance_km: 0 })]);
   rec.tobler_run.checks = [{ id: "listed", label: "Listed buildings and structures", source: { dataset: heritage.properties.dataset } }];
+  const plan = S.planSheet(S.sheetInputs(rec, { kind: "topic", topic: "heritage" }), PGB);
+  const t = plan.legend.filter((e) => e.kind === "topic");
+  assert.equal(t.length, 1);
+  assert.equal(t[0].label, "Heritage: Listed buildings and structures, Scheduled monuments");
+  assert.deepEqual(t[0].marks.sort(), ["area", "point"]);
+});
+
+await test("labels: named findings once each, clear of each other and the arrow, inside the frame; kinds of thing aren't labels", () => {
+  const rec = record([heritage, { ...heritage, properties: { ...heritage.properties, fid: "h2" } }, wood,
+    ev({ type: "LineString", coordinates: [[-1.27, 51.64], [-1.19, 51.65]] }, { name: "Power line (132 kV)", theme: "material-assets", dataset: "OpenStreetMap: power lines (completeness varies)", distance_km: 0.4 }),
+    ev({ type: "LineString", coordinates: [[-1.27, 51.66], [-1.19, 51.662]] }, { name: "Union Canal", theme: "heritage", dataset: "Scheduled monuments", distance_km: 0.6 })]);
   const plan = S.planSheet(S.sheetInputs(rec), PGB);
-  assert.deepEqual(plan.legend.filter((e) => e.kind !== "site" && e.kind !== "band").map((e) => e.label), ["Listed buildings and structures"]);
+  const texts = plan.labels.map((l) => l.text).sort();
+  assert.deepEqual(texts, ["Ancient wood", "Listed barn", "Union Canal"]);
+  const F = plan.frame;
+  for (const l of plan.labels) assert.ok(l.box.x >= F.x && l.box.y >= F.y && l.box.x + l.box.w <= F.x + F.w && l.box.y + l.box.h <= F.y + F.h, `${l.text} inside the frame`);
+  const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  plan.labels.forEach((a, i) => { assert.ok(!hit(a.box, plan.arrow.box), `${a.text} clear of the arrow`); plan.labels.slice(i + 1).forEach((b) => assert.ok(!hit(a.box, b.box), `${a.text} clear of ${b.text}`)); });
+  assert.ok(Math.abs(plan.labels.find((l) => l.text === "Union Canal").angle) < 10, "a line's label follows the line");
+  assert.match(S.sheetSvg(plan), /paint-order="stroke">Union Canal<\/text>/);
+});
+
+await test("the screened date is in the small print, not the subtitle (Rob, 28 Nov)", () => {
+  const i = S.sheetInputs(record([heritage]));
+  assert.doesNotMatch(i.subtitle, /screened/);
+  assert.match(i.small[0], /· screened \d{4}-\d{2}-\d{2} ·/);
 });
 
 await test("the panel's bottom block sits on the bottom edge whatever is above it (Rob, 28 Nov)", () => {

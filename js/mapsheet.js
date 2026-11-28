@@ -153,6 +153,121 @@ export function arrowCorner(frame, { site, drawn }) {
   return quiet ? { ...quiet, quiet: true } : { ...scored.slice().sort((a, b) => (a.siteHit - b.siteHit) || (a.share - b.share))[0], quiet: false };
 }
 
+// ---- feature labels -------------------------------------------------------------------------------------------------
+
+export const LABEL_MM = 2.5; // about 7 pt
+const MAX_LABELS = 30;
+const textW = (t) => t.length * LABEL_MM * 0.56;
+const boxesHit = (a, list) => list.some((b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
+const clean = (t) => String(t || "").trim();
+
+// Labels for the named features drawn, nearest first, each name once, kept inside the frame and clear of each other and
+// of the north arrow. A label that can't be placed clear is left off, never overlapped. Generic names (a layer's own
+// title, "Unnamed feature") aren't labels: the legend already says what the shape is.
+export function placeLabels(layers, frame, obstacles = []) {
+  const inner = { x: frame.x + 2, y: frame.y + 2, w: frame.w - 4, h: frame.h - 4 };
+  const best = new Map();
+  for (const l of [...layers].sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9))) {
+    const name = clean(l.name).replace(/\s+/g, " ");
+    if (!name || isGenericName(name, l)) continue;
+    const text = name.length > 42 ? `${name.slice(0, 40).trim()}…` : name;
+    const a = anchorOf(l.mm, inner);
+    if (!a) continue;
+    const was = best.get(text.toLowerCase());
+    if (!was || a.weight > was.a.weight * 1.5) best.set(text.toLowerCase(), { text, a, order: was ? was.order : best.size });
+  }
+  const placed = [], taken = [...obstacles];
+  for (const { text, a } of [...best.values()].sort((x, y) => x.order - y.order)) {
+    if (placed.length >= MAX_LABELS) break;
+    const w = textW(text), h = LABEL_MM * 1.15;
+    const tries = a.kind === "line" ? lineTries(a, w, h) : a.kind === "area" && a.room.w > w + 2 && a.room.h > h + 1 ? [{ x: a.x, y: a.y + h * 0.35, anchor: "middle" }] : [];
+    if (a.kind === "area") {
+      // Too small to hold its name: beside the shape, not over it.
+      const { x0, x1, y0, y1 } = a.bb, cy = (y0 + y1) / 2, cx = (x0 + x1) / 2;
+      tries.push({ x: x1 + 1, y: cy + h * 0.35, anchor: "start" }, { x: x0 - 1, y: cy + h * 0.35, anchor: "end" },
+        { x: cx, y: y0 - 1.2, anchor: "middle" }, { x: cx, y: y1 + h * 0.8 + 0.6, anchor: "middle" });
+    } else if (a.kind === "point") {
+      const r = 2.2;
+      tries.push({ x: a.x + r, y: a.y + h * 0.35, anchor: "start" }, { x: a.x - r, y: a.y + h * 0.35, anchor: "end" },
+        { x: a.x, y: a.y - r - 0.4, anchor: "middle" }, { x: a.x, y: a.y + r + h * 0.8, anchor: "middle" });
+    }
+    for (const t of tries) {
+      const box = t.box || { x: t.anchor === "start" ? t.x : t.anchor === "end" ? t.x - w : t.x - w / 2, y: t.y - h * 0.8, w, h };
+      if (box.x < inner.x || box.y < inner.y || box.x + box.w > inner.x + inner.w || box.y + box.h > inner.y + inner.h) continue;
+      if (boxesHit(box, taken)) continue;
+      placed.push({ text, x: t.x, y: t.y, anchor: t.anchor, angle: t.angle || 0, box });
+      taken.push({ x: box.x - 0.6, y: box.y - 0.4, w: box.w + 1.2, h: box.h + 0.8 });
+      break;
+    }
+  }
+  return placed;
+}
+
+// A name that only says what kind of thing it is ("Power line (132 kV)", "Homes (residential land)", the layer's own
+// title): the legend says that already, so it isn't a label. Compared with the feature's own layer only, word by word.
+export function isGenericName(name, layer = {}) {
+  const k = name.replace(/\s*\([^()]*\)\s*$/, "").trim().toLowerCase();
+  if (!k || /^unnamed\b/.test(k)) return true;
+  const esc_ = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/s$/, "");
+  const re = new RegExp(`(^|\\W)${esc_}s?($|\\W)`, "i");
+  return [layer.layerName, layer.dataset, layer.type].filter(Boolean).some((g) => re.test(String(g)));
+}
+
+// Where to put a feature's label: a point, the middle of its longest stretch of line in the frame, or the most inner
+// point of its largest polygon in the frame (sampled), with the room round it. weight: how much of it is in the frame.
+function anchorOf(mm, box) {
+  if (mm.points.length) { const p = mm.points.find((q) => inBox(q, box)); return p ? { kind: "point", x: p[0], y: p[1], weight: 1 } : null; }
+  if (mm.lines.length) {
+    let bestRun = null;
+    for (const l of mm.lines) {
+      let run = [], len = 0;
+      const close = () => { if (run.length > 1 && (!bestRun || len > bestRun.len)) bestRun = { pts: run, len }; run = []; len = 0; };
+      for (const p of l) { if (inBox(p, box)) { if (run.length) len += Math.hypot(p[0] - run.at(-1)[0], p[1] - run.at(-1)[1]); run.push(p); } else close(); }
+      close();
+    }
+    if (!bestRun) return null;
+    return { kind: "line", pts: bestRun.pts, len: bestRun.len, weight: bestRun.len };
+  }
+  let bestA = null, bb = null;
+  for (const poly of mm.polys) {
+    const xs = poly[0].map((p) => p[0]), ys = poly[0].map((p) => p[1]);
+    const x0 = Math.max(Math.min(...xs), box.x), x1 = Math.min(Math.max(...xs), box.x + box.w);
+    const y0 = Math.max(Math.min(...ys), box.y), y1 = Math.min(Math.max(...ys), box.y + box.h);
+    if (x1 <= x0 || y1 <= y0) continue;
+    const N = 14, before = bestA;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const p = [x0 + (i + 0.5) * (x1 - x0) / N, y0 + (j + 0.5) * (y1 - y0) / N];
+      if (!inPoly(p, poly)) continue;
+      const d = Math.min(...poly.map((r) => lineDist(p, r)), p[0] - box.x, box.x + box.w - p[0], p[1] - box.y, box.y + box.h - p[1]);
+      if (!bestA || d > bestA.d) bestA = { d, x: p[0], y: p[1] };
+    }
+    if (bestA !== before) bb = { x0, x1, y0, y1 };
+  }
+  if (!bestA) return null;
+  return { kind: "area", x: bestA.x, y: bestA.y, room: { w: bestA.d * 2, h: bestA.d * 2 }, bb, weight: bestA.d };
+}
+
+// Along a line: at the middle of its run and a little either side, turned to the line (kept upright), sitting just off it.
+function lineTries(a, w, h) {
+  const out = [];
+  for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+    let target = a.len * f, i = 1;
+    for (; i < a.pts.length; i++) { const d = Math.hypot(a.pts[i][0] - a.pts[i - 1][0], a.pts[i][1] - a.pts[i - 1][1]); if (target <= d) break; target -= d; }
+    const p0 = a.pts[Math.min(i, a.pts.length - 1) - 1], p1 = a.pts[Math.min(i, a.pts.length - 1)];
+    const seg = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, t = Math.min(1, target / seg);
+    const cx = p0[0] + (p1[0] - p0[0]) * t, cy = p0[1] + (p1[1] - p0[1]) * t;
+    let ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180 / Math.PI;
+    if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+    if (a.len < w * 0.8) ang = 0; // a short stretch: level, beside it
+    const rad = ang * Math.PI / 180, off = 1.0;
+    // Above the line (on the page's up side of it).
+    const x = cx + Math.sin(rad) * off, y = cy - Math.cos(rad) * off;
+    const cw = Math.abs(w * Math.cos(rad)) + Math.abs(h * Math.sin(rad)), ch = Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad));
+    out.push({ x, y, anchor: "middle", angle: ang, box: { x: x - cw / 2, y: y - ch / 2 - h * 0.3, w: cw, h: ch } });
+  }
+  return out;
+}
+
 // ---- the plan -------------------------------------------------------------------------------------------------------
 
 // inputs: { site (WGS 84 feature), evidence ([features] with theme, dataset, name), rings_km ([…]),
@@ -184,22 +299,25 @@ export function planSheet(inputs, projector) {
   const layers = evidence.map((f) => {
     const theme = topicOf(f.properties.theme);
     return { name: f.properties.name || "", theme, colour: topicInfo(theme).colour, dataset: f.properties.dataset || topicInfo(theme).label,
-      publisher: f.properties.publisher || "", licence: f.properties.licence || "", checked_at: f.properties.checked_at || "", surrounds: !!f.properties.surrounds, label: f.properties.label || null, mm: mmOf(f.geometry) };
+      publisher: f.properties.publisher || "", licence: f.properties.licence || "", checked_at: f.properties.checked_at || "", surrounds: !!f.properties.surrounds, label: f.properties.label || null, distance_km: f.properties.distance_km, type: f.properties.type || "", mm: mmOf(f.geometry) };
   }).map((l) => ({ ...l, draws: drawsIn(l.mm, frame) }));
 
   // The legend: only what draws inside the frame (skill, section 4), site first, then bands, then each layer by source.
   const legend = [{ kind: "site", label: inputs.site_label || "The site", colour: SITE_COLOUR }];
   const ringsDrawn = rings.filter((r) => r.draws);
   if (ringsDrawn.length) legend.push({ kind: "band", label: `Distance from the site: ${ringsDrawn.map((r) => lengthText(r.km * 1000)).join(", ")}`, colour: INK });
-  // One patch per thing: layers that read the same (the same plain name, colour and kind of mark) share a patch.
+  // One patch per topic (Rob, 28 Nov): the topic's colour, a mark for each kind of shape drawn, and the layers drawn
+  // named after it in plain words (the check's own name where a check read the layer). Colour never carries it alone.
   const names = inputs.names || {};
-  const seen = new Map();
+  const byTopic = new Map();
   for (const l of layers.filter((x) => x.draws)) {
-    const label = names[l.dataset] || plainName(l.dataset), kind = l.mm.polys.length ? "area" : l.mm.lines.length ? "line" : "point";
-    const key = `${label.toLowerCase()}|${l.colour}|${kind}`;
-    if (!seen.has(key)) seen.set(key, { kind, label, topic: topicInfo(l.theme).label, colour: l.colour });
+    if (!byTopic.has(l.theme)) byTopic.set(l.theme, { kind: "topic", topic: topicInfo(l.theme).label, colour: l.colour, marks: new Set(), layers: [] });
+    const e = byTopic.get(l.theme), label = names[l.dataset] || plainName(l.dataset);
+    if (l.mm.polys.length) e.marks.add("area"); if (l.mm.lines.length) e.marks.add("line"); if (l.mm.points.length) e.marks.add("point");
+    if (!e.layers.some((x) => x.toLowerCase() === label.toLowerCase())) e.layers.push(label);
   }
-  legend.push(...[...seen.values()].sort((a, b) => a.topic.localeCompare(b.topic) || a.label.localeCompare(b.label)));
+  legend.push(...[...byTopic.values()].sort((a, b) => a.topic.localeCompare(b.topic))
+    .map((e) => ({ ...e, marks: [...e.marks], label: `${e.topic}: ${e.layers.join(", ")}` })));
 
   // Sources: each layer drawn, with publisher, licence and the date it was queried (skill, section 3).
   const src = new Map();
@@ -213,6 +331,8 @@ export function planSheet(inputs, projector) {
   const drawn = [...rings.filter((r) => r.draws).map((r) => ({ mm: { points: [], lines: r.mm.polys.flat(), polys: [] }, fill: false })),
     ...layers.filter((l) => l.draws).map((l) => ({ mm: l.mm, fill: !l.surrounds }))];
   const arrow = arrowCorner(frame, { site: siteMm, drawn });
+
+  const labels = placeLabels(layers.filter((l) => l.draws).map((l) => ({ ...l, layerName: names[l.dataset] || plainName(l.dataset) })), frame, [arrow.box]);
 
   const interval = tickInterval(scale);
   const ticks = {
@@ -229,7 +349,7 @@ export function planSheet(inputs, projector) {
     locator = { shape: s, bounds: b, frameGround: ground };
   }
 
-  return { paper, frame, scale, ground, site: siteMm, rings, layers, legend, arrow, ticks, locator,
+  return { paper, frame, scale, ground, site: siteMm, rings, layers, legend, arrow, ticks, locator, labels,
     scale_bar_m: scaleBarLength(scale), title: inputs.title || "", subtitle: inputs.subtitle || "", pc: inputs.pc || null,
     sources: [...src.values()].sort((a, b) => a.dataset.localeCompare(b.dataset)), small: inputs.small || [], wide_scale: WIDE_SCALES.includes(scale), notes: inputs.notes || [] };
 }
@@ -286,6 +406,13 @@ function scaleBar(x, y, lengthM, scale) {
 }
 
 function legendPatch(e, x, y) {
+  if (e.kind === "topic") {
+    const m = new Set(e.marks), out = [];
+    if (m.has("area")) out.push(`<rect x="${x}" y="${y}" width="7" height="4" fill="${e.colour}" fill-opacity="0.2" stroke="${e.colour}" stroke-width="0.4"/>`);
+    else if (m.has("line")) out.push(`<line x1="${x}" y1="${y + 2}" x2="${x + 7}" y2="${y + 2}" stroke="${e.colour}" stroke-width="0.6"/>`);
+    if (m.has("point")) out.push(`<circle cx="${x + 3.5}" cy="${y + 2}" r="1.3" fill="${e.colour}" stroke="#fff" stroke-width="0.35"/>`);
+    return out.join("");
+  }
   if (e.kind === "site") return `<rect x="${x}" y="${y}" width="7" height="4" fill="${SITE_COLOUR}" fill-opacity="0.12" stroke="#fff" stroke-width="1.1"/><rect x="${x}" y="${y}" width="7" height="4" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"/>`;
   if (e.kind === "band") return `<line x1="${x}" y1="${y + 2}" x2="${x + 7}" y2="${y + 2}" stroke="${INK}" stroke-opacity="0.55" stroke-width="0.3" stroke-dasharray="1 0.8"/>`;
   if (e.kind === "line") return `<line x1="${x}" y1="${y + 2}" x2="${x + 7}" y2="${y + 2}" stroke="${e.colour}" stroke-width="0.6"/>`;
@@ -316,6 +443,10 @@ export function sheetSvg(plan, { basemap = null } = {}) {
   if (sd) out.push(`<path d="${sd}" fill="${SITE_COLOUR}" fill-opacity="0.08" fill-rule="evenodd" stroke="#fff" stroke-width="1.3"/><path d="${sd}" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"/>`);
   for (const ln of plan.site.lines) out.push(`<path d="${lineD(ln)}" fill="none" stroke="#fff" stroke-width="1.3"/><path d="${lineD(ln)}" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"/>`);
   for (const [x, y] of plan.site.points) out.push(`<circle cx="${f2(x)}" cy="${f2(y)}" r="1.6" fill="${SITE_COLOUR}" stroke="#fff" stroke-width="0.6"/>`);
+  // Feature labels: the findings' own names, dark with a white halo, each once (Rob, 28 Nov; skill section 6).
+  for (const L of plan.labels) {
+    out.push(`<text x="${f2(L.x)}" y="${f2(L.y)}" font-size="${LABEL_MM}" font-weight="600" text-anchor="${L.anchor}"${L.angle ? ` transform="rotate(${f2(L.angle)} ${f2(L.x)} ${f2(L.y)})"` : ""} fill="${INK}" stroke="#fff" stroke-width="0.7" stroke-linejoin="round" paint-order="stroke">${esc(L.text)}</text>`);
+  }
   // Band labels, at the top of each ring that draws.
   for (const r of plan.rings.filter((x) => x.draws)) {
     const pts = r.mm.polys.flatMap((p) => p[0]).filter((p) => inBox(p, { x: F.x + 4, y: F.y + 4, w: F.w - 8, h: F.h - 8 }));
@@ -377,7 +508,8 @@ export function sheetSvg(plan, { basemap = null } = {}) {
   out.push(heading("Legend", y)); y += 5;
   for (const e of plan.legend) {
     const lines = wrap(e.label, inner - 11, 2.6);
-    out.push(legendPatch(e, X, y - 3)); out.push(textBlock(X + 11, y, lines, 2.6));
+    out.push(legendPatch(e, X, y - 3));
+    out.push(e.kind === "topic" ? lines.map((t, i) => `<text x="${f2(X + 11)}" y="${f2(y + i * 2.6 * 1.3)}" font-size="2.6" fill="${INK}">${i === 0 ? `<tspan font-weight="700">${esc(e.topic)}:</tspan>${esc(t.slice(e.topic.length + 1))}` : esc(t)}</text>`).join("") : textBlock(X + 11, y, lines, 2.6));
     y += Math.max(1, lines.length) * 2.6 * 1.3 + 2;
   }
   y += 3;
@@ -465,9 +597,9 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   return {
     site, evidence, rings_km: rings, extent_km, pc: r.presentation_crs || null, locator, names,
     title: `${place}${assetWord}: ${what}`,
-    subtitle: [s.asset_label ? `${cap(s.asset_label)}${s.asset_assumed ? " (assumed)" : ""}` : null, s.area_km2 ? `${fmtArea(s.area_km2)}` : null, r.finished_at ? `screened ${String(r.finished_at).slice(0, 10)}` : null].filter(Boolean).join(" · "),
+    subtitle: [s.asset_label ? `${cap(s.asset_label)}${s.asset_assumed ? " (assumed)" : ""}` : null, s.area_km2 ? `${fmtArea(s.area_km2)}` : null].filter(Boolean).join(" · "),
     notes,
-    small: [`Run ${r.id || "not recorded"} · skill ${skill} · cartography 0.7 · printed ${printed.slice(0, 10)} · A3 · asktobler.com`],
+    small: [`Run ${r.id || "not recorded"}${r.finished_at ? ` · screened ${String(r.finished_at).slice(0, 10)}` : ""} · skill ${skill} · cartography 0.8 · printed ${printed.slice(0, 10)} · A3 · asktobler.com`],
   };
 }
 const fmtArea = (km2) => (km2 >= 1 ? `${km2.toLocaleString("en-GB", { maximumFractionDigits: 1 })} km²` : `${(km2 * 100).toLocaleString("en-GB", { maximumFractionDigits: 1 })} ha`);

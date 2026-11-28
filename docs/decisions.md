@@ -2570,3 +2570,22 @@ A thinking session with Rob, from his review of EIA screening practice. Docs onl
   Sources). Safari before 18.2 ignores `@page size`, so there the person picks A3 landscape in the print box; the
   status line says so. A sheet printed on other paper is fitted to it, so its "1:25,000 at A3" is then not true to
   scale (the scale bar still is).
+
+## 28 Nov 2026, evening: the sheet after Rob's PDFs from Chrome (legend by topic, labels, date)
+
+- **Why:** Rob printed the Linlithgow solar run's site and heritage sheets in Chrome ("very good"). Asks: one legend
+  swatch per topic (the heritage sheet had three of the same pink), labels on the map (nothing was labelled), and the
+  screened date in the small print rather than the subtitle. Safari on his old MacBook isn't worth more work.
+- **What:** the legend has one entry per topic: its colour, a mark for each kind of shape drawn, and "**Topic:** layer,
+  layer". Labels (`placeLabels`): every named finding drawn, nearest first, each name once; points beside the dot,
+  lines along the line (upright), areas inside when the name fits and beside the shape when not; kept in the frame,
+  clear of each other and of the north arrow, else left off; at most 30. Names that only say what kind of thing it is
+  (compared word by word with the feature's own layer and type: "Power line (132 kV)", "Homes (residential land)")
+  aren't labels. The screened date moved to the small print. Cartography skill 0.8.
+- **Tested:** 19 unit tests (new: one entry per topic with its marks; labels once each, in the frame, clear of each
+  other and the arrow, kinds of thing left out, a line's label along it; the date in the small print). Browser check
+  on desktop and phone sizes: one legend entry per topic, five labels drawn.
+- **Not tested:** labels on a real run with many features (a town's listed buildings): the 30 cap and "left off
+  rather than overlap" decide which show, nearest first. Labels don't yet avoid the basemap's own labels or lines.
+- **Judgement calls:** labels are the findings' names, not F numbers (the report's F numbers are flags, not features;
+  linking them is for 2d). Nearest first decides who wins a crowded spot.
