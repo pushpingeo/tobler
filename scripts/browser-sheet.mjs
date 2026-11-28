@@ -11,7 +11,7 @@ import geojsonvt from "geojson-vt";
 import vtpbf from "vt-pbf";
 import * as R from "../js/reference.js";
 import { presentationCrs, projectorFor } from "../js/presentation.js";
-import { encodeRun } from "../js/share.js";
+import { encodeRun, slimRun } from "../js/share.js";
 import { fakeEpsg } from "../test/fake-epsg.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
@@ -51,6 +51,17 @@ const record = { type: "FeatureCollection", features: [site,
       { id: "F-03", risk: "A415 and a 132 kV line beside the site", fids: ["g", "h"], evidence: [] }],
     checks: [{ id: "flood-zones", topic: "water", label: "Flood zones (rivers and sea)", state: "found", source: { dataset: FLOOD, publisher: "Environment Agency" } }] } };
 const code = await encodeRun(record);
+// The same run as the app keeps it: 40 more listed buildings no finding cites, and a finding that cites a check's
+// result (surface water flooding), whose shapes no finding cites by id. Its link carries only the cited shapes.
+const SW = "Surface water flooding, medium likelihood (made up)";
+const fullRecord = { ...record, features: [...record.features,
+  ...Array.from({ length: 40 }, (_, i) => evid({ type: "Point", coordinates: [-1.25 + (i % 8) * 0.005, 51.645 + Math.floor(i / 8) * 0.004] }, { fid: `lb${i}`, name: `Listed building ${i}`, theme: "heritage", dataset: "Listed buildings", publisher: "Historic England", licence: "OGL v3.0", distance_km: 0.5 + i * 0.01 })),
+  evid(sq(-1.234, 51.6525, -1.232, 51.6535).geometry, { fid: "sw1", name: "Surface water flooding", theme: "water", dataset: SW, publisher: "A publisher", distance_km: 0 }),
+  evid(sq(-1.228, 51.656, -1.226, 51.657).geometry, { fid: "sw2", name: "Surface water flooding", theme: "water", dataset: SW, publisher: "A publisher", distance_km: 0.1 })],
+  tobler_run: { ...record.tobler_run, started_at: "2026-11-28T11:59:00Z", data_gaps: [], assessments: [],
+    flags: [...record.tobler_run.flags, { id: "F-04", risk: "Surface water flooding on the site", theme: "water", fids: [], evidence: [{ ref: "surface-water", check: "surface-water", traced: true }] }],
+    checks: [...record.tobler_run.checks, { id: "surface-water", topic: "water", label: "Surface water flooding", state: "found", source: { dataset: SW, publisher: "A publisher" } }] } };
+const slimCode = await encodeRun(slimRun(fullRecord));
 
 // Synthetic basemap: a dot every 0.02° round the site.
 const dots = [];
@@ -143,6 +154,25 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   check(panel.labels.length >= 3 && panel.labels.every((t) => /^F-0[123]$/.test(t)) && ["F-01", "F-02", "F-03"].every((f) => panel.labels.includes(f)), `${label}: the map carries finding numbers only (${panel.labels.join(", ")})`);
   check(/FINDINGS/.test(panel.all) && /Two schools within 600 m/.test(panel.all), `${label}: the panel's findings key says what each number is`);
   check(panel.bottom - panel.lastY > 3 && panel.bottom - panel.lastY < 5, `${label}: the panel's small print sits on the bottom edge (${(panel.bottom - panel.lastY).toFixed(1)} mm above the border)`);
+  // The whole run (Rob, 28 Nov): from a link alone the sheet draws the cited shapes and says so; opened from the run
+  // in Tobler (?p=, the project this browser keeps) it draws everything found, and a check-cited finding gets its number.
+  const look = () => page.evaluate(() => { const svg = document.querySelector("#sheet svg"); return { full: window.__sheet.full, error: window.__sheet.error || null, context: svg?.querySelectorAll(".context").length || 0,
+    labels: [...(svg?.querySelectorAll("text") || [])].filter((t) => t.getAttribute("paint-order") === "stroke").map((t) => t.textContent), text: (svg?.textContent || "").replace(/\s+/g, " ") }; });
+  await page.goto(`http://localhost:8000/sheet.html?kind=around&p=p-none#${slimCode}`);
+  await page.reload(); await page.waitForFunction(() => window.__sheet?.ready, null, { timeout: 90000 });
+  const fromLink = await look();
+  check(!fromLink.error && fromLink.full === false && fromLink.context === 0 && /Drawn from a shared link: 6 of the 51 features found/.test(fromLink.text) && /F-04/.test(fromLink.text) && /not drawn on this map/.test(fromLink.text) && !fromLink.labels.includes("F-04"),
+    `${label}: from a link alone, the sheet says it draws 6 of 51 features and that F-04 isn't drawn (${fromLink.error || `full ${fromLink.full}, context ${fromLink.context}, ${fromLink.text.match(/Drawn from[^.]*\./)?.[0]}, labels ${fromLink.labels.join(",")}`})`);
+  await page.evaluate((project) => new Promise((res, rej) => { const rq = indexedDB.open("tobler", 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore("projects", { keyPath: "id" });
+    rq.onsuccess = () => { const t = rq.result.transaction("projects", "readwrite"); t.objectStore("projects").put(project); t.oncomplete = () => { rq.result.close(); res(); }; t.onerror = () => rej(t.error); };
+    rq.onerror = () => rej(rq.error); }), { id: "p-test", name: "Culham", places: [], runs: [fullRecord] });
+  await page.goto(`http://localhost:8000/sheet.html?kind=around&p=p-test#${slimCode}`);
+  await page.reload(); await page.waitForFunction(() => window.__sheet?.ready, null, { timeout: 90000 });
+  const whole = await look();
+  check(!whole.error && whole.full === true && whole.context >= 40 && !/Drawn from a shared link/.test(whole.text) && whole.labels.includes("F-04") && !/not drawn on this map/.test(whole.text) && /Surface water flooding/.test(whole.text),
+    `${label}: opened from the run, the whole run draws (${whole.context} unlabelled context shapes) and F-04 has its number on the map (${whole.error || whole.labels.join(", ")})`);
+  await page.screenshot({ path: `${OUT}/sheet-whole-${label}.png`, fullPage: false });
   if (label === "desktop") {
     // Printed three ways: as Chrome does it (paper from @page), forced A3, and on A4 portrait with margins, as a
     // browser that ignores @page size would (Safari before 18.2). Each must be one page with the sheet on it.

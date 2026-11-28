@@ -1857,7 +1857,10 @@ function showRun(record) {
     const w = window.open("about:blank", "_blank"); // opened now, while it's still a click, so it isn't blocked
     try {
       const s = entry.shareReady || await entry.share;
-      if (w) w.location.href = s.url; else location.assign(s.url);
+      // ?p: this browser's project, so the report's map sheet can draw the whole run from here (js/sheetpage.js).
+      // The copied share link doesn't carry it.
+      const u = new URL(s.url); if (project.id) u.searchParams.set("p", project.id);
+      if (w) w.location.href = u.href; else location.assign(u.href);
       sessionLog.push({ at: new Date().toISOString(), report: r.id, chars: s.chars });
     } catch (e) { w?.close(); shareNote.hidden = false; shareNote.textContent = `The report couldn't be made: ${e.message}`; }
   });

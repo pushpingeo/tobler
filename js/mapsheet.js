@@ -449,10 +449,14 @@ export function sheetSvg(plan, { basemap = null } = {}) {
   // they overlap (Rob, 28 Nov); within each, areas, then lines, then points.
   const kindOrder = (l) => (l.mm.points.length && !l.mm.polys.length && !l.mm.lines.length ? 2 : l.mm.lines.length && !l.mm.polys.length ? 1 : 0);
   const drawOrder = plan.layers.filter((x) => x.draws).sort((a, b) => (b.rank ?? Infinity) - (a.rank ?? Infinity) || kindOrder(a) - kindOrder(b));
+  // What no finding cites is context (Rob, 28 Nov: "points without labels might be worth something"): everything the
+  // run found draws, smaller and fainter, unlabelled; what a finding cites draws at full weight on top, with its number.
   for (const l of drawOrder) {
-    if (l.mm.polys.length) out.push(`<path d="${polysD(l.mm.polys)}" fill="${l.colour}" fill-opacity="${l.surrounds ? 0.03 : 0.16}" fill-rule="evenodd" stroke="${l.colour}" stroke-width="0.45"/>`);
-    for (const ln of l.mm.lines) out.push(`<path d="${lineD(ln)}" fill="none" stroke="${l.colour}" stroke-width="0.6"/>`);
-    for (const [x, y] of l.mm.points) out.push(`<circle cx="${f2(x)}" cy="${f2(y)}" r="1.3" fill="${l.colour}" stroke="#fff" stroke-width="0.35"/>`);
+    const q = !l.flag;
+    if (l.mm.polys.length) out.push(`<path${q ? ' class="context"' : ""} d="${polysD(l.mm.polys)}" fill="${l.colour}" fill-opacity="${l.surrounds ? 0.03 : q ? 0.08 : 0.16}" fill-rule="evenodd" stroke="${l.colour}" stroke-width="${q ? 0.25 : 0.45}"${q ? ' stroke-opacity="0.7"' : ""}/>`);
+    for (const ln of l.mm.lines) out.push(`<path${q ? ' class="context"' : ""} d="${lineD(ln)}" fill="none" stroke="${l.colour}" stroke-width="${q ? 0.35 : 0.6}"${q ? ' stroke-opacity="0.7"' : ""}/>`);
+    for (const [x, y] of l.mm.points) out.push(q ? `<circle class="context" cx="${f2(x)}" cy="${f2(y)}" r="0.75" fill="${l.colour}" fill-opacity="0.75" stroke="#fff" stroke-width="0.2"/>`
+      : `<circle cx="${f2(x)}" cy="${f2(y)}" r="1.3" fill="${l.colour}" stroke="#fff" stroke-width="0.35"/>`);
   }
   // The site: a red line with a white casing, a faint fill; red is the site's alone.
   const sd = polysD(plan.site.polys);
@@ -632,7 +636,18 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   // whether or not anything of theirs draws.
   const flags = (r.flags || []).map((fl, i) => ({ id: fl.id || `F-${String(i + 1).padStart(2, "0")}`, risk: String(fl.risk || "").trim(), nearest_km: fl.nearest_km ?? null,
     on_sheet: kind !== "topic" || topicOf(fl.theme || fl.topic) === t }));
-  const ranked = all.map((f) => (rankOf.has(f.properties.fid) ? { ...f, properties: { ...f.properties, ...rankOf.get(f.properties.fid) } } : f));
+  // A flag that cites a check's result (by the check's id, no features of its own: "surface water flooding in the
+  // search area") takes the shapes that check read, where no flag cites them one by one: matched by the check's
+  // source datasets. Only a full run holds those shapes; a link carries the ones cited by id.
+  const dsOf = new Map();
+  for (const c of r.checks || []) dsOf.set(c.id, [c.source, ...(c.sources || [])].map((x) => x?.dataset).filter(Boolean));
+  const rankByDataset = new Map();
+  (r.flags || []).forEach((fl, i) => {
+    const id = fl.id || `F-${String(i + 1).padStart(2, "0")}`;
+    for (const e of fl.evidence || []) for (const ds of dsOf.get(e.check) || []) if (!rankByDataset.has(ds)) rankByDataset.set(ds, { flag_rank: i, flag: id });
+  });
+  const flagOf = (p) => rankOf.get(p.fid) || rankByDataset.get(p.dataset) || null;
+  const ranked = all.map((f) => (flagOf(f.properties) ? { ...f, properties: { ...f.properties, ...flagOf(f.properties) } } : f));
   const evidence = kind === "topic" ? ranked.filter((f) => topicOf(f.properties.theme) === t) : ranked;
   const extent_km = kind === "site" ? 0 : Math.min(furthestOf(evidence) || (kind === "around" ? Math.min(furthestReach, 1) : 0.5), furthestReach);
   const rings = (r.reach?.ladder || []).filter((v) => v <= extent_km * 1.5 + 1e-9);
@@ -644,6 +659,8 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   for (const c of r.checks || []) for (const src of [c.source, ...(c.sources || [])]) if (src?.dataset && c.label && !(src.dataset in names)) names[src.dataset] = c.label;
   const notes = [];
   if (kind === "topic" && !evidence.length) notes.push(`Nothing from this topic's checks is in this run's shared shapes.`);
+  // From a link (js/share.js), only the shapes behind the findings travelled. Said on the sheet: not drawn isn't not found.
+  if (r.shared && Number.isFinite(r.evidence_total) && r.evidence_total > all.length) notes.push(`Drawn from a shared link: ${all.length} of the ${r.evidence_total} features found (those the findings cite). Open the sheet from the run in Tobler for all of them.`);
   const skill = typeof r.skill === "string" ? r.skill : `${r.skill?.name || "ntr-screening"}${r.skill?.version ? ` ${r.skill.version}` : ""}`;
   return {
     site, evidence, rings_km: rings, extent_km, pc: r.presentation_crs || null, locator, names, flags,

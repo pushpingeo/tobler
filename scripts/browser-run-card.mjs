@@ -282,7 +282,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(rep.rows.join(",") === "F-01,F-02" && /^Next step: Agree crossing/.test(rep.next), `${label}: report has one row per finding with its next step (${rep.rows.join(",")})`);
   check(rep.imgs.length === 2 && rep.imgs.every((n) => n > 5000), `${label}: both maps drawn and copied as pictures for print (${rep.imgs.join(", ")})`);
   check(rep.sources > 0 && /Indicative desk screening/.test(rep.disclaimer), `${label}: sources and disclaimer in the report (${rep.sources} sources)`);
-  check(rep.search === "?u=metric" && /^Distances in metres and kilometres/.test(rep.units), `${label}: the report link carries its units and the report says which it shows (${rep.search} "${rep.units.slice(0, 40)}")`);
+  check(/^\?u=metric&p=p-[\w-]+$/.test(rep.search) && /^Distances in metres and kilometres/.test(rep.units), `${label}: the report link carries its units and this browser's project (for the whole-run map sheet), and the report says which units it shows (${rep.search} "${rep.units.slice(0, 40)}")`);
   check(rep.crossing, `${label}: the report says the flowline crosses the site's edge, with its length on the site (package B) (${rep.flowline.join(" | ").slice(0, 300)})`);
   check(!repErrors.length, `${label}: no errors on the report page${repErrors.length ? `: ${repErrors.join(" | ").slice(0, 200)}` : ""}`);
   await rp.screenshot({ path: `/tmp/report-${label}.png`, fullPage: true });

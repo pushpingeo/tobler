@@ -181,6 +181,20 @@ await test("the map carries numbers; the panel's findings key says what each is,
   const plan2 = S.planSheet(S.sheetInputs(rec2), PGB);
   assert.deepEqual(plan2.findings.map((f) => [f.id, f.drawn]), [["F-01", false], ["F-02", true]]);
   assert.deepEqual(plan2.labels.map((l) => l.text), ["F-02"]);
+  // With the whole run to hand, a check-cited flag takes the shapes its check read (by the check's source dataset).
+  const flood = ev(sq(-1.2345, 51.6525, -1.2335, 51.6532).geometry, { fid: "fz", name: "Flood zone", theme: "water", dataset: "Flood zones (made up)", distance_km: 0 });
+  const rec4 = record([homes, flood, ...permits]);
+  rec4.tobler_run.flags = rec2.tobler_run.flags;
+  rec4.tobler_run.checks = [{ id: "flood_zones", label: "Flood zones", source: { dataset: "Flood zones (made up)" } }];
+  const plan4 = S.planSheet(S.sheetInputs(rec4), PGB);
+  assert.deepEqual(plan4.findings.map((f) => [f.id, f.drawn]), [["F-01", true], ["F-02", true]]);
+  assert.ok(plan4.labels.some((l) => l.text === "F-01"), "its number is on the map");
+  const svg4 = S.sheetSvg(plan4);
+  assert.equal((svg4.match(/class="context"/g) || []).length, plan4.layers.filter((l) => l.draws && !l.flag).length, "what no finding cites draws as quiet context");
+  assert.ok(plan4.layers.filter((l) => l.draws && !l.flag).length >= 5 && !plan4.notes.length);
+  // From a link, the sheet says how much of the run it draws.
+  rec4.tobler_run.shared = { at: "x" }; rec4.tobler_run.evidence_total = 646;
+  assert.match(S.sheetInputs(rec4).notes.join(" "), /Drawn from a shared link: 8 of the 646 features found/);
   // A topic sheet lists its own topic's flags only.
   const plan3 = S.planSheet(S.sheetInputs(rec2, { kind: "topic", topic: "community-health" }), PGB);
   assert.deepEqual(plan3.findings.map((f) => f.id), ["F-02"]);

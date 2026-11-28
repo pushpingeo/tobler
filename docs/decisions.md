@@ -2654,3 +2654,19 @@ or its shapes aren't in the link.
   check's own features don't travel. A lead, not in the order.
 - **Not confirmed:** which of the two causes Rob's F-01 had; the sheet's link wasn't to hand.
 - Skill `cartography` wording changed (findings key); version left at 1.0. No gate: no answer changes.
+
+## 28 Nov 2026, evening: the sheet draws the whole run, with findings on top (Rob: "the printed map loses a lot of features")
+Rob's Edinburgh run found 646 features; the sheet drew the few dozen the findings cite, because it reads the share
+link and the link carries only those. F-01 (surface water flooding, cited as a check's result) had no shape at all.
+Rob chose: hand the whole run to the sheet in the browser (not a fatter link); every context point draws.
+- **How:** the app's Report button adds `?p=<project id>` (the copied share link doesn't). The sheet page reads that
+  project from this browser's IndexedDB (`js/projectstore.js`, where runs are already kept whole) and uses the run with
+  the same id, start time and presentation CRS; otherwise the link's. Nothing leaves the browser (invariant 7).
+- **Drawing:** what no finding cites is context (points 0.75 mm, fainter, thinner outlines), unlabelled, under the
+  findings. Labels unchanged: numbers only, four per finding.
+- **Check-cited findings:** a flag whose evidence is a check takes the features from that check's source datasets
+  where no flag cites them by id. So every feature of that dataset draws as that finding's.
+- **From a link alone:** the sheet says "Drawn from a shared link: n of N features found".
+- **Approximations:** dataset title is the join between a check and its features (a title shared by two checks would
+  give both to the earlier finding). A project is saved 0.7 s after a change; a sheet opened sooner falls back to the
+  link. Neither changes a screening answer. No gate: no answer changes.
