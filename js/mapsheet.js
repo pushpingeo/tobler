@@ -425,7 +425,7 @@ function legendPatch(e, x, y) {
     if (m.has("point")) out.push(`<circle cx="${x + 3.5}" cy="${y + 2}" r="1.3" fill="${e.colour}" stroke="#fff" stroke-width="0.35"/>`);
     return out.join("");
   }
-  if (e.kind === "site") return `<rect x="${x}" y="${y}" width="7" height="4" fill="${SITE_COLOUR}" fill-opacity="0.12" stroke="#fff" stroke-width="1.1"/><rect x="${x}" y="${y}" width="7" height="4" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"/>`;
+  if (e.kind === "site") return `<rect x="${x}" y="${y}" width="7" height="4" fill="none" stroke="#fff" stroke-width="1.1"/><rect x="${x}" y="${y}" width="7" height="4" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"/>`;
   if (e.kind === "band") return `<line x1="${x}" y1="${y + 2}" x2="${x + 7}" y2="${y + 2}" stroke="${INK}" stroke-opacity="0.55" stroke-width="0.3" stroke-dasharray="1 0.8"/>`;
   if (e.kind === "line") return `<line x1="${x}" y1="${y + 2}" x2="${x + 7}" y2="${y + 2}" stroke="${e.colour}" stroke-width="0.6"/>`;
   if (e.kind === "point") return `<circle cx="${x + 3.5}" cy="${y + 2}" r="1.3" fill="${e.colour}" stroke="#fff" stroke-width="0.35"/>`;
@@ -458,9 +458,9 @@ export function sheetSvg(plan, { basemap = null } = {}) {
     for (const [x, y] of l.mm.points) out.push(q ? `<circle class="context" cx="${f2(x)}" cy="${f2(y)}" r="0.75" fill="${l.colour}" fill-opacity="0.75" stroke="#fff" stroke-width="0.2"/>`
       : `<circle cx="${f2(x)}" cy="${f2(y)}" r="1.3" fill="${l.colour}" stroke="#fff" stroke-width="0.35"/>`);
   }
-  // The site: a red line with a white casing, a faint fill; red is the site's alone.
+  // The site: a red line with a white casing and no fill (Rob, 28 Nov), so what's inside it reads; red is the site's alone.
   const sd = polysD(plan.site.polys);
-  if (sd) out.push(`<path d="${sd}" fill="${SITE_COLOUR}" fill-opacity="0.08" fill-rule="evenodd" stroke="#fff" stroke-width="1.3"/><path d="${sd}" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"/>`);
+  if (sd) out.push(`<path d="${sd}" fill="none" stroke="#fff" stroke-width="1.3"/><path d="${sd}" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"/>`);
   for (const ln of plan.site.lines) out.push(`<path d="${lineD(ln)}" fill="none" stroke="#fff" stroke-width="1.3"/><path d="${lineD(ln)}" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"/>`);
   for (const [x, y] of plan.site.points) out.push(`<circle cx="${f2(x)}" cy="${f2(y)}" r="1.6" fill="${SITE_COLOUR}" stroke="#fff" stroke-width="0.6"/>`);
   // Feature labels: the findings' own names, dark with a white halo, each once (Rob, 28 Nov; skill section 6).

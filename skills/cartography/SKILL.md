@@ -99,7 +99,7 @@ template makes by the rules written here; a person can override them.
   is filled at that scale, so the map usually shows more than the minimum.
 
 ## 6. Drawing
-- Red is the site's alone: a red line with a white casing, a faint fill.
+- Red is the site's alone: a red line with a white casing, no fill, so what's on the site reads (Rob, 28 Nov).
 - Distance bands are true buffers of the site's outline (geodesic), drawn faint and dashed, labelled by distance.
 - Topic colours come from the shared topic palette (at most eight); context layers are drawn quieter than the
   topic's own.
