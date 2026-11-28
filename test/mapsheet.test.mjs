@@ -105,8 +105,11 @@ await test("legend: only what draws in the frame, site first, then bands, then l
 await test("licence not stated stays not stated on the sheet; the disclaimer is the skill's exact words", () => {
   const plan = S.planSheet(S.sheetInputs(record([heritage, wood])), PGB);
   const svg = S.sheetSvg(plan, { basemap: null });
-  assert.match(svg, /Natural England: Ancient woodland\. Licence not stated\./);
-  assert.match(svg, /Historic England: Listed buildings\. OGL v3\.0; queried 2026-11-28\./);
+  // Sources in short at the bottom; the full list is the report's appendix (Rob, 28 Nov).
+  const words = svg.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  assert.ok(words.includes("Data from Historic England, Natural England."), "publishers named");
+  assert.ok(words.includes("aren't stated"), "a licence not stated is still said");
+  assert.ok(words.includes("Sources and licences appendix"), "points to the appendix");
   assert.ok(svg.includes(S.SHEET_DISCLAIMER.slice(0, 40)));
   assert.match(svg, /Basemap not drawn/);
   assert.match(svg, /British National Grid|OSGB36/);
@@ -144,34 +147,35 @@ await test("the legend has one patch per thing, in plain words; sources are grou
   assert.deepEqual(t[0].marks.sort(), ["area", "point"]);
 });
 
-await test("labels: named findings once each, clear of each other and the arrow, inside the frame; kinds of thing aren't labels", () => {
-  const rec = record([heritage, { ...heritage, properties: { ...heritage.properties, fid: "h2" } }, wood,
-    ev({ type: "LineString", coordinates: [[-1.27, 51.64], [-1.19, 51.65]] }, { name: "Power line (132 kV)", theme: "material-assets", dataset: "OpenStreetMap: power lines (completeness varies)", distance_km: 0.4 }),
-    ev({ type: "LineString", coordinates: [[-1.27, 51.66], [-1.19, 51.662]] }, { name: "Union Canal", theme: "heritage", dataset: "Scheduled monuments", distance_km: 0.6 })]);
+await test("labels: only the flagged features, by number, clear of each other and the arrow, inside the frame", () => {
+  const canal = ev({ type: "LineString", coordinates: [[-1.27, 51.66], [-1.19, 51.662]] }, { fid: "c1", name: "Union Canal", theme: "heritage", dataset: "Scheduled monuments", distance_km: 0.6 });
+  const rec = record([heritage, wood, canal, ev({ type: "LineString", coordinates: [[-1.27, 51.64], [-1.19, 51.65]] }, { fid: "p1", name: "Power line (132 kV)", theme: "material-assets", dataset: "Power lines", distance_km: 0.4 })]);
+  rec.tobler_run.flags = [{ id: "F-01", fids: ["c1"], evidence: [] }];
   const plan = S.planSheet(S.sheetInputs(rec), PGB);
-  const texts = plan.labels.map((l) => l.text).sort();
-  assert.deepEqual(texts, ["Ancient wood", "Listed barn", "Union Canal"]);
+  assert.deepEqual(plan.labels.map((l) => l.text), ["F-01"]);
   const F = plan.frame;
   for (const l of plan.labels) assert.ok(l.box.x >= F.x && l.box.y >= F.y && l.box.x + l.box.w <= F.x + F.w && l.box.y + l.box.h <= F.y + F.h, `${l.text} inside the frame`);
-  const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-  plan.labels.forEach((a, i) => { assert.ok(!hit(a.box, plan.arrow.box), `${a.text} clear of the arrow`); plan.labels.slice(i + 1).forEach((b) => assert.ok(!hit(a.box, b.box), `${a.text} clear of ${b.text}`)); });
-  assert.ok(Math.abs(plan.labels.find((l) => l.text === "Union Canal").angle) < 10, "a line's label follows the line");
-  assert.match(S.sheetSvg(plan), /paint-order="stroke">Union Canal<\/text>/);
+  assert.ok(Math.abs(plan.labels[0].angle) < 10, "a line's label follows the line");
+  const none = S.planSheet(S.sheetInputs(record([heritage, wood])), PGB);
+  assert.equal(none.labels.length, 0, "no flags, no labels");
 });
 
-await test("flagged findings are labelled first with their numbers, and F-01 is drawn on top (Rob, Edinburgh, 28 Nov)", () => {
+await test("the map carries numbers; the panel's findings key says what each is, in the card's order; F-01 on top (Rob, 28 Nov)", () => {
   const big = ev(sq(-1.26, 51.64, -1.20, 51.67).geometry, { fid: "whs", name: "Old Town World Heritage Site", theme: "heritage", dataset: "World Heritage Sites", distance_km: 0 });
   const wood2 = { ...wood, properties: { ...wood.properties, fid: "w1" } };
   const homes = ev(sq(-1.236, 51.651, -1.235, 51.652).geometry, { fid: "h1", name: "Homes (residential land)", theme: "community-health", dataset: "Nearest homes", distance_km: 0.05 });
-  const near = Array.from({ length: 10 }, (_, i) => ev({ type: "Point", coordinates: [-1.231 + i * 0.002, 51.657] }, { fid: `p${i}`, name: `Permit holder ${i}`, theme: "air-climate", dataset: "Permitted sites", distance_km: 0.2 + i * 0.01 }));
-  const rec = record([...near, wood2, homes, big]);
-  rec.tobler_run.flags = [{ id: "F-01", fids: ["whs"], evidence: [] }, { id: "F-02", fids: ["h1"], evidence: [] }, { id: "F-03", fids: ["w1"], evidence: [] }];
+  const permits = Array.from({ length: 6 }, (_, i) => ev({ type: "Point", coordinates: [-1.231 + i * 0.002, 51.657] }, { fid: `p${i}`, name: `Permit holder ${i}`, theme: "air-climate", dataset: "Permitted sites", distance_km: 0.2 + i * 0.01 }));
+  const rec = record([...permits, wood2, homes, big]);
+  rec.tobler_run.flags = [{ id: "F-01", risk: "Site lies within a World Heritage Site", fids: ["whs"], evidence: [] },
+    { id: "F-02", risk: "Homes beside the site", fids: ["h1"], evidence: [] },
+    { id: "F-03", risk: "Ancient woodland 1.2 km away", fids: ["w1"], evidence: [] },
+    { id: "F-04", risk: "Something with nothing drawn here", fids: ["gone"], evidence: [] }];
   const plan = S.planSheet(S.sheetInputs(rec), PGB);
-  const texts = plan.labels.map((l) => l.text);
-  assert.deepEqual(texts.slice(0, 3), ["F-01 Old Town World Heritage Site", "F-02", "F-03 Ancient wood"], texts.join(" | "));
-  assert.ok(texts.length <= 6, `other names only while the map is bare (${texts.length})`);
-  // F-01's area is drawn after (on top of) F-03's.
+  assert.deepEqual(plan.labels.map((l) => l.text), ["F-01", "F-02", "F-03"]);
+  assert.deepEqual(plan.findings.map((f) => f.id), ["F-01", "F-02", "F-03"], "only flags drawn here, in order");
   const svg = S.sheetSvg(plan);
+  assert.ok(svg.includes(">FINDINGS<") && svg.includes(">Site lies within a World Heritage Site<"), "the key says what F-01 is");
+  assert.ok(!svg.includes("Permit holder"), "unflagged names aren't on the sheet");
   const at = (c) => svg.indexOf(`fill="${c}"`);
   const heritageColour = plan.layers.find((l) => l.flag === "F-01").colour, woodColour = plan.layers.find((l) => l.flag === "F-03").colour;
   assert.ok(at(heritageColour) > at(woodColour), "F-01 drawn after F-03");

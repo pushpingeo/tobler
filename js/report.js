@@ -72,15 +72,19 @@ export function evidenceRows(run) {
 // Every source the report relies on, once, with its licence.
 export function sourcesOf(record) {
   const seen = new Map();
-  const add = (dataset, publisher, licence) => {
+  const add = (dataset, publisher, licence, checked = "") => {
     if (!dataset) return;
     const k = `${dataset}|${publisher || ""}`;
-    if (!seen.has(k)) seen.set(k, { dataset, publisher: publisher || "", licence: licence || "" });
-    else if (!seen.get(k).licence && licence) seen.get(k).licence = licence;
+    if (!seen.has(k)) seen.set(k, { dataset, publisher: publisher || "", licence: licence || "", checked_at: checked || "" });
+    else {
+      const was = seen.get(k);
+      if (!was.licence && licence) was.licence = licence;
+      if (checked && (!was.checked_at || checked > was.checked_at)) was.checked_at = checked;
+    }
   };
   // Evidence the analyst named but the tools never returned isn't a source.
-  for (const f of record.tobler_run.flags) for (const e of f.evidence || []) if (e.traced) add(e.dataset, e.publisher, e.licence);
-  for (const c of record.tobler_run.checked) if (c.result !== "not checked") add(c.dataset, c.publisher, c.licence);
+  for (const f of record.tobler_run.flags) for (const e of f.evidence || []) if (e.traced) add(e.dataset, e.publisher, e.licence, e.checked);
+  for (const c of record.tobler_run.checked) if (c.result !== "not checked") add(c.dataset, c.publisher, c.licence, c.checked_at);
   return [...seen.values()].sort((a, b) => a.dataset.localeCompare(b.dataset));
 }
 

@@ -251,7 +251,7 @@ function render(record) {
   const src = el("section", null, "sources");
   src.append(el("h2", "Sources and licences"));
   const ul = el("ul");
-  for (const x of sourcesOf(record)) ul.append(el("li", `${x.dataset}${x.publisher ? `, ${x.publisher}` : ""}${x.licence ? `. ${x.licence}` : ". Licence not stated"}`));
+  for (const x of sourcesOf(record)) ul.append(el("li", `${x.dataset}${x.publisher ? `, ${x.publisher}` : ""}${x.licence ? `. ${x.licence}` : ". Licence not stated"}${x.checked_at ? `; queried ${String(x.checked_at).slice(0, 10)}` : ""}`));
   src.append(ul);
   src.append(el("p", "Basemap © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL).", "made"));
 

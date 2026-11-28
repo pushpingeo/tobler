@@ -2625,3 +2625,21 @@ A thinking session with Rob, from his review of EIA screening practice. Docs onl
   names capped, F-01's area drawn after F-03's); the sheet browser check.
 - **Judgement calls:** the F number on the label (the plan had F numbers for the sheets; easy to drop). A feature
   cited by several flags takes the first.
+
+## 28 Nov 2026, late evening: numbers on the map, a findings key in the panel, sources in short (Rob)
+
+- **Why:** Rob, on the Edinburgh sheet: "just put F1 on the map, and list what F1 is in the panel on the right,
+  matching the finding order … like a key", and summarise the sources at the bottom, pointing to a source appendix
+  published with the report.
+- **What:** labels are the finding's number only, on each feature a flag cites (up to four per flag; two of one flag
+  within 8 mm take one number); unflagged features aren't labelled. The panel: legend, then **Findings** (each flag
+  with a feature drawn on this sheet, in the card's order, number and the card's risk line; cut short with "… and n
+  more in the report"), then the locator if at least 16 mm is left. At the bottom: **Sources** in a few lines
+  (publishers, the OGL statement, © OpenStreetMap contributors, the basemap's attribution, a word if any licence isn't
+  standard or isn't stated, and a pointer to the report's Sources and licences appendix), then scale and coordinates,
+  disclaimer, small print. The report's sources list now gives the date each layer was queried. Cartography 1.0.
+- **Tested:** unit tests (numbers only; the key lists only flags drawn here, in order; unflagged names not on the
+  sheet; the sources summary names publishers, says when a licence isn't stated and points to the appendix; F-01 on
+  top). The sheet browser check on desktop and phone sizes with three flags.
+- **Judgement calls:** the key uses the card's risk line, which is still the analyst's wording (fault 1). The number
+  keeps the card's form, "F-01".

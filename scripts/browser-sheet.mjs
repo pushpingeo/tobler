@@ -45,7 +45,10 @@ const record = { type: "FeatureCollection", features: [site,
   evid({ type: "Point", coordinates: [-1.221, 51.659] }, { fid: "i", name: "Substation", theme: "material-assets", dataset: OSM("substations"), publisher: "OpenStreetMap contributors", licence: "ODbL 1.0", distance_km: 0.7 })],
   tobler_run: { id: "run-browser", skill: { name: "ntr-screening", version: "0.9" }, finished_at: "2026-11-28T12:00:00Z",
     site: { name: "Culham", asset_label: "battery storage", area_km2: 0.2 }, presentation_crs: pc,
-    reach: { furthest_km: 5, ladder: [0.1, 0.25, 0.5, 1, 2, 5] }, flags: [], checked: [],
+    reach: { furthest_km: 5, ladder: [0.1, 0.25, 0.5, 1, 2, 5] }, checked: [],
+    flags: [{ id: "F-01", risk: "Flood zones 2 and 3 about 500 m north of the site", fids: ["e", "f"], evidence: [] },
+      { id: "F-02", risk: "Two schools within 600 m", fids: ["c", "d"], evidence: [] },
+      { id: "F-03", risk: "A415 and a 132 kV line beside the site", fids: ["g", "h"], evidence: [] }],
     checks: [{ id: "flood-zones", topic: "water", label: "Flood zones (rivers and sea)", state: "found", source: { dataset: FLOOD, publisher: "Environment Agency" } }] } };
 const code = await encodeRun(record);
 
@@ -96,7 +99,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     text: document.querySelector("#sheet svg")?.textContent || "" }));
   check(!st.error && !st.warp?.error && st.svg, `${label}: the sheet drew with a warped basemap (${st.error || st.warp?.error || st.status}); ${tiles} synthetic tiles`);
   check(/EPSG:27700/.test(st.text) && /1:\d[\d,]* at A3/.test(st.text) && /mE/.test(st.text), `${label}: the sheet names EPSG:27700, its scale and the tick units`);
-  check(/Basemap: © OpenFreeMap/.test(st.text), `${label}: the basemap's attribution is under Sources`);
+  check(/Basemap © OpenFreeMap/.test(st.text) && /Sources and licences appendix/.test(st.text), `${label}: sources in short, with the basemap's attribution and a pointer to the report`);
 
   if (st.ground && st.warp?.widthPx) {
     // Where each dot should be in the warped picture, from the projector (node side).
@@ -127,15 +130,18 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     const svg = document.querySelector("#sheet svg"), texts = [...svg.querySelectorAll("text")];
     const at = (re) => texts.find((t) => re.test(t.textContent));
     const leg = +at(/^LEGEND$/).getAttribute("y"), loc = +at(/^LOCATION$/).getAttribute("y");
-    return { legend: texts.filter((t) => +t.getAttribute("y") > leg && +t.getAttribute("y") < loc && +t.getAttribute("x") > 330).map((t) => t.textContent),
-      labels: texts.filter((t) => t.getAttribute("paint-order") === "stroke" && t.getAttribute("font-weight") === "600").map((t) => t.textContent),
+    const fnd = at(/^FINDINGS$/) ? +at(/^FINDINGS$/).getAttribute("y") : loc;
+    return { legend: texts.filter((t) => +t.getAttribute("y") > leg && +t.getAttribute("y") < Math.min(loc, fnd) && +t.getAttribute("x") > 330).map((t) => t.textContent),
+      labels: texts.filter((t) => t.getAttribute("paint-order") === "stroke" && t.getAttribute("font-weight") === "700").map((t) => t.textContent),
+      all: texts.map((t) => t.textContent).join(" "),
       lastY: Math.max(...texts.filter((t) => +t.getAttribute("x") >= 322).map((t) => +t.getAttribute("y"))), bottom: 297 - 12 };
   });
   const joined = panel.legend.join(" ");
   const topics = panel.legend.filter((t) => /^[A-Z][\w ,&-]+:/.test(t)).map((t) => t.split(":")[0]);
   check(new Set(topics).size === topics.length && /Flood zones \(rivers and sea\)/.test(joined) && !/completeness|Tobler's copy|Flood Map for Planning/.test(joined),
     `${label}: the legend has one entry per topic, in plain words (${panel.legend.join(" | ")})`);
-  check(panel.labels.includes("A415") && panel.labels.includes("Ancient wood") && !panel.labels.some((t) => /Power line|completeness/.test(t)), `${label}: named findings are labelled on the map (${panel.labels.join(", ")})`);
+  check(panel.labels.length >= 3 && panel.labels.every((t) => /^F-0[123]$/.test(t)) && ["F-01", "F-02", "F-03"].every((f) => panel.labels.includes(f)), `${label}: the map carries finding numbers only (${panel.labels.join(", ")})`);
+  check(/FINDINGS/.test(panel.all) && /Two schools within 600 m/.test(panel.all), `${label}: the panel's findings key says what each number is`);
   check(panel.bottom - panel.lastY > 3 && panel.bottom - panel.lastY < 5, `${label}: the panel's small print sits on the bottom edge (${(panel.bottom - panel.lastY).toFixed(1)} mm above the border)`);
   if (label === "desktop") {
     // Printed three ways: as Chrome does it (paper from @page), forced A3, and on A4 portrait with margins, as a

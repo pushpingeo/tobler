@@ -155,39 +155,35 @@ export function arrowCorner(frame, { site, drawn }) {
 
 // ---- feature labels -------------------------------------------------------------------------------------------------
 
-export const LABEL_MM = 2.5; // about 7 pt
+export const LABEL_MM = 2.8; // about 8 pt
 const MAX_LABELS = 30;
-const BARE_LABELS = 6; // other named features are labelled only while fewer than this are on the map
+const PER_FLAG = 4;
+const anchorXY = (a) => (a.kind === "line" ? a.pts[Math.floor(a.pts.length / 2)] : [a.x, a.y]);
+const near = (a, b) => { const [ax, ay] = anchorXY(a), [bx, by] = anchorXY(b); return Math.hypot(ax - bx, ay - by) < 8; };
 const textW = (t) => t.length * LABEL_MM * 0.56;
 const boxesHit = (a, list) => list.some((b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
 const clean = (t) => String(t || "").trim();
 
-// Labels: the findings the run flagged first, in the card's order (F-01 first), each led by its number so the map
-// reads with the card and the report; then, only while the map is otherwise bare, other named features nearest first
-// (Rob, 28 Nov, Edinburgh: the nearest permits and addresses took the labels from the World Heritage Site and the SSSI).
-// Each name once, kept inside the frame and clear of each other and of the north arrow; a label that can't be placed
-// clear is left off, never overlapped. A flagged feature whose name only says what kind of thing it is gets its number.
+// Labels: the finding's number only ("F-01"), on each feature a flag cites (up to four per flag, nearest first); the
+// panel's key says what each number is, in the card's order (Rob, 28 Nov: "just put F1 on the map … like a key").
+// Placed in the card's order, so F-01 wins a crowded spot. Kept inside the frame and clear of each other and of the
+// north arrow; a label that can't be placed clear is left off, never overlapped. Unflagged features aren't labelled.
 export function placeLabels(layers, frame, obstacles = []) {
   const inner = { x: frame.x + 2, y: frame.y + 2, w: frame.w - 4, h: frame.h - 4 };
-  const best = new Map();
+  const best = [], perFlag = new Map();
   const order = (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9);
-  for (const l of [...layers].sort(order)) {
-    const name = clean(l.name).replace(/\s+/g, " ");
-    const named = name && !isGenericName(name, l);
-    if (!named && !l.flag) continue;
-    const short = named ? (name.length > 40 ? `${name.slice(0, 38).trim()}…` : name) : "";
-    const text = [l.flag, short].filter(Boolean).join(" ");
+  for (const l of [...layers].filter((x) => x.flag).sort(order)) {
+    if ((perFlag.get(l.flag) || 0) >= PER_FLAG) continue;
     const a = anchorOf(l.mm, inner);
     if (!a) continue;
-    const key = l.flag ? `${l.flag}|${short.toLowerCase()}` : short.toLowerCase();
-    if (!l.flag && [...best.values()].some((b) => b.short.toLowerCase() === short.toLowerCase())) continue;
-    const was = best.get(key);
-    if (!was || a.weight > was.a.weight * 1.5) best.set(key, { text, short, a, flagged: !!l.flag, order: was ? was.order : best.size });
+    // Two features of one flag side by side take one number.
+    if (best.some((b) => b.text === l.flag && near(b.a, a))) continue;
+    perFlag.set(l.flag, (perFlag.get(l.flag) || 0) + 1);
+    best.push({ text: l.flag, a, order: best.length });
   }
   const placed = [], taken = [...obstacles];
-  for (const { text, a, flagged } of [...best.values()].sort((x, y) => x.order - y.order)) {
+  for (const { text, a } of best) {
     if (placed.length >= MAX_LABELS) break;
-    if (!flagged && placed.length >= BARE_LABELS) break;
     const w = textW(text), h = LABEL_MM * 1.15;
     const tries = a.kind === "line" ? lineTries(a, w, h) : a.kind === "area" && a.room.w > w + 2 && a.room.h > h + 1 ? [{ x: a.x, y: a.y + h * 0.35, anchor: "middle" }] : [];
     if (a.kind === "area") {
@@ -359,7 +355,10 @@ export function planSheet(inputs, projector) {
     locator = { shape: s, bounds: b, frameGround: ground };
   }
 
-  return { paper, frame, scale, ground, site: siteMm, rings, layers, legend, arrow, ticks, locator, labels,
+  // The findings key: each flag with a feature drawn in this frame, in the card's order.
+  const drawnFlags = new Set(layers.filter((l) => l.draws && l.flag).map((l) => l.flag));
+  const findings = (inputs.flags || []).filter((f) => drawnFlags.has(f.id));
+  return { paper, frame, scale, ground, site: siteMm, rings, layers, legend, arrow, ticks, locator, labels, findings,
     scale_bar_m: scaleBarLength(scale), title: inputs.title || "", subtitle: inputs.subtitle || "", pc: inputs.pc || null,
     sources: [...src.values()].sort((a, b) => a.dataset.localeCompare(b.dataset)), small: inputs.small || [], wide_scale: WIDE_SCALES.includes(scale), notes: inputs.notes || [] };
 }
@@ -459,7 +458,7 @@ export function sheetSvg(plan, { basemap = null } = {}) {
   for (const [x, y] of plan.site.points) out.push(`<circle cx="${f2(x)}" cy="${f2(y)}" r="1.6" fill="${SITE_COLOUR}" stroke="#fff" stroke-width="0.6"/>`);
   // Feature labels: the findings' own names, dark with a white halo, each once (Rob, 28 Nov; skill section 6).
   for (const L of plan.labels) {
-    out.push(`<text x="${f2(L.x)}" y="${f2(L.y)}" font-size="${LABEL_MM}" font-weight="600" text-anchor="${L.anchor}"${L.angle ? ` transform="rotate(${f2(L.angle)} ${f2(L.x)} ${f2(L.y)})"` : ""} fill="${INK}" stroke="#fff" stroke-width="0.7" stroke-linejoin="round" paint-order="stroke">${esc(L.text)}</text>`);
+    out.push(`<text x="${f2(L.x)}" y="${f2(L.y)}" font-size="${LABEL_MM}" font-weight="700" text-anchor="${L.anchor}"${L.angle ? ` transform="rotate(${f2(L.angle)} ${f2(L.x)} ${f2(L.y)})"` : ""} fill="${INK}" stroke="#fff" stroke-width="0.7" stroke-linejoin="round" paint-order="stroke">${esc(L.text)}</text>`);
   }
   // Band labels, at the top of each ring that draws.
   for (const r of plan.rings.filter((x) => x.draws)) {
@@ -491,14 +490,18 @@ export function sheetSvg(plan, { basemap = null } = {}) {
   const heading = (t, yy) => `<text x="${f2(X)}" y="${f2(yy)}" font-size="2.3" font-weight="700" letter-spacing="0.14" fill="${GREY}">${esc(t.toUpperCase())}</text>`;
   const rule = (yy, w = 0.25) => `<line x1="${f2(X)}" y1="${f2(yy)}" x2="${f2(X + inner)}" y2="${f2(yy)}" stroke="${INK}" stroke-width="${w}"/>`;
 
-  // The bottom block, measured first so it can sit on the bottom edge.
+  // The bottom block, measured first so it can sit on the bottom edge: sources in short (each layer, its licence and
+  // date are in the report's appendix; Rob, 28 Nov), scale and coordinates, the disclaimer, the small print.
   const B = { coord: 2.5, note: 2.3, small: 2.3, lead: 1.32 };
   const coord = wrap(`${plan.pc ? presentationLine(plan.pc) : "Coordinate system not recorded."} Ticks every ${lengthText(plan.ticks.interval)}, in metres.`, inner, B.coord);
   const notes = plan.notes.flatMap((n) => wrap(n, inner, B.note));
   const disc = wrap(SHEET_DISCLAIMER, inner, B.small);
   const small = plan.small.flatMap((s) => wrap(s, inner, B.small));
+  const srcText = wrap(sourcesSummary(plan.sources, basemap), inner, B.small);
   const bottomBlock = (top) => {
     const o = []; let by = top;
+    o.push(heading("Sources", by)); by += 4;
+    o.push(textBlock(X, by, srcText, B.small, { lead: B.lead })); by += srcText.length * B.small * B.lead + 3.4;
     o.push(heading("Scale and coordinates", by)); by += 4.8;
     o.push(`<text x="${f2(X)}" y="${f2(by)}" font-size="3" font-weight="700" fill="${INK}">${esc(scaleText(plan.scale, paper))}</text>`); by += 3;
     o.push(scaleBar(X, by, plan.scale_bar_m, plan.scale)); by += 8.8;
@@ -507,9 +510,8 @@ export function sheetSvg(plan, { basemap = null } = {}) {
     by += 0.6; o.push(rule(by)); by += 3.4;
     o.push(textBlock(X, by, disc, B.small, { fill: "#4a5a62", lead: B.lead })); by += disc.length * B.small * B.lead;
     o.push(textBlock(X, by, small, B.small, { fill: GREY, lead: B.lead })); by += (small.length - 1) * B.small * B.lead;
-    return { svg: o.join(""), last: by }; // last: the final line's baseline
+    return { svg: o.join(""), last: by };
   };
-  // The last line's baseline sits 4 mm above the border (the title's cap height is about that far below the top).
   const bottomTop = F.y + F.h - 4 - bottomBlock(0).last;
 
   let y = F.y + pad + 5;
@@ -528,31 +530,34 @@ export function sheetSvg(plan, { basemap = null } = {}) {
   }
   y += 3;
 
-  // The locator, filling the panel's width (height capped by the room left above the sources and the bottom block).
-  if (plan.locator) {
-    const L = plan.locator, b = L.bounds, boxH = Math.min(46, Math.max(18, bottomTop - y - 34));
-    out.push(heading("Location", y)); y += 3;
-    const k = Math.min(inner / (b.x1 - b.x0), boxH / (b.y1 - b.y0));
-    const lx = X + (inner - (b.x1 - b.x0) * k) / 2, ly = y;
-    const t = ([e, n]) => [lx + (e - b.x0) * k, ly + (b.y1 - n) * k];
-    const d = L.shape.polys.map((p) => p.map((r) => ringD(thin(r.map(t), 0.25))).join("")).join("");
-    out.push(`<g class="locator"><path d="${d}" fill="#e3e6e1" stroke="#8a9599" stroke-width="0.2" fill-rule="evenodd"/>`);
-    const [ax, ay] = t([L.frameGround.e0, L.frameGround.n1]), [bx, by] = t([L.frameGround.e1, L.frameGround.n0]);
-    const fw = Math.max(bx - ax, 1.6), fh = Math.max(by - ay, 1.6);
-    out.push(`<rect x="${f2(ax + (bx - ax - fw) / 2)}" y="${f2(ay + (by - ay - fh) / 2)}" width="${f2(fw)}" height="${f2(fh)}" fill="${SITE_COLOUR}" fill-opacity="0.25" stroke="${SITE_COLOUR}" stroke-width="0.5"/></g>`);
-    y += (b.y1 - b.y0) * k + 7;
+  // Findings: the key to the numbers on the map, in the card's order. Cut short (and said so) where the room ends.
+  if (plan.findings.length) {
+    out.push(heading("Findings", y)); y += 4.6;
+    const FS = 2.6, numW = 9, room = bottomTop - 6;
+    for (let i = 0; i < plan.findings.length; i++) {
+      const f = plan.findings[i], lines = wrap(f.risk || "See the report.", inner - numW, FS), last = i === plan.findings.length - 1;
+      if (y + (lines.length - 1) * FS * 1.3 > room - (last ? 0 : FS * 1.3 + 1)) { out.push(textBlock(X, y, [`… and ${plan.findings.length - i} more in the report.`], FS, { fill: GREY })); y += FS * 1.3 + 1; break; }
+      out.push(`<text x="${f2(X)}" y="${f2(y)}" font-size="${FS}" font-weight="700" fill="${INK}">${esc(f.id)}</text>`);
+      out.push(textBlock(X + numW, y, lines, FS)); y += lines.length * FS * 1.3 + 1.2;
+    }
+    y += 3;
   }
 
-  // Sources: each layer drawn, then the basemap; cut short (and said so) where the bottom block begins.
-  out.push(heading("Sources", y)); y += 4.2;
-  const srcLines = [...sourceLines(plan.sources),
-    basemap?.attribution ? `Basemap: ${basemap.attribution}` : "Basemap not drawn" + (basemap?.missing ? `: ${basemap.missing}` : ".")];
-  const S = 2.4, room = bottomTop - 4;
-  for (let i = 0; i < srcLines.length; i++) {
-    const lines = wrap(srcLines[i], inner, S), last = i === srcLines.length - 1;
-    // Keep a line's room for "more in the report" unless this is the last source.
-    if (y + (lines.length - 1) * S * 1.3 > room - (last ? 0 : S * 1.3 + 0.9)) { out.push(textBlock(X, y, [`… and ${srcLines.length - i} more, listed in the report's sources.`], S, { fill: GREY })); break; }
-    out.push(textBlock(X, y, lines, S)); y += lines.length * S * 1.3 + 0.9;
+  // The locator, filling the panel's width, in whatever room is left above the bottom block (left off below 16 mm).
+  if (plan.locator) {
+    const L = plan.locator, b = L.bounds, boxH = Math.min(46, bottomTop - y - 10);
+    if (boxH >= 16) {
+      out.push(heading("Location", y)); y += 3;
+      const k = Math.min(inner / (b.x1 - b.x0), boxH / (b.y1 - b.y0));
+      const lx = X + (inner - (b.x1 - b.x0) * k) / 2, ly = y;
+      const t = ([e, n]) => [lx + (e - b.x0) * k, ly + (b.y1 - n) * k];
+      const d = L.shape.polys.map((p) => p.map((r) => ringD(thin(r.map(t), 0.25))).join("")).join("");
+      out.push(`<g class="locator"><path d="${d}" fill="#e3e6e1" stroke="#8a9599" stroke-width="0.2" fill-rule="evenodd"/>`);
+      const [ax, ay] = t([L.frameGround.e0, L.frameGround.n1]), [bx, by] = t([L.frameGround.e1, L.frameGround.n0]);
+      const fw = Math.max(bx - ax, 1.6), fh = Math.max(by - ay, 1.6);
+      out.push(`<rect x="${f2(ax + (bx - ax - fw) / 2)}" y="${f2(ay + (by - ay - fh) / 2)}" width="${f2(fw)}" height="${f2(fh)}" fill="${SITE_COLOUR}" fill-opacity="0.25" stroke="${SITE_COLOUR}" stroke-width="0.5"/></g>`);
+      y += (b.y1 - b.y0) * k + 7;
+    }
   }
 
   out.push(bottomBlock(bottomTop).svg);
@@ -579,6 +584,24 @@ export function sourceLines(sources) {
     .map((g) => `${g.publisher}: ${g.names.join("; ")}${g.tail ? ` (${g.tail})` : ""}. ${cap1(g.licence)}${g.date ? `; queried ${g.date}` : ""}.`);
 }
 const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+// Sources in a few lines for the sheet: who published what's drawn, the attributions their licences ask for, a word
+// if any licence isn't open or isn't stated, and where the full list is (the report's appendix).
+export function sourcesSummary(sources, basemap = null) {
+  const pubs = [...new Set(sources.map((s) => s.publisher).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const osm = sources.some((s) => /openstreetmap/i.test(`${s.publisher} ${s.licence}`)) || !!basemap?.attribution;
+  const ogl = sources.some((s) => /open government licen[cs]e/i.test(s.licence || ""));
+  const odd = sources.some((s) => !s.licence || /^unknown$/i.test(s.licence) || !/open government|odbl|cc[ -]by|creative commons|cc0|public domain/i.test(s.licence));
+  const parts = [];
+  if (pubs.length) parts.push(`Data from ${pubs.join(", ")}.`);
+  if (ogl) parts.push("Contains public sector information licensed under the Open Government Licence v3.0.");
+  if (osm) parts.push("© OpenStreetMap contributors (ODbL).");
+  if (basemap?.attribution) parts.push("Basemap © OpenFreeMap, OpenMapTiles.");
+  else parts.push(`Basemap not drawn${basemap?.missing ? `: ${basemap.missing}` : ""}.`);
+  if (odd) parts.push("Some layers' licences aren't standard open licences or aren't stated.");
+  parts.push("Each layer, its licence and the date it was queried: the report's Sources and licences appendix.");
+  return parts.join(" ");
+}
+
 // Drops points closer than tol mm to the last kept one (the locator only).
 function thin(r, tol) { const out = [r[0]]; for (const p of r.slice(1)) { const q = out.at(-1); if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= tol) out.push(p); } return out.length > 3 ? out : r; }
 
@@ -602,6 +625,7 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
     const id = fl.id || `F-${String(i + 1).padStart(2, "0")}`;
     for (const fid of [...(fl.fids || []), ...(fl.evidence || []).map((e) => e.fid || e.ref)].filter(Boolean)) if (!rankOf.has(fid)) rankOf.set(fid, { flag_rank: i, flag: id });
   });
+  const flags = (r.flags || []).map((fl, i) => ({ id: fl.id || `F-${String(i + 1).padStart(2, "0")}`, risk: String(fl.risk || "").trim(), nearest_km: fl.nearest_km ?? null }));
   const ranked = all.map((f) => (rankOf.has(f.properties.fid) ? { ...f, properties: { ...f.properties, ...rankOf.get(f.properties.fid) } } : f));
   const evidence = kind === "topic" ? ranked.filter((f) => topicOf(f.properties.theme) === t) : ranked;
   const extent_km = kind === "site" ? 0 : Math.min(furthestOf(evidence) || (kind === "around" ? Math.min(furthestReach, 1) : 0.5), furthestReach);
@@ -616,11 +640,11 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   if (kind === "topic" && !evidence.length) notes.push(`Nothing from this topic's checks is in this run's shared shapes.`);
   const skill = typeof r.skill === "string" ? r.skill : `${r.skill?.name || "ntr-screening"}${r.skill?.version ? ` ${r.skill.version}` : ""}`;
   return {
-    site, evidence, rings_km: rings, extent_km, pc: r.presentation_crs || null, locator, names,
+    site, evidence, rings_km: rings, extent_km, pc: r.presentation_crs || null, locator, names, flags,
     title: `${place}${assetWord}: ${what}`,
     subtitle: [s.asset_label ? `${cap(s.asset_label)}${s.asset_assumed ? " (assumed)" : ""}` : null, s.area_km2 ? `${fmtArea(s.area_km2)}` : null].filter(Boolean).join(" · "),
     notes,
-    small: [`Run ${r.id || "not recorded"}${r.finished_at ? ` · screened ${String(r.finished_at).slice(0, 10)}` : ""} · skill ${skill} · cartography 0.9 · printed ${printed.slice(0, 10)} · A3 · asktobler.com`],
+    small: [`Run ${r.id || "not recorded"}${r.finished_at ? ` · screened ${String(r.finished_at).slice(0, 10)}` : ""} · skill ${skill} · cartography 1.0 · printed ${printed.slice(0, 10)} · A3 · asktobler.com`],
   };
 }
 const fmtArea = (km2) => (km2 >= 1 ? `${km2.toLocaleString("en-GB", { maximumFractionDigits: 1 })} km²` : `${(km2 * 100).toLocaleString("en-GB", { maximumFractionDigits: 1 })} ha`);

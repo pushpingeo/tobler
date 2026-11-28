@@ -1,6 +1,6 @@
 ---
 name: cartography
-version: 0.9-draft
+version: 1.0-draft
 description: How to make a printed map from a site screen that a consultant can hand on: the sheet, the projection, the furniture every map must carry, what goes in the legend, how the extent and scale are chosen, and how the map says what it is and isn't. Use whenever a map leaves the screen as a page (a report page, a map series sheet, an image for a document).
 ---
 
@@ -63,9 +63,13 @@ template makes by the rules written here; a person can override them.
   labels carry the units ("mE", "mN").
 - **Coordinate statement:** the CRS by name and EPSG code, and the tick interval.
 - **Locator:** a small map placing the site in its country, filling the panel's width.
-- **Sources:** each layer drawn, with publisher, licence and the date it was queried, one line per publisher and
-  licence; a caveat every layer in the line shares is printed once. A licence that isn't stated is
-  printed as "licence not stated". The basemap's attribution, as its licence asks.
+- **Findings key** (Rob, 28 Nov): the run's findings drawn on this sheet, in the card's order, each number with
+  what it is ("F-01 Site lies within a World Heritage Site"), like a key to the numbers on the map. A finding with
+  nothing drawn on this sheet isn't listed. If they don't all fit, the key says how many more are in the report.
+- **Sources, in short, at the bottom of the panel** (Rob, 28 Nov): the publishers of what's drawn, the attributions
+  their licences ask for (the Open Government Licence statement, © OpenStreetMap contributors), the basemap's
+  attribution, a word if any licence isn't a standard open one or isn't stated, and a pointer to the report's Sources
+  and licences appendix, which lists each layer with its licence and the date it was queried.
 - **Small print:** the run id, the date screened, the skill and its version, the date printed, the paper size, asktobler.com.
 - **Disclaimer in the panel's small print**, beside the run details, exactly: "Made with Tobler from public web services,
   each named under Sources. A screening map: boundaries may have been generalised. Not a survey, title plan or legal
@@ -94,12 +98,11 @@ template makes by the rules written here; a person can override them.
 - Distance bands are true buffers of the site's outline (geodesic), drawn faint and dashed, labelled by distance.
 - Topic colours come from the shared topic palette (at most eight); context layers are drawn quieter than the
   topic's own.
-- Labels for the findings the run flagged, in the card's order, each led by its number ("F-01 Old Town and New
-  Town of Edinburgh"), so the map reads with the card and the report; a flagged feature whose name only says what
-  kind of thing it is gets its number alone. Other named features only while the map is otherwise bare (fewer than
-  six labels), nearest first (Rob, 28 Nov, Edinburgh). Points beside the dot, lines along the line (kept upright),
-  areas inside when the name fits, beside them when it doesn't. Dark text with a white halo. A label is left off
-  rather than overlap another label or the north arrow.
+- Labels are the finding's number only ("F-01"), on each feature a flag cites (up to four per flag, nearest first),
+  bold, dark with a white halo; the findings key in the panel says what each is (Rob, 28 Nov). Features no flag
+  cites aren't labelled. Points beside the dot, lines along the line (kept upright), areas inside when it fits,
+  beside them when it doesn't. Placed in the card's order, so F-01 wins a crowded spot; a label is left off rather
+  than overlap another label or the north arrow.
 - Drawing order: features no flag cites at the bottom, then the flags from the last up to F-01, so F-01 is on top
   where they overlap (Rob, 28 Nov); within each, areas, then lines, then points.
 
