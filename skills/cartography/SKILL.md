@@ -1,6 +1,6 @@
 ---
 name: cartography
-version: 0.8-draft
+version: 0.9-draft
 description: How to make a printed map from a site screen that a consultant can hand on: the sheet, the projection, the furniture every map must carry, what goes in the legend, how the extent and scale are chosen, and how the map says what it is and isn't. Use whenever a map leaves the screen as a page (a report page, a map series sheet, an image for a document).
 ---
 
@@ -94,10 +94,14 @@ template makes by the rules written here; a person can override them.
 - Distance bands are true buffers of the site's outline (geodesic), drawn faint and dashed, labelled by distance.
 - Topic colours come from the shared topic palette (at most eight); context layers are drawn quieter than the
   topic's own.
-- Labels for the named findings drawn, nearest first, each name once: points beside the dot, lines along the line
-  (kept upright), areas inside when the name fits, beside them when it doesn't. Dark text with a white halo. A label
-  is left off rather than overlap another label or the north arrow. A name that only says what kind of thing it is
-  ("Power line (132 kV)", the layer's own title) isn't a label: the legend says that.
+- Labels for the findings the run flagged, in the card's order, each led by its number ("F-01 Old Town and New
+  Town of Edinburgh"), so the map reads with the card and the report; a flagged feature whose name only says what
+  kind of thing it is gets its number alone. Other named features only while the map is otherwise bare (fewer than
+  six labels), nearest first (Rob, 28 Nov, Edinburgh). Points beside the dot, lines along the line (kept upright),
+  areas inside when the name fits, beside them when it doesn't. Dark text with a white halo. A label is left off
+  rather than overlap another label or the north arrow.
+- Drawing order: features no flag cites at the bottom, then the flags from the last up to F-01, so F-01 is on top
+  where they overlap (Rob, 28 Nov); within each, areas, then lines, then points.
 
 ## 7. What a map never does
 - Show a feature the run didn't fetch without saying where it came from.

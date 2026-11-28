@@ -157,28 +157,37 @@ export function arrowCorner(frame, { site, drawn }) {
 
 export const LABEL_MM = 2.5; // about 7 pt
 const MAX_LABELS = 30;
+const BARE_LABELS = 6; // other named features are labelled only while fewer than this are on the map
 const textW = (t) => t.length * LABEL_MM * 0.56;
 const boxesHit = (a, list) => list.some((b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
 const clean = (t) => String(t || "").trim();
 
-// Labels for the named features drawn, nearest first, each name once, kept inside the frame and clear of each other and
-// of the north arrow. A label that can't be placed clear is left off, never overlapped. Generic names (a layer's own
-// title, "Unnamed feature") aren't labels: the legend already says what the shape is.
+// Labels: the findings the run flagged first, in the card's order (F-01 first), each led by its number so the map
+// reads with the card and the report; then, only while the map is otherwise bare, other named features nearest first
+// (Rob, 28 Nov, Edinburgh: the nearest permits and addresses took the labels from the World Heritage Site and the SSSI).
+// Each name once, kept inside the frame and clear of each other and of the north arrow; a label that can't be placed
+// clear is left off, never overlapped. A flagged feature whose name only says what kind of thing it is gets its number.
 export function placeLabels(layers, frame, obstacles = []) {
   const inner = { x: frame.x + 2, y: frame.y + 2, w: frame.w - 4, h: frame.h - 4 };
   const best = new Map();
-  for (const l of [...layers].sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9))) {
+  const order = (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9);
+  for (const l of [...layers].sort(order)) {
     const name = clean(l.name).replace(/\s+/g, " ");
-    if (!name || isGenericName(name, l)) continue;
-    const text = name.length > 42 ? `${name.slice(0, 40).trim()}…` : name;
+    const named = name && !isGenericName(name, l);
+    if (!named && !l.flag) continue;
+    const short = named ? (name.length > 40 ? `${name.slice(0, 38).trim()}…` : name) : "";
+    const text = [l.flag, short].filter(Boolean).join(" ");
     const a = anchorOf(l.mm, inner);
     if (!a) continue;
-    const was = best.get(text.toLowerCase());
-    if (!was || a.weight > was.a.weight * 1.5) best.set(text.toLowerCase(), { text, a, order: was ? was.order : best.size });
+    const key = l.flag ? `${l.flag}|${short.toLowerCase()}` : short.toLowerCase();
+    if (!l.flag && [...best.values()].some((b) => b.short.toLowerCase() === short.toLowerCase())) continue;
+    const was = best.get(key);
+    if (!was || a.weight > was.a.weight * 1.5) best.set(key, { text, short, a, flagged: !!l.flag, order: was ? was.order : best.size });
   }
   const placed = [], taken = [...obstacles];
-  for (const { text, a } of [...best.values()].sort((x, y) => x.order - y.order)) {
+  for (const { text, a, flagged } of [...best.values()].sort((x, y) => x.order - y.order)) {
     if (placed.length >= MAX_LABELS) break;
+    if (!flagged && placed.length >= BARE_LABELS) break;
     const w = textW(text), h = LABEL_MM * 1.15;
     const tries = a.kind === "line" ? lineTries(a, w, h) : a.kind === "area" && a.room.w > w + 2 && a.room.h > h + 1 ? [{ x: a.x, y: a.y + h * 0.35, anchor: "middle" }] : [];
     if (a.kind === "area") {
@@ -299,7 +308,8 @@ export function planSheet(inputs, projector) {
   const layers = evidence.map((f) => {
     const theme = topicOf(f.properties.theme);
     return { name: f.properties.name || "", theme, colour: topicInfo(theme).colour, dataset: f.properties.dataset || topicInfo(theme).label,
-      publisher: f.properties.publisher || "", licence: f.properties.licence || "", checked_at: f.properties.checked_at || "", surrounds: !!f.properties.surrounds, label: f.properties.label || null, distance_km: f.properties.distance_km, type: f.properties.type || "", mm: mmOf(f.geometry) };
+      publisher: f.properties.publisher || "", licence: f.properties.licence || "", checked_at: f.properties.checked_at || "", surrounds: !!f.properties.surrounds, label: f.properties.label || null, distance_km: f.properties.distance_km, type: f.properties.type || "",
+      flag: f.properties.flag || null, rank: Number.isFinite(f.properties.flag_rank) ? f.properties.flag_rank : Infinity, mm: mmOf(f.geometry) };
   }).map((l) => ({ ...l, draws: drawsIn(l.mm, frame) }));
 
   // The legend: only what draws inside the frame (skill, section 4), site first, then bands, then each layer by source.
@@ -433,7 +443,11 @@ export function sheetSvg(plan, { basemap = null } = {}) {
     ? `<image href="${esc(basemap.href)}" x="${F.x}" y="${F.y}" width="${f2(F.w)}" height="${f2(F.h)}" preserveAspectRatio="none"/>`
     : `<rect x="${F.x}" y="${F.y}" width="${f2(F.w)}" height="${f2(F.h)}" fill="#f4f5f3"/>`);
   for (const r of plan.rings.filter((x) => x.draws)) out.push(`<path d="${polysD(r.mm.polys)}" fill="none" stroke="${INK}" stroke-opacity="0.55" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>`);
-  for (const l of plan.layers.filter((x) => x.draws)) {
+  // Drawing order: features no flag cites first, then the flags from the last to F-01, so F-01 is drawn on top where
+  // they overlap (Rob, 28 Nov); within each, areas, then lines, then points.
+  const kindOrder = (l) => (l.mm.points.length && !l.mm.polys.length && !l.mm.lines.length ? 2 : l.mm.lines.length && !l.mm.polys.length ? 1 : 0);
+  const drawOrder = plan.layers.filter((x) => x.draws).sort((a, b) => (b.rank ?? Infinity) - (a.rank ?? Infinity) || kindOrder(a) - kindOrder(b));
+  for (const l of drawOrder) {
     if (l.mm.polys.length) out.push(`<path d="${polysD(l.mm.polys)}" fill="${l.colour}" fill-opacity="${l.surrounds ? 0.03 : 0.16}" fill-rule="evenodd" stroke="${l.colour}" stroke-width="0.45"/>`);
     for (const ln of l.mm.lines) out.push(`<path d="${lineD(ln)}" fill="none" stroke="${l.colour}" stroke-width="0.6"/>`);
     for (const [x, y] of l.mm.points) out.push(`<circle cx="${f2(x)}" cy="${f2(y)}" r="1.3" fill="${l.colour}" stroke="#fff" stroke-width="0.35"/>`);
@@ -582,7 +596,14 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   const furthestOf = (fs) => Math.max(0, ...fs.map((f) => f.properties.distance_km ?? 0).filter(Number.isFinite));
   const furthestReach = r.reach?.furthest_km ?? r.fetched_to_km ?? 50;
   const t = topic ? topicOf(topic) : null;
-  const evidence = kind === "topic" ? all.filter((f) => topicOf(f.properties.theme) === t)  : all;
+  // Which flag each feature is evidence for: the first (most relevant) in the card's order.
+  const rankOf = new Map();
+  (r.flags || []).forEach((fl, i) => {
+    const id = fl.id || `F-${String(i + 1).padStart(2, "0")}`;
+    for (const fid of [...(fl.fids || []), ...(fl.evidence || []).map((e) => e.fid || e.ref)].filter(Boolean)) if (!rankOf.has(fid)) rankOf.set(fid, { flag_rank: i, flag: id });
+  });
+  const ranked = all.map((f) => (rankOf.has(f.properties.fid) ? { ...f, properties: { ...f.properties, ...rankOf.get(f.properties.fid) } } : f));
+  const evidence = kind === "topic" ? ranked.filter((f) => topicOf(f.properties.theme) === t) : ranked;
   const extent_km = kind === "site" ? 0 : Math.min(furthestOf(evidence) || (kind === "around" ? Math.min(furthestReach, 1) : 0.5), furthestReach);
   const rings = (r.reach?.ladder || []).filter((v) => v <= extent_km * 1.5 + 1e-9);
   const place = s.name || "The site";
@@ -599,7 +620,7 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
     title: `${place}${assetWord}: ${what}`,
     subtitle: [s.asset_label ? `${cap(s.asset_label)}${s.asset_assumed ? " (assumed)" : ""}` : null, s.area_km2 ? `${fmtArea(s.area_km2)}` : null].filter(Boolean).join(" · "),
     notes,
-    small: [`Run ${r.id || "not recorded"}${r.finished_at ? ` · screened ${String(r.finished_at).slice(0, 10)}` : ""} · skill ${skill} · cartography 0.8 · printed ${printed.slice(0, 10)} · A3 · asktobler.com`],
+    small: [`Run ${r.id || "not recorded"}${r.finished_at ? ` · screened ${String(r.finished_at).slice(0, 10)}` : ""} · skill ${skill} · cartography 0.9 · printed ${printed.slice(0, 10)} · A3 · asktobler.com`],
   };
 }
 const fmtArea = (km2) => (km2 >= 1 ? `${km2.toLocaleString("en-GB", { maximumFractionDigits: 1 })} km²` : `${(km2 * 100).toLocaleString("en-GB", { maximumFractionDigits: 1 })} ha`);

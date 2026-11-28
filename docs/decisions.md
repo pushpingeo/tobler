@@ -2611,3 +2611,17 @@ A thinking session with Rob, from his review of EIA screening practice. Docs onl
   number in the copy; "build a supermarket" read as retail, "next to the supermarket" and "workshop" not).
 - **Judgement calls:** "asked for" is word-level (a feature type's words of four letters or more, singular or plural,
   in the person's latest message). Retail runs on general defaults with no reaches: no source reviewed yet.
+
+## 28 Nov 2026, late evening: labels follow the flags; F-01 drawn on top (Rob's Edinburgh sheet)
+
+- **Why:** Rob's city-centre sheet (Edinburgh New Town) was "not bad", but the labels went to the nearest named
+  features (permit holders' addresses, a filling station) rather than the most prominent findings; and F-01 should be
+  drawn over F-05 where they overlap.
+- **What:** labels go first to features the run's flags cite, in the card's order, led by the flag's number ("F-01
+  …"; a generic name gets the number alone); other named features only while fewer than six labels are on the map.
+  Drawing order: unflagged features at the bottom, then flags from the last up to F-01; areas, then lines, then points
+  within each. The share link already carries each flag's `fids`, so nothing new travels. Cartography skill 0.9.
+- **Tested:** a new unit test (F-01, F-02, F-03 labelled first in order, a generic name as its number alone, other
+  names capped, F-01's area drawn after F-03's); the sheet browser check.
+- **Judgement calls:** the F number on the label (the plan had F numbers for the sheets; easy to drop). A feature
+  cited by several flags takes the first.

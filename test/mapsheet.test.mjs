@@ -159,6 +159,24 @@ await test("labels: named findings once each, clear of each other and the arrow,
   assert.match(S.sheetSvg(plan), /paint-order="stroke">Union Canal<\/text>/);
 });
 
+await test("flagged findings are labelled first with their numbers, and F-01 is drawn on top (Rob, Edinburgh, 28 Nov)", () => {
+  const big = ev(sq(-1.26, 51.64, -1.20, 51.67).geometry, { fid: "whs", name: "Old Town World Heritage Site", theme: "heritage", dataset: "World Heritage Sites", distance_km: 0 });
+  const wood2 = { ...wood, properties: { ...wood.properties, fid: "w1" } };
+  const homes = ev(sq(-1.236, 51.651, -1.235, 51.652).geometry, { fid: "h1", name: "Homes (residential land)", theme: "community-health", dataset: "Nearest homes", distance_km: 0.05 });
+  const near = Array.from({ length: 10 }, (_, i) => ev({ type: "Point", coordinates: [-1.231 + i * 0.002, 51.657] }, { fid: `p${i}`, name: `Permit holder ${i}`, theme: "air-climate", dataset: "Permitted sites", distance_km: 0.2 + i * 0.01 }));
+  const rec = record([...near, wood2, homes, big]);
+  rec.tobler_run.flags = [{ id: "F-01", fids: ["whs"], evidence: [] }, { id: "F-02", fids: ["h1"], evidence: [] }, { id: "F-03", fids: ["w1"], evidence: [] }];
+  const plan = S.planSheet(S.sheetInputs(rec), PGB);
+  const texts = plan.labels.map((l) => l.text);
+  assert.deepEqual(texts.slice(0, 3), ["F-01 Old Town World Heritage Site", "F-02", "F-03 Ancient wood"], texts.join(" | "));
+  assert.ok(texts.length <= 6, `other names only while the map is bare (${texts.length})`);
+  // F-01's area is drawn after (on top of) F-03's.
+  const svg = S.sheetSvg(plan);
+  const at = (c) => svg.indexOf(`fill="${c}"`);
+  const heritageColour = plan.layers.find((l) => l.flag === "F-01").colour, woodColour = plan.layers.find((l) => l.flag === "F-03").colour;
+  assert.ok(at(heritageColour) > at(woodColour), "F-01 drawn after F-03");
+});
+
 await test("the screened date is in the small print, not the subtitle (Rob, 28 Nov)", () => {
   const i = S.sheetInputs(record([heritage]));
   assert.doesNotMatch(i.subtitle, /screened/);
