@@ -26,6 +26,9 @@ export const FLAG_LIMIT = 8; // the analyst's system prompt: "at most 8 flags" (
 const ON_WORDS = /\b(?:on|across|crossing|crosses|cross|covers?|covering|inside|within|through)\s+(?:(?:a\s+|small\s+)?(?:parts?|much|most|all)\s+of\s+)?(?:the|its)\s+site\b|\bon[- ]site\b|\bon\s+(?:or|and)\s+(?:next\s+to|beside|close\s+to|near|around)\b/i;
 const EDGE_WORDS = /\bat\s+(?:the|its)\s+(?:site(?:'s|’s)?\s+)?(?:edge|boundary)\b|\b(?:next\s+to|beside|adjoining|adjacent(?:\s+to)?|bordering|bounding|abutting)\b/i;
 const AROUND_WORDS = /\baround\s+the\s+site\b|\bsite\s+(?:(?:lies|sits|is)\s+)?(?:inside|within)\b/i;
+// For "understates" only, where a false alarm is worse than a miss: any word that could place a thing on the site.
+const LOOSE_ON = /\b(?:on|inside|across|cross(?:es|ing)?|covers?|covering|through|over|part\s+of)\b|\bsite\s+(?:is|lies|sits|falls|includes|contains|has)\b/i;
+const NEAR_WORDS = /\b(?:near|nearby|close|vicinity|surrounding|neighbouring)\b/i;
 // A stated distance: "0.69 km from", "about 6 km away", "within 500 m", "2–5 km away". A bare "180 m turbines" isn't one.
 const NUM = "(\\d+(?:[.,]\\d+)?)";
 const UNIT = "(km|m|metres|meters|kilometres|kilometers|mi|miles|ft|feet)";
@@ -75,7 +78,7 @@ function measured(run, features = []) {
 //   says_edge        the line puts something at the edge; nothing cited is on the site or within 50 m
 //   distance_wrong   a stated distance that nothing the run measured matches
 //   distance_uncited a stated distance that's true of the run, but not of anything this flag cites
-//   understates      something cited is on the site (or at the edge), and the line has no word for it
+//   understates      something cited is on the site, and the line says only "near" or "close"
 export function wordFaults(flag, all = []) {
   const ev = (flag.evidence || []).filter((e) => e.traced !== false).map((e) => ({ ...sits(e), name: e.name }));
   if (!ev.length) return [];
@@ -87,8 +90,8 @@ export function wordFaults(flag, all = []) {
   const kmText = (km) => (km === Infinity || km == null ? "no distance" : `${+km.toFixed(2)} km`);
   if (on && !has("on")) say("says_on_site", risk.match(ON_WORDS)[0], `nearest cited evidence ${kmText(nearest)}`);
   if (edge && !on && !has("edge") && !has("on")) say("says_edge", risk.match(EDGE_WORDS)[0], `nearest cited evidence ${kmText(nearest)}`);
-  if (!on && !around && has("on")) say("understates", risk, `cites ${ev.find((e) => e.where === "on").name || "something"} on the site`);
-  else if (!on && !edge && !around && has("edge") && !statedDistances(risk).some((s) => s.km <= 0.1)) say("understates", risk, `cites ${ev.find((e) => e.where === "edge").name || "something"} at the site's edge`);
+  // Understating: something cited is on the site, the line has a "near" word and nothing at all that could mean on it.
+  if (!on && !around && has("on") && NEAR_WORDS.test(risk) && !LOOSE_ON.test(risk)) say("understates", risk, `cites ${ev.find((e) => e.where === "on").name || "something"} on the site`);
   for (const s of statedDistances(risk)) {
     const fits = (km) => km != null && (s.kind === "within" ? km <= s.km * 1.001 + 1e-9 : s.kind === "range" ? km >= s.km * 0.9 - 0.05 && km <= s.to_km * 1.1 + 0.05 : close(km, s.km));
     if (ev.some((e) => fits(e.km))) continue;
@@ -184,7 +187,7 @@ export function stability(runs = []) {
     always, sometimes: [...every].filter((x) => !always.includes(x)).sort() };
 }
 
-const FAULT_WORDS = { says_on_site: "says on the site; the evidence isn't", says_edge: "says at the edge; the evidence isn't", understates: "evidence on the site or at its edge; the line doesn't say so",
+const FAULT_WORDS = { says_on_site: "says on the site; the evidence isn't", says_edge: "says at the edge; the evidence isn't", understates: "evidence on the site; the line says only near",
   distance_wrong: "a distance nothing in the run matches", distance_uncited: "a distance that's in the run, but not in this flag's evidence" };
 
 export function judgementReport(sites, { label = "", steady = null } = {}) {

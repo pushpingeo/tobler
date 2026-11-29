@@ -51,14 +51,7 @@
   {
    "id": "R2",
    "flags_checked": 8,
-   "words": [
-    {
-     "flag": "F-04",
-     "kind": "understates",
-     "said": "Homes at the site edge and within 400 m; a primary school at 1.08 km",
-     "found": "cites Homes (residential land) on the site"
-    }
-   ],
+   "words": [],
    "coverage": {
     "must_direct": 4,
     "must_direct_flagged": 4,
@@ -158,12 +151,6 @@
    "id": "R6",
    "flags_checked": 9,
    "words": [
-    {
-     "flag": "F-03",
-     "kind": "understates",
-     "said": "Scheduled monument at or next to the site edge, with many more within 10 km",
-     "found": "cites Laverhay Cottage, enclosure 480m NNE of on the site"
-    },
     {
      "flag": "F-08",
      "kind": "says_edge",
@@ -307,14 +294,7 @@
   {
    "id": "R19",
    "flags_checked": 8,
-   "words": [
-    {
-     "flag": "F-02",
-     "kind": "understates",
-     "said": "Prime agricultural land (Class 2) covers the whole site",
-     "found": "cites Farmland grade: on the site: Class 2 (100%) on the site"
-    }
-   ],
+   "words": [],
    "coverage": {
     "must_direct": 0,
     "must_direct_flagged": 0,
@@ -406,5 +386,6 @@
     "water.flood-zones"
    ]
   }
- ]
+ ],
+ "steady": null
 }

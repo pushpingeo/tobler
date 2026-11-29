@@ -93,14 +93,7 @@
   {
    "id": "R5",
    "flags_checked": 8,
-   "words": [
-    {
-     "flag": "F-03",
-     "kind": "understates",
-     "said": "World Heritage Site wider area containing the site",
-     "found": "cites Flow Country on the site"
-    }
-   ],
+   "words": [],
    "coverage": {
     "must_direct": 5,
     "must_direct_flagged": 5,
@@ -150,12 +143,6 @@
    "id": "R6",
    "flags_checked": 8,
    "words": [
-    {
-     "flag": "F-06",
-     "kind": "understates",
-     "said": "Overhead power lines, a main road and a railway on or at the edge of the site; turbine blade swept areas and construction access may conflict with them.",
-     "found": "cites SP Transmission Gretna-Moffat on the site"
-    },
     {
      "flag": "F-07",
      "kind": "says_edge",
@@ -286,26 +273,7 @@
   {
    "id": "R19",
    "flags_checked": 8,
-   "words": [
-    {
-     "flag": "F-01",
-     "kind": "understates",
-     "said": "Surface water flooding of part of the site (1 in 200 years)",
-     "found": "cites Surface water flooding: on the site: Surface water, medium likelihood (1 in 200 years) (1%) on the site"
-    },
-    {
-     "flag": "F-02",
-     "kind": "understates",
-     "said": "Prime agricultural land (Class 2) covers the whole site",
-     "found": "cites Farmland grade: on the site: Class 2 (100%) on the site"
-    },
-    {
-     "flag": "F-03",
-     "kind": "understates",
-     "said": "Main road (M8) recorded on the footprint",
-     "found": "cites M8 on the site"
-    }
-   ],
+   "words": [],
    "coverage": {
     "must_direct": 0,
     "must_direct_flagged": 0,
@@ -343,20 +311,7 @@
   {
    "id": "R21",
    "flags_checked": 8,
-   "words": [
-    {
-     "flag": "F-01",
-     "kind": "understates",
-     "said": "Culham Brake SSSI 1.69 km away, inside an SSSI Impact Risk Zone",
-     "found": "cites SSSI Impact Risk Zones: inside a risk zone; no consultation needed for this kind of development on the site"
-    },
-    {
-     "flag": "F-07",
-     "kind": "understates",
-     "said": "Site lies close to Flood Zones 2 and 3 (rivers and sea)",
-     "found": "cites Flood zones (rivers and sea): none on the site; nearby: Flood Zone 3 at 30 m, Flood Zone 2 at 20 m at the site's edge"
-    }
-   ],
+   "words": [],
    "coverage": {
     "must_direct": 1,
     "must_direct_flagged": 1,
@@ -401,5 +356,6 @@
     "water.flood-zones"
    ]
   }
- ]
+ ],
+ "steady": null
 }

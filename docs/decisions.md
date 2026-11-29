@@ -2924,7 +2924,7 @@ analyst's one call had no measure at all. Rob: go ahead and measure it.
   naming two things passes if either sits where it says; only the risk line is read (it's what the card, the map key
   and the report print); a size ("180 m turbines") isn't a distance unless a place word sits beside it; units in a
   line are converted by `js/units.js`.
-- **First result, on `gate-2026-11-28-wirral`:** 3 of 62 risk lines at fault (all mild); 23 of 23 must checks on the
+- **First result, on `gate-2026-11-28-wirral`:** 2 of 62 risk lines at fault (both mild); 23 of 23 must checks on the
   site cited; 44 of 48 found must facts cited; 7 of 8 screens at the flag limit. Across the last three gate labels the
   same site cites 72% to 86% of the same checks, but those runs differ in code too.
 - **Next:** the same commit screened three times (`gate-2026-11-29-judgement`, `-b`, `-c`) for a true repeat figure.
@@ -2934,3 +2934,24 @@ analyst's one call had no measure at all. Rob: go ahead and measure it.
 - Also from the review, in the plan: the Pro `.mapx` is parked until Tobler has been shown; the hold before a run is
   to say what will be screened (feedback from two people Rob showed it to); the plan was cut to about a third, with
   leads and standing calls moved to `claude/plan-leads-and-standing-calls-2026-11-29.md`.
+
+## 29 Nov, evening: the same commit screened three times; the understating rule narrowed; a gate workflow fault
+- **Three repeats** on one commit (`gate-2026-11-29-judgement`, `-b`, `-c`; the gate green each time, 49 of 49 must
+  facts with a check, 93 in all). Risk lines at fault: 0, 5 and 1 of about 64 flags. Nearly all are one habit: "at the
+  site's edge", "next to" or "adjacent" for something 80 m to 690 m away. Must checks with something on the site,
+  cited: 23 of 23 every time. Found must facts cited: 44 to 46 of 49; the same few are left out each time (a SAC on
+  R2's site, an airfield at 2.1 km, a railway at 140 m, best farmland on R21's site). Every screen is at the 8-flag
+  limit. Checks cited in common between two runs of the same site: 0.71 (R11) to 1.0 (R5), median about 0.87; what
+  comes and goes is mostly distant or secondary (schools, a second designation, landscape at range), not what's on
+  the site.
+- **The understating rule was too eager** on the new runs ("Site lies in river and coastal flood zones", "The site is
+  Class 2 agricultural land" counted as not saying on site). It now fires only when something cited is on the site,
+  the line has a near word, and nothing in it could mean on the site. A miss is better than a false alarm in a score
+  people will quote. The earlier figure for `gate-2026-11-28-wirral` is 2 of 62, not 3.
+- **Gate workflow:** two runs started 20 seconds apart both wrote `runs/latest.json`; the second run's commit hit a
+  rebase conflict, its results never reached main, and the step showed green. Fixed: this run's copy wins on a
+  rebase and the step fails if nothing is pushed. My first fix broke the step (`git rebase --abort` exits 128 under
+  `bash -e` when there's no rebase) and lost another run's results; the second fix is tested by the run that
+  followed. Five gate runs were spent where three were needed.
+- Tested: `npm test`; the three live gate runs wrote `judgement.md` themselves, so the new lines in
+  `replay-gate.mjs` are proven live.

@@ -42,7 +42,11 @@ test("understating: evidence on the site and the line only says near", () => {
   assert.deepEqual(kinds(flag("Homes and a school near the site", [ev("E1", 0, "crosses"), ev("E2", 0.83)])), ["understates"]);
   assert.deepEqual(kinds(flag("SSSI nearby, with the site inside its impact risk zone", [ev("E7", 1.69), { check: "bio.sssi-irz", distance_km: 0, traced: true }])), []);
   assert.deepEqual(kinds(flag("World Heritage Site around the site", [ev("E1", 0, null)])), []);
-  assert.deepEqual(kinds(flag("Gas pipeline within about 100 m of the site", [ev("E1", 0.03)])), [], "a short stated distance is word enough for the edge");
+  assert.deepEqual(kinds(flag("Site lies in river and coastal flood zones", [{ check: "water.flood-zones", distance_km: 0, traced: true }])), []);
+  assert.deepEqual(kinds(flag("The site is Class 2 agricultural land.", [{ check: "land.farmland-grade", distance_km: 0, traced: true }])), []);
+  assert.deepEqual(kinds(flag("Overhead power lines cross or lie next to the site", [ev("E1", 0, "crosses")])), []);
+  assert.deepEqual(kinds(flag("Cumulative effects with existing turbines", [ev("E1", 0, "within")])), [], "no near word: not counted (a miss is better than a false alarm)");
+  assert.deepEqual(kinds(flag("Homes close to the site", [ev("E1", 0.03, "adjacent")])), [], "close is fair for the edge");
 });
 
 test("a stated distance must match something: wrong, or true but not cited", () => {

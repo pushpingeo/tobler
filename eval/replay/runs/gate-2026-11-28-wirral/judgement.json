@@ -184,14 +184,7 @@
   {
    "id": "R11",
    "flags_checked": 8,
-   "words": [
-    {
-     "flag": "F-03",
-     "kind": "understates",
-     "said": "Cumulative landscape and visual effects with existing turbines; Wild Land Area and National Park within 45 km",
-     "found": "cites Existing wind turbines: 340 within 45 km (206 on site, 1 at 500 m–1 km, 1 at 1–2 km, 4 at 2–5 km, 10 at 5–10 km, 20 at 10–20 km, 35 at 20–30 km, 63 at 30–45 km); nearest 22 (on site) on the site"
-    }
-   ],
+   "words": [],
    "coverage": {
     "must_direct": 3,
     "must_direct_flagged": 3,

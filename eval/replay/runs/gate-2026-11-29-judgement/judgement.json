@@ -45,14 +45,7 @@
   {
    "id": "R2",
    "flags_checked": 8,
-   "words": [
-    {
-     "flag": "F-02",
-     "kind": "understates",
-     "said": "Site lies in river and coastal flood zones and in surface-water flood areas",
-     "found": "cites Flood zones (rivers and sea): on the site: River, medium likelihood (1 in 200 years) (2%), Coastal, medium likelihood (1 in 200 years), River, low likelihood (1 in 1,000 years) (2%), Coastal, low like on the site"
-    }
-   ],
+   "words": [],
    "coverage": {
     "must_direct": 4,
     "must_direct_flagged": 4,
@@ -101,14 +94,7 @@
   {
    "id": "R5",
    "flags_checked": 8,
-   "words": [
-    {
-     "flag": "F-05",
-     "kind": "understates",
-     "said": "Overhead power lines cross or lie next to the site, and a substation is 0.4 km away",
-     "found": "cites Power line (132 kV) on the site"
-    }
-   ],
+   "words": [],
    "coverage": {
     "must_direct": 5,
     "must_direct_flagged": 5,
@@ -294,14 +280,7 @@
   {
    "id": "R19",
    "flags_checked": 8,
-   "words": [
-    {
-     "flag": "F-02",
-     "kind": "understates",
-     "said": "The site is Class 2 agricultural land.",
-     "found": "cites Farmland grade: on the site: Class 2 (100%) on the site"
-    }
-   ],
+   "words": [],
    "coverage": {
     "must_direct": 0,
     "must_direct_flagged": 0,
@@ -345,14 +324,7 @@
   {
    "id": "R21",
    "flags_checked": 8,
-   "words": [
-    {
-     "flag": "F-01",
-     "kind": "understates",
-     "said": "Culham Brake SSSI 1.69 km away, inside an SSSI risk zone",
-     "found": "cites SSSI Impact Risk Zones: inside a risk zone; no consultation needed for this kind of development on the site"
-    }
-   ],
+   "words": [],
    "coverage": {
     "must_direct": 1,
     "must_direct_flagged": 1,
@@ -395,6 +367,236 @@
     "material.railways",
     "material.substations",
     "water.flood-zones"
+   ]
+  }
+ ],
+ "steady": [
+  {
+   "id": "R1",
+   "runs": [
+    "gate-2026-11-29-judgement",
+    "gate-2026-11-29-judgement-b",
+    "gate-2026-11-29-judgement-c"
+   ],
+   "overlap": 0.9,
+   "lowest": 0.85,
+   "always": [
+    "bio.ancient-woodland",
+    "bio.sac",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.national-parks",
+    "landscape.wild-land",
+    "material.aerodromes",
+    "material.main-roads",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ],
+   "sometimes": [
+    "bio.national-sites",
+    "bio.spa"
+   ]
+  },
+  {
+   "id": "R2",
+   "runs": [
+    "gate-2026-11-29-judgement",
+    "gate-2026-11-29-judgement-b",
+    "gate-2026-11-29-judgement-c"
+   ],
+   "overlap": 0.96,
+   "lowest": 0.93,
+   "always": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.ramsar",
+    "bio.spa",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.wild-land",
+    "material.aerodromes",
+    "material.main-roads",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ],
+   "sometimes": [
+    "community.schools"
+   ]
+  },
+  {
+   "id": "R5",
+   "runs": [
+    "gate-2026-11-29-judgement",
+    "gate-2026-11-29-judgement-b",
+    "gate-2026-11-29-judgement-c"
+   ],
+   "overlap": 1,
+   "lowest": 1,
+   "always": [
+    "bio.national-sites",
+    "bio.ramsar",
+    "bio.sac",
+    "bio.spa",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "heritage.world-heritage",
+    "landscape.wild-land",
+    "material.power-lines",
+    "material.substations",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ],
+   "sometimes": []
+  },
+  {
+   "id": "R6",
+   "runs": [
+    "gate-2026-11-29-judgement",
+    "gate-2026-11-29-judgement-b",
+    "gate-2026-11-29-judgement-c"
+   ],
+   "overlap": 0.84,
+   "lowest": 0.76,
+   "always": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sac",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.wild-land",
+    "material.main-roads",
+    "material.pipelines",
+    "material.power-lines",
+    "material.railways",
+    "water.flood-zones"
+   ],
+   "sometimes": [
+    "bio.ramsar",
+    "bio.spa",
+    "community.schools",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R11",
+   "runs": [
+    "gate-2026-11-29-judgement",
+    "gate-2026-11-29-judgement-b",
+    "gate-2026-11-29-judgement-c"
+   ],
+   "overlap": 0.71,
+   "lowest": 0.7,
+   "always": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sac",
+    "bio.spa",
+    "community.homes",
+    "hazards.coal-mining",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "landscape.wild-land",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ],
+   "sometimes": [
+    "heritage.battlefields",
+    "heritage.parks-gardens",
+    "landscape.national-landscapes",
+    "landscape.national-parks",
+    "material.aerodromes",
+    "material.pipelines",
+    "material.power-lines",
+    "material.substations"
+   ]
+  },
+  {
+   "id": "R17",
+   "runs": [
+    "gate-2026-11-29-judgement",
+    "gate-2026-11-29-judgement-b",
+    "gate-2026-11-29-judgement-c"
+   ],
+   "overlap": 0.86,
+   "lowest": 0.8,
+   "always": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sssi-irz",
+    "community.homes",
+    "ground.landfill",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "land.farmland-grade",
+    "material.main-roads",
+    "material.power-lines",
+    "material.railways",
+    "water.flood-zones"
+   ],
+   "sometimes": [
+    "bio.sac",
+    "community.schools",
+    "water.source-protection"
+   ]
+  },
+  {
+   "id": "R19",
+   "runs": [
+    "gate-2026-11-29-judgement",
+    "gate-2026-11-29-judgement-b",
+    "gate-2026-11-29-judgement-c"
+   ],
+   "overlap": 0.93,
+   "lowest": 0.9,
+   "always": [
+    "bio.ancient-woodland",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "land.farmland-grade",
+    "material.main-roads",
+    "material.pipelines",
+    "water.flood-zones",
+    "water.surface-water"
+   ],
+   "sometimes": [
+    "material.railways"
+   ]
+  },
+  {
+   "id": "R21",
+   "runs": [
+    "gate-2026-11-29-judgement",
+    "gate-2026-11-29-judgement-b",
+    "gate-2026-11-29-judgement-c"
+   ],
+   "overlap": 0.79,
+   "lowest": 0.69,
+   "always": [
+    "community.homes",
+    "ground.landfill",
+    "heritage.listed-buildings",
+    "heritage.parks-gardens",
+    "heritage.scheduled-monuments",
+    "material.power-lines",
+    "material.railways",
+    "material.substations",
+    "water.flood-zones"
+   ],
+   "sometimes": [
+    "bio.national-sites",
+    "bio.sssi-irz",
+    "landscape.national-landscapes",
+    "material.main-roads"
    ]
   }
  ]
