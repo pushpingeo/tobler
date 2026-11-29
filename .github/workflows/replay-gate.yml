@@ -45,7 +45,7 @@ jobs:
           # Two gate runs can finish close together and both write runs/latest.json: on a rebase this run's copy wins
           # (-X theirs is the commit being replayed), and the step fails if the results never reach main (29 Nov: a
           # run's results were lost to that conflict while the step showed green).
-          for i in 1 2 3 4 5; do git rebase --abort 2>/dev/null; git pull --rebase -X theirs && git push && exit 0; sleep 10; done
+          for i in 1 2 3 4 5; do git rebase --abort 2>/dev/null || true; git pull --rebase -X theirs && git push && exit 0; sleep 10; done
           echo "The gate's results were not pushed" && exit 1
       - name: Gate result
         if: steps.gate.outcome == 'failure'
