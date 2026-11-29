@@ -21,7 +21,7 @@ import { groupGaps, gapSummary, GAP_GROUPS } from "./gaps.js";
 import { checksView, noCheckGap } from "./checks.js";
 import * as U from "./units.js";
 import { relationPart, whereWords } from "./relation.js";
-import { CLASSES as REL, relevanceLine, sourceNote, headlineText, isRelevanceRun } from "./relevance.js";
+import { CLASSES as REL, relevanceLine, sourceNote, headlineText, isRelevanceRun, riskLine } from "./relevance.js";
 import { pickExamples } from "./examples.js";
 import { chooseIndustry, industryNote } from "./industry.js";
 import { getUserKey, setUserKey } from "./claude.js";
@@ -984,7 +984,7 @@ host.screening = createScreening({
   onRun: (record) => {
     const r = record.tobler_run;
     // The log keeps what the card shows, so a downloaded log explains the card on its own.
-    runLog?.events.push({ screen_result: { run: r.id, ...(r.reach ? { reach: { scale: r.reach.scale, range: r.reach.range, furthest_km: r.reach.furthest_km, changes: r.reach.changes, not_used: r.reach.not_used } } : { distances: r.distances }), baseline: r.baseline, sea: r.sea, flags: r.flags.map((f) => ({ risk: f.risk, theme: f.theme, confidence: f.confidence, nearest_km: f.nearest_km, evidence: f.evidence.map((e) => `${e.name} ${e.distance_km} km${e.traced ? "" : " (not traced)"}`) })),
+    runLog?.events.push({ screen_result: { run: r.id, ...(r.reach ? { reach: { scale: r.reach.scale, range: r.reach.range, furthest_km: r.reach.furthest_km, changes: r.reach.changes, not_used: r.reach.not_used } } : { distances: r.distances }), baseline: r.baseline, sea: r.sea, flags: r.flags.map((f) => ({ risk: f.risk, ...(f.overruled ? { overruled: f.overruled } : {}), theme: f.theme, confidence: f.confidence, nearest_km: f.nearest_km, evidence: f.evidence.map((e) => `${e.name} ${e.distance_km} km${e.traced ? "" : " (not traced)"}`) })),
       checked: r.checked.map((c) => `${c.dataset}: ${c.result}${c.count ? ` ${c.count}` : ""}${c.why ? ` (${c.why})` : ""}`), gaps: r.data_gaps, ...(r.parse_error ? { problem: r.parse_error } : {}),
       ...(r.debug ? { debug: r.debug } : {}), ...(r.note ? { note: r.note } : {}), usage: r.usage } });
     stopProgress(record);
@@ -2014,7 +2014,7 @@ function paintRun(entry) {
     const sw = el("span", null, "swatch"); sw.style.background = topicInfo(f.theme).colour; sw.title = topicInfo(f.theme).label;
     const risk = el("span", null, "risk");
     if (f.id) risk.append(el("span", f.id, "fid"));
-    risk.append(document.createTextNode(f.risk));
+    risk.append(document.createTextNode(riskLine(f, U.dist)));
     // Under the flag: its topic in words (people think "heritage", not a colour) and, with a severity, the confidence.
     const sub = el("span", null, "sub");
     sub.append(el("span", f.linkage ? `${topicInfo(f.theme).short} · ${f.linkage.rating} linkage` : topicInfo(f.theme).short, "th"));

@@ -1,6 +1,6 @@
 ---
 name: ntr-screening
-version: 4.3-draft
+version: 4.4-draft
 description: Screen a site, onshore or offshore, for non-technical risk (NTR) from published spatial data. Flags anything that could become a risk, concern or delay (land and livelihoods, biodiversity, Indigenous Peoples, cultural heritage, community health and safety, and the operating context), with traced evidence and what wasn't checked. Use when someone asks what risks, sensitivities or constraints a site, block, field, route or area might raise.
 ---
 
@@ -71,7 +71,7 @@ Search words are starting points; adapt them to the place and language (e.g. "Na
 **Context (no PS):** country risk only with a dated source; who lives and works around the site, especially sharp contrasts in wealth or land and sea use (*a common cause of conflict over jobs and compensation*).
 
 ## Raising flags
-Each flag says: **the risk** in plain words; **the evidence** (by id: the run supplies the feature's name, distance and band, dataset, publisher, licence and date checked); **why it matters** (cost, delay, conflict, reputation, legal); the **next step**; and the **topic** (one of the topic ids; the report's headings come from the framework chosen for the job, not from you).
+Each flag says: **what** it is ("Homes", "Scheduled monument", "River flood zones") and its **concern**, what it could mean for this project, in plain words; never where it is (the run writes that); **the evidence** (by id: the run supplies the feature's name, distance and band, dataset, publisher, licence and date checked); **why it matters** (cost, delay, conflict, reputation, legal); the **next step**; and the **topic** (one of the topic ids; the report's headings come from the framework chosen for the job, not from you).
 
 **Don't rate flags.** No severity, no confidence and no overall decision: the run sets each flag's place in code from how its evidence sits against the site (on the site, at its edge, within the check's range, dependent on a pathway such as water), orders the flags that way, and writes the headline. Your part is what the evidence means for this project and what would confirm or clear it. Where the evidence is weak, say so in "why" (a coarse source, a feature with no name, a regional layer).
 
@@ -102,7 +102,7 @@ A short summary for the person, no more than 400 words: the site (one line), the
 ```json
 {
   "site": {"place": "", "onshore_offshore": "onshore|offshore|both", "asset_type": "", "stage": "", "footprint": ""},
-  "flags": [{"risk": "", "topic": "biodiversity|landscape-visual|water|ground-soil|land-use|hazards|air-climate|heritage|community-health|indigenous|material-assets|topography|context",
+  "flags": [{"what": "", "concern": "", "topic": "biodiversity|landscape-visual|water|ground-soil|land-use|hazards|air-climate|heritage|community-health|indigenous|material-assets|topography|context",
              "evidence": ["E7", "[heritage.listed-buildings]"],
              "why": "", "next_step": ""}],
   "checked": [{"evidence": "", "dataset": "", "publisher": "", "result": "features|none in dataset|not checked"}],
@@ -111,7 +111,7 @@ A short summary for the person, no more than 400 words: the site (one line), the
 }
 ```
 
-Keep distances and counts out of a flag's "risk" words ("Listed buildings at the site's edge", not "Listed buildings 40 m away"): the run adds the distance from the evidence, so the two can't disagree. A flag's **evidence is ids**, never retyped names or distances: the id of each feature the operations returned (E7) or of a check that found something ([check id]). Whoever runs the method fills in the feature's name, distance, band, dataset, publisher, licence and date from the ids, so they can't be retyped wrong. Evidence you can't cite by id (a count with no names, something you remember, a dataset-wide total) can't support a flag: put it in data_gaps. A flag none of whose ids traces isn't raised.
+A flag's "what" names the thing as the checks name it ("Listed buildings", "SSSI and Special Area of Conservation"), and its "concern" says what it could mean for this project ("setting affected by turbines; consent needed"). **Neither says where the thing is or how far away**: no "on the site", "at the edge", "next to", "adjacent", "near", "within 250 m" or "80 m from". The run writes the place words from the measurement of the flag's closest evidence ("Homes, 80 m from the edge: noise and fire safety"), so the two can't disagree. A "what" with place words in it is replaced by the check's own name, and a "concern" with them is left off the card. Keep counts out too: the run gives them. A flag's **evidence is ids**, never retyped names or distances: the id of each feature the operations returned (E7) or of a check that found something ([check id]). Whoever runs the method fills in the feature's name, distance, band, dataset, publisher, licence and date from the ids, so they can't be retyped wrong. Evidence you can't cite by id (a count with no names, something you remember, a dataset-wide total) can't support a flag: put it in data_gaps. A flag none of whose ids traces isn't raised.
 
 ## Operations
 In Tobler the run carries out the operations (the checks) and the analyst has none. Where this method runs with its own tools instead, the operations (finding datasets, fetching and measuring features, the everyday feature search, reading the site's details) are described in general terms in `operations.md`, beside this file: search each kind of evidence with two or three wordings, fetch out to the wider band, and stop after two or three tries.

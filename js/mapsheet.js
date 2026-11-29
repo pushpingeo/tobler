@@ -8,6 +8,7 @@
 import * as turf from "./vendor/turf.js";
 import { topicOf, topicInfo } from "./findings.js";
 import { presentationLine } from "./presentation.js";
+import { riskLine } from "./relevance.js";
 
 // ---- the sheet (millimetres) ----------------------------------------------------------------------------------------
 
@@ -683,7 +684,7 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   });
   // on_sheet: the flags this sheet is about (all of them, or the topic's own on a topic sheet); the key lists these
   // whether or not anything of theirs draws.
-  const flags = (r.flags || []).map((fl, i) => ({ id: fl.id || `F-${String(i + 1).padStart(2, "0")}`, risk: String(fl.risk || "").trim(), nearest_km: fl.nearest_km ?? null,
+  const flags = (r.flags || []).map((fl, i) => ({ id: fl.id || `F-${String(i + 1).padStart(2, "0")}`, risk: String(riskLine(fl) || "").trim(), nearest_km: fl.nearest_km ?? null,
     on_sheet: kind !== "topic" || topicOf(fl.theme || fl.topic) === t }));
   // A flag that cites a check's result (by the check's id, no features of its own: "surface water flooding in the
   // search area") takes the shapes that check read, where no flag cites them one by one: matched by the check's

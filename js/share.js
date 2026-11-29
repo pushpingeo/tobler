@@ -61,9 +61,9 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
     site: r.site, ...(r.sea ? { sea: r.sea } : {}), ...(r.elevation ? { elevation: r.elevation } : {}),
     extent: r.extent, ...(r.reach ? { reach: r.reach } : { distances: r.distances }), ...pick(r, ["presentation_crs"]), fetched_to_km: r.fetched_to_km, assessed_within_km: r.assessed_within_km, method: r.method,
     // A screen ordered by relevance (package E) carries each flag's class and its headline; older runs their rating.
-    ...pick(r, ["order", "headline"]),
+    ...pick(r, ["order", "headline", "flag_limit"]),
     flags: r.flags.map((f) => ({ id: f.id, risk: f.risk, theme: f.theme, ...(f.relevance ? { relevance: f.relevance } : { severity: f.severity ?? null, confidence: f.confidence }), why: f.why, next_step: f.next_step || "",
-      nearest_km: f.nearest_km, fids: f.fids || [], ...pick(f, ["relation", "coverage", "confidence_capped", "linkage"]),
+      nearest_km: f.nearest_km, fids: f.fids || [], ...pick(f, ["relation", "coverage", "confidence_capped", "linkage", "what", "concern", "analyst_words", "overruled"]),
       evidence: f.evidence.map((e) => pick(e, ["name", "distance_km", "band", "dataset", "publisher", "licence", "checked", "traced", "fid", "ref", "check", "from_values", "in_search_area", "coverage", "side", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"])) })),
     checked: r.checked.map((c) => ({ ...pick(c, ["evidence", "dataset", "publisher", "licence", "checked_at", "result", "count"]), ...(c.why ? { why: String(c.why).slice(0, 160) } : {}) })),
     ...(r.checks ? { checks: r.checks.map((c) => ({ ...pick(c, ["id", "topic", "label", "must", "answer", "scale", "reached_by", "reach_km", "reach_wanted_km", "reach_from", "reach_default_km", "reach_note", "state", "reason", "count", "bands", "bands_imperial", "around", "nearest", "inside", "text", "capped", "partly", "search_area", "classes", "irz_codes", "adjacent", "site_share", "zones", "next_to"]),

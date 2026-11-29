@@ -807,10 +807,13 @@ await test("a search area (no outline found): nothing is 'on site'; findings ins
   const { sourceNote, relevanceLine } = await import("../js/relevance.js");
   assert.match(sourceNote(pipes), /search area that stands in for the site's outline/);
   assert.match(relevanceLine(pipes.relevance), /: in the search area/);
-  assert.match(pipes.risk, /in and near the search area/, "'on and near site' reworded");
+  // Since step 2 (29 Nov) code writes the place words: the analyst's "on and near site" is overruled, kept as written.
+  assert.match(pipes.risk, /at least one in the search area/, "code's place words");
+  assert.deepEqual(pipes.overruled, [{ part: "what", said: "on and near" }]);
+  assert.match(pipes.analyst_words, /on and near site/);
   assert.doesNotMatch(pipes.risk, /on site/);
   assert.equal(pipes.evidence[0].band, SEARCH_BAND);
-  const wreck = r.flags.find((f) => /Wreck/.test(f.risk));
+  const wreck = r.flags.find((f) => /Wreck/i.test(f.risk + f.analyst_words));
   assert.equal(wreck.relevance.class, "in_range");
   assert.equal(wreck.relation, "outside the search area");
   assert.match(headline(rec).site_is, /search area/);
@@ -819,6 +822,39 @@ await test("a search area (no outline found): nothing is 'on site'; findings ins
   const slim = slimRun(rec);
   assert.equal(slim.tobler_run.site.role, "search_area");
   assert.equal(slim.tobler_run.flags.find((f) => /pipelines/.test(f.risk)).relation, SEARCH_BAND);
+});
+
+await test("step 2 (29 Nov): the analyst writes what and concern; code writes where, in the record, the report, the map key and the link", async () => {
+  const NEW = (ref) => `Rosebank screened.\n\n\`\`\`json\n${JSON.stringify({ flags: [
+    { what: "Wreck", concern: "survey and an avoidance zone", topic: "heritage", why: "safety", evidence: [ref("TROLDFOS (POSSIBLY)")] },
+    { what: "Existing pipelines", concern: "simultaneous operations", topic: "material-assets", why: "SIMOPS", evidence: [ref("Rosebank 9 inch Production flowline 1"), ref("West of Shetland Pipeline")] },
+    { what: "Pipelines next to the site", concern: "crossings", topic: "material-assets", why: "x", evidence: [ref("West of Shetland Pipeline")] }],
+    checked: [], data_gaps: [] })}\n\`\`\``;
+  const model = scriptedModel([(req) => final(NEW((n) => refIn(req, n)))]);
+  const rec = await runScreening({ broughtIn: BROUGHT, host: host(), site, asset: chooseAsset(table, { asset_type: "oil-gas-field", offshore: true }), skill, callClaude: model, inputs: { asset_type: "oil-gas-field", asset_label: "x" } });
+  const r = rec.tobler_run;
+  assert.match(model.calls[0].system, /at most 12 flags/);
+  assert.match(model.calls[0].system, /Neither says where it is or how far away/);
+  assert.equal(r.flag_limit, 12);
+  const pipes = r.flags.find((f) => f.what === "Existing pipelines");
+  assert.match(pipes.risk, /^Existing pipelines, at least one on the site: simultaneous operations$/);
+  const wreck = r.flags.find((f) => f.what === "Wreck");
+  assert.match(wreck.risk, /^Wreck, [\d.,]+ (m|km) from the edge: survey and an avoidance zone$/);
+  assert.equal(wreck.overruled, undefined);
+  const bad = r.flags.find((f) => f.overruled);
+  assert.deepEqual(bad.overruled, [{ part: "what", said: "next to" }]);
+  assert.doesNotMatch(bad.risk, /next to/);
+  // Every copy to the person (lesson 8): the report's rows, the map key, the share link, and get_run for the chat.
+  const { findingRows } = await import("../js/report.js");
+  assert.deepEqual(findingRows(r).map((x) => x.risk), r.flags.map((f) => f.risk));
+  const { sheetInputs } = await import("../js/mapsheet.js");
+  const key = sheetInputs(rec, { kind: "around", printed: "2026-11-29" });
+  assert.ok(JSON.stringify(key).includes(pipes.risk), "the map key prints the code-written line");
+  const { slimRun } = await import("../js/share.js");
+  const slim = slimRun(rec).tobler_run.flags.find((f) => f.id === pipes.id);
+  assert.deepEqual([slim.what, slim.concern], ["Existing pipelines", "simultaneous operations"]);
+  const { riskLine } = await import("../js/relevance.js");
+  assert.equal(riskLine({ ...slim }), pipes.risk, "a share link rebuilds the same line");
 });
 
 await test("a published outline stays a site: 'on site'", async () => {

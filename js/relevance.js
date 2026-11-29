@@ -4,6 +4,8 @@
 // looks out to, and whether its effect needs a pathway (water, the ground, flight) that distance alone doesn't settle.
 // The record keeps values; the words are built at display time, so a units switch is a redraw (lesson 9).
 import { whereWords } from "./relation.js";
+import { placePhraseIn } from "./placewords.js";
+import { dist as unitDist } from "./units.js";
 
 const SEARCH_BAND = "in the search area"; // js/siterole.js SEARCH_BAND; repeated so this file stays free of the page
 
@@ -154,3 +156,73 @@ export function headlineText(h) {
 
 // A run ordered and badged by relevance (screens from 27 Nov). Older runs, and studies, keep their severity.
 export const isRelevanceRun = (r) => r?.order === "relevance";
+
+// The flag's line (Rob, 29 Nov, step 2): the analyst writes what the thing is ("Homes") and what it could mean for
+// this project ("noise and fire safety during construction"); code writes where it is, from the flag's closest traced
+// evidence, at display time so a units switch is a redraw (lesson 9). Before this the analyst wrote the whole line and
+// said "at the site's edge" for things 80 m to 690 m away (the judgement score, 29 Nov). A flag from before, or from a
+// study, has only "risk", which is shown as it was.
+const ONISH = new Set(["within", "crosses", "covers"]);
+const onish = (e) => ONISH.has(e.relation) || (e.distance_km === 0 && e.relation !== "adjacent"); // touching the edge is not on it
+// Does the flag cite things in more than one place, or a count? Then the words say "nearest" or "at least one".
+function several(flag) {
+  const rel = flag.relevance || {};
+  if (rel.count > 1) return true;
+  const ev = (flag.evidence || []).filter((e) => e.traced !== false && (e.distance_km != null || e.relation));
+  const relOn = rel.class === "on_site" || rel.class === "in_search_area";
+  return ev.some((e) => ((onish(e) || !!e.in_search_area) !== relOn) || (!onish(e) && rel.distance_km != null && Math.abs((e.distance_km ?? 1e9) - rel.distance_km) > 0.001));
+}
+// Where the flag's closest evidence is, in words: "on the site", "crosses the site's edge, 4% of the site",
+// "at the site's edge", "80 m from the edge", "in the search area", or "" when nothing was measured.
+export function placeWords(flag, dist = unitDist) {
+  const rel = flag?.relevance;
+  if (!rel) return "";
+  const many = several(flag);
+  if (rel.class === "in_search_area") return many ? ", at least one in the search area" : "in the search area";
+  if (rel.class === "on_site") {
+    if (many) return ", at least one on the site";
+    const w = whereWords(rel, dist);
+    if (!w || w === "on site") return "on the site";
+    // A participle, so it reads after any noun: "Flood zones crossing the site's edge, 4% of the site".
+    return w === "the site lies within it" ? "covering the site" : w.replace(/^crosses /, "crossing ").replace(/^partly on site/, "partly on the site");
+  }
+  const d = rel.distance_km;
+  if (d == null) return "";
+  if (d === 0 || (rel.class === "at_edge" && d < 0.0005)) return many ? ", at least one at the site's edge" : "at the site's edge";
+  return `, ${many ? "nearest " : ""}${dist(d)} from the edge`;
+}
+export function riskLine(flag, dist = unitDist) {
+  if (!flag) return "";
+  if (!flag.what) return String(flag.risk || "");
+  const where = placeWords(flag, dist);
+  const sep = !where || where.startsWith(",") ? "" : " ";
+  return `${flag.what}${sep}${where}${flag.concern ? `: ${flag.concern}` : ""}`;
+}
+
+// The analyst's two parts, checked. Code doesn't rewrite the analyst's sentence: a "what" that places the thing is
+// replaced by the check's own name for it, and a "concern" that places it is left off the line; both are kept as the
+// analyst wrote them (analyst_words) and the change is recorded (overruled), so the judgement score can count it.
+// A flag sent in the old shape ("risk" alone) is read as "what: concern" first.
+export function flagWords(flag, rel, traced = null) {
+  let what = String(flag?.what ?? "").replace(/\s+/g, " ").trim(), concern = String(flag?.concern ?? "").replace(/\s+/g, " ").trim();
+  if (!what && flag?.risk) {
+    const r = String(flag.risk).replace(/\s+/g, " ").trim(), k = r.indexOf(": ");
+    [what, concern] = k > 0 ? [r.slice(0, k), r.slice(k + 2)] : [r, ""];
+  }
+  const analyst = [what, concern].filter(Boolean).join(": ");
+  const overruled = [];
+  const wp = placePhraseIn(what);
+  if (wp || !what) {
+    // The check's own name for the thing; a brought-in layer has no check, so its dataset's.
+    const ds = (traced?.evidence || []).find((e) => (e.fid || e.ref) === rel?.ref)?.dataset || "";
+    const label = shortLabel(rel?.label || ds.split(";")[0] || "");
+    const name = rel?.nearest_name && !/^unnamed/i.test(rel.nearest_name) && !shortLabel(rel.nearest_name).toLowerCase().startsWith(label.toLowerCase()) ? cut(rel.nearest_name, 60) : "";
+    const code = label ? `${label}${name ? ` (${name})` : ""}` : name || "Finding";
+    if (wp) overruled.push({ part: "what", said: wp });
+    what = code;
+  }
+  const cp = placePhraseIn(concern);
+  if (cp) { overruled.push({ part: "concern", said: cp }); concern = ""; }
+  concern = concern.replace(/[.\s]+$/, "");
+  return { what, ...(concern ? { concern } : {}), analyst_words: analyst, ...(overruled.length ? { overruled } : {}) };
+}

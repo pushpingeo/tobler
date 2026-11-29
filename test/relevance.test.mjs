@@ -3,7 +3,9 @@
 // way Rob approved on 27 Nov (claude/package-e-samples-2026-11-27.md).
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { classifyEvidence, relevanceOf, checkMaps, compareFlags, relevanceLine, sourceNote, headlineOf, headlineText, shortLabel, CLASSES } from "../js/relevance.js";
+import { classifyEvidence, relevanceOf, checkMaps, compareFlags, relevanceLine, sourceNote, headlineOf, headlineText, shortLabel, CLASSES, riskLine, placeWords, flagWords } from "../js/relevance.js";
+import { placePhraseIn } from "../js/placewords.js";
+import { dist as unitDist } from "../js/units.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log(`ok ${name}`); };
@@ -137,6 +139,54 @@ test("the share link keeps the order, the headline and each flag's class", () =>
   assert.equal(slim.headline.direct, 3);
   assert.equal(slim.flags[3].relevance.class, "in_range");
   assert.ok(!("severity" in slim.flags[0]) && !("confidence" in slim.flags[0]));
+});
+
+// Step 2 (Rob, 29 Nov): the analyst writes what the thing is and what it means; code writes where it is.
+const flagAt = (ev1, more = []) => { const evidence = [ev1, ...more].map(ev); return { evidence, relevance: relevanceOf(evidence, ctx) }; };
+test("the risk line: code writes the place words from the closest traced evidence", () => {
+  const homes = flagAt({ fid: "E2", distance_km: 0.08, relation: "outside", name: "Gas main" });
+  assert.equal(riskLine({ ...homes, what: "Pipelines", concern: "crossing agreements" }, m), "Pipelines, 80 m from the edge: crossing agreements");
+  const on = flagAt({ fid: "E1", distance_km: 0, relation: "within", name: "Linlithgow Loch SSSI" });
+  assert.equal(riskLine({ ...on, what: "SSSI" }, m), "SSSI on the site");
+  const cross = flagAt({ fid: "E3", distance_km: 0, relation: "crosses", site_share: 0.04, name: "Flood Zone 3" });
+  assert.equal(riskLine({ ...cross, what: "River flood zones", concern: "flood risk to access" }, m), "River flood zones crossing the site's edge, 4% of the site: flood risk to access");
+  const edge = flagAt({ fid: "E2", distance_km: 0.02, relation: "adjacent", name: "Gas main" });
+  assert.equal(riskLine({ ...edge, what: "Pipelines" }, m), "Pipelines, 20 m from the edge");
+  const touch = flagAt({ fid: "E2", distance_km: 0, relation: "adjacent", name: "Gas main" });
+  assert.equal(placeWords(touch, m), "at the site's edge");
+  // Two things in two places: the words say which is nearest, never that both are there.
+  const two = flagAt({ fid: "E1", distance_km: 0, relation: "within" }, [{ fid: "E9", distance_km: 0.3, relation: "outside" }]);
+  assert.equal(riskLine({ ...two, what: "SSSI and Special Area of Conservation" }, m), "SSSI and Special Area of Conservation, at least one on the site");
+  const far = flagAt({ fid: "E2", distance_km: 0.13, relation: "outside" }, [{ fid: "E9", distance_km: 0.4, relation: "outside" }]);
+  assert.equal(placeWords(far, m), ", nearest 130 m from the edge");
+  assert.equal(placeWords({ relevance: { class: "in_search_area", distance_km: 0 }, evidence: [] }, m), "in the search area");
+  assert.equal(placeWords({ relevance: { class: "in_search_area", distance_km: 0 }, evidence: [ev({ fid: "E1", distance_km: 0, in_search_area: true, band: "in the search area" })] }, m), "in the search area", "one feature in a search area isn't 'at least one'");
+});
+
+test("the risk line is built at display time, so a units switch is a redraw; old flags show as they were", () => {
+  const f = { ...flagAt({ fid: "E2", distance_km: 0.5, relation: "outside" }), what: "Pipelines" };
+  assert.equal(riskLine(f, (km) => unitDist(km, "metric")), "Pipelines, 500 m from the edge");
+  assert.equal(riskLine(f, (km) => unitDist(km, "imperial")), "Pipelines, 0.31 mi from the edge");
+  assert.equal(riskLine({ risk: "Homes at the site edge", relevance: f.relevance }), "Homes at the site edge", "a flag from before 29 Nov keeps its words");
+});
+
+test("the guard: place words in the analyst's parts are overruled, kept as written, and recorded", () => {
+  const f = flagAt({ fid: "E2", distance_km: 0.69, relation: "outside", name: "Gas main" });
+  const ok = flagWords({ what: "Pipelines", concern: "crossing agreements and SIMOPS." }, f.relevance, f);
+  assert.deepEqual([ok.what, ok.concern, ok.overruled], ["Pipelines", "crossing agreements and SIMOPS", undefined]);
+  const w = flagWords({ what: "Pipeline at the site's edge", concern: "crossing agreements" }, f.relevance, f);
+  assert.equal(w.what, "Pipelines (Gas main)", "the check's own name, with the feature's");
+  assert.equal(w.concern, "crossing agreements");
+  assert.deepEqual(w.overruled, [{ part: "what", said: "at the site's edge" }]);
+  assert.equal(w.analyst_words, "Pipeline at the site's edge: crossing agreements");
+  const c = flagWords({ what: "Pipelines", concern: "works next to a live main" }, f.relevance, f);
+  assert.equal(c.concern, undefined, "a concern that places the thing is left off the line");
+  assert.deepEqual(c.overruled, [{ part: "concern", said: "next to" }]);
+  // The old shape, "risk" alone, is read as what: concern.
+  const old = flagWords({ risk: "Homes adjacent to the site: noise" }, f.relevance, f);
+  assert.deepEqual([old.what, old.concern], ["Pipelines (Gas main)", "noise"]);
+  for (const t of ["on the site", "at the site edge", "next to", "adjacent", "nearby", "within 250 m", "about 0.5 km away", "at 1.35 km", "at 4–5 km", "80 m from the edge", "around the site", "close by"]) assert.ok(placePhraseIn(`Thing ${t}`), t);
+  for (const t of ["Homes", "185 m turbines may need aviation safeguarding", "a 132 kV line", "Grade II listed farmhouse", "setting affected by turbines"]) assert.equal(placePhraseIn(t), null, t);
 });
 
 console.log(`relevance: ${passed} passed`);

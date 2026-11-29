@@ -17,7 +17,10 @@ import { topicOf, topicInfo } from "./findings.js";
 import { checksView } from "./checks.js";
 import { runRings } from "./reach.js";
 import { presentationLine, crsDefinition } from "./presentation.js";
-import { CLASSES, inSentence } from "./relevance.js";
+import { CLASSES, inSentence, riskLine } from "./relevance.js";
+import { dist as unitDist } from "./units.js";
+// A finding's line as printed, in metres as the pack records: the place words are code's, the rest the analyst's.
+const findingLine = (fl) => riskLine(fl, (km) => unitDist(km, "metric"));
 import { whereWords, isOnSite } from "./relation.js";
 import { DISCLAIMER } from "./disclaimer.js";
 
@@ -234,13 +237,13 @@ function citations(record) {
 const FEATURE_FIELDS = [["tobler_id", "TEXT"], ["name", "TEXT"], ["summary", "TEXT"], ["description", "TEXT"], ["type", "TEXT"], ["topic", "TEXT"],
   ["check_id", "TEXT"], ["check", "TEXT"], ["distance_m", "INTEGER"], ["on_site", "INTEGER"], ["where_in_report", "TEXT"], ["band", "TEXT"],
   ["relation", "TEXT"], ["site_share_pct", "REAL"], ["area_ha", "REAL"], ["looked_out_to_m", "INTEGER"], ["reach_set_by", "TEXT"],
-  ["findings", "TEXT"], ["finding_class", "TEXT"], ["finding_words_ai", "TEXT"],
+  ["findings", "TEXT"], ["finding_class", "TEXT"], ["finding_lines", "TEXT"], ["finding_words_ai", "TEXT"],
   ["dataset", "TEXT"], ["publisher", "TEXT"], ["licence", "TEXT"], ["licence_class", "TEXT"], ["licence_note", "TEXT"], ["service_url", "TEXT"],
   ["checked_at", "TEXT"], ["details", "TEXT"], ["lineage", "TEXT"], ["ai_part", "TEXT"]];
 const CHECK_FIELDS = [["check_id", "TEXT"], ["topic", "TEXT"], ["check", "TEXT"], ["must", "INTEGER"], ["result", "TEXT"], ["state", "TEXT"],
   ["count", "INTEGER"], ["nearest", "TEXT"], ["nearest_m", "INTEGER"], ["looked_out_to_m", "INTEGER"], ["reach_set_by", "TEXT"],
   ["why_not_checked", "TEXT"], ["source", "TEXT"]];
-const FINDING_FIELDS = [["finding", "TEXT"], ["topic", "TEXT"], ["class", "TEXT"], ["what_the_analyst_wrote", "TEXT"], ["closest", "TEXT"],
+const FINDING_FIELDS = [["finding", "TEXT"], ["topic", "TEXT"], ["class", "TEXT"], ["line", "TEXT"], ["what_the_analyst_wrote", "TEXT"], ["closest", "TEXT"],
   ["closest_m", "INTEGER"], ["cites", "TEXT"]];
 const SOURCE_FIELDS = [["layer", "TEXT"], ["publisher", "TEXT"], ["licence", "TEXT"], ["licence_class", "TEXT"], ["features_copied", "TEXT"],
   ["why_not_copied", "TEXT"], ["service_url", "TEXT"], ["service_type", "TEXT"], ["service_layer", "TEXT"], ["catalogue_page", "TEXT"],
@@ -375,7 +378,7 @@ export function buildPack(record, opts) {
   const findingRows = (r.flags || []).map((fl) => {
     const near = (fl.evidence || []).filter((e) => e.distance_km != null).sort((a, b) => a.distance_km - b.distance_km)[0];
     return { finding: fl.id, topic: topicLabel(topicOf(fl.theme)), class: CLASSES[fl.relevance?.class]?.badge || "",
-      what_the_analyst_wrote: fl.risk || "", closest: near?.name || "", closest_m: km2m(near?.distance_km),
+      line: findingLine(fl), what_the_analyst_wrote: fl.analyst_words ?? fl.risk ?? "", closest: near?.name || "", closest_m: km2m(near?.distance_km),
       cites: [...new Set([...(fl.fids || []), ...(fl.evidence || []).map((e) => e.fid || e.check).filter(Boolean)])].join("; ") };
   });
   const sourceRows = sources.map((s) => {
@@ -456,7 +459,9 @@ function featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, se
   const own = (x) => x.relevance?.ref === p.fid || (!!c && x.relevance?.ref === c.id); // a finding can cite a whole check
   const clsOf = (x) => CLASSES[x.relevance?.class];
   const cls = fl.map((x) => (clsOf(x) ? `${x.id}: ${clsOf(x).badge}${own(x) ? "" : ` (from ${x.relevance.ref || "its closest evidence"})`}` : null)).filter(Boolean).join("; ");
-  const aiWords = fl.map((x) => (x.risk ? `${x.id}: ${x.risk}` : null)).filter(Boolean).join(" | ");
+  const lines = fl.map((x) => (x.risk || x.what ? `${x.id}: ${findingLine(x)}` : null)).filter(Boolean).join(" | ");
+  // The analyst's own words: since 29 Nov, what the thing is and what it means; the place words are code's.
+  const aiWords = fl.map((x) => (x.what ? `${x.id}: ${[x.what, x.concern].filter(Boolean).join(": ")}` : x.risk ? `${x.id}: ${x.risk}` : null)).filter(Boolean).join(" | ");
   const reachKm = c?.reach_km ?? null;
   const reachBy = c ? (c.reach_from ? SETTER[c.reach_from] || c.reach_from : reachKm != null ? "the check's default" : "") : "";
   const kindWord = inSentence(String(p.type && p.type !== p.dataset ? p.type : c?.label || topicLabel(topic)).replace(/\s*\([^)]*\)\s*$/, ""));
@@ -474,16 +479,16 @@ function featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, se
     `1. Fetched ${p.checked_at || "(time not recorded)"} from "${p.dataset}" (${p.publisher || "publisher not recorded"})${svc?.url ? `, ${SERVICE_WORDS[svc.protocol] || svc.protocol} ${svc.url}` : /^OpenStreetMap\b/i.test(p.dataset || "") ? ", Tobler's hosted copy of OpenStreetMap" : ""}${hit?.source?.atlas_id ? ` (AI Living World Atlas id ${hit.source.atlas_id})` : ""}, ${reachKm === 0 ? "on the site itself" : `within ${reachKm != null ? distWords(reachKm) : "the run's reach"} of the site`}${c ? `, by the check ${c.id}` : ""}.`,
     "2. Geometry received in WGS 84 (EPSG:4326); any datum shift was made by the publisher's server. Stored by Tobler unchanged.",
     `3. Distance (${km == null ? "not measured" : `${km2m(km)} m`}) measured by Tobler's code, geodesic on WGS 84 from the site's edge; relation (${p.relation || "not recorded"}) by its overlay rules; band (${p.band || "none"}) from Tobler's fixed ladder.`,
-    fl.length ? `4. Cited by ${fl.map((x) => x.id).join(", ")}. The finding's class is set by Tobler's code from the distance and the check's reach; the finding's wording is written by the AI analyst (${r.model || "model not recorded"}, skill ${r.skill?.name || ""} ${r.skill?.version || ""}) from these measurements.` : "4. Not cited by a finding.",
+    fl.length ? `4. Cited by ${fl.map((x) => x.id).join(", ")}. The finding's class is set by Tobler's code from the distance and the check's reach; ${fl.some((x) => x.what) ? "where the finding says the thing is (its place words) is written by code from this measurement, and what the thing is and what it means by the AI analyst" : "the finding's wording is written by the AI analyst"} (${r.model || "model not recorded"}, skill ${r.skill?.name || ""} ${r.skill?.version || ""}) from these measurements.` : "4. Not cited by a finding.",
     `5. Copied into this pack ${now} (${lr.class === "open" ? "open licence" : `licence class ${lr.class}, copied at the person's request`}); summary and description written by Tobler's code. Run ${r.id}.`,
   ].join(" ");
-  const ai_part = aiWords ? `Only finding_words_ai: the AI analyst's wording of ${fl.map((x) => x.id).join(", ")}. Every other field is measured or copied by code.` : "None. Every field is measured or copied by code.";
+  const ai_part = aiWords ? `Only finding_words_ai, and the same words inside finding_lines: the AI analyst's wording of ${fl.map((x) => x.id).join(", ")}${fl.some((x) => x.what) ? " (what the thing is and what it means; the place words in finding_lines are code's)" : ""}. Every other field is measured or copied by code.` : "None. Every field is measured or copied by code.";
   return {
     tobler_id: p.fid, name: p.name, summary, description, type: p.type, topic: topicLabel(topic), check_id: c?.id || "", check: c?.label || "",
     distance_m: km2m(km), on_site: onSite, where_in_report: where, band: p.band, relation: p.relation || "",
     site_share_pct: p.site_share != null ? Math.round(p.site_share * 1000) / 10 : p.coverage != null ? Math.round(p.coverage * 1000) / 10 : null,
     area_ha: p.area_km2 != null ? Math.round(p.area_km2 * 1e4) / 100 : null, looked_out_to_m: km2m(reachKm), reach_set_by: reachBy,
-    findings: fl.map((x) => x.id).join("; "), finding_class: cls, finding_words_ai: aiWords,
+    findings: fl.map((x) => x.id).join("; "), finding_class: cls, finding_lines: lines, finding_words_ai: aiWords,
     dataset: p.dataset, publisher: p.publisher, licence: p.licence || "not stated", licence_class: lr.class, licence_note: lr.note || "",
     service_url: svc?.url || "", checked_at: p.checked_at || "", details: p.details && Object.keys(p.details).length ? p.details : null,
     lineage, ai_part,

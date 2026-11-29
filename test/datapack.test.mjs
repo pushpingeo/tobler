@@ -121,6 +121,24 @@ await test("rich attributes: the check, the measured distance in the report's wo
   assert.match(pack.files[`${pack.name}/culham.qgs`], /<previewExpression>"summary"<\/previewExpression><mapTip>\[% "description" %\]<\/mapTip>/);
 });
 
+await test("step 2 (29 Nov): the pack shows the line with code's place words, and keeps the analyst's own words apart", () => {
+  const rec = record();
+  rec.tobler_run.flags[0] = { ...rec.tobler_run.flags[0], what: "Listed barn", concern: "setting of a Grade II building", analyst_words: "Listed barn: setting of a Grade II building",
+    relevance: { class: "in_range", ref: "E1", distance_km: 0.4 }, evidence: [{ fid: "E1", name: "Listed barn", distance_km: 0.4, traced: true }] };
+  const pack = buildPack(rec, { full: true, SQL, projector: P, grids, services, now: "2026-11-29T13:00:00.000Z" });
+  const db = new SQL.Database(pack.files[`${pack.name}/culham.gpkg`]);
+  const row = (t) => { const x = db.exec(`SELECT * FROM ${t}`)[0]; return Object.fromEntries(x.columns.map((c, i) => [c, x.values[0][i]])); };
+  const b = row("found_heritage_points");
+  assert.equal(b.finding_lines, "F-01: Listed barn, 400 m from the edge: setting of a Grade II building");
+  assert.equal(b.finding_words_ai, "F-01: Listed barn: setting of a Grade II building");
+  assert.match(b.lineage, /place words\) is written by code from this measurement/);
+  assert.match(b.ai_part, /the place words in finding_lines are code's/);
+  const f = row("findings");
+  assert.equal(f.line, "Listed barn, 400 m from the edge: setting of a Grade II building");
+  assert.equal(f.what_the_analyst_wrote, "Listed barn: setting of a Grade II building");
+  db.close();
+});
+
 await test("layers not copied keep their properties in run.json, with no geometry; ticking copies them, marked", () => {
   const plain = buildPack(record(), { full: true, SQL, projector: P, grids, services, now: "2026-11-29T13:00:00.000Z" });
   const run = JSON.parse(plain.files[`${plain.name}/run.json`]);

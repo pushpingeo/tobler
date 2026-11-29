@@ -16,41 +16,19 @@
 // It reports and never fails the gate. A threshold comes after Rob has read a few reports (invariant 9: no rule
 // added to fix one case).
 import { checksFor, sameName } from "./replay-score.mjs";
-import { toKm } from "../js/units.js";
 
 const ON_RELATIONS = new Set(["within", "crosses", "covers"]);
 export const EDGE_KM = 0.05; // adjacent: outside, within 50 m of the edge (js/relation.js; Rob, 26 Nov)
-export const FLAG_LIMIT = 8; // the analyst's system prompt: "at most 8 flags" (js/ntrrun.js)
+// The analyst's limit: the run records it (flag_limit, from js/ntrrun.js FLAG_LIMIT, 12 since 29 Nov); runs from
+// before carry none and had 8.
+export const FLAG_LIMIT_BEFORE = 8;
+const limitOf = (run) => run.flag_limit ?? FLAG_LIMIT_BEFORE;
 
-// Words that place something. Kept narrow: a miss is better than a false alarm here.
-const ON_WORDS = /\b(?:on|across|crossing|crosses|cross|covers?|covering|inside|within|through)\s+(?:(?:a\s+|small\s+)?(?:parts?|much|most|all)\s+of\s+)?(?:the|its)\s+site\b|\bon[- ]site\b|\bon\s+(?:or|and)\s+(?:next\s+to|beside|close\s+to|near|around)\b/i;
-const EDGE_WORDS = /\bat\s+(?:the|its)\s+(?:site(?:'s|’s)?\s+)?(?:edge|boundary)\b|\b(?:next\s+to|beside|adjoining|adjacent(?:\s+to)?|bordering|bounding|abutting)\b/i;
-const AROUND_WORDS = /\baround\s+the\s+site\b|\bsite\s+(?:(?:lies|sits|is)\s+)?(?:inside|within)\b/i;
-// For "understates" only, where a false alarm is worse than a miss: any word that could place a thing on the site.
-const LOOSE_ON = /\b(?:on|inside|across|cross(?:es|ing)?|covers?|covering|through|over|part\s+of)\b|\bsite\s+(?:is|lies|sits|falls|includes|contains|has)\b/i;
-const NEAR_WORDS = /\b(?:near|nearby|close|vicinity|surrounding|neighbouring)\b/i;
-// A stated distance: "0.69 km from", "about 6 km away", "within 500 m", "2–5 km away". A bare "180 m turbines" isn't one.
-const NUM = "(\\d+(?:[.,]\\d+)?)";
-const UNIT = "(km|m|metres|meters|kilometres|kilometers|mi|miles|ft|feet)";
-const BEFORE = "(within|under|inside|less than|up to)";
-const AFTER = "(from|away|of the site|of the edge|of the boundary|off|north|south|east|west|out)";
-const DIST_RE = new RegExp(`(?:\\b${BEFORE}\\s+(?:about\\s+|around\\s+|roughly\\s+)?)?${NUM}(?:\\s*(?:–|-|to)\\s*${NUM})?\\s*${UNIT}\\b(?:\\s+${AFTER}\\b)?`, "gi");
-// Units as said in the line are converted by js/units.js, the one place that holds factors (package C).
-const num = (s) => +String(s).replace(",", "");
-
-// The distances a risk line states: [{ text, kind: "within" | "at" | "range", km, to_km }].
-export function statedDistances(text) {
-  const out = [];
-  for (const m of String(text || "").matchAll(DIST_RE)) {
-    const [whole, before, a, b, unit, after] = m;
-    if (!before && !after) continue; // "180 m turbines", "250 m tip height": a size, not a place
-    const km = (v) => toKm(num(v), unit.toLowerCase());
-    if (km(a) == null || !Number.isFinite(+km(a))) continue;
-    if (b != null) out.push({ text: whole.trim(), kind: "range", km: +km(a), to_km: +km(b) });
-    else out.push({ text: whole.trim(), kind: before ? "within" : "at", km: +km(a) });
-  }
-  return out;
-}
+// Words that place something, and stated distances: one list with the run's guard (js/placewords.js). Kept narrow
+// where the score reads them: a miss is better than a false alarm here.
+import { ON_WORDS, EDGE_WORDS, AROUND_WORDS, LOOSE_ON, NEAR_WORDS, statedDistances } from "../js/placewords.js";
+import { riskLine } from "../js/relevance.js";
+export { statedDistances };
 
 // How one piece of a flag's evidence sits: "on", "edge" or "out", with its distance.
 export function sits(e) {
@@ -82,7 +60,8 @@ function measured(run, features = []) {
 export function wordFaults(flag, all = []) {
   const ev = (flag.evidence || []).filter((e) => e.traced !== false).map((e) => ({ ...sits(e), name: e.name }));
   if (!ev.length) return [];
-  const risk = String(flag.risk || "");
+  // The line as printed: since 29 Nov code writes its place words (riskLine), in metres as the record keeps them.
+  const risk = String(riskLine(flag) || "");
   const nearest = Math.min(...ev.map((e) => e.km ?? Infinity));
   const has = (w) => ev.some((e) => e.where === w);
   const faults = [], say = (kind, said, found) => faults.push({ flag: flag.id || null, kind, said, found });
@@ -159,7 +138,7 @@ export function flagRecall(rows = [], run) {
 export function shape(run) {
   const flags = run.flags || [], cls = (f) => f.relevance?.class || null;
   const direct = flags.filter((f) => ["on_site", "at_edge", "in_search_area"].includes(cls(f))).length;
-  return { flags: flags.length, at_limit: flags.length >= FLAG_LIMIT, direct, in_range_only: flags.length - direct,
+  return { flags: flags.length, limit: limitOf(run), at_limit: flags.length >= limitOf(run), direct, in_range_only: flags.length - direct,
     beyond_range: flags.filter((f) => cls(f) === "beyond_range").length, not_raised: (run.not_raised || []).length };
 }
 
@@ -167,7 +146,11 @@ export function judgeSite(id, record, rows = []) {
   const run = record.tobler_run || {};
   const all = measured(run, record.features || []);
   const words = (run.flags || []).flatMap((f) => wordFaults(f, all));
-  return { id, flags_checked: (run.flags || []).length, words, coverage: coverage(run), flag_recall: flagRecall(rows, run), shape: shape(run),
+  const words_by_code = (run.flags || []).filter((f) => f.what).length;
+  // Since 29 Nov code writes the place words; where the analyst wrote some anyway, code used its own name for the thing
+  // or left the concern off the line. Counted, so the gate shows how often the analyst still reaches for them.
+  const overruled = (run.flags || []).filter((f) => f.overruled?.length).map((f) => ({ flag: f.id || null, parts: f.overruled.map((o) => o.part), said: f.overruled.map((o) => o.said) }));
+  return { id, flags_checked: (run.flags || []).length, words, words_by_code, overruled, coverage: coverage(run), flag_recall: flagRecall(rows, run), shape: shape(run),
     cited_checks: [...citedChecks(run)].sort() };
 }
 
@@ -198,11 +181,13 @@ export function judgementReport(sites, { label = "", steady = null } = {}) {
     `**Risk lines that disagree with their own evidence:** ${faulty} of ${flags} flags.`,
     `**Must checks with something on the site or at its edge, cited by a flag:** ${sum((s) => s.coverage.must_direct_flagged)} of ${sum((s) => s.coverage.must_direct)}.`,
     `**Must facts the gate found, cited by a flag:** ${sum((s) => s.flag_recall.flagged)} of ${sum((s) => s.flag_recall.must_found)} (${sum((s) => s.flag_recall.flagged_by_name)} by the feature itself, the rest by its check).`,
-    `**Screens at the ${FLAG_LIMIT}-flag limit:** ${sites.filter((s) => s.shape.at_limit).length} of ${sites.length}.`, "",
+    `**Lines whose place words code wrote:** ${sum((s) => s.words_by_code || 0)} of ${flags}. **Of those, where the analyst wrote place words anyway (overruled):** ${sum((s) => (s.overruled || []).length)}.`,
+    `**Screens at the analyst's flag limit** (${[...new Set(sites.map((s) => s.shape.limit))].join(" or ")}): ${sites.filter((s) => s.shape.at_limit).length} of ${sites.length}.`, "",
     "| Site | Flags | Lines at fault | Must on site, flagged | Must facts flagged | Direct | In range only | At limit |", "|---|---|---|---|---|---|---|---|",
     ...sites.map((s) => `| ${s.id} | ${s.shape.flags} | ${new Set(s.words.map((w) => w.flag)).size} | ${s.coverage.must_direct_flagged} of ${s.coverage.must_direct} | ${s.flag_recall.flagged} of ${s.flag_recall.must_found} | ${s.shape.direct} | ${s.shape.in_range_only} | ${s.shape.at_limit ? "yes" : "no"} |`), ""];
   const list = (title, rows) => { if (rows.length) L.push(`## ${title}`, "", ...rows, ""); };
   list("Risk lines that disagree with their evidence", sites.flatMap((s) => s.words.map((w) => `- ${s.id} ${w.flag}: ${FAULT_WORDS[w.kind]}. Said: "${w.said}". ${w.found}.`)));
+  list("Analyst place words overruled", sites.flatMap((s) => (s.overruled || []).map((o) => `- ${s.id} ${o.flag}: ${o.parts.map((p, i) => `${p === "what" ? "the thing's name replaced by the check's" : "the concern left off the line"} (said "${o.said[i]}")`).join("; ")}.`)));
   list("Must checks with something on the site or at its edge, in no flag", sites.flatMap((s) => s.coverage.must_direct_unflagged.map((c) => `- ${s.id}: ${c.label || c.check}${c.nearest ? ` (${c.nearest})` : ""}`)));
   list("Must facts the gate found, in no flag", sites.flatMap((s) => s.flag_recall.unflagged.map((u) => `- ${s.id}: ${u.feature} (${u.kind})${u.km != null ? `, ${u.km} km` : ""}`)));
   if (steady?.length) {
@@ -212,7 +197,8 @@ export function judgementReport(sites, { label = "", steady = null } = {}) {
   }
   L.push("## What this doesn't measure", "", "- Whether a flag matters, or its next step is right: that's the consultant's judgement.",
     "- A line naming two things (\"a monument and a listed building on the site\") passes if either is on the site.",
-    "- The summary and the \"why\" text: only the risk line, which is what the card, the map key and the report print.", "");
+    "- The summary and the \"why\" text: only the risk line, which is what the card, the map key and the report print.",
+    "- Since 29 Nov the line's place words are code's, so a fault in it is code's or a fault in the analyst's what or concern that the guard missed.", "");
   return L.join("\n");
 }
 

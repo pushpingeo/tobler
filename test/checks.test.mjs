@@ -61,7 +61,7 @@ await test("selection by setting, region and scale; sources by country and box",
   // apply everywhere on land; Indigenous territories only where Native Land Digital maps them (not Europe).
   assert.deepEqual(ids(nl), ["bio.sac", "bio.spa", "bio.national-sites", "community.homes", "community.schools", "community.health-care", "hazards.active-faults",
     "material.power-lines", "material.substations", "material.pipelines", "material.main-roads", "material.railways", "material.aerodromes", "material.wind-turbines",
-    "topo.elevation", "context.boundaries"], "no UK-only checks in the Netherlands");
+    "topo.elevation", "context.boundaries", "water.water-bodies", "water.watercourses"], "no UK-only checks in the Netherlands; the water checks (OpenStreetMap) apply on land everywhere since 29 Nov");
   assert.deepEqual(nl[0].sources.map((x) => x.atlas_id), ["2764f9d94e700980"]);
   assert.equal(nl[0].reach_km, 10);
   const regions = (plans, id) => plans.find((p) => p.check.id === id).sources.map((x) => x.region);

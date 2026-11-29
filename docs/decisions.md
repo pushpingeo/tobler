@@ -2975,3 +2975,45 @@ analyst's one call had no measure at all. Rob: go ahead and measure it.
 7. **Held-back sites:** answers in a private repo, scored by an Action, only totals published. Needs a new private
    repo from Rob.
 8. **Project docs:** Claude lists the superseded ones with a reason each; Rob approves before anything is deleted.
+
+## 29 Nov, late night: steps 2 and 3, code writes the place words; 12 flags; the water checks on for the screen
+**Step 2, the risk line (Rob's decision 1).** A screen's flag now carries the analyst's `what` ("Homes") and
+`concern` ("noise and fire safety during construction"), and code writes where it is, from the flag's closest traced
+evidence: "on the site", "crossing the site's edge, 4% of the site", "at the site's edge", "80 m from the edge",
+"in the search area". Where the flag cites things in more than one place, or a count, it says "at least one on the
+site" or "nearest 130 m from the edge", never that both are there. The line is built at display time by
+`riskLine` (`js/relevance.js`), so a units switch is a redraw; `risk` is still stored, in metres, for anything that
+reads it. Every copy to the person uses it: the card, the report's rows, the map key, the data pack (a new
+`finding_lines` field and a `line` column in the findings table; `finding_words_ai` and `what_the_analyst_wrote`
+keep the analyst's own words apart), the share link (allow-list), `get_run`, and the cut-off summary (now rebuilt
+from the traced flags). Old records and studies (no `what`) show their words as they were.
+- **The guard.** One list of place words, `js/placewords.js`, now read by both the run and the judgement score (moved
+  out of the score). If the analyst writes place words anyway, code doesn't rewrite its sentence: a `what` with them
+  is replaced by the check's own name for the thing (with the feature's name), a `concern` with them is left off the
+  line, the analyst's words are kept in `analyst_words` and the change in `overruled`. The guard is wider than the
+  score (it also catches "at 1.35 km", "at 4–5 km", "within the 45 km study area"); "185 m turbines" is a size and
+  passes. Alternative: strip the phrase out of the analyst's sentence, which is the "code correcting the line" Rob
+  turned down.
+- The skill (4.4-draft) and the system prompt say `what` and `concern`, never where; the skill's old example
+  ("Listed buildings at the site's edge") taught the habit and is gone.
+- **The judgement score** reads the printed line, and adds two counts: lines whose place words code wrote, and of
+  those, flags where the analyst's place words were overruled.
+- Dry run on the 33 flags of four sites from `gate-2026-11-29-judgement-b`, their old lines read through the guard:
+  0 faults. Two faults found and fixed on the way: a feature touching the edge read as "at least one", and one
+  feature in a search area read as "at least one in the search area" (seen in the browser check's report).
+- **Not covered:** the analyst's summary text and its "why" can still say "next to"; the score doesn't read them.
+
+**Step 3, the flag limit and the water checks (Rob's decisions 2 and 6).** The analyst may raise 12 flags, not 8
+(`FLAG_LIMIT` in `js/ntrrun.js`), recorded on each screen as `flag_limit`, so the judgement score reads the limit
+the run had (8 for runs before). `water.watercourses` and `water.water-bodies` are on for screens, worldwide on land
+(OpenStreetMap), at the flood zones' reach: 250 m local, 500 m regional, none at global scale (Rob, 29 Nov, question
+card: "As flood zones", over edge only and the pollution checks' 500 m / 1 km). The developable area keeps its own
+buffers. Things past 50 m class as "Pathway" (reached by water). Kept only if three gate runs show fewer found must
+facts left out of the flags.
+- Consequences seen in tests: the Netherlands now gets the two water checks; "look out to 5 km" now says "was 500 m to
+  45 km" (they're the shortest count checks in a regional screen), and sets them to 5 km like every count check.
+
+Tested: `npm test` (new tests in `relevance`, `ntrrun`, `datapack`, `judgementscore`), the worker's tests, all 15
+browser checks, the search-area report looked at on desktop and phone. Old gate records re-scored offline: fault
+counts unchanged. Not tested before the gate: a live model reply in the new shape (the gate is the test), the map
+key's new line in a browser (the sheet's browser fixtures use old flags; the unit test checks the key's inputs).
