@@ -42,7 +42,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A eval/replay/runs
           git diff --cached --quiet || git commit -m "Replay gate results"
-          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done
+          # Two gate runs can finish close together and both write runs/latest.json: on a rebase this run's copy wins
+          # (-X theirs is the commit being replayed), and the step fails if the results never reach main (29 Nov: a
+          # run's results were lost to that conflict while the step showed green).
+          for i in 1 2 3 4 5; do git rebase --abort 2>/dev/null; git pull --rebase -X theirs && git push && exit 0; sleep 10; done
+          echo "The gate's results were not pushed" && exit 1
       - name: Gate result
         if: steps.gate.outcome == 'failure'
         run: echo "The gate found a regression or a site didn't run; see eval/replay/runs/*/report.md" && exit 1
