@@ -156,9 +156,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForSelector(".progress", { timeout: 20000 });
   await page.waitForTimeout(1200);
   const pr = await page.evaluate(() => ({ title: document.querySelector(".progress-title")?.textContent || "", step: document.querySelector(".progress-step")?.textContent || "",
-    width: parseFloat(document.querySelector(".progress-bar span")?.style.width || "0"), globe: document.getElementById("activity").classList.contains("busy") && getComputedStyle(document.querySelector("#activity .globe")).display !== "none" }));
+    width: parseFloat(document.querySelector(".progress-bar span")?.style.width || "0"), globe: document.getElementById("activity").classList.contains("busy") && getComputedStyle(document.querySelector("#activity .pulse")).display !== "none" && getComputedStyle(document.querySelector("#activity .globe")).display === "none" }));
   check(/usually takes about/.test(pr.title) && /\d+ s/.test(pr.step) && pr.width > 0, `${label}: progress shown while screening (${pr.title.slice(0, 60)} | ${pr.step.slice(0, 50)} | ${pr.width}%)`);
-  check(pr.globe, `${label}: spinning globe while busy`);
+  check(pr.globe, `${label}: the buffer pulse (not the globe) while a screen's checks run`);
   check(!/\b[CD]\d+\b/.test(pr.step), `${label}: no internal ids in the progress line (${pr.step.slice(0, 50)})`);
   await page.$eval(".progress", (e) => e.scrollIntoView({ block: "end" }));
   await page.screenshot({ path: `/tmp/ux-${label}-progress.png` });
@@ -259,16 +259,18 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     check(up.on === "reply" && up.rating === "up" && !!up.turn_at, `${label}: thumbs up on a reply is sent with the turn it's about`);
     await page.locator(".run .feedback").screenshot({ path: `/tmp/feedback-${label}.png` }).catch(() => {});
   }
-  // The map series button (step 2c): there for a run with a presentation CRS, and opens series.html for this run with
-  // this browser's project, so the series draws the whole run.
-  const serBtn = await page.evaluate(() => { const b = document.querySelector('.run [data-op="series"]'); return b ? { hidden: b.hidden, text: b.textContent } : null; });
-  if (serBtn && !serBtn.hidden) {
-    const [sp] = await Promise.all([page.waitForEvent("popup"), page.click('.run [data-op="series"]')]);
-    await sp.waitForURL(/series\.html\?/, { timeout: 30000 }).catch(() => {});
-    const su = new URL(sp.url());
-    check(/series\.html$/.test(su.pathname) && /^p-[\w-]+$/.test(su.searchParams.get("p") || "") && su.hash.startsWith("#v1."), `${label}: Map series opens the series page for this run, with this browser's project (${su.pathname}${su.search})`);
-    await sp.close();
-  } else check(!!serBtn, `${label}: the Map series button is on the card, hidden for a run with no presentation CRS`);
+  // The card (Rob, 29 Nov): no Map series button (it's on the report's toolbar); Zoom to this run is an icon in the
+  // header and brings the run back to the map; the report button reads "Open report" with its icon.
+  const cardBits = await page.evaluate(() => { const c = document.querySelector(".run"), z = c.querySelector('header [data-op="show"]');
+    return { series: !!c.querySelector('[data-op="series"]'), zoom: !!z && z.checkVisibility() && z.getAttribute("aria-label") === "Zoom to this run",
+      report: c.querySelector('[data-op="report"]').innerText.trim(), icon: !!c.querySelector('[data-op="report"] .ic-report') }; });
+  check(!cardBits.series && cardBits.zoom && cardBits.report === "Open report" && cardBits.icon, `${label}: the card has Open report (with its icon) and a Zoom to this run icon, and no Map series button`);
+  const runCentre = await page.evaluate(() => window.__ws.map.getCenter().toArray());
+  await page.evaluate(() => { window.__ws.map.jumpTo({ center: [0, 0], zoom: 2 }); });
+  await page.click('.run header [data-op="show"]');
+  await page.waitForTimeout(1500);
+  const after = await page.evaluate(() => ({ c: window.__ws.map.getCenter().toArray(), z: window.__ws.map.getZoom() }));
+  check(after.z > 5 && Math.abs(after.c[0] - runCentre[0]) < 0.3 && Math.abs(after.c[1] - runCentre[1]) < 0.3, `${label}: Zoom to this run brings the map back to the run (zoom ${after.z.toFixed(1)}, centre ${after.c.map((v) => v.toFixed(2))})`);
   // The report (and share link): opens in a new tab from the run's link, draws both maps, prints to A4.
   await page.context().route(/openfreemap/, (r) => r.abort());
   const [rp] = await Promise.all([page.waitForEvent("popup"), page.click('.run [data-op="report"]')]);
@@ -417,9 +419,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(await page.evaluate(() => /^Indicative desk screening from public data\./.test(document.querySelector(".run .disclaimer").textContent) && document.querySelector(".run .disclaimer").textContent.length < 200 && !document.querySelector('.run [data-op="download"]').checkVisibility()), `${label}: short disclaimer on the card; download is under More`);
   await page.evaluate(() => { document.querySelector(".run .more").open = true; document.querySelector(".run .disclaimer").scrollIntoView({ block: "end" }); });
   await page.waitForTimeout(200);
-  check(await page.evaluate(() => document.querySelector('.run [data-op="download"]').checkVisibility()), `${label}: More opens with Show on map and Download`);
-  check(await page.evaluate(() => { const r = document.querySelector(".run"); const tops = [r.querySelector('[data-op="report"]'), r.querySelector('[data-op="series"]'), r.querySelector(".more > summary")].filter((e) => e.checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().top)); const m = r.querySelector(".more-menu").getBoundingClientRect(); return new Set(tops).size === 1 && m.left >= 0 && m.right <= innerWidth; }), `${label}: Report, Map series and More on one row; the menu (Copy share link, Show on map, Download) stays on screen`);
+  check(await page.evaluate(() => document.querySelector('.run [data-op="download"]').checkVisibility()), `${label}: More opens with Copy share link and Download`);
+  check(await page.evaluate(() => { const r = document.querySelector(".run"); const tops = [r.querySelector('[data-op="report"]'), r.querySelector(".more > summary")].filter((e) => e.checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().top)); const m = r.querySelector(".more-menu").getBoundingClientRect(); return new Set(tops).size === 1 && m.left >= 0 && m.right <= innerWidth || JSON.stringify({ tops, m: [m.left, m.right, innerWidth] }); }) === true, `${label}: Open report and More on one row; the menu (Copy share link, Download) stays on screen`);
   await page.screenshot({ path: `/tmp/run-card-${label}-foot.png` });
+  for (const [sel, name] of [[".run .edit", "buttons"], [".run header", "header"]]) {
+    await page.evaluate((q) => document.querySelector(q).scrollIntoView({ block: "center" }), sel); await page.waitForTimeout(150);
+    const bb = await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(), m = document.querySelector(".run .more-menu").getBoundingClientRect(), o = document.querySelector(".run .more").open && q.includes("edit");
+      const top = o ? Math.min(r.top, m.top) : r.top; return { x: Math.max(0, r.left - 8), y: Math.max(0, top - 8), width: Math.min(innerWidth, r.width + 16), height: (r.bottom - top) + 16 }; }, sel);
+    await page.screenshot({ path: `/tmp/run-card-${label}-${name}.png`, clip: bb }).catch(() => {});
+  }
   await page.evaluate(() => { document.querySelector(".run .more").open = false; });
   await page.evaluate(() => { document.querySelector(".run .gaps").open = true; document.querySelector(".run .nearest").scrollIntoView(); });
   await page.locator(".run .reach").screenshot({ path: `/tmp/run-card-${label}-reach.png` });

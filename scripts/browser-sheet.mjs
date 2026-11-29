@@ -98,12 +98,25 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   await page.waitForFunction(() => window.__sheet?.ready, null, { timeout: 30000 });
   const cut = await page.evaluate(() => document.getElementById("status").textContent);
   check(/looks cut short or changed/.test(cut), `${label}: a cut-short link says so ("${cut.slice(0, 70)}")`);
-  // From the report: its Map sheet button opens this run's sheet, around the site.
-  await page.goto(`http://localhost:8000/report.html?u=metric#${code}`);
-  await page.waitForSelector("#sheet:not([hidden])", { timeout: 30000 });
-  await page.click("#sheet");
-  await page.waitForURL(/sheet\.html\?u=metric&kind=around#v1\./, { timeout: 30000 });
-  check(true, `${label}: the report's Map sheet button opens the sheet for the same run`);
+  // The report's toolbar (Rob, 29 Nov): Map series, Copy link, Save as PDF, with icons, on one row; the series opens
+  // for the same run with ?p kept; the copied link leaves ?p off.
+  await page.goto(`http://localhost:8000/report.html?u=metric&p=p-test#${code}`);
+  await page.waitForSelector("#series:not([hidden])", { timeout: 30000 });
+  const bar = await page.evaluate(async () => {
+    const bs = ["series", "copy", "print"].map((id) => document.getElementById(id));
+    const icons = [...document.querySelectorAll(".bar-actions .ic")];
+    const loaded = await Promise.all(icons.map((i) => { const m = getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage; const url = (m.match(/url\("?([^")]+)"?\)/) || [])[1];
+      return url ? fetch(url).then((r) => r.ok && r.headers.get("content-type")?.includes("svg")).catch(() => false) : false; }));
+    const tops = new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top)));
+    return { words: bs.map((b) => b.innerText.trim()), icons: icons.length, loaded: loaded.every(Boolean), oneRow: tops.size === 1,
+      inside: bs.every((b) => b.getBoundingClientRect().right <= innerWidth), named: document.getElementById("copy").querySelector(".label").textContent, copyWordsShown: document.getElementById("copy").querySelector(".label").getBoundingClientRect().width > 2 };
+  });
+  check(bar.icons === 3 && bar.loaded && bar.oneRow && bar.inside && bar.named === "Copy link" && (label === "phone" ? bar.words[0] === "Maps" && bar.words[2] === "PDF" && !bar.copyWordsShown : bar.words.join("|") === "Map series|Copy link|Save as PDF" && bar.copyWordsShown),
+    `${label}: the report's toolbar shows Map series, Copy link and Save as PDF with their icons on one row (${bar.words.join(" | ")}; ${bar.icons} icons, loaded ${bar.loaded})`);
+  await page.click("#series");
+  await page.waitForURL(/series\.html\?u=metric&p=p-test#v1\./, { timeout: 30000 });
+  check(true, `${label}: the report's Map series button opens the series for the same run, with the project kept`);
+  await page.goto(`http://localhost:8000/sheet.html?u=metric&kind=around#${code}`);
   await page.waitForFunction(() => window.__sheet?.ready, null, { timeout: 90000 });
   const st = await page.evaluate(() => ({ error: window.__sheet.error || null, warp: window.__sheet.warp, status: document.getElementById("status").textContent,
     ground: window.__sheet.plan?.ground, scale: window.__sheet.plan?.scale, svg: !!document.querySelector("#sheet svg image"),

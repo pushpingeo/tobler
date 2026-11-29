@@ -142,3 +142,20 @@ table.budget tr.soft td:first-child { padding-left: 18px; }
 table.budget .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 p.nc { font-size: 13px; }
 @media (max-width: 600px) { table.budget td.why, table.budget th.why { display: none; } }
+
+/* Icons (Tabler, MIT, vendored in js/vendor/icons; Rob, 29 Nov). Masked so they take the text colour. */
+.ic { display: inline-block; width: 16px; height: 16px; flex: none; vertical-align: -3px; background-color: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+.ic-focus { --ic: url("../js/vendor/icons/focus-2.svg"); }
+.ic-report { --ic: url("../js/vendor/icons/file-text.svg"); }
+.ic-dots { --ic: url("../js/vendor/icons/dots.svg"); }
+.ic-link { --ic: url("../js/vendor/icons/link.svg"); }
+.ic-download { --ic: url("../js/vendor/icons/download.svg"); }
+.ic-map { --ic: url("../js/vendor/icons/map-2.svg"); }
+.ic-print { --ic: url("../js/vendor/icons/printer.svg"); }
+.bar-actions button { display: inline-flex; align-items: center; gap: 6px; }
+.bar-actions .short { display: none; }
+@media (max-width: 560px) {
+  .bar-actions .long { display: none; }
+  .bar-actions .short { display: inline; }
+  .bar-actions .icon-only .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}

@@ -8,7 +8,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/report.css?v=60658b80">
+<link rel="stylesheet" href="css/report.css?v=761acee6">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -34,7 +34,7 @@
   "./js/relation.js": "./js/relation.js?v=1dfb524a",
   "./js/relevance.js": "./js/relevance.js?v=820d89b4",
   "./js/report.js": "./js/report.js?v=4c8b481c",
-  "./js/reportpage.js": "./js/reportpage.js?v=13ec89d5",
+  "./js/reportpage.js": "./js/reportpage.js?v=b5ee9910",
   "./js/seavalues.js": "./js/seavalues.js?v=fd697cba",
   "./js/share.js": "./js/share.js?v=eec90c56",
   "./js/siterole.js": "./js/siterole.js?v=f9df2b66",
@@ -82,14 +82,14 @@
 <div class="bar screen-only">
   <a class="brand" href="./"><img src="img/tobler.svg" alt=""> Tobler</a>
   <span class="bar-actions">
-    <button type="button" id="sheet" hidden>Map sheet</button>
-    <button type="button" id="copy">Copy link</button>
-    <button type="button" id="print" class="primary">Save as PDF</button>
+    <button type="button" id="series" hidden><span class="ic ic-map" aria-hidden="true"></span><span class="long">Map series</span><span class="short">Maps</span></button>
+    <button type="button" id="copy" class="icon-only" title="Copy link"><span class="ic ic-link" aria-hidden="true"></span><span class="label">Copy link</span></button>
+    <button type="button" id="print" class="primary"><span class="ic ic-print" aria-hidden="true"></span><span class="long">Save as PDF</span><span class="short">PDF</span></button>
   </span>
 </div>
 <main id="report" aria-live="polite">
   <p class="loading">Opening the report…</p>
 </main>
-<script type="module" src="js/reportpage.js?v=13ec89d5"></script>
+<script type="module" src="js/reportpage.js?v=b5ee9910"></script>
 </body>
 </html>

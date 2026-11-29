@@ -2706,3 +2706,28 @@ Rob, on the whole-run sheets: "the maps are good"; the site should be the red ou
   the run in the browser (how the series opens) it draws. Leaving out a sheet with nothing to draw wasn't built:
   with this fix the only empty case is that link-only one, and the sheet already says why.
 - No gate: no answer changes.
+
+## 29 Nov 2026, morning: outputs open from the report; icons; the buffer pulse (Rob)
+
+- **One way out of the chat.** The run card's row is now **Open report** and **More** (three dots: Copy share link,
+  Download run (GeoJSON)). Map series left the card and is on the report's toolbar; the data pack goes there too in
+  step 2e. Rob: "the map series link should probably just be a button at the top of the report". Answers 2d's first
+  question for the series (the old single-sheet button is gone from the report); whether each topic's map also sits on
+  its report page is still 2d's.
+- **The report's toolbar** (screen only, never printed): Map series (map icon; "Maps" on a phone), Copy link (link
+  icon; icon alone on a phone, named for screen readers), Save as PDF (printer icon; "PDF" on a phone). Map series
+  shows for a screen with a presentation CRS, not an area budget. The report keeps `?p`, so the series draws the
+  whole run; Copy link leaves `?p` off (it means nothing in another browser).
+- **"Show on map" is now Zoom to this run**: a crosshair icon in the card's header (Rob asked what it was for: it
+  puts the run's findings back on the map at its own distance and zooms to them, like Zoom to layer).
+- **Icons: Tabler, MIT** (Rob chose it over hand-drawn): seven outline SVGs copied into `js/vendor/icons/` with the
+  licence, used as CSS masks so they take the text colour. No CDN. Rule: an icon alone only where the symbol is
+  universal (link, more, zoom); Tobler's own actions keep a word.
+- **The buffer pulse** (picked 27 Nov; Rob, 29 Nov: "use that for processing time"): the site as a red point
+  (`--pole`), two rings growing out, features lighting as a ring reaches them (timed from each square's distance).
+  Shown while a screen's checks run and for `find_features_near`; the globe stays for thinking and other look-ups.
+  The reduced-motion rule freezes it.
+- **Download run (GeoJSON)** stays in More until the data pack (2e) holds the run record; then it goes.
+- Tested: `npm test`; run-card browser check (195 pass, desktop and phone: card buttons, zoom, pulse while screening,
+  menu on screen); sheet browser check (38 pass: toolbar on one row with icons loading, series opens with `?p`).
+  Screenshots looked at. No gate: no answer changes.

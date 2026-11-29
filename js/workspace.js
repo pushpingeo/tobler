@@ -35,7 +35,7 @@ import { feedbackRow } from "./feedback.js";
 import { settlementNear } from "./gazetteer.js";
 import { coordinateNote } from "./coords.js";
 import { picksFor, pickMessage } from "./assetpicks.js";
-import { shareCode, seriesLink } from "./share.js";
+import { shareCode } from "./share.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "./outofdate.js";
 import { buildTree } from "./sitetree.js";
 import { saveProject, loadProject, listProjects, placeSnapshot, projectName, newProjectId } from "./projectstore.js";
@@ -996,7 +996,7 @@ host.screening = createScreening({
   },
   onEvent: (ev) => {
     progressEvent(ev);
-    if (ev.type === "tool_start") activity(`Screening: ${activityFor(ev.name, ev.input)}…`, true);
+    if (ev.type === "tool_start") activity(`Screening: ${activityFor(ev.name, ev.input)}…`, true, "pulse");
     if (ev.type === "offer_start") activity(`${activityFor("offer_start")}…`, true);
     if (ev.type === "offer") runLog?.events.push({ offer: { run: ev.run, offered: ev.offered } });
     if (ev.type === "round") runLog?.events.push({ screen_model_round: ev.round, ms: ev.ms, tokens_in: ev.input_tokens, tokens_out: ev.output_tokens, tool_calls: ev.tools });
@@ -1850,6 +1850,7 @@ function showRun(record) {
   card.querySelector('[data-op="show"]').addEventListener("click", () => { slider.value = String(stepOf(entry.km)); showRunOnMap(record); });
   // The More menu closes once something in it is used.
   card.querySelectorAll(".more-menu button").forEach((b) => b.addEventListener("click", () => { card.querySelector(".more").open = false; }));
+  // Zoom to this run: its findings back on the map at its own distance (was "Show on map" in More; icon in the header).
   // The report and the share link are the same page: the run, slimmed and compressed into the link (js/share.js).
   // Nothing is stored. The report opens in a new tab, where "Save as PDF" prints it.
   const shareNote = card.querySelector(".share-note");
@@ -1864,21 +1865,8 @@ function showRun(record) {
       sessionLog.push({ at: new Date().toISOString(), report: r.id, chars: s.chars });
     } catch (e) { w?.close(); shareNote.hidden = false; shareNote.textContent = `The report couldn't be made: ${e.message}`; }
   });
-  // The map series (step 2c): every A3 sheet of this run on one page, for runs that recorded a presentation CRS. It
-  // draws the whole run from this browser's project (?p), as the report's map sheet does.
-  const seriesBtn = card.querySelector('[data-op="series"]');
-  if (seriesBtn && r.presentation_crs?.code && r.kind !== "budget") {
-    seriesBtn.hidden = false;
-    seriesBtn.addEventListener("click", async () => {
-      const w = window.open("about:blank", "_blank");
-      try {
-        const s = entry.shareReady || await entry.share;
-        const u = new URL(seriesLink(s.url)); if (project.id) u.searchParams.set("p", project.id);
-        if (w) w.location.href = u.href; else location.assign(u.href);
-        sessionLog.push({ at: new Date().toISOString(), series: r.id, chars: s.chars });
-      } catch (e) { w?.close(); shareNote.hidden = false; shareNote.textContent = `The map series couldn't be made: ${e.message}`; }
-    });
-  }
+  // The map series and (step 2e) the data pack open from the report's toolbar, not the card (Rob, 29 Nov): one way out
+  // of the chat. The report carries ?p, so they draw the whole run from this browser's project.
   card.querySelector('[data-op="share"]').addEventListener("click", async () => {
     shareNote.hidden = false;
     try {
@@ -2445,12 +2433,16 @@ function fitPadding() {
 function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
 function note(text) { $("conversation").append(el("p", text, "msg note")); }
 // The activity line under the conversation: a spinning globe while the analyst works, the text beside it.
-function activity(text, isBusy = false) {
+// icon: "globe" (thinking, looking things up) or "pulse" (measuring around a site: a screen's checks, features near).
+function activity(text, isBusy = false, icon = "globe") {
   const a = $("activity");
   a.querySelector(".activity-text").textContent = text;
   a.classList.toggle("busy", isBusy);
   a.classList.toggle("empty", !text);
+  a.classList.toggle("with-pulse", icon === "pulse");
 }
+const MEASURES = new Set(["find_features_near"]);
+const iconFor = (name) => (MEASURES.has(name) ? "pulse" : "globe");
 
 // The last few exchanges as plain text; tool results are never replayed (see converse.js).
 const recent = [];
@@ -2574,7 +2566,7 @@ async function send(text, forModel = text, direct = null) {
       callClaude,
       onEvent: (ev) => {
         if (ev.type === "round") turnLog.events.push({ model_round: ev.round, ms: ev.ms, tokens_in: ev.input_tokens, tokens_out: ev.output_tokens, tool_calls: ev.tools });
-        if (ev.type === "tool_start") activity(`${activityFor(ev.name, ev.input)}…`, true);
+        if (ev.type === "tool_start") activity(`${activityFor(ev.name, ev.input)}…`, true, iconFor(ev.name));
         if (ev.type === "tool" && ev.name === "load_skill" && !ev.error) loadedSkills.add(ev.input?.name);
         if (ev.type === "tool") toolEvent(ev, turnLog, steps);
         if (ev.type === "warning") { steps.append(el("li", ev.message, "err")); turnLog.events.push({ warning: ev.message }); }
@@ -2617,7 +2609,7 @@ function toolEvent(ev, turnLog, steps) {
 }
 // One tool, run from the page, with the reply written in code: the same shape runTurn returns.
 async function runDirect({ name, input }, turnLog, steps) {
-  activity(`${activityFor(name, input)}…`, true);
+  activity(`${activityFor(name, input)}…`, true, iconFor(name));
   const t0 = Date.now();
   const out = await tools.exec(name, input);
   toolEvent({ name, input, output: out, ms: Date.now() - t0 }, turnLog, steps);
