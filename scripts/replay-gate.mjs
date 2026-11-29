@@ -18,6 +18,7 @@ import { firmsCall } from "./firms-client.mjs";
 import { CONFIG } from "../js/config.js";
 import { scoreSite, regressions, gateReport, belowThreshold } from "./replay-score.mjs";
 import { trustChecks } from "./log-checks.mjs";
+import { judgeSite, judgementReport } from "./judgement-score.mjs";
 
 const arg = (k, d = null) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : process.argv.includes(`--${k}`) ? true : d; };
 const label = String(arg("label", `gate-${new Date().toISOString().slice(0, 10)}`)).replace(/[^\w.-]/g, "-");
@@ -140,6 +141,12 @@ const trust = trustChecks(sessions);
 const report = gateReport(scores, { label: `${label}${before ? ` (against ${latest.label})` : " (first run: sets the baseline)"}`, trust, regressed, failed });
 writeFileSync(`${OUT}/scores.json`, JSON.stringify(scores, null, 1));
 writeFileSync(`${OUT}/report.md`, report);
+// The judgement score (29 Nov): what the analyst's one call did with the checks. Reported beside the gate; it never fails it.
+try {
+  const judged = scores.map((s) => judgeSite(s.id, json(`${OUT}/${s.id}.json`).record, s.rows));
+  writeFileSync(`${OUT}/judgement.json`, JSON.stringify({ label, sites: judged }, null, 1));
+  writeFileSync(`${OUT}/judgement.md`, judgementReport(judged, { label }));
+} catch (e) { console.log(`Judgement score not written: ${e.message}`); }
 // A complete run becomes the baseline for the next; a partial or failed one doesn't.
 if (!failed.length && !pick && !offline) writeFileSync(latestPath, JSON.stringify({ label, at: new Date().toISOString(), model }, null, 1) + "\n");
 console.log(`\n${report}`);
