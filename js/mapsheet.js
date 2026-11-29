@@ -13,6 +13,7 @@ import { presentationLine } from "./presentation.js";
 
 export const PAPER = { A3: { w: 420, h: 297 } };
 export const PANEL_MM = 95; // Rob, 28 Nov
+const RING_GAP_MM = 3; // bands closer than this on paper are dropped, inner first (Rob, 29 Nov)
 // Space outside the frame for the coordinate labels: wider on the left (labels read across) and at the bottom.
 const MARGIN = { left: 18, right: 8, top: 8, bottom: 12 };
 export const STANDARD_SCALES = [2500, 5000, 10000, 25000, 50000, 100000, 250000];
@@ -310,6 +311,15 @@ export function planSheet(inputs, projector) {
   const siteMm = mmOf(site.geometry);
   const rings = rings_km.filter((v) => v > 0).map((km) => ({ km, mm: mmOf(turf.buffer(site, km, { units: "kilometers", steps: 96 }).geometry) }))
     .map((r) => ({ ...r, draws: drawsIn(r.mm, frame) }));
+  // Rings closer than 3 mm on paper (to the next ring out, or to the site for the innermost) read as one thick line
+  // at small scales (Rob, 29 Nov: "the buffers don't show well" on a wide overview). Keep the outer ones, drop the
+  // crowded inner ones; the legend lists only those drawn. RING_GAP_MM is the minimum spacing.
+  let keptKm = Infinity;
+  for (const r of [...rings].sort((a, b) => b.km - a.km)) {
+    if (!r.draws) continue;
+    const gap = Math.min(keptKm === Infinity ? Infinity : (keptKm - r.km) * 1e6 / scale, r.km * 1e6 / scale);
+    if (gap < RING_GAP_MM) { r.draws = false; r.crowded = true; } else keptKm = r.km;
+  }
   const layers = evidence.map((f) => {
     const theme = topicOf(f.properties.theme);
     return { name: f.properties.name || "", theme, colour: topicInfo(theme).colour, dataset: f.properties.dataset || topicInfo(theme).label,
@@ -553,7 +563,7 @@ function faceSvg(plan, basemap, clip = "frame") {
   out.push(basemap?.href
     ? `<image href="${esc(basemap.href)}" x="${F.x}" y="${F.y}" width="${f2(F.w)}" height="${f2(F.h)}" preserveAspectRatio="none"/>`
     : `<rect x="${F.x}" y="${F.y}" width="${f2(F.w)}" height="${f2(F.h)}" fill="#f4f5f3"/>`);
-  for (const r of plan.rings.filter((x) => x.draws)) out.push(`<path d="${polysD(r.mm.polys)}" fill="none" stroke="${INK}" stroke-opacity="0.55" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>`);
+  for (const r of plan.rings.filter((x) => x.draws)) out.push(`<path d="${polysD(r.mm.polys)}" fill="none" stroke="${INK}" stroke-opacity="0.75" stroke-width="0.35" stroke-dasharray="1.6 1.2"/>`);
   // Drawing order: features no flag cites first, then the flags from the last to F-01, so F-01 is drawn on top where
   // they overlap (Rob, 28 Nov); within each, areas, then lines, then points.
   const kindOrder = (l) => (l.mm.points.length && !l.mm.polys.length && !l.mm.lines.length ? 2 : l.mm.lines.length && !l.mm.polys.length ? 1 : 0);

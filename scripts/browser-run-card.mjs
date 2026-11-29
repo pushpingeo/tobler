@@ -292,7 +292,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     flowline: document.body.innerText.split("\n").filter((l) => /flowline/i.test(l)).slice(0, 4),
     crossing: /Rosebank 9 inch Production flowline 1 · crosses the site's edge, 4\.9\d km of it on site/.test(document.body.innerText),
   }));
-  check(!rep.error && rep.h1 === "Site screening · constraints screen|Area 1" && /^On the site or at its edge: /.test(rep.decision), `${label}: report opens from the link with the site and headline (${rep.error || rep.h1}; ${rep.url} chars)`);
+  check(!rep.error && rep.h1 === "Site screening · constraints screen|Area 1" && /^(One kind of constraint is|\w+ kinds of constraint are) on the site or right beside it: .*Nearby: /.test(rep.decision), `${label}: report opens from the link with the site and the headline in plain words (${rep.error || rep.h1}; ${rep.decision.slice(0, 160)}; ${rep.url} chars)`);
   check(rep.rows.join(",") === "F-01,F-02" && /^Next step: Agree crossing/.test(rep.next), `${label}: report has one row per finding with its next step (${rep.rows.join(",")})`);
   // Step 2d: maps from the map engine in the run's grid (an SVG each: page 1 and one per topic), or, where the run's
   // grid can't be reached, live maps copied as pictures for print.

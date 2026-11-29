@@ -2,7 +2,7 @@
 // Layout follows the outline in the plan ("Outputs", PDF), from the ESIA read: decision first, a site map, a map of
 // numbered findings, one row per finding, the evidence and gaps, the method, sources and licences, the disclaimer.
 // No DOM, so it can be tested; js/reportpage.js draws it.
-import { CLASSES, sourceNote, headlineText, isRelevanceRun } from "./relevance.js";
+import { CLASSES, sourceNote, headlineText, isRelevanceRun, isDirect, inSentence, shortLabel } from "./relevance.js";
 import { relationPart } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import { topicInfo, topicOf } from "./findings.js";
@@ -74,7 +74,15 @@ export function sourcesOf(record) {
   const seen = new Map();
   const add = (dataset, publisher, licence, checked = "") => {
     if (!dataset) return;
-    const k = `${dataset}|${publisher || ""}`;
+    // A check that reads several layers names them in one line ("A; B; C"): list each layer once (Rob, 29 Nov:
+    // repeats in the sources). Publishers pair with layers when there are as many; one publisher goes with all.
+    const parts = String(dataset).split(/;\s+/);
+    if (parts.length > 1) {
+      const pubs = String(publisher || "").split(/;\s+/);
+      parts.forEach((d, i) => add(d, pubs.length === parts.length ? pubs[i] : pubs.length === 1 ? pubs[0] : "", licence, checked));
+      return;
+    }
+    const k = dataset;
     if (!seen.has(k)) seen.set(k, { dataset, publisher: publisher || "", licence: licence || "", checked_at: checked || "" });
     else {
       const was = seen.get(k);
@@ -194,4 +202,29 @@ export function topicPages(run, units = "metric") {
   });
   const rest = (view?.groups || []).filter((g) => !order.includes(topicOf(g.topic))).map((g) => ({ topic: topicOf(g.topic), label: g.label && g.label !== g.topic ? g.label : topicInfo(topicOf(g.topic)).label, checks: g.items }));
   return { pages, rest };
+}
+
+// The report's headline (page 1, Rob 29 Nov: "more human readable"): what is on the site, then the nearest of the rest
+// by name and distance. Written in code from the findings' classes and their closest evidence, never the analyst's
+// words; the counts of checks go to Not checked. km: the page's distance formatter. Null for runs without classes.
+const WORD = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+export function reportHeadline(run, { km = (v) => `${v} km`, nearby = 3 } = {}) {
+  if (!isRelevanceRun(run)) return null;
+  const flags = (run.flags || []).filter((f) => f.relevance);
+  const where = run.site?.role === "search_area" ? "in the search area or right beside it" : "on the site or right beside it";
+  const direct = [...new Set(flags.filter((f) => isDirect(f.relevance.class)).map((f) => inSentence(shortLabel(f.relevance.label))))];
+  const near = flags.filter((f) => !isDirect(f.relevance.class)).sort((a, b) => (a.relevance.distance_km ?? 1e9) - (b.relevance.distance_km ?? 1e9));
+  const lead = direct.length
+    ? `${direct.length > 1 ? `${WORD[direct.length] || direct.length} kinds of constraint are` : "One kind of constraint is"} ${where}: ${listOf(direct)}.`
+    : `Nothing the checks look for is ${where}.`;
+  if (!near.length) return { lead, near: direct.length ? "Nothing else was found close enough to be flagged." : "" };
+  const named = near.slice(0, nearby).map((f) => {
+    const r = f.relevance, what = inSentence(shortLabel(r.label)), d = r.distance_km;
+    const at = d > 0 ? km(d) : "at the edge";
+    return r.nearest_name && !/^(?:[A-Z][^(]*\(.*\)|.*,\s*(?:England|Scotland|Wales|Great Britain))/.test(r.nearest_name) && r.nearest_name !== r.label
+      ? `${r.nearest_name} (${what}, ${at})` : `${what} at ${at}`;
+  });
+  const more = near.length - named.length;
+  return { lead, near: `Nearby: ${listOf(named)}${more ? `, and ${(WORD[more] || String(more)).toLowerCase()} more` : ""}.` };
 }

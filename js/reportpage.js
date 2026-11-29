@@ -11,7 +11,7 @@ import { seaLines, seaMatters } from "./seavalues.js";
 import { whereText, searchHeadline, SEARCH_BAND } from "./siterole.js";
 import { elevationLine } from "./elevation.js";
 import { relevanceLine, isRelevanceRun } from "./relevance.js";
-import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages } from "./report.js";
+import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages, reportHeadline } from "./report.js";
 import { distanceNote } from "./developable.js";
 import { presentationLine } from "./presentation.js";
 import { openRun } from "./runsource.js";
@@ -287,7 +287,8 @@ function render(record) {
   if (p1.onSite.length) onSec.append(bullets(p1.onSite.map((x) => [x.label, U.localise(x.line)])));
   else onSec.append(el("p", "Nothing the checks look for is on or crosses the site."));
   const ncSec = el("section", null, "not-checked");
-  ncSec.append(el("h2", "Not checked"));
+  const nChecks = (r.checks || []).length;
+  ncSec.append(el("h2", p1.notChecked.length ? `Not checked: ${p1.notChecked.length} of ${nChecks} checks` : "Not checked"));
   // On page 1 a service's own error text is cut to the plain reason; the topic's checks keep it whole.
   const plainWhy = (w) => { const i = String(w).indexOf(": "); return i > 0 && /HTTP|fetch|atlas|arcgis|server|status|error|timed? ?out/i.test(w.slice(i)) ? w.slice(0, i) : w; };
   if (p1.notChecked.length) ncSec.append(bullets(p1.notChecked.map((x) => [`${x.label}${x.must ? " (must)" : ""}`, plainWhy(x.why)]), "warn"));
@@ -309,12 +310,21 @@ function render(record) {
   rhText.append(el("p", `Site screening · ${kindLabel.toLowerCase()}`, "kicker"), el("h1", s.name || "Site"),
     el("p", [r.study ? null : cap(s.asset_label || "") + (s.asset_assumed ? " (assumed)" : ""), /\d/.test(area) ? area : null, s.setting, `screened ${when(r.finished_at)}`, `run ${r.id}`].filter(Boolean).join(" · "), "meta"));
   rh.append(rhText, el("div", "Tobler", "logo"));
+  // The headline in plain words (Rob, 29 Nov): what's on the site, then the nearest of the rest by name. Written in
+  // code; the counts of checks moved to Not checked.
+  const hl = reportHeadline(r, { km: (v) => U.dist(v) });
+  if (hl) {
+    decision.replaceChildren(el("b", U.localise(hl.lead)));
+    if (hl.near) decision.append(document.createTextNode(` ${U.localise(hl.near)}`));
+    if (r.decision?.why) decision.append(document.createTextNode(` ${cap(r.decision.value)}: ${r.decision.why}`));
+  }
   const pageOneSec = el("section", null, "page-one");
   pageOneSec.append(rh, ...(oldNote ? [oldNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : []), p1Map.fig, cols);
 
   // The analyst's summary, kept and marked as the analyst's (it isn't Tobler's own wording).
   const said = summary.querySelectorAll("p, ul").length ? summary : null;
-  if (said) { said.classList.add("new-page"); said.querySelector("h2").textContent = "The analyst's summary"; said.insertBefore(el("p", "Written by the analyst (the model) from the checks above. The lines on page 1 and the tables are Tobler's own, from the checks.", "made"), said.children[1]); }
+  // Said plainly (Rob, 29 Nov): which parts are measured and which are written by the AI.
+  if (said) { said.classList.add("new-page"); said.querySelector("h2").textContent = "Summary from the AI analyst"; said.insertBefore(el("p", "How this report is made: what was found, where and how far away is measured by Tobler from the published data, and page 1, the maps and the tables show those measurements as they are. This summary, and the words describing each finding, are written by Tobler's AI analyst from the same measurements. If the two ever disagree, go by the measured figures.", "made"), said.children[1]); }
 
   const tp = topicPages(r, U.getUnits());
   const topicSecs = tp.pages.map((t) => {
@@ -322,19 +332,8 @@ function render(record) {
     const h = el("h2"); const sw = el("span", null, "sw"); sw.style.background = t.colour; h.append(sw, document.createTextNode(` ${t.label}`)); sec.append(h);
     const fig = reportFigure(`map-${t.topic}`, `${t.label}: the features behind this topic's findings, numbered, with other features found shown fainter. Shapes are simplified for display.`);
     sec.append(fig.fig);
-    sec.append(findingsTable(r, findingRows({ ...r, flags: r.flags.filter((f) => topicOf(f.theme || f.topic) === t.topic) })));
-    if (t.rows.length) {
-      const tb = el("table", null, "evidence");
-      const hr = el("tr"); [["", ""], ["What", ""], ["Where", ""], ["Class", "cls"], ["Source and date", "src"]].forEach(([x, c]) => hr.append(el("th", x, c)));
-      tb.append(el("thead"), el("tbody")); tb.tHead.append(hr);
-      for (const e of t.rows) {
-        const tr = el("tr");
-        const where = e.band === "around the site" ? "around the site" : e.band === SEARCH_BAND ? whereText(e) : whereWords(e, U.dist) || km(e.distance_km);
-        tr.append(el("td", e.flag, "id"), el("td", e.name), el("td", where), el("td", e.badge || "", "cls"), el("td", [e.dataset, e.publisher && !String(e.dataset).includes(e.publisher) ? `(${e.publisher})` : "", e.checked].filter(Boolean).join(" "), "src made"));
-        tb.tBodies[0].append(tr);
-      }
-      sec.append(el("h3", "Evidence, nearest first"), tb);
-    }
+    // The findings with their evidence; the separate evidence table repeated them, so it's gone (Rob, 29 Nov).
+    sec.append(findingsTable(r, findingRows({ ...r, flags: r.flags.filter((f) => topicOf(f.theme || f.topic) === t.topic) }), { compact: true }));
     if (t.checks.length) { sec.append(el("h3", "This topic's checks")); sec.append(checkLines(t.checks)); }
     return { sec, fig, topic: t.topic };
   });
@@ -351,9 +350,15 @@ function render(record) {
   const gapSec = el("section");
   const gapGroups = gapsOf(r);
   const gapsBox = el("div", null, "gaps");
-  for (const [k, label] of [["couldnt", "Couldn't check"], ["nodata", "No data"], ["caveat", "Caveats"]]) {
-    if (!gapGroups[k].length) continue;
-    const ul = el("ul"); gapGroups[k].forEach((g) => ul.append(el("li", U.localise(g))));
+  for (const [k, label] of [["couldnt", "Also not checked"], ["nodata", "No data"], ["caveat", "Caveats"]]) {
+    // Page 1's Not checked already lists the checks that couldn't answer; a gap naming one of them again (the
+    // analyst's own list repeats them) is left out here (Rob, 29 Nov: duplication).
+    const words = (x) => new Set(String(x).toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4));
+    const ncWords = p1.notChecked.map((x) => words(x.label));
+    const repeats = (g) => { const w = words(String(g).split(/:|\bnot checked\b/)[0]); return ncWords.some((n) => [...n].filter((x) => w.has(x)).length >= Math.min(2, n.size)); };
+    const items = k === "couldnt" ? gapGroups[k].filter((g) => !repeats(g)) : gapGroups[k];
+    if (!items.length) continue;
+    const ul = el("ul"); items.forEach((g) => ul.append(el("li", U.localise(g))));
     gapsBox.append(el("h3", label), ul);
   }
   if (r.study?.full_study_adds?.length) { const ul = el("ul"); r.study.full_study_adds.forEach((g) => ul.append(el("li", g))); gapsBox.append(el("h3", `What a full ${r.study.label.toLowerCase().replace(/^contamination /, "")} would add`), ul); }
@@ -362,6 +367,12 @@ function render(record) {
   src.insertBefore(el("p", "Every layer this report and its maps draw on: publisher, licence and the date it was queried. A licence the publisher doesn't state stays \"not stated\". Check licences before any commercial use.", "made"), src.children[1]);
   src.classList.add("new-page");
 
+  // Tobler's own footer on every printed page, in place of the browser's (Rob, 29 Nov).
+  document.querySelector(".print-foot")?.remove();
+  const pf = el("div", null, "print-foot");
+  const pfl = el("span"); pfl.append(el("b", "Tobler"), document.createTextNode(" · screen a site of your own at asktobler.com"));
+  pf.append(pfl, el("span", [s.name, kindLabel.toLowerCase(), `screened ${when(r.finished_at)}`].filter(Boolean).join(" · ")));
+  document.body.append(pf);
   main.replaceChildren(pageOneSec, ...(said ? [said] : []), ...topicSecs.map((x) => x.sec), ...(restSec ? [restSec] : []), siteSec, ...(gapSec.childElementCount ? [gapSec] : []), meth, src, foot);
   const done = reportMaps(record, p1Map, topicSecs, { site, evid, searchArea });
   pending.push(done);
@@ -369,7 +380,9 @@ function render(record) {
 }
 
 // One row per finding: its number, words, topic, evidence, class (or older runs' rating) and nearest distance.
-function findingsTable(r, rows) {
+// compact (the report's topic pages, Rob 29 Nov: less repetition): evidence lines without the publisher (the sources
+// appendix has it), and the class without its restated line or the source note.
+function findingsTable(r, rows, { compact = false } = {}) {
   const t = el("table", null, "findings");
   const hr = el("tr"); ["", "Finding", isRelevanceRun(r) ? "Where" : "Rating", "Nearest"].forEach((h) => hr.append(el("th", h)));
   t.append(el("thead"), el("tbody"));
@@ -383,7 +396,7 @@ function findingsTable(r, rows) {
     if (f.evidence.length) {
       const ul = el("ul", null, "ev");
       for (const e of f.evidence) {
-        const li = el("li", `${e.name} · ${e.band === "around the site" ? "around the site" : e.band === SEARCH_BAND ? whereText(e) : whereWords(e, U.dist) || km(e.distance_km)}${e.dataset ? ` · ${e.dataset}` : ""}${e.publisher ? ` (${e.publisher})` : ""}${e.checked ? `, ${e.checked}` : ""}`);
+        const li = el("li", `${e.name} · ${e.band === "around the site" ? "around the site" : e.band === SEARCH_BAND ? whereText(e) : whereWords(e, U.dist) || km(e.distance_km)}${e.dataset ? ` · ${e.dataset}` : ""}${e.publisher && !compact ? ` (${e.publisher})` : ""}${e.checked ? `, ${e.checked}` : ""}`);
         if (!e.traced) li.append(el("span", " · not traced to fetched data", "untraced"));
         ul.append(li);
       }
@@ -400,8 +413,9 @@ function findingsTable(r, rows) {
     const rating = el("td", null, "rating");
     if (f.relevance) {
       // The class and why, from code; the source note in place of a confidence (package E).
-      rating.append(el("span", f.relevance_badge), el("span", relevanceLine(f.relevance, U.dist), "rl"));
-      if (f.source_note) what.append(el("p", f.source_note, "srcnote"));
+      rating.append(el("span", f.relevance_badge));
+      if (!compact) rating.append(el("span", relevanceLine(f.relevance, U.dist), "rl"));
+      if (f.source_note && !compact) what.append(el("p", f.source_note, "srcnote"));
     } else {
       rating.append(el("span", `Severity ${f.severity}`), el("span", `Confidence ${f.confidence}${f.confidence_capped ? " (capped)" : ""}`));
       if (f.confidence_capped) rating.title = `Confidence ${f.confidence_capped}`;

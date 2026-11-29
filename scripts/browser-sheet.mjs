@@ -243,7 +243,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     error: document.querySelector("main .error")?.textContent || null }));
   check(!rep.error && rep.engine === "engine" && rep.full === true && rep.svgs === 4 && rep.images === 4 && rep.basemaps === "drawn" && rep.live === 0,
     `${label}: the report draws page 1's map and one per topic with the map engine, each with its basemap, no live maps left (${rep.error || rep.engine}; ${rep.svgs} maps; ${JSON.stringify(rep.plans)})`);
-  check(rep.h2.slice(0, 3).join("|") === "On the site|Around the site|Not checked" && rep.h2.includes("Water") && rep.h2.includes("Community and health") && rep.h2.includes("Material assets") && rep.h2.includes("Other topics checked") && rep.h2.includes("Appendix: sources and licences"),
+  check(rep.h2.slice(0, 2).join("|") === "On the site|Around the site" && /^Not checked: 1 of \d+ checks$/.test(rep.h2[2]) && rep.h2.includes("Water") && rep.h2.includes("Community and health") && rep.h2.includes("Material assets") && rep.h2.includes("Other topics checked") && rep.h2.includes("Appendix: sources and licences"),
     `${label}: page 1 (on the site, around, not checked), then topic pages, other topics and the sources appendix (${rep.h2.join(" | ")})`);
   check(/Overhead power lines: 1 on or crossing the site, among them Power line/.test(rep.on) && /Farmland grade: Grade 3 \(all of it\)/.test(rep.on) && /250–500 mSchools and nurseries: 1, nearest A school at 400 m/.test(rep.around) && /500 m–1 kmSchools and nurseries: 1/.test(rep.around) && /Peat and carbon-rich soils: not in Tobler's data yet/.test(rep.nc),
     `${label}: page 1's lines come from the checks (${rep.on.slice(0, 80)} | ${rep.around.slice(0, 90)} | ${rep.nc.slice(0, 60)})`);
@@ -251,6 +251,9 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   await page.screenshot({ path: `${OUT}/report-${label}.png`, fullPage: true });
   const [dl2] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click("#data")]);
   const gj2 = JSON.parse(readFileSync(await dl2.path(), "utf8"));
+  // Rob, 29 Nov: no browser header or footer in print (no page margin), Tobler's own footer on every page instead.
+  const pf = await page.evaluate(() => ({ foot: document.querySelector(".print-foot")?.textContent || "", page: [...document.styleSheets].flatMap((ss) => { try { return [...ss.cssRules]; } catch { return []; } }).filter((r) => r.type === CSSRule.PAGE_RULE).map((r) => r.style.margin).join("|") }));
+  check(/asktobler\.com/.test(pf.foot) && /^0(px)?$/.test(pf.page), `${label}: printed pages have no page margin (so no browser header or footer) and Tobler's own footer (${pf.page}; ${pf.foot.slice(0, 90)})`);
   check(!gj2.partial && gj2.features.length === fullRecord.features.length && !/from-link/.test(dl2.suggestedFilename()), `${label}: opened from the run, Download data is the whole run (${gj2.features.length} features, ${dl2.suggestedFilename()})`);
   // Page 1 laid out as the mock-up (masthead, headline, map, two columns) and, printed, inside one A4 page (267 mm of
   // text height at 14 + 16 mm margins), also for a busy run.

@@ -2813,3 +2813,28 @@ Results: `eval/geocoders/gc-v1/`.
   print sizes of 8 to 8.5 pt for the lists; **the page-1 map is 180 × 95 mm, not the mock-up's 105**, to leave room.
 - The sheet browser check now measures page 1 in print: the made-up run 180 mm, and R21's 24 page-1 lines 251 mm,
   of the 267 mm an A4 page holds at the report's margins. A run with much more than R21 on page 1 could still spill.
+
+## 29 Nov, midday: the report after Rob's Linlithgow PDF
+
+From Rob's printed report (Oracle campus, Linlithgow, 22 pages):
+- **No browser header or footer.** The date, title and long address at the top and bottom of each page were Chrome's
+  own. The report's `@page` margin is now 0, which Chrome takes as "no room for its header and footer"; the margins
+  are padding on `main`, repeated on every page (`box-decoration-break: clone`, Chrome 130+), and a fixed footer
+  prints on every page: "Tobler · screen a site of your own at asktobler.com" and the site, screen and date. Tested in
+  headless Chromium's PDF (margins on every page, the footer on every page); Chrome's print dialog itself not tested.
+- **The headline in plain words**, written in code (`reportHeadline` in `js/report.js`): "Four kinds of constraint are
+  on the site or right beside it: … Nearby: Linlithgow Loch (nationally designated sites, 320 m), …, and one more."
+  Nearby is the nearest three of the other findings by their closest evidence's name and distance. The counts of
+  checks moved to the Not checked heading ("Not checked: 6 of 45 checks"). The card and chat reply keep their
+  headline.
+- **Rings on wide maps:** a ring closer than 3 mm on paper to the next ring out (or to the site, for the innermost)
+  isn't drawn, inner first; rings draw a little darker. Applies to the series too.
+- **The AI's part, said plainly:** "Summary from the AI analyst", with a note that what was found, where and how far
+  is measured by Tobler from the published data (page 1, maps, tables), and that this summary and the words describing
+  each finding are written by the AI from those measurements; if they disagree, go by the measured figures.
+- **Less repetition:** the sources appendix lists each layer once (a check naming several layers is split, and
+  layers are keyed by name); topic pages drop the separate evidence table, the restated class line and the source
+  note, and evidence lines drop the publisher (the appendix has it); "What still needs checking" leaves out gaps
+  that repeat page 1's Not checked, and is headed "Also not checked".
+- Not done, for Rob: short links (see the reply of 29 Nov). Tested: `npm test`; sheet (55), run-card (195),
+  search-area, out-of-date, study browser checks; the PDFs looked at.
