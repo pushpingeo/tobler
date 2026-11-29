@@ -1,0 +1,7839 @@
+[
+ {
+  "query": "Reko Diq",
+  "country": "PK",
+  "near": null,
+  "sites": [
+   "46824"
+  ],
+  "first_for": [
+   "46824"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     62.4333,
+     28.9708004
+    ],
+    "name": "Reko Diq Airport, تحصیل نوک کنڈی, ضلع چاغی, رخشان ڈویژن, بلوچستان, پاکستان",
+    "type": "aeroway:aerodrome"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     62.4333,
+     28.9708004
+    ],
+    "name": "تحصیل نوک کنڈی, Reko Diq Airport, تحصیل نوک کنڈی, ضلع چاغی, پاکستان",
+    "type": "government:administrative",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "46824": {
+    "nominatim": {
+     "top_km": 40.79,
+     "best5_km": 40.79
+    },
+    "opencage": {
+     "top_km": 40.79,
+     "best5_km": 40.79
+    }
+   }
+  }
+ },
+ {
+  "query": "Nok Kundi",
+  "country": "PK",
+  "near": null,
+  "sites": [
+   "46824"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     62.7457431,
+     28.8257743
+    ],
+    "name": "نوک کنڈی, N-40, نوک کنڈی, تحصیل نوک کنڈی, ضلع چاغی, رخشان ڈویژن, بلوچستان, پاکستان",
+    "type": "railway:station"
+   },
+   {
+    "lonlat": [
+     62.7454306,
+     28.8239333
+    ],
+    "name": "نوک کنڈی, تحصیل نوک کنڈی, ضلع چاغی, رخشان ڈویژن, بلوچستان, پاکستان",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     62.7457431,
+     28.8257743
+    ],
+    "name": "نوک کنڈی, N-40, پاکستان",
+    "type": "transportation:railway",
+    "confidence": 8
+   },
+   {
+    "lonlat": [
+     62.7454306,
+     28.8239333
+    ],
+    "name": "نوک کنڈی, ضلع چاغی, پاکستان",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Humai",
+  "country": "PK",
+  "near": null,
+  "sites": [
+   "46824"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "CBG Sangaredi bauxite mine",
+  "country": "GN",
+  "near": null,
+  "sites": [
+   "34203"
+  ],
+  "first_for": [
+   "34203"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "34203": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Sangaredi",
+  "country": "GN",
+  "near": null,
+  "sites": [
+   "34203"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -13.8106,
+     11.104
+    ],
+    "name": "Sangarédi, Préfecture de Boké, Boké, Guinée",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -13.8106,
+     11.104
+    ],
+    "name": "Sangarédi, Préfecture de Boké, Guinée",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Kamsar",
+  "country": "GN",
+  "near": null,
+  "sites": [
+   "34203",
+   "24374"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -14.5833317,
+     10.6643896
+    ],
+    "name": "Kamsar, Préfecture de Boké, Boké, Guinée",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -14.5833317,
+     10.6643896
+    ],
+    "name": "Kamsar, Préfecture de Boké, Guinée",
+    "type": "place:city",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Sangarédi",
+  "country": "GN",
+  "near": null,
+  "sites": [
+   "24374"
+  ],
+  "first_for": [
+   "24374"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     -13.8106,
+     11.104
+    ],
+    "name": "Sangarédi, Préfecture de Boké, Boké, Guinée",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -13.8106,
+     11.104
+    ],
+    "name": "Sangarédi, Préfecture de Boké, Guinée",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "24374": {
+    "nominatim": {
+     "top_km": 27.26,
+     "best5_km": 27.26
+    },
+    "opencage": {
+     "top_km": 27.26,
+     "best5_km": 27.26
+    }
+   }
+  }
+ },
+ {
+  "query": "Compagnie des Bauxites de Guinée Sangarédi mine",
+  "country": null,
+  "near": null,
+  "sites": [
+   "24374"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Port de Kamsar",
+  "country": null,
+  "near": null,
+  "sites": [
+   "24374"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -14.5585741,
+     10.7489911
+    ],
+    "name": "Port Minéralier, Dougoula, Kamakouloun, Kamsar, Préfecture de Boké, Boké, Guinée",
+    "type": "landuse:industrial"
+   },
+   {
+    "lonlat": [
+     -14.6086135,
+     10.6783646
+    ],
+    "name": "Port Néné, Impasse de l'Observation, Kamsar, Kassapô, Kamsar Centre, Madina Borbof, Kamsar, Préfecture de Boké, Boké, Guinée",
+    "type": "amenity:ferry_terminal"
+   },
+   {
+    "lonlat": [
+     -14.6105011,
+     10.6790485
+    ],
+    "name": "Port Nèné, Impasse de l'Observation, Kamsar, Kassapô, Kamsar Centre, Madina Borbof, Kamsar, Préfecture de Boké, Boké, Guinée",
+    "type": "leisure:marina"
+   },
+   {
+    "lonlat": [
+     -14.6110445,
+     10.6791149
+    ],
+    "name": "Port nènè, Impasse de l'Observation, Kamsar, Kassapô, Kamsar Centre, Madina Borbof, Kamsar, Préfecture de Boké, Boké, Guinée",
+    "type": "leisure:marina"
+   },
+   {
+    "lonlat": [
+     -14.6105289,
+     10.6706191
+    ],
+    "name": "Port Fory, N20, Bruxelles, Kamsar Cité, Kamsar, Préfecture de Boké, Boké, Guinée",
+    "type": "leisure:marina"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -14.5585741,
+     10.7489911
+    ],
+    "name": "Kamakouloun, Kamsar, Préfecture de Boké, Guinée",
+    "type": "place:hamlet",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -14.6086135,
+     10.6783646
+    ],
+    "name": "Port Néné, Impasse de l'Observation, Kamsar, Boké, Guinée",
+    "type": "transportation:ferry_terminal",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -14.6105011,
+     10.6790485
+    ],
+    "name": "Port Nèné, Impasse de l'Observation, Kamsar, Boké, Guinée",
+    "type": "outdoors/recreation:marina",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -14.6105289,
+     10.6706191
+    ],
+    "name": "Port Fory, N20, Kamsar, Boké, Guinée",
+    "type": "outdoors/recreation:marina",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -14.6110445,
+     10.6791149
+    ],
+    "name": "Port nènè, Impasse de l'Observation, Kamsar, Boké, Guinée",
+    "type": "outdoors/recreation:marina",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Tasiast",
+  "country": "MR",
+  "near": null,
+  "sites": [
+   "41009"
+  ],
+  "first_for": [
+   "41009"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     -15.588831,
+     20.973428
+    ],
+    "name": "Tâziâzet, Inchiri إينشيري, Mauritanie موريتانيا",
+    "type": "place:region"
+   },
+   {
+    "lonlat": [
+     -16.0024392,
+     18.128631
+    ],
+    "name": "Tasiast Bus Stop, Nouakchott-Nouadhibou نواكشوط-نواذيبو, مركز الإرسال, Nouakchott نواكشوط, تفرغ زينة, Nouakchott Ouest نواكشوط الغربية, Mauritanie موريتانيا",
+    "type": "highway:bus_stop"
+   },
+   {
+    "lonlat": [
+     -15.9223356,
+     18.4218703
+    ],
+    "name": "Tasiast تازيازت, الترارزة, Mauritanie موريتانيا",
+    "type": "tourism:viewpoint"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -15.588831,
+     20.973428
+    ],
+    "name": "Inchiri إينشيري, Mauritanie موريتانيا",
+    "type": "place:region",
+    "confidence": 1
+   },
+   {
+    "lonlat": [
+     -15.9223356,
+     18.4218703
+    ],
+    "name": "الترارزة, Tasiast تازيازت, الترارزة, Mauritanie موريتانيا",
+    "type": "government:administrative",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -16.0024392,
+     18.128631
+    ],
+    "name": "Tasiast Bus Stop, Nouakchott-Nouadhibou نواكشوط-نواذيبو, Nouakchott نواكشوط, Mauritanie موريتانيا",
+    "type": "transportation:bus_stop",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "41009": {
+    "nominatim": {
+     "top_km": 45.72,
+     "best5_km": 45.72
+    },
+    "opencage": {
+     "top_km": 45.72,
+     "best5_km": 45.72
+    }
+   }
+  }
+ },
+ {
+  "query": "Chami",
+  "country": "MR",
+  "near": null,
+  "sites": [
+   "41009"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -15.972331,
+     20.1672849
+    ],
+    "name": "Chami شامي, Dakhlet Nouadhibou ولاية داخلة نواذيبو, Mauritanie موريتانيا",
+    "type": "place:town"
+   },
+   {
+    "lonlat": [
+     -15.9732224,
+     20.1652743
+    ],
+    "name": "Chami, Dakhlet Nouadhibou ولاية داخلة نواذيبو, Mauritanie موريتانيا",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -15.9739397,
+     20.1593695
+    ],
+    "name": "Chami, Chami شامي, Dakhlet Nouadhibou ولاية داخلة نواذيبو, Mauritanie موريتانيا",
+    "type": "landuse:residential"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -15.972331,
+     20.1672849
+    ],
+    "name": "Chami شامي, Dakhlet Nouadhibou ولاية داخلة نواذيبو, Mauritanie موريتانيا",
+    "type": "place:city",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -15.9732224,
+     20.1652743
+    ],
+    "name": "Chami, Dakhlet Nouadhibou ولاية داخلة نواذيبو, Mauritanie موريتانيا",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -15.9739397,
+     20.1593695
+    ],
+    "name": "Chami, Chami شامي, Dakhlet Nouadhibou ولاية داخلة نواذيبو, Mauritanie موريتانيا",
+    "type": "place:neighbourhood",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Akjoujt",
+  "country": "MR",
+  "near": null,
+  "sites": [
+   "41009"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -14.3855238,
+     19.7435804
+    ],
+    "name": "Akjoujt أكجوجت, Inchiri إينشيري, Mauritanie موريتانيا",
+    "type": "place:city"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -14.3855238,
+     19.7435804
+    ],
+    "name": "Akjoujt أكجوجت, Inchiri إينشيري, Mauritanie موريتانيا",
+    "type": "place:city",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Bennichab",
+  "country": "MR",
+  "near": null,
+  "sites": [
+   "41009"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Boulanour",
+  "country": "MR",
+  "near": null,
+  "sites": [
+   "41009"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Tobene substation",
+  "country": "SN",
+  "near": null,
+  "sites": [
+   "33841"
+  ],
+  "first_for": [
+   "33841"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "33841": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Tobene",
+  "country": "SN",
+  "near": null,
+  "sites": [
+   "33841"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -16.2585533,
+     14.2716848
+    ],
+    "name": "Tobène, Communauté rurale de Thiomby, Arrondissement de Sibassor, Département de Kaolack, Région de Kaolack, 23800, Sénégal",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -15.3870832,
+     14.1393021
+    ],
+    "name": "Tobène, Communauté rurale de Sagna, Arrondissement de Sagna, Département de Malem Hodar, Région de Kaffrine, Sénégal",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -16.7894676,
+     15.0331468
+    ],
+    "name": "Tobène, Communauté rurale de Pire Goureye, Arrondissement de Pambal, Département de Tivaouane, Région de Thiès, Sénégal",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -14.8692456,
+     13.8457061
+    ],
+    "name": "Maka Tobene, Ko Sossé, Communauté rurale de Saly Escale, Arrondissement de Ida Mouride, Département de Koungheul, Région de Kaffrine, Sénégal",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -13.246261,
+     13.9635707
+    ],
+    "name": "Madina Tobene, Ndioum Samba Guille, Communauté rurale de Bala, Arrondissement de Bala, Département de Goudiry, Région de Tambacounda, Sénégal",
+    "type": "place:hamlet"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -15.3870832,
+     14.1393021
+    ],
+    "name": "Communauté rurale de Sagna, Malem Hodar, Sénégal",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -16.2585533,
+     14.2716848
+    ],
+    "name": "23800 Tobène, Sénégal",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -16.7894676,
+     15.0331468
+    ],
+    "name": "Communauté rurale de Pire Goureye, Tivaouane, Sénégal",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -13.246261,
+     13.9635707
+    ],
+    "name": "Communauté rurale de Bala, Goudiry, Sénégal",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -14.8692456,
+     13.8457061
+    ],
+    "name": "Communauté rurale de Saly Escale, Koungheul, Sénégal",
+    "type": "place:hamlet",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 95.09,
+  "site_error": {}
+ },
+ {
+  "query": "Dakar",
+  "country": "SN",
+  "near": null,
+  "sites": [
+   "33841",
+   "37808"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -17.447938,
+     14.693425
+    ],
+    "name": "Dakar, Région de Dakar, Sénégal",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -17.3226387,
+     14.7765117
+    ],
+    "name": "Région de Dakar, Sénégal",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -17.447938,
+     14.693425
+    ],
+    "name": "Dakar, Région de Dakar, Sénégal",
+    "type": "place:city",
+    "confidence": 5
+   },
+   {
+    "lonlat": [
+     -17.3226387,
+     14.7765117
+    ],
+    "name": "Région de Dakar, Sénégal",
+    "type": "place:region",
+    "confidence": 2
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Taiba Ndiaye",
+  "country": "SN",
+  "near": null,
+  "sites": [
+   "33841"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -16.3431003,
+     15.3289647
+    ],
+    "name": "Taïba Ndiaye, Communauté rurale de Thiolom Fall, Arrondissement de Sagatta Gueth, Département de Kébémer, Région de Louga, Sénégal",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -16.8777777,
+     15.0390834
+    ],
+    "name": "Taïba Ndiaye, Communauté rurale de Taïba Ndiaye, Arrondissement de Méouane, Département de Tivaouane, Région de Thiès, Sénégal",
+    "type": "place:village"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -16.3431003,
+     15.3289647
+    ],
+    "name": "Communauté rurale de Thiolom Fall, Kébémer, Sénégal",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -16.8777777,
+     15.0390834
+    ],
+    "name": "Communauté rurale de Taïba Ndiaye, Tivaouane, Sénégal",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Nachtigal dam",
+  "country": "CM",
+  "near": null,
+  "sites": [
+   "37673"
+  ],
+  "first_for": [
+   "37673"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     11.7382985,
+     4.3988859
+    ],
+    "name": "Barrage de Nachtigal, Mbandjock, Haute-Sanaga, Centre, Cameroun",
+    "type": "waterway:dam"
+   }
+  ],
+  "opencage": [],
+  "site_error": {
+   "37673": {
+    "nominatim": {
+     "top_km": 19.1,
+     "best5_km": 19.1
+    },
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Nachtigal hydropower",
+  "country": null,
+  "near": null,
+  "sites": [
+   "37673"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Lom Pangar",
+  "country": "CM",
+  "near": null,
+  "sites": [
+   "37673"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     13.6357647,
+     5.5078582
+    ],
+    "name": "Pangar, Lom-et-Djérem, Est, Cameroun",
+    "type": "waterway:river"
+   },
+   {
+    "lonlat": [
+     13.4921019,
+     5.6462455
+    ],
+    "name": "Pangar, Lom-et-Djérem, Est, Cameroun",
+    "type": "waterway:river"
+   },
+   {
+    "lonlat": [
+     13.3128755,
+     5.8909931
+    ],
+    "name": "Pangar, Bétaré-Oya, Lom-et-Djérem, Est, Cameroun",
+    "type": "waterway:river"
+   },
+   {
+    "lonlat": [
+     13.5017703,
+     5.3818671
+    ],
+    "name": "Barrage de Lom Pangar, Bélabo, Lom-et-Djérem, Est, Cameroun",
+    "type": "waterway:dam"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     13.6357647,
+     5.5078582
+    ],
+    "name": "Pangar, Lom-et-Djérem, Cameroun",
+    "type": "natural/water:river",
+    "confidence": 4
+   },
+   {
+    "lonlat": [
+     13.4921019,
+     5.6462455
+    ],
+    "name": "Pangar, Lom-et-Djérem, Cameroun",
+    "type": "natural/water:river",
+    "confidence": 5
+   },
+   {
+    "lonlat": [
+     13.3128755,
+     5.8909931
+    ],
+    "name": "Pangar, Bétaré-Oya, Lom-et-Djérem, Cameroun",
+    "type": "natural/water:river",
+    "confidence": 5
+   },
+   {
+    "lonlat": [
+     13.5017703,
+     5.3818671
+    ],
+    "name": "Barrage de Lom Pangar, Bélabo, Lom-et-Djérem, Cameroun",
+    "type": "unknown:dam",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Upper Trishuli-1 hydropower",
+  "country": "NP",
+  "near": null,
+  "sites": [
+   "35701"
+  ],
+  "first_for": [
+   "35701"
+  ],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     85.1957045,
+     28.0441857
+    ],
+    "name": "Upper Trishuli Hydropower Project, Uttargaya-02, उत्तरगया, रसुवा जिल्ला, नेपाल",
+    "type": "natural/water:canal",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     85.2737541,
+     28.1106905
+    ],
+    "name": "Upper Trishuli-3 Hydropower Project, Aamachhodingmo-01, हाकु बेसी, रसुवा जिल्ला, नेपाल",
+    "type": "construction:construction",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     85.2923659,
+     28.1253407
+    ],
+    "name": "Upper Trishuli-3 Hydropower Project, Aamachhodingmo-02, पाङलिङ, रसुवा जिल्ला, नेपाल",
+    "type": "construction:construction",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     85.2066816,
+     28.0621556
+    ],
+    "name": "Upper Trishuli 3 Hydropower Project, Uttargaya-01, धर्नाभदौरे, रसुवा जिल्ला, नेपाल",
+    "type": "natural/water:canal",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     85.1859939,
+     28.02702
+    ],
+    "name": "Upper Trishuli Hydropower Project, Uttargaya-02, उत्तरगया गाउँपालिका 45003, नेपाल",
+    "type": "transportation:tunnel",
+    "confidence": 9
+   }
+  ],
+  "site_error": {
+   "35701": {
+    "nominatim": null,
+    "opencage": {
+     "top_km": 7.69,
+     "best5_km": 2.96
+    }
+   }
+  }
+ },
+ {
+  "query": "Upper Trishuli",
+  "country": null,
+  "near": null,
+  "sites": [
+   "35701"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     85.1847955,
+     28.0269963
+    ],
+    "name": "Upper Trishuli 3A Powerhouse, NH42, Upper Trishuli 3A, सिम्ले, Uttargaya-02, उत्तरगया, उत्तरगया गाउँपालिका, रसुवा जिल्ला, बागमती प्रदेश, 45003, नेपाल",
+    "type": "building:yes"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     85.1847955,
+     28.0269963
+    ],
+    "name": "Upper Trishuli 3A Powerhouse, NH42, Uttargaya-02, उत्तरगया गाउँपालिका 45003, नेपाल",
+    "type": "building:building",
+    "confidence": 10
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Upper Trishuli 1 dam",
+  "country": null,
+  "near": null,
+  "sites": [
+   "35701"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     36.29128,
+     33.5102
+    ],
+    "name": "Damascus, Dimashq, Syria",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "site_error": {}
+ },
+ {
+  "query": "Langtang Khola confluence Bhote Kosi",
+  "country": "NP",
+  "near": null,
+  "sites": [
+   "35701"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Syabru Besi",
+  "country": "NP",
+  "near": null,
+  "sites": [
+   "35701"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     85.3427433,
+     28.164569
+    ],
+    "name": "स्याफ्रु बेसी, Gosaikunda-03, स्याप्रु बेसी, गोसाइँकुण्ड गाउँपालिका, रसुवा जिल्ला, बागमती प्रदेश, नेपाल",
+    "type": "place:hamlet"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     85.3427433,
+     28.164569
+    ],
+    "name": "Gosaikunda-03, स्याप्रु बेसी, रसुवा जिल्ला, नेपाल",
+    "type": "place:hamlet",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Trishuli hydropower dam",
+  "country": "NP",
+  "near": null,
+  "sites": [
+   "35701"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Kathmandu",
+  "country": "NP",
+  "near": null,
+  "sites": [
+   "35701"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     85.3205817,
+     27.708317
+    ],
+    "name": "काठमाडौँ महानगरपालिका, काठमाडौं जिल्ला, बागमती प्रदेश, नेपाल",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     85.2883183,
+     27.6941138
+    ],
+    "name": "काठमाडौं जिल्ला, बागमती प्रदेश, नेपाल",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     85.3205817,
+     27.708317
+    ],
+    "name": "काठमाडौँ महानगरपालिका, काठमाडौं जिल्ला, नेपाल",
+    "type": "place:city",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     85.2883183,
+     27.6941138
+    ],
+    "name": "काठमाडौं जिल्ला, नेपाल",
+    "type": "place:county",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Kipoi copper mine",
+  "country": "CD",
+  "near": null,
+  "sites": [
+   "36313"
+  ],
+  "first_for": [
+   "36313"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "36313": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Kipoi",
+  "country": null,
+  "near": null,
+  "sites": [
+   "36313"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     27.1036709,
+     -11.2488395
+    ],
+    "name": "Kipoi, Haut-Katanga, République démocratique du Congo",
+    "type": "landuse:industrial"
+   },
+   {
+    "lonlat": [
+     20.7921736,
+     39.8644514
+    ],
+    "name": "Κήποι, Δήμος Ζαγορίου, Περιφερειακή Ενότητα Ιωαννίνων, Περιφέρεια Ηπείρου, Αποκεντρωμένη Διοίκηση Ηπείρου - Δυτικής Μακεδονίας, 440 10, Ελλάς",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     23.681885,
+     41.0522902
+    ],
+    "name": "Κήποι, Πεντάπολη, Δήμος Εμμανουήλ Παππά, Περιφερειακή Ενότητα Σερρών, Περιφέρεια Κεντρικής Μακεδονίας, Αποκεντρωμένη Διοίκηση Μακεδονίας - Θράκης, 620 48, Ελλάς",
+    "type": "place:locality"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     27.1036709,
+     -11.2488395
+    ],
+    "name": "Kipoi, Haut-Katanga, République démocratique du Congo",
+    "type": "place:neighbourhood",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     20.7921736,
+     39.8644514
+    ],
+    "name": "440 10 Κήποι, Ελλάς",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     23.681885,
+     41.0522902
+    ],
+    "name": "Κήποι, 620 48 Πεντάπολη, Ελλάς",
+    "type": "place:hamlet",
+    "confidence": 8
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Lubumbashi",
+  "country": "CD",
+  "near": null,
+  "sites": [
+   "36313"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     27.4826264,
+     -11.6642316
+    ],
+    "name": "Lubumbashi, Ville de Lubumbashi, Haut-Katanga, République démocratique du Congo",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     15.3061096,
+     -4.3495584
+    ],
+    "name": "Lubumbashi, Kasa-Vubu, Kinshasa, République démocratique du Congo",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     27.4826264,
+     -11.6642316
+    ],
+    "name": "Lubumbashi, Ville de Lubumbashi, République démocratique du Congo",
+    "type": "place:city",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     15.3061096,
+     -4.3495584
+    ],
+    "name": "Lubumbashi, Kinshasa, République démocratique du Congo",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Tafila Wind farm",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "31627"
+  ],
+  "first_for": [
+   "31627"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     35.7761414,
+     30.7464482
+    ],
+    "name": "Tafila Wind Farm, الطفيلة, قضاء الحسا, لواء الحسا, الطفيلة, الأردن",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     35.7761414,
+     30.7464482
+    ],
+    "name": "Tafila Wind Farm, الطفيلة, قضاء الحسا, الأردن",
+    "type": "place:neighbourhood",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "31627": {
+    "nominatim": {
+     "top_km": 9.39,
+     "best5_km": 9.39
+    },
+    "opencage": {
+     "top_km": 9.39,
+     "best5_km": 9.39
+    }
+   }
+  }
+ },
+ {
+  "query": "Gharandil",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "31627"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Rashidiya cement",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "31627"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Dana Biosphere Reserve",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "31627"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     35.4425332,
+     30.7623659
+    ],
+    "name": "محمية ضانا الطبيعية, At Tafila Sub-District, لواء قصبة الطفيلة, الطفيلة, 11171, الأردن",
+    "type": "leisure:nature_reserve"
+   }
+  ],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Ghrandal",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "31627"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Luz del Norte solar",
+  "country": "CL",
+  "near": null,
+  "sites": [
+   "34405"
+  ],
+  "first_for": [
+   "34405"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "34405": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Carrera Pinto",
+  "country": "CL",
+  "near": null,
+  "sites": [
+   "34405"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -69.933333,
+     -27.083333
+    ],
+    "name": "Carrera Pinto, Copiapó, Provincia de Copiapó, Región de Atacama, Chile",
+    "type": "place:locality"
+   },
+   {
+    "lonlat": [
+     -73.1023425,
+     -36.7384787
+    ],
+    "name": "Carrera Pinto, Leonor Mascayano, Talcahuano, Provincia de Concepción, Región del Biobío, 4271154, Chile",
+    "type": "highway:residential"
+   },
+   {
+    "lonlat": [
+     -70.611497,
+     -33.4505947
+    ],
+    "name": "Carrera Pinto, Barrio Plaza Sucre, Ñuñoa, Santiago, Provincia de Santiago, Región Metropolitana de Santiago, 8320000, Chile",
+    "type": "highway:residential"
+   },
+   {
+    "lonlat": [
+     -72.3192661,
+     -35.9675396
+    ],
+    "name": "Carrera Pinto, Cauquenes, Provincia de Cauquenes, Región del Maule, Chile",
+    "type": "highway:residential"
+   },
+   {
+    "lonlat": [
+     -72.3188107,
+     -35.9648028
+    ],
+    "name": "Carrera Pinto, Cauquenes, Provincia de Cauquenes, Región del Maule, Chile",
+    "type": "highway:living_street"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -69.933333,
+     -27.083333
+    ],
+    "name": "Copiapó, Provincia de Copiapó, Chile",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -72.3192661,
+     -35.9675396
+    ],
+    "name": "Carrera Pinto, 369 0000 Cauquenes, Chile",
+    "type": "road:road",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -70.611497,
+     -33.4505947
+    ],
+    "name": "Carrera Pinto, 832 0000 Santiago, Chile",
+    "type": "road:road",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -73.1023425,
+     -36.7384787
+    ],
+    "name": "Carrera Pinto, 427 1154 Talcahuano, Chile",
+    "type": "road:road",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Oyu Tolgoi",
+  "country": "MN",
+  "near": null,
+  "sites": [
+   "29007"
+  ],
+  "first_for": [
+   "29007"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     106.8458346,
+     43.1424846
+    ],
+    "name": "Oyu-Tolgoi, Oyu Tolgoi Airport, Ханбогд ᠬᠠᠨ ᠪᠣᠭᠳᠠ, Өмнөговь ᠡᠮᠦᠨᠡ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ",
+    "type": "aeroway:aerodrome"
+   },
+   {
+    "lonlat": [
+     106.8617918,
+     43.1135305
+    ],
+    "name": "Oyu-Tolgoi, Oyu Tolgoi Airport, Ханбогд ᠬᠠᠨ ᠪᠣᠭᠳᠠ, Өмнөговь ᠡᠮᠦᠨᠡ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ",
+    "type": "aeroway:aerodrome"
+   },
+   {
+    "lonlat": [
+     106.8705468,
+     43.0172073
+    ],
+    "name": "Оюутолгой, Ханбогд ᠬᠠᠨ ᠪᠣᠭᠳᠠ, Өмнөговь ᠡᠮᠦᠨᠡ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     106.8458346,
+     43.1424846
+    ],
+    "name": "Oyu-Tolgoi, Ханбогд ᠬᠠᠨ ᠪᠣᠭᠳᠠ, Өмнөговь ᠡᠮᠦᠨᠡ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ",
+    "type": "transportation:airport",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     106.8705468,
+     43.0172073
+    ],
+    "name": "Оюутолгой, Ханбогд ᠬᠠᠨ ᠪᠣᠭᠳᠠ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ",
+    "type": "place:neighbourhood",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "29007": {
+    "nominatim": {
+     "top_km": 14.07,
+     "best5_km": 0
+    },
+    "opencage": {
+     "top_km": 14.07,
+     "best5_km": 0
+    }
+   }
+  }
+ },
+ {
+  "query": "Khanbogd",
+  "country": "MN",
+  "near": null,
+  "sites": [
+   "29007"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     107.3175407,
+     42.9357007
+    ],
+    "name": "Ханбогд ᠬᠠᠨ ᠪᠣᠭᠳᠠ, Өмнөговь ᠡᠮᠦᠨᠡ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     107.1933851,
+     43.1958142
+    ],
+    "name": "Ханбогд ᠬᠠᠨ ᠪᠣᠭᠳᠠ, Өмнөговь ᠡᠮᠦᠨᠡ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     107.3175407,
+     42.9357007
+    ],
+    "name": "Ханбогд ᠬᠠᠨ ᠪᠣᠭᠳᠠ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ",
+    "type": "place:county",
+    "confidence": 1
+   },
+   {
+    "lonlat": [
+     107.1933851,
+     43.1958142
+    ],
+    "name": "Ханбогд ᠬᠠᠨ ᠪᠣᠭᠳᠠ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Gashuun Sukhait",
+  "country": "MN",
+  "near": null,
+  "sites": [
+   "29007"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     107.5692297,
+     42.4145513
+    ],
+    "name": "Гашуунсухайт ᠭᠠᠰᠢᠭᠤᠨ ᠰᠤᠬᠠᠢ ᠳᠤ, Oyu tolgoi-Gashuun Sukhait, Ханбогд ᠬᠠᠨ ᠪᠣᠭᠳᠠ, Өмнөговь ᠡᠮᠦᠨᠡ ᠭᠣᠪᠢ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ",
+    "type": "amenity:border_control"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     107.5692297,
+     42.4145513
+    ],
+    "name": "Гашуунсухайт ᠭᠠᠰᠢᠭᠤᠨ ᠰᠤᠬᠠᠢ ᠳᠤ, Oyu tolgoi-Gashuun Sukhait, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ",
+    "type": "travel/tourism:border_control",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Aurora Gold mine",
+  "country": "GY",
+  "near": null,
+  "sites": [
+   "34228"
+  ],
+  "first_for": [
+   "34228"
+  ],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     -58.61853,
+     6.53991
+    ],
+    "name": "Patientia, Essequibo Islands-West Demerara Region, Guyana",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "site_error": {
+   "34228": {
+    "nominatim": null,
+    "opencage": {
+     "top_km": 127.4,
+     "best5_km": 127.4
+    }
+   }
+  }
+ },
+ {
+  "query": "Aranka",
+  "country": "GY",
+  "near": null,
+  "sites": [
+   "34228"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -59.6231941,
+     6.8265111
+    ],
+    "name": "Aranka, Rest of Region 7, Cuyuni-Mazaruni, Guyana",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -59.6173106,
+     6.872941
+    ],
+    "name": "Aranka River, Rest of Region 7, Cuyuni-Mazaruni, Guyana",
+    "type": "waterway:river"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -59.6231941,
+     6.8265111
+    ],
+    "name": "Aranka, Rest of Region 7, Guyana",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -59.6173106,
+     6.872941
+    ],
+    "name": "Aranka River, Rest of Region 7, Guyana",
+    "type": "natural/water:river",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Kurutuku",
+  "country": "GY",
+  "near": null,
+  "sites": [
+   "34228"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -60.1361606,
+     6.8276835
+    ],
+    "name": "Kurutuku Amerindian Community, Rest of Region 7, Cuyuni-Mazaruni, Guyana",
+    "type": "boundary:aboriginal_lands"
+   }
+  ],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Tapir Crossing",
+  "country": "GY",
+  "near": null,
+  "sites": [
+   "34228"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Aurora Gold Project",
+  "country": null,
+  "near": null,
+  "sites": [
+   "34228"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Rincon Lithium",
+  "country": "AR",
+  "near": null,
+  "sites": [
+   "49112"
+  ],
+  "first_for": [
+   "49112"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "49112": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Salar del Rincón",
+  "country": "AR",
+  "near": null,
+  "sites": [
+   "49112"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -67.0871394,
+     -24.0660555
+    ],
+    "name": "Salar del Rincón, Los Andes, Salta, Argentina",
+    "type": "natural:wetland"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -67.0871394,
+     -24.0660555
+    ],
+    "name": "Salar del Rincón, Los Andes, Argentina",
+    "type": "natural/water:wetland",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Catua",
+  "country": "AR",
+  "near": null,
+  "sites": [
+   "49112"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -67.00456,
+     -23.8714578
+    ],
+    "name": "Municipio de Catua, Departamento Susques, Jujuy, Argentina",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -67.00456,
+     -23.8714578
+    ],
+    "name": "Municipio de Catua, Departamento Susques, Argentina",
+    "type": "place:village",
+    "confidence": 1
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Salar del Rincón lithium",
+  "country": null,
+  "near": null,
+  "sites": [
+   "49112"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     -89.88594,
+     37.83339
+    ],
+    "name": "Lithium, Missouri, United States of America",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "site_error": {}
+ },
+ {
+  "query": "Sierra Rutile",
+  "country": "SL",
+  "near": null,
+  "sites": [
+   "40101"
+  ],
+  "first_for": [
+   "40101"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     -12.3978597,
+     7.7729662
+    ],
+    "name": "Nitti Port (Rutile), Balo, Nitti, Moyamba District, Southern Province, Sierra Leone",
+    "type": "landuse:industrial"
+   },
+   {
+    "lonlat": [
+     -12.2960405,
+     7.7661117
+    ],
+    "name": "Sierra Leone Commercial Bank (Rutile), Mogbewa, Moyamba District, Southern Province, Sierra Leone",
+    "type": "amenity:bank"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -12.3978597,
+     7.7729662
+    ],
+    "name": "Nitti Port (Rutile), Nitti, Moyamba District, Sierra Leone",
+    "type": "place:hamlet",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -12.2960405,
+     7.7661117
+    ],
+    "name": "Sierra Leone Commercial Bank (Rutile), Mogbewa, Moyamba District, Sierra Leone",
+    "type": "financial:bank",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "40101": {
+    "nominatim": {
+     "top_km": 11.86,
+     "best5_km": 0.62
+    },
+    "opencage": {
+     "top_km": 11.86,
+     "best5_km": 0.62
+    }
+   }
+  }
+ },
+ {
+  "query": "Sembehun",
+  "country": "SL",
+  "near": null,
+  "sites": [
+   "40101"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -12.3969051,
+     7.6459816
+    ],
+    "name": "Sembehun, Bonthe District, Southern Province, Sierra Leone",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -12.5373141,
+     7.9382626
+    ],
+    "name": "Sembehun, Bagruwa Chiefdom, Moyamba District, Southern Province, Sierra Leone",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -11.725281,
+     7.778283
+    ],
+    "name": "Sembehun, Bo District, Southern Province, Sierra Leone",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -11.8847881,
+     7.9849497
+    ],
+    "name": "Sembehun, Moyamba District, Southern Province, Sierra Leone",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -11.7153884,
+     8.0008885
+    ],
+    "name": "Sembehun, Bo, Bo District, Southern Province, Sierra Leone",
+    "type": "place:hamlet"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -11.725281,
+     7.778283
+    ],
+    "name": "Sembehun, Bo District, Sierra Leone",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -12.3969051,
+     7.6459816
+    ],
+    "name": "Sembehun, Bonthe District, Sierra Leone",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -12.5373141,
+     7.9382626
+    ],
+    "name": "Sembehun, Bagruwa Chiefdom, Sierra Leone",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -10.85,
+     8.15
+    ],
+    "name": "Manowa Junction, Kailahun District, Sierra Leone",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -10.7649389,
+     8.2577974
+    ],
+    "name": "Sembehun, Kailahun District, Sierra Leone",
+    "type": "place:hamlet",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 75.45,
+  "site_error": {}
+ },
+ {
+  "query": "Gbangbama",
+  "country": "SL",
+  "near": null,
+  "sites": [
+   "40101"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -12.3300019,
+     8.247212
+    ],
+    "name": "Gbangbama, Moyamba District, Southern Province, Sierra Leone",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -12.0952276,
+     8.296168
+    ],
+    "name": "Gbangbama, Tonkolili District, Northern Province, Sierra Leone",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -11.707023,
+     8.079322
+    ],
+    "name": "Gbangbama, Bo, Bo District, Southern Province, Sierra Leone",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -11.5247036,
+     8.3971497
+    ],
+    "name": "Gbangbama, Kenema District, Eastern Province, Sierra Leone",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -12.5352361,
+     7.968056
+    ],
+    "name": "Gbangbama, Bagruwa Chiefdom, Moyamba District, Southern Province, Sierra Leone",
+    "type": "place:hamlet"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -12.3300019,
+     8.247212
+    ],
+    "name": "Gbangbama, Moyamba District, Sierra Leone",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -12.0952276,
+     8.296168
+    ],
+    "name": "Gbangbama, Tonkolili District, Sierra Leone",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -11.707023,
+     8.079322
+    ],
+    "name": "Bo, Bo District, Sierra Leone",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -11.5247036,
+     8.3971497
+    ],
+    "name": "Gbangbama, Kenema District, Sierra Leone",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -12.3271626,
+     7.942934
+    ],
+    "name": "Gbangbama, Bagruwa Chiefdom, Sierra Leone",
+    "type": "place:hamlet",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Sierra Rutile mine",
+  "country": null,
+  "near": null,
+  "sites": [
+   "40101"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Freetown",
+  "country": "SL",
+  "near": null,
+  "sites": [
+   "40101"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -13.26795,
+     8.479004
+    ],
+    "name": "Freetown, Western Area Urban, Western Area, Sierra Leone",
+    "type": "place:city"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -13.26795,
+     8.479004
+    ],
+    "name": "Freetown, Western Area Urban, Sierra Leone",
+    "type": "place:city",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "New Liberty Gold mine",
+  "country": "LR",
+  "near": null,
+  "sites": [
+   "34785"
+  ],
+  "first_for": [
+   "34785"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     -11.1400923,
+     6.9985947
+    ],
+    "name": "New Liberty Gold Mine, Golakonneh, Grand Cape Mount County, Liberia",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -11.1400923,
+     6.9985947
+    ],
+    "name": "New Liberty Gold Mine, Golakonneh, Liberia",
+    "type": "place:neighbourhood",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "34785": {
+    "nominatim": {
+     "top_km": 0,
+     "best5_km": 0
+    },
+    "opencage": {
+     "top_km": 0,
+     "best5_km": 0
+    }
+   }
+  }
+ },
+ {
+  "query": "Jikando",
+  "country": "LR",
+  "near": null,
+  "sites": [
+   "34785"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     -11.1662,
+     6.99986
+    ],
+    "name": "Jikando, Grand Cape Mount County, Liberia",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "site_error": {}
+ },
+ {
+  "query": "Monrovia",
+  "country": "LR",
+  "near": null,
+  "sites": [
+   "34785"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -10.8060492,
+     6.3203562
+    ],
+    "name": "Monrovia, Greater Monrovia, Montserrado County, Liberia",
+    "type": "place:city"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -10.8060492,
+     6.3203562
+    ],
+    "name": "Monrovia, Greater Monrovia, Liberia",
+    "type": "place:city",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Yaramoko mine",
+  "country": "BF",
+  "near": null,
+  "sites": [
+   "36754"
+  ],
+  "first_for": [
+   "36754"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "36754": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Bagassi",
+  "country": "BF",
+  "near": null,
+  "sites": [
+   "36754"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -3.2480557,
+     11.741995
+    ],
+    "name": "Bagassi, Balé, Boucle du Mouhoun, Burkina Faso",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -3.2951343,
+     11.7471632
+    ],
+    "name": "Bagassi, Balé, Boucle du Mouhoun, Burkina Faso",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -3.2480557,
+     11.741995
+    ],
+    "name": "Bagassi, Burkina Faso",
+    "type": "place:county",
+    "confidence": 3
+   },
+   {
+    "lonlat": [
+     -3.2951343,
+     11.7471632
+    ],
+    "name": "Bagassi, Burkina Faso",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Yaramoko",
+  "country": null,
+  "near": null,
+  "sites": [
+   "36754"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -3.2988948,
+     11.7967142
+    ],
+    "name": "Yaramoko, Moko, Bagassi, Balé, Boucle du Mouhoun, Burkina Faso",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -3.2816513,
+     11.7566321
+    ],
+    "name": "Yaramoko, Bagassi, Balé, Boucle du Mouhoun, Burkina Faso",
+    "type": "landuse:quarry"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -3.2988948,
+     11.7967142
+    ],
+    "name": "Moko, Bagassi, Burkina Faso",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -3.2816513,
+     11.7566321
+    ],
+    "name": "Yaramoko, Bagassi, Burkina Faso",
+    "type": "outdoors/recreation:quarry",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Ouagadougou",
+  "country": "BF",
+  "near": null,
+  "sites": [
+   "36754"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -1.5270944,
+     12.3681873
+    ],
+    "name": "Ouagadougou, Kadiogo, Centre, Burkina Faso",
+    "type": "place:city"
+   },
+   {
+    "lonlat": [
+     -1.53341,
+     12.3704741
+    ],
+    "name": "Ouagadougou, Kadiogo, Centre, Burkina Faso",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -1.5270944,
+     12.3681873
+    ],
+    "name": "Ouagadougou, Burkina Faso",
+    "type": "place:city",
+    "confidence": 3
+   },
+   {
+    "lonlat": [
+     -1.53341,
+     12.3704741
+    ],
+    "name": "Ouagadougou, Burkina Faso",
+    "type": "place:county",
+    "confidence": 4
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Karot hydropower project",
+  "country": "PK",
+  "near": null,
+  "sites": [
+   "36008"
+  ],
+  "first_for": [
+   "36008"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     73.6082831,
+     33.5981233
+    ],
+    "name": "Karot Hydropower Project, Karot, تحصیل کہوٹہ, ضلع راولپنڈی, راولپنڈی ڈویژن, پنجاب, پاکستان",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     73.6082831,
+     33.5981233
+    ],
+    "name": "Karot Hydropower Project, Karot, ضلع راولپنڈی, پاکستان",
+    "type": "place:village",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "36008": {
+    "nominatim": {
+     "top_km": 0.63,
+     "best5_km": 0.63
+    },
+    "opencage": {
+     "top_km": 0.63,
+     "best5_km": 0.63
+    }
+   }
+  }
+ },
+ {
+  "query": "Reventazón hydroelectric",
+  "country": "CR",
+  "near": null,
+  "sites": [
+   "31383"
+  ],
+  "first_for": [
+   "31383"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "31383": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Reventazón",
+  "country": "CR",
+  "near": null,
+  "sites": [
+   "31383"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -83.385388,
+     10.2430491
+    ],
+    "name": "Reventazón, Siquirres, Limón, 70307, Costa Rica",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -83.576444,
+     10.0768648
+    ],
+    "name": "Reventazón, Florida, Siquirres, Limón, 70303, Costa Rica",
+    "type": "waterway:dam"
+   },
+   {
+    "lonlat": [
+     -83.6071427,
+     10.0174975
+    ],
+    "name": "Río Reventazón, Siquirres, Limón, Costa Rica",
+    "type": "waterway:river"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -83.385388,
+     10.2430491
+    ],
+    "name": "Reventazón, Siquirres, Costa Rica",
+    "type": "place:city",
+    "confidence": 4
+   },
+   {
+    "lonlat": [
+     -83.576444,
+     10.0768648
+    ],
+    "name": "Reventazón, Limón, Florida, 70303 Costa Rica",
+    "type": "unknown:dam",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -83.6071427,
+     10.0174975
+    ],
+    "name": "Río Reventazón, Siquirres, Costa Rica",
+    "type": "natural/water:river",
+    "confidence": 1
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Proyecto Hidroeléctrico Reventazón",
+  "country": "CR",
+  "near": null,
+  "sites": [
+   "31383"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Angostura",
+  "country": "CR",
+  "near": null,
+  "sites": [
+   "31383"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -83.6805281,
+     9.2883807
+    ],
+    "name": "Angostura, San Isidro de El General, Pérez Zeledón, San José, 11901, Costa Rica",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -84.5763042,
+     10.0298964
+    ],
+    "name": "Angostura, Santiago, San Ramón, Alajuela, 20202, Costa Rica",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -85.2851302,
+     10.005081
+    ],
+    "name": "Angostura, Carmona, Nandayure, Guanacaste, 50901, Costa Rica",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -85.4661359,
+     9.9342572
+    ],
+    "name": "Angostura, Puerto Carrillo, Hojancha, Guanacaste, 51103, Costa Rica",
+    "type": "place:hamlet"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -85.4661359,
+     9.9342572
+    ],
+    "name": "Guanacaste, Puerto Carrillo, 51103 Costa Rica",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -85.2851302,
+     10.005081
+    ],
+    "name": "Guanacaste, Carmona, 50901 Costa Rica",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -84.5763042,
+     10.0298964
+    ],
+    "name": "Alajuela, Santiago, 20202 Costa Rica",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -83.6805281,
+     9.2883807
+    ],
+    "name": "San José, San Isidro de El General, 11901 Costa Rica",
+    "type": "place:hamlet",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 208.52,
+  "site_error": {}
+ },
+ {
+  "query": "Kampong Chhnang solar park",
+  "country": "KH",
+  "near": null,
+  "sites": [
+   "42750"
+  ],
+  "first_for": [
+   "42750"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "42750": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Kampong Solar",
+  "country": null,
+  "near": null,
+  "sites": [
+   "42750"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     105.3305713,
+     12.0668191
+    ],
+    "name": "Kampong Cham solar project, កោះស្វាយ, ព្រៃឈរ, ខេត្តកំពង់ចាម, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "landuse:industrial"
+   },
+   {
+    "lonlat": [
+     114.0205242,
+     4.3926829
+    ],
+    "name": "Solar Alert Sdn Bhd, 1793-1794, Lorong Usahawan 9, Eastwood Industrial, Miri, Bahagian Miri, Sarawak, 98000, Malaysia",
+    "type": "office:engineer"
+   },
+   {
+    "lonlat": [
+     114.0237078,
+     4.4483541
+    ],
+    "name": "Pemborong Solar Sarawak, 10291, Jalan Dato Seri Joseph Balan Seling, Pujut, Miri, Bahagian Miri, Sarawak, 98000, Malaysia",
+    "type": "shop:lighting"
+   },
+   {
+    "lonlat": [
+     114.0069256,
+     4.3680583
+    ],
+    "name": "Smart Solar Innovation (SSI), 9582, Jalan Cahaya, Lopeng, Miri, Bahagian Miri, Sarawak, 98000, Malaysia",
+    "type": "shop:lighting"
+   },
+   {
+    "lonlat": [
+     105.0884358,
+     12.4229081
+    ],
+    "name": "Solar Cafe, ផ្លូវជាតិលេខ៦, ត្រពាំងឈូក, បារាយណ៍, ខេត្តកំពង់ធំ, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "amenity:cafe"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     105.3305713,
+     12.0668191
+    ],
+    "name": "Kampong Cham solar project, ព្រៃឈរ, ខេត្តកំពង់ចាម, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "place:village",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     114.0205242,
+     4.3926829
+    ],
+    "name": "Solar Alert Sdn Bhd, 1793-1794 Lorong Usahawan 9, Eastwood Industrial, 98000 Miri, Sarawak, Malaysia",
+    "type": "building:building",
+    "confidence": 10
+   },
+   {
+    "lonlat": [
+     114.0237078,
+     4.4483541
+    ],
+    "name": "Pemborong Solar Sarawak, 10291 Jalan Dato Seri Joseph Balan Seling, Pujut, 98000 Miri, Sarawak, Malaysia",
+    "type": "commerce:shop",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     114.0069256,
+     4.3680583
+    ],
+    "name": "Smart Solar Innovation (SSI), 9582 Jalan Cahaya, Lopeng, 98000 Miri, Sarawak, Malaysia",
+    "type": "commerce:shop",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     105.0884358,
+     12.4229081
+    ],
+    "name": "Solar Cafe, ផ្លូវជាតិលេខ៦, បារាយណ៍, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "commerce:cafe",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Kampong Chhnang",
+  "country": "KH",
+  "near": null,
+  "sites": [
+   "42750"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     104.3354098,
+     12.1382025
+    ],
+    "name": "ខេត្តកំពង់ឆ្នាំង, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     104.6691267,
+     12.2707203
+    ],
+    "name": "កំពង់ឆ្នាំង, ខេត្តកំពង់ឆ្នាំង, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     104.6658389,
+     12.2536026
+    ],
+    "name": "ក្រុងកំពង់ឆ្នាំង, កំពង់ឆ្នាំង, ខេត្តកំពង់ឆ្នាំង, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "place:city"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     104.3354098,
+     12.1382025
+    ],
+    "name": "ខេត្តកំពង់ឆ្នាំង, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "place:state",
+    "confidence": 1
+   },
+   {
+    "lonlat": [
+     104.6691267,
+     12.2707203
+    ],
+    "name": "កំពង់ឆ្នាំង, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "place:county",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     104.6658389,
+     12.2536026
+    ],
+    "name": "ក្រុងកំពង់ឆ្នាំង, កំពង់ឆ្នាំង, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "place:city",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "National Solar Park Cambodia",
+  "country": null,
+  "near": null,
+  "sites": [
+   "42750"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     105,
+     13
+    ],
+    "name": "Cambodia",
+    "type": "place:country",
+    "confidence": 1
+   }
+  ],
+  "site_error": {}
+ },
+ {
+  "query": "Phnom Penh",
+  "country": "KH",
+  "near": null,
+  "sites": [
+   "42750"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     104.857807,
+     11.5730391
+    ],
+    "name": "រាជធានីភ្នំពេញ, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     104.9224426,
+     11.568271
+    ],
+    "name": "រាជធានីភ្នំពេញ, ខណ្ឌដូនពេញ, រាជធានីភ្នំពេញ, 120203, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "place:city"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     104.857807,
+     11.5730391
+    ],
+    "name": "រាជធានីភ្នំពេញ, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "place:state",
+    "confidence": 3
+   },
+   {
+    "lonlat": [
+     104.9224426,
+     11.568271
+    ],
+    "name": "រាជធានីភ្នំពេញ, ព្រះរាជាណាចក្រ​កម្ពុជា",
+    "type": "place:city",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Rudine wind farm",
+  "country": "HR",
+  "near": null,
+  "sites": [
+   "34079"
+  ],
+  "first_for": [
+   "34079"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "34079": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Doli",
+  "country": "HR",
+  "near": null,
+  "sites": [
+   "34079"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     17.7826934,
+     42.8161604
+    ],
+    "name": "Doli, Općina Dubrovačko primorje, Dubrovačko-neretvanska županija, Hrvatska",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     17.7826934,
+     42.8161604
+    ],
+    "name": "Doli, Dubrovačko-neretvanska županija, Hrvatska",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Vrijesce",
+  "country": "HR",
+  "near": null,
+  "sites": [
+   "34079"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     17.518356,
+     42.7561026
+    ],
+    "name": "Vriješće, Babino Polje, Općina Mljet, Dubrovačko-neretvanska županija, 20225, Hrvatska",
+    "type": "natural:peak"
+   },
+   {
+    "lonlat": [
+     17.4226119,
+     42.7773726
+    ],
+    "name": "Vriješće, Polače, Općina Mljet, Dubrovačko-neretvanska županija, 20226, Hrvatska",
+    "type": "natural:peak"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     17.518356,
+     42.7561026
+    ],
+    "name": "Vriješće, 20225 Babino Polje, Hrvatska",
+    "type": "natural/water:peak",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     17.4226119,
+     42.7773726
+    ],
+    "name": "Vriješće, 20226 Polače, Hrvatska",
+    "type": "natural/water:peak",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Bujagali Dam",
+  "country": "UG",
+  "near": null,
+  "sites": [
+   "39102"
+  ],
+  "first_for": [
+   "39102"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "39102": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Bujagali Hydropower",
+  "country": null,
+  "near": null,
+  "sites": [
+   "39102"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Bujagali",
+  "country": null,
+  "near": null,
+  "sites": [
+   "39102"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     31.8124355,
+     -0.1054043
+    ],
+    "name": "Bujagali, Kalungu, Central Region, Uganda",
+    "type": "place:village"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     31.8124355,
+     -0.1054043
+    ],
+    "name": "Bujagali, Kalungu, Uganda",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     33.12957,
+     0.49653
+    ],
+    "name": "Bujagali, Mukono District, Uganda",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Jinja",
+  "country": "UG",
+  "near": null,
+  "sites": [
+   "39102"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     33.2805299,
+     0.5751567
+    ],
+    "name": "Jinja, Eastern Region, Uganda",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     33.2055568,
+     0.4353036
+    ],
+    "name": "Jinja City, Eastern Region, Uganda",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     33.2805299,
+     0.5751567
+    ],
+    "name": "Jinja, Uganda",
+    "type": "place:state",
+    "confidence": 3
+   },
+   {
+    "lonlat": [
+     33.2055568,
+     0.4353036
+    ],
+    "name": "Jinja City, Eastern Region, Uganda",
+    "type": "place:city",
+    "confidence": 4
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Nalubaale",
+  "country": null,
+  "near": null,
+  "sites": [
+   "39102"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     33.1525329,
+     0.1093924
+    ],
+    "name": "Nalubaale, Buvuma, Central Region, Uganda",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     33.1848742,
+     0.4436156
+    ],
+    "name": "Nalubaale Power Station, Nalufenya A, Kimaka, Jinja City, Buikwe, Eastern Region, Uganda",
+    "type": "waterway:dam"
+   },
+   {
+    "lonlat": [
+     33.2740474,
+     0.4677506
+    ],
+    "name": "Nalubaale LC I, Jinja, Eastern Region, Uganda",
+    "type": "place:village"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     33.1525329,
+     0.1093924
+    ],
+    "name": "Nalubaale, Buvuma, Uganda",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     33.1848742,
+     0.4436156
+    ],
+    "name": "Nalubaale Power Station, Nalufenya A, Jinja City, Buikwe, Uganda",
+    "type": "unknown:dam",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Isimba",
+  "country": null,
+  "near": null,
+  "sites": [
+   "39102"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     31.335259,
+     1.502848
+    ],
+    "name": "Isimba, Hoima, Western Region, Uganda",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     31.773047,
+     1.7330879
+    ],
+    "name": "Isimba, Masindi, Western Region, Uganda",
+    "type": "place:village"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     31.773047,
+     1.7330879
+    ],
+    "name": "Isimba, Masindi, Uganda",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     31.335259,
+     1.502848
+    ],
+    "name": "Isimba, Hoima, Uganda",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 54.98,
+  "site_error": {}
+ },
+ {
+  "query": "Gulpur Hydro",
+  "country": "PK",
+  "near": null,
+  "sites": [
+   "32874"
+  ],
+  "first_for": [
+   "32874"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "32874": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Gulpur hydropower",
+  "country": null,
+  "near": null,
+  "sites": [
+   "32874"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Barali",
+  "country": "PK",
+  "near": null,
+  "sites": [
+   "32874"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Kotli",
+  "country": "PK",
+  "near": null,
+  "sites": [
+   "32874"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     73.7276097,
+     32.9759754
+    ],
+    "name": "Kotli, تحصیل جہلم, ضلع جہلم, راولپنڈی ڈویژن, پنجاب, 49600, پاکستان",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     74.2459199,
+     32.6954244
+    ],
+    "name": "kotli, تحصیل جلال پور جٹاں, ضلع گجرات, گجرات ڈویژن, پنجاب, 50780, پاکستان",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     74.2462633,
+     32.6969343
+    ],
+    "name": "Kotli, kotli, تحصیل جلال پور جٹاں, ضلع گجرات, گجرات ڈویژن, پنجاب, پاکستان",
+    "type": "landuse:residential"
+   },
+   {
+    "lonlat": [
+     73.903354,
+     33.4649392
+    ],
+    "name": "Kotli, Aghar Colony, کوٹلی, تحصیل کوٹلی, ضلع کوٹلی, میرپور ڈویژن, آزاد کشمیر, پاکستان",
+    "type": "highway:tertiary"
+   },
+   {
+    "lonlat": [
+     73.9076096,
+     33.5216412
+    ],
+    "name": "کوٹلی, تحصیل کوٹلی, ضلع کوٹلی, میرپور ڈویژن, آزاد کشمیر, 11160, پاکستان",
+    "type": "place:city"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     73.7276097,
+     32.9759754
+    ],
+    "name": "Kotli 49600, پاکستان",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     74.2459199,
+     32.6954244
+    ],
+    "name": "kotli 50780, پاکستان",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     74.2462633,
+     32.6969343
+    ],
+    "name": "Kotli, kotli, ضلع گجرات, پاکستان",
+    "type": "place:village",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     73.9076096,
+     33.5216412
+    ],
+    "name": "کوٹلی, ضلع کوٹلی, پاکستان",
+    "type": "place:city",
+    "confidence": 3
+   },
+   {
+    "lonlat": [
+     73.903354,
+     33.4649392
+    ],
+    "name": "Kotli, Aghar Colony, کوٹلی, پاکستان",
+    "type": "road:road",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Myingyan Steel Mill",
+  "country": "MM",
+  "near": null,
+  "sites": [
+   "36627"
+  ],
+  "first_for": [
+   "36627"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     95.3737408,
+     21.3783488
+    ],
+    "name": "No.1 Steel Mill, NH26, မြင်းခြံ, မြင်းခြံခရိုင်, မန္တလေးတိုင်း, 05251, မြန်မာ",
+    "type": "man_made:works"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     95.3737408,
+     21.3783488
+    ],
+    "name": "No.1 Steel Mill, NH26, မြင်းခြံ, 05251, မြန်မာ",
+    "type": "industrial:works",
+    "confidence": 8
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "36627": {
+    "nominatim": {
+     "top_km": 1,
+     "best5_km": 1
+    },
+    "opencage": {
+     "top_km": 1,
+     "best5_km": 1
+    }
+   }
+  }
+ },
+ {
+  "query": "Myingyan gas power plant",
+  "country": null,
+  "near": null,
+  "sites": [
+   "36627"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     7.4575,
+     45.72359
+    ],
+    "name": "Plant, Valle d'Aosta, Italy",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "site_error": {}
+ },
+ {
+  "query": "Myingyan",
+  "country": "MM",
+  "near": null,
+  "sites": [
+   "36627"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     95.5906737,
+     21.3911546
+    ],
+    "name": "မြင်းခြံခရိုင်, မန္တလေးတိုင်း, မြန်မာ",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     95.3924129,
+     21.4587531
+    ],
+    "name": "မြင်းခြံ, မြင်းခြံခရိုင်, မန္တလေးတိုင်း, 05251, မြန်မာ",
+    "type": "place:city"
+   },
+   {
+    "lonlat": [
+     95.4732742,
+     21.5562516
+    ],
+    "name": "မြင်းခြံ, မြင်းခြံခရိုင်, မန္တလေးတိုင်း, 05251, မြန်မာ",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     95.5906737,
+     21.3911546
+    ],
+    "name": "မြင်းခြံခရိုင်, မြန်မာ",
+    "type": "place:county",
+    "confidence": 1
+   },
+   {
+    "lonlat": [
+     95.3924129,
+     21.4587531
+    ],
+    "name": "မြင်းခြံ, 05251, မြန်မာ",
+    "type": "place:city",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     95.4732742,
+     21.5562516
+    ],
+    "name": "မန္တလေးတိုင်း, 05251, မြန်မာ",
+    "type": "place:municipality",
+    "confidence": 2
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Nyanung Hla jetty",
+  "country": null,
+  "near": null,
+  "sites": [
+   "36627"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Azura Edo IPP",
+  "country": "NG",
+  "near": null,
+  "sites": [
+   "32859"
+  ],
+  "first_for": [
+   "32859"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     5.6810648,
+     6.4112611
+    ],
+    "name": "Azura-Edo IPP, Oria, Uhunmwonde, Edo, Nigeria",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     5.6810648,
+     6.4112611
+    ],
+    "name": "Azura-Edo IPP, Oria, Uhunmwonde, Nigeria",
+    "type": "place:village",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "32859": {
+    "nominatim": {
+     "top_km": 0.73,
+     "best5_km": 0.73
+    },
+    "opencage": {
+     "top_km": 0.73,
+     "best5_km": 0.73
+    }
+   }
+  }
+ },
+ {
+  "query": "Benin North substation",
+  "country": "NG",
+  "near": null,
+  "sites": [
+   "32859"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Benin City",
+  "country": "NG",
+  "near": null,
+  "sites": [
+   "32859"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     5.6221058,
+     6.3330586
+    ],
+    "name": "Benin City, Oredo, Edo, 300241, Nigeria",
+    "type": "place:city"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     5.6221058,
+     6.3330586
+    ],
+    "name": "Benin City, Oredo, Nigeria",
+    "type": "place:city",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Central Termica de Temane",
+  "country": null,
+  "near": null,
+  "sites": [
+   "43099"
+  ],
+  "first_for": [
+   "43099"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "43099": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Temane",
+  "country": "MZ",
+  "near": null,
+  "sites": [
+   "43099"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     35.0640732,
+     -21.7607303
+    ],
+    "name": "Temane Power Plant, Inhassoro, Inhambane, Zona Sul, Moçambique",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     35.0640732,
+     -21.7607303
+    ],
+    "name": "Inhassoro, Inhambane, Moçambique",
+    "type": "place:neighbourhood",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     34.99167,
+     -21.71972
+    ],
+    "name": "Temane, Inhambane, Mozambique",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Inhassoro",
+  "country": "MZ",
+  "near": null,
+  "sites": [
+   "43099"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     34.8426945,
+     -21.7180369
+    ],
+    "name": "Inhassoro, Inhambane, Zona Sul, Moçambique",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     34.8426945,
+     -21.7180369
+    ],
+    "name": "Inhassoro, Inhambane, Zona Sul, Moçambique",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     35.204194,
+     -21.535279
+    ],
+    "name": "Inhassoro, Inhambane, Zona Sul, Moçambique",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     34.8426945,
+     -21.7180369
+    ],
+    "name": "Inhambane, Moçambique",
+    "type": "place:state_district",
+    "confidence": 1
+   },
+   {
+    "lonlat": [
+     34.8426945,
+     -21.7180369
+    ],
+    "name": "Inhassoro, Inhambane, Moçambique",
+    "type": "place:county",
+    "confidence": 1
+   },
+   {
+    "lonlat": [
+     35.204194,
+     -21.535279
+    ],
+    "name": "Inhassoro, Inhambane, Moçambique",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Mangugumete",
+  "country": "MZ",
+  "near": null,
+  "sites": [
+   "43099"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Port of Acajutla",
+  "country": "SV",
+  "near": null,
+  "sites": [
+   "34588"
+  ],
+  "first_for": [
+   "34588"
+  ],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     -89.8275,
+     13.59278
+    ],
+    "name": "Acajutla, Sonsonate, El Salvador",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "site_error": {
+   "34588": {
+    "nominatim": null,
+    "opencage": {
+     "top_km": 1.15,
+     "best5_km": 1.15
+    }
+   }
+  }
+ },
+ {
+  "query": "Ahuachapán",
+  "country": "SV",
+  "near": null,
+  "sites": [
+   "34588"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -89.9273861,
+     13.8634993
+    ],
+    "name": "Ahuachapán, El Salvador",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -89.8462907,
+     13.9234192
+    ],
+    "name": "Ahuachapán, Ahuachapán Centro, Ahuachapán, 2101, El Salvador",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -89.9273861,
+     13.8634993
+    ],
+    "name": "Ahuachapán, El Salvador",
+    "type": "place:state",
+    "confidence": 2
+   },
+   {
+    "lonlat": [
+     -89.8462907,
+     13.9234192
+    ],
+    "name": "2101 -, Ahuachapán, El Salvador",
+    "type": "place:state_district",
+    "confidence": 4
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Sal de Vida",
+  "country": "AR",
+  "near": null,
+  "sites": [
+   "45668"
+  ],
+  "first_for": [
+   "45668"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "45668": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Ciénaga Redonda",
+  "country": "AR",
+  "near": null,
+  "sites": [
+   "45668"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -66.070526,
+     -22.3789859
+    ],
+    "name": "Cienaga Redonda, Municipio de Rinconada, Departamento Rinconada, Jujuy, Argentina",
+    "type": "place:isolated_dwelling"
+   },
+   {
+    "lonlat": [
+     -65.742142,
+     -28.4568564
+    ],
+    "name": "Cienaga Redonda, La Cruz Negra, La Chacarita, San Fernando del Valle de Catamarca, Municipio de San Fernando del Valle de Catamarca, Departamento Capital, Catamarca, K4700, Argentina",
+    "type": "highway:residential"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -66.070526,
+     -22.3789859
+    ],
+    "name": "Cienaga Redonda, Municipio de Rinconada, Departamento Rinconada, Argentina",
+    "type": "building:building",
+    "confidence": 10
+   },
+   {
+    "lonlat": [
+     -65.742142,
+     -28.4568564
+    ],
+    "name": "Cienaga Redonda, La Chacarita, 4700 San Fernando del Valle de Catamarca, Argentina",
+    "type": "road:road",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Salar del Hombre Muerto",
+  "country": "AR",
+  "near": null,
+  "sites": [
+   "45668"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -67.1414587,
+     -25.3508535
+    ],
+    "name": "Salar del Hombre Muerto, Departamento Antofagasta de la Sierra, Catamarca, K4705, Argentina",
+    "type": "natural:wetland"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -67.1414587,
+     -25.3508535
+    ],
+    "name": "Salar del Hombre Muerto, Departamento Antofagasta de la Sierra, 4705 Catamarca, Argentina",
+    "type": "natural/water:wetland",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Antofagasta de la Sierra",
+  "country": "AR",
+  "near": null,
+  "sites": [
+   "45668"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -67.406619,
+     -26.0592286
+    ],
+    "name": "Antofagasta de la Sierra, Departamento Antofagasta de la Sierra, Catamarca, K4705, Argentina",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -67.411173,
+     -26.1287033
+    ],
+    "name": "Antofagasta de la Sierra, Departamento Antofagasta de la Sierra, Catamarca, K4705, Argentina",
+    "type": "natural:volcano"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -67.406619,
+     -26.0592286
+    ],
+    "name": "Departamento Antofagasta de la Sierra, 4705 Antofagasta de la Sierra, Argentina",
+    "type": "place:village",
+    "confidence": 8
+   },
+   {
+    "lonlat": [
+     -67.411173,
+     -26.1287033
+    ],
+    "name": "Antofagasta de la Sierra, Departamento Antofagasta de la Sierra, 4705 Catamarca, Argentina",
+    "type": "natural/water:volcano",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "La India",
+  "country": "NI",
+  "near": null,
+  "sites": [
+   "32519"
+  ],
+  "first_for": [
+   "32519"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     -87.2774935,
+     12.7150432
+    ],
+    "name": "La India, El Viejo, Chinandega, 26200, Nicaragua",
+    "type": "place:farm"
+   },
+   {
+    "lonlat": [
+     -86.2136838,
+     11.880076
+    ],
+    "name": "La India, San Marcos, Carazo, 46400, Nicaragua",
+    "type": "place:farm"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -86.2136838,
+     11.880076
+    ],
+    "name": "La India, Carazo, Nicaragua",
+    "type": "agriculture:farm",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -87.2774935,
+     12.7150432
+    ],
+    "name": "La India, Chinandega, Nicaragua",
+    "type": "agriculture:farm",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 148.25,
+  "site_error": {
+   "32519": {
+    "nominatim": {
+     "top_km": 106.76,
+     "best5_km": 98.06
+    },
+    "opencage": {
+     "top_km": 98.06,
+     "best5_km": 98.06
+    }
+   }
+  }
+ },
+ {
+  "query": "Santa Rosa del Peñón",
+  "country": "NI",
+  "near": null,
+  "sites": [
+   "32519"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -86.37,
+     12.82
+    ],
+    "name": "Santa Rosa del Peñón, León, 22700, Nicaragua",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -86.3696165,
+     12.8009167
+    ],
+    "name": "Santa Rosa del Peñón, León, 22700, Nicaragua",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -86.37,
+     12.82
+    ],
+    "name": "León, Nicaragua",
+    "type": "place:municipality",
+    "confidence": 5
+   },
+   {
+    "lonlat": [
+     -86.3696165,
+     12.8009167
+    ],
+    "name": "Santa Rosa del Peñón, Nicaragua",
+    "type": "place:city",
+    "confidence": 8
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Nance Dulce",
+  "country": "NI",
+  "near": null,
+  "sites": [
+   "32519"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -86.3247097,
+     12.7438805
+    ],
+    "name": "Nance Dulce, Santa Rosa del Peñón, León, 22700, Nicaragua",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -86.1387992,
+     13.6694155
+    ],
+    "name": "Nance Dulce, El Jícaro, Nueva Segovia, 38800, Nicaragua",
+    "type": "place:farm"
+   },
+   {
+    "lonlat": [
+     -86.5106553,
+     13.5279848
+    ],
+    "name": "Nance Dulce, Yalagüina, Madriz, 35100, Nicaragua",
+    "type": "place:farm"
+   },
+   {
+    "lonlat": [
+     -86.3243551,
+     12.744353
+    ],
+    "name": "Nance Dulce, Santa Rosa del Peñón, León, 22700, Nicaragua",
+    "type": "landuse:residential"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -86.3247097,
+     12.7438805
+    ],
+    "name": "Nance Dulce, Nicaragua",
+    "type": "place:hamlet",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -86.1387992,
+     13.6694155
+    ],
+    "name": "Nance Dulce, Nueva Segovia, Nicaragua",
+    "type": "agriculture:farm",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -86.5106553,
+     13.5279848
+    ],
+    "name": "Nance Dulce, Madriz, Nicaragua",
+    "type": "agriculture:farm",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "La India",
+  "country": null,
+  "near": null,
+  "sites": [
+   "32519"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     78.6677428,
+     22.3511148
+    ],
+    "name": "India",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     77.6568576,
+     33.9456407
+    ],
+    "name": "Ladakh, India",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     78.6677428,
+     22.3511148
+    ],
+    "name": "India",
+    "type": "place:country",
+    "confidence": 1
+   },
+   {
+    "lonlat": [
+     77.6568576,
+     33.9456407
+    ],
+    "name": "Ladakh, India",
+    "type": "place:state",
+    "confidence": 1
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Agua Fría",
+  "country": null,
+  "near": null,
+  "sites": [
+   "32519"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -78.1961551,
+     8.8590354
+    ],
+    "name": "Agua Fría, Santa Fe, Darién, Panamá",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -38.7663706,
+     -11.8784691
+    ],
+    "name": "Água Fria, Bahia, Região Nordeste, 48170-000, Brasil",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -106.0222447,
+     35.6544755
+    ],
+    "name": "Agua Fria, Santa Fe County, New Mexico, 87507, United States",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -112.3146036,
+     33.6055945
+    ],
+    "name": "Agua Fria, El Mirage, Maricopa County, Arizona, 85335, United States",
+    "type": "place:neighbourhood"
+   },
+   {
+    "lonlat": [
+     -66.8960462,
+     10.3381372
+    ],
+    "name": "Agua Fría, Parroquia Cecilio Acosta, Municipio Guaicaipuro, Miranda, 1203, Venezuela",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -78.1961551,
+     8.8590354
+    ],
+    "name": "Agua Fría, Santa Fe, Panamá",
+    "type": "place:village",
+    "confidence": 4
+   },
+   {
+    "lonlat": [
+     -38.7663706,
+     -11.8784691
+    ],
+    "name": "BA, 48170, Brasil",
+    "type": "place:municipality",
+    "confidence": 3
+   },
+   {
+    "lonlat": [
+     -106.0222447,
+     35.6544755
+    ],
+    "name": "Agua Fria, Santa Fe County, NM 87507, United States of America",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -112.3146036,
+     33.6055945
+    ],
+    "name": "El Mirage, AZ 85335, United States of America",
+    "type": "place:neighbourhood",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -107.5822719,
+     24.9781928
+    ],
+    "name": "Agua Fría, Culiacán, México",
+    "type": "natural/water:peak",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Cristalito",
+  "country": null,
+  "near": null,
+  "sites": [
+   "32519"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -86.3144203,
+     12.7268697
+    ],
+    "name": "El Cristalito, El Jicaral, León, 22600, Nicaragua",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -79.1883199,
+     -0.4355984
+    ],
+    "name": "Río Cristalito, Los Cristales, El Esfuerzo, Santo Domingo, Santo Domingo de los Tsáchilas, Ecuador",
+    "type": "waterway:stream"
+   },
+   {
+    "lonlat": [
+     -99.5096541,
+     26.6547847
+    ],
+    "name": "El Cristalito, Guerrero, Tamaulipas, México",
+    "type": "place:isolated_dwelling"
+   },
+   {
+    "lonlat": [
+     -86.3150027,
+     12.7272002
+    ],
+    "name": "El Cristalito, El Jicaral, León, 22600, Nicaragua",
+    "type": "landuse:residential"
+   },
+   {
+    "lonlat": [
+     -73.0590331,
+     7.5880193
+    ],
+    "name": "El Cristalito, El Playón, Metropolitana, Santander, RAP Gran Santander, Colombia",
+    "type": "place:locality"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -86.3144203,
+     12.7268697
+    ],
+    "name": "El Cristalito, Nicaragua",
+    "type": "place:hamlet",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -79.1883199,
+     -0.4355984
+    ],
+    "name": "Río Cristalito, Los Cristales, Santo Domingo, Ecuador",
+    "type": "natural/water:stream",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -99.5096541,
+     26.6547847
+    ],
+    "name": "El Cristalito, Guerrero, México",
+    "type": "building:building",
+    "confidence": 10
+   },
+   {
+    "lonlat": [
+     -73.0590331,
+     7.5880193
+    ],
+    "name": "El Cristalito, El Playón, Colombia",
+    "type": "place:hamlet",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "El Tranque",
+  "country": null,
+  "near": null,
+  "sites": [
+   "32519"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -72.2088004,
+     -37.4711456
+    ],
+    "name": "El Tranque, El Peral, Los Ángeles, Provincia de Bío-Bío, Región del Biobío, Chile",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -71.5281147,
+     -35.8415209
+    ],
+    "name": "El Tranque, Vara Gruesa, Linares, Provincia de Linares, Región del Maule, 9250000, Chile",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -71.0862904,
+     -30.4958653
+    ],
+    "name": "El Tranque, Ovalle, Provincia de Limarí, Región de Coquimbo, Chile",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -72.3853648,
+     -35.8860165
+    ],
+    "name": "El Tranque, Cauquenes, Provincia de Cauquenes, Región del Maule, Chile",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -72.6498199,
+     -38.2247548
+    ],
+    "name": "El Tranque, Traiguén, Provincia de Malleco, Región de la Araucanía, 4730000, Chile",
+    "type": "place:hamlet"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -72.3853648,
+     -35.8860165
+    ],
+    "name": "Cauquenes, Provincia de Cauquenes, Chile",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -71.0231766,
+     -34.9835381
+    ],
+    "name": "Romeral, Provincia de Curicó, Chile",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -71.8050984,
+     -36.4555588
+    ],
+    "name": "San Carlos, Provincia de Punilla, Chile",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -71.0862904,
+     -30.4958653
+    ],
+    "name": "Ovalle, Provincia de Limarí, Chile",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -72.2088004,
+     -37.4711456
+    ],
+    "name": "Los Ángeles, Provincia de Bío-Bío, Chile",
+    "type": "place:hamlet",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 176.96,
+  "site_error": {}
+ },
+ {
+  "query": "Los Rastrojos",
+  "country": null,
+  "near": null,
+  "sites": [
+   "32519"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -69.2445088,
+     10.0296044
+    ],
+    "name": "Los Rastrojos, Cabudare, Parroquia José Gregorio Bastidas, Municipio Palavecino, Lara, 3023, Venezuela",
+    "type": "place:suburb"
+   },
+   {
+    "lonlat": [
+     -67.3245944,
+     10.4988207
+    ],
+    "name": "Los Rastrojos, Parroquia Carayaca, Municipio Vargas, La Guaira, 1167, Venezuela",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -69.8983026,
+     9.540997
+    ],
+    "name": "Los Rastrojos, Parroquia Peña Blanca, Municipio José Vicente de Unda, Portuguesa, Venezuela",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -69.905051,
+     9.3509199
+    ],
+    "name": "Los Rastrojos, Parroquia San José de La Montaña, Municipio Guanare, Portuguesa, Venezuela",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -67.0781422,
+     9.8880254
+    ],
+    "name": "Los Rastrojos, Parroquia Vallecito, Municipio San Casimiro, Aragua, Venezuela",
+    "type": "place:village"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -63.4502544,
+     10.4217245
+    ],
+    "name": "Los Rastrojos, Municipio Ribero, Venezuela",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -67.0781422,
+     9.8880254
+    ],
+    "name": "Los Rastrojos, Municipio San Casimiro, Venezuela",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -68.2625413,
+     10.3298338
+    ],
+    "name": "Los Rastrojos, Municipio Bejuma, Venezuela",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -69.8983026,
+     9.540997
+    ],
+    "name": "Los Rastrojos, Municipio José Vicente de Unda, Venezuela",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -69.9082935,
+     8.7087235
+    ],
+    "name": "Los Rastrojos, Municipio Torrealba, Venezuela",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 635.55,
+  "site_error": {}
+ },
+ {
+  "query": "CP Achiras",
+  "country": "AR",
+  "near": null,
+  "sites": [
+   "39358"
+  ],
+  "first_for": [
+   "39358"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     -64.9920514,
+     -33.174502
+    ],
+    "name": "Municipio de Achiras, Pedanía Achiras, Departamento Río Cuarto, Córdoba, X5800, Argentina",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -64.9938129,
+     -33.1741437
+    ],
+    "name": "Achiras, Municipio de Achiras, Pedanía Achiras, Departamento Río Cuarto, Córdoba, X5800, Argentina",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -64.9920514,
+     -33.174502
+    ],
+    "name": "Departamento Río Cuarto, 5800 Municipio de Achiras, Argentina",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -64.9938129,
+     -33.1741437
+    ],
+    "name": "Achiras, 5800 Municipio de Achiras, Argentina",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "39358": {
+    "nominatim": {
+     "top_km": 8.83,
+     "best5_km": 8.75
+    },
+    "opencage": {
+     "top_km": 8.83,
+     "best5_km": 8.75
+    }
+   }
+  }
+ },
+ {
+  "query": "Achiras",
+  "country": "AR",
+  "near": null,
+  "sites": [
+   "39358"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -64.9920514,
+     -33.174502
+    ],
+    "name": "Municipio de Achiras, Pedanía Achiras, Departamento Río Cuarto, Córdoba, X5800, Argentina",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -64.9938129,
+     -33.1741437
+    ],
+    "name": "Achiras, Municipio de Achiras, Pedanía Achiras, Departamento Río Cuarto, Córdoba, X5800, Argentina",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -64.9920514,
+     -33.174502
+    ],
+    "name": "Departamento Río Cuarto, 5800 Municipio de Achiras, Argentina",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -64.9938129,
+     -33.1741437
+    ],
+    "name": "Achiras, 5800 Municipio de Achiras, Argentina",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Parque Eólico Achiras",
+  "country": null,
+  "near": null,
+  "sites": [
+   "39358"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -65.0893396,
+     -33.2106549
+    ],
+    "name": "Parque Eólico Achiras, Pedanía Achiras, Departamento Río Cuarto, Córdoba, X5800, Argentina",
+    "type": "natural:grassland"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -65.0893396,
+     -33.2106549
+    ],
+    "name": "Parque Eólico Achiras, Departamento Río Cuarto, 5800 Córdoba, Argentina",
+    "type": "natural/water:grassland",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -64.99331,
+     -33.17538
+    ],
+    "name": "Achiras, Córdoba, Argentina",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Cap des Biches",
+  "country": "SN",
+  "near": null,
+  "sites": [
+   "35175"
+  ],
+  "first_for": [
+   "35175"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     -17.307179,
+     14.7209928
+    ],
+    "name": "Cap des Biches, Commune de Rufisque Ouest, Rufisque, Département de Rufisque, Région de Dakar, Sénégal",
+    "type": "place:locality"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -17.307179,
+     14.7209928
+    ],
+    "name": "Rufisque Ouest, Rufisque, Sénégal",
+    "type": "place:hamlet",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "35175": {
+    "nominatim": {
+     "top_km": 0.51,
+     "best5_km": 0.51
+    },
+    "opencage": {
+     "top_km": 0.51,
+     "best5_km": 0.51
+    }
+   }
+  }
+ },
+ {
+  "query": "Cap des Biches power plant",
+  "country": null,
+  "near": null,
+  "sites": [
+   "35175"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     7.4575,
+     45.72359
+    ],
+    "name": "Plant, Valle d'Aosta, Italy",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "site_error": {}
+ },
+ {
+  "query": "Zarqa power station",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "38207"
+  ],
+  "first_for": [
+   "38207"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     36.1441242,
+     32.1421879
+    ],
+    "name": "Samra Power Station, الهاشمية الزرقاء, قضاء الهاشمية, لواء الهاشمية, الزرقاء, الأردن",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     36.1441242,
+     32.1421879
+    ],
+    "name": "Samra Power Station, الهاشمية الزرقاء, قضاء الهاشمية, الأردن",
+    "type": "place:neighbourhood",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "38207": {
+    "nominatim": {
+     "top_km": 3.58,
+     "best5_km": 3.58
+    },
+    "opencage": {
+     "top_km": 3.58,
+     "best5_km": 3.58
+    }
+   }
+  }
+ },
+ {
+  "query": "Al Samra power plant",
+  "country": null,
+  "near": null,
+  "sites": [
+   "38207"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     43.978156,
+     34.0860672
+    ],
+    "name": "محطة صلاح الدين الحرارية, سامراء, ناحية مرکز قضاء سامراء, قضاء سامراء, محافظة صلاح الدين, العراق",
+    "type": "landuse:industrial"
+   },
+   {
+    "lonlat": [
+     43.9828646,
+     34.0901533
+    ],
+    "name": "محطة كهرباء ديزلات سامراء, سامراء, ناحية مرکز قضاء سامراء, قضاء سامراء, محافظة صلاح الدين, العراق",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     43.978156,
+     34.0860672
+    ],
+    "name": "محطة صلاح الدين الحرارية, سامراء, قضاء سامراء, العراق",
+    "type": "place:state_district",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     43.9828646,
+     34.0901533
+    ],
+    "name": "محطة كهرباء ديزلات سامراء, سامراء, قضاء سامراء, العراق",
+    "type": "place:state_district",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     7.4575,
+     45.72359
+    ],
+    "name": "Plant, Valle d'Aosta, Italy",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "ACWA Power Zarqa",
+  "country": null,
+  "near": null,
+  "sites": [
+   "38207"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     36.83333,
+     31.83333
+    ],
+    "name": "Zarqa, Jordan",
+    "type": "place:state",
+    "confidence": 1
+   }
+  ],
+  "site_error": {}
+ },
+ {
+  "query": "Zarqa",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "38207"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     36.0885771,
+     32.0668425
+    ],
+    "name": "الزرقاء, قضاء الزرقاء, لواء قصبة الزرقاء, الزرقاء, الأردن",
+    "type": "place:city"
+   },
+   {
+    "lonlat": [
+     36.7494891,
+     31.9414207
+    ],
+    "name": "الزرقاء, الأردن",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     36.0885771,
+     32.0668425
+    ],
+    "name": "الزرقاء, قضاء الزرقاء, الأردن",
+    "type": "place:city",
+    "confidence": 6
+   },
+   {
+    "lonlat": [
+     36.7494891,
+     31.9414207
+    ],
+    "name": "الزرقاء, الأردن",
+    "type": "place:state",
+    "confidence": 1
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Al Hashemiyeh",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "38207"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "NEPCO training center Zarqa",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "38207"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Kinguele Aval",
+  "country": "GA",
+  "near": null,
+  "sites": [
+   "41172"
+  ],
+  "first_for": [
+   "41172"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "41172": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Andok Foula",
+  "country": "GA",
+  "near": null,
+  "sites": [
+   "41172"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     10.2198546,
+     0.3872439
+    ],
+    "name": "Andok Foula, Komo, Estuaire, Gabon",
+    "type": "place:village"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     10.2198546,
+     0.3872439
+    ],
+    "name": "Andok Foula, Komo, Gabon",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Shuakhevi",
+  "country": "GE",
+  "near": null,
+  "sites": [
+   "33435"
+  ],
+  "first_for": [
+   "33435"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     42.1906994,
+     41.6255648
+    ],
+    "name": "შუახევი (Shuakhevi), შოთა რუსთაველის ქუჩა, შუახევი, შუახევის მუნიციპალიტეტი, აჭარის ავტონომიური რესპუბლიკა, 6300, საქართველო",
+    "type": "amenity:restaurant"
+   },
+   {
+    "lonlat": [
+     42.1854878,
+     41.624637
+    ],
+    "name": "შუახევი, შუახევის მუნიციპალიტეტი, აჭარის ავტონომიური რესპუბლიკა, საქართველო",
+    "type": "place:town"
+   },
+   {
+    "lonlat": [
+     42.1974578,
+     41.6241936
+    ],
+    "name": "შუახევის მუნიციპალიტეტი, აჭარის ავტონომიური რესპუბლიკა, 6300, საქართველო",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     42.1906994,
+     41.6255648
+    ],
+    "name": "შუახევი (Shuakhevi), შოთა რუსთაველის ქუჩა, 6300 შუახევი, საქართველო",
+    "type": "commerce:restaurant",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     42.1854878,
+     41.624637
+    ],
+    "name": "შუახევი, შუახევის მუნიციპალიტეტი, საქართველო",
+    "type": "place:city",
+    "confidence": 8
+   },
+   {
+    "lonlat": [
+     42.1974578,
+     41.6241936
+    ],
+    "name": "6300 შუახევის მუნიციპალიტეტი, საქართველო",
+    "type": "place:county",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "33435": {
+    "nominatim": {
+     "top_km": 3.37,
+     "best5_km": 3.02
+    },
+    "opencage": {
+     "top_km": 3.37,
+     "best5_km": 3.02
+    }
+   }
+  }
+ },
+ {
+  "query": "Adjaristsqali",
+  "country": null,
+  "near": null,
+  "sites": [
+   "33435"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Koromkheti",
+  "country": "GE",
+  "near": null,
+  "sites": [
+   "33435"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     41.9103271,
+     41.5905311
+    ],
+    "name": "კორომხეთი, ქედის მუნიციპალიტეტი, აჭარის ავტონომიური რესპუბლიკა, 6100, საქართველო",
+    "type": "place:village"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     41.9103271,
+     41.5905311
+    ],
+    "name": "6100 კორომხეთი, საქართველო",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Tenayan power station",
+  "country": "ID",
+  "near": null,
+  "sites": [
+   "39879"
+  ],
+  "first_for": [
+   "39879"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "39879": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Riau IPP",
+  "country": null,
+  "near": null,
+  "sites": [
+   "39879"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     103.9004366,
+     1.0906048
+    ],
+    "name": "PLTGU Tanjung Uncang & IPP Batam, Tanjung Uncang, Batu Aji, Batam, Kepulauan Riau, Indonesia",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     103.9004366,
+     1.0906048
+    ],
+    "name": "Tanjung Uncang, Batam, Kepulauan Riau, Indonesia",
+    "type": "place:neighbourhood",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Pekanbaru",
+  "country": "ID",
+  "near": null,
+  "sites": [
+   "39879"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     101.4515727,
+     0.5262455
+    ],
+    "name": "Pekanbaru, Pekanbaru Kota, Riau, Indonesia",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     101.4515727,
+     0.5262455
+    ],
+    "name": "Pekanbaru, Marpoyan Damai, Indonesia",
+    "type": "place:state_district",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "PLTU Tenayan",
+  "country": "ID",
+  "near": null,
+  "sites": [
+   "39879"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     101.523348,
+     0.5640229
+    ],
+    "name": "PLTU Tenayan Raya, Industri Tenayan, Pekanbaru, Tenayan Raya, Riau, Indonesia",
+    "type": "landuse:industrial"
+   },
+   {
+    "lonlat": [
+     101.5175709,
+     0.5433865
+    ],
+    "name": "Rute PLTU, Industri Tenayan, Pekanbaru, Tenayan Raya, Riau, 28112, Indonesia",
+    "type": "highway:unclassified"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     101.523348,
+     0.5640229
+    ],
+    "name": "Industri Tenayan, Pekanbaru, Tenayan Raya, Indonesia",
+    "type": "place:neighbourhood",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     101.5175709,
+     0.5433865
+    ],
+    "name": "Rute PLTU, Industri Tenayan, Pekanbaru 28112, Riau, Indonesia",
+    "type": "road:road",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Mocuba Solar",
+  "country": "MZ",
+  "near": null,
+  "sites": [
+   "36787"
+  ],
+  "first_for": [
+   "36787"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "36787": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Mocuba substation",
+  "country": "MZ",
+  "near": null,
+  "sites": [
+   "36787"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Mocuba",
+  "country": "MZ",
+  "near": null,
+  "sites": [
+   "36787"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     36.8785266,
+     -16.8519695
+    ],
+    "name": "Mocuba, Zambézia, Zona Centro, Moçambique",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     36.985642,
+     -16.839215
+    ],
+    "name": "Mocuba, Zambézia, Zona Centro, Moçambique",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     36.8785266,
+     -16.8519695
+    ],
+    "name": "Zambézia, Moçambique",
+    "type": "place:state_district",
+    "confidence": 1
+   },
+   {
+    "lonlat": [
+     36.985642,
+     -16.839215
+    ],
+    "name": "Mocuba, Zambézia, Moçambique",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Abydos Solar",
+  "country": "EG",
+  "near": null,
+  "sites": [
+   "50309"
+  ],
+  "first_for": [
+   "50309"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "50309": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Al Raqaba Foaniyeh",
+  "country": "EG",
+  "near": null,
+  "sites": [
+   "50309"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Benban Solar Park",
+  "country": "EG",
+  "near": null,
+  "sites": [
+   "50309"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Edfu",
+  "country": "EG",
+  "near": null,
+  "sites": [
+   "50309"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     32.8747219,
+     24.980278
+    ],
+    "name": "مدينه ادفو, أسوان, 81644, مصر",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     32.8747219,
+     24.980278
+    ],
+    "name": "مدينه ادفو, 81644, مصر",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Al Raqaba",
+  "country": "EG",
+  "near": null,
+  "sites": [
+   "50309"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     32.8889788,
+     24.4050558
+    ],
+    "name": "الرقبة, أسوان, 81631, مصر",
+    "type": "place:village"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     32.8889788,
+     24.4050558
+    ],
+    "name": "الرقبة, 81631, مصر",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Daehan Wind",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35349"
+  ],
+  "first_for": [
+   "35349"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "35349": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Tafila wind farm",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35349"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     35.7761414,
+     30.7464482
+    ],
+    "name": "Tafila Wind Farm, الطفيلة, قضاء الحسا, لواء الحسا, الطفيلة, الأردن",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     35.7761414,
+     30.7464482
+    ],
+    "name": "Tafila Wind Farm, الطفيلة, قضاء الحسا, الأردن",
+    "type": "place:neighbourhood",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Gharandal",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35349"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     35.65,
+     30.716667
+    ],
+    "name": "غرندل, قضاء بصيرا, لواء بصيرا, الطفيلة, 66666, الأردن",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     35.204953,
+     30.093116
+    ],
+    "name": "غرندل, قضاء وادي عربة, لواء قصبة العقبة, العقبة, الأردن",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     35.217094,
+     30.06347
+    ],
+    "name": "جبال غرندل, قضاء وادي عربة, لواء قصبة العقبة, العقبة, الأردن",
+    "type": "natural:peak"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     35.204953,
+     30.093116
+    ],
+    "name": "غرندل, قضاء وادي عربة, الأردن",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     35.65,
+     30.716667
+    ],
+    "name": "66666 غرندل, الأردن",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     35.217094,
+     30.06347
+    ],
+    "name": "جبال غرندل, قضاء وادي عربة, الأردن",
+    "type": "natural/water:peak",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 81.42,
+  "site_error": {}
+ },
+ {
+  "query": "Um Sarab",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35349"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     36.3118687,
+     32.4290722
+    ],
+    "name": "أم السرب, قضاء البادية الشمالية الغربية, لواء البادية الشمالية الغربية, المفرق, الأردن",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     36.3118687,
+     32.4290722
+    ],
+    "name": "أم السرب, قضاء البادية الشمالية الغربية, الأردن",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Abour wind farm",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35349"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Bseira",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35349"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Tinka Ayawilca",
+  "country": "PE",
+  "near": null,
+  "sites": [
+   "35873"
+  ],
+  "first_for": [
+   "35873"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "35873": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Colquipucro",
+  "country": "PE",
+  "near": null,
+  "sites": [
+   "35873"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -76.5266418,
+     -10.4301187
+    ],
+    "name": "Culcuipucro, San Pedro de Pillao, Daniel Alcides Carrión, Pasco, Perú",
+    "type": "place:hamlet"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -76.5266418,
+     -10.4301187
+    ],
+    "name": "San Pedro de Pillao, Pasco, Perú",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -76.55,
+     -10.3
+    ],
+    "name": "Colquipucro, Lauricocha, Peru",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Yanahuanca",
+  "country": "PE",
+  "near": null,
+  "sites": [
+   "35873"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -76.5888304,
+     -10.575966
+    ],
+    "name": "Yanahuanca, Daniel Alcides Carrión, Pasco, Perú",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -76.5166359,
+     -10.4913156
+    ],
+    "name": "Yanahuanca, Daniel Alcides Carrión, Pasco, Perú",
+    "type": "place:town"
+   },
+   {
+    "lonlat": [
+     -76.5152081,
+     -10.4914854
+    ],
+    "name": "Yanahuanca, Daniel Alcides Carrión, Pasco, Perú",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -77.2881575,
+     -10.034105
+    ],
+    "name": "Yanahuanca, Cátac, Recuay, Ancash, Perú",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -73.044073,
+     -13.2598839
+    ],
+    "name": "Yanahuanca, Vilcabamba, La Convención, Cusco, Perú",
+    "type": "place:hamlet"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -76.5888304,
+     -10.575966
+    ],
+    "name": "Yanahuanca, Pasco, Perú",
+    "type": "place:city",
+    "confidence": 3
+   },
+   {
+    "lonlat": [
+     -76.5166359,
+     -10.4913156
+    ],
+    "name": "Yanahuanca, Pasco, Perú",
+    "type": "place:city",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -76.5152081,
+     -10.4914854
+    ],
+    "name": "Yanahuanca, Pasco, Perú",
+    "type": "place:village",
+    "confidence": 8
+   },
+   {
+    "lonlat": [
+     -73.044073,
+     -13.2598839
+    ],
+    "name": "Vilcabamba, Cusco, Perú",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -77.2881575,
+     -10.034105
+    ],
+    "name": "Cátac, Ancash, Perú",
+    "type": "place:hamlet",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Ayawilca",
+  "country": "PE",
+  "near": null,
+  "sites": [
+   "35873"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Uchucchacua mine",
+  "country": "PE",
+  "near": null,
+  "sites": [
+   "35873"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Cerro de Pasco",
+  "country": "PE",
+  "near": null,
+  "sites": [
+   "35873"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -76.2561123,
+     -10.6835926
+    ],
+    "name": "Cerro de Pasco, Chaupimarca, Pasco, Perú",
+    "type": "place:town"
+   },
+   {
+    "lonlat": [
+     -73.2345947,
+     -3.1103015
+    ],
+    "name": "Cerro de Pasco, Napo, Maynas, Loreto, Perú",
+    "type": "place:hamlet"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -76.2561123,
+     -10.6835926
+    ],
+    "name": "Chaupimarca, Pasco, Perú",
+    "type": "place:city",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -73.2345947,
+     -3.1103015
+    ],
+    "name": "Napo, Loreto, Perú",
+    "type": "place:hamlet",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Uchucchacua",
+  "country": "PE",
+  "near": null,
+  "sites": [
+   "35873"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "San Pedro de Pillao",
+  "country": "PE",
+  "near": null,
+  "sites": [
+   "35873"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -76.4948711,
+     -10.4389027
+    ],
+    "name": "San Pedro de Pillao, Daniel Alcides Carrión, Pasco, Perú",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     -75.97868,
+     -9.7647386
+    ],
+    "name": "San Pedro De Pillao, San Pablo de Pillao, Huánuco, Perú",
+    "type": "place:village"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -76.4948711,
+     -10.4389027
+    ],
+    "name": "San Pedro de Pillao, Pasco, Perú",
+    "type": "place:village",
+    "confidence": 6
+   },
+   {
+    "lonlat": [
+     -75.97868,
+     -9.7647386
+    ],
+    "name": "San Pedro De Pillao, Huánuco, Perú",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Tinka",
+  "country": "PE",
+  "near": null,
+  "sites": [
+   "35873"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -77.0019173,
+     -12.1273293
+    ],
+    "name": "Tinka, Avenida Tomás Marsano, Canupus, Higuereta, Santiago de Surco, Lima, Lima Metropolitana, Lima, 15038, Perú",
+    "type": "shop:lottery"
+   },
+   {
+    "lonlat": [
+     -77.0625298,
+     -11.9946285
+    ],
+    "name": "Tinka, 3698, Patio de Comidas, Urbanización Industrial Panamericana Norte, San Martín de Porres, Lima, Lima Metropolitana, Lima, 15311, Perú",
+    "type": "shop:lottery"
+   },
+   {
+    "lonlat": [
+     -77.0627618,
+     -12.0094839
+    ],
+    "name": "Tinka, 1879, Avenida Alfredo Mendiola, Fiori, Palao, San Martín de Porres, Lima, Lima Metropolitana, Lima, 15302, Perú",
+    "type": "shop:yes"
+   },
+   {
+    "lonlat": [
+     -77.059879,
+     -11.9939454
+    ],
+    "name": "Tinka, Boulevard, Urbanización Industrial Panamericana Norte, Independencia, Lima, Lima Metropolitana, Lima, 15311, Perú",
+    "type": "shop:lottery"
+   },
+   {
+    "lonlat": [
+     -70.2503626,
+     -18.0136221
+    ],
+    "name": "Tinka, Calle España, Quinta Harrison, Vigil, Jesús María, Tacna, 23001, Perú",
+    "type": "shop:lottery"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -77.0019173,
+     -12.1273293
+    ],
+    "name": "Tinka, Avenida Tomás Marsano, Santiago de Surco, Santiago de Surco 15038, Perú",
+    "type": "commerce:shop",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -70.2503626,
+     -18.0136221
+    ],
+    "name": "Tinka, Avenida San Martín, Jesús María, Tacna 23001, Perú",
+    "type": "commerce:shop",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -75.7347089,
+     -14.0607912
+    ],
+    "name": "Tinka, Avenida Arenales, Comatrana, Ica 11002, Perú",
+    "type": "commerce:shop",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -77.0625298,
+     -11.9946285
+    ],
+    "name": "Tinka, Pasillo Principal 3698, Urbanización Industrial Panamericana Norte, San Martín de Porres 15311, Perú",
+    "type": "commerce:shop",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     -77.059879,
+     -11.9939454
+    ],
+    "name": "Tinka, Boulevard, Urbanización Industrial Panamericana Norte, Independencia 15311, Perú",
+    "type": "commerce:shop",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Tobene power plant",
+  "country": "SN",
+  "near": null,
+  "sites": [
+   "37808"
+  ],
+  "first_for": [
+   "37808"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     -16.8616334,
+     15.0068942
+    ],
+    "name": "Centrale électrique de Tobène, Mbayène, Communauté rurale de Taïba Ndiaye, Arrondissement de Méouane, Département de Tivaouane, Région de Thiès, Sénégal",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -16.8616334,
+     15.0068942
+    ],
+    "name": "Centrale électrique de Tobène, Communauté rurale de Taïba Ndiaye, Tivaouane, Sénégal",
+    "type": "place:village",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "37808": {
+    "nominatim": {
+     "top_km": 0.04,
+     "best5_km": 0.04
+    },
+    "opencage": {
+     "top_km": 0.04,
+     "best5_km": 0.04
+    }
+   }
+  }
+ },
+ {
+  "query": "Tobene",
+  "country": null,
+  "near": null,
+  "sites": [
+   "37808"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -16.2585533,
+     14.2716848
+    ],
+    "name": "Tobène, Communauté rurale de Thiomby, Arrondissement de Sibassor, Département de Kaolack, Région de Kaolack, 23800, Sénégal",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -15.3870832,
+     14.1393021
+    ],
+    "name": "Tobène, Communauté rurale de Sagna, Arrondissement de Sagna, Département de Malem Hodar, Région de Kaffrine, Sénégal",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -16.7894676,
+     15.0331468
+    ],
+    "name": "Tobène, Communauté rurale de Pire Goureye, Arrondissement de Pambal, Département de Tivaouane, Région de Thiès, Sénégal",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -14.8692456,
+     13.8457061
+    ],
+    "name": "Maka Tobene, Ko Sossé, Communauté rurale de Saly Escale, Arrondissement de Ida Mouride, Département de Koungheul, Région de Kaffrine, Sénégal",
+    "type": "place:hamlet"
+   },
+   {
+    "lonlat": [
+     -13.246261,
+     13.9635707
+    ],
+    "name": "Madina Tobene, Ndioum Samba Guille, Communauté rurale de Bala, Arrondissement de Bala, Département de Goudiry, Région de Tambacounda, Sénégal",
+    "type": "place:hamlet"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -15.3870832,
+     14.1393021
+    ],
+    "name": "Communauté rurale de Sagna, Malem Hodar, Sénégal",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -16.2585533,
+     14.2716848
+    ],
+    "name": "23800 Tobène, Sénégal",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -16.7894676,
+     15.0331468
+    ],
+    "name": "Communauté rurale de Pire Goureye, Tivaouane, Sénégal",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -13.246261,
+     13.9635707
+    ],
+    "name": "Communauté rurale de Bala, Goudiry, Sénégal",
+    "type": "place:hamlet",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -14.8692456,
+     13.8457061
+    ],
+    "name": "Communauté rurale de Saly Escale, Koungheul, Sénégal",
+    "type": "place:hamlet",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 95.09,
+  "site_error": {}
+ },
+ {
+  "query": "Minam",
+  "country": "SN",
+  "near": null,
+  "sites": [
+   "37808"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -14.7594905,
+     13.8163282
+    ],
+    "name": "Minam, Communauté rurale de Fass Thiékène, Arrondissement de Ida Mouride, Département de Koungheul, Région de Kaffrine, Sénégal",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -15.2574104,
+     14.4915036
+    ],
+    "name": "Arrondissement de Darou Minam 2, Département de Malem Hodar, Région de Kaffrine, Sénégal",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -14.7594905,
+     13.8163282
+    ],
+    "name": "Communauté rurale de Fass Thiékène, Koungheul, Sénégal",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -15.2574104,
+     14.4915036
+    ],
+    "name": "Darou Minam 2, Malem Hodar, Sénégal",
+    "type": "place:municipality",
+    "confidence": 1
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Taïba Ndiaye",
+  "country": "SN",
+  "near": null,
+  "sites": [
+   "37808"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     -16.3431003,
+     15.3289647
+    ],
+    "name": "Taïba Ndiaye, Communauté rurale de Thiolom Fall, Arrondissement de Sagatta Gueth, Département de Kébémer, Région de Louga, Sénégal",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     -16.8777777,
+     15.0390834
+    ],
+    "name": "Taïba Ndiaye, Communauté rurale de Taïba Ndiaye, Arrondissement de Méouane, Département de Tivaouane, Région de Thiès, Sénégal",
+    "type": "place:village"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     -16.3431003,
+     15.3289647
+    ],
+    "name": "Communauté rurale de Thiolom Fall, Kébémer, Sénégal",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     -16.8777777,
+     15.0390834
+    ],
+    "name": "Communauté rurale de Taïba Ndiaye, Tivaouane, Sénégal",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Elengy Terminal",
+  "country": "PK",
+  "near": null,
+  "sites": [
+   "34603"
+  ],
+  "first_for": [
+   "34603"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "34603": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Port Qasim",
+  "country": "PK",
+  "near": null,
+  "sites": [
+   "34603"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     67.3851279,
+     24.8300254
+    ],
+    "name": "ASCC Golf Range, Port Qasim, Arabian Sea Country Club Road, بن قاسم ٹاؤن, ضلع ملیر, کراچی ڈویژن, سندھ, 75010, پاکستان",
+    "type": "leisure:golf_course"
+   },
+   {
+    "lonlat": [
+     67.3863081,
+     24.8307497
+    ],
+    "name": "Port Qasim, Arabian Sea Country Club Road, بن قاسم ٹاؤن, ضلع ملیر, کراچی ڈویژن, سندھ, 75010, پاکستان",
+    "type": "amenity:parking"
+   },
+   {
+    "lonlat": [
+     67.3853707,
+     24.8309847
+    ],
+    "name": "ASCC Golf Coure, Port Qasim, Arabian Sea Country Club Road, بن قاسم ٹاؤن, ضلع ملیر, کراچی ڈویژن, سندھ, 75010, پاکستان",
+    "type": "leisure:golf_course"
+   },
+   {
+    "lonlat": [
+     67.3828798,
+     24.830385
+    ],
+    "name": "Country Club Shooting range, Port Qasim, Arabian Sea Country Club Road, بن قاسم ٹاؤن, ضلع ملیر, کراچی ڈویژن, سندھ, 75010, پاکستان",
+    "type": "leisure:sports_centre"
+   },
+   {
+    "lonlat": [
+     67.3864813,
+     24.8305094
+    ],
+    "name": "Arabian Sea Country Club, Port Qasim, Arabian Sea Country Club Road, بن قاسم ٹاؤن, ضلع ملیر, کراچی ڈویژن, سندھ, 75010, پاکستان",
+    "type": "leisure:resort"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     67.3851279,
+     24.8300254
+    ],
+    "name": "ASCC Golf Range, Port Qasim Arabian Sea Country Club Road, بن قاسم ٹاؤن, کراچی ڈویژن 75010, پاکستان",
+    "type": "outdoors/recreation:golf_course",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     67.3863081,
+     24.8307497
+    ],
+    "name": "Port Qasim Arabian Sea Country Club Road, بن قاسم ٹاؤن, کراچی ڈویژن 75010, پاکستان",
+    "type": "transportation:parking",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     67.3828798,
+     24.830385
+    ],
+    "name": "Country Club Shooting range, Port Qasim Arabian Sea Country Club Road, بن قاسم ٹاؤن, کراچی ڈویژن 75010, پاکستان",
+    "type": "outdoors/recreation:sports_centre",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     67.3864813,
+     24.8305094
+    ],
+    "name": "Arabian Sea Country Club, Port Qasim Arabian Sea Country Club Road, بن قاسم ٹاؤن, کراچی ڈویژن 75010, پاکستان",
+    "type": "commerce:resort",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     67.3853707,
+     24.8309847
+    ],
+    "name": "ASCC Golf Coure, Port Qasim Arabian Sea Country Club Road, بن قاسم ٹاؤن, کراچی ڈویژن 75010, پاکستان",
+    "type": "outdoors/recreation:golf_course",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Elengy",
+  "country": null,
+  "near": null,
+  "sites": [
+   "34603"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     4.8998343,
+     43.4189345
+    ],
+    "name": "Fosmax LNG Elengy, Fos-sur-Mer, Istres, Bouches-du-Rhône, Provence-Alpes-Côte d'Azur, France métropolitaine, 13270, France",
+    "type": "landuse:industrial"
+   },
+   {
+    "lonlat": [
+     -2.1429887,
+     47.3045363
+    ],
+    "name": "Terminal Méthanier Elengy, Montoir-de-Bretagne, Saint-Nazaire, Loire-Atlantique, Pays de la Loire, France métropolitaine, 44550, France",
+    "type": "landuse:industrial"
+   },
+   {
+    "lonlat": [
+     -2.1405559,
+     47.3084682
+    ],
+    "name": "Terminal Méthanier Elengy - Porte Nord, Boulevard des Grandes Rivières, Montoir-de-Bretagne, Saint-Nazaire, Loire-Atlantique, Pays de la Loire, France métropolitaine, 44550, France",
+    "type": "historic:city_gate"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     4.8998343,
+     43.4189345
+    ],
+    "name": "13270 Fos-sur-Mer, France",
+    "type": "place:neighbourhood",
+    "confidence": 8
+   },
+   {
+    "lonlat": [
+     -2.1429887,
+     47.3045363
+    ],
+    "name": "44550 Montoir-de-Bretagne, France",
+    "type": "place:village",
+    "confidence": 8
+   },
+   {
+    "lonlat": [
+     -2.1405559,
+     47.3084682
+    ],
+    "name": "Terminal Méthanier Elengy - Porte Nord, Boulevard des Grandes Rivières, 44550 Montoir-de-Bretagne, France",
+    "type": "unknown:city_gate",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Karavasta Solar",
+  "country": "AL",
+  "near": null,
+  "sites": [
+   "45644"
+  ],
+  "first_for": [
+   "45644"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "45644": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Karavasta Lagoon",
+  "country": "AL",
+  "near": null,
+  "sites": [
+   "45644"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     19.4978793,
+     40.9335274
+    ],
+    "name": "Laguna e Karavastasë, Divjakë, Bashkia Divjakë, Qarku i Fierit, 9022, Shqipëria",
+    "type": "water:lagoon"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     19.4978793,
+     40.9335274
+    ],
+    "name": "Laguna e Karavastasë, 9022, Divjakë, Shqipëria",
+    "type": "unknown:lagoon",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Fier substation",
+  "country": "AL",
+  "near": null,
+  "sites": [
+   "45644"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Libofsha",
+  "country": "AL",
+  "near": null,
+  "sites": [
+   "45644"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     19.55222,
+     40.83444
+    ],
+    "name": "Libofshë, Fier District, Albania",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "site_error": {}
+ },
+ {
+  "query": "Aysha wind farm",
+  "country": "ET",
+  "near": null,
+  "sites": [
+   "49251"
+  ],
+  "first_for": [
+   "49251"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "49251": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Aysha",
+  "country": "ET",
+  "near": null,
+  "sites": [
+   "49251"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     42.5715941,
+     10.7526759
+    ],
+    "name": "المسجد المركزي آيشا, Ayesha, Siti, ሶማሌ ክልል Somali صومالى, ኢትዮጵያ",
+    "type": "amenity:place_of_worship"
+   },
+   {
+    "lonlat": [
+     42.5697751,
+     10.7541436
+    ],
+    "name": "former railway station Ayesha, Ayesha, Siti, ሶማሌ ክልል Somali صومالى, ኢትዮጵያ",
+    "type": "building:yes"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     42.5715941,
+     10.7526759
+    ],
+    "name": "المسجد المركزي آيشا, Ayesha, Siti, ኢትዮጵያ",
+    "type": "place_of_worship:place_of_worship",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     42.5697751,
+     10.7541436
+    ],
+    "name": "former railway station Ayesha, Ayesha, Siti, ኢትዮጵያ",
+    "type": "building:building",
+    "confidence": 10
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Ayesha wind farm",
+  "country": null,
+  "near": null,
+  "sites": [
+   "49251"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Lasarat",
+  "country": "ET",
+  "near": null,
+  "sites": [
+   "49251"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     42.454732,
+     10.665119
+    ],
+    "name": "Lasarat, Siti, ሶማሌ ክልል Somali صومالى, ኢትዮጵያ",
+    "type": "place:town"
+   },
+   {
+    "lonlat": [
+     42.4546827,
+     10.672966
+    ],
+    "name": "Lasarat, Siti, ሶማሌ ክልል Somali صومالى, ኢትዮጵያ",
+    "type": "waterway:stream"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     42.454732,
+     10.665119
+    ],
+    "name": "Lasarat, Siti, ኢትዮጵያ",
+    "type": "place:city",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     42.4546827,
+     10.672966
+    ],
+    "name": "Lasarat, Siti, ኢትዮጵያ",
+    "type": "natural/water:stream",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Kelewle",
+  "country": "ET",
+  "near": null,
+  "sites": [
+   "49251"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Aligire",
+  "country": "ET",
+  "near": null,
+  "sites": [
+   "49251"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Amunet Wind",
+  "country": "EG",
+  "near": null,
+  "sites": [
+   "45837"
+  ],
+  "first_for": [
+   "45837"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "45837": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Ras Ghareb",
+  "country": "EG",
+  "near": null,
+  "sites": [
+   "45837"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     33.077778,
+     28.359444
+    ],
+    "name": "رأس غارب, البحر الأحمر, 84715, مصر",
+    "type": "place:city"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     33.077778,
+     28.359444
+    ],
+    "name": "رأس غارب, البحر الأحمر, مصر",
+    "type": "place:city",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Amunet wind power project Egypt",
+  "country": null,
+  "near": null,
+  "sites": [
+   "45837"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Mazar IPP",
+  "country": "AF",
+  "near": null,
+  "sites": [
+   "35413"
+  ],
+  "first_for": [
+   "35413"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "35413": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Northern Fertilizer and Power Plant",
+  "country": "AF",
+  "near": null,
+  "sites": [
+   "35413"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Mazar-e Sharif",
+  "country": "AF",
+  "near": null,
+  "sites": [
+   "35413"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     67.1114085,
+     36.7090366
+    ],
+    "name": "مزار شريف, ولایت بلخ, افغانستان",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     67.1114085,
+     36.7090366
+    ],
+    "name": "مزار شريف, ولایت بلخ, افغانستان",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Balkh",
+  "country": "AF",
+  "near": null,
+  "sites": [
+   "35413"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     66.8979538,
+     36.758074
+    ],
+    "name": "بلخ, ولسوالی بلخ, ولایت بلخ, افغانستان",
+    "type": "place:town"
+   },
+   {
+    "lonlat": [
+     67.2372587,
+     36.7991624
+    ],
+    "name": "ولایت بلخ, افغانستان",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     66.9310939,
+     36.6376309
+    ],
+    "name": "Balkh, ولسوالی دهدادی, ولایت بلخ, افغانستان",
+    "type": "waterway:river"
+   },
+   {
+    "lonlat": [
+     66.9278296,
+     36.6402644
+    ],
+    "name": "Balkh, پل امام بکری, ولسوالی چمتال, ولایت بلخ, افغانستان",
+    "type": "waterway:river"
+   },
+   {
+    "lonlat": [
+     66.890143,
+     36.815634
+    ],
+    "name": "ولسوالی بلخ, ولایت بلخ, افغانستان",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     66.8979538,
+     36.758074
+    ],
+    "name": "بلخ, ولسوالی بلخ, افغانستان",
+    "type": "place:city",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     67.2372587,
+     36.7991624
+    ],
+    "name": "ولایت بلخ, افغانستان",
+    "type": "place:state",
+    "confidence": 1
+   },
+   {
+    "lonlat": [
+     66.9278296,
+     36.6402644
+    ],
+    "name": "Balkh, پل امام بکری, ولسوالی چمتال, افغانستان",
+    "type": "natural/water:river",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     66.890143,
+     36.815634
+    ],
+    "name": "ولسوالی بلخ, افغانستان",
+    "type": "place:county",
+    "confidence": 4
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Dehdadi",
+  "country": "AF",
+  "near": null,
+  "sites": [
+   "35413"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     67.007347,
+     36.636876
+    ],
+    "name": "ولسوالی دهدادی, ولایت بلخ, افغانستان",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     67.007347,
+     36.636876
+    ],
+    "name": "ولسوالی دهدادی, افغانستان",
+    "type": "place:county",
+    "confidence": 4
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "FRV Solar Jordan",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "36877"
+  ],
+  "first_for": [
+   "36877"
+  ],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     36,
+     31
+    ],
+    "name": "Jordan",
+    "type": "place:country",
+    "confidence": 1
+   }
+  ],
+  "site_error": {
+   "36877": {
+    "nominatim": null,
+    "opencage": {
+     "top_km": 154.36,
+     "best5_km": 154.36
+    }
+   }
+  }
+ },
+ {
+  "query": "King Hussein Bin Talal Development Area",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "36877"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Al-Mafraq",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "36877"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     37.4472962,
+     32.1934466
+    ],
+    "name": "المفرق, الأردن",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     36.2075282,
+     32.3423619
+    ],
+    "name": "المفرق, قضاء المفرق, لواء قصبة المفرق, المفرق, 25113, الأردن",
+    "type": "place:city"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     37.4472962,
+     32.1934466
+    ],
+    "name": "المفرق, الأردن",
+    "type": "place:state",
+    "confidence": 1
+   },
+   {
+    "lonlat": [
+     36.2075282,
+     32.3423619
+    ],
+    "name": "المفرق, قضاء المفرق, الأردن",
+    "type": "place:city",
+    "confidence": 3
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Zaatari refugee camp",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "36877"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     36.3267426,
+     32.2942395
+    ],
+    "name": "مخيم الزعتري, Al Wajd Street, B-05-21, District 5, قضاء البادية الشمالية الغربية, لواء البادية الشمالية الغربية, المفرق, الأردن",
+    "type": "amenity:refugee_site"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     36.3267426,
+     32.2942395
+    ],
+    "name": "مخيم الزعتري, Al Wajd Street, District 5, الأردن",
+    "type": "unknown:refugee_site",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Al-Zbaidiyah",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "36877"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Mafraq airport",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "36877"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     36.313248,
+     32.2895503
+    ],
+    "name": "طريق المطار, الزعتري, قضاء البادية الشمالية الغربية, لواء البادية الشمالية الغربية, المفرق, الأردن",
+    "type": "highway:service"
+   },
+   {
+    "lonlat": [
+     36.3169731,
+     32.2868629
+    ],
+    "name": "طريق المطار, مخيم الزعتري, قضاء البادية الشمالية الغربية, لواء البادية الشمالية الغربية, المفرق, الأردن",
+    "type": "highway:service"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     36.313248,
+     32.2895503
+    ],
+    "name": "طريق المطار, الزعتري, الأردن",
+    "type": "road:road",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     36.3169731,
+     32.2868629
+    ],
+    "name": "طريق المطار, مخيم الزعتري, الأردن",
+    "type": "road:road",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Mafraq Air Base",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "36877"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     38.1946946,
+     32.538181
+    ],
+    "name": "H-4 Air Base, 10, محطة الجوفر, Rwaished Sub-District, لواء الرويشد, المفرق, الأردن",
+    "type": "military:airfield"
+   },
+   {
+    "lonlat": [
+     37.14919,
+     32.1642403
+    ],
+    "name": "قاعدة الأمير حسن الجوية, 5, الصفاوي, قضاء الصالحية, لواء البادية الشمالية, المفرق, الأردن",
+    "type": "aeroway:aerodrome"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     38.1946946,
+     32.538181
+    ],
+    "name": "H-4 Air Base, 10, محطة الجوفر, الأردن",
+    "type": "military:military",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     37.14919,
+     32.1642403
+    ],
+    "name": "قاعدة الأمير حسن الجوية, 5, الصفاوي, الأردن",
+    "type": "military:military",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Zbaidiyah",
+  "country": null,
+  "near": null,
+  "sites": [
+   "36877"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "King Hussein Bin Talal Development Area solar",
+  "country": null,
+  "near": null,
+  "sites": [
+   "36877"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Jordan Solar One",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35479"
+  ],
+  "first_for": [
+   "35479"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     36.7681039,
+     31.8732043
+    ],
+    "name": "5MW Photovoltaic Solar Plant @ Azraq, قضاء الأزرق, لواء قصبة الزرقاء, الزرقاء, الأردن",
+    "type": "landuse:industrial"
+   },
+   {
+    "lonlat": [
+     37.0320709,
+     32.088814
+    ],
+    "name": "Safawi Solar Plant, قضاء الصالحية, لواء البادية الشمالية, المفرق, الأردن",
+    "type": "landuse:industrial"
+   },
+   {
+    "lonlat": [
+     35.8191595,
+     30.148268
+    ],
+    "name": "محطة شمس معان للطاقة الشمسية, معان, Ma'an Sub-District, لواء قصبة معان, معان, الأردن",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     37.0320709,
+     32.088814
+    ],
+    "name": "Safawi Solar Plant, قضاء الصالحية, الأردن",
+    "type": "place:neighbourhood",
+    "confidence": 8
+   },
+   {
+    "lonlat": [
+     36.7681039,
+     31.8732043
+    ],
+    "name": "5MW Photovoltaic Solar Plant @ Azraq, قضاء الأزرق, الأردن",
+    "type": "place:neighbourhood",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     35.8191595,
+     30.148268
+    ],
+    "name": "محطة شمس معان للطاقة الشمسية, معان, Ma'an Sub-District, الأردن",
+    "type": "place:neighbourhood",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 34.56,
+  "site_error": {
+   "35479": {
+    "nominatim": {
+     "top_km": 88.94,
+     "best5_km": 88.94
+    },
+    "opencage": {
+     "top_km": 95.91,
+     "best5_km": 88.94
+    }
+   }
+  }
+ },
+ {
+  "query": "Husha",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35479"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Hamra",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35479"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     36.1487039,
+     32.4416783
+    ],
+    "name": "الحمراء, قضاء حوشا, لواء البادية الشمالية الغربية, المفرق, الأردن",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     36.1487039,
+     32.4416783
+    ],
+    "name": "الحمراء, قضاء حوشا, الأردن",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "حوشا",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35479"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     36.1,
+     32.45
+    ],
+    "name": "حوشا, قضاء حوشا, لواء البادية الشمالية الغربية, المفرق, الأردن",
+    "type": "place:village"
+   },
+   {
+    "lonlat": [
+     36.1087527,
+     32.4506829
+    ],
+    "name": "قضاء حوشا, لواء البادية الشمالية الغربية, المفرق, الأردن",
+    "type": "boundary:administrative"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     36.1,
+     32.45
+    ],
+    "name": "حوشا, قضاء حوشا, الأردن",
+    "type": "place:village",
+    "confidence": 7
+   },
+   {
+    "lonlat": [
+     36.1087527,
+     32.4506829
+    ],
+    "name": "قضاء حوشا, الأردن",
+    "type": "place:county",
+    "confidence": 5
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Mesherfeh",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35479"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Mansoura Mafraq",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35479"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     37.91667,
+     32.33333
+    ],
+    "name": "Mafraq, Jordan",
+    "type": "place:state",
+    "confidence": 1
+   }
+  ],
+  "site_error": {}
+ },
+ {
+  "query": "Fa'a",
+  "country": "JO",
+  "near": null,
+  "sites": [
+   "35479"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     36.083333,
+     32.416667
+    ],
+    "name": "فاع, قضاء حوشا, لواء البادية الشمالية الغربية, المفرق, الأردن",
+    "type": "place:village"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     36.083333,
+     32.416667
+    ],
+    "name": "فاع, قضاء حوشا, الأردن",
+    "type": "place:village",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Bikaner solar park",
+  "country": "IN",
+  "near": null,
+  "sites": [
+   "44816"
+  ],
+  "first_for": [
+   "44816"
+  ],
+  "nominatim": [
+   {
+    "lonlat": [
+     73.065142,
+     28.0231946
+    ],
+    "name": "Gajner Solar Park, Kolayat Tehsil, Bikaner, Rajasthan, India",
+    "type": "landuse:industrial"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     73.065142,
+     28.0231946
+    ],
+    "name": "Gajner Solar Park, Kolayat Tehsil, India",
+    "type": "place:neighbourhood",
+    "confidence": 6
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {
+   "44816": {
+    "nominatim": {
+     "top_km": 32.67,
+     "best5_km": 32.67
+    },
+    "opencage": {
+     "top_km": 32.67,
+     "best5_km": 32.67
+    }
+   }
+  }
+ },
+ {
+  "query": "Bikaner",
+  "country": "IN",
+  "near": null,
+  "sites": [
+   "44816"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     73.3171367,
+     28.0159286
+    ],
+    "name": "Bikaner, Bikaner Tehsil, Bikaner, Rajasthan, 334001, India",
+    "type": "place:city"
+   },
+   {
+    "lonlat": [
+     73.110567,
+     28.1161617
+    ],
+    "name": "Bikaner, Rajasthan, India",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     73.166667,
+     28.166667
+    ],
+    "name": "Bikaner, Rajasthan, India",
+    "type": "place:county"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     73.3171367,
+     28.0159286
+    ],
+    "name": "Bikaner, Bikaner Tehsil, India",
+    "type": "place:city",
+    "confidence": 3
+   },
+   {
+    "lonlat": [
+     73.110567,
+     28.1161617
+    ],
+    "name": "Bikaner, India",
+    "type": "place:state_district",
+    "confidence": 1
+   },
+   {
+    "lonlat": [
+     73.166667,
+     28.166667
+    ],
+    "name": "Bikaner, India",
+    "type": "place:county",
+    "confidence": 1
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Jorbeer",
+  "country": "IN",
+  "near": null,
+  "sites": [
+   "44816"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     73.4023356,
+     27.9484168
+    ],
+    "name": "Jorbeer Conservation Reserve, Garhwala, Bikaner Tehsil, Bikaner, Rajasthan, India",
+    "type": "natural:scrub"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     73.4023356,
+     27.9484168
+    ],
+    "name": "Jorbeer Conservation Reserve, Garhwala, Bikaner Tehsil, India",
+    "type": "natural/water:scrub",
+    "confidence": 6
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "EGP India Thar solar",
+  "country": null,
+  "near": null,
+  "sites": [
+   "44816"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {}
+ },
+ {
+  "query": "Manatuto Solar",
+  "country": "TL",
+  "near": null,
+  "sites": [
+   "48399"
+  ],
+  "first_for": [
+   "48399"
+  ],
+  "nominatim": [],
+  "opencage": [],
+  "site_error": {
+   "48399": {
+    "nominatim": null,
+    "opencage": null
+   }
+  }
+ },
+ {
+  "query": "Laleia",
+  "country": "TL",
+  "near": null,
+  "sites": [
+   "48399"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     126.1289499,
+     -8.5970549
+    ],
+    "name": "Laleia, Manatutu, Timor-Leste",
+    "type": "boundary:administrative"
+   },
+   {
+    "lonlat": [
+     126.1640679,
+     -8.5382244
+    ],
+    "name": "Laleia, Manatutu, Timor-Leste",
+    "type": "place:town"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     126.1289499,
+     -8.5970549
+    ],
+    "name": "Laleia, Timor-Leste",
+    "type": "place:state_district",
+    "confidence": 5
+   },
+   {
+    "lonlat": [
+     126.1640679,
+     -8.5382244
+    ],
+    "name": "Laleia, Timor-Leste",
+    "type": "place:city",
+    "confidence": 7
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Lifau",
+  "country": "TL",
+  "near": null,
+  "sites": [
+   "48399"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     124.3677086,
+     -9.1996758
+    ],
+    "name": "Lifau, Rua de Oé-Bau Nuu Laran, Oé-Bau, Pante-Macassar, Oé-Cussi-Ambeno, Pante Macassar, Oe-Cusse Ambeno, Timor-Leste",
+    "type": "tourism:hotel"
+   },
+   {
+    "lonlat": [
+     124.3217554,
+     -9.2003259
+    ],
+    "name": "Lifau, Beco de Kolam Xina, Postusika, Pante-Macassar, Oé-Cussi-Ambeno, Pante Macassar, Oe-Cusse Ambeno, Timor-Leste",
+    "type": "tourism:attraction"
+   },
+   {
+    "lonlat": [
+     124.3204248,
+     -9.2021933
+    ],
+    "name": "Rua de Lifau, Postusika, Pante-Macassar, Oé-Cussi-Ambeno, Pante Macassar, Oe-Cusse Ambeno, Timor-Leste",
+    "type": "highway:secondary"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     124.3677086,
+     -9.1996758
+    ],
+    "name": "Lifau, Rua de Oé-Bau Nuu Laran, Pante-Macassar, Timor-Leste",
+    "type": "travel/tourism:hotel",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     124.3217554,
+     -9.2003259
+    ],
+    "name": "Lifau, Beco de Kolam Xina, Pante-Macassar, Timor-Leste",
+    "type": "travel/tourism:attraction",
+    "confidence": 9
+   },
+   {
+    "lonlat": [
+     124.3204248,
+     -9.2021933
+    ],
+    "name": "Rua de Lifau, Pante-Macassar, Timor-Leste",
+    "type": "road:road",
+    "confidence": 8
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Haturalan",
+  "country": "TL",
+  "near": null,
+  "sites": [
+   "48399"
+  ],
+  "first_for": [],
+  "nominatim": [
+   {
+    "lonlat": [
+     126.1616299,
+     -8.5406517
+    ],
+    "name": "Sede Suco Haturalan, Estrada Mantuto - Baucau, Umaiuk, Laleia, Manatutu, Timor-Leste",
+    "type": "building:yes"
+   }
+  ],
+  "opencage": [
+   {
+    "lonlat": [
+     126.1616299,
+     -8.5406517
+    ],
+    "name": "Sede Suco Haturalan, Estrada Mantuto - Baucau, Laleia, Timor-Leste",
+    "type": "building:building",
+    "confidence": 10
+   },
+   {
+    "lonlat": [
+     126.16222,
+     -8.54111
+    ],
+    "name": "Haturalan, East Timor",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "apart_km": 0,
+  "site_error": {}
+ },
+ {
+  "query": "Cairui",
+  "country": "TL",
+  "near": null,
+  "sites": [
+   "48399"
+  ],
+  "first_for": [],
+  "nominatim": [],
+  "opencage": [
+   {
+    "lonlat": [
+     126.15,
+     -8.61667
+    ],
+    "name": "Cairui, East Timor",
+    "type": "place:city",
+    "confidence": 9
+   }
+  ],
+  "site_error": {}
+ }
+]
