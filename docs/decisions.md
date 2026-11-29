@@ -2782,3 +2782,21 @@ Rob, on the whole-run sheets: "the maps are good"; the site should be the red ou
   download is the whole run). Screenshots and the PDF looked at, desktop and phone. Not tested: a real run on the live
   site; whether page 1 still fits one A4 page on a busy run (R21 has about 20 page-1 lines; it may run onto page 2).
   No gate: no answer changes.
+
+## 29 Nov 2026: OpenCage compared with Nominatim (evaluation only, Rob)
+Rob took OpenCage's free trial (key in the `OPENCAGE_KEY` secret) to see whether it should replace or back up public
+Nominatim. Nothing in the product changed: `scripts/geocoder-compare.mjs` and `geocoder-compare.yml` run the 203
+distinct `find_place` searches from `pf-v4-described` through both, with the workspace's own Nominatim parameters.
+Results: `eval/geocoders/gc-v1/`.
+- **Found something:** OpenCage 131 of 203, Nominatim 120. Where both answered, 107 of 117 top results within 1 km:
+  mostly the same OpenStreetMap data.
+- **Sites (each site's first search, 48):** OpenCage answered 22, Nominatim 19; top-result median 9.1 km against
+  9.4 km; within 5 km 9 against 8. Its extra wins are named assets (Upper Trishuli-1, best of five 3 km; Port of
+  Acajutla, 1.2 km). Nominatim alone found Nachtigal dam (19 km).
+- **OpenCage falls back to coarse answers:** "FRV Solar Jordan" returned Jordan itself (confidence 1, 154 km);
+  "Aurora Gold mine" a place 127 km away at confidence 9. Its confidence is the size of the result's box, not
+  whether it's right, so any use must reject country- and region-level answers unless an area was asked for.
+- **The ten gaps over 10 km** are mostly same-named villages (Tobene, Sembehun, La India, Isimba) or OpenCage giving
+  the district instead of the village. Not judged: there's no truth for those anchors.
+- **Doesn't touch Overpass:** the timeouts outside the core markets are feature searches, which neither geocoder does.
+- Not decided: whether to add it. It's a new external service and its key would live in the Worker, both Rob's call.
