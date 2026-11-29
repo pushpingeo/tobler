@@ -2955,3 +2955,9 @@ analyst's one call had no measure at all. Rob: go ahead and measure it.
   followed. Five gate runs were spent where three were needed.
 - Tested: `npm test`; the three live gate runs wrote `judgement.md` themselves, so the new lines in
   `replay-gate.mjs` are proven live.
+- **29 Nov, night: one atlas request for the gate's data gaps** (`docs/atlas-requests.md`), asked for by Rob after the
+  gap was explained: new OpenStreetMap kinds (settlement, path, woodland, cemetery, power station), local landscape
+  designations, an open peat source, landscape character, local nature sites, conservation areas, green belt, core
+  paths and rights of way, and a yes-or-no list of things probably not published. The 11 water facts are Tobler's
+  own (the checks exist but are the developable area's only) and go with the flag-limit work, since more findings
+  will compete for the eight flags.

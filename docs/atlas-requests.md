@@ -4,6 +4,37 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **29 Nov (evening): sources for the gaps the replay gate shows (from the review with Rob).** The gate's eight sites
+  have 93 must facts in their documents; Tobler has a working check for 49. Of the other 44, 11 are Tobler's to fix
+  (water checks not switched on for the screen). The rest need data. Nothing here is urgent or blocks a push; it's one
+  list so the atlas chat can say, per line, **what exists, who publishes it, on what licence, and whether it's a
+  service Tobler can query** (a "no, not published" is a useful answer: Tobler then says "not checked" and why).
+  Counts are how many must facts each would answer in the gate. The gate's sites are mostly Scottish wind farms, so
+  Scotland first, then England and Wales; a UK-wide layer beats a per-council one.
+  1. **New kinds in Tobler's copy of OpenStreetMap** (UK build; the copy needs refreshing about once a quarter, so
+     these can ride the next one): `settlement` (place = city, town, village, hamlet; points or areas as mapped; 4),
+     `path` (highway = path, footway, bridleway, track with a name or a route relation; and long-distance and
+     national trail route relations kept as lines; 5 between paths, core paths, long-distance routes and rights of
+     way), `woodland` (landuse = forest, natural = wood; 1), `cemetery` (landuse = cemetery, amenity = grave_yard; 1),
+     `power station` (power = plant; 1). Say if any of these would make the manifest or a tile too big for a phone.
+     Tobler adds the kinds to `catalogue/osm-snapshot.json` once the atlas says which it will build.
+  2. **Local landscape designations (3).** Scotland's Local Landscape Areas: is there a national layer Tobler may use
+     (the check's note says "on the Spatial Hub"), and on what licence? England and Wales: anything beyond council by
+     council?
+  3. **Peat and carbon-rich soils (3).** Tobler's current source is non-commercial, so the check is off by default.
+     Is there an open-licensed peat or carbon-rich soils layer for Scotland, and for England and Wales?
+  4. **Landscape character types or areas (2).** National layers for Scotland, England and Wales, with licence.
+  5. **Local nature sites (2).** Local Nature Reserves nationally; local wildlife or nature conservation sites if any
+     body publishes them openly.
+  6. **Conservation areas (1)** and **green belt (1).** National layers for England, Scotland and Wales, with licence.
+  7. **Core paths (Scotland)** and **public rights of way (England and Wales)**, if published nationally or by a body
+     that gathers councils' data. Otherwise item 1's paths stand in, and the check says so.
+  8. **Probably not published; a yes or no is enough:** aerodrome and military safeguarding zones (2), military low
+     flying areas (1), private water supplies (1), water abstraction and discharge authorisations in Scotland (1),
+     non-designated heritage records (1), allocated employment sites (1).
+  **What Tobler needs back for each source it can use:** the atlas id, the layer, the publisher's licence as
+  stated, the coverage (which nation or councils) and the date of the data. Tobler then adds the check or the source
+  in `catalogue/checks.json` and runs the gate. No change to `docs/mcp-tools.md` is asked for.
 - **29 Nov (afternoon): `get_dataset` in the contract, with each endpoint's native CRS.** Tobler's data pack (plan step
   2e) now calls `get_dataset` (already allowed through Tobler's Worker) for each layer the run read, and reads
   `endpoints[].protocol`, `url`, `layer`, `details.type_name` (WFS) and `catalogue_page`, to list service addresses in
