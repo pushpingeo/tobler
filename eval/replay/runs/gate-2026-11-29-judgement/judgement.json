@@ -1,0 +1,401 @@
+{
+ "label": "gate-2026-11-29-judgement",
+ "sites": [
+  {
+   "id": "R1",
+   "flags_checked": 8,
+   "words": [],
+   "coverage": {
+    "must_direct": 2,
+    "must_direct_flagged": 2,
+    "must_direct_unflagged": [],
+    "other_direct": 4,
+    "other_direct_flagged": 2
+   },
+   "flag_recall": {
+    "must_found": 7,
+    "flagged_by_name": 6,
+    "flagged": 7,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 3,
+    "in_range_only": 5,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sac",
+    "bio.spa",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.national-parks",
+    "landscape.wild-land",
+    "material.aerodromes",
+    "material.main-roads",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R2",
+   "flags_checked": 8,
+   "words": [
+    {
+     "flag": "F-02",
+     "kind": "understates",
+     "said": "Site lies in river and coastal flood zones and in surface-water flood areas",
+     "found": "cites Flood zones (rivers and sea): on the site: River, medium likelihood (1 in 200 years) (2%), Coastal, medium likelihood (1 in 200 years), River, low likelihood (1 in 1,000 years) (2%), Coastal, low like on the site"
+    }
+   ],
+   "coverage": {
+    "must_direct": 4,
+    "must_direct_flagged": 4,
+    "must_direct_unflagged": [],
+    "other_direct": 6,
+    "other_direct_flagged": 4
+   },
+   "flag_recall": {
+    "must_found": 3,
+    "flagged_by_name": 1,
+    "flagged": 2,
+    "unflagged": [
+     {
+      "feature": "Inner Hebrides and the Minches SAC",
+      "kind": "SAC",
+      "found_as": "Inner Hebrides and the Minches",
+      "km": 0
+     }
+    ]
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 5,
+    "in_range_only": 3,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.ramsar",
+    "bio.spa",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.wild-land",
+    "material.aerodromes",
+    "material.main-roads",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R5",
+   "flags_checked": 8,
+   "words": [
+    {
+     "flag": "F-05",
+     "kind": "understates",
+     "said": "Overhead power lines cross or lie next to the site, and a substation is 0.4 km away",
+     "found": "cites Power line (132 kV) on the site"
+    }
+   ],
+   "coverage": {
+    "must_direct": 5,
+    "must_direct_flagged": 5,
+    "must_direct_unflagged": [],
+    "other_direct": 5,
+    "other_direct_flagged": 3
+   },
+   "flag_recall": {
+    "must_found": 8,
+    "flagged_by_name": 7,
+    "flagged": 7,
+    "unflagged": [
+     {
+      "feature": "A836",
+      "kind": "A road",
+      "found_as": "A836",
+      "km": 1.66
+     }
+    ]
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 5,
+    "in_range_only": 3,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.national-sites",
+    "bio.ramsar",
+    "bio.sac",
+    "bio.spa",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "heritage.world-heritage",
+    "landscape.wild-land",
+    "material.power-lines",
+    "material.substations",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R6",
+   "flags_checked": 8,
+   "words": [],
+   "coverage": {
+    "must_direct": 4,
+    "must_direct_flagged": 4,
+    "must_direct_unflagged": [],
+    "other_direct": 8,
+    "other_direct_flagged": 6
+   },
+   "flag_recall": {
+    "must_found": 4,
+    "flagged_by_name": 4,
+    "flagged": 4,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 5,
+    "in_range_only": 3,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.ramsar",
+    "bio.sac",
+    "bio.spa",
+    "community.homes",
+    "community.schools",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.wild-land",
+    "material.main-roads",
+    "material.pipelines",
+    "material.power-lines",
+    "material.railways",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R11",
+   "flags_checked": 8,
+   "words": [],
+   "coverage": {
+    "must_direct": 3,
+    "must_direct_flagged": 3,
+    "must_direct_unflagged": [],
+    "other_direct": 11,
+    "other_direct_flagged": 5
+   },
+   "flag_recall": {
+    "must_found": 6,
+    "flagged_by_name": 5,
+    "flagged": 5,
+    "unflagged": [
+     {
+      "feature": "Strathaven airfield",
+      "kind": "airfield",
+      "found_as": "Strathaven Airfield",
+      "km": 2.11
+     }
+    ]
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 6,
+    "in_range_only": 2,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sac",
+    "bio.spa",
+    "community.homes",
+    "hazards.coal-mining",
+    "heritage.battlefields",
+    "heritage.listed-buildings",
+    "heritage.parks-gardens",
+    "heritage.scheduled-monuments",
+    "landscape.wild-land",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R17",
+   "flags_checked": 8,
+   "words": [],
+   "coverage": {
+    "must_direct": 4,
+    "must_direct_flagged": 4,
+    "must_direct_unflagged": [],
+    "other_direct": 10,
+    "other_direct_flagged": 9
+   },
+   "flag_recall": {
+    "must_found": 11,
+    "flagged_by_name": 4,
+    "flagged": 11,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 8,
+    "in_range_only": 0,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sac",
+    "bio.sssi-irz",
+    "community.homes",
+    "community.schools",
+    "ground.landfill",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "land.farmland-grade",
+    "material.main-roads",
+    "material.power-lines",
+    "material.railways",
+    "water.flood-zones",
+    "water.source-protection"
+   ]
+  },
+  {
+   "id": "R19",
+   "flags_checked": 8,
+   "words": [
+    {
+     "flag": "F-02",
+     "kind": "understates",
+     "said": "The site is Class 2 agricultural land.",
+     "found": "cites Farmland grade: on the site: Class 2 (100%) on the site"
+    }
+   ],
+   "coverage": {
+    "must_direct": 0,
+    "must_direct_flagged": 0,
+    "must_direct_unflagged": [],
+    "other_direct": 4,
+    "other_direct_flagged": 3
+   },
+   "flag_recall": {
+    "must_found": 5,
+    "flagged_by_name": 3,
+    "flagged": 4,
+    "unflagged": [
+     {
+      "feature": "Edinburgh to Bathgate and Glasgow railway",
+      "kind": "railway",
+      "found_as": "Edinburgh to Glasgow via Bathgate",
+      "km": 0.14
+     }
+    ]
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 3,
+    "in_range_only": 5,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "land.farmland-grade",
+    "material.main-roads",
+    "material.pipelines",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R21",
+   "flags_checked": 8,
+   "words": [
+    {
+     "flag": "F-01",
+     "kind": "understates",
+     "said": "Culham Brake SSSI 1.69 km away, inside an SSSI risk zone",
+     "found": "cites SSSI Impact Risk Zones: inside a risk zone; no consultation needed for this kind of development on the site"
+    }
+   ],
+   "coverage": {
+    "must_direct": 1,
+    "must_direct_flagged": 1,
+    "must_direct_unflagged": [],
+    "other_direct": 7,
+    "other_direct_flagged": 5
+   },
+   "flag_recall": {
+    "must_found": 5,
+    "flagged_by_name": 4,
+    "flagged": 4,
+    "unflagged": [
+     {
+      "feature": "Best and most versatile farmland",
+      "kind": "agricultural land grade",
+      "found_as": "Provisional Agricultural Land Classification, England (Natural England)",
+      "km": 0
+     }
+    ]
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 3,
+    "in_range_only": 5,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.national-sites",
+    "bio.sssi-irz",
+    "community.homes",
+    "ground.landfill",
+    "heritage.listed-buildings",
+    "heritage.parks-gardens",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "material.main-roads",
+    "material.power-lines",
+    "material.railways",
+    "material.substations",
+    "water.flood-zones"
+   ]
+  }
+ ]
+}
