@@ -2906,3 +2906,31 @@ topic and geometry kind; checks, findings, sources and an "about" table), `check
   layers valid, project CRS EPSG:27700, rendered, display names and map tips, and a live Natural England service
   layer drawn when named in its own CRS. Not tested: Chrome's own download on a real phone; a real run's pack (the gate
   keeps no geometry); the atlas's `get_dataset` through the live Worker.
+
+## 29 Nov, late afternoon: the judgement score (review with Rob)
+A cold review of the plan, the code and the gate (`claude/review-2026-11-29.md` in the project) found two things the
+plan understated. The gate's "48 of 48" is 48 of the 93 must facts the documents state (27 have no check, 11 a check
+the run didn't include, 7 a source off or missing): quote it as 48 of 93. And the gate scores the checks only, so the
+analyst's one call had no measure at all. Rob: go ahead and measure it.
+- **`scripts/judgement-score.mjs`**, pure, no model, no network, from the gate's own run records. Four properties of a
+  run and one across runs: a risk line against the flag's own evidence (says on the site, says at the edge, a stated
+  distance, or evidence on the site that the line doesn't mention); must checks with something on the site or at its
+  edge that no flag cites; must facts the gate found that no flag cites (from `scores.json`, by the feature or by its
+  check); how many screens sit at the 8-flag limit; and, between runs of the same site, the share of cited checks in
+  common. The alternative was a second model grading the summary: slower, dearer and needing its own checking.
+- **It reports and never fails the gate.** `replay-gate.mjs` writes `judgement.md` and `judgement.json` beside
+  `report.md`. A threshold waits until Rob has read a few (invariant 9).
+- **Calls made:** adjacent is within 50 m, as `js/relation.js`; a stated distance matches within 10% or 50 m; a line
+  naming two things passes if either sits where it says; only the risk line is read (it's what the card, the map key
+  and the report print); a size ("180 m turbines") isn't a distance unless a place word sits beside it; units in a
+  line are converted by `js/units.js`.
+- **First result, on `gate-2026-11-28-wirral`:** 3 of 62 risk lines at fault (all mild); 23 of 23 must checks on the
+  site cited; 44 of 48 found must facts cited; 7 of 8 screens at the flag limit. Across the last three gate labels the
+  same site cites 72% to 86% of the same checks, but those runs differ in code too.
+- **Next:** the same commit screened three times (`gate-2026-11-29-judgement`, `-b`, `-c`) for a true repeat figure.
+- Tested: `npm test` (12 new tests; the factor guard in `units.test.mjs` caught a conversion table in the first draft);
+  the score read against the eight run records by hand, two false alarms removed; the gate re-scored offline with the
+  new lines, its old outputs unchanged. Not tested: the browser checks (nothing they cover changed).
+- Also from the review, in the plan: the Pro `.mapx` is parked until Tobler has been shown; the hold before a run is
+  to say what will be screened (feedback from two people Rob showed it to); the plan was cut to about a third, with
+  leads and standing calls moved to `claude/plan-leads-and-standing-calls-2026-11-29.md`.
