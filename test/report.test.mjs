@@ -2,7 +2,7 @@
 // what the report shows from it.
 import assert from "node:assert/strict";
 import { slimRun, encodeRun, decodeRun, shareCode, simplifyGeometry, SHARE_PREFIX, sheetLink } from "../js/share.js";
-import { findingLabels, findingRows, evidenceRows, sourcesOf, summaryBlocks, decisionText, changeLog, checksOf, gapsOf } from "../js/report.js";
+import { findingLabels, findingRows, evidenceRows, sourcesOf, summaryBlocks, decisionText, changeLog, checksOf, gapsOf, pageOne, topicPages } from "../js/report.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
@@ -136,6 +136,33 @@ await test("the presentation CRS travels in a share link whole (lesson 8), and t
   assert.equal(presentationLine(back.presentation_crs), "OSGB36 / British National Grid (EPSG:27700), reached from WGS 84 by OSGB36 to WGS 84 (6) (EPSG:1314, run in reverse, about 2 m).");
   // An older run has none, and nothing breaks.
   assert.equal((await decodeRun(`#${await encodeRun(slimRun(record()))}`)).tobler_run.presentation_crs, undefined);
+});
+
+// Step 2d: page 1 is written in code from the checks: on the site, around the site by band (nearest first), not checked.
+await test("page 1 from the checks", () => {
+  const b = (from_km, to_km, count) => ({ from_km, to_km, label: "", count });
+  const run = { reach: { ladder: [0.1, 0.25, 0.5, 1, 2] }, checks: [
+    { id: "a", topic: "heritage", label: "Listed buildings", state: "found", answer: "count_by_band", count: 3, bands: [b(0, 0.1, 0), b(0.1, 0.25, 2), b(0.25, 0.5, 1)], nearest: { name: "Barn", distance_km: 0.13 } },
+    { id: "b", topic: "material-assets", label: "Power lines", state: "found", answer: "count_by_band", count: 1, bands: [{ label: "on site", count: 1 }], nearest: { name: "Line A", distance_km: 0 } },
+    { id: "c", topic: "water", label: "Flood zones", state: "found", answer: "classes", classes: [{ label: "Zone 3", on_site: false, nearest_km: 0.04 }, { label: "Zone 2", on_site: true, coverage: 0.25 }] },
+    { id: "d", topic: "biodiversity", label: "SACs", state: "not_checked", why: "service down", must: true },
+    { id: "e", topic: "heritage", label: "Battlefields", state: "none", answer: "count_by_band", count: 0, bands: [] },
+    { id: "f", topic: "hazards", label: "Coal", state: "found", answer: "inside", inside: true, nearest: { name: "High risk area" }, site_share: 0.4 },
+    { id: "g", topic: "topography", label: "Elevation", state: "found", answer: "value_at_site", text: "about 63 m" }] };
+  const p = pageOne(run, { km: (v) => `${v} km` });
+  assert.deepEqual(p.onSite.map((x) => `${x.label}: ${x.line}`), ["Power lines: 1 on or crossing the site, among them Line A", "Flood zones: Zone 2 (25%)", "Coal: inside High risk area (about 40% of the site)", "Elevation: about 63 m"]);
+  assert.deepEqual(p.around.map((x) => `${x.band}: ${x.items.map((i) => `${i.label} ${i.line}`).join("; ")}`), ["0–100 m: Flood zones Zone 3, 0.04 km", "100–250 m: Listed buildings 2, nearest Barn at 0.13 km", "250–500 m: Listed buildings 1"]);
+  assert.deepEqual(p.notChecked, [{ topic: "biodiversity", label: "SACs", why: "service down", must: true }]);
+  assert.equal(p.nothing, 1);
+});
+// Topic pages: one per topic with findings in the card's order; a finding's class only on its closest evidence row.
+await test("topic pages in the card's order", () => {
+  const run = { topic_labels: {}, checks: [{ id: "x", topic: "water", label: "Flood zones", state: "none", answer: "count_by_band", count: 0, bands: [] }, { id: "y", topic: "heritage", label: "Listed", state: "none", answer: "count_by_band", count: 0, bands: [] }],
+    flags: [{ id: "F-01", theme: "heritage", risk: "A", relevance: { class: "on_site" }, evidence: [{ name: "Far", distance_km: 0.4 }, { name: "Near", distance_km: 0 }] }, { id: "F-02", theme: "biodiversity", risk: "B", evidence: [] }] };
+  const t = topicPages(run);
+  assert.deepEqual(t.pages.map((x) => x.topic), ["heritage", "biodiversity"]);
+  assert.deepEqual(t.pages[0].rows.map((r) => `${r.name}:${r.badge ? "class" : "-"}`), ["Near:class", "Far:-"]);
+  assert.deepEqual(t.rest.map((x) => x.topic), ["water"]);
 });
 
 console.log(`${passed} report tests passed`);

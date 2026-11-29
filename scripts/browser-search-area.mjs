@@ -144,7 +144,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     ev: document.querySelector("table.findings .ev li")?.textContent || "",
     atSea: [...document.querySelectorAll(".facts dt")].some((e) => e.textContent === "At sea"),
     rating: document.querySelector("table.findings .rating")?.textContent || "",
-    dash: JSON.stringify(window.__report.maps[0].getPaintProperty("site-line", "line-dasharray")),
+    // Step 2d: an engine map draws the outline dashed in its SVG; a live map (the registry not reachable here) in MapLibre.
+    dash: window.__report.engine === "engine" ? (document.querySelector(".rmap svg path[stroke-dasharray]") ? "[3,2]" : "solid") : JSON.stringify(window.__report.maps[0].getPaintProperty("site-line", "line-dasharray")),
   }));
   check(/^Screened a 19\.\d km² search area/.test(rep.note), `${label}: report leads with the search-area line`);
   check(rep.key.includes("The search area") && rep.dash === "[3,2]", `${label}: report draws and keys the search area dashed`);

@@ -60,7 +60,16 @@ const fullRecord = { ...record, features: [...record.features,
   evid(sq(-1.228, 51.656, -1.226, 51.657).geometry, { fid: "sw2", name: "Surface water flooding", theme: "water", dataset: SW, publisher: "A publisher", distance_km: 0.1 })],
   tobler_run: { ...record.tobler_run, started_at: "2026-11-28T11:59:00Z", data_gaps: [], assessments: [],
     flags: [...record.tobler_run.flags.map((f, i) => ({ ...f, theme: ["water", "community-health", "material-assets"][i] })), { id: "F-04", risk: "Surface water flooding on the site", theme: "water", fids: [], evidence: [{ ref: "surface-water", check: "surface-water", traced: true }] }],
-    checks: [...record.tobler_run.checks, { id: "surface-water", topic: "water", label: "Surface water flooding", state: "found", source: { dataset: SW, publisher: "A publisher" } }] } };
+    checks: [...record.tobler_run.checks, { id: "surface-water", topic: "water", label: "Surface water flooding", state: "found", source: { dataset: SW, publisher: "A publisher" } },
+      // For the report's page 1 (step 2d): a count by band, one on the site, a class check, one not checked, one with none.
+      { id: "community.schools", topic: "community-health", label: "Schools and nurseries", state: "found", answer: "count_by_band", count: 2, reach_km: 1,
+        bands: [{ from_km: 0, to_km: 0.1, label: "0–100 m", count: 0 }, { from_km: 0.1, to_km: 0.25, label: "100–250 m", count: 0 }, { from_km: 0.25, to_km: 0.5, label: "250–500 m", count: 1 }, { from_km: 0.5, to_km: 1, label: "500 m–1 km", count: 1 }],
+        nearest: { name: "A school", distance_km: 0.4, relation: "outside" } },
+      { id: "material.power-lines", topic: "material-assets", label: "Overhead power lines", state: "found", answer: "count_by_band", count: 1, reach_km: 0.5,
+        bands: [{ label: "on site", count: 1 }, { from_km: 0, to_km: 0.1, label: "0–100 m", count: 0 }], nearest: { name: "Power line (132 kV)", distance_km: 0, relation: "crosses" } },
+      { id: "land.farmland-grade", topic: "land-use", label: "Farmland grade", state: "found", answer: "classes", count: 1, reach_km: 0, classes: [{ label: "Grade 3", on_site: true, coverage: 1 }] },
+      { id: "ground.peat", topic: "ground-soil", label: "Peat and carbon-rich soils", state: "not_checked", answer: "classes", reach_km: 0, why: "not in Tobler's data yet" },
+      { id: "heritage.battlefields", topic: "heritage", label: "Battlefields", state: "none", answer: "count_by_band", count: 0, reach_km: 0.5, bands: [] }] } };
 const slimCode = await encodeRun(slimRun(fullRecord));
 
 // Synthetic basemap: a dot every 0.02° round the site.
@@ -219,6 +228,31 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     await page.pdf({ path: `${OUT}/series.pdf`, preferCSSPageSize: true, printBackground: true });
     const pdf = readFileSync(`${OUT}/series.pdf`), pages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
     check(pages === 5, `${label}: the series prints as five pages, a sheet on each (${pages} page(s), ${Math.round(pdf.length / 1024)} KB)`);
+  }
+  // The report (step 2d), opened from the run: page 1 from the checks, a page per topic with findings, each with an
+  // engine map in the run's grid and its warped basemap; the download is the whole run.
+  await page.goto(`http://localhost:8000/report.html?u=metric&p=p-test#${slimCode}`);
+  await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
+  const rep = await page.evaluate(() => ({ engine: window.__report.engine, basemaps: window.__report.basemaps, full: window.__report.full, plans: window.__report.plans,
+    svgs: document.querySelectorAll(".rmap svg").length, images: document.querySelectorAll(".rmap svg image").length, live: document.querySelectorAll(".maplibregl-map").length,
+    h2: [...document.querySelectorAll("main h2")].map((h) => h.textContent.trim()), on: document.querySelector(".on-site")?.textContent || "", around: document.querySelector(".around")?.textContent || "",
+    nc: document.querySelector(".not-checked")?.textContent || "", keys: [...document.querySelectorAll(".report-map .key")].map((k) => k.textContent), wide: document.documentElement.scrollWidth > window.innerWidth + 1,
+    error: document.querySelector("main .error")?.textContent || null }));
+  check(!rep.error && rep.engine === "engine" && rep.full === true && rep.svgs === 4 && rep.images === 4 && rep.basemaps === "drawn" && rep.live === 0,
+    `${label}: the report draws page 1's map and one per topic with the map engine, each with its basemap, no live maps left (${rep.error || rep.engine}; ${rep.svgs} maps; ${JSON.stringify(rep.plans)})`);
+  check(rep.h2.slice(0, 3).join("|") === "On the site|Around the site|Not checked" && rep.h2.includes("Water") && rep.h2.includes("Community and health") && rep.h2.includes("Material assets") && rep.h2.includes("Other topics checked") && rep.h2.includes("Appendix: sources and licences"),
+    `${label}: page 1 (on the site, around, not checked), then topic pages, other topics and the sources appendix (${rep.h2.join(" | ")})`);
+  check(/Overhead power lines1 on or crossing the site, among them Power line/.test(rep.on) && /Farmland gradeGrade 3 \(all of it\)/.test(rep.on) && /250–500 mSchools and nurseries1, nearest A school at 400 m/.test(rep.around) && /500 m–1 kmSchools and nurseries1/.test(rep.around) && /Peat and carbon-rich soilsnot in Tobler's data yet/.test(rep.nc),
+    `${label}: page 1's lines come from the checks (${rep.on.slice(0, 80)} | ${rep.around.slice(0, 90)} | ${rep.nc.slice(0, 60)})`);
+  check(/The site/.test(rep.keys[0]) && rep.keys.every((k) => k.length > 0) && !rep.wide, `${label}: each map has its key from what draws; the page isn't wider than the screen (${rep.keys[0].slice(0, 80)})`);
+  await page.screenshot({ path: `${OUT}/report-${label}.png`, fullPage: true });
+  const [dl2] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click("#data")]);
+  const gj2 = JSON.parse(readFileSync(await dl2.path(), "utf8"));
+  check(!gj2.partial && gj2.features.length === fullRecord.features.length && !/from-link/.test(dl2.suggestedFilename()), `${label}: opened from the run, Download data is the whole run (${gj2.features.length} features, ${dl2.suggestedFilename()})`);
+  if (label === "desktop") {
+    await page.pdf({ path: `${OUT}/report.pdf`, preferCSSPageSize: true, printBackground: true });
+    const pdf = readFileSync(`${OUT}/report.pdf`), pages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
+    check(pages >= 5 && pages <= 9, `${label}: the report prints to ${pages} A4 pages (page 1, topic pages, back pages)`);
   }
   await ctx.close();
 }

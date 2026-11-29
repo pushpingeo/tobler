@@ -44,8 +44,8 @@ export const tickInterval = (scale) => TICK_INTERVALS_M.find((i) => i * 1000 / s
 export const groupMetres = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
 // The longest round length (1, 2 or 5 × 10ⁿ m) that fits the bar.
-export function scaleBarLength(scale) {
-  const maxM = SCALE_BAR_MAX_MM * scale / 1000;
+export function scaleBarLength(scale, maxMm = SCALE_BAR_MAX_MM) {
+  const maxM = maxMm * scale / 1000;
   let best = 1;
   for (let p = 1; p <= 1e7; p *= 10) for (const k of [1, 2, 5]) if (k * p <= maxM) best = k * p;
   return best;
@@ -135,22 +135,30 @@ export function cornerBox(frame, corner) {
   const y = corner.startsWith("top") ? frame.y + ARROW.inset : frame.y + frame.h - ARROW.inset - ARROW.h;
   return { x, y, w: ARROW.w, h: ARROW.h };
 }
-// The first quiet corner (the site doesn't touch it and under 5% of it is drawn on), else the least busy. Sampled on a
-// 16 × 16 grid of points in the corner's box.
-export function arrowCorner(frame, { site, drawn }) {
+// How busy a box on the map is: does the site touch it, and what share of a 16 × 16 grid of points in it is drawn on.
+function busyness(b, { site, drawn }) {
   const N = 16;
-  const scored = CORNERS.map((corner) => {
-    const b = cornerBox(frame, corner);
-    let hits = 0, siteHit = drawsIn(site, b);
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-      const p = [b.x + (i + 0.5) * b.w / N, b.y + (j + 0.5) * b.h / N];
-      if (drawnAt(p, site)) siteHit = true;
-      if (drawnAt(p, site) || drawn.some((s) => drawnAt(p, s.mm, { fill: s.fill }))) hits++;
-    }
-    return { corner, box: b, siteHit, share: hits / (N * N) };
-  });
+  let hits = 0, siteHit = drawsIn(site, b);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const p = [b.x + (i + 0.5) * b.w / N, b.y + (j + 0.5) * b.h / N];
+    if (drawnAt(p, site)) siteHit = true;
+    if (drawnAt(p, site) || drawn.some((s) => drawnAt(p, s.mm, { fill: s.fill }))) hits++;
+  }
+  return { siteHit, share: hits / (N * N) };
+}
+// The first quiet corner (the site doesn't touch it and under 5% of it is drawn on), else the least busy.
+export function arrowCorner(frame, { site, drawn }) {
+  const scored = CORNERS.map((corner) => { const box = cornerBox(frame, corner); return { corner, box, ...busyness(box, { site, drawn }) }; });
   const quiet = scored.find((c) => !c.siteHit && c.share < 0.05);
   return quiet ? { ...quiet, quiet: true } : { ...scored.slice().sort((a, b) => (a.siteHit - b.siteHit) || (a.share - b.share))[0], quiet: false };
+}
+// A report map's scale bar (skill, section 1): whichever bottom corner is quieter and not taken by the arrow.
+export const REPORT_BAR = { w: 34, h: 9, inset: 3 };
+export function barCorner(frame, { site, drawn, arrow }) {
+  const box = (corner) => ({ x: corner === "bottom left" ? frame.x + REPORT_BAR.inset : frame.x + frame.w - REPORT_BAR.inset - REPORT_BAR.w,
+    y: frame.y + frame.h - REPORT_BAR.inset - REPORT_BAR.h, w: REPORT_BAR.w, h: REPORT_BAR.h });
+  const scored = ["bottom left", "bottom right"].filter((c) => c !== arrow).map((corner) => ({ corner, box: box(corner), ...busyness(box(corner), { site, drawn }) }));
+  return scored.sort((a, b) => (a.siteHit - b.siteHit) || (a.share - b.share))[0];
 }
 
 // ---- feature labels -------------------------------------------------------------------------------------------------
@@ -282,7 +290,8 @@ export function planSheet(inputs, projector) {
   const { site, evidence = [], rings_km = [], extent_km = 0, paper = "A3" } = inputs;
   if (!site?.geometry) throw new Error("A sheet needs the site's outline.");
   const fwd = (ll) => projector.forward(ll);
-  const frame = frameBox(paper);
+  // A report map (inputs.frame) is the map face alone, sized for an A4 page; a sheet's frame leaves room for the panel.
+  const frame = inputs.frame || frameBox(paper);
   // The extent: the site grown by the extent distance (a true buffer), in the grid.
   const grown = extent_km > 0 ? turf.buffer(site, extent_km, { units: "kilometers", steps: 64 }) : site;
   const gb = boundsOf([projectGeometry(grown.geometry, fwd)]);
@@ -338,7 +347,8 @@ export function planSheet(inputs, projector) {
     ...layers.filter((l) => l.draws).map((l) => ({ mm: l.mm, fill: !l.surrounds }))];
   const arrow = arrowCorner(frame, { site: siteMm, drawn });
 
-  const labels = placeLabels(layers.filter((l) => l.draws).map((l) => ({ ...l, layerName: names[l.dataset] || plainName(l.dataset) })), frame, [arrow.box]);
+  const bar = inputs.frame ? barCorner(frame, { site: siteMm, drawn, arrow: arrow.corner }) : null;
+  const labels = placeLabels(layers.filter((l) => l.draws).map((l) => ({ ...l, layerName: names[l.dataset] || plainName(l.dataset) })), frame, [arrow.box, ...(bar ? [bar.box] : [])]);
 
   const interval = tickInterval(scale);
   const ticks = {
@@ -361,8 +371,8 @@ export function planSheet(inputs, projector) {
   // "not found".
   const drawnFlags = new Set(layers.filter((l) => l.draws && l.flag).map((l) => l.flag));
   const findings = (inputs.flags || []).filter((f) => drawnFlags.has(f.id) || f.on_sheet !== false).map((f) => ({ ...f, drawn: drawnFlags.has(f.id) }));
-  return { paper, frame, scale, ground, site: siteMm, rings, layers, legend, arrow, ticks, locator, labels, findings,
-    scale_bar_m: scaleBarLength(scale), title: inputs.title || "", subtitle: inputs.subtitle || "", pc: inputs.pc || null,
+  return { paper, frame, scale, ground, site: siteMm, rings, layers, legend, arrow, bar, ticks, locator, labels, findings,
+    dashed_site: !!inputs.dashed_site, scale_bar_m: bar ? scaleBarLength(scale, REPORT_BAR.w - 6) : scaleBarLength(scale), title: inputs.title || "", subtitle: inputs.subtitle || "", pc: inputs.pc || null,
     sources: [...src.values()].sort((a, b) => a.dataset.localeCompare(b.dataset)), small: inputs.small || [], wide_scale: WIDE_SCALES.includes(scale), notes: inputs.notes || [] };
 }
 // A layer's name in plain words for the legend when no check names it: the source's title without its publisher,
@@ -439,43 +449,7 @@ export function sheetSvg(plan, { basemap = null } = {}) {
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${P.w} ${P.h}" width="${P.w}mm" height="${P.h}mm" font-family="'Public Sans', system-ui, sans-serif">`);
   out.push(`<rect width="${P.w}" height="${P.h}" fill="#fff"/>`);
   out.push(`<defs><clipPath id="frame"><rect x="${F.x}" y="${F.y}" width="${f2(F.w)}" height="${f2(F.h)}"/></clipPath></defs>`);
-  // The map face.
-  out.push(`<g clip-path="url(#frame)">`);
-  out.push(basemap?.href
-    ? `<image href="${esc(basemap.href)}" x="${F.x}" y="${F.y}" width="${f2(F.w)}" height="${f2(F.h)}" preserveAspectRatio="none"/>`
-    : `<rect x="${F.x}" y="${F.y}" width="${f2(F.w)}" height="${f2(F.h)}" fill="#f4f5f3"/>`);
-  for (const r of plan.rings.filter((x) => x.draws)) out.push(`<path d="${polysD(r.mm.polys)}" fill="none" stroke="${INK}" stroke-opacity="0.55" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>`);
-  // Drawing order: features no flag cites first, then the flags from the last to F-01, so F-01 is drawn on top where
-  // they overlap (Rob, 28 Nov); within each, areas, then lines, then points.
-  const kindOrder = (l) => (l.mm.points.length && !l.mm.polys.length && !l.mm.lines.length ? 2 : l.mm.lines.length && !l.mm.polys.length ? 1 : 0);
-  const drawOrder = plan.layers.filter((x) => x.draws).sort((a, b) => (b.rank ?? Infinity) - (a.rank ?? Infinity) || kindOrder(a) - kindOrder(b));
-  // What no finding cites is context (Rob, 28 Nov: "points without labels might be worth something"): everything the
-  // run found draws, smaller and fainter, unlabelled; what a finding cites draws at full weight on top, with its number.
-  for (const l of drawOrder) {
-    const q = !l.flag;
-    if (l.mm.polys.length) out.push(`<path${q ? ' class="context"' : ""} d="${polysD(l.mm.polys)}" fill="${l.colour}" fill-opacity="${l.surrounds ? 0.03 : q ? 0.08 : 0.16}" fill-rule="evenodd" stroke="${l.colour}" stroke-width="${q ? 0.25 : 0.45}"${q ? ' stroke-opacity="0.7"' : ""}/>`);
-    for (const ln of l.mm.lines) out.push(`<path${q ? ' class="context"' : ""} d="${lineD(ln)}" fill="none" stroke="${l.colour}" stroke-width="${q ? 0.35 : 0.6}"${q ? ' stroke-opacity="0.7"' : ""}/>`);
-    for (const [x, y] of l.mm.points) out.push(q ? `<circle class="context" cx="${f2(x)}" cy="${f2(y)}" r="0.75" fill="${l.colour}" fill-opacity="0.75" stroke="#fff" stroke-width="0.2"/>`
-      : `<circle cx="${f2(x)}" cy="${f2(y)}" r="1.3" fill="${l.colour}" stroke="#fff" stroke-width="0.35"/>`);
-  }
-  // The site: a red line with a white casing and no fill (Rob, 28 Nov), so what's inside it reads; red is the site's alone.
-  const sd = polysD(plan.site.polys);
-  if (sd) out.push(`<path d="${sd}" fill="none" stroke="#fff" stroke-width="1.3"/><path d="${sd}" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"/>`);
-  for (const ln of plan.site.lines) out.push(`<path d="${lineD(ln)}" fill="none" stroke="#fff" stroke-width="1.3"/><path d="${lineD(ln)}" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"/>`);
-  for (const [x, y] of plan.site.points) out.push(`<circle cx="${f2(x)}" cy="${f2(y)}" r="1.6" fill="${SITE_COLOUR}" stroke="#fff" stroke-width="0.6"/>`);
-  // Feature labels: the findings' own names, dark with a white halo, each once (Rob, 28 Nov; skill section 6).
-  for (const L of plan.labels) {
-    out.push(`<text x="${f2(L.x)}" y="${f2(L.y)}" font-size="${LABEL_MM}" font-weight="700" text-anchor="${L.anchor}"${L.angle ? ` transform="rotate(${f2(L.angle)} ${f2(L.x)} ${f2(L.y)})"` : ""} fill="${INK}" stroke="#fff" stroke-width="0.7" stroke-linejoin="round" paint-order="stroke">${esc(L.text)}</text>`);
-  }
-  // Band labels, at the top of each ring that draws.
-  for (const r of plan.rings.filter((x) => x.draws)) {
-    const pts = r.mm.polys.flatMap((p) => p[0]).filter((p) => inBox(p, { x: F.x + 4, y: F.y + 4, w: F.w - 8, h: F.h - 8 }));
-    if (!pts.length) continue;
-    const [x, y] = pts.reduce((a, b) => (b[1] < a[1] ? b : a));
-    out.push(`<text x="${f2(x)}" y="${f2(y - 0.8)}" font-size="2.4" text-anchor="middle" fill="${INK}" stroke="#fff" stroke-width="0.6" paint-order="stroke">${esc(lengthText(r.km * 1000))}</text>`);
-  }
-  out.push(northArrow(plan.arrow.box));
-  out.push(`</g>`);
+  out.push(faceSvg(plan, basemap));
 
   // Ticks outside the frame: left, bottom and top; labels in full metres on the left and bottom, units at the corner.
   const T = [], tk = 1.8;
@@ -571,6 +545,71 @@ export function sheetSvg(plan, { basemap = null } = {}) {
   out.push(`</svg>`);
   return out.join("");
 }
+// The map face, clipped to the frame: basemap, bands, features (context under findings), the site, the finding
+// numbers, band labels and the north arrow. Shared by the series sheet and the report's maps.
+function faceSvg(plan, basemap, clip = "frame") {
+  const F = plan.frame, out = [];
+  out.push(`<g clip-path="url(#${clip})">`);
+  out.push(basemap?.href
+    ? `<image href="${esc(basemap.href)}" x="${F.x}" y="${F.y}" width="${f2(F.w)}" height="${f2(F.h)}" preserveAspectRatio="none"/>`
+    : `<rect x="${F.x}" y="${F.y}" width="${f2(F.w)}" height="${f2(F.h)}" fill="#f4f5f3"/>`);
+  for (const r of plan.rings.filter((x) => x.draws)) out.push(`<path d="${polysD(r.mm.polys)}" fill="none" stroke="${INK}" stroke-opacity="0.55" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>`);
+  // Drawing order: features no flag cites first, then the flags from the last to F-01, so F-01 is drawn on top where
+  // they overlap (Rob, 28 Nov); within each, areas, then lines, then points.
+  const kindOrder = (l) => (l.mm.points.length && !l.mm.polys.length && !l.mm.lines.length ? 2 : l.mm.lines.length && !l.mm.polys.length ? 1 : 0);
+  const drawOrder = plan.layers.filter((x) => x.draws).sort((a, b) => (b.rank ?? Infinity) - (a.rank ?? Infinity) || kindOrder(a) - kindOrder(b));
+  // What no finding cites is context (Rob, 28 Nov: "points without labels might be worth something"): everything the
+  // run found draws, smaller and fainter, unlabelled; what a finding cites draws at full weight on top, with its number.
+  for (const l of drawOrder) {
+    const q = !l.flag;
+    if (l.mm.polys.length) out.push(`<path${q ? ' class="context"' : ""} d="${polysD(l.mm.polys)}" fill="${l.colour}" fill-opacity="${l.surrounds ? 0.03 : q ? 0.08 : 0.16}" fill-rule="evenodd" stroke="${l.colour}" stroke-width="${q ? 0.25 : 0.45}"${q ? ' stroke-opacity="0.7"' : ""}/>`);
+    for (const ln of l.mm.lines) out.push(`<path${q ? ' class="context"' : ""} d="${lineD(ln)}" fill="none" stroke="${l.colour}" stroke-width="${q ? 0.35 : 0.6}"${q ? ' stroke-opacity="0.7"' : ""}/>`);
+    for (const [x, y] of l.mm.points) out.push(q ? `<circle class="context" cx="${f2(x)}" cy="${f2(y)}" r="0.75" fill="${l.colour}" fill-opacity="0.75" stroke="#fff" stroke-width="0.2"/>`
+      : `<circle cx="${f2(x)}" cy="${f2(y)}" r="1.3" fill="${l.colour}" stroke="#fff" stroke-width="0.35"/>`);
+  }
+  // The site: a red line with a white casing and no fill (Rob, 28 Nov), so what's inside it reads; red is the site's alone.
+  const sd = polysD(plan.site.polys);
+  const dash = plan.dashed_site ? ' stroke-dasharray="2 1.2"' : "";
+  if (sd) out.push(`<path d="${sd}" fill="none" stroke="#fff" stroke-width="1.3"${dash}/><path d="${sd}" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"${dash}/>`);
+  for (const ln of plan.site.lines) out.push(`<path d="${lineD(ln)}" fill="none" stroke="#fff" stroke-width="1.3"/><path d="${lineD(ln)}" fill="none" stroke="${SITE_COLOUR}" stroke-width="0.6"/>`);
+  for (const [x, y] of plan.site.points) out.push(`<circle cx="${f2(x)}" cy="${f2(y)}" r="1.6" fill="${SITE_COLOUR}" stroke="#fff" stroke-width="0.6"/>`);
+  // Feature labels: the findings' own names, dark with a white halo, each once (Rob, 28 Nov; skill section 6).
+  for (const L of plan.labels) {
+    out.push(`<text x="${f2(L.x)}" y="${f2(L.y)}" font-size="${LABEL_MM}" font-weight="700" text-anchor="${L.anchor}"${L.angle ? ` transform="rotate(${f2(L.angle)} ${f2(L.x)} ${f2(L.y)})"` : ""} fill="${INK}" stroke="#fff" stroke-width="0.7" stroke-linejoin="round" paint-order="stroke">${esc(L.text)}</text>`);
+  }
+  // Band labels, at the top of each ring that draws.
+  for (const r of plan.rings.filter((x) => x.draws)) {
+    const pts = r.mm.polys.flatMap((p) => p[0]).filter((p) => inBox(p, { x: F.x + 4, y: F.y + 4, w: F.w - 8, h: F.h - 8 }));
+    if (!pts.length) continue;
+    const [x, y] = pts.reduce((a, b) => (b[1] < a[1] ? b : a));
+    out.push(`<text x="${f2(x)}" y="${f2(y - 0.8)}" font-size="2.4" text-anchor="middle" fill="${INK}" stroke="#fff" stroke-width="0.6" paint-order="stroke">${esc(lengthText(r.km * 1000))}</text>`);
+  }
+  out.push(northArrow(plan.arrow.box));
+  out.push(`</g>`);
+  return out.join("");
+}
+
+// A report map (plan step 2d; skill, section 1): the map face alone, for an A4 page. No ticks, coordinates or panel; the
+// north arrow by the corner rule and a simple scale bar (a round length, labelled once, no ratio) in the quieter
+// bottom corner. The legend, bands and sources are the page's (caption and key) and the report's back pages.
+export function reportMapSvg(plan, { basemap = null, id = "m" } = {}) {
+  const F = plan.frame, clip = `frame-${String(id).replace(/[^a-z0-9-]/gi, "")}`;
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f2(F.x)} ${f2(F.y)} ${f2(F.w)} ${f2(F.h)}" width="${f2(F.w)}mm" height="${f2(F.h)}mm" font-family="'Public Sans', system-ui, sans-serif">`];
+  out.push(`<defs><clipPath id="${clip}"><rect x="${F.x}" y="${F.y}" width="${f2(F.w)}" height="${f2(F.h)}"/></clipPath></defs>`);
+  out.push(faceSvg(plan, basemap, clip));
+  if (plan.bar) {
+    const b = plan.bar.box, w = plan.scale_bar_m * 1000 / plan.scale, h = 1.4, x = b.x + 2.5, y = b.y + b.h - 3.2;
+    out.push(`<g class="scale-bar"><rect x="${f2(b.x)}" y="${f2(b.y)}" width="${f2(w + 5)}" height="${f2(b.h)}" rx="0.8" fill="#fff" fill-opacity="0.85"/>`
+      + `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w / 2)}" height="${h}" fill="#000"/><rect x="${f2(x + w / 2)}" y="${f2(y)}" width="${f2(w / 2)}" height="${h}" fill="#fff"/>`
+      + `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${h}" fill="none" stroke="#000" stroke-width="0.3"/>`
+      + `<text x="${f2(x)}" y="${f2(y - 1.3)}" font-size="2.6" fill="${INK}">${esc(lengthText(plan.scale_bar_m))}</text></g>`);
+  }
+  if (basemap?.missing) out.push(`<text x="${f2(F.x + F.w - 2)}" y="${f2(F.y + 4)}" font-size="2.4" text-anchor="end" fill="#536a75">Basemap not drawn</text>`);
+  out.push(`<rect x="${F.x}" y="${F.y}" width="${f2(F.w)}" height="${f2(F.h)}" fill="none" stroke="${INK}" stroke-width="0.35"/>`);
+  out.push(`</svg>`);
+  return out.join("");
+}
+
 // The sources as lines for the panel: one line per publisher, licence and date, naming each layer drawn from it. A
 // caveat in brackets that every layer in the line shares (OpenStreetMap's "completeness varies; Tobler's copy, data as
 // of …") is printed once; the publisher's name in brackets after a title is dropped, since the line leads with it.
@@ -670,6 +709,8 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   const skill = typeof r.skill === "string" ? r.skill : `${r.skill?.name || "ntr-screening"}${r.skill?.version ? ` ${r.skill.version}` : ""}`;
   return {
     site, evidence, rings_km: rings, extent_km, pc: r.presentation_crs || null, locator, names, flags,
+    // A search area (the site's outline wasn't found): dashed, and named for what it is (20 Nov).
+    ...(s.role === "search_area" ? { site_label: "The search area", dashed_site: true } : {}),
     title: `${place}${assetWord}: ${what}`,
     subtitle: [s.asset_label ? `${cap(s.asset_label)}${s.asset_assumed ? " (assumed)" : ""}` : null, s.area_km2 ? `${fmtArea(s.area_km2)}` : null].filter(Boolean).join(" · "),
     notes,

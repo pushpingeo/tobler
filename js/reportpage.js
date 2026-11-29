@@ -11,13 +11,23 @@ import { seaLines, seaMatters } from "./seavalues.js";
 import { whereText, searchHeadline, SEARCH_BAND } from "./siterole.js";
 import { elevationLine } from "./elevation.js";
 import { relevanceLine, isRelevanceRun } from "./relevance.js";
-import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog } from "./report.js";
+import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages } from "./report.js";
 import { distanceNote } from "./developable.js";
 import { presentationLine } from "./presentation.js";
 import { openRun } from "./runsource.js";
+import { projectorFor } from "./presentation.js";
+import { epsgViaWorker } from "./atlasclient.js";
+import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
+import { drawBasemap } from "./basemapwarp.js";
 
 const $ = (id) => document.getElementById(id);
 const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
+const ATTRIBUTION = "© OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL).";
+const ASSETS = (() => { try { return JSON.parse($("asset-versions")?.textContent || "{}"); } catch { return {}; } })();
+const asset = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
+// Report maps (plan step 2d): the map face alone, in millimetres, sized for A4's text width (182 mm at 14 mm margins).
+const FRAME_P1 = { x: 0, y: 0, w: 180, h: 100 }; // shorter, so page 1 holds its lists too
+const FRAME_TOPIC = { x: 0, y: 0, w: 180, h: 110 };
 const store = (k) => { try { return localStorage.getItem(`tobler.${k}`); } catch { return null; } };
 // Units: the ones the link was made in (?u=, package C), else this browser's choice, else metric. The report says which.
 U.setUnits(new URLSearchParams(location.search).get("u") || store("units") || "metric");
@@ -79,7 +89,9 @@ $("data").addEventListener("click", async () => {
 
 try {
   if (!location.hash) throw new Error("This page shows a screening report from a link. Open a run card in Tobler and choose Report.");
-  const record = await decodeRun(location.hash.slice(1));
+  // The whole run when opened from Tobler (?p), else the link's run (js/runsource.js), as the sheets and the download.
+  const { record, full } = await openRun(location.hash, new URLSearchParams(location.search).get("p"));
+  window.__report.full = full;
   render(record);
   // The map series (step 2c) opens from here, not the run card (Rob, 29 Nov): for screens that recorded a presentation
   // CRS, not an area budget. ?p travels with it, so the series draws the whole run from this browser's project.
@@ -166,46 +178,7 @@ function render(record) {
   findSec.append(findFig.fig);
   if (!rows.length) findSec.append(el("p", "No findings were raised. See what was checked and the gaps below."));
   else {
-    const t = el("table", null, "findings");
-    const hr = el("tr"); ["", "Finding", isRelevanceRun(r) ? "Where" : "Rating", "Nearest"].forEach((h) => hr.append(el("th", h)));
-    t.append(el("thead"), el("tbody"));
-    t.tHead.append(hr);
-    for (const f of rows) {
-      const tr = el("tr");
-      const what = el("td", null, "what");
-      what.append(el("div", f.risk, "risk"));
-      const th = el("div", null, "theme"); const sw = el("span", null, "sw"); sw.style.background = f.colour; th.append(sw, document.createTextNode(f.theme)); what.append(th);
-      if (f.why) what.append(el("p", f.why, "why"));
-      if (f.evidence.length) {
-        const ul = el("ul", null, "ev");
-        for (const e of f.evidence) {
-          const li = el("li", `${e.name} · ${e.band === "around the site" ? "around the site" : e.band === SEARCH_BAND ? whereText(e) : whereWords(e, U.dist) || km(e.distance_km)}${e.dataset ? ` · ${e.dataset}` : ""}${e.publisher ? ` (${e.publisher})` : ""}${e.checked ? `, ${e.checked}` : ""}`);
-          if (!e.traced) li.append(el("span", " · not traced to fetched data", "untraced"));
-          ul.append(li);
-        }
-        what.append(ul);
-      }
-      if (f.linkage) {
-        const lk = el("p", null, "linkage");
-        [["Source", f.linkage.source], ["Pathway", f.linkage.pathway], ["Receptor", f.linkage.receptor]].filter(([, v]) => v)
-          .forEach(([k, v], i) => { if (i) lk.append(document.createTextNode(" → ")); lk.append(el("b", `${k}: `), document.createTextNode(v)); });
-        lk.append(document.createTextNode(` (${f.linkage.rating} linkage)`));
-        what.append(lk);
-      }
-      if (f.next_step) { const nx = el("p", null, "next"); nx.append(el("b", "Next step: "), document.createTextNode(f.next_step)); what.append(nx); }
-      const rating = el("td", null, "rating");
-      if (f.relevance) {
-        // The class and why, from code; the source note in place of a confidence (package E).
-        rating.append(el("span", f.relevance_badge), el("span", relevanceLine(f.relevance, U.dist), "rl"));
-        if (f.source_note) what.append(el("p", f.source_note, "srcnote"));
-      } else {
-        rating.append(el("span", `Severity ${f.severity}`), el("span", `Confidence ${f.confidence}${f.confidence_capped ? " (capped)" : ""}`));
-        if (f.confidence_capped) rating.title = `Confidence ${f.confidence_capped}`;
-      }
-      tr.append(el("td", f.id, "id"), what, rating, el("td", f.relation === SEARCH_BAND ? "in the search area" : km(f.nearest_km), "dist"));
-      t.tBodies[0].append(tr);
-    }
-    findSec.append(t);
+    findSec.append(findingsTable(r, rows));
   }
   }
 
@@ -284,13 +257,229 @@ function render(record) {
   const foot = el("footer");
   foot.append(el("p", r.disclaimer || DISCLAIMER, "disclaimer"), el("p", `Made with Tobler (asktobler.com) from run ${r.id}, ${when(r.finished_at)}.`, "made"));
 
-  main.replaceChildren(...head, ...(oldNote ? [oldNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : []), summary, siteSec, findSec, ...(ckSec ? [ckSec] : []), evSec, meth, src, foot);
+  const lead = [...head, ...(oldNote ? [oldNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : [])];
   const site = record.features.find((f) => f.properties.role === "site");
   const evid = record.features.filter((f) => f.properties.role === "evidence");
-  pending.push(drawMap(siteFig, { site, rings: runRings(r, U.getUnits()), evidence: [], labels: null, searchArea }));
-  if (budgetFig) pending.push(drawMap(budgetFig, { site, rings: [], evidence: [], labels: null, budget: record.features.filter((f) => f.properties.role === "budget") }));
-  else pending.push(drawMap(findFig, { site, rings: [], evidence: evid, labels: findingLabels(record), searchArea }));
-  Promise.allSettled(pending).then(() => { window.__report.ready = true; });
+  // An area budget, a run from before checks, or a run without findings to page keeps the single-page layout.
+  if (r.budget || !Array.isArray(r.checks)) {
+    main.replaceChildren(...lead, summary, siteSec, findSec, ...(ckSec ? [ckSec] : []), evSec, meth, src, foot);
+    pending.push(drawMap(siteFig, { site, rings: runRings(r, U.getUnits()), evidence: [], labels: null, searchArea }));
+    if (budgetFig) pending.push(drawMap(budgetFig, { site, rings: [], evidence: [], labels: null, budget: record.features.filter((f) => f.properties.role === "budget") }));
+    else pending.push(drawMap(findFig, { site, rings: [], evidence: evid, labels: findingLabels(record), searchArea }));
+    Promise.allSettled(pending).then(() => { window.__report.ready = true; });
+    return;
+  }
+
+  // Plan step 2d (Rob, 28 Nov): page 1 stands alone (the site map with bands, on the site, around the site by band,
+  // not checked); then a page per topic with findings, each with its map; then the other topics checked; then the
+  // back pages. Every line on page 1 is written in code from the checks.
+  const p1 = pageOne(r, { km: (v) => U.dist(v), units: U.getUnits() });
+  const p1Map = reportFigure("map-p1", `${searchArea ? "The search area" : "The site"} and what was found around it, to the furthest finding. Dashed rings are the reporting bands; numbers are the findings, on the topic pages. Shapes are simplified for display.`);
+  const onSec = el("section", null, "on-site");
+  onSec.append(el("h2", searchArea ? "In the search area" : "On the site"));
+  if (p1.onSite.length) onSec.append(lineList(p1.onSite.map((x) => [x.label, U.localise(x.line)])));
+  else onSec.append(el("p", "Nothing the checks look for is on or crosses the site."));
+  const aroundSec = el("section", null, "around");
+  aroundSec.append(el("h2", searchArea ? "Around the search area" : "Around the site"));
+  if (!p1.around.length) aroundSec.append(el("p", `Nothing found around the site, out to each check's own distance (${U.localise(runDistancesLine(r))}).`));
+  for (const b of p1.around) { aroundSec.append(el("h3", b.band, "band")); aroundSec.append(lineList(b.items.map((x) => [x.label, U.localise(x.line)]))); }
+  aroundSec.append(el("p", `${cap(U.localise(runDistancesLine(r)))}. ${p1.nothing} check${p1.nothing === 1 ? "" : "s"} found nothing; every check is listed by topic on the pages that follow.`, "made"));
+  const ncSec = el("section", null, "not-checked");
+  ncSec.append(el("h2", "Not checked"));
+  if (p1.notChecked.length) ncSec.append(lineList(p1.notChecked.map((x) => [`${x.label}${x.must ? " (must)" : ""}`, x.why])));
+  else ncSec.append(el("p", "Every check answered."));
+  if (p1.noCheck) ncSec.append(el("p", `${p1.noCheck}.`, "made"));
+  ncSec.append(el("p", "Not checked is not the same as none found.", "made"));
+
+  // The analyst's summary, kept and marked as the analyst's (it isn't Tobler's own wording).
+  const said = summary.querySelectorAll("p, ul").length ? summary : null;
+  if (said) { said.classList.add("new-page"); said.querySelector("h2").textContent = "The analyst's summary"; said.insertBefore(el("p", "Written by the analyst (the model) from the checks above. The lines on page 1 and the tables are Tobler's own, from the checks.", "made"), said.children[1]); }
+
+  const tp = topicPages(r, U.getUnits());
+  const topicSecs = tp.pages.map((t) => {
+    const sec = el("section", null, "topic new-page");
+    const h = el("h2"); const sw = el("span", null, "sw"); sw.style.background = t.colour; h.append(sw, document.createTextNode(` ${t.label}`)); sec.append(h);
+    const fig = reportFigure(`map-${t.topic}`, `${t.label}: the features behind this topic's findings, numbered, with other features found shown fainter. Shapes are simplified for display.`);
+    sec.append(fig.fig);
+    sec.append(findingsTable(r, findingRows({ ...r, flags: r.flags.filter((f) => topicOf(f.theme || f.topic) === t.topic) })));
+    if (t.rows.length) {
+      const tb = el("table", null, "evidence");
+      const hr = el("tr"); [["", ""], ["What", ""], ["Where", ""], ["Class", "cls"], ["Source and date", "src"]].forEach(([x, c]) => hr.append(el("th", x, c)));
+      tb.append(el("thead"), el("tbody")); tb.tHead.append(hr);
+      for (const e of t.rows) {
+        const tr = el("tr");
+        const where = e.band === "around the site" ? "around the site" : e.band === SEARCH_BAND ? whereText(e) : whereWords(e, U.dist) || km(e.distance_km);
+        tr.append(el("td", e.flag, "id"), el("td", e.name), el("td", where), el("td", e.badge || "", "cls"), el("td", [e.dataset, e.publisher && !String(e.dataset).includes(e.publisher) ? `(${e.publisher})` : "", e.checked].filter(Boolean).join(" "), "src made"));
+        tb.tBodies[0].append(tr);
+      }
+      sec.append(el("h3", "Evidence, nearest first"), tb);
+    }
+    if (t.checks.length) { sec.append(el("h3", "This topic's checks")); sec.append(checkLines(t.checks)); }
+    return { sec, fig, topic: t.topic };
+  });
+  const restSec = tp.rest.length ? el("section", null, "rest new-page") : null;
+  if (restSec) {
+    restSec.append(el("h2", "Other topics checked"));
+    restSec.append(el("p", "Topics with no finding of their own. A feature found here may still be cited by a finding under another topic; none found is within each check's own distance.", "made"));
+    for (const g of tp.rest) { restSec.append(el("h3", g.label)); restSec.append(checkLines(g.checks)); }
+  }
+  // The back pages: the site and how it was screened, what still needs checking, method, sources (the appendix the
+  // sheets point to), the disclaimer.
+  siteSec.classList.add("new-page");
+  siteFig.fig.remove();
+  const gapSec = el("section");
+  const gapGroups = gapsOf(r);
+  const gapsBox = el("div", null, "gaps");
+  for (const [k, label] of [["couldnt", "Couldn't check"], ["nodata", "No data"], ["caveat", "Caveats"]]) {
+    if (!gapGroups[k].length) continue;
+    const ul = el("ul"); gapGroups[k].forEach((g) => ul.append(el("li", U.localise(g))));
+    gapsBox.append(el("h3", label), ul);
+  }
+  if (r.study?.full_study_adds?.length) { const ul = el("ul"); r.study.full_study_adds.forEach((g) => ul.append(el("li", g))); gapsBox.append(el("h3", `What a full ${r.study.label.toLowerCase().replace(/^contamination /, "")} would add`), ul); }
+  if (gapsBox.childElementCount) gapSec.append(el("h2", "What still needs checking"), gapsBox);
+  src.querySelector("h2").textContent = "Appendix: sources and licences";
+  src.insertBefore(el("p", "Every layer this report and its maps draw on: publisher, licence and the date it was queried. A licence the publisher doesn't state stays \"not stated\". Check licences before any commercial use.", "made"), src.children[1]);
+  src.classList.add("new-page");
+
+  main.replaceChildren(...lead, p1Map.fig, onSec, aroundSec, ncSec, ...(said ? [said] : []), ...topicSecs.map((x) => x.sec), ...(restSec ? [restSec] : []), siteSec, ...(gapSec.childElementCount ? [gapSec] : []), meth, src, foot);
+  const done = reportMaps(record, p1Map, topicSecs, { site, evid, searchArea });
+  pending.push(done);
+  done.finally(() => { window.__report.ready = true; });
+}
+
+// One row per finding: its number, words, topic, evidence, class (or older runs' rating) and nearest distance.
+function findingsTable(r, rows) {
+  const t = el("table", null, "findings");
+  const hr = el("tr"); ["", "Finding", isRelevanceRun(r) ? "Where" : "Rating", "Nearest"].forEach((h) => hr.append(el("th", h)));
+  t.append(el("thead"), el("tbody"));
+  t.tHead.append(hr);
+  for (const f of rows) {
+    const tr = el("tr");
+    const what = el("td", null, "what");
+    what.append(el("div", f.risk, "risk"));
+    const th = el("div", null, "theme"); const sw = el("span", null, "sw"); sw.style.background = f.colour; th.append(sw, document.createTextNode(f.theme)); what.append(th);
+    if (f.why) what.append(el("p", f.why, "why"));
+    if (f.evidence.length) {
+      const ul = el("ul", null, "ev");
+      for (const e of f.evidence) {
+        const li = el("li", `${e.name} · ${e.band === "around the site" ? "around the site" : e.band === SEARCH_BAND ? whereText(e) : whereWords(e, U.dist) || km(e.distance_km)}${e.dataset ? ` · ${e.dataset}` : ""}${e.publisher ? ` (${e.publisher})` : ""}${e.checked ? `, ${e.checked}` : ""}`);
+        if (!e.traced) li.append(el("span", " · not traced to fetched data", "untraced"));
+        ul.append(li);
+      }
+      what.append(ul);
+    }
+    if (f.linkage) {
+      const lk = el("p", null, "linkage");
+      [["Source", f.linkage.source], ["Pathway", f.linkage.pathway], ["Receptor", f.linkage.receptor]].filter(([, v]) => v)
+        .forEach(([k, v], i) => { if (i) lk.append(document.createTextNode(" → ")); lk.append(el("b", `${k}: `), document.createTextNode(v)); });
+      lk.append(document.createTextNode(` (${f.linkage.rating} linkage)`));
+      what.append(lk);
+    }
+    if (f.next_step) { const nx = el("p", null, "next"); nx.append(el("b", "Next step: "), document.createTextNode(f.next_step)); what.append(nx); }
+    const rating = el("td", null, "rating");
+    if (f.relevance) {
+      // The class and why, from code; the source note in place of a confidence (package E).
+      rating.append(el("span", f.relevance_badge), el("span", relevanceLine(f.relevance, U.dist), "rl"));
+      if (f.source_note) what.append(el("p", f.source_note, "srcnote"));
+    } else {
+      rating.append(el("span", `Severity ${f.severity}`), el("span", `Confidence ${f.confidence}${f.confidence_capped ? " (capped)" : ""}`));
+      if (f.confidence_capped) rating.title = `Confidence ${f.confidence_capped}`;
+    }
+    tr.append(el("td", f.id, "id"), what, rating, el("td", f.relation === SEARCH_BAND ? "in the search area" : km(f.nearest_km), "dist"));
+    t.tBodies[0].append(tr);
+  }
+  return t;
+}
+
+// A report map's figure: the map (an SVG from the map engine, or a live map if the engine can't run), caption, key.
+function reportFigure(id, caption) {
+  const fig = el("figure", null, "report-map");
+  const box = el("div", null, "rmap"); box.id = id;
+  const img = el("img"); img.alt = caption; img.hidden = true;
+  const key = el("ul", null, "key");
+  fig.append(box, img, el("figcaption", caption), key);
+  return { fig, box, img, key, caption };
+}
+// Label and line, as a definition list.
+function lineList(pairs) {
+  const dl = el("dl", null, "lines");
+  for (const [k, v] of pairs) dl.append(el("dt", k), el("dd", v));
+  return dl;
+}
+// A topic's checks, one line each: found, none found or not checked.
+function checkLines(items) {
+  const dl = el("dl", null, "lines checklines");
+  for (const c of items) {
+    const dt = el("dt", c.label); if (c.must) dt.append(el("span", " must", "must"));
+    const dd = el("dd", U.localise(c.line), c.state === "not_checked" ? "failed" : c.state);
+    if (c.partly) dd.append(el("div", U.localise(c.partly), "made"));
+    dl.append(dt, dd);
+  }
+  return dl;
+}
+// The legend under a report map: only what draws in its frame (the engine's legend).
+function keyFrom(plan, key) {
+  key.replaceChildren();
+  for (const e of plan.legend) {
+    const li = el("li"); const sw = el("span", null, `sw ${e.kind === "site" ? "site" : e.kind === "band" ? "ring" : ""}`);
+    if (e.kind === "topic") sw.style.background = e.colour;
+    li.append(sw, document.createTextNode(e.label)); key.append(li);
+  }
+}
+// Draws page 1's map and each topic's in the run's presentation CRS (invariant 10) with the map engine: plain at once,
+// then the basemaps one at a time (one MapLibre in memory, as the series). Without a presentation CRS, or if its
+// projector can't be made, the old live maps (Web Mercator, for display) stand in, and the page says so.
+async function reportMaps(record, p1, topics, { site, evid, searchArea }) {
+  const r = record.tobler_run;
+  let projector = null, why = "";
+  if (r.presentation_crs?.code) {
+    // The registry is read through the Worker; if it doesn't answer in 15 s, the live maps stand in rather than a blank page.
+    const late = new Promise((_, no) => setTimeout(() => no(new Error("the coordinate registry didn't answer in time")), 15000));
+    try { projector = await Promise.race([projectorFor(r.presentation_crs, { grids: await asset("catalogue/grids.json"), epsg: epsgViaWorker }), late]); }
+    catch (e) { why = e.message || String(e); }
+  } else why = "this run was made before runs recorded a coordinate system";
+  if (!projector) {
+    window.__report.engine = `fallback: ${why}`;
+    const live = (f, opts) => {
+      f.box.className = "map"; f.img.hidden = false;
+      f.fig.querySelector("figcaption").textContent = `${f.caption} Shown in Web Mercator (${why}).`;
+      // The key: the site, the bands if drawn, and each topic drawn.
+      const topics = [...new Set(opts.evidence.map((e) => topicOf(e.properties.theme)))];
+      f.key.replaceChildren(...[["site", searchArea ? "The search area" : "The site"], ...(opts.rings.length ? [["ring", "Distance bands"]] : []), ...topics.map((t) => [t, topicInfo(t).label])].map(([t, label]) => {
+        const li = el("li"); const sw = el("span", null, `sw ${t === "site" || t === "ring" ? t : ""}`);
+        if (t !== "site" && t !== "ring") sw.style.background = topicInfo(t).colour;
+        li.append(sw, document.createTextNode(label)); return li;
+      }));
+      return drawMap(f, opts);
+    };
+    const labels = findingLabels(record);
+    const jobs = [live(p1, { site, rings: runRings(r, U.getUnits()), evidence: evid.filter((f) => !f.properties.surrounds), labels, searchArea })];
+    for (const t of topics) {
+      const ev = evid.filter((f) => topicOf(f.properties.theme) === t.topic);
+      jobs.push(live(t.fig, { site, rings: [], evidence: ev, labels: { ...labels, features: labels.features.filter((l) => topicOf(l.properties.theme) === t.topic) }, searchArea }));
+    }
+    await Promise.allSettled(jobs);
+    return;
+  }
+  const printed = new Date().toISOString();
+  const list = [{ fig: p1, plan: planSheet({ ...sheetInputs(record, { kind: "around", printed }), frame: FRAME_P1 }, projector) },
+    ...topics.map((t) => ({ fig: t.fig, plan: planSheet({ ...sheetInputs(record, { kind: "topic", topic: t.topic, printed }), frame: FRAME_TOPIC }, projector) }))];
+  list.forEach((m, i) => { m.fig.box.innerHTML = reportMapSvg(m.plan, { id: `m${i}` }); keyFrom(m.plan, m.fig.key); });
+  window.__report.engine = "engine";
+  window.__report.plans = list.map((m) => ({ scale: m.plan.scale, labels: m.plan.labels.length, bar: m.plan.bar?.corner, arrow: m.plan.arrow.corner }));
+  const failed = [];
+  let styleGone = null;
+  for (const [i, m] of list.entries()) {
+    // Once the style itself has failed, the rest would too: each map says so without another wait.
+    const bm = styleGone ? { error: styleGone } : await drawBasemap({ maplibregl: window.maplibregl, style: BASEMAP, ground: m.plan.ground, frame: m.plan.frame, inverse: projector.inverse });
+    if (bm.styleFailed) styleGone = bm.error;
+    if (bm.error) failed.push(bm.error);
+    m.fig.box.innerHTML = reportMapSvg(m.plan, { id: `m${i}`, basemap: bm.error ? { missing: bm.error } : { href: bm.href, attribution: ATTRIBUTION } });
+    const cap = m.fig.fig.querySelector("figcaption");
+    cap.textContent = `${m.fig.caption} ${bm.error ? "Basemap not drawn." : "Basemap © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors."} Coordinates: see Method.`;
+    await new Promise((ok) => setTimeout(ok, 0));
+  }
+  window.__report.basemaps = failed.length ? `failed: ${failed.join("; ")}` : "drawn";
 }
 
 // The area budget in the report: the table (gross, deductions, net, soft), what wasn't checked, and its map.

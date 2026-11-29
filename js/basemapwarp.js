@@ -94,7 +94,8 @@ export function warpPixels(src, plan) {
 // Output size in pixels for a frame in millimetres.
 export const pixelsFor = (frame, dpi = PRINT_DPI) => ({ widthPx: Math.round((frame.w / 25.4) * dpi), heightPx: Math.round((frame.h / 25.4) * dpi) });
 
-// In a page: draws the style off screen, warps it and returns { href (PNG data URL), plan } or { error }.
+// In a page: draws the style off screen, warps it and returns { href (PNG data URL), plan } or { error } (with
+// styleFailed when the style itself didn't load, so a page with several maps needn't try again).
 // maplibregl is the page's global. Waits for the map to go idle (every tile loaded), up to timeoutMs.
 export async function drawBasemap({ maplibregl, style, ground, frame, inverse, dpi = PRINT_DPI, timeoutMs = 30000, doc = document }) {
   const { widthPx, heightPx } = pixelsFor(frame, dpi);
@@ -103,15 +104,20 @@ export async function drawBasemap({ maplibregl, style, ground, frame, inverse, d
   // Off screen but laid out: a hidden or display:none container never draws (lesson: hidden tabs).
   box.style.cssText = `position:fixed;left:-${plan.cssW + 100}px;top:0;width:${plan.cssW}px;height:${plan.cssH}px;pointer-events:none`;
   doc.body.append(box);
-  let map = null;
+  let map = null, styleFailed = false;
   try {
     map = new maplibregl.Map({ container: box, style, center: plan.centre, zoom: plan.zoom, bearing: 0, pitch: 0,
       interactive: false, attributionControl: false, preserveDrawingBuffer: true, fadeDuration: 0, pixelRatio: plan.pixelRatio,
       renderWorldCopies: false, maxCanvasSize: [8192, 8192] });
     let failed = null;
-    map.on("error", (e) => { failed ||= String(e?.error?.message || e?.message || "the basemap failed"); });
     await new Promise((ok, no) => {
       const t = setTimeout(() => no(new Error(failed || "the basemap didn't finish loading")), timeoutMs);
+      // The style itself not loading (the tile server down or blocked) never reaches idle: say so at once, not after
+      // the timeout. A tile failing later is only noted.
+      map.on("error", (e) => {
+        failed ||= String(e?.error?.message || e?.message || "the basemap failed");
+        if (!map.isStyleLoaded()) { clearTimeout(t); styleFailed = true; no(new Error(`the basemap's style couldn't be loaded (${failed})`)); }
+      });
       map.once("idle", () => { clearTimeout(t); ok(); });
     });
     if (failed && !map.areTilesLoaded()) throw new Error(failed);
@@ -127,7 +133,7 @@ export async function drawBasemap({ maplibregl, style, ground, frame, inverse, d
     outC.getContext("2d").putImageData(new ImageData(px, widthPx, heightPx), 0, 0);
     return { href: outC.toDataURL("image/png"), plan, canvas: outC };
   } catch (e) {
-    return { error: e.message || String(e), plan };
+    return { error: e.message || String(e), plan, ...(styleFailed ? { styleFailed: true } : {}) };
   } finally {
     try { map?.remove(); } catch { /* already gone */ }
     box.remove();

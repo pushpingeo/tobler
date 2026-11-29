@@ -284,7 +284,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     decision: document.querySelector(".decision")?.textContent || "",
     rows: [...document.querySelectorAll(".findings tbody tr")].map((tr) => tr.querySelector(".id").textContent),
     next: document.querySelector(".findings .next")?.textContent || "",
-    imgs: [...document.querySelectorAll("figure img")].map((i) => i.src.length),
+    imgs: [...document.querySelectorAll("figure img")].filter((i) => !i.hidden).map((i) => i.src.length), engine: window.__report.engine, svgs: document.querySelectorAll(".rmap svg").length,
     failed: document.querySelectorAll(".checked tr.failed").length, sources: document.querySelectorAll(".sources li").length,
     disclaimer: document.querySelector(".disclaimer")?.textContent || "",
     units: [...document.querySelectorAll(".facts dt")].find((d) => d.textContent === "Units")?.nextElementSibling?.textContent || "",
@@ -294,7 +294,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   }));
   check(!rep.error && rep.h1 === "Constraints screenArea 1" && /^On the site or at its edge: /.test(rep.decision), `${label}: report opens from the link with the site and headline (${rep.error || rep.h1}; ${rep.url} chars)`);
   check(rep.rows.join(",") === "F-01,F-02" && /^Next step: Agree crossing/.test(rep.next), `${label}: report has one row per finding with its next step (${rep.rows.join(",")})`);
-  check(rep.imgs.length === 2 && rep.imgs.every((n) => n > 5000), `${label}: both maps drawn and copied as pictures for print (${rep.imgs.join(", ")})`);
+  // Step 2d: maps from the map engine in the run's grid (an SVG each: page 1 and one per topic), or, where the run's
+  // grid can't be reached, live maps copied as pictures for print.
+  check(rep.engine === "engine" ? rep.svgs === 3 : rep.imgs.length === 3 && rep.imgs.every((n) => n > 5000), `${label}: the report's maps drawn: page 1 and one per topic (${rep.engine}; ${rep.svgs} engine maps; ${rep.imgs.join(", ")})`);
   check(rep.sources > 0 && /Indicative desk screening/.test(rep.disclaimer), `${label}: sources and disclaimer in the report (${rep.sources} sources)`);
   check(/^\?u=metric&p=p-[\w-]+$/.test(rep.search) && /^Distances in metres and kilometres/.test(rep.units), `${label}: the report link carries its units and this browser's project (for the whole-run map sheet), and the report says which units it shows (${rep.search} "${rep.units.slice(0, 40)}")`);
   check(rep.crossing, `${label}: the report says the flowline crosses the site's edge, with its length on the site (package B) (${rep.flowline.join(" | ").slice(0, 300)})`);

@@ -110,6 +110,26 @@ table.checks .src-inline { display: none; }
   .checked th.lic { display: none; }
 }
 
+/* Report maps from the map engine (plan step 2d): an SVG in the run's grid, scaled to the page. */
+.rmap svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.rmap:empty { min-height: 200px; background: #eef2f2; border-radius: 6px; }
+.report-map .key { margin-top: 4px; }
+dl.lines { display: grid; grid-template-columns: minmax(10em, 32%) 1fr; gap: 3px 14px; margin: 0 0 8px; font-size: 14px; }
+dl.lines dt { color: var(--ink-2); }
+dl.lines dd { margin: 0; }
+dl.checklines dd.found { font-weight: 600; }
+dl.checklines dd.failed { color: var(--alert); font-weight: 600; }
+dl.checklines .must { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+h3.band { margin: 12px 0 4px; font-size: 13.5px; }
+h2 .sw { vertical-align: 1px; }
+table.evidence td.id { font-weight: 600; white-space: nowrap; }
+table.evidence td.cls { white-space: nowrap; font-size: 12.5px; }
+@media (max-width: 720px) {
+  dl.lines { grid-template-columns: 1fr; gap: 0; }
+  dl.lines dd { margin-bottom: 6px; }
+  table.evidence th.src, table.evidence td.src, table.evidence th.cls, table.evidence td.cls { display: none; }
+}
+
 @page { size: A4; margin: 14mm 14mm 16mm; }
 @media print {
   body { background: #fff; font-size: 10pt; }
@@ -127,6 +147,11 @@ table.checks .src-inline { display: none; }
   .findings .ev, .findings .theme { font-size: 8.5pt; }
   .sw { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .new-page { break-before: page; }
+  .rmap svg { border-radius: 0; }
+  dl.lines { font-size: 9pt; gap: 0 10pt; line-height: 1.35; }
+  .on-site h2, .around h2, .not-checked h2 { margin-top: 10pt; }
+  .report-map figcaption, .report-map .key { font-size: 8pt; }
+  h3.band { font-size: 10pt; margin: 6pt 0 2pt; }
   a { color: var(--ink); text-decoration: none; }
 }
 /* The area budget (the developable area). */

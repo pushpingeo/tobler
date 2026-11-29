@@ -2749,3 +2749,36 @@ Rob, on the whole-run sheets: "the maps are good"; the site should be the red ou
 - Tested: `npm test`; run-card browser check (195 pass, desktop and phone); sheet browser check (40 pass: four
   buttons on one row on both, the download read back as GeoJSON from a link). Screenshots looked at. Not tested: the
   whole-run download from a real project (same `openRun` the sheets use), the live site. No gate: no answer changes.
+
+## 29 Nov, late morning: step 2d, the report on the map engine
+
+- **Page 1 stands alone** (design, 28 Nov): the headline, the site map with its bands, **On the site** (each check
+  with something on or crossing the site, with its share where known), **Around the site** (by band, nearest first,
+  one line per check), **Not checked** (always shown, with the topics that have no check). Every line is written in
+  code from the run's checks (`pageOne` in `js/report.js`), never by the analyst. The analyst's summary is kept, after
+  page 1, headed "The analyst's summary" and marked as the model's.
+- **A page per topic with findings**, in the card's order (Rob, 29 Nov: each topic's map on its report page as well
+  as in the series): its map, its findings (the card's table), the evidence nearest first (what, where, class, source
+  and date) and the topic's checks. A finding's class shows on its closest evidence row only, since that row set it.
+  Then **Other topics checked** on one page: every topic with no finding of its own, its checks listed (a feature
+  there may still be cited under another topic). Then the back pages: the site and what was screened, what still
+  needs checking, method (with the coordinate statement), **Appendix: sources and licences** (the one the sheets
+  point to), the disclaimer.
+- **Report maps** (cartography skill, section 1): the map face from the series engine, alone, 180 × 100 mm on page 1
+  and 180 × 110 mm on topic pages, in the run's presentation CRS with the warped basemap; no ticks or coordinates;
+  north arrow by the corner rule; a simple scale bar (round length, labelled once) in the quieter bottom corner not
+  taken by the arrow. The key under each is the engine's legend (only what draws). The caption carries the basemap
+  attribution. Drawn plain at once, then the basemaps one at a time, as the series.
+- **Fallback:** a run without a presentation CRS (before 28 Nov), or where the registry doesn't answer in 15 s, gets
+  the old live maps (Web Mercator, for display), and the caption says so and why. An area budget and runs from
+  before checks keep the old single-page layout unchanged.
+- **The report reads the whole run** through `js/runsource.js` (agreed 29 Nov), as the sheets and the download do.
+- **A search area draws dashed on engine maps** (report and series), keyed "The search area". It wasn't before in the
+  series: a gap since 2c.
+- **A basemap style that doesn't load fails at once** (`js/basemapwarp.js`), not after the 30 s timeout, and the
+  report doesn't try again for its other maps. Before, a page with tiles blocked waited 30 s a map.
+- Tested: `npm test` (report tests 8, two new for page 1 and topic pages); all 15 browser checks pass (sheet 51 with
+  a new whole-run report: four engine maps with basemaps, page 1's lines, topic pages, appendix, a 7-page A4 PDF,
+  download is the whole run). Screenshots and the PDF looked at, desktop and phone. Not tested: a real run on the live
+  site; whether page 1 still fits one A4 page on a busy run (R21 has about 20 page-1 lines; it may run onto page 2).
+  No gate: no answer changes.
