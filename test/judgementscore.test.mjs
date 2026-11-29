@@ -98,7 +98,10 @@ test("flag recall: a found must fact counts when a flag cites the feature or its
 test("shape: the limit, and how many flags rest on things in range only", () => {
   const f = (cls) => ({ relevance: { class: cls }, evidence: [] });
   const s = shape({ flags: [f("on_site"), f("at_edge"), f("in_range"), f("pathway"), f("beyond_range"), f("in_range"), f("in_range"), f("in_range")] });
-  assert.deepEqual([s.flags, s.at_limit, s.direct, s.in_range_only, s.beyond_range], [8, true, 2, 6, 1]);
+  assert.deepEqual([s.flags, s.at_limit, s.direct, s.in_range_only, s.beyond_range], [8, true, 2, 6, 1], "a run from before 29 Nov had 8");
+  const eight = Array.from({ length: 8 }, () => f("in_range")), twelve = Array.from({ length: 12 }, () => f("in_range"));
+  assert.equal(shape({ flag_limit: 12, flags: eight }).at_limit, false, "8 is under a run's limit of 12");
+  assert.equal(shape({ flag_limit: 12, flags: twelve }).at_limit, true);
   assert.equal(shape({ flags: [f("on_site")] }).at_limit, false);
 });
 

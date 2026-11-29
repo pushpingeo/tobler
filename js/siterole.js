@@ -171,7 +171,7 @@ export function applySearchArea(flags, evidenceByFid) {
   const ORDER = { high: 0, medium: 1, low: 2 };
   return flags.map((f) => {
     const inside = (f.fids || []).map((id) => evidenceByFid.get(id)).filter((p) => p?.in_search_area);
-    const out = { ...f, risk: reword(f.risk), why: reword(f.why), next_step: reword(f.next_step) };
+    const out = { ...f, risk: reword(f.risk), ...(f.what ? { what: reword(f.what) } : {}), ...(f.concern ? { concern: reword(f.concern) } : {}), why: reword(f.why), next_step: reword(f.next_step) };
     if (!inside.length) return { ...out, relation: f.nearest_km == null ? null : "outside the search area" };
     const areas = inside.filter((p) => p.coverage != null);
     const coverage = areas.length ? Math.max(...areas.map((p) => p.coverage)) : null;

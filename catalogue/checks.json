@@ -3026,14 +3026,11 @@
       "answer": "count_by_band",
       "reached_by": ["water"],
       "reach_km": {
-        "local": 0,
-        "regional": 0,
+        "local": 0.25,
+        "regional": 0.5,
         "global": null
       },
-      "reach_why": "Open water on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place; large lakes mapped as relations are read only by their centre.",
-      "used_by": [
-        "developable-area"
-      ],
+      "reach_why": "Open water on the site and round it, as for flood zones: the site's drainage and run-off can reach it (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place; large lakes mapped as relations are read only by their centre.",
       "applies": {
         "setting": "land"
       },
@@ -3058,14 +3055,11 @@
       "answer": "count_by_band",
       "reached_by": ["water"],
       "reach_km": {
-        "local": 0.05,
-        "regional": 0.05,
+        "local": 0.25,
+        "regional": 0.5,
         "global": null
       },
-      "reach_why": "Watercourses across or beside the site, kept clear of. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers.",
-      "used_by": [
-        "developable-area"
-      ],
+      "reach_why": "Watercourses across the site or round it, as for flood zones: crossings, run-off and pollution pathways (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers.",
       "applies": {
         "setting": "land"
       },

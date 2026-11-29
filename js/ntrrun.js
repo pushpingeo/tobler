@@ -20,7 +20,7 @@ import { runDiff } from "./rundiff.js";
 import { waterDepth, vesselTraffic, seaLines } from "./seavalues.js";
 import { elevationFrom, elevationSignificance, elevationLine, elevationShort } from "./elevation.js";
 import { readDecision, settleDecision, settleScreen } from "./industry.js";
-import { relevanceOf, checkMaps, compareFlags, headlineOf, headlineText, relevanceLine, sourceNote, isRelevanceRun } from "./relevance.js";
+import { relevanceOf, checkMaps, compareFlags, headlineOf, headlineText, relevanceLine, sourceNote, isRelevanceRun, flagWords, riskLine } from "./relevance.js";
 import * as K from "./checks.js";
 import { areasNear } from "./ukareas.js";
 import { topicOf, TOPIC_IDS } from "./findings.js";
@@ -41,6 +41,10 @@ const bandOf = (p, run) => (p.surrounds ? AROUND : p.in_search_area && !(p.dista
 
 // tobler-run/2 (23 Nov): adds the checks. Old share links (tobler-run/1, no checks) still open.
 export const RUN_SCHEMA = "tobler-run/2";
+// The most flags the screen's analyst may raise: 12 since 29 Nov (Rob: raise from 8 and measure with three gate runs;
+// keep it only if fewer found must facts are left out). Recorded on each screen, so the judgement score reads the
+// limit the run had.
+export const FLAG_LIMIT = 12;
 export const SCREEN_TOOLS = ["get_place", "find_data", "get_data", "find_features_near", "get_elevation"];
 // Flags and findings carry a topic id in their "theme" field (the field name is kept for old records). Flags from
 // the IFC skill, or records from before 24 Nov, carry PS codes or the six old themes; topicOf reads them all.
@@ -58,7 +62,7 @@ export function summaryFromResult(json) {
   if (flags.length) {
     lines.push("", flags.some((f) => f.severity) ? "Flags, most serious first:" : "Flags:");
     const rank = (f) => (SEV_ORDER[f.severity] ?? 3) * 3 + (CONF_ORDER[f.confidence] ?? 2);
-    for (const f of [...flags].sort((a, b) => rank(a) - rank(b))) lines.push(`- ${f.risk}${f.next_step ? `. Next step: ${f.next_step}` : ""}`);
+    for (const f of [...flags].sort((a, b) => rank(a) - rank(b))) lines.push(`- ${f.relevance ? riskLine(f, (km) => U.dist(km, "metric")) : f.what ? [f.what, f.concern].filter(Boolean).join(": ") : f.risk}${f.next_step ? `. Next step: ${f.next_step}` : ""}`);
   } else lines.push("", "No flags raised.");
   const gaps = Array.isArray(json?.data_gaps) ? json.data_gaps.length : 0;
   if (gaps) lines.push("", `${gaps} gap${gaps === 1 ? "" : "s"} noted: see the gaps.`);
@@ -89,10 +93,11 @@ export function systemForScreen(skill) {
 - Never work out a distance yourself: the checks give them, measured from the footprint edge.
 - Items marked "around the site" are wide areas the site lies within: seas, regions, very large designations. They are not features on the site. Mention one only where being inside it matters for this project.
 - Name features and datasets as the checks name them.
+- A flag's "what" names the thing and its "concern" says what it could mean for this project. Neither says where it is or how far away ("on the site", "at the edge", "next to", "near", "80 m from"): the run writes that from the measurement.
 - A flag's evidence is a list of ids, never retyped names or distances: an evidence id (E7) from the checks' lines, or a check's id in square brackets ([heritage.listed-buildings]) when the check found something. The run fills in names, distances, sources and licences from the ids. Something you can't cite by id can't support a flag: put it in data_gaps.
 - What the checks couldn't answer, and evidence that matters for this site that no check covers, goes in data_gaps. Name up to three of those that a published map layer could answer in look_for, with two or three short words that would be in such a layer's title. Tobler searches for them after the run and asks the person before bringing anything in.
 - Your reply is the result: the short summary, then the JSON block, exactly as the method's Output section says.
-- Keep the result compact so it fits in one reply: summary under 300 words; at most 8 flags, each next_step one short line; at most 4 evidence items per flag (the nearest or strongest, and say in "why" how many more there are); "data_gaps" at most 12 short lines; leave "checked" as an empty list, because the run records what was checked itself. Keep your thinking before the result short: the reply limit (16,000 tokens) includes it.
+- Keep the result compact so it fits in one reply: summary under 300 words; at most ${FLAG_LIMIT} flags, each next_step one short line; at most 4 evidence items per flag (the nearest or strongest, and say in "why" how many more there are); "data_gaps" at most 12 short lines; leave "checked" as an empty list, because the run records what was checked itself. Keep your thinking before the result short: the reply limit (16,000 tokens) includes it.
 
 <method skill="${skill.name}" version="${skill.version}">
 ${skill.body}
@@ -197,12 +202,13 @@ function resolveRef(e, byFid, byCheck, d, sea) {
 export function traceResult(flags, evidence, d, { checks = [], sea = null, relevance = null } = {}) {
   const byFid = new Map(evidence.map((f) => [String(f.properties.fid).toUpperCase(), f.properties]));
   const byCheck = new Map((checks || []).map((c) => [c.id, c]));
+  const raw = new Map(); // traced flag → the analyst's own flag, for its what and concern
   const all = (flags || []).map((flag) => {
     const ev = (Array.isArray(flag.evidence) ? flag.evidence : []).map((e) => resolveRef(e, byFid, byCheck, d, sea));
     const traced = ev.filter((e) => e.traced);
     const dists = traced.map((e) => e.distance_km).filter((v) => v != null);
     return {
-      risk: String(flag.risk || "").trim(), theme: topicOf(flag.topic || flag.theme),
+      risk: String(flag.risk || [flag.what, flag.concern].filter(Boolean).join(": ")).trim(), theme: topicOf(flag.topic || flag.theme),
       ...(flag.linkage && typeof flag.linkage === "object" ? { linkage: {
         source: String(flag.linkage.source || "").slice(0, 160), pathway: String(flag.linkage.pathway || "").slice(0, 160), receptor: String(flag.linkage.receptor || "").slice(0, 160),
         rating: ["likely", "possible"].includes(flag.linkage.rating) ? flag.linkage.rating : "possible" } } : {}),
@@ -212,15 +218,23 @@ export function traceResult(flags, evidence, d, { checks = [], sea = null, relev
       fids: traced.map((e) => e.fid).filter(Boolean), nearest_km: dists.length ? Math.min(...dists) : null, traced: traced.length, untraced: ev.length - traced.length,
       ...(ev.length > traced.length ? { untraced_refs: ev.filter((e) => !e.traced).map((e) => `${e.ref || "?"} (${e.why})`) } : {}),
     };
-  });
+  }).map((f, i) => (raw.set(f, (flags || [])[i]), f));
   const maps = relevance ? checkMaps(checks || []) : null;
   const kept = all.filter((f) => f.traced > 0)
-    .map((f, i) => (relevance ? { ...f, relevance: relevanceOf(f.evidence, maps), _i: i } : f))
+    .map((f, i) => (relevance ? withWords({ ...f, relevance: relevanceOf(f.evidence, maps), _i: i }, raw.get(f)) : f))
     .sort(relevance ? compareFlags(relevance) : (a, b) => sevRank(a) - sevRank(b) || CONF_ORDER[a.confidence] - CONF_ORDER[b.confidence] || (a.nearest_km ?? 1e9) - (b.nearest_km ?? 1e9))
     // Finding IDs follow the order shown, so F-01 is the same on the card, the map, the download and later the PDF.
     .map(({ _i, ...f }, i) => ({ id: findingId(i), ...f }));
   const not_raised = all.filter((f) => f.traced === 0).map((f) => ({ risk: f.risk, theme: f.theme, refs: f.untraced_refs || [] }));
   return { flags: kept, not_raised };
+}
+// A screen's flag (step 2, 29 Nov): the analyst's what and concern, checked, with risk kept as the line in metres for
+// anything that still reads it. Every output builds the line itself with riskLine, in the person's units.
+function withWords(f, analyst) {
+  const w = flagWords(analyst || f, f.relevance, f);
+  const out = { ...f, ...w };
+  if (!w.concern) delete out.concern;
+  return { ...out, risk: riskLine(out, (km) => U.dist(km, "metric")) };
 }
 export const traceFlags = (flags, evidence, d, ctx = {}) => traceResult(flags, evidence, d, ctx).flags;
 // The gap line for a flag that wasn't raised.
@@ -255,6 +269,7 @@ export function systemForStudy(skill) {
 - ${FENCE_RULE}
 - Never work out a distance or an area yourself: use the distances the checks give.
 - Name features and datasets as the checks name them.
+- A flag's "what" names the thing and its "concern" says what it could mean for this project. Neither says where it is or how far away ("on the site", "at the edge", "next to", "near", "80 m from"): the run writes that from the measurement.
 - A linkage's evidence is a list of ids, never retyped names or distances: an evidence id (E7) or a check's id in square brackets ([ground.landfill]) when that check found something, as the checks below give them. The run fills in names, distances and sources from the ids. Something you can't cite by id can't support a linkage: put it in data_gaps.
 - Your reply is the result: the short summary, then the JSON block, exactly as the method's Output section says. Keep your thinking short: the reply limit includes it.
 
@@ -749,6 +764,9 @@ export async function runScreening({ host, site, inputs, asset, said = { search:
   const byRelevance = !study && !budget;
   const traced = traceResult(parsed.json?.flags, evidence, runLike, { checks: checkResults, sea: seaVals, relevance: byRelevance ? (catalogue?.topics || []).map((t) => t.id) : null });
   let flags = traced.flags;
+  // A summary put together from a repaired result is rebuilt from the traced flags, so its lines carry the place words
+  // code wrote (step 2, 29 Nov) and can't disagree with the card.
+  if (parsed.json && debug.cut_off_summary != null && byRelevance) parsed.summary = summaryFromResult({ ...parsed.json, flags });
   if (searchArea) {
     flags = applySearchArea(flags, new Map(evidence.map((f) => [f.properties.fid, f.properties])));
     parsed.summary = reword(parsed.summary);
@@ -768,7 +786,7 @@ export async function runScreening({ host, site, inputs, asset, said = { search:
         // A screen has no decision word (Rob, 27 Nov): only "insufficient evidence", set in code, when a topic's
         // must-checks all came back not checked. Its headline is built from the flags' classes.
         : settleScreen({ checks: checkResults, topicLabel: (t) => K.topicLabel(catalogue, t) }),
-      ...(byRelevance ? { order: "relevance", headline: headlineOf(flags, checkResults) } : {}),
+      ...(byRelevance ? { order: "relevance", headline: headlineOf(flags, checkResults), flag_limit: FLAG_LIMIT } : {}),
       started_at: started, finished_at: now(),
       site: {
         name: site.name, how_found: origin, confidence: site.origin?.method === "words" ? site.origin.confidence : site.origin?.method === "file" ? "from the person's file" : site.origin?.method === "service" ? "from a service the person chose" : "drawn",
@@ -952,7 +970,7 @@ export function headline(record) {
     run: r.id, site: r.site.name, scope: r.extent === "inside" ? "inside the area only" : "the site and its surroundings", distances: r.extent === "inside" ? "none (inside the area only)" : runDistancesLine(r), ...(r.reach?.changes?.length ? { your_changes: r.reach.changes.map((c) => c.line) } : {}), ...(r.reach?.not_used?.length ? { not_used: r.reach.not_used.map((n) => n.line) } : {}), asset: `${r.site.asset_label}${r.site.asset_assumed ? " (assumed)" : ""}`, stage: r.site.stage,
     ...(r.decision ? { decision: r.decision.value } : {}),
     flags: r.flags.length, ...(rel ? { headline: headlineText(r.headline) } : { by_confidence: byConf }),
-    top_flags: r.flags.slice(0, 5).map((f) => ({ id: f.id, risk: f.risk, ...(rel ? { relevance: f.relevance?.class || null } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), theme: f.theme, nearest_km: f.nearest_km })),
+    top_flags: r.flags.slice(0, 5).map((f) => ({ id: f.id, risk: riskLine(f, U.dist), ...(rel ? { relevance: f.relevance?.class || null } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), theme: f.theme, nearest_km: f.nearest_km })),
     evidence_features: evidenceOf(record).length, sources_checked: r.checked.length, not_checked: notChecked.map((c) => c.dataset).slice(0, 6), gaps: r.data_gaps.length,
     ...(r.parse_error ? { problem: r.parse_error } : {}),
     ...(r.replaces ? { replaces: { run: r.replaces.run, why: r.replaces.why, ...(r.replaces.diff ? { changed: r.replaces.diff.lines } : {}), ...(r.replaces.checks_changed ? { checks_changed: r.replaces.checks_changed } : {}) } } : {}),
@@ -1150,7 +1168,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this run is out of date: the site was edited after it)` } : {}),
         ...(r.decision ? { decision: r.decision } : {}), ...(isRelevanceRun(r) ? { headline: headlineText(r.headline) } : {}),
         // A screen's flags carry their class and its line, set in code (package E), in place of a rating.
-        flags: r.flags.map((f) => ({ id: f.id, risk: f.risk, theme: topicOf(f.theme), ...(f.relevance ? { relevance: f.relevance.class, where: relevanceLine(f.relevance, U.dist), source: sourceNote(f) } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), why: f.why, ...(f.next_step ? { next_step: f.next_step } : {}),
+        flags: r.flags.map((f) => ({ id: f.id, risk: riskLine(f, U.dist), theme: topicOf(f.theme), ...(f.relevance ? { relevance: f.relevance.class, where: relevanceLine(f.relevance, U.dist), source: sourceNote(f) } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), why: f.why, ...(f.next_step ? { next_step: f.next_step } : {}),
           evidence: f.evidence.map((e) => ({ name: e.name, distance_km: e.distance_km, band: e.band, dataset: e.dataset, publisher: e.publisher, traced: e.traced })) })),
         checked: r.checked.map((c) => ({ dataset: c.dataset, publisher: c.publisher, result: c.result, ...(c.count ? { count: c.count } : {}), ...(c.why ? { why: c.why.slice(0, 160) } : {}) })),
         data_gaps: r.data_gaps,

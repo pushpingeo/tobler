@@ -2,7 +2,7 @@
 // Layout follows the outline in the plan ("Outputs", PDF), from the ESIA read: decision first, a site map, a map of
 // numbered findings, one row per finding, the evidence and gaps, the method, sources and licences, the disclaimer.
 // No DOM, so it can be tested; js/reportpage.js draws it.
-import { CLASSES, sourceNote, headlineText, isRelevanceRun, isDirect, inSentence, shortLabel } from "./relevance.js";
+import { CLASSES, sourceNote, headlineText, isRelevanceRun, isDirect, inSentence, shortLabel, riskLine } from "./relevance.js";
 import { relationPart } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import { topicInfo, topicOf } from "./findings.js";
@@ -50,7 +50,7 @@ function labelPoint(f, centre) {
 // One row per finding, in the order shown on the card.
 export function findingRows(run) {
   return run.flags.map((f) => ({
-    id: f.id || "", risk: f.risk, theme: themeLabel(f.theme), colour: topicInfo(f.theme).colour,
+    id: f.id || "", risk: riskLine(f), theme: themeLabel(f.theme), colour: topicInfo(f.theme).colour,
     // A screen's finding carries its relevance class and source note, set in code (package E); older runs their rating.
     ...(f.relevance ? { relevance: f.relevance, relevance_badge: CLASSES[f.relevance.class]?.badge || f.relevance.class, source_note: sourceNote(f) } : { severity: f.severity || "not rated", confidence: f.confidence }),
     nearest_km: f.nearest_km, why: f.why || "", next_step: f.next_step || "",
