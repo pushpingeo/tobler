@@ -26,7 +26,7 @@ const ATTRIBUTION = "© OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (O
 const ASSETS = (() => { try { return JSON.parse($("asset-versions")?.textContent || "{}"); } catch { return {}; } })();
 const asset = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
 // Report maps (plan step 2d): the map face alone, in millimetres, sized for A4's text width (182 mm at 14 mm margins).
-const FRAME_P1 = { x: 0, y: 0, w: 180, h: 100 }; // shorter, so page 1 holds its lists too
+const FRAME_P1 = { x: 0, y: 0, w: 180, h: 95 }; // the mock-up had 105; 10 mm less leaves room for busy runs on page 1
 const FRAME_TOPIC = { x: 0, y: 0, w: 180, h: 110 };
 const store = (k) => { try { return localStorage.getItem(`tobler.${k}`); } catch { return null; } };
 // Units: the ones the link was made in (?u=, package C), else this browser's choice, else metric. The report says which.
@@ -274,22 +274,43 @@ function render(record) {
   // not checked); then a page per topic with findings, each with its map; then the other topics checked; then the
   // back pages. Every line on page 1 is written in code from the checks.
   const p1 = pageOne(r, { km: (v) => U.dist(v), units: U.getUnits() });
-  const p1Map = reportFigure("map-p1", `${searchArea ? "The search area" : "The site"} and what was found around it, to the furthest finding. Dashed rings are the reporting bands; numbers are the findings, on the topic pages. Shapes are simplified for display.`);
+  const p1Map = reportFigure("map-p1", `${searchArea ? "The search area" : "The site"} and what was found around it. Dashed rings are the reporting bands; numbers are the findings, on the pages that follow.`);
+  // Page 1's lay-out follows the mock-up Rob reviewed (28 Nov): a masthead, the headline, the map, then two compact
+  // columns: on the site and not checked on the left, around the site by band on the right. Lists, not tables.
+  const bullets = (items, cls = "") => {
+    const ul = el("ul", null, `tight ${cls}`.trim());
+    for (const [k, v] of items) { const li = el("li"); li.append(el("b", k), document.createTextNode(v ? `: ${v}` : "")); ul.append(li); }
+    return ul;
+  };
   const onSec = el("section", null, "on-site");
   onSec.append(el("h2", searchArea ? "In the search area" : "On the site"));
-  if (p1.onSite.length) onSec.append(lineList(p1.onSite.map((x) => [x.label, U.localise(x.line)])));
+  if (p1.onSite.length) onSec.append(bullets(p1.onSite.map((x) => [x.label, U.localise(x.line)])));
   else onSec.append(el("p", "Nothing the checks look for is on or crosses the site."));
-  const aroundSec = el("section", null, "around");
-  aroundSec.append(el("h2", searchArea ? "Around the search area" : "Around the site"));
-  if (!p1.around.length) aroundSec.append(el("p", `Nothing found around the site, out to each check's own distance (${U.localise(runDistancesLine(r))}).`));
-  for (const b of p1.around) { aroundSec.append(el("h3", b.band, "band")); aroundSec.append(lineList(b.items.map((x) => [x.label, U.localise(x.line)]))); }
-  aroundSec.append(el("p", `${cap(U.localise(runDistancesLine(r)))}. ${p1.nothing} check${p1.nothing === 1 ? "" : "s"} found nothing; every check is listed by topic on the pages that follow.`, "made"));
   const ncSec = el("section", null, "not-checked");
   ncSec.append(el("h2", "Not checked"));
-  if (p1.notChecked.length) ncSec.append(lineList(p1.notChecked.map((x) => [`${x.label}${x.must ? " (must)" : ""}`, x.why])));
+  // On page 1 a service's own error text is cut to the plain reason; the topic's checks keep it whole.
+  const plainWhy = (w) => { const i = String(w).indexOf(": "); return i > 0 && /HTTP|fetch|atlas|arcgis|server|status|error|timed? ?out/i.test(w.slice(i)) ? w.slice(0, i) : w; };
+  if (p1.notChecked.length) ncSec.append(bullets(p1.notChecked.map((x) => [`${x.label}${x.must ? " (must)" : ""}`, plainWhy(x.why)]), "warn"));
   else ncSec.append(el("p", "Every check answered."));
   if (p1.noCheck) ncSec.append(el("p", `${p1.noCheck}.`, "made"));
   ncSec.append(el("p", "Not checked is not the same as none found.", "made"));
+  const aroundSec = el("section", null, "around");
+  aroundSec.append(el("h2", searchArea ? "Around the search area" : "Around the site"));
+  if (!p1.around.length) aroundSec.append(el("p", "Nothing found around the site, out to each check's own distance."));
+  for (const b of p1.around) { aroundSec.append(el("div", b.band, "bandlab")); aroundSec.append(bullets(b.items.map((x) => [x.label, U.localise(x.line)]))); }
+  aroundSec.append(el("p", `${cap(U.localise(runDistancesLine(r)))}. ${p1.nothing} check${p1.nothing === 1 ? "" : "s"} found nothing; every check is listed by topic on the pages that follow.`, "made"));
+  // The three lists flow through two balanced columns, so a busy run still fits one A4 page.
+  const cols = el("div", null, "cols");
+  cols.append(onSec, aroundSec, ncSec);
+  // The masthead: what was screened, where and when; Tobler's name on the right.
+  const rh = el("header", null, "rh");
+  const rhText = el("div");
+  const area = String(s.summary || "").split(",")[0].trim();
+  rhText.append(el("p", `Site screening · ${kindLabel.toLowerCase()}`, "kicker"), el("h1", s.name || "Site"),
+    el("p", [r.study ? null : cap(s.asset_label || "") + (s.asset_assumed ? " (assumed)" : ""), /\d/.test(area) ? area : null, s.setting, `screened ${when(r.finished_at)}`, `run ${r.id}`].filter(Boolean).join(" · "), "meta"));
+  rh.append(rhText, el("div", "Tobler", "logo"));
+  const pageOneSec = el("section", null, "page-one");
+  pageOneSec.append(rh, ...(oldNote ? [oldNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : []), p1Map.fig, cols);
 
   // The analyst's summary, kept and marked as the analyst's (it isn't Tobler's own wording).
   const said = summary.querySelectorAll("p, ul").length ? summary : null;
@@ -341,7 +362,7 @@ function render(record) {
   src.insertBefore(el("p", "Every layer this report and its maps draw on: publisher, licence and the date it was queried. A licence the publisher doesn't state stays \"not stated\". Check licences before any commercial use.", "made"), src.children[1]);
   src.classList.add("new-page");
 
-  main.replaceChildren(...lead, p1Map.fig, onSec, aroundSec, ncSec, ...(said ? [said] : []), ...topicSecs.map((x) => x.sec), ...(restSec ? [restSec] : []), siteSec, ...(gapSec.childElementCount ? [gapSec] : []), meth, src, foot);
+  main.replaceChildren(pageOneSec, ...(said ? [said] : []), ...topicSecs.map((x) => x.sec), ...(restSec ? [restSec] : []), siteSec, ...(gapSec.childElementCount ? [gapSec] : []), meth, src, foot);
   const done = reportMaps(record, p1Map, topicSecs, { site, evid, searchArea });
   pending.push(done);
   done.finally(() => { window.__report.ready = true; });
@@ -399,12 +420,6 @@ function reportFigure(id, caption) {
   const key = el("ul", null, "key");
   fig.append(box, img, el("figcaption", caption), key);
   return { fig, box, img, key, caption };
-}
-// Label and line, as a definition list.
-function lineList(pairs) {
-  const dl = el("dl", null, "lines");
-  for (const [k, v] of pairs) dl.append(el("dt", k), el("dd", v));
-  return dl;
 }
 // A topic's checks, one line each: found, none found or not checked.
 function checkLines(items) {
@@ -476,7 +491,7 @@ async function reportMaps(record, p1, topics, { site, evid, searchArea }) {
     if (bm.error) failed.push(bm.error);
     m.fig.box.innerHTML = reportMapSvg(m.plan, { id: `m${i}`, basemap: bm.error ? { missing: bm.error } : { href: bm.href, attribution: ATTRIBUTION } });
     const cap = m.fig.fig.querySelector("figcaption");
-    cap.textContent = `${m.fig.caption} ${bm.error ? "Basemap not drawn." : "Basemap © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors."} Coordinates: see Method.`;
+    cap.textContent = `${m.fig.caption} ${bm.error ? "Basemap not drawn." : "Basemap: OpenFreeMap, © OpenStreetMap contributors."}`;
     await new Promise((ok) => setTimeout(ok, 0));
   }
   window.__report.basemaps = failed.length ? `failed: ${failed.join("; ")}` : "drawn";

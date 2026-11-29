@@ -280,7 +280,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   rp.on("pageerror", (e) => repErrors.push(e.message));
   await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
   const rep = await rp.evaluate(() => ({
-    url: location.href.length, h1: document.querySelector("h1")?.textContent, error: window.__report?.error || "",
+    url: location.href.length, h1: `${document.querySelector(".kicker")?.textContent}|${document.querySelector("h1")?.textContent}`, error: window.__report?.error || "",
     decision: document.querySelector(".decision")?.textContent || "",
     rows: [...document.querySelectorAll(".findings tbody tr")].map((tr) => tr.querySelector(".id").textContent),
     next: document.querySelector(".findings .next")?.textContent || "",
@@ -292,7 +292,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     flowline: document.body.innerText.split("\n").filter((l) => /flowline/i.test(l)).slice(0, 4),
     crossing: /Rosebank 9 inch Production flowline 1 · crosses the site's edge, 4\.9\d km of it on site/.test(document.body.innerText),
   }));
-  check(!rep.error && rep.h1 === "Constraints screenArea 1" && /^On the site or at its edge: /.test(rep.decision), `${label}: report opens from the link with the site and headline (${rep.error || rep.h1}; ${rep.url} chars)`);
+  check(!rep.error && rep.h1 === "Site screening · constraints screen|Area 1" && /^On the site or at its edge: /.test(rep.decision), `${label}: report opens from the link with the site and headline (${rep.error || rep.h1}; ${rep.url} chars)`);
   check(rep.rows.join(",") === "F-01,F-02" && /^Next step: Agree crossing/.test(rep.next), `${label}: report has one row per finding with its next step (${rep.rows.join(",")})`);
   // Step 2d: maps from the map engine in the run's grid (an SVG each: page 1 and one per topic), or, where the run's
   // grid can't be reached, live maps copied as pictures for print.

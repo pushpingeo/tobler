@@ -2800,3 +2800,16 @@ Results: `eval/geocoders/gc-v1/`.
   the district instead of the village. Not judged: there's no truth for those anchors.
 - **Doesn't touch Overpass:** the timeouts outside the core markets are feature searches, which neither geocoder does.
 - Not decided: whether to add it. It's a new external service and its key would live in the Worker, both Rob's call.
+
+## 29 Nov, late morning: page 1 back to the mock-up's layout, on one page
+
+- Rob: page 1 spilled over a page and wasn't the layout he'd reviewed. It had become the screen layout (a stacked
+  label/value list) rather than the mock-up's. Now, as the mock-up: a masthead ("Site screening · constraints screen",
+  the site's name, asset, area, setting, date and run; Tobler on the right), the headline in bold without the box, the
+  map, then the lists as compact bullets ("**Label**: line") in two columns, bands as small grey labels. The three
+  lists (on the site, around the site, not checked) flow through two balanced columns, so a busy run still fits.
+- To fit: two classes of one check in the same band share a line ("Flood Zone 3, 30 m; Flood Zone 2, 20 m"); a
+  service's own error text is cut to its plain reason on page 1 (the topic's checks keep it whole); a shorter caption;
+  print sizes of 8 to 8.5 pt for the lists; **the page-1 map is 180 × 95 mm, not the mock-up's 105**, to leave room.
+- The sheet browser check now measures page 1 in print: the made-up run 180 mm, and R21's 24 page-1 lines 251 mm,
+  of the 267 mm an A4 page holds at the report's margins. A run with much more than R21 on page 1 could still spill.

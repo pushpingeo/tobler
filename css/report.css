@@ -110,6 +110,26 @@ table.checks .src-inline { display: none; }
   .checked th.lic { display: none; }
 }
 
+/* Page 1 (step 2d), as the mock-up Rob reviewed: masthead, headline, map, two compact columns. */
+.page-one .rh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 10px; }
+.page-one .rh h1 { margin: 2px 0 2px; }
+.page-one .rh .meta { margin: 0; }
+.page-one .logo { font-weight: 700; letter-spacing: .02em; font-size: 16px; }
+.page-one .decision { background: none; border: 0; padding: 0; margin: 6px 0 10px; font-size: 15px; font-weight: 600; }
+.page-one .decision b { font-weight: 600; }
+.page-one .cols { columns: 2; column-gap: 24px; margin-top: 10px; }
+.page-one .cols h2 { break-after: avoid; }
+.page-one .cols li, .page-one .cols .bandlab { break-inside: avoid; break-after: auto; }
+.page-one .cols .bandlab { break-after: avoid; }
+.page-one .cols > section:first-child h2 { margin-top: 0; }
+.page-one h2 { font-size: 15px; margin: 8px 0 4px; }
+ul.tight { margin: 0 0 6px; padding-left: 16px; font-size: 13.5px; }
+ul.tight li { margin: 2px 0; }
+ul.tight.warn li { color: #7a4b00; }
+.bandlab { font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin-top: 6px; }
+.page-one .key { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+@media screen and (max-width: 720px) { .page-one .cols { columns: 1; } .page-one .rh .logo { display: none; } }
+
 /* Report maps from the map engine (plan step 2d): an SVG in the run's grid, scaled to the page. */
 .rmap svg { display: block; width: 100%; height: auto; border-radius: 6px; }
 .rmap:empty { min-height: 200px; background: #eef2f2; border-radius: 6px; }
@@ -147,6 +167,21 @@ table.evidence td.cls { white-space: nowrap; font-size: 12.5px; }
   .findings .ev, .findings .theme { font-size: 8.5pt; }
   .sw { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .new-page { break-before: page; }
+  /* Page 1 holds on one A4 page (Rob, 29 Nov). */
+  .page-one { font-size: 8.5pt; line-height: 1.25; }
+  .page-one .rh { padding-bottom: 2.5mm; margin-bottom: 2.5mm; }
+  .page-one .rh h1 { font-size: 18pt; }
+  .page-one .rh .meta { font-size: 8.5pt; }
+  .page-one .logo { font-size: 12pt; }
+  .page-one .decision { font-size: 10.5pt; margin: 1.5mm 0 2.5mm; }
+  .page-one .report-map figcaption, .page-one .key { font-size: 7pt; margin-top: .6mm; line-height: 1.2; }
+  .page-one .report-map .key li { margin: 0; }
+  .page-one .cols { column-gap: 6mm; margin-top: 2mm; }
+  .page-one h2 { font-size: 10pt; margin: 2.5mm 0 1mm; }
+  ul.tight { font-size: 8pt; line-height: 1.22; padding-left: 3.5mm; margin-bottom: 1mm; }
+  ul.tight li { margin: .25mm 0; }
+  .bandlab { font-size: 7.5pt; margin-top: 1.5mm; }
+  .page-one .made { font-size: 7.5pt; margin: 1mm 0; }
   .rmap svg { border-radius: 0; }
   dl.lines { font-size: 9pt; gap: 0 10pt; line-height: 1.35; }
   .on-site h2, .around h2, .not-checked h2 { margin-top: 10pt; }

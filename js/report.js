@@ -134,7 +134,10 @@ export function pageOne(run, { km = (v) => `${v} km`, units = "metric" } = {}) {
   const into = (from, to, item) => {
     const k = `${from}|${to}`;
     if (!bands.has(k)) bands.set(k, { band: bandLabel(from, to, units), from_km: from, to_km: to, items: [] });
-    bands.get(k).items.push(item);
+    // One line per check per band: two classes of one check in the same band share it (page 1 is short).
+    const same = bands.get(k).items.find((x) => x.label === item.label);
+    if (same) { same.line += `; ${item.line}`; same.nearest_km = Math.min(same.nearest_km, item.nearest_km); }
+    else bands.get(k).items.push(item);
   };
   // The ladder band a distance falls in, from a check's own bands where it has them, else the run's ladder.
   const ladder = run.reach?.ladder?.length ? run.reach.ladder : [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 30, 50];

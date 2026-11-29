@@ -71,6 +71,9 @@ const fullRecord = { ...record, features: [...record.features,
       { id: "ground.peat", topic: "ground-soil", label: "Peat and carbon-rich soils", state: "not_checked", answer: "classes", reach_km: 0, why: "not in Tobler's data yet" },
       { id: "heritage.battlefields", topic: "heritage", label: "Battlefields", state: "none", answer: "count_by_band", count: 0, reach_km: 0.5, bands: [] }] } };
 const slimCode = await encodeRun(slimRun(fullRecord));
+// A busy run for page 1 (Rob, 29 Nov: page 1 must hold on one A4 page): R21's checks from a gate run, the made-up site.
+const busyRun = json("eval/replay/runs/gate-2026-11-28-wirral/R21.json").record.tobler_run;
+const busyCode = await encodeRun(slimRun({ ...record, tobler_run: { ...record.tobler_run, checks: busyRun.checks, reach: busyRun.reach } }));
 
 // Synthetic basemap: a dot every 0.02° round the site.
 const dots = [];
@@ -242,14 +245,33 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     `${label}: the report draws page 1's map and one per topic with the map engine, each with its basemap, no live maps left (${rep.error || rep.engine}; ${rep.svgs} maps; ${JSON.stringify(rep.plans)})`);
   check(rep.h2.slice(0, 3).join("|") === "On the site|Around the site|Not checked" && rep.h2.includes("Water") && rep.h2.includes("Community and health") && rep.h2.includes("Material assets") && rep.h2.includes("Other topics checked") && rep.h2.includes("Appendix: sources and licences"),
     `${label}: page 1 (on the site, around, not checked), then topic pages, other topics and the sources appendix (${rep.h2.join(" | ")})`);
-  check(/Overhead power lines1 on or crossing the site, among them Power line/.test(rep.on) && /Farmland gradeGrade 3 \(all of it\)/.test(rep.on) && /250–500 mSchools and nurseries1, nearest A school at 400 m/.test(rep.around) && /500 m–1 kmSchools and nurseries1/.test(rep.around) && /Peat and carbon-rich soilsnot in Tobler's data yet/.test(rep.nc),
+  check(/Overhead power lines: 1 on or crossing the site, among them Power line/.test(rep.on) && /Farmland grade: Grade 3 \(all of it\)/.test(rep.on) && /250–500 mSchools and nurseries: 1, nearest A school at 400 m/.test(rep.around) && /500 m–1 kmSchools and nurseries: 1/.test(rep.around) && /Peat and carbon-rich soils: not in Tobler's data yet/.test(rep.nc),
     `${label}: page 1's lines come from the checks (${rep.on.slice(0, 80)} | ${rep.around.slice(0, 90)} | ${rep.nc.slice(0, 60)})`);
   check(/The site/.test(rep.keys[0]) && rep.keys.every((k) => k.length > 0) && !rep.wide, `${label}: each map has its key from what draws; the page isn't wider than the screen (${rep.keys[0].slice(0, 80)})`);
   await page.screenshot({ path: `${OUT}/report-${label}.png`, fullPage: true });
   const [dl2] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click("#data")]);
   const gj2 = JSON.parse(readFileSync(await dl2.path(), "utf8"));
   check(!gj2.partial && gj2.features.length === fullRecord.features.length && !/from-link/.test(dl2.suggestedFilename()), `${label}: opened from the run, Download data is the whole run (${gj2.features.length} features, ${dl2.suggestedFilename()})`);
+  // Page 1 laid out as the mock-up (masthead, headline, map, two columns) and, printed, inside one A4 page (267 mm of
+  // text height at 14 + 16 mm margins), also for a busy run.
+  const fits = async () => {
+    await page.emulateMedia({ media: "print" });
+    await page.setViewportSize({ width: Math.round(182 / 25.4 * 96), height: 1100 });
+    const h = await page.evaluate(() => { const e = document.querySelector(".page-one"); return { h: e.getBoundingClientRect().height, mm: e.getBoundingClientRect().height / 96 * 25.4, cols: Number(getComputedStyle(e.querySelector(".cols")).columnCount), logo: !!e.querySelector(".rh .logo") }; });
+    await page.emulateMedia({ media: null }); await page.setViewportSize(viewport);
+    return h;
+  };
   if (label === "desktop") {
+    const p1 = await fits();
+    check(p1.cols === 2 && p1.logo && p1.mm <= 267, `${label}: page 1 printed is the masthead, headline, map and two columns, ${p1.mm.toFixed(0)} mm tall (one A4 page holds 267 mm)`);
+    await page.goto(`http://localhost:8000/report.html?u=metric#${busyCode}`);
+    await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
+    const busy = await fits();
+    const lines = await page.evaluate(() => document.querySelectorAll(".page-one ul.tight li").length);
+    check(busy.mm <= 267, `${label}: a busy run's page 1 (R21's checks, ${lines} lines) still prints on one A4 page (${busy.mm.toFixed(0)} mm of 267)`);
+    await page.pdf({ path: `${OUT}/report-busy.pdf`, preferCSSPageSize: true, printBackground: true });
+    await page.goto(`http://localhost:8000/report.html?u=metric&p=p-test#${slimCode}`);
+    await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
     await page.pdf({ path: `${OUT}/report.pdf`, preferCSSPageSize: true, printBackground: true });
     const pdf = readFileSync(`${OUT}/report.pdf`), pages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
     check(pages >= 5 && pages <= 9, `${label}: the report prints to ${pages} A4 pages (page 1, topic pages, back pages)`);
