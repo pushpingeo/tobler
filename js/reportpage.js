@@ -14,6 +14,7 @@ import { relevanceLine, isRelevanceRun } from "./relevance.js";
 import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog } from "./report.js";
 import { distanceNote } from "./developable.js";
 import { presentationLine } from "./presentation.js";
+import { openRun } from "./runsource.js";
 
 const $ = (id) => document.getElementById(id);
 const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
@@ -56,6 +57,24 @@ $("copy").addEventListener("click", async () => {
   label.textContent = ok ? "Link copied" : "Copy from the address bar";
   $("copy").classList.remove("icon-only"); // the result shows in words, even on a phone
   setTimeout(() => { label.textContent = "Copy link"; $("copy").classList.add("icon-only"); }, 2500);
+});
+
+// Download data (Rob, 29 Nov: on the report's toolbar, off the run card). For now the run as GeoJSON; step 2e makes it
+// the data pack. Opened from Tobler (?p), it's the whole run from this browser's project; from a shared link alone it's
+// only what the findings cite, and the file says so.
+$("data").addEventListener("click", async () => {
+  try {
+    const { record, full } = await openRun(location.hash, new URLSearchParams(location.search).get("p"));
+    const r = record.tobler_run;
+    const partial = full ? {} : { partial: "From a shared link: only the features the findings cite. Open the run in Tobler, where it was screened, for everything found." };
+    // The disclaimer travels with the data: first in the file, as well as in the run's record.
+    const blob = new Blob([JSON.stringify({ type: record.type, disclaimer: DISCLAIMER, ...partial, ...record }, null, 1)], { type: "application/geo+json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `tobler-${r.id}-${String(r.site?.name || "run").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}${full ? "" : "-from-link"}.geojson`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { $("data").title = `The data couldn't be made: ${e.message}`; }
 });
 
 try {

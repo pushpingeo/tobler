@@ -9,7 +9,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=fc8a4fb4">
+<link rel="stylesheet" href="css/workspace.css?v=aa2cbdc7">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -72,7 +72,7 @@
   "./js/vendor/fileread.js": "./js/vendor/fileread.js?v=c6e0d988",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
-  "./js/workspace.js": "./js/workspace.js?v=d1f47921",
+  "./js/workspace.js": "./js/workspace.js?v=6279d0cd",
   "@turf/turf": "./js/vendor/turf.js?v=555787c6",
   "osmtogeojson": "./js/vendor/osmtogeojson.js?v=75ffea00"
  }
@@ -383,18 +383,13 @@
     <details class="checked"><summary></summary><ul></ul></details>
     <div class="edit">
       <button type="button" data-op="report" class="primary"><span class="ic ic-report" aria-hidden="true"></span>Open report</button>
-      <details class="more"><summary aria-label="More" title="More"><span class="ic ic-dots" aria-hidden="true"></span></summary>
-        <div class="more-menu">
-          <button type="button" data-op="share"><span class="ic ic-link" aria-hidden="true"></span>Copy share link</button>
-          <button type="button" data-op="download"><span class="ic ic-download" aria-hidden="true"></span>Download run (GeoJSON)</button>
-        </div>
-      </details>
+      <button type="button" data-op="share" class="icon-only" title="Copy share link" aria-label="Copy share link"><span class="ic ic-link" aria-hidden="true"></span></button>
     </div>
     <p class="share-note" hidden></p>
     <p class="disclaimer"></p>
   </article>
 </template>
 
-<script type="module" src="js/workspace.js?v=d1f47921"></script>
+<script type="module" src="js/workspace.js?v=6279d0cd"></script>
 </body>
 </html>

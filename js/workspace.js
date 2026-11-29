@@ -1569,7 +1569,11 @@ function startProgress(ev) {
   const est = estimateFor(kind);
   const box = el("div", null, "progress");
   const studyLabel = ev.study ? (profile?.skills_offered || []).find((x) => x.id === ev.study)?.label || "study" : null;
-  box.append(el("p", `${studyLabel ? `Running the ${studyLabel.toLowerCase()} for` : "Screening"} ${ev.site}. This usually takes about ${fmtSecs(est.secs)} (${est.basis}); you can keep looking at the map meanwhile.`, "progress-title"));
+  // The buffer pulse beside the title, larger than the activity line's: the same drawing, cloned.
+  const head = el("div", null, "progress-head");
+  const pulse = $("activity").querySelector(".pulse")?.cloneNode(true);
+  head.append(...(pulse ? [pulse] : []), el("p", `${studyLabel ? `Running the ${studyLabel.toLowerCase()} for` : "Screening"} ${ev.site}. This usually takes about ${fmtSecs(est.secs)} (${est.basis}); you can keep looking at the map meanwhile.`, "progress-title"));
+  box.append(head);
   const bar = el("div", null, "progress-bar"); bar.append(el("span"));
   bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", "Screening progress");
   box.append(bar, el("p", "Starting…", "progress-step"));
@@ -1848,8 +1852,6 @@ function showRun(record) {
     } finally { btn.disabled = false; activity(""); }
   });
   card.querySelector('[data-op="show"]').addEventListener("click", () => { slider.value = String(stepOf(entry.km)); showRunOnMap(record); });
-  // The More menu closes once something in it is used.
-  card.querySelectorAll(".more-menu button").forEach((b) => b.addEventListener("click", () => { card.querySelector(".more").open = false; }));
   // Zoom to this run: its findings back on the map at its own distance (was "Show on map" in More; icon in the header).
   // The report and the share link are the same page: the run, slimmed and compressed into the link (js/share.js).
   // Nothing is stored. The report opens in a new tab, where "Save as PDF" prints it.
@@ -1865,8 +1867,8 @@ function showRun(record) {
       sessionLog.push({ at: new Date().toISOString(), report: r.id, chars: s.chars });
     } catch (e) { w?.close(); shareNote.hidden = false; shareNote.textContent = `The report couldn't be made: ${e.message}`; }
   });
-  // The map series and (step 2e) the data pack open from the report's toolbar, not the card (Rob, 29 Nov): one way out
-  // of the chat. The report carries ?p, so they draw the whole run from this browser's project.
+  // The map series and the data download open from the report's toolbar, not the card (Rob, 29 Nov): one way out
+  // of the chat. Copy share link is the card's only other button, an icon (More had nothing else left in it). The report carries ?p, so they draw the whole run from this browser's project.
   card.querySelector('[data-op="share"]').addEventListener("click", async () => {
     shareNote.hidden = false;
     try {
@@ -1878,15 +1880,6 @@ function showRun(record) {
       if (how === "shown") { showLinkToCopy(shareNote, s.url); return; }
       shareNote.textContent = `Link copied. It opens this run's report and holds the run itself, so nothing is stored online.${s.long ? " It's a long link: email is safer than some chat apps, which cut long links." : ""}`;
     } catch (e) { shareNote.textContent = `The link couldn't be made: ${e.message}`; }
-  });
-  card.querySelector('[data-op="download"]').addEventListener("click", () => {
-    // The disclaimer travels with the data: first in the file, as well as in the run's record.
-    const blob = new Blob([JSON.stringify({ type: record.type, disclaimer: DISCLAIMER, ...record }, null, 1)], { type: "application/geo+json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `tobler-${r.id}-${r.site.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.geojson`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   });
   paintRun(entry);
   if (pendingReply?.isConnected) $("conversation").insertBefore(card, pendingReply);

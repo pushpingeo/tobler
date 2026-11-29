@@ -436,13 +436,6 @@ a { color: var(--sea); }
 .run .checks p.caveat { margin: 6px 0 2px; font-size: 12.5px; color: var(--ink-2); border-left: 2px solid var(--rule); padding-left: 8px; }
 .run details.nocheck p { margin: 2px 0 4px 18px; color: var(--ink-2); }
 .run .edit { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
-.run .edit .more { position: relative; }
-.run .edit .more > summary { list-style: none; color: var(--ink); border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 4px 9px; font-size: 13px; cursor: pointer; }
-.run .edit .more[open] > summary, .run .edit .more > summary:hover { border-color: var(--ink-2); }
-.run .edit .more > summary::-webkit-details-marker { display: none; }
-.run .edit .more > summary::after { content: " ▾"; font-size: 11px; }
-.run .edit .more-menu { position: absolute; z-index: 5; right: 0; bottom: calc(100% + 4px); display: grid; gap: 4px; padding: 6px; min-width: 210px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; box-shadow: var(--shadow); }
-.run .edit .more-menu button { width: 100%; text-align: left; }
 .run .flag summary { color: var(--ink); }
 .shape .actions .card-delete:hover { color: var(--alert); }
 .shape.gone .card-delete { display: none; }
@@ -606,10 +599,8 @@ button > .ic { margin-right: 6px; }
 .icon-btn:hover, .icon-btn:focus-visible { color: var(--ink); border-color: var(--ink-2); }
 .icon-btn > .ic { margin: 0; }
 .run header .icon-btn { margin-left: auto; align-self: center; }
-.run .edit .more > summary { display: inline-flex; align-items: center; padding: 4px 7px; }
-.run .edit .more > summary::after { content: none; }
-.run .edit .more > summary > .ic { margin: 0; }
-.run .edit .more-menu button { display: flex; align-items: center; }
+.run .edit .icon-only { display: inline-flex; align-items: center; padding: 4px 7px; }
+.run .edit .icon-only > .ic { margin: 0; }
 .run .edit button[data-op="report"] { display: inline-flex; align-items: center; }
 
 /* The buffer pulse (Rob, 27 Nov, picked; 29 Nov, for processing time): while Tobler measures around a site. The site
@@ -618,18 +609,20 @@ button > .ic { margin-right: 6px; }
 .activity .pulse { display: none; width: 16px; height: 16px; flex: none; overflow: visible; }
 .activity.with-pulse .globe { display: none; }
 .activity.with-pulse:not(.empty) .pulse { display: block; }
-.activity .pulse .dot { fill: var(--pole); }
-.activity .pulse .ring { fill: none; stroke: var(--sea); stroke-width: 1.3; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; transform: scale(.6); opacity: .5; }
-.activity .pulse .sq { fill: var(--sea); opacity: .7; }
-.activity.busy .pulse .ring { animation: buffer-ring 1.8s linear infinite; }
-.activity.busy .pulse .r2 { animation-delay: -.9s; }
-.activity.busy .pulse .sq { animation: buffer-hit .9s linear infinite; opacity: .2; }
+/* The same pulse, larger, in a screen's progress box: that's where the eye is while a screen runs (Rob, 29 Nov: at
+   16 px in the activity line it was too faint to notice). */
+.progress-head { display: flex; align-items: flex-start; gap: 10px; }
+.progress .pulse { width: 26px; height: 26px; flex: none; overflow: visible; margin-top: 1px; }
+.pulse .dot { fill: var(--pole); }
+.pulse .ring { fill: none; stroke: var(--sea); stroke-width: 1.6; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; transform: scale(.6); opacity: .7; }
+.pulse .sq { fill: var(--sea); opacity: .8; }
+.activity.busy .pulse .ring, .progress .pulse .ring { animation: buffer-ring 1.8s linear infinite; }
+.activity.busy .pulse .r2, .progress .pulse .r2 { animation-delay: -.9s; }
+.activity.busy .pulse .sq, .progress .pulse .sq { animation: buffer-hit .9s linear infinite; opacity: .25; }
 /* A ring is at radius 2.3 + 7.7·t over the cycle; a square lights when it's reached (its distance from the centre). */
-.activity.busy .pulse .s1 { animation-delay: 0.8s; }
-.activity.busy .pulse .s2 { animation-delay: 0.34s; }
-.activity.busy .pulse .s3 { animation-delay: 0.75s; }
-.activity.busy .pulse .s4 { animation-delay: 0.49s; }
+.pulse .s1 { animation-delay: 0.8s !important; }
+.pulse .s2 { animation-delay: 0.34s !important; }
+.pulse .s3 { animation-delay: 0.75s !important; }
+.pulse .s4 { animation-delay: 0.49s !important; }
 @keyframes buffer-ring { from { transform: scale(.23); opacity: .9; } to { transform: scale(1); opacity: 0; } }
 @keyframes buffer-hit { 0% { opacity: 1; } 45% { opacity: .2; } 100% { opacity: .2; } }
-/* More is now a small icon near the card's left, so its menu opens from its left edge (it spilled off the left). */
-.run .edit .more-menu { left: 0; right: auto; }

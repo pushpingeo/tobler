@@ -159,6 +159,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     width: parseFloat(document.querySelector(".progress-bar span")?.style.width || "0"), globe: document.getElementById("activity").classList.contains("busy") && getComputedStyle(document.querySelector("#activity .pulse")).display !== "none" && getComputedStyle(document.querySelector("#activity .globe")).display === "none" }));
   check(/usually takes about/.test(pr.title) && /\d+ s/.test(pr.step) && pr.width > 0, `${label}: progress shown while screening (${pr.title.slice(0, 60)} | ${pr.step.slice(0, 50)} | ${pr.width}%)`);
   check(pr.globe, `${label}: the buffer pulse (not the globe) while a screen's checks run`);
+  const big = await page.evaluate(() => { const p = document.querySelector(".progress .pulse"); if (!p) return null; const r = p.getBoundingClientRect(); return { w: r.width, anim: getComputedStyle(p.querySelector(".ring")).animationName }; });
+  check(big && big.w >= 24 && big.anim === "buffer-ring", `${label}: the larger buffer pulse beside the progress title, animated (${JSON.stringify(big)})`);
   check(!/\b[CD]\d+\b/.test(pr.step), `${label}: no internal ids in the progress line (${pr.step.slice(0, 50)})`);
   await page.$eval(".progress", (e) => e.scrollIntoView({ block: "end" }));
   await page.screenshot({ path: `/tmp/ux-${label}-progress.png` });
@@ -302,13 +304,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await rp.close();
   // Without clipboard permission (Rob's desktop app refused it, 20 Nov): the older copy command, or the link shown selected.
   await page.context().clearPermissions();
-  await page.evaluate(() => { document.querySelector(".run .more").open = true; });
   await page.click('.run [data-op="share"]');
   await page.waitForFunction(() => /Link copied|won't let Tobler copy|couldn't/.test(document.querySelector(".run .share-note")?.textContent || ""), null, { timeout: 10000 }).catch(() => {});
   const denied = await page.evaluate(() => ({ note: document.querySelector(".run .share-note").textContent, shown: document.querySelector(".run .share-note .share-link")?.value || "" }));
   check(/^Link copied/.test(denied.note) || (/won't let Tobler copy/.test(denied.note) && /\/report\.html\?u=metric#v1\./.test(denied.shown)), `${label}: with the clipboard refused, the link is still copied or shown to copy (${denied.note.slice(0, 50)})`);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:8000" });
-  await page.evaluate(() => { document.querySelector(".run .more").open = true; });
   await page.click('.run [data-op="share"]');
   await page.waitForFunction(() => /Link copied|couldn't/.test(document.querySelector(".run .share-note")?.textContent || ""), null, { timeout: 10000 }).catch(() => {});
   const copied = await page.evaluate(async () => ({ note: document.querySelector(".run .share-note").textContent, clip: await navigator.clipboard.readText().catch(() => "") }));
@@ -416,19 +416,17 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate(() => { document.querySelector(".maplibregl-popup")?.remove(); });
   check(/^What still needs checking: \d+ couldn't check, 1 no data, 2 caveats$/.test(s.gaps) && /Not raised as a flag.*Seabird colonies/.test(s.gapText || "") && s.gapHeads.join("|") === "Not checked: check these yourself|No data here: may need a site visit or a local source|Assumptions and caveats", `${label}: what still needs checking, grouped (${s.gaps}; ${s.gapHeads.join(", ")})`);
   check(await page.evaluate(() => { const c = document.querySelector(".run"); const order = [...c.children].map((e) => e.className.split(" ")[0]); return document.querySelector(".run .gaps").open && order.indexOf("gaps") === order.indexOf("flags") + 1 && document.querySelector(".run .flag .th")?.textContent.length > 2; }), `${label}: still-to-check sits open right under the flags; each flag names its topic`);
-  check(await page.evaluate(() => /^Indicative desk screening from public data\./.test(document.querySelector(".run .disclaimer").textContent) && document.querySelector(".run .disclaimer").textContent.length < 200 && !document.querySelector('.run [data-op="download"]').checkVisibility()), `${label}: short disclaimer on the card; download is under More`);
-  await page.evaluate(() => { document.querySelector(".run .more").open = true; document.querySelector(".run .disclaimer").scrollIntoView({ block: "end" }); });
+  check(await page.evaluate(() => /^Indicative desk screening from public data\./.test(document.querySelector(".run .disclaimer").textContent) && document.querySelector(".run .disclaimer").textContent.length < 200 && !document.querySelector('.run [data-op="download"]') && !document.querySelector(".run .more")), `${label}: short disclaimer on the card; no download or More on the card (data is on the report's toolbar)`);
+  await page.evaluate(() => { document.querySelector(".run .disclaimer").scrollIntoView({ block: "end" }); });
   await page.waitForTimeout(200);
-  check(await page.evaluate(() => document.querySelector('.run [data-op="download"]').checkVisibility()), `${label}: More opens with Copy share link and Download`);
-  check(await page.evaluate(() => { const r = document.querySelector(".run"); const tops = [r.querySelector('[data-op="report"]'), r.querySelector(".more > summary")].filter((e) => e.checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().top)); const m = r.querySelector(".more-menu").getBoundingClientRect(); return new Set(tops).size === 1 && m.left >= 0 && m.right <= innerWidth || JSON.stringify({ tops, m: [m.left, m.right, innerWidth] }); }) === true, `${label}: Open report and More on one row; the menu (Copy share link, Download) stays on screen`);
+  check(await page.evaluate(() => { const r = document.querySelector(".run"); const bs = [r.querySelector('[data-op="report"]'), r.querySelector('[data-op="share"]')]; const tops = bs.filter((e) => e.checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().top)); return tops.length === 2 && new Set(tops).size === 1 && bs[1].getAttribute("aria-label") === "Copy share link" || JSON.stringify({ tops }); }) === true, `${label}: Open report and the Copy share link icon on one row`);
   await page.screenshot({ path: `/tmp/run-card-${label}-foot.png` });
   for (const [sel, name] of [[".run .edit", "buttons"], [".run header", "header"]]) {
     await page.evaluate((q) => document.querySelector(q).scrollIntoView({ block: "center" }), sel); await page.waitForTimeout(150);
-    const bb = await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(), m = document.querySelector(".run .more-menu").getBoundingClientRect(), o = document.querySelector(".run .more").open && q.includes("edit");
-      const top = o ? Math.min(r.top, m.top) : r.top; return { x: Math.max(0, r.left - 8), y: Math.max(0, top - 8), width: Math.min(innerWidth, r.width + 16), height: (r.bottom - top) + 16 }; }, sel);
+    const bb = await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect();
+      const top = r.top; return { x: Math.max(0, r.left - 8), y: Math.max(0, top - 8), width: Math.min(innerWidth, r.width + 16), height: (r.bottom - top) + 16 }; }, sel);
     await page.screenshot({ path: `/tmp/run-card-${label}-${name}.png`, clip: bb }).catch(() => {});
   }
-  await page.evaluate(() => { document.querySelector(".run .more").open = false; });
   await page.evaluate(() => { document.querySelector(".run .gaps").open = true; document.querySelector(".run .nearest").scrollIntoView(); });
   await page.locator(".run .reach").screenshot({ path: `/tmp/run-card-${label}-reach.png` });
   await page.locator(".run .gaps").screenshot({ path: `/tmp/run-card-${label}-gaps.png` });

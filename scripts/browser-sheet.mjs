@@ -98,12 +98,12 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   await page.waitForFunction(() => window.__sheet?.ready, null, { timeout: 30000 });
   const cut = await page.evaluate(() => document.getElementById("status").textContent);
   check(/looks cut short or changed/.test(cut), `${label}: a cut-short link says so ("${cut.slice(0, 70)}")`);
-  // The report's toolbar (Rob, 29 Nov): Map series, Copy link, Save as PDF, with icons, on one row; the series opens
+  // The report's toolbar (Rob, 29 Nov): Map series, Copy link, Download data, Save as PDF, with icons, on one row; the series opens
   // for the same run with ?p kept; the copied link leaves ?p off.
   await page.goto(`http://localhost:8000/report.html?u=metric&p=p-test#${code}`);
   await page.waitForSelector("#series:not([hidden])", { timeout: 30000 });
   const bar = await page.evaluate(async () => {
-    const bs = ["series", "copy", "print"].map((id) => document.getElementById(id));
+    const bs = ["series", "copy", "data", "print"].map((id) => document.getElementById(id));
     const icons = [...document.querySelectorAll(".bar-actions .ic")];
     const loaded = await Promise.all(icons.map((i) => { const m = getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage; const url = (m.match(/url\("?([^")]+)"?\)/) || [])[1];
       return url ? fetch(url).then((r) => r.ok && r.headers.get("content-type")?.includes("svg")).catch(() => false) : false; }));
@@ -111,8 +111,13 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     return { words: bs.map((b) => b.innerText.trim()), icons: icons.length, loaded: loaded.every(Boolean), oneRow: tops.size === 1,
       inside: bs.every((b) => b.getBoundingClientRect().right <= innerWidth), named: document.getElementById("copy").querySelector(".label").textContent, copyWordsShown: document.getElementById("copy").querySelector(".label").getBoundingClientRect().width > 2 };
   });
-  check(bar.icons === 3 && bar.loaded && bar.oneRow && bar.inside && bar.named === "Copy link" && (label === "phone" ? bar.words[0] === "Maps" && bar.words[2] === "PDF" && !bar.copyWordsShown : bar.words.join("|") === "Map series|Copy link|Save as PDF" && bar.copyWordsShown),
-    `${label}: the report's toolbar shows Map series, Copy link and Save as PDF with their icons on one row (${bar.words.join(" | ")}; ${bar.icons} icons, loaded ${bar.loaded})`);
+  check(bar.icons === 4 && bar.loaded && bar.oneRow && bar.inside && bar.named === "Copy link" && (label === "phone" ? bar.words[0] === "Maps" && bar.words[2] === "Data" && bar.words[3] === "PDF" && !bar.copyWordsShown : bar.words.join("|") === "Map series|Copy link|Download data|Save as PDF" && bar.copyWordsShown),
+    `${label}: the report's toolbar shows Map series, Copy link, Download data and Save as PDF with their icons on one row (${bar.words.join(" | ")}; ${bar.icons} icons, loaded ${bar.loaded})`);
+  await page.locator(".bar").screenshot({ path: `/tmp/report-bar-${label}.png` });
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click("#data")]);
+  const gj = JSON.parse(await (await import("node:fs/promises")).readFile(await dl.path(), "utf8"));
+  check(gj.type === "FeatureCollection" && /^Indicative/.test(gj.disclaimer || "") && gj.features?.some((f) => f.properties?.role === "site") && /\.geojson$/.test(dl.suggestedFilename()),
+    `${label}: Download data gives the run as GeoJSON with the disclaimer first (${dl.suggestedFilename()}, ${gj.features?.length} features${gj.partial ? ", marked as from a link" : ", whole run"})`);
   await page.click("#series");
   await page.waitForURL(/series\.html\?u=metric&p=p-test#v1\./, { timeout: 30000 });
   check(true, `${label}: the report's Map series button opens the series for the same run, with the project kept`);

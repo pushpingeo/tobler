@@ -2731,3 +2731,21 @@ Rob, on the whole-run sheets: "the maps are good"; the site should be the red ou
 - Tested: `npm test`; run-card browser check (195 pass, desktop and phone: card buttons, zoom, pulse while screening,
   menu on screen); sheet browser check (38 pass: toolbar on one row with icons loading, series opens with `?p`).
   Screenshots looked at. No gate: no answer changes.
+
+## 29 Nov, mid-morning: the pulse where it's seen; data on the report's toolbar
+
+- **The buffer pulse, seen.** Rob: it didn't appear to be there. It was, but at 16 px in the activity line, under the
+  progress box, it read as a faint dot. Now a 26 px copy sits beside the progress box's title for the whole screen
+  (where the eye is), and both draw stronger (rings 1.6 px at .7, squares .8). The run-card check measures it (at least
+  24 px, animating).
+- **Download data moves to the report's toolbar** (Rob: "move the download data button to the report header"), ahead
+  of 2e rather than after it: download icon, "Download data" ("Data" on a phone), between Copy link and Save as PDF.
+  For now it gives the run as GeoJSON with the disclaimer first; 2e makes it the data pack. It reads the run through
+  `js/runsource.js`: the whole run when opened from Tobler (`?p`), else the link's run, with a `partial` line in the
+  file and `-from-link` in its name.
+- **More is gone from the run card.** With download off it held only Copy share link, so that's now a link icon
+  beside Open report (named for screen readers). Supersedes "the card holds nothing besides Open report, More and the
+  zoom icon".
+- Tested: `npm test`; run-card browser check (195 pass, desktop and phone); sheet browser check (40 pass: four
+  buttons on one row on both, the download read back as GeoJSON from a link). Screenshots looked at. Not tested: the
+  whole-run download from a real project (same `openRun` the sheets use), the live site. No gate: no answer changes.
