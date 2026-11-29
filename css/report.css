@@ -111,6 +111,8 @@ table.checks .src-inline { display: none; }
 }
 
 .print-foot { display: none; }
+.print-only { display: none; }
+.page-one .brand { display: flex; flex-direction: column; align-items: flex-end; gap: 1.2mm; }
 /* Page 1 (step 2d), as the mock-up Rob reviewed: masthead, headline, map, two compact columns. */
 .page-one .rh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 10px; }
 .page-one .rh h1 { margin: 2px 0 2px; }
@@ -163,6 +165,9 @@ table.evidence td.cls { white-space: nowrap; font-size: 12.5px; }
   .print-foot { display: flex !important; position: fixed; left: 14mm; right: 14mm; bottom: 6mm; justify-content: space-between; gap: 8mm;
     font-size: 7pt; color: var(--ink-2); border-top: .3mm solid var(--rule); padding-top: 1.2mm; }
   .print-foot b { color: var(--ink); }
+  /* The QR code: 25 modules at 0.48 mm, 12 mm square, the smallest that phones read reliably from paper. */
+  .page-one .qr.print-only { display: block; width: 12mm; height: 12mm; }
+  .page-one .qr-url.print-only { display: block; font-size: 6.5pt; color: var(--ink-2); }
   h1 { font-size: 18pt; }
   h1 .site-name { font-size: 14pt; }
   h2 { font-size: 12.5pt; margin-top: 16pt; }

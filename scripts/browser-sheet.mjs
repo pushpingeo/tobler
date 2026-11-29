@@ -266,6 +266,12 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   };
   if (label === "desktop") {
     const p1 = await fits();
+    // The QR code to asktobler.com in the printed masthead, 12 mm square; not on screen.
+    await page.emulateMedia({ media: "print" });
+    const qr = await page.evaluate(() => { const q = document.querySelector(".page-one .qr"); const r = q.getBoundingClientRect(); return { mm: r.width / 96 * 25.4, loaded: q.complete && q.naturalWidth > 0 }; });
+    await page.emulateMedia({ media: null });
+    const qrScreen = await page.evaluate(() => getComputedStyle(document.querySelector(".page-one .qr")).display);
+    check(qr.loaded && Math.abs(qr.mm - 12) < 0.5 && qrScreen === "none", `${label}: a 12 mm QR code to asktobler.com in the printed masthead, hidden on screen (${qr.mm.toFixed(1)} mm, ${qrScreen} on screen)`);
     check(p1.cols === 2 && p1.logo && p1.mm <= 267, `${label}: page 1 printed is the masthead, headline, map and two columns, ${p1.mm.toFixed(0)} mm tall (one A4 page holds 267 mm)`);
     await page.goto(`http://localhost:8000/report.html?u=metric#${busyCode}`);
     await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });

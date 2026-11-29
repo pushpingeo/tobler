@@ -2838,3 +2838,11 @@ From Rob's printed report (Oracle campus, Linlithgow, 22 pages):
   that repeat page 1's Not checked, and is headed "Also not checked".
 - Not done, for Rob: short links (see the reply of 29 Nov). Tested: `npm test`; sheet (55), run-card (195),
   search-area, out-of-date, study browser checks; the PDFs looked at.
+
+## 29 Nov, after midday: a QR code to asktobler.com (Rob)
+
+- Rob chose a link to asktobler.com with a QR code over short links to each report (which would have meant storing
+  runs on the Worker). The printed page 1's masthead has "Tobler", a 12 mm QR code and "asktobler.com" under it; on
+  screen only "Tobler". The code is a fixed file, `img/qr-asktobler.svg` (https://asktobler.com, version 2, level M,
+  25 modules at 0.48 mm), made once with Python's `qrcode` package; no library in the page. It decodes from the
+  printed PDF rendered at 300 dpi (OpenCV). The footer on every page still names asktobler.com.

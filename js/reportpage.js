@@ -309,7 +309,12 @@ function render(record) {
   const area = String(s.summary || "").split(",")[0].trim();
   rhText.append(el("p", `Site screening · ${kindLabel.toLowerCase()}`, "kicker"), el("h1", s.name || "Site"),
     el("p", [r.study ? null : cap(s.asset_label || "") + (s.asset_assumed ? " (assumed)" : ""), /\d/.test(area) ? area : null, s.setting, `screened ${when(r.finished_at)}`, `run ${r.id}`].filter(Boolean).join(" · "), "meta"));
-  rh.append(rhText, el("div", "Tobler", "logo"));
+  // Tobler's name, and on paper a small QR code to asktobler.com (Rob, 29 Nov: "nice and tidy, as small as practically
+  // possible"). A fixed file (img/qr-asktobler.svg, made once with the qrcode package, checked to decode), no library.
+  const brand = el("div", null, "brand");
+  const qr = el("img", null, "qr print-only"); qr.src = "img/qr-asktobler.svg"; qr.alt = "QR code: asktobler.com";
+  brand.append(el("div", "Tobler", "logo"), qr, el("div", "asktobler.com", "qr-url print-only"));
+  rh.append(rhText, brand);
   // The headline in plain words (Rob, 29 Nov): what's on the site, then the nearest of the rest by name. Written in
   // code; the counts of checks moved to Not checked.
   const hl = reportHeadline(r, { km: (v) => U.dist(v) });
