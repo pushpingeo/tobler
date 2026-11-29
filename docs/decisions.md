@@ -2961,3 +2961,17 @@ analyst's one call had no measure at all. Rob: go ahead and measure it.
   paths and rights of way, and a yes-or-no list of things probably not published. The 11 water facts are Tobler's
   own (the checks exist but are the developable area's only) and go with the flag-limit work, since more findings
   will compete for the eight flags.
+
+## 29 Nov, night: eight decisions from Rob (question cards)
+1. **Risk wording:** code writes a flag's place words ("on the site", "80 m from the edge") from the measurement; the
+   analyst writes only what the thing is. (Not: code correcting the line afterwards; not: leave it.)
+2. **Flag limit:** raise from 8 to 12 and measure with three gate runs; keep it only if fewer found must facts are
+   left out of the flags. (Not: no limit grouped by topic; not: keep 8 with an "also found" list.)
+3. **Data pack:** the licence default stays as built: open-licence layers copied, the rest as links unless ticked.
+4. **Saying what will be screened:** every site waits for the one-tap confirmation, drawn and uploaded ones too.
+5. **Peat:** stays off until the atlas finds an open-licensed source; "not checked" meanwhile.
+6. **Water checks** (watercourses, water bodies) go on for the constraints screen, in the same change as the flag
+   limit, measured together by the gate.
+7. **Held-back sites:** answers in a private repo, scored by an Action, only totals published. Needs a new private
+   repo from Rob.
+8. **Project docs:** Claude lists the superseded ones with a reason each; Rob approves before anything is deleted.
