@@ -2866,3 +2866,43 @@ From Rob's printed report (Oracle campus, Linlithgow, 22 pages):
   flooding; F-05 flood zones". Each finding is named by its check's label (code, not the analyst's title). Topics
   drawn only as context are listed by name alone. The layers behind each topic stay in each topic page's own key
   (they were already there). The caption says the numbers are listed below and each has a page after.
+
+## 29 Nov, afternoon: step 2e, the data pack
+
+Download data on the report's toolbar now opens a small panel and saves one zip, built in the browser
+(`js/datapack.js`, no DOM; the page part in `js/reportpage.js`): a GeoPackage (site, distance bands, features found by
+topic and geometry kind; checks, findings, sources and an "about" table), `checks.csv`, `findings.csv`, `sources.csv`
+(UTF-8 with a byte-order mark for Excel), a QGIS project, `run.json` (the run record) and a README.
+- **New dependency (approved 28 Nov): sql.js 1.17 (MIT)**, vendored as `js/vendor/datapack.js` (its browser build, with
+  fflate's zip) and `js/vendor/sql-wasm.wasm` (688 kB), loaded only when the person asks for the pack. GeoPackage written
+  by hand to the 1.2 spec (required tables, `application_id`, `user_version`, the geometry blob); no R-tree index.
+- **Licences (Rob: "could we give the user the choice?").** Features from openly licensed layers are copied; the rest go
+  as links only (service address and licence in `sources.csv`, properties kept in `run.json` with no geometry and the
+  reason), unless the person ticks "also copy layers whose licence isn't confirmed for commercial use". Then each copy
+  carries its licence class and a note. The README says Tobler doesn't license the data. This is stricter than the
+  GeoJSON download it replaces, which held everything. A check's record with no licence takes its features' licence.
+- **Coordinates (Rob: source CRS would be cleanest, else WGS 84).** Source CRS isn't available honestly: `fetch_features`
+  returns WGS 84 shifted by the publisher's server, so writing features back into a grid would add a transformation.
+  The GeoPackage holds them in WGS 84 as stored. The QGIS project opens in the run's presentation CRS (invariant 10),
+  and QGIS reprojects for display with its own transformation (the README says so). CRS definitions for map files come
+  from `js/presentation.js` (`crsDefinition`: its grids and UTM, plus WGS 84 and Web Mercator); QGIS matches them by
+  code (tested for 27700, 4326, 3857, 32630).
+- **Live services in the QGIS project** only when the atlas gives the service's native CRS (requested today); QGIS
+  needs it named, and asking the server for WGS 84 both hands it the datum shift (lesson 12) and breaks QGIS 3.34's
+  ArcGIS area filter. Until then the services are listed in `sources.csv` with their addresses, and the README says how
+  to add one.
+- **Rich attributes (Rob).** Each feature: the check that found it and how far it looked (and who set that), the
+  measured distance, on site or not, the report's own wording of where it is, band, relation, share of the site,
+  the findings citing it and their class (only on the finding's closest evidence; otherwise "from E6"), the AI's
+  wording in its own column (`finding_words_ai`), source, licence and service, a `summary` and `description` for
+  popups (written by code; QGIS display name and map tip), a step-by-step `lineage`, and `ai_part` saying what, if
+  anything, in the row is the AI's. The site and bands carry summary, description, lineage and AI part too; a site
+  found from words says the AI proposed the place and the person confirmed it.
+- **From a link alone** the panel, README, `about` table and `run.json` say the pack is partial.
+- **Not yet:** the Pro `.mapx` (next, once Rob has tried a GeoPackage in Pro); services in the project (atlas).
+- Tested: `npm test` (11 new tests, invariants unchanged); the sheet browser check (58, the pack on desktop and phone,
+  link-only and whole run, the zip unpacked and the GeoPackage read back) and the run-card, search-area, out-of-date,
+  study, units and budget checks; GDAL 3.12 (pyogrio) reads the GeoPackage; **QGIS 3.34 opens the project** headless:
+  layers valid, project CRS EPSG:27700, rendered, display names and map tips, and a live Natural England service
+  layer drawn when named in its own CRS. Not tested: Chrome's own download on a real phone; a real run's pack (the gate
+  keeps no geometry); the atlas's `get_dataset` through the live Worker.

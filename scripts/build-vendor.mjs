@@ -9,6 +9,10 @@ for (const name of ["turf", "draw", "osmtogeojson", "fileread", "flatgeobuf"]) {
   await build({ entryPoints: [`scripts/vendor/${name}.mjs`], bundle: true, format: "esm", minify: true,
     outfile: `js/vendor/${name}.js`, legalComments: "eof", logLevel: "warning" });
 }
+// The data pack (step 2e): fflate's zip and sql.js's browser build; the SQLite engine's .wasm is copied beside it.
+await build({ entryPoints: ["scripts/vendor/datapack.mjs"], bundle: true, format: "esm", minify: true, platform: "browser",
+  outfile: "js/vendor/datapack.js", legalComments: "eof", logLevel: "warning" });
+copyFileSync("node_modules/sql.js/dist/sql-wasm-browser.wasm", "js/vendor/sql-wasm.wasm");
 copyFileSync("node_modules/maplibre-gl/dist/maplibre-gl.js", "js/vendor/maplibre-gl.js");
 copyFileSync("node_modules/maplibre-gl/dist/maplibre-gl.css", "js/vendor/maplibre-gl.css");
 for (const f of ["public-sans-latin-wght-normal.woff2", "public-sans-latin-ext-wght-normal.woff2", "public-sans-latin-wght-italic.woff2"])

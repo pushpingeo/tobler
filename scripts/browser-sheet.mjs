@@ -49,7 +49,7 @@ const record = { type: "FeatureCollection", features: [site,
     flags: [{ id: "F-01", risk: "Flood zones 2 and 3 about 500 m north of the site", fids: ["e", "f"], evidence: [] },
       { id: "F-02", risk: "Two schools within 600 m", fids: ["c", "d"], evidence: [] },
       { id: "F-03", risk: "A415 and a 132 kV line beside the site", fids: ["g", "h"], evidence: [] }],
-    checks: [{ id: "flood-zones", topic: "water", label: "Flood zones (rivers and sea)", state: "found", source: { dataset: FLOOD, publisher: "Environment Agency" } }] } };
+    checks: [{ id: "flood-zones", topic: "water", label: "Flood zones (rivers and sea)", state: "found", source: { atlas_id: "flood1", dataset: FLOOD, publisher: "Environment Agency" } }] } };
 const code = await encodeRun(record);
 // The same run as the app keeps it: 40 more listed buildings no finding cites, and a finding that cites a check's
 // result (surface water flooding), whose shapes no finding cites by id. Its link carries only the cited shapes.
@@ -90,6 +90,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   let tiles = 0;
+  const atlasAsked = [];
   await page.route(/^https:\/\//, async (route) => {
     const u = new URL(route.request().url());
     if (u.href === "https://tiles.openfreemap.org/styles/positron") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(STYLE) });
@@ -98,6 +99,12 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
       tiles++;
       const t = index.getTile(+m[1], +m[2], +m[3]);
       return route.fulfill({ status: 200, contentType: "application/x-protobuf", body: Buffer.from(vtpbf.fromGeojsonVt({ dots: t || { features: [] } }, { version: 2 })) });
+    }
+    // The atlas, for the data pack's service addresses (get_dataset): one layer with a service, the rest unknown.
+    if (u.href.endsWith("/atlas")) {
+      const { params } = JSON.parse(route.request().postData());
+      atlasAsked.push(params.name);
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: { id: params.arguments.id, title: "Flood zones", endpoints: [{ protocol: "arcgis-featureserver", url: "https://environment.data.gov.uk/arcgis/rest/services/Flood/FeatureServer/0", layer: "0", details: { native_crs: "27700" } }] } } }) });
     }
     if (u.href.endsWith("/epsg")) {
       try { return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(await epsg(JSON.parse(route.request().postData()))) }); }
@@ -126,10 +133,28 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   check(bar.icons === 4 && bar.loaded && bar.oneRow && bar.inside && bar.named === "Copy link" && (label === "phone" ? bar.words[0] === "Maps" && bar.words[2] === "Data" && bar.words[3] === "PDF" && !bar.copyWordsShown : bar.words.join("|") === "Map series|Copy link|Download data|Save as PDF" && bar.copyWordsShown),
     `${label}: the report's toolbar shows Map series, Copy link, Download data and Save as PDF with their icons on one row (${bar.words.join(" | ")}; ${bar.icons} icons, loaded ${bar.loaded})`);
   await page.locator(".bar").screenshot({ path: `/tmp/report-bar-${label}.png` });
-  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click("#data")]);
-  const gj = JSON.parse(await (await import("node:fs/promises")).readFile(await dl.path(), "utf8"));
-  check(gj.type === "FeatureCollection" && /^Indicative/.test(gj.disclaimer || "") && gj.features?.some((f) => f.properties?.role === "site") && /\.geojson$/.test(dl.suggestedFilename()),
-    `${label}: Download data gives the run as GeoJSON with the disclaimer first (${dl.suggestedFilename()}, ${gj.features?.length} features${gj.partial ? ", marked as from a link" : ", whole run"})`);
+  // Download data (step 2e): a panel with the licence tick box, then a zip holding a GeoPackage SQLite can read, the
+  // CSVs, a QGIS project in the run's grid and a README. Opened from a link with no run stored here: partial, and it says so.
+  await page.click("#data");
+  await page.waitForSelector("#pack[open]", { timeout: 5000 });
+  const packPanel = await page.evaluate(() => { const d = document.getElementById("pack").getBoundingClientRect(); return { inside: d.left >= 0 && d.right <= innerWidth && d.bottom <= innerHeight, partialShown: !document.getElementById("pack-partial").hidden }; });
+  await page.locator("#pack").screenshot({ path: `${OUT}/pack-${label}.png` });
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click("#pack-go")]);
+  const { unzipSync, strFromU8 } = await import("fflate");
+  const files = unzipSync(new Uint8Array(await (await import("node:fs/promises")).readFile(await dl.path())));
+  const names = Object.keys(files).map((n) => n.split("/").pop()).sort();
+  const SQLjs = await (await import("node:module")).createRequire(import.meta.url)("sql.js")();
+  const gp = new SQLjs.Database(files[Object.keys(files).find((n) => n.endsWith(".gpkg"))]);
+  const q = (x) => gp.exec(x)[0]?.values || [];
+  const gpOk = q("PRAGMA application_id")[0][0] === 1196444487 && q("SELECT count(*) FROM site")[0][0] === 1 && q("SELECT srs_id FROM gpkg_geometry_columns WHERE table_name = 'site'")[0][0] === 4326
+    && q("SELECT count(*) FROM gpkg_contents WHERE table_name LIKE 'found_%'")[0][0] > 0 && /from the site's edge|on site|crosses/.test(q("SELECT group_concat(description) FROM found_water_areas")[0]?.[0] || "");
+  gp.close();
+  const qgs = strFromU8(files[Object.keys(files).find((n) => n.endsWith(".qgs"))]);
+  const ps = await page.evaluate(() => ({ pack: window.__report.pack, err: window.__report.packError || null, status: document.getElementById("pack-status").textContent }));
+  check(packPanel.partialShown && /Partial: from a shared link\.$/.test(ps.status) && packPanel.inside && gpOk && names.join(",") === "README.txt,checks.csv,culham.gpkg,culham.qgs,findings.csv,run.json,sources.csv"
+    && /<authid>EPSG:27700<\/authid>/.test(qgs) && /arcgisfeatureserver/.test(qgs) && atlasAsked.includes("get_dataset") && /^Saved tobler-run-browser-culham-data\.zip/.test(ps.status) && /\.zip$/.test(dl.suggestedFilename()),
+    `${label}: Download data gives the data pack (${dl.suggestedFilename()}: ${names.join(", ")}; GeoPackage read back ${gpOk}; QGIS project in EPSG:27700; "${ps.status.slice(0, 90)}"${ps.err ? `; error ${ps.err}` : ""})`);
+  await page.keyboard.press("Escape");
   await page.click("#series");
   await page.waitForURL(/series\.html\?u=metric&p=p-test#v1\./, { timeout: 30000 });
   check(true, `${label}: the report's Map series button opens the series for the same run, with the project kept`);
@@ -252,12 +277,20 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     `${label}: page 1's key lists topics with their finding numbers; layer names are on the topic pages (${rep.keys[0].slice(0, 160)})`);
   check(/The site/.test(rep.keys[0]) && rep.keys.every((k) => k.length > 0) && !rep.wide, `${label}: each map has its key from what draws; the page isn't wider than the screen (${rep.keys[0].slice(0, 80)})`);
   await page.screenshot({ path: `${OUT}/report-${label}.png`, fullPage: true });
-  const [dl2] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click("#data")]);
-  const gj2 = JSON.parse(readFileSync(await dl2.path(), "utf8"));
+  await page.click("#data"); await page.waitForSelector("#pack[open]", { timeout: 5000 });
+  const partialShown2 = await page.evaluate(() => !document.getElementById("pack-partial").hidden);
+  const [dl2] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click("#pack-go")]);
+  const z2 = (await import("fflate")).unzipSync(new Uint8Array(readFileSync(await dl2.path())));
+  const gj2 = JSON.parse((await import("fflate")).strFromU8(z2[Object.keys(z2).find((n) => n.endsWith("run.json"))]));
+  const pk2 = await page.evaluate(() => window.__report.pack);
+  await page.keyboard.press("Escape");
   // Rob, 29 Nov: no browser header or footer in print (no page margin), Tobler's own footer on every page instead.
   const pf = await page.evaluate(() => ({ foot: document.querySelector(".print-foot")?.textContent || "", page: [...document.styleSheets].flatMap((ss) => { try { return [...ss.cssRules]; } catch { return []; } }).filter((r) => r.type === CSSRule.PAGE_RULE).map((r) => r.style.margin).join("|") }));
   check(/asktobler\.com/.test(pf.foot) && /^0(px)?$/.test(pf.page), `${label}: printed pages have no page margin (so no browser header or footer) and Tobler's own footer (${pf.page}; ${pf.foot.slice(0, 90)})`);
-  check(!gj2.partial && gj2.features.length === fullRecord.features.length && !/from-link/.test(dl2.suggestedFilename()), `${label}: opened from the run, Download data is the whole run (${gj2.features.length} features, ${dl2.suggestedFilename()})`);
+  // The made-up surface water layer and ancient woodland state no licence: their three features go as links only, their
+  // properties kept.
+  check(!partialShown2 && !gj2.partial && gj2.features.length === fullRecord.features.length && pk2?.partial === false && pk2.notCopied === 3 && gj2.features.filter((f) => !f.geometry).length === 3,
+    `${label}: opened from the run, the data pack holds the whole run (${gj2.features.length} features in run.json; ${pk2?.copied} copied, ${pk2?.notCopied} links only; ${dl2.suggestedFilename()})`);
   // Page 1 laid out as the mock-up (masthead, headline, map, two columns) and, printed, inside one A4 page (267 mm of
   // text height at 14 + 16 mm margins), also for a busy run.
   const fits = async () => {

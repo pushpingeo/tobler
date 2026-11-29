@@ -8,7 +8,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/report.css?v=25179b36">
+<link rel="stylesheet" href="css/report.css?v=b4a41f23">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -19,6 +19,7 @@
   "./js/basemapwarp.js": "./js/basemapwarp.js?v=35099873",
   "./js/checks.js": "./js/checks.js?v=db04d429",
   "./js/config.js": "./js/config.js?v=33489ea2",
+  "./js/datapack.js": "./js/datapack.js?v=ee54e6bc",
   "./js/datatools.js": "./js/datatools.js?v=1dd749c8",
   "./js/developable.js": "./js/developable.js?v=60c7c289",
   "./js/disclaimer.js": "./js/disclaimer.js?v=8cfa6424",
@@ -31,20 +32,21 @@
   "./js/mapsheet.js": "./js/mapsheet.js?v=9881ffca",
   "./js/nearness.js": "./js/nearness.js?v=6807b2f9",
   "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=92c7b92e",
-  "./js/presentation.js": "./js/presentation.js?v=85db9ceb",
+  "./js/presentation.js": "./js/presentation.js?v=82514713",
   "./js/projectstore.js": "./js/projectstore.js?v=c0e11ae3",
   "./js/reach.js": "./js/reach.js?v=33d06100",
   "./js/reference.js": "./js/reference.js?v=c23a5252",
   "./js/relation.js": "./js/relation.js?v=1dfb524a",
   "./js/relevance.js": "./js/relevance.js?v=820d89b4",
   "./js/report.js": "./js/report.js?v=6499b2ef",
-  "./js/reportpage.js": "./js/reportpage.js?v=41878171",
+  "./js/reportpage.js": "./js/reportpage.js?v=a512344f",
   "./js/runsource.js": "./js/runsource.js?v=f2de2bfb",
   "./js/seavalues.js": "./js/seavalues.js?v=fd697cba",
   "./js/share.js": "./js/share.js?v=eec90c56",
   "./js/siterole.js": "./js/siterole.js?v=f9df2b66",
   "./js/transform.js": "./js/transform.js?v=007b7bff",
   "./js/units.js": "./js/units.js?v=d2306f54",
+  "./js/vendor/datapack.js": "./js/vendor/datapack.js?v=d5a2989f",
   "./js/vendor/fileread.js": "./js/vendor/fileread.js?v=c6e0d988",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
@@ -89,13 +91,24 @@
   <span class="bar-actions">
     <button type="button" id="series" hidden><span class="ic ic-map" aria-hidden="true"></span><span class="long">Map series</span><span class="short">Maps</span></button>
     <button type="button" id="copy" class="icon-only" title="Copy link"><span class="ic ic-link" aria-hidden="true"></span><span class="label">Copy link</span></button>
-    <button type="button" id="data" title="Download this run's data (GeoJSON)"><span class="ic ic-download" aria-hidden="true"></span><span class="long">Download data</span><span class="short">Data</span></button>
+    <button type="button" id="data" title="Download this run's data: GeoPackage, CSVs and a QGIS project"><span class="ic ic-download" aria-hidden="true"></span><span class="long">Download data</span><span class="short">Data</span></button>
     <button type="button" id="print" class="primary"><span class="ic ic-print" aria-hidden="true"></span><span class="long">Save as PDF</span><span class="short">PDF</span></button>
   </span>
 </div>
+<dialog id="pack" class="pack screen-only" aria-labelledby="pack-title">
+  <form method="dialog">
+    <h2 id="pack-title">Download data</h2>
+    <p>A zip for your own GIS: a GeoPackage of the site, the distance bands and the features found, with the checks, findings and sources as tables and CSVs; a QGIS project; the run record; and a README.</p>
+    <p id="pack-partial" class="pack-note" hidden>Opened from a shared link, so only the features the findings cite are to hand. Open the run in Tobler, where it was screened, for everything found.</p>
+    <label class="pack-more"><input type="checkbox" id="pack-more"> Also copy layers whose licence isn't confirmed for commercial use. They're marked in the pack; check their terms before any commercial use.</label>
+    <p class="pack-small">Otherwise only openly licensed layers are copied; the rest are listed with their service address.</p>
+    <p id="pack-status" class="pack-status" role="status"></p>
+    <div class="pack-buttons"><button type="submit" value="cancel" id="pack-cancel">Close</button><button type="button" class="primary" id="pack-go"><span class="ic ic-download" aria-hidden="true"></span> Download zip</button></div>
+  </form>
+</dialog>
 <main id="report" aria-live="polite">
   <p class="loading">Opening the report…</p>
 </main>
-<script type="module" src="js/reportpage.js?v=41878171"></script>
+<script type="module" src="js/reportpage.js?v=a512344f"></script>
 </body>
 </html>

@@ -212,6 +212,16 @@ export function definitionOf(code, grids) {
   return null;
 }
 
+// A CRS a GIS should be told about by code (the data pack's QGIS project, js/datapack.js): definitionOf's grids and UTM
+// zones, plus WGS 84 and Web Mercator, which publishers' services are often in. Projection only, never a datum shift;
+// a GIS matches it to its own EPSG record by the code. null for a code Tobler can't define.
+export function crsDefinition(code, grids) {
+  code = +code;
+  if (code === 4326) return { code, name: "WGS 84", base: 4326, projection: "+proj=longlat +datum=WGS84 +no_defs" };
+  if (code === 3857) return { code, name: "WGS 84 / Pseudo-Mercator", base: 4326, projection: "+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs" };
+  return definitionOf(code, grids);
+}
+
 // ---- the projector every output uses -----------------------------------------------------------------------------
 
 // The geographic system a projection sits on (same ellipsoid or datum, no projection), so proj4 converts and never

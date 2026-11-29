@@ -16,7 +16,7 @@ import { distanceNote } from "./developable.js";
 import { presentationLine } from "./presentation.js";
 import { openRun } from "./runsource.js";
 import { projectorFor } from "./presentation.js";
-import { epsgViaWorker } from "./atlasclient.js";
+import { epsgViaWorker, atlasViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
 import { drawBasemap } from "./basemapwarp.js";
 
@@ -69,22 +69,49 @@ $("copy").addEventListener("click", async () => {
   setTimeout(() => { label.textContent = "Copy link"; $("copy").classList.add("icon-only"); }, 2500);
 });
 
-// Download data (Rob, 29 Nov: on the report's toolbar, off the run card). For now the run as GeoJSON; step 2e makes it
-// the data pack. Opened from Tobler (?p), it's the whole run from this browser's project; from a shared link alone it's
-// only what the findings cite, and the file says so.
+// Download data (step 2e): the data pack, built here in the browser (js/datapack.js) and saved as one zip. Opened from
+// Tobler (?p) it's the whole run from this browser's project; from a shared link alone, only what the findings cite,
+// and the pack says so. The publishers' service addresses come from the atlas (get_dataset); the QGIS project's
+// coordinate system is the run's presentation CRS, through its own projector.
 $("data").addEventListener("click", async () => {
   try {
+    const { full } = await openRun(location.hash, new URLSearchParams(location.search).get("p"));
+    $("pack-partial").hidden = full;
+  } catch { /* the panel still opens; the build says what went wrong */ }
+  $("pack-status").textContent = "";
+  $("pack").showModal();
+});
+$("pack-go").addEventListener("click", async () => {
+  const status = (t) => { $("pack-status").textContent = t; };
+  $("pack-go").disabled = true;
+  try {
+    status("Reading the run…");
     const { record, full } = await openRun(location.hash, new URLSearchParams(location.search).get("p"));
     const r = record.tobler_run;
-    const partial = full ? {} : { partial: "From a shared link: only the features the findings cite. Open the run in Tobler, where it was screened, for everything found." };
-    // The disclaimer travels with the data: first in the file, as well as in the run's record.
-    const blob = new Blob([JSON.stringify({ type: record.type, disclaimer: DISCLAIMER, ...partial, ...record }, null, 1)], { type: "application/geo+json" });
+    const [{ initSqlJs, zipSync, strToU8 }, D, grids] = await Promise.all([import("./vendor/datapack.js"), import("./datapack.js"), asset("catalogue/grids.json")]);
+    status("Looking up the publishers' services…");
+    const services = await D.lookUpServices(D.sourcesOfRun(record), atlasViaWorker);
+    let projector = null, why = "";
+    if (r.presentation_crs?.code) {
+      const late = new Promise((_, no) => setTimeout(() => no(new Error("the coordinate registry didn't answer in time")), 15000));
+      try { projector = await Promise.race([projectorFor(r.presentation_crs, { grids, epsg: epsgViaWorker }), late]); } catch (e) { why = e.message || String(e); }
+    } else why = "this run was made before runs recorded a coordinate system";
+    status("Writing the GeoPackage…");
+    const SQL = await initSqlJs({ locateFile: () => new URL("./vendor/sql-wasm.wasm", import.meta.url).href });
+    const pack = D.buildPack(record, { full, SQL, projector, why_no_projector: why, grids, services, more: $("pack-more").checked });
+    const zip = zipSync(Object.fromEntries(Object.entries(pack.files).map(([k, v]) => [k, typeof v === "string" ? strToU8(v) : v])), { level: 6 });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `tobler-${r.id}-${String(r.site?.name || "run").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}${full ? "" : "-from-link"}.geojson`;
+    a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
+    a.download = `${pack.name}.zip`;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  } catch (e) { $("data").title = `The data couldn't be made: ${e.message}`; }
+    window.__report.pack = { ...pack.summary, bytes: zip.length, name: a.download };
+    const kb = Math.max(1, Math.round(zip.length / 1024));
+    status(`Saved ${a.download} (${kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`}): ${pack.summary.copied} feature${pack.summary.copied === 1 ? "" : "s"} copied${pack.summary.notCopied ? `, ${pack.summary.notCopied} as links only` : ""}.${full ? "" : " Partial: from a shared link."}`);
+  } catch (e) {
+    window.__report.packError = e.message || String(e);
+    status(`The pack couldn't be made: ${e.message || e}`);
+  } finally { $("pack-go").disabled = false; }
 });
 
 try {

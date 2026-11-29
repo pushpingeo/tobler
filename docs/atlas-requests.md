@@ -4,6 +4,18 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **29 Nov (afternoon): `get_dataset` in the contract, with each endpoint's native CRS.** Tobler's data pack (plan step
+  2e) now calls `get_dataset` (already allowed through Tobler's Worker) for each layer the run read, and reads
+  `endpoints[].protocol`, `url`, `layer`, `details.type_name` (WFS) and `catalogue_page`, to list service addresses in
+  `sources.csv` and wire services into a QGIS project. Please add these to `docs/mcp-tools.md`. **Ask:** return each
+  endpoint's native CRS (`native_crs`, an EPSG code; the atlas's records already hold it from the crawl). QGIS has to
+  be told a service layer's CRS in the project file: left out, the layer has none; wrong, it's misplaced; and forcing
+  `crs='EPSG:4326'` on QGIS 3.34's ArcGIS provider breaks its area filter so nothing draws (all tested 29 Nov). Until
+  `native_crs` comes back, the pack lists the services in `sources.csv` but leaves them out of the QGIS project. Tobler
+  reads `native_crs` from the endpoint or its `details`, as "27700", "EPSG:27700" or a list (the first is taken).
+- **Later, not urgent (Rob, 29 Nov): features in their source CRS.** `fetch_features` asks servers for WGS 84, so the
+  datum shift is the publisher's and the source coordinates never reach Tobler. A `native: true` option returning the
+  layer's own coordinates and CRS would let the pack (and lesson 12's check) work from the publisher's own numbers.
 - **27 Nov (late night): a new kind in Tobler's copy of OpenStreetMap: `b road`.** Tobler's main roads check now
   counts B roads in the UK (Rob). `catalogue/osm-snapshot.json` has the new kind: group `transport`, ways, kept as
   lines, `highway=secondary`. Please add it to the next UK build, so the manifest's `kind_groups` lists `"b road":
