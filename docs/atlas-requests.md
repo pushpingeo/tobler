@@ -22,7 +22,8 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
      (the check's note says "on the Spatial Hub"), and on what licence? England and Wales: anything beyond council by
      council?
   3. **Peat and carbon-rich soils (3).** Tobler's current source is non-commercial, so the check is off by default.
-     Is there an open-licensed peat or carbon-rich soils layer for Scotland, and for England and Wales?
+     Is there an open-licensed peat or carbon-rich soils layer for Scotland, and for England and Wales? Two
+     candidates noted on 25 Nov and not yet looked at: the England Peat Map and Wales's unified peat map.
   4. **Landscape character types or areas (2).** National layers for Scotland, England and Wales, with licence.
   5. **Local nature sites (2).** Local Nature Reserves nationally; local wildlife or nature conservation sites if any
      body publishes them openly.
