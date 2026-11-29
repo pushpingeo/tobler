@@ -1,0 +1,410 @@
+{
+ "label": "gate-2026-11-29-judgement-b",
+ "sites": [
+  {
+   "id": "R1",
+   "flags_checked": 8,
+   "words": [
+    {
+     "flag": "F-04",
+     "kind": "says_edge",
+     "said": "at the site's edge",
+     "found": "nearest cited evidence 0.69 km"
+    }
+   ],
+   "coverage": {
+    "must_direct": 2,
+    "must_direct_flagged": 2,
+    "must_direct_unflagged": [],
+    "other_direct": 4,
+    "other_direct_flagged": 2
+   },
+   "flag_recall": {
+    "must_found": 7,
+    "flagged_by_name": 7,
+    "flagged": 7,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 3,
+    "in_range_only": 5,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sac",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.national-parks",
+    "landscape.wild-land",
+    "material.aerodromes",
+    "material.main-roads",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R2",
+   "flags_checked": 8,
+   "words": [
+    {
+     "flag": "F-04",
+     "kind": "understates",
+     "said": "Homes at the site edge and within 400 m; a primary school at 1.08 km",
+     "found": "cites Homes (residential land) on the site"
+    }
+   ],
+   "coverage": {
+    "must_direct": 4,
+    "must_direct_flagged": 4,
+    "must_direct_unflagged": [],
+    "other_direct": 6,
+    "other_direct_flagged": 4
+   },
+   "flag_recall": {
+    "must_found": 3,
+    "flagged_by_name": 1,
+    "flagged": 2,
+    "unflagged": [
+     {
+      "feature": "Inner Hebrides and the Minches SAC",
+      "kind": "SAC",
+      "found_as": "Inner Hebrides and the Minches",
+      "km": 0
+     }
+    ]
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 5,
+    "in_range_only": 3,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.ramsar",
+    "bio.spa",
+    "community.homes",
+    "community.schools",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.wild-land",
+    "material.aerodromes",
+    "material.main-roads",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R5",
+   "flags_checked": 8,
+   "words": [],
+   "coverage": {
+    "must_direct": 5,
+    "must_direct_flagged": 5,
+    "must_direct_unflagged": [],
+    "other_direct": 5,
+    "other_direct_flagged": 3
+   },
+   "flag_recall": {
+    "must_found": 8,
+    "flagged_by_name": 7,
+    "flagged": 7,
+    "unflagged": [
+     {
+      "feature": "A836",
+      "kind": "A road",
+      "found_as": "A836",
+      "km": 1.66
+     }
+    ]
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 5,
+    "in_range_only": 3,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.national-sites",
+    "bio.ramsar",
+    "bio.sac",
+    "bio.spa",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "heritage.world-heritage",
+    "landscape.wild-land",
+    "material.power-lines",
+    "material.substations",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R6",
+   "flags_checked": 9,
+   "words": [
+    {
+     "flag": "F-03",
+     "kind": "understates",
+     "said": "Scheduled monument at or next to the site edge, with many more within 10 km",
+     "found": "cites Laverhay Cottage, enclosure 480m NNE of on the site"
+    },
+    {
+     "flag": "F-08",
+     "kind": "says_edge",
+     "said": "next to",
+     "found": "nearest cited evidence 0.09 km"
+    }
+   ],
+   "coverage": {
+    "must_direct": 4,
+    "must_direct_flagged": 4,
+    "must_direct_unflagged": [],
+    "other_direct": 8,
+    "other_direct_flagged": 6
+   },
+   "flag_recall": {
+    "must_found": 4,
+    "flagged_by_name": 3,
+    "flagged": 4,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 9,
+    "at_limit": true,
+    "direct": 7,
+    "in_range_only": 2,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sac",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.wild-land",
+    "material.main-roads",
+    "material.pipelines",
+    "material.power-lines",
+    "material.railways",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R11",
+   "flags_checked": 8,
+   "words": [
+    {
+     "flag": "F-03",
+     "kind": "understates",
+     "said": "Cumulative landscape and visual effects of repowering near existing turbines",
+     "found": "cites Existing wind turbines: 340 within 45 km (206 on site, 1 at 500 m–1 km, 1 at 1–2 km, 4 at 2–5 km, 10 at 5–10 km, 20 at 10–20 km, 35 at 20–30 km, 63 at 30–45 km); nearest 22 (on site) on the site"
+    }
+   ],
+   "coverage": {
+    "must_direct": 3,
+    "must_direct_flagged": 3,
+    "must_direct_unflagged": [],
+    "other_direct": 11,
+    "other_direct_flagged": 8
+   },
+   "flag_recall": {
+    "must_found": 6,
+    "flagged_by_name": 5,
+    "flagged": 6,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 7,
+    "in_range_only": 1,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sac",
+    "bio.spa",
+    "community.homes",
+    "hazards.coal-mining",
+    "heritage.battlefields",
+    "heritage.listed-buildings",
+    "heritage.parks-gardens",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.national-parks",
+    "landscape.wild-land",
+    "material.pipelines",
+    "material.power-lines",
+    "material.substations",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R17",
+   "flags_checked": 8,
+   "words": [],
+   "coverage": {
+    "must_direct": 4,
+    "must_direct_flagged": 4,
+    "must_direct_unflagged": [],
+    "other_direct": 10,
+    "other_direct_flagged": 9
+   },
+   "flag_recall": {
+    "must_found": 11,
+    "flagged_by_name": 4,
+    "flagged": 11,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 8,
+    "in_range_only": 0,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sssi-irz",
+    "community.homes",
+    "ground.landfill",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "land.farmland-grade",
+    "material.main-roads",
+    "material.power-lines",
+    "material.railways",
+    "water.flood-zones",
+    "water.source-protection"
+   ]
+  },
+  {
+   "id": "R19",
+   "flags_checked": 8,
+   "words": [
+    {
+     "flag": "F-02",
+     "kind": "understates",
+     "said": "Prime agricultural land (Class 2) covers the whole site",
+     "found": "cites Farmland grade: on the site: Class 2 (100%) on the site"
+    }
+   ],
+   "coverage": {
+    "must_direct": 0,
+    "must_direct_flagged": 0,
+    "must_direct_unflagged": [],
+    "other_direct": 4,
+    "other_direct_flagged": 3
+   },
+   "flag_recall": {
+    "must_found": 5,
+    "flagged_by_name": 4,
+    "flagged": 5,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 3,
+    "in_range_only": 5,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "land.farmland-grade",
+    "material.main-roads",
+    "material.pipelines",
+    "material.railways",
+    "water.flood-zones",
+    "water.surface-water"
+   ]
+  },
+  {
+   "id": "R21",
+   "flags_checked": 8,
+   "words": [
+    {
+     "flag": "F-04",
+     "kind": "says_edge",
+     "said": "at the site edge",
+     "found": "nearest cited evidence 0.08 km"
+    },
+    {
+     "flag": "F-08",
+     "kind": "says_edge",
+     "said": "adjacent to",
+     "found": "nearest cited evidence 0.21 km"
+    }
+   ],
+   "coverage": {
+    "must_direct": 1,
+    "must_direct_flagged": 1,
+    "must_direct_unflagged": [],
+    "other_direct": 7,
+    "other_direct_flagged": 4
+   },
+   "flag_recall": {
+    "must_found": 5,
+    "flagged_by_name": 4,
+    "flagged": 4,
+    "unflagged": [
+     {
+      "feature": "Best and most versatile farmland",
+      "kind": "agricultural land grade",
+      "found_as": "Provisional Agricultural Land Classification, England (Natural England)",
+      "km": 0
+     }
+    ]
+   },
+   "shape": {
+    "flags": 8,
+    "at_limit": true,
+    "direct": 3,
+    "in_range_only": 5,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "community.homes",
+    "ground.landfill",
+    "heritage.listed-buildings",
+    "heritage.parks-gardens",
+    "heritage.scheduled-monuments",
+    "material.power-lines",
+    "material.railways",
+    "material.substations",
+    "water.flood-zones"
+   ]
+  }
+ ]
+}
