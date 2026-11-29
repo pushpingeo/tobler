@@ -2858,3 +2858,11 @@ From Rob's printed report (Oracle campus, Linlithgow, 22 pages):
 - Fixed: `b62af12` split layer names on every "; ", which cut OpenStreetMap's names inside their brackets. Names now
   split only on semicolons outside brackets.
 - Parked (Rob): the QR code opens asktobler.com, not the run. Linking to the run waits for accounts.
+
+## 29 Nov, afternoon: page 1's key lists the findings
+
+- Rob: page 1's map shows F numbers the page never explains, and its key lists every layer. Now page 1's key is the
+  site, the bands, then one line per topic with its findings, in the card's order: "Water: F-01 surface water
+  flooding; F-05 flood zones". Each finding is named by its check's label (code, not the analyst's title). Topics
+  drawn only as context are listed by name alone. The layers behind each topic stay in each topic page's own key
+  (they were already there). The caption says the numbers are listed below and each has a page after.

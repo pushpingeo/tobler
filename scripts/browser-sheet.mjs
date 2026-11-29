@@ -247,6 +247,9 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     `${label}: page 1 (on the site, around, not checked), then topic pages, other topics and the sources appendix (${rep.h2.join(" | ")})`);
   check(/Overhead power lines: 1 on or crossing the site, among them Power line/.test(rep.on) && /Farmland grade: Grade 3 \(all of it\)/.test(rep.on) && /250–500 mSchools and nurseries: 1, nearest A school at 400 m/.test(rep.around) && /500 m–1 kmSchools and nurseries: 1/.test(rep.around) && /Peat and carbon-rich soils: not in Tobler's data yet/.test(rep.nc),
     `${label}: page 1's lines come from the checks (${rep.on.slice(0, 80)} | ${rep.around.slice(0, 90)} | ${rep.nc.slice(0, 60)})`);
+  // Page 1's key: topic headings with their finding numbers; the layers stay on the topic pages (Rob, 29 Nov).
+  check(/Water: F-01/.test(rep.keys[0]) && !/Surface water flooding, Flood zones|Flood zones \(rivers and sea\), Surface/.test(rep.keys[0]) && /Water: .*Flood zones/.test(rep.keys.slice(1).join("|")),
+    `${label}: page 1's key lists topics with their finding numbers; layer names are on the topic pages (${rep.keys[0].slice(0, 160)})`);
   check(/The site/.test(rep.keys[0]) && rep.keys.every((k) => k.length > 0) && !rep.wide, `${label}: each map has its key from what draws; the page isn't wider than the screen (${rep.keys[0].slice(0, 80)})`);
   await page.screenshot({ path: `${OUT}/report-${label}.png`, fullPage: true });
   const [dl2] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click("#data")]);

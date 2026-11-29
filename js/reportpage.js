@@ -10,7 +10,7 @@ import { DISCLAIMER } from "./disclaimer.js";
 import { seaLines, seaMatters } from "./seavalues.js";
 import { whereText, searchHeadline, SEARCH_BAND } from "./siterole.js";
 import { elevationLine } from "./elevation.js";
-import { relevanceLine, isRelevanceRun } from "./relevance.js";
+import { relevanceLine, isRelevanceRun, inSentence, shortLabel } from "./relevance.js";
 import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages, reportHeadline, sourceGroups } from "./report.js";
 import { distanceNote } from "./developable.js";
 import { presentationLine } from "./presentation.js";
@@ -281,7 +281,7 @@ function render(record) {
   // not checked); then a page per topic with findings, each with its map; then the other topics checked; then the
   // back pages. Every line on page 1 is written in code from the checks.
   const p1 = pageOne(r, { km: (v) => U.dist(v), units: U.getUnits() });
-  const p1Map = reportFigure("map-p1", `${searchArea ? "The search area" : "The site"} and what was found around it. Dashed rings are the reporting bands; numbers are the findings, on the pages that follow.`);
+  const p1Map = reportFigure("map-p1", `${searchArea ? "The search area" : "The site"} and what was found around it. Dashed rings are the reporting bands. Numbers are the findings: listed by topic below, with a page each after this one.`);
   // Page 1's lay-out follows the mock-up Rob reviewed (28 Nov): a masthead, the headline, the map, then two compact
   // columns: on the site and not checked on the left, around the site by band on the right. Lists, not tables.
   const bullets = (items, cls = "") => {
@@ -459,8 +459,27 @@ function checkLines(items) {
   return dl;
 }
 // The legend under a report map: only what draws in its frame (the engine's legend).
-function keyFrom(plan, key) {
+// Page 1's key (Rob, 29 Nov): topic headings only, each with its finding numbers and what each is (from the
+// finding's check, in code), in the card's order; the layers behind each topic are on its own page.
+function keyFrom(plan, key, { run = null } = {}) {
   key.replaceChildren();
+  if (run) {
+    const byTopic = new Map();
+    for (const f of run.flags || []) {
+      const t = topicOf(f.theme || f.topic); if (!t) continue;
+      if (!byTopic.has(t)) byTopic.set(t, []);
+      byTopic.get(t).push(`${f.id}${f.relevance?.label ? ` ${inSentence(shortLabel(f.relevance.label))}` : ""}`);
+    }
+    const entries = [...plan.legend.filter((e) => e.kind !== "topic"),
+      ...[...byTopic].map(([t, fs]) => ({ kind: "topic", colour: topicInfo(t).colour, label: `${topicInfo(t).label}: ${fs.join("; ")}`, topic: topicInfo(t).label })),
+      ...plan.legend.filter((e) => e.kind === "topic" && ![...byTopic.keys()].some((t) => topicInfo(t).label === e.topic)).map((e) => ({ ...e, label: e.topic }))];
+    for (const e of entries) {
+      const li = el("li"); const sw = el("span", null, `sw ${e.kind === "site" ? "site" : e.kind === "band" ? "ring" : ""}`);
+      if (e.kind === "topic") sw.style.background = e.colour;
+      li.append(sw, document.createTextNode(e.label)); key.append(li);
+    }
+    return;
+  }
   for (const e of plan.legend) {
     const li = el("li"); const sw = el("span", null, `sw ${e.kind === "site" ? "site" : e.kind === "band" ? "ring" : ""}`);
     if (e.kind === "topic") sw.style.background = e.colour;
@@ -505,7 +524,7 @@ async function reportMaps(record, p1, topics, { site, evid, searchArea }) {
   const printed = new Date().toISOString();
   const list = [{ fig: p1, plan: planSheet({ ...sheetInputs(record, { kind: "around", printed }), frame: FRAME_P1 }, projector) },
     ...topics.map((t) => ({ fig: t.fig, plan: planSheet({ ...sheetInputs(record, { kind: "topic", topic: t.topic, printed }), frame: FRAME_TOPIC }, projector) }))];
-  list.forEach((m, i) => { m.fig.box.innerHTML = reportMapSvg(m.plan, { id: `m${i}` }); keyFrom(m.plan, m.fig.key); });
+  list.forEach((m, i) => { m.fig.box.innerHTML = reportMapSvg(m.plan, { id: `m${i}` }); keyFrom(m.plan, m.fig.key, i === 0 ? { run: r } : {}); });
   window.__report.engine = "engine";
   window.__report.plans = list.map((m) => ({ scale: m.plan.scale, labels: m.plan.labels.length, bar: m.plan.bar?.corner, arrow: m.plan.arrow.corner }));
   const failed = [];
