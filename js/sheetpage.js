@@ -58,7 +58,9 @@ try {
 
 function fillPicker(record) {
   const sel = $("kind");
-  const topics = [...new Set(record.features.filter((f) => f.properties.role === "evidence").map((f) => topicOf(f.properties.theme)))];
+  // Findings' topics first (a finding can cite features filed under another topic), then any other topic drawn.
+  const topics = [...new Set([...(record.tobler_run.flags || []).map((fl) => fl.theme || fl.topic).filter(Boolean),
+    ...record.features.filter((f) => f.properties.role === "evidence").map((f) => f.properties.theme)].map(topicOf))];
   const opts = [["site", "On the site"], ["around", "Around the site"], ...topics.map((t) => [`topic:${t}`, topicInfo(t).label])];
   sel.innerHTML = "";
   for (const [v, label] of opts) sel.append(new Option(label, v, false, v === (kind === "topic" ? `topic:${topicOf(topic)}` : kind)));

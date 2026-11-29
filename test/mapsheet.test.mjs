@@ -203,6 +203,15 @@ await test("the map carries numbers; the panel's findings key says what each is,
   // From a link, the sheet says how much of the run it draws.
   rec4.tobler_run.shared = { at: "x" }; rec4.tobler_run.evidence_total = 646;
   assert.match(S.sheetInputs(rec4).notes.join(" "), /Drawn from a shared link: 8 of the 646 features found/);
+  // A topic sheet draws what its findings cite, whatever topic the citing check files it under (Edinburgh, 28 Nov:
+  // F-06, ground and soil, cites SEPA permits read by an air check, and its sheet drew nothing).
+  const permit = ev({ type: "Point", coordinates: [-1.232, 51.655] }, { fid: "p1", name: "A service station", theme: "air-climate", dataset: "Permitted sites", distance_km: 0.21 });
+  const rec6 = record([homes, flood, permit]);
+  rec6.tobler_run.flags = [...rec2.tobler_run.flags, { id: "F-03", risk: "Permitted sites near the site", theme: "ground-soil", fids: ["p1"], evidence: [] }];
+  const ground = S.planSheet(S.sheetInputs(rec6, { kind: "topic", topic: "ground-soil" }), PGB);
+  assert.deepEqual(ground.findings.map((f) => [f.id, f.drawn]), [["F-03", true]], "F-03 draws on its own topic's sheet");
+  assert.ok(!ground.notes.length, "no 'nothing from this topic' note");
+  assert.ok(!S.sheetInputs(rec6, { kind: "topic", topic: "air-climate" }).evidence.some((f) => f.properties.fid === "h1"), "another topic's own layers stay off");
   // A topic sheet lists its own topic's flags only.
   const plan3 = S.planSheet(S.sheetInputs(rec2, { kind: "topic", topic: "community-health" }), PGB);
   assert.deepEqual(plan3.findings.map((f) => f.id), ["F-02"]);

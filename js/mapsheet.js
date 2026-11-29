@@ -648,7 +648,10 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   });
   const flagOf = (p) => rankOf.get(p.fid) || rankByDataset.get(p.dataset) || null;
   const ranked = all.map((f) => (flagOf(f.properties) ? { ...f, properties: { ...f.properties, ...flagOf(f.properties) } } : f));
-  const evidence = kind === "topic" ? ranked.filter((f) => topicOf(f.properties.theme) === t) : ranked;
+  // A topic sheet draws its topic's own layers and everything its findings cite, whatever topic the citing check
+  // files the feature under: F-06 (ground and soil) cites SEPA permits read by an air check (Edinburgh, 28 Nov).
+  const onSheet = new Set(flags.filter((fl) => fl.on_sheet).map((fl) => fl.id));
+  const evidence = kind === "topic" ? ranked.filter((f) => topicOf(f.properties.theme) === t || onSheet.has(f.properties.flag)) : ranked;
   // A topic sheet reaches its furthest finding (skill, section 2), not the furthest thing found: with the whole run
   // to hand, context far out would otherwise shrink the map. With no finding in the topic, the furthest feature.
   const cited = evidence.filter((f) => f.properties.flag);

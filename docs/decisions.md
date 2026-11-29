@@ -2687,3 +2687,22 @@ Rob, on the whole-run sheets: "the maps are good"; the site should be the red ou
 - **Topics without a finding get no sheet**, even where the run found features of that topic; they're on the around map.
 - **Not done:** the report's Map sheet button still opens the single sheet. Step 2d decides how the report links to maps.
 - No gate: no answer changes.
+
+## 29 Nov 2026, morning: a topic sheet draws what its findings cite (the F-06 sheet, Edinburgh)
+
+- **Seen by Rob** on the Edinburgh series (28 Nov night): the ground and soil sheet had F-06 ("Permitted industrial and
+  service sites near the search area") in its key as "not drawn on this map", with nothing on the map. Rob: if the
+  topic has a finding, it has features, so it should have a map.
+- **Cause:** a topic sheet kept only features whose own topic matched the sheet. F-06 is a ground and soil finding, but
+  its three SEPA sites (E34 to E36) were read by `air.permitted-sites` and carry its topic, air and climate. They were in
+  the run (and in the link) and were dropped by the filter. Not the dataset-title join (that lead stands, untouched).
+- **Fix:** a topic sheet draws its topic's own layers plus every feature a finding on that sheet cites, whatever topic
+  the feature is filed under (`js/mapsheet.js`). Cited features keep their own topic's colour and legend entry
+  ("Air and climate: Permitted industrial and waste sites" on the ground and soil sheet): the legend names the layer,
+  the key names the finding. The single sheet's picker now offers every finding's topic, then any other topic drawn
+  (`js/sheetpage.js`); ground and soil wasn't offered there either.
+- **Checked on Rob's own link:** ground and soil now draws 3 features to 230 m. From the link alone the water sheet
+  still has nothing: F-01 cites the surface water check as a whole, and a link carries only features cited by id. From
+  the run in the browser (how the series opens) it draws. Leaving out a sheet with nothing to draw wasn't built:
+  with this fix the only empty case is that link-only one, and the sheet already says why.
+- No gate: no answer changes.
