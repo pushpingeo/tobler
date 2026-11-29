@@ -2846,3 +2846,15 @@ From Rob's printed report (Oracle campus, Linlithgow, 22 pages):
   screen only "Tobler". The code is a fixed file, `img/qr-asktobler.svg` (https://asktobler.com, version 2, level M,
   25 modules at 0.48 mm), made once with Python's `qrcode` package; no library in the page. It decodes from the
   printed PDF rendered at 300 dpi (OpenCV). The footer on every page still names asktobler.com.
+
+## 29 Nov, early afternoon: sources grouped by publisher and licence
+
+- Rob: OpenStreetMap's licence was repeated line after line in the sources appendix. Now one entry per publisher and
+  licence (`sourceGroups` in `js/report.js`): "**OpenStreetMap**: aerodromes; B roads; …; wind turbines (completeness
+  varies; Tobler's copy, data as of …). OpenStreetMap contributors. ODbL 1.0 (…); queried 2026-11-29." A shared
+  prefix and a shared bracketed qualifier are said once; a layer name's trailing "(publisher)" is dropped where it
+  only repeats the publisher; dates show as one date or a range. A publisher with two licence wordings keeps two
+  entries (they say different things).
+- Fixed: `b62af12` split layer names on every "; ", which cut OpenStreetMap's names inside their brackets. Names now
+  split only on semicolons outside brackets.
+- Parked (Rob): the QR code opens asktobler.com, not the run. Linking to the run waits for accounts.

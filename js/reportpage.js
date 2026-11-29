@@ -11,7 +11,7 @@ import { seaLines, seaMatters } from "./seavalues.js";
 import { whereText, searchHeadline, SEARCH_BAND } from "./siterole.js";
 import { elevationLine } from "./elevation.js";
 import { relevanceLine, isRelevanceRun } from "./relevance.js";
-import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages, reportHeadline } from "./report.js";
+import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages, reportHeadline, sourceGroups } from "./report.js";
 import { distanceNote } from "./developable.js";
 import { presentationLine } from "./presentation.js";
 import { openRun } from "./runsource.js";
@@ -250,7 +250,14 @@ function render(record) {
   const src = el("section", null, "sources");
   src.append(el("h2", "Sources and licences"));
   const ul = el("ul");
-  for (const x of sourcesOf(record)) ul.append(el("li", `${x.dataset}${x.publisher ? `, ${x.publisher}` : ""}${x.licence ? `. ${x.licence}` : ". Licence not stated"}${x.checked_at ? `; queried ${String(x.checked_at).slice(0, 10)}` : ""}`));
+  // One entry per publisher and licence, its layers after it (Rob, 29 Nov).
+  for (const g of sourceGroups(record)) {
+    const li = el("li");
+    li.append(el("b", g.prefix || g.publisher || "Publisher not stated"));
+    const who = g.prefix && g.publisher && g.publisher !== g.prefix ? `${g.publisher}. ` : "";
+    li.append(document.createTextNode(`: ${g.layers.join("; ")}${g.note ? ` (${g.note})` : ""}. ${who}${g.licence || "Licence not stated"}${g.queried ? `; queried ${g.queried}` : ""}.`));
+    ul.append(li);
+  }
   src.append(ul);
   src.append(el("p", "Basemap © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL).", "made"));
 

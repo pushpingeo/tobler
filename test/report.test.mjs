@@ -2,7 +2,7 @@
 // what the report shows from it.
 import assert from "node:assert/strict";
 import { slimRun, encodeRun, decodeRun, shareCode, simplifyGeometry, SHARE_PREFIX, sheetLink } from "../js/share.js";
-import { findingLabels, findingRows, evidenceRows, sourcesOf, summaryBlocks, decisionText, changeLog, checksOf, gapsOf, pageOne, topicPages } from "../js/report.js";
+import { findingLabels, findingRows, evidenceRows, sourcesOf, summaryBlocks, decisionText, changeLog, checksOf, gapsOf, pageOne, topicPages, sourceGroups } from "../js/report.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
@@ -163,6 +163,22 @@ await test("topic pages in the card's order", () => {
   assert.deepEqual(t.pages.map((x) => x.topic), ["heritage", "biodiversity"]);
   assert.deepEqual(t.pages[0].rows.map((r) => `${r.name}:${r.badge ? "class" : "-"}`), ["Near:class", "Far:-"]);
   assert.deepEqual(t.rest.map((x) => x.topic), ["water"]);
+});
+
+// The sources appendix: one entry per publisher and licence (Rob, 29 Nov: OpenStreetMap's licence repeated 13 times).
+await test("sources grouped by publisher and licence", () => {
+  const osm = (k, d) => ({ dataset: `OpenStreetMap: ${k} (completeness varies; Tobler's copy, data as of 2026-11-27)`, publisher: "OpenStreetMap contributors", licence: "ODbL 1.0 (© OpenStreetMap contributors)", checked_at: d, result: "ok" });
+  const ns = (k) => ({ dataset: `${k}, Scotland (NatureScot)`, publisher: "NatureScot", licence: "Open Government Licence v3.0", checked_at: "2026-11-29T08:00:00Z", result: "ok" });
+  const rec = { tobler_run: { flags: [], checked: [osm("railways", "2026-11-29T08:00:00Z"), osm("schools", "2026-11-29T08:01:00Z"), osm("B roads", "2026-11-28T08:00:00Z"), ns("Ramsar sites"), ns("Wild Land Areas 2014"),
+    { dataset: "Special Protection Areas (SPA), Scotland (NatureScot); UK offshore Marine Protected Areas (JNCC)", publisher: "NatureScot; Joint Nature Conservation Committee (JNCC)", licence: "Open Government Licence v3.0", checked_at: "2026-11-29", result: "ok" }] } };
+  const g = sourceGroups(rec);
+  const o = g.find((x) => x.prefix === "OpenStreetMap");
+  assert.deepEqual(o.layers, ["B roads", "railways", "schools"]);
+  assert.equal(o.note, "completeness varies; Tobler's copy, data as of 2026-11-27");
+  assert.equal(o.queried, "2026-11-28 to 2026-11-29");
+  const n = g.find((x) => x.publisher === "NatureScot");
+  assert.deepEqual(n.layers, ["Ramsar sites, Scotland", "Special Protection Areas (SPA), Scotland", "Wild Land Areas 2014, Scotland"]);
+  assert.equal(g.length, 3);
 });
 
 console.log(`${passed} report tests passed`);

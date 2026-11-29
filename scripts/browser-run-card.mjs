@@ -286,6 +286,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     next: document.querySelector(".findings .next")?.textContent || "",
     imgs: [...document.querySelectorAll("figure img")].filter((i) => !i.hidden).map((i) => i.src.length), engine: window.__report.engine, svgs: document.querySelectorAll(".rmap svg").length,
     failed: document.querySelectorAll(".checked tr.failed").length, sources: document.querySelectorAll(".sources li").length,
+    srcs: [...document.querySelectorAll(".sources li")].map((li) => li.textContent),
     disclaimer: document.querySelector(".disclaimer")?.textContent || "",
     units: [...document.querySelectorAll(".facts dt")].find((d) => d.textContent === "Units")?.nextElementSibling?.textContent || "",
     search: location.search,
@@ -298,6 +299,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // grid can't be reached, live maps copied as pictures for print.
   check(rep.engine === "engine" ? rep.svgs === 3 : rep.imgs.length === 3 && rep.imgs.every((n) => n > 5000), `${label}: the report's maps drawn: page 1 and one per topic (${rep.engine}; ${rep.svgs} engine maps; ${rep.imgs.join(", ")})`);
   check(rep.sources > 0 && /Indicative desk screening/.test(rep.disclaimer), `${label}: sources and disclaimer in the report (${rep.sources} sources)`);
+  // Rob, 29 Nov: one entry per publisher and licence, layer names whole (brackets balanced).
+  check(new Set(rep.srcs.map((t) => t.replace(/^[^:]*: .*?\. /, ""))).size >= 1 && new Set(rep.srcs).size === rep.srcs.length && rep.srcs.every((t) => (t.match(/\(/g) || []).length === (t.match(/\)/g) || []).length),
+    `${label}: the sources appendix has one entry per publisher and licence (${rep.srcs.length}; ${rep.srcs.slice(0, 2).join(" | ")})`);
   check(/^\?u=metric&p=p-[\w-]+$/.test(rep.search) && /^Distances in metres and kilometres/.test(rep.units), `${label}: the report link carries its units and this browser's project (for the whole-run map sheet), and the report says which units it shows (${rep.search} "${rep.units.slice(0, 40)}")`);
   check(rep.crossing, `${label}: the report says the flowline crosses the site's edge, with its length on the site (package B) (${rep.flowline.join(" | ").slice(0, 300)})`);
   check(!repErrors.length, `${label}: no errors on the report page${repErrors.length ? `: ${repErrors.join(" | ").slice(0, 200)}` : ""}`);

@@ -70,15 +70,30 @@ export function evidenceRows(run) {
 }
 
 // Every source the report relies on, once, with its licence.
+// Splits "A; B; C" on semicolons outside brackets only: "OpenStreetMap: roads (completeness varies; Tobler's copy)" is
+// one name.
+function splitTop(text) {
+  const out = []; let depth = 0, cur = "";
+  const t = String(text);
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (c === "(") depth++; else if (c === ")") depth = Math.max(0, depth - 1);
+    if (c === ";" && depth === 0) { out.push(cur.trim()); cur = ""; continue; }
+    cur += c;
+  }
+  out.push(cur.trim());
+  return out.filter(Boolean);
+}
+
 export function sourcesOf(record) {
   const seen = new Map();
   const add = (dataset, publisher, licence, checked = "") => {
     if (!dataset) return;
     // A check that reads several layers names them in one line ("A; B; C"): list each layer once (Rob, 29 Nov:
     // repeats in the sources). Publishers pair with layers when there are as many; one publisher goes with all.
-    const parts = String(dataset).split(/;\s+/);
+    const parts = splitTop(dataset);
     if (parts.length > 1) {
-      const pubs = String(publisher || "").split(/;\s+/);
+      const pubs = splitTop(publisher || "");
       parts.forEach((d, i) => add(d, pubs.length === parts.length ? pubs[i] : pubs.length === 1 ? pubs[0] : "", licence, checked));
       return;
     }
@@ -227,4 +242,32 @@ export function reportHeadline(run, { km = (v) => `${v} km`, nearby = 3 } = {}) 
   });
   const more = near.length - named.length;
   return { lead, near: `Nearby: ${listOf(named)}${more ? `, and ${(WORD[more] || String(more)).toLowerCase()} more` : ""}.` };
+}
+
+// The sources appendix grouped (Rob, 29 Nov: the same licence wording repeated line after line): one entry per
+// publisher and licence, its layers listed under it. A layer name's trailing "(publisher)" is dropped where it only
+// repeats the publisher, and a qualifier every layer in the group shares (OpenStreetMap's "completeness varies; Tobler's
+// copy, data as of …") is said once. Dates: one date, or the range.
+export function sourceGroups(record) {
+  const groups = new Map();
+  for (const x of sourcesOf(record)) {
+    const k = `${x.publisher}|${x.licence}`;
+    if (!groups.has(k)) groups.set(k, { publisher: x.publisher, licence: x.licence, dates: [], layers: [] });
+    const g = groups.get(k);
+    let name = x.dataset;
+    if (x.publisher) name = name.replace(new RegExp(`\\s*\\(${x.publisher.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\)$`), "");
+    g.layers.push(name);
+    if (x.checked_at) g.dates.push(String(x.checked_at).slice(0, 10));
+  }
+  return [...groups.values()].map((g) => {
+    // A shared prefix ("OpenStreetMap: ") and a shared trailing qualifier "(…)" come out of each name.
+    let layers = g.layers, prefix = "", note = "";
+    const pre = layers.map((l) => l.match(/^([^:]{2,40}):\s+/)?.[1] || null);
+    if (layers.length > 1 && pre.every((p) => p && p === pre[0])) { prefix = pre[0]; layers = layers.map((l) => l.slice(prefix.length).replace(/^:\s+/, "")); }
+    const tail = layers.map((l) => l.match(/\s*\(([^()]*)\)$/)?.[1] || null);
+    if (layers.length > 1 && tail.every((t) => t && t === tail[0])) { note = tail[0]; layers = layers.map((l) => l.replace(/\s*\([^()]*\)$/, "")); }
+    const ds = [...new Set(g.dates)].sort();
+    return { publisher: g.publisher, licence: g.licence, prefix, note, layers: [...new Set(layers)],
+      queried: ds.length ? (ds.length > 1 ? `${ds[0]} to ${ds.at(-1)}` : ds[0]) : "" };
+  }).sort((a, b) => (a.prefix || a.publisher || a.layers[0]).localeCompare(b.prefix || b.publisher || b.layers[0]));
 }
