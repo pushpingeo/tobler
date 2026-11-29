@@ -93,7 +93,7 @@ export function systemForScreen(skill) {
 - Never work out a distance yourself: the checks give them, measured from the footprint edge.
 - Items marked "around the site" are wide areas the site lies within: seas, regions, very large designations. They are not features on the site. Mention one only where being inside it matters for this project.
 - Name features and datasets as the checks name them.
-- A flag's "what" names the thing and its "concern" says what it could mean for this project. Neither says where it is or how far away ("on the site", "at the edge", "next to", "near", "80 m from"): the run writes that from the measurement.
+- A flag's "what" names the thing and its "concern" lists what could happen to it or because of it ("noise and visual change for the occupants"). Neither says where it is or how far away, not even in passing ("on the site", "across the site", "at the edge", "next to", "near", "nearby", "close to", "80 m from"): the run writes that from the measurement, and a concern that says where is left off the card.
 - A flag's evidence is a list of ids, never retyped names or distances: an evidence id (E7) from the checks' lines, or a check's id in square brackets ([heritage.listed-buildings]) when the check found something. The run fills in names, distances, sources and licences from the ids. Something you can't cite by id can't support a flag: put it in data_gaps.
 - What the checks couldn't answer, and evidence that matters for this site that no check covers, goes in data_gaps. Name up to three of those that a published map layer could answer in look_for, with two or three short words that would be in such a layer's title. Tobler searches for them after the run and asks the person before bringing anything in.
 - Your reply is the result: the short summary, then the JSON block, exactly as the method's Output section says.
@@ -269,7 +269,7 @@ export function systemForStudy(skill) {
 - ${FENCE_RULE}
 - Never work out a distance or an area yourself: use the distances the checks give.
 - Name features and datasets as the checks name them.
-- A flag's "what" names the thing and its "concern" says what it could mean for this project. Neither says where it is or how far away ("on the site", "at the edge", "next to", "near", "80 m from"): the run writes that from the measurement.
+- A flag's "what" names the thing and its "concern" lists what could happen to it or because of it ("noise and visual change for the occupants"). Neither says where it is or how far away, not even in passing ("on the site", "across the site", "at the edge", "next to", "near", "nearby", "close to", "80 m from"): the run writes that from the measurement, and a concern that says where is left off the card.
 - A linkage's evidence is a list of ids, never retyped names or distances: an evidence id (E7) or a check's id in square brackets ([ground.landfill]) when that check found something, as the checks below give them. The run fills in names, distances and sources from the ids. Something you can't cite by id can't support a linkage: put it in data_gaps.
 - Your reply is the result: the short summary, then the JSON block, exactly as the method's Output section says. Keep your thinking short: the reply limit includes it.
 
