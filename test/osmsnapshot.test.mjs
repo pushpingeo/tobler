@@ -151,6 +151,16 @@ await test("both fail: not checked, saying why for each", async () => {
   } finally { served.refuse = false; }
 });
 
+await test("several markets: one that can't be read doesn't stop another that covers the site (Zuid-Beijerland, 30 Nov)", async () => {
+  forgetManifests();
+  // "gone" answers 404, as a manifest refused by the bucket would; uk still answers for a site inside it.
+  const got = await osmAnswers({ wants: new Map([["railway", 1]]), site, snapshot: osmSnapshot({ base, markets: ["gone", "uk"] }), query: overpassNever });
+  assert.equal(got.get("railway").meta.via, "copy");
+  // And the configured list names every market the atlas publishes that Tobler reads.
+  const { CONFIG } = await import("../js/config.js");
+  assert.deepEqual(CONFIG.osmSnapshotMarkets, ["uk", "nl"]);
+});
+
 await test("switched off (no base URL): no request, straight to Overpass", async () => {
   served.requests = 0;
   const s = osmSnapshot({ base: "", markets: ["uk"] });

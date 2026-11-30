@@ -13,6 +13,7 @@ export const CONFIG = {
   workspaceRounds: 14,
   // The hosted copy of OpenStreetMap (js/osmsnapshot.js; built by the atlas since 25 Nov, Tobler's own workflow retired): the folder
   // holding <market>.json manifests, ending in /. Empty: off, and every OpenStreetMap check goes to Overpass.
+  // Markets are tried in order; each manifest's outline says what it covers. nl published by the atlas 27 Nov.
   osmSnapshotBase: "https://data.asktobler.com/osm/",
-  osmSnapshotMarkets: ["uk"],
+  osmSnapshotMarkets: ["uk", "nl"],
 };

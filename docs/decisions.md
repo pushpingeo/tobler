@@ -2,6 +2,23 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
+From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).
+- **NL copy read.** The atlas published `osm/nl.json` on 27 Nov (12 provinces, Zuid-Holland included); Tobler only
+  read `uk`. `CONFIG.osmSnapshotMarkets` is now `["uk", "nl"]`, tried in order; each manifest's outline decides. UK
+  sites are unchanged (uk answers every kind and the loop stops). NL sites get homes, schools, health care, power
+  lines, substations, pipelines, main roads, railways, aerodromes, wind turbines, water bodies and watercourses from
+  the copy instead of Overpass. No B roads in NL (UK only).
+- **Copy-only kinds no longer wrap the copy's error twice** ("couldn't be read (Tobler's copy … couldn't be read
+  (403))").
+- **The 403 is not explained yet.** Every successful copy read in the 23-29 Nov digest was from asktobler.com (`/`);
+  every github.io session (`/tobler/`, visitor 54b2…) got a 403 or went to Overpass. A 403 reaching the code means
+  the response was readable, so the bucket's CORS answered. From GitHub's runners the bucket answers both origins
+  with 200 and the right CORS headers, with and without Referer (`osm-timing.yml` now checks both origins and nl).
+  Not reproduced: the cloud browser has no WebGL, so the workspace doesn't start there. Open: whether it's the
+  origin or the device and network behind visitor 54b2. Asked Rob to run the same screen on asktobler.com from that
+  device.
+
 ## 30 Nov 2026 (morning): Almondvale log fixes
 From Rob's log (a 110-flat housing site off Almondvale Parkway, Livingston, screened first as hydro by mistake).
 - **What's planned, from words:** a denial before "as a" or "for a" ("not as a hydro site, but a housing site") now

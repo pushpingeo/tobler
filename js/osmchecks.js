@@ -95,7 +95,9 @@ export async function osmAnswers({ wants, site, query, snapshot = null, timeoutS
   }
   // A kind kept for the copy alone (copyOnly) never goes to Overpass: until the copy has it, it isn't checked.
   for (const k of left.filter((x) => OSM_KINDS[x].copyOnly)) {
-    out.set(k, snapErr ? { not_checked: `Tobler's copy of OpenStreetMap couldn't be read (${snapErr.slice(0, 120)})` } : { not_checked: `${cap(PLURAL[k] || k)} aren't in Tobler's copy of OpenStreetMap yet`, not_in_copy: true });
+    // The copy's own error already says "Tobler's copy … couldn't be read (…)"; wrap only a bare one (30 Nov: the
+    // message read "couldn't be read (Tobler's copy of OpenStreetMap couldn't be read (403))").
+    out.set(k, snapErr ? { not_checked: /^Tobler's copy/.test(snapErr) ? snapErr.slice(0, 200) : `Tobler's copy of OpenStreetMap couldn't be read (${snapErr.slice(0, 120)})` } : { not_checked: `${cap(PLURAL[k] || k)} aren't in Tobler's copy of OpenStreetMap yet`, not_in_copy: true });
   }
   left = left.filter((x) => !OSM_KINDS[x].copyOnly);
   if (left.length) {

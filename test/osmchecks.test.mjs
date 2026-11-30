@@ -93,6 +93,9 @@ await test("B roads come from Tobler's copy alone: never Overpass, and 'not chec
   assert.equal(asked.length, 1);
   assert.doesNotMatch(asked[0], /secondary/);
   assert.match(got.get("b road").not_checked, /copy of OpenStreetMap couldn't be read/);
+  // The copy's own error isn't wrapped a second time (30 Nov).
+  got = await osmAnswers({ wants: new Map([["b road", 2]]), site, query, snapshot: async () => { throw new Error("Tobler's copy of OpenStreetMap couldn't be read (403)"); } });
+  assert.equal(got.get("b road").not_checked, "Tobler's copy of OpenStreetMap couldn't be read (403)");
   // Once the copy has them, they're counted.
   const later = async () => ({ kinds: ["b road"], elements: [way(10, { highway: "secondary", ref: "B9007" }, [[-0.445, 52.70], [-0.445, 52.72]])] });
   got = await osmAnswers({ wants: new Map([["b road", 2]]), site, query, snapshot: later });

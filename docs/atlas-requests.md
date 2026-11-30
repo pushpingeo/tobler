@@ -4,6 +4,13 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **30 Nov (afternoon): a Netherlands data pack (NL is a focus market).** A screen of a site west of
+  Zuid-Beijerland (Hoeksche Waard) ran 5 baseline layers against England's 27: only EU and global fallbacks (EEA
+  Natura 2000 SAC and SPA, EEA CDDA, IUCN marine mammal areas, GEM faults), and the three EEA services all timed out
+  at about 62 s, so every biodiversity must check came back not checked. The EMODnet Natura 2000 layer the offer
+  found straight after held 25 sites within 45 km. Asked: Dutch national sources per check, with publisher, licence,
+  service type and health, in the order and format in the prompt Rob passes on (Tobler chat, 30 Nov). The OSM copy
+  for NL is already live and Tobler reads it from this push.
 - **29 Nov (evening): sources for the gaps the replay gate shows (from the review with Rob).** The gate's eight sites
   have 93 must facts in their documents; Tobler has a working check for 49. Of the other 44, 11 are Tobler's to fix
   (water checks not switched on for the screen). The rest need data. Nothing here is urgent or blocks a push; it's one
