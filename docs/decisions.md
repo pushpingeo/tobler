@@ -3119,3 +3119,26 @@ Tested: `npm test` (one new test in `replayscore`). No page code changed.
   is a point. This can make a net area smaller; it's the code doing what the card already said.
 - Tested: `npm test` (new tests in `osmchecks` and `ntrrun`; the `ntrrun` one fails on the old code with both bugs),
   browser checks budget, osmcopy, choice, run-card. The gate, since the run's data path changed.
+
+## 30 Nov, mid-morning: the "building an office" loop, and a taller sheet on a phone (Rob's Jubilee Gardens log)
+
+**The loop.** Rob asked to build an office on Jubilee Gardens. The table has no office row, so `readAsset` read
+nothing; the analyst passed `planned: "building an office"`, `settleAsset` offered it as a guess, and the guess
+button sent "Screen Jubilee Gardens as a building an office site." That message still had no table name in it, so
+the screen asked again: four times, picked and typed, until Rob gave up and picked Housing. Fix (`settleAsset`,
+`js/assetwords.js`): when the asset is `other` with a `planned` phrase, and that phrase appears word for word in one
+of the person's messages for this place (not just after "not", "no", "rather than"…), it counts as their words and
+runs. That also settles it on the first ask, since Rob's first message said "building an office". A row the table
+has (solar, wind) still needs the table to read it. The run is general defaults with the phrase as its label, the
+same reach as before. Unit tests in `test/assetwords.test.mjs`.
+
+*Judgement call:* the phrase is the analyst's, matched against the person's text. A paraphrase ("offices" for "an
+office block") still asks once; the guess button's own message then matches, so it can't loop. Whether to add an
+office row to `catalogue/assets.json` (with a sourced reach, like warehouses) is Rob's call; it isn't done.
+
+**The phone sheet.** On a 390 × 844 phone a run card had about 190 px between the panel's headers and the chips.
+The sheet now has three heights: lowered, half (52vh, as before) and tall (88vh). A run card opens it tall and
+scrolls to the card's heading; tall hides the place line and the skill chips; tapping the message box sets it back
+to half; the handle steps lowered → half → tall → lowered. The heading is smaller on a phone. The card now gets
+about 560 px. Hiding the chips on `:focus-within` was tried first and dropped: the layout moved under a tap as focus
+left the box (the run-card check caught it).

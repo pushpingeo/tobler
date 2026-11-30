@@ -942,7 +942,8 @@ export function createPlaceTools(host) {
     if (!table?.assets || !host.personMessages) return { input: i };
     let offshore = false;
     try { offshore = !!(await R.describe(host.ref, p.feature)).offshore; } catch { /* on land */ }
-    const settled = settleAsset(i, readAsset(messagesFor(p), table, { offshore }), { table });
+    const said = messagesFor(p);
+    const settled = settleAsset(i, readAsset(said, table, { offshore }), { table, messages: said });
     // Nothing new said, but this place was screened before for something the person said: screened for that again.
     const before = lastAsset.get(pkey(p));
     if (settled.ask && settled.ask !== "several" && before) {

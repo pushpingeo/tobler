@@ -321,9 +321,16 @@ a { color: var(--sea); }
   }
   .handle { display: block; align-self: center; width: 64px; height: 22px; border: 0; background: transparent; position: relative; flex: none; }
   .handle::after { content: ""; position: absolute; left: 16px; right: 16px; top: 8px; height: 5px; border-radius: 3px; background: var(--rule); }
-  .brand { padding: 0 16px 8px; }
+  .brand { padding: 0 16px 4px; }
   .brand p { display: none; }
-  .brand h1 { font-size: 18px; }
+  .brand h1 { font-size: 16px; gap: 8px; }
+  .brand h1 .mark { width: 24px; height: 24px; }
+  .panel .brand h1 .gear { width: 30px; height: 30px; padding: 5px; }
+  /* Tall: reading a run card. The sheet takes most of the screen, and the place line and the skill chips step aside
+     until the person goes to type, which sets the sheet back to half (Rob, 30 Nov: the card had about 190 px on a
+     phone). Not tied to :focus-within: hiding them as focus left the box moved the page under a tap. */
+  .panel.tall { max-height: 88vh; max-height: 88dvh; }
+  .panel.tall .activity:not(.busy), .panel.tall .chips { display: none; }
   .panel.collapsed .conversation, .panel.collapsed .brand p, .panel.collapsed .links, .panel.collapsed .tree-slot { display: none; }
   .sitetree > summary { padding: 6px 16px; }
   .panel.collapsed .brand { border-bottom: 0; }

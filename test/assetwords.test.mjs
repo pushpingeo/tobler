@@ -138,6 +138,23 @@ ok("settle: not said is asked; the analyst's guess is offered first", () => {
   assert.equal(settleAsset({ asset_type: "solar" }, read("just a general screen"), { table }).input.asset_type, "other");
 });
 
+ok("settle: something with no row, named in the person's own words, isn't asked again (30 Nov, Jubilee Gardens loop)", () => {
+  const office = { place: "Jubilee Gardens", asset_type: "other", planned: "building an office" };
+  const first = settleAsset(office, null, { table, messages: ["I'm interested in building an office, on jubilee gardens"] });
+  assert.equal(first.ask, undefined, JSON.stringify(first));
+  assert.equal(first.input.planned, "building an office");
+  assert.equal(first.input.assumed, false);
+  assert.deepEqual(first.from, { by: "words", words: "building an office" });
+  // The guess button's own message, and a typed answer, settle it too.
+  assert.equal(settleAsset(office, null, { table, messages: ["Screen Jubilee Gardens as a building an office site."] }).ask, undefined);
+  assert.equal(settleAsset(office, null, { table, messages: ["Building an office"] }).ask, undefined);
+  // Not said, or denied: still asked.
+  assert.equal(settleAsset(office, null, { table, messages: ["Screen Jubilee Gardens for environmental constraints."] }).ask, "guess");
+  assert.equal(settleAsset(office, null, { table, messages: ["not building an office, just looking"] }).ask, "guess");
+  // A table row the analyst chose still needs the person's words read by the table.
+  assert.equal(settleAsset({ asset_type: "solar" }, null, { table, messages: ["solar"] }).ask, "guess");
+});
+
 console.log(`${n} asset-words tests passed`);
 
 ok("a denial before 'as a' or 'for a' isn't what's planned (30 Nov, Almondvale)", () => {

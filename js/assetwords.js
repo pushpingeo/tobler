@@ -125,7 +125,7 @@ export function readAsset(messages, table, { offshore = false } = {}) {
 // How the asset was settled, for the card and the record: the person's words, a pick, or the model's guess.
 // `input` is what the analyst passed to screen_site; `read` is readAsset's answer. Returns the input to run with
 // and `from`, or `ask` when it must be confirmed first (Rob, 27 Nov: only when the person didn't say).
-export function settleAsset(input, read, { table } = {}) {
+export function settleAsset(input, read, { table, messages = [] } = {}) {
   const i = { ...input };
   const model = { asset_type: input.asset_type ?? null, ...(input.planned ? { planned: input.planned } : {}), ...(input.assumed ? { assumed: true } : {}) };
   if (read?.several) return { ask: "several", options: read.several, words: read.words, model };
@@ -144,9 +144,29 @@ export function settleAsset(input, read, { table } = {}) {
     delete i.planned;
     return { input: i, from: { by: "words", words: read.words, general: true } };
   }
+  // Something with no row in the table (an office), which the analyst named in the person's own words: their words, so
+  // it isn't asked again. The guess button sends "Screen X as a building an office site", and the table can't read
+  // "office": without this, every pick or typed answer asked again (30 Nov, Jubilee Gardens loop).
+  if (input.asset_type === "other" && input.planned && saidVerbatim(input.planned, messages)) {
+    Object.assign(i, { assumed: false });
+    return { input: i, from: { by: "words", words: String(input.planned).trim() } };
+  }
   // Nothing in the person's words (a pick from the buttons is words too: "Screen X as a solar farm site"). The
   // analyst's reading is offered first as a guess; with none, the plain picks.
   const known = !!table?.assets?.[input.asset_type] || (input.asset_type === "other" && !!input.planned);
   return { ask: known ? "guess" : "unsaid", model };
+}
+// The analyst's words for what's planned appear, as a phrase, in one of the person's messages, and not just after a
+// denial ("not building an office").
+const norm = (s) => ` ${String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+const DENIED_BEFORE_RE = /\b(?:not|never|no|rather than|instead of|isn t|aren t|wasn t)(?: \w+){0,2} $/;
+function saidVerbatim(planned, messages) {
+  const want = norm(planned);
+  if (want.trim().length < 3) return false;
+  return (Array.isArray(messages) ? messages : [messages]).some((m) => {
+    const t = norm(m);
+    for (let at = t.indexOf(want); at >= 0; at = t.indexOf(want, at + 1)) if (!DENIED_BEFORE_RE.test(t.slice(0, at + 1))) return true;
+    return false;
+  });
 }
 const differs = (model, read) => (read.asset_type ? model.asset_type !== read.asset_type : model.planned?.toLowerCase() !== read.planned?.toLowerCase());

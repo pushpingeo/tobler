@@ -1895,7 +1895,10 @@ function showRun(record) {
   if (pendingReply?.isConnected) $("conversation").insertBefore(card, pendingReply);
   else $("conversation").append(card);
   showRunOnMap(record);
-  expandSheet();
+  // On a phone a run card opens the sheet tall and starts at its heading: at half height the card had about 190 px
+  // between the panel's headers and the chips (Rob, 30 Nov, Jubilee Gardens).
+  expandSheet({ tall: true });
+  if (innerWidth <= 720) requestAnimationFrame(() => card.scrollIntoView({ block: "start" }));
   card.querySelector('[data-op="rerun"]').addEventListener("click", () => rerun(entry));
   checkRuns();
 }
@@ -2889,9 +2892,22 @@ if (Speech) {
 
 // ---- phone: the panel is a bottom sheet -------------------------------------------------
 const panel = $("panel"), handleBtn = $("handle");
-handleBtn.addEventListener("click", () => setSheet(panel.classList.contains("collapsed")));
-function setSheet(open) { panel.classList.toggle("collapsed", !open); handleBtn.setAttribute("aria-expanded", String(open)); }
-function expandSheet() { if (innerWidth <= 720) setSheet(true); }
+// On a phone the sheet has three heights: lowered (the map), half, and tall (reading a run card). The handle steps
+// through them: lowered → half → tall → lowered (Rob, 30 Nov).
+handleBtn.addEventListener("click", () => {
+  if (panel.classList.contains("collapsed")) setSheet(true);
+  else if (innerWidth <= 720 && !panel.classList.contains("tall")) setSheet(true, { tall: true });
+  else setSheet(false);
+});
+function setSheet(open, { tall = false } = {}) {
+  panel.classList.toggle("collapsed", !open);
+  panel.classList.toggle("tall", !!(open && tall));
+  handleBtn.setAttribute("aria-expanded", String(open));
+}
+// Going to type sets a tall sheet back to half, so the place line and the skill chips are there again.
+$("say").addEventListener("focus", () => { if (panel.classList.contains("tall")) setSheet(true); });
+// Opening never lowers a sheet that's already tall.
+function expandSheet({ tall = false } = {}) { if (innerWidth <= 720) setSheet(true, { tall: tall || (!panel.classList.contains("collapsed") && panel.classList.contains("tall")) }); }
 // On a phone the sheet starts closed so the map shows, except on the first visit, when the welcome card is the
 // point: a newcomer otherwise sees an empty map and a handle (Rob, 22 Nov).
 if (innerWidth <= 720) { const first = !store.get("welcomed"); setSheet(first); store.set("welcomed", "yes"); }
