@@ -174,9 +174,9 @@ a { color: var(--sea); }
 .shape .summary.loading { color: var(--ink-2); }
 
 
-.facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0 0 10px; font-size: 13px; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; margin: 0 0 10px; font-size: 13px; }
 .facts dt { color: var(--ink-2); }
-.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .facts .src { grid-column: 1 / -1; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
 
 .edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

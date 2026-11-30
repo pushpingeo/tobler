@@ -39,9 +39,9 @@ section { break-inside: auto; }
 .summary p { margin: 0 0 8px; }
 .summary ul { margin: 0 0 8px; padding-left: 20px; }
 
-.facts { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0 0 12px; font-size: 14px; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; margin: 0 0 12px; font-size: 14px; }
 .facts dt { color: var(--ink-2); }
-.facts dd { margin: 0; }
+.facts dd { margin: 0; overflow-wrap: anywhere; } /* a long source URL must wrap, not widen the page (Hackney, 30 Nov) */
 
 figure { margin: 10px 0 6px; }
 .map { width: 100%; height: 360px; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: #dce7ea; }

@@ -1,0 +1,47 @@
+[
+ {
+  "slug": "bloco-6",
+  "name": "Bloco 6",
+  "kind": "ntr-screen",
+  "features": 1,
+  "shapes_kept": 0,
+  "shapes_left_out": 0,
+  "finished_at": "2026-11-30T17:20:19.301Z"
+ },
+ {
+  "slug": "flats-at-almond-vale",
+  "name": "Flats at Almond Vale",
+  "kind": "developable-area",
+  "features": 8,
+  "shapes_kept": 3,
+  "shapes_left_out": 0,
+  "finished_at": "2026-11-30T07:38:03.633Z"
+ },
+ {
+  "slug": "granary-wind-farm",
+  "name": "Granary Wind Farm",
+  "kind": "ntr-screen",
+  "features": 489,
+  "shapes_kept": 488,
+  "shapes_left_out": 0,
+  "finished_at": "2026-11-30T17:04:21.245Z"
+ },
+ {
+  "slug": "hackney-warehouse",
+  "name": "Hackney Warehouse",
+  "kind": "ntr-screen",
+  "features": 153,
+  "shapes_kept": 152,
+  "shapes_left_out": 0,
+  "finished_at": "2026-11-30T15:37:57.644Z"
+ },
+ {
+  "slug": "scoop-hill",
+  "name": "Scoop Hill",
+  "kind": "ntr-screen",
+  "features": 453,
+  "shapes_kept": 380,
+  "shapes_left_out": 72,
+  "finished_at": "2026-11-30T07:15:28.126Z"
+ }
+]

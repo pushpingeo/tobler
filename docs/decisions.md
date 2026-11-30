@@ -3159,3 +3159,16 @@ scrolls to the card's heading; tall hides the place line and the skill chips; ta
 to half; the handle steps lowered → half → tall → lowered. The heading is smaller on a phone. The card now gets
 about 560 px. Hiding the chips on `:focus-within` was tried first and dropped: the layout moved under a tap as focus
 left the box (the run-card check caught it).
+
+### 30 Nov evening: real runs as output fixtures
+Rob's five runs of 30 Nov (Scoop Hill, Granary wind farm, Hackney warehouse, flats at Almondvale, Angola Bloco 6) are
+in `test/fixtures/runs/`, from the data packs he put in `tobler-logs`. `scripts/build-run-fixtures.mjs` rebuilds them.
+The repo is public, so a source feature keeps its shape only where the data pack's copy rule says its licence is open
+(tick box off). Scoop Hill loses 72 shapes from the EA's conditional licence; their properties stay. Shapes Tobler made
+(the site, budget areas) stay. `scripts/browser-fixtures.mjs` opens the report, map series and data pack from each,
+desktop and phone, with a blank basemap and no atlas. It proves layout on real geometry, not the basemap's look.
+First catches: (1) a long source URL in the report's facts list (Hackney's reach source) made the phone page 674 px
+wide; facts now wrap (`minmax(0, 1fr)`, `overflow-wrap: anywhere`), the workspace's run card too. (2) Page 1 doesn't
+fit one A4 page on four of five real runs: Bloco 6 276 mm, Hackney 270, Granary 381, Scoop Hill 388, against 267.
+The made-up busy run in `browser-sheet` passes, so it isn't realistic enough. How to cut page 1 changes what it says,
+so it's Rob's call; the fixtures check fails until then.
