@@ -30,10 +30,18 @@ jobs:
             curl -sS -D - -o uk.json -H "Origin: https://asktobler.com" "${BASE}uk.json" | tr -d '\r'
             python3 -c "import json;m=json.load(open('uk.json'));print('release',m.get('release'),'data_as_of',m.get('data_as_of'),'regions',len(m['regions']))"
             F=$(python3 -c "import json;m=json.load(open('uk.json'));r=[x for x in m['regions'] if x['files'].get('transport')][0];print(r['files']['transport']['path'])")
-            echo; echo "## Range request: ${BASE}${F} (bytes 0-1023, Origin https://asktobler.com)"
-            curl -sS -D - -o /dev/null -r 0-1023 -H "Origin: https://asktobler.com" "${BASE}${F}" | tr -d '\r'
-            echo "## Preflight (OPTIONS, Range header)"
-            curl -sS -D - -o /dev/null -X OPTIONS -H "Origin: https://asktobler.com" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: range" "${BASE}${F}" | tr -d '\r'
+            # Tobler is served from two addresses (asktobler.com and pushpingeo.github.io/tobler); the bucket must let
+            # both read it, or every check from the other one comes back "not checked" (30 Nov: a 403 from github.io).
+            for O in https://asktobler.com https://pushpingeo.github.io; do
+              for MK in uk nl; do
+                echo; echo "## Manifest ${MK}.json, Origin ${O}"
+                curl -sS -D - -o /dev/null -H "Origin: ${O}" "${BASE}${MK}.json" | tr -d '\r' | grep -i -E '^HTTP|^access-control'
+              done
+              echo; echo "## Range request: ${BASE}${F} (bytes 0-1023, Origin ${O})"
+              curl -sS -D - -o /dev/null -r 0-1023 -H "Origin: ${O}" "${BASE}${F}" | tr -d '\r' | grep -i -E '^HTTP|^access-control'
+              echo "## Preflight (OPTIONS, Range header, Origin ${O})"
+              curl -sS -D - -o /dev/null -X OPTIONS -H "Origin: ${O}" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: range" "${BASE}${F}" | tr -d '\r' | grep -i -E '^HTTP|^access-control'
+            done
           } | tee data/osm-extracts/http-check-uk.txt
       - run: npm ci --no-audit --no-fund
       - name: Time lookups, the copy against Overpass
