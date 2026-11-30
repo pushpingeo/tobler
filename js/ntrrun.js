@@ -8,6 +8,7 @@ import { createPlaceTools } from "./placetools.js";
 import { fileOriginText } from "./fileimport.js";
 import { serviceOriginText } from "./servicesite.js";
 import * as U from "./units.js";
+import { buildScreenConfig, catalogueOf, assetTableOf, irzKeysFor, configRef } from "./screenconfig.js";
 import { LADDER, ASSET_TYPES, MAX_KM, chooseAsset, readDistances, distancesFromInputs, resolveReaches, changeLines, reachRecord, reachLine, changesLine, runBand, runDistancesLine, runFurthest, isLegacy, ladderBand, kmText } from "./reach.js";
 import { nearestBoundaries } from "./boundaries.js";
 import { DISCLAIMER } from "./disclaimer.js";
@@ -45,6 +46,22 @@ export const RUN_SCHEMA = "tobler-run/2";
 // keep it only if fewer found must facts are left out). Recorded on each screen, so the judgement score reads the
 // limit the run had.
 export const FLAG_LIMIT = 12;
+// What a screen holds fixed, recorded in its config (js/screenconfig.js): the analyst's flag limit and the one ladder.
+export const SCREEN_RULES = { flag_limit: FLAG_LIMIT, ladder: LADDER };
+// The screen config a run uses (work package R, step 2): the host's own (host.config(), from the page, the gate and
+// try-requests) or, for a host built the older way (the unit tests), one built from its checks, asset table and
+// profile. Kept per host and rebuilt only when one of those changes. Step 3's single core builder retires the second way.
+const builtFor = new WeakMap();
+export function configFor(host, table = null) {
+  const own = typeof host?.config === "function" ? host.config() : host?.config;
+  if (own) return own;
+  const checks = host?.checks || { checks: [], topics: [] }, assets = (typeof table === "function" ? table() : table) || { assets: {} }, profile = host?.profile?.() || null;
+  const last = host && builtFor.get(host);
+  if (last && last.checks === checks && last.assets === assets && last.profile === profile) return last.config;
+  const config = buildScreenConfig({ checks, assets, profile, rules: SCREEN_RULES });
+  if (host) builtFor.set(host, { checks, assets, profile, config });
+  return config;
+}
 export const SCREEN_TOOLS = ["get_place", "find_data", "get_data", "find_features_near", "get_elevation"];
 // Flags and findings carry a topic id in their "theme" field (the field name is kept for old records). Flags from
 // the IFC skill, or records from before 24 Nov, carry PS codes or the six old themes; topicOf reads them all.
@@ -85,7 +102,7 @@ export function footprintOf(feature, asset) {
 // couldn't answer goes in data_gaps, and up to three kinds of evidence the analyst would look for go in look_for:
 // after the run, code searches the atlas for them and offers the layers to the person (js/bringin.js). Before this,
 // the analyst searched the catalogue itself and brought in layers nobody asked for (Welsh layers at Stanlow).
-export function systemForScreen(skill) {
+export function systemForScreen(skill, flagLimit = FLAG_LIMIT) {
   return `You are Tobler's screening analyst, writing one sealed screen of one site for environmental constraints and environmental and social (E&S) risk. Nobody is chatting with you and you have no tools: the run has already carried out the checks, measured in code, and gives them in the first message. Judge them as the method says, then write the result.
 
 - ${FENCE_RULE}
@@ -97,7 +114,7 @@ export function systemForScreen(skill) {
 - A flag's evidence is a list of ids, never retyped names or distances: an evidence id (E7) from the checks' lines, or a check's id in square brackets ([heritage.listed-buildings]) when the check found something. The run fills in names, distances, sources and licences from the ids. Something you can't cite by id can't support a flag: put it in data_gaps.
 - What the checks couldn't answer, and evidence that matters for this site that no check covers, goes in data_gaps. Name up to three of those that a published map layer could answer in look_for, with two or three short words that would be in such a layer's title. Tobler searches for them after the run and asks the person before bringing anything in.
 - Your reply is the result: the short summary, then the JSON block, exactly as the method's Output section says.
-- Keep the result compact so it fits in one reply: summary under 300 words; at most ${FLAG_LIMIT} flags, each next_step one short line; at most 4 evidence items per flag (the nearest or strongest, and say in "why" how many more there are); "data_gaps" at most 12 short lines; leave "checked" as an empty list, because the run records what was checked itself. Keep your thinking before the result short: the reply limit (16,000 tokens) includes it.
+- Keep the result compact so it fits in one reply: summary under 300 words; at most ${flagLimit} flags, each next_step one short line; at most 4 evidence items per flag (the nearest or strongest, and say in "why" how many more there are); "data_gaps" at most 12 short lines; leave "checked" as an empty list, because the run records what was checked itself. Keep your thinking before the result short: the reply limit (16,000 tokens) includes it.
 
 <method skill="${skill.name}" version="${skill.version}">
 ${skill.body}
@@ -415,7 +432,9 @@ export async function runScreening({ host, site, inputs, asset, said = { search:
   // Checks, in code, before the analyst starts (catalogue/checks.json; js/checks.js): every check that applies to
   // this site, at this scale, comes back found, none found or not checked with the reason, so the essentials never
   // depend on a lucky catalogue search and a topic with no data shows as a gap, never as silence.
-  const catalogue = host.checks || { checks: [], topics: [] };
+  const config = configFor(host);
+  const catalogue = catalogueOf(config);
+  const flagLimit = config.rules?.flag_limit ?? FLAG_LIMIT;
   // An area budget (the developable area, 25 Nov) is always at site scale, and each of its checks looks out only as
   // far as its largest buffer: a feature further out can't touch the site.
   const budget = study?.budget || null;
@@ -597,7 +616,7 @@ export async function runScreening({ host, site, inputs, asset, said = { search:
     // categories for the asset type; "all consultations" always).
     if (p.check.decode === "irz" && r.state !== "not_checked") {
       const codes = answers.flatMap((a) => (a.features || []).filter((f) => !(f.distance_km > 0)).map((f) => K.irzCodeOf(f.extra?.[a.source.code_field]))).filter(Boolean);
-      const keys = host.profile?.()?.irz_categories?.[inputs.asset_type] || host.profile?.()?.irz_categories?.other || [];
+      const keys = irzKeysFor(config, inputs.asset_type);
       r.irz = K.decodeIrz(codes, host.irz, keys);
       r.irz_codes = [...new Set(codes)].slice(0, 12);
     }
@@ -715,7 +734,7 @@ export async function runScreening({ host, site, inputs, asset, said = { search:
   const screenMessage = () => firstMessage({ siteName: site.name, describe, inputs, reach: reachRec, footprintNote: fp.note, origin, baseline: baselineLines.join("\n") || null, inside, searchArea: searchNote });
   const res = budget ? { text: "", usage: { input_tokens: 0, output_tokens: 0 }, history: [], stopReason: null }
     : study ? await studyTurn({ skill, study, callClaude, message: studyMessage({ siteName: site.name, describe, origin, reach: reachRec, baseline: baselineLines.join("\n"), searchArea: searchNote, study }), onEvent })
-    : await studyTurn({ skill, callClaude, message: screenMessage(), onEvent, system: systemForScreen(skill) });
+    : await studyTurn({ skill, callClaude, message: screenMessage(), onEvent, system: systemForScreen(skill, flagLimit) });
   let parsed = budgetOut ? { json: { flags: [], data_gaps: [], checked: [] }, summary: budgetSummary(budgetOut.budget) } : parseResult(res.text);
   const usage = { ...res.usage };
   let repaired = false;
@@ -747,7 +766,7 @@ export async function runScreening({ host, site, inputs, asset, said = { search:
     debug.repairs = [];
     for (const a of attempts) {
       try {
-        const resp = await callClaude({ system: study ? systemForStudy(skill) : systemForScreen(skill), messages: a.messages });
+        const resp = await callClaude({ system: study ? systemForStudy(skill) : systemForScreen(skill, flagLimit), messages: a.messages });
         usage.input_tokens += resp.usage?.input_tokens || 0; usage.output_tokens += resp.usage?.output_tokens || 0;
         const t2 = (resp.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
         const again = parseResult(t2);
@@ -781,12 +800,13 @@ export async function runScreening({ host, site, inputs, asset, said = { search:
       ...(study ? { study: { id: study.id, label: study.label, groups: study.groups.map((g) => ({ id: g.id, label: g.label, checks: g.checks.filter((c) => checkResults.some((r) => r.id === c)) })), full_study_adds: study.full_study_adds || [] } } : {}),
       ...(budgetOut ? { budget: budgetOut.budget } : {}),
       industry: host.profile?.()?.id || null,
+      screen_config: configRef(config),
       decision: budget ? null : study
         ? settleStudy(readDecision(parsed.json?.decision, searchArea ? reword(parsed.json?.decision_why) : parsed.json?.decision_why, study.decisions), { study, checks: checkResults })
         // A screen has no decision word (Rob, 27 Nov): only "insufficient evidence", set in code, when a topic's
         // must-checks all came back not checked. Its headline is built from the flags' classes.
         : settleScreen({ checks: checkResults, topicLabel: (t) => K.topicLabel(catalogue, t) }),
-      ...(byRelevance ? { order: "relevance", headline: headlineOf(flags, checkResults), flag_limit: FLAG_LIMIT } : {}),
+      ...(byRelevance ? { order: "relevance", headline: headlineOf(flags, checkResults), flag_limit: flagLimit } : {}),
       started_at: started, finished_at: now(),
       site: {
         name: site.name, how_found: origin, confidence: site.origin?.method === "words" ? site.origin.confidence : site.origin?.method === "file" ? "from the person's file" : site.origin?.method === "service" ? "from a service the person chose" : "drawn",
@@ -1002,6 +1022,10 @@ export function budgetHeadline(record) {
 export function createScreening({ host, table, skill, skillFor = () => null, callClaude, model = "", onRun = () => {}, onEvent = () => {}, now }) {
   const runs = new Map();
   let n = 0;
+  // The screen config (js/screenconfig.js) and the two older shapes code still reads from it.
+  const config = () => configFor(host, table);
+  const catalogue = () => catalogueOf(config());
+  const tableNow = () => assetTableOf(config());
   // Every new run of a skill on a place is linked to the last one, edited or not, and compared with it in code, so
   // the card and the reply can say what changed and why (plan item 1, 25 Nov: reruns changed with no explanation).
   // What the person brought in after the latest run of this kind on this place, and what that run carried over: a
@@ -1031,7 +1055,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     onEvent({ type: "offer_start", run: record.tobler_run.id });
     const pats = host.trusted?.publishers?.patterns || [];
     try {
-      record.tobler_run.offer = await offerFor(record, { atlas: host.atlas || null, catalogue: host.checks || {},
+      record.tobler_run.offer = await offerFor(record, { atlas: host.atlas || null, catalogue: catalogue(),
         allow: { esri: !!host.esriLicence?.(), nonCommercial: !!host.nonCommercial?.() }, trusted: pats.length ? new RegExp(pats.join("|"), "i") : null, ...(now ? { now } : {}) });
     } catch (e) {
       record.tobler_run.offer = { at: (now || (() => new Date().toISOString()))(), searched: [], items: [], nothing: [], failed: [], state: "none", error: String(e.message || e).slice(0, 160) };
@@ -1042,9 +1066,9 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     runs,
     offer,
     // An asset type's label ("solar farm"), from the asset table.
-    assetLabel(id) { const tb = typeof table === "function" ? table() : table; return tb?.assets?.[id]?.label || null; },
+    assetLabel(id) { return tableNow()?.assets?.[id]?.label || null; },
     // The asset table itself, for reading what's planned from the person's words (js/assetwords.js).
-    assetTable() { return typeof table === "function" ? table() : table; },
+    assetTable() { return tableNow(); },
     // A run saved in this browser (js/projectstore.js), put back on reload: the analyst can read it again, and new
     // runs carry on numbering after it (R3 after R1 and R2), so ids never repeat in a project.
     restore(record) {
@@ -1056,8 +1080,8 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     },
     async screen(i, place) {
       const sk = typeof skill === "function" ? skill() : skill;
-      const tb = typeof table === "function" ? table() : table;
-      if (!sk?.body || !tb?.assets) throw new Error("The screening method or the asset table hasn't loaded yet; try again in a moment.");
+      const tb = tableNow();
+      if (!sk?.body || !tb?.assets || !Object.keys(tb.assets).length) throw new Error("The screening method or the asset table hasn't loaded yet; try again in a moment.");
       const d0 = await R.describe(host.ref, place.feature);
       const assetId = ASSET_TYPES.includes(i.asset_type) && i.asset_type !== "other" ? i.asset_type : null;
       // Something the profile isn't built for (housing, a warehouse): screened at once as a general screen, and the
@@ -1066,11 +1090,11 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       const num = (v) => (Number.isFinite(+v) && +v > 0 ? +v : null);
       const site = { asset_type: assetId, offshore: !!d0.offshore, capacity_mw: num(i.capacity_mw), tip_height_m: num(i.tip_height_m), area_km2: d0.area_km2 ?? null };
       const asset = chooseAsset(tb, { ...site, planned, countries: d0.countries || [] });
-      const said = readDistances(distancesFromInputs(i), { catalogue: host.checks || {} });
+      const said = readDistances(distancesFromInputs(i), { catalogue: catalogue() });
       const id = `R${++n}`;
       // For the page's progress line: what's being screened, so it can say roughly how long it takes.
       onEvent({ type: "screen_start", run: id, site: place.name, setting: site.offshore ? "offshore" : "onshore",
-        inside: i.extent === "inside" && /Polygon/.test(place.feature.geometry.type), wider_km: furthestFor(host.checks, asset, said) });
+        inside: i.extent === "inside" && /Polygon/.test(place.feature.geometry.type), wider_km: furthestFor(catalogue(), asset, said) });
       const record = await runScreening({
         host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, callClaude, model, runId: id, onEvent, ...(now ? { now } : {}), broughtIn: carried(place, "ntr-screen"),
         inputs: { asset_type: assetId || "other", asset_label: assetId ? tb.assets[assetId].label : planned || "site of unknown type", asset_assumed: assetId ? !!i.assumed : !planned,
@@ -1104,9 +1128,9 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       // matter most), each check to its own reach, with the person's distances if they gave any.
       const asset = { id: null, label: entry.label.toLowerCase(), row: false, setting: "onshore", scale: entry.scale || "local", footprint_km: 0.1, extends: [],
         scale_why: `the ${entry.label.toLowerCase()} looks at records on and close to the site, so each check uses its site-scale reach` };
-      const said = readDistances(distancesFromInputs(i), { catalogue: host.checks || {} });
+      const said = readDistances(distancesFromInputs(i), { catalogue: catalogue() });
       const id = `R${++n}`;
-      onEvent({ type: "screen_start", run: id, site: place.name, setting: "onshore", inside: false, wider_km: furthestFor(host.checks, asset, said, entry), study: entry.id });
+      onEvent({ type: "screen_start", run: id, site: place.name, setting: "onshore", inside: false, wider_km: furthestFor(catalogue(), asset, said, entry), study: entry.id });
       const record = await runScreening({
         host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, study: entry, callClaude, model, runId: id, onEvent, ...(now ? { now } : {}), broughtIn: carried(place, entry.id),
         inputs: { asset_type: "other", asset_label: entry.label.toLowerCase(), asset_assumed: false, stage: i.stage || "", focus: i.focus || "", extent: "around" },
@@ -1131,10 +1155,10 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       if (d0.offshore) return { not_available: `The ${label} is for sites on land, and ${place.name} is offshore.` };
       const rules = budgetRules(sk);
       // The person's distances here are protection distances: a deduction's buffer, never how far anything looks.
-      const said = readDistances(distancesFromInputs(i), { catalogue: host.checks || {}, deductions: rules.deductions, budget: true });
+      const said = readDistances(distancesFromInputs(i), { catalogue: catalogue(), deductions: rules.deductions, budget: true });
       // Protection distances from the asset table where a source gives one for this place (package D), by country
       // and, in the UK, nation on real outlines; otherwise the skill's first cuts. The person's own beat both.
-      const tb = typeof table === "function" ? table() : table;
+      const tb = tableNow();
       const where = { countries: d0.countries || [], areas: (d0.countries || []).includes("United Kingdom") ? await ukAreasNear(host.ref, place.feature, d0, 0) : {} };
       const plan = resolveDeductions(rules, { ...i, buffers: said.protection.map((p) => ({ id: p.id, buffer_m: p.buffer_m })) }, { protection: tb?.protection, where });
       for (const p of said.protection) { const d = plan.deductions.find((x) => x.id === p.id); p.line = d?.changed ? `${p.label}: ${d.changed}` : `${p.label}: ${p.buffer_m} m (doesn't apply to a ${plan.asset_label})`; }

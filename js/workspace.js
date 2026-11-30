@@ -15,7 +15,7 @@ import { callClaude, LimitReached } from "./claude.js";
 import { atlasViaWorker, firmsViaWorker, epsgViaWorker } from "./atlasclient.js";
 import { CONFIG } from "./config.js";
 import { TOPICS, topicOf, topicInfo, colourExpression, themeFor, bandOf, BAND_OPACITY, BIG_AREA_KM2, chooseLabels, ringDistances } from "./findings.js";
-import { createScreening, evidenceOf, evidenceWithin, nearestByTheme, flagBeyond, reassess, isArea } from "./ntrrun.js";
+import { createScreening, SCREEN_RULES, evidenceOf, evidenceWithin, nearestByTheme, flagBeyond, reassess, isArea } from "./ntrrun.js";
 import { distanceNote } from "./developable.js";
 import { groupGaps, gapSummary, GAP_GROUPS } from "./gaps.js";
 import { checksView, noCheckGap } from "./checks.js";
@@ -43,6 +43,7 @@ import { readFiles, placesFromFile, resolveLayer, LIST_MAX } from "./fileimport.
 import { createEpsgTools } from "./epsgtools.js";
 import { setupFileDrop } from "./filedrop.js";
 import { readAsset } from "./assetwords.js";
+import { screenConfigSource } from "./screenconfig.js";
 // The screening progress card in hand (see startProgress), declared early: activity() reads it.
 let progress = null;
 
@@ -904,7 +905,6 @@ const host = {
   transformationChoice: () => "choose",
   get trusted() { return trusted; },
   // The checks every screen runs before the analyst starts (catalogue/checks.json, plan item 1).
-  get checks() { return checksCatalogue; },
   get grids() { return gridTable; },
   // Natural England's SSSI Impact Risk Zone codes, decoded (catalogue/sssi_irz_codes.json, from the atlas).
   get irz() { return irzCodes; },
@@ -979,11 +979,14 @@ let assetTable = null;
 // The industry profile in use (Settings → Industry; catalogue/industries/). Only Environment and Energy is ready so far.
 let industries = null, profile = null;
 host.profile = () => profile;
+// The screen config (js/screenconfig.js): built once checks, the asset table and the profile are in, and again when
+// Settings → Industry changes the profile. null until then.
+host.config = screenConfigSource(() => ({ checks: checksCatalogue, assets: assetTable, profile }), SCREEN_RULES);
 const assetPicks = () => profile?.asset_picks || null;
 const screenSkill = () => skills[profile?.skill || "ntr-screening"];
 let runLog = null, runSteps = null; // the turn a run belongs to, for the log and "How I worked this out"
 host.screening = createScreening({
-  host, table: () => assetTable, skill: screenSkill, skillFor: (name) => skills[name], callClaude, model: CONFIG.model,
+  host, skill: screenSkill, skillFor: (name) => skills[name], callClaude, model: CONFIG.model,
   onRun: (record) => {
     const r = record.tobler_run;
     // The log keeps what the card shows, so a downloaded log explains the card on its own.
@@ -2728,10 +2731,11 @@ document.querySelector(".chip[data-screen]").addEventListener("click", async () 
 
 // Whether the person's words already say what's planned (one thing, or a general screen); several named still asks.
 async function saidPlanned(p) {
-  if (!assetTable) return false;
+  const table = host.screening.assetTable();
+  if (!table?.assets || !Object.keys(table.assets).length) return false;
   let offshore = false;
   try { offshore = !!(await R.describe(ref, p.feature)).offshore; } catch { /* on land */ }
-  const read = readAsset([...said], assetTable, { offshore });
+  const read = readAsset([...said], table, { offshore });
   return !!(read && !read.several);
 }
 

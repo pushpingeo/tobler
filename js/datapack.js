@@ -396,6 +396,7 @@ export function buildPack(record, opts) {
     : `Features and QGIS project: WGS 84 (EPSG:4326). The run's map coordinate system couldn't be used: ${opts.why_no_projector || "this run has no presentation coordinate system"}.`;
   const aboutRows = [
     ["run", r.id], ["site", r.site?.name], ["screened", r.finished_at], ["screen", r.study?.label || "Constraints screen"], ["skill", `${r.skill?.name || ""} ${r.skill?.version || ""}`.trim()],
+    ...(r.screen_config ? [["screen_config", `${r.screen_config.id} ${r.screen_config.version}`]] : []),
     ["coordinates", crsLine], ["pack", `Tobler data pack ${PACK_VERSION}, made ${now}`], ["whole_run", full ? "yes" : "no"], ...(partial ? [["partial", partial]] : []),
     ["features_copied", String(copied)], ["features_not_copied", String(notCopied)], ["disclaimer", DISCLAIMER],
   ].map(([key, value]) => ({ key, value: value ?? "" }));

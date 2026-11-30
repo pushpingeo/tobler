@@ -12,7 +12,8 @@ import { offerSummary } from "../js/bringin.js";
 import { coordinateNote } from "../js/coords.js";
 import { chooseIndustry, industryNote } from "../js/industry.js";
 import { atlasCall } from "./atlas-client.mjs";
-import { createScreening, evidenceOf } from "../js/ntrrun.js";
+import { createScreening, evidenceOf, SCREEN_RULES } from "../js/ntrrun.js";
+import { buildScreenConfig } from "../js/screenconfig.js";
 import { siteChange, runLines } from "../js/outofdate.js";
 import { firmsCall } from "./firms-client.mjs";
 
@@ -71,7 +72,7 @@ const convs = (process.env.REQUESTS || "").split("\n").map((l) => l.trim()).filt
 for (const conv of convs) {
   const list = [];
   const host = {
-    ref, anchors, headers: UA, list, trusted, checks, irz, profile: () => profile, grids: JSON.parse(readFileSync("catalogue/grids.json", "utf8")),
+    ref, anchors, headers: UA, list, trusted, config: buildScreenConfig({ checks, assets: assetTable, profile, rules: SCREEN_RULES }), irz, profile: () => profile, grids: JSON.parse(readFileSync("catalogue/grids.json", "utf8")),
     firms: process.env.FIRMS_MAP_KEY ? firmsCall : null,
     epsg: epsgCall,
     transformationChoice: () => (process.env.TRANSFORMATION_CHOICE === "ask" ? "ask" : "choose"),
@@ -110,7 +111,7 @@ for (const conv of convs) {
   };
   const said = [];
   host.screening = createScreening({
-    host, table: assetTable, skill: ntr, skillFor: (n) => allSkills.find((x) => x.name === n), callClaude, model: "claude-haiku-5-5",
+    host, skill: ntr, skillFor: (n) => allSkills.find((x) => x.name === n), callClaude, model: "claude-haiku-5-5",
     onEvent: (ev) => {
       if (ev.type === "round") console.log(`     [screen round ${ev.round + 1}: ${(ev.ms / 1000).toFixed(1)} s, ${ev.input_tokens} in / ${ev.output_tokens} out, ${ev.tools} tool calls]`);
       if (ev.type === "tool") { const o = ev.output || {}; console.log(`     · screen ${ev.name} (${(ev.ms / 1000).toFixed(1)} s) ${JSON.stringify(ev.input).slice(0, 140)} → ${ev.error ? `ERROR ${ev.error}` : ev.name === "get_data" ? (o.not_checked ? `NOT CHECKED ${String(o.not_checked).slice(0, 120)}` : `${o.dataset}: ${o.within_distance} within ${o.within_km} km`) : ev.name === "find_data" ? (o.datasets || []).map((d) => `${d.id} ${d.title} (${d.publisher})`).join("; ").slice(0, 300) : ev.name === "find_features_near" ? `${o.found} found` : JSON.stringify(o).slice(0, 160)}`); }

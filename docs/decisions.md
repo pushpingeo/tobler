@@ -2,6 +2,40 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 30 Nov 2026 (evening): work package R, the refactor (branch `refactor-r`)
+Rob's order: on a branch, step by step, each gated; no answer may change; no `worker/` changes. Package:
+`claude/work-package-r-refactor-2026-11-30.md`.
+- **Baseline (step 1), on `refactor-r` at `9d72e57` (identical to main).** `npm test` 468. Browser checks: 14 of 16
+  pass; two fail on main already and must stay as they are: `browser-fixtures` (page 1 over A4 on desktop, four runs,
+  left for Rob in `9d72e57`) and `browser-osmcopy` "desktop outside: only the manifest read (2, 0)" (expects one
+  manifest; since `e4a9892` uk and nl are both read; the check wasn't run then). Gate: the first run
+  (`gate-r-baseline`) showed 9 "regressions" on R1, R2 and R5, every one "not checked": Tobler's OpenStreetMap copy
+  couldn't be read and all three Overpass servers failed, mid-run. The copy answered minutes later (release
+  2026-11-29). Re-run alone (`gate-r-baseline-2`): **60 of 93**, no regressions; judgement 0 of 91 lines at fault,
+  23 of 23, 56 of 60 must facts flagged, 7 overruled. **Rule for the package:** a step's regression that is only "not
+  checked" with a source outage as the reason gets one re-run; any other moves stop the work and go to Rob.
+- **Step 2: the screen config** (`js/screenconfig.js`). The shape Rob agreed (30 Nov, evening): id, version, markets,
+  topics, checks, areas, rules, and the asset parts (scope, picks, applies, general, rows, irz, protection), plus the
+  profile's studies. **Id `default`** (Rob): one worldwide catalogue today, gated for the UK (`markets: ["uk"]`); the
+  Netherlands will be the first screen that is truly per country. **Version** `<checks>.<assets>.<profile>-<hash8>`
+  (FNV-1a over what's screened, the same in Node and the browser; the files' `about` and `fields` notes are left out
+  of the hash). **Rules** hold the flag limit and the ladder; the 50 km fetch cap stays a constant (a standing
+  decision, not something a screen varies). The flag limit now reaches the analyst's prompt from the config
+  (`systemForScreen(skill, flagLimit)`, 12 as before); a re-assessment keeps the constant.
+  - **Built from today's files, nothing moved.** `catalogueOf` and `assetTableOf` give back checks.json's and
+    assets.json's shapes; a unit test proves they deep-equal the files. That is why no answer can change.
+  - **Asset parts, from the code:** no check is switched on or off by asset today (`applies` is empty). An asset
+    changes a screen only by its scale, its `extends`, the IRZ categories read and the budget's protection rows.
+  - **Who passes it:** the page (`host.config`, rebuilt when Settings → Industry changes the profile), the gate and
+    `try-requests` (both build it once). `host.checks` and createScreening's `table` are gone from all three.
+    **Kept for one step:** `configFor(host)` builds a config from an older host's `checks`, `profile` and table, so the
+    34 unit-test hosts run unchanged (and so prove old and new wiring agree). Step 3's single builder retires it.
+    `js/placetools.js` still reads the profile's `skills_offered` for studies (the same array as `config.studies`);
+    moved in step 3 to avoid an import loop now.
+  - **Where it travels (lesson 8):** the record (`screen_config: {id, version}`), the share link (its own `pick`, so
+    the invariant-10 test's exact match on the `presentation_crs` line is untouched), the report's method line and
+    the data pack's README rows. `browser-run-card` checks the page's run names it, desktop and phone.
+
 ## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
 From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).
 - **NL copy read.** The atlas published `osm/nl.json` on 27 Nov (12 provinces, Zuid-Holland included); Tobler only

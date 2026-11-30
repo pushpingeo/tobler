@@ -12,7 +12,8 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import * as R from "../js/reference.js";
 import { parseSkill } from "../js/converse.js";
 import { chooseIndustry } from "../js/industry.js";
-import { createScreening } from "../js/ntrrun.js";
+import { createScreening, SCREEN_RULES } from "../js/ntrrun.js";
+import { buildScreenConfig } from "../js/screenconfig.js";
 import { atlasCall } from "./atlas-client.mjs";
 import { firmsCall } from "./firms-client.mjs";
 import { CONFIG } from "../js/config.js";
@@ -78,7 +79,8 @@ async function screenSite(site) {
   const events = [];
   let record = null;
   const host = {
-    ref, anchors: json("catalogue/anchors.json").sources, headers: UA, list, trusted: json("catalogue/trusted.json"), checks: json("catalogue/checks.json"),
+    ref, anchors: json("catalogue/anchors.json").sources, headers: UA, list, trusted: json("catalogue/trusted.json"),
+    config: buildScreenConfig({ checks: json("catalogue/checks.json"), assets: json("catalogue/assets.json"), profile, rules: SCREEN_RULES }),
     irz: json("catalogue/sssi_irz_codes.json"), profile: () => profile, grids: json("catalogue/grids.json"), epsg: offline ? null : epsgCall,
     firms: process.env.FIRMS_MAP_KEY ? firmsCall : null,
     transformationChoice: () => "choose", esriLicence: () => false, nonCommercial: () => false,
@@ -89,7 +91,7 @@ async function screenSite(site) {
     personSaid: () => `Screen ${site.name}`, lastPersonText: () => `Screen ${site.name}`,
   };
   host.screening = createScreening({
-    host, table: json("catalogue/assets.json"), skill: ntr, callClaude, model,
+    host, skill: ntr, callClaude, model,
     onEvent: (ev) => { if (ev.type === "tool") events.push({ screen_tool: ev.name, input: ev.input, ms: ev.ms, ...(ev.error ? { error: ev.error } : { output: ev.output }) }); },
     onRun: (rec) => { record = rec; },
   });

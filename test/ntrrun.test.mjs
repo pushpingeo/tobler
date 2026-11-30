@@ -487,6 +487,10 @@ await test("findings get IDs in the order shown; without relevance (a study, an 
   // A screen drops the analyst's decision word (package E, Rob 27 Nov): no "major issue"; its headline is code's.
   assert.equal(rec.tobler_run.decision, null);
   assert.equal(rec.tobler_run.industry, "energy");
+  // The screen config it ran on (work package R, step 2): named in the record, and kept by the share link.
+  assert.equal(rec.tobler_run.screen_config.id, "default");
+  assert.match(rec.tobler_run.screen_config.version, /^[\d?]+\.[\d?]+\.[\d?]+-[0-9a-f]{8}$/);
+  assert.deepEqual((await import("../js/share.js")).slimRun(rec).tobler_run.screen_config, rec.tobler_run.screen_config);
   assert.equal(rec.tobler_run.flags[0].id, "F-01");
   assert.equal(headline(rec).decision, undefined);
   assert.ok(!/major issue/i.test(JSON.stringify(headline(rec))));
