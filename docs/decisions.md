@@ -3064,3 +3064,20 @@ as found and says so; a general rule, never a per-case alias. Built in `scripts/
   left as they were; the live gate run is the record.
 
 Tested: `npm test` (two new tests in `replayscore`, made-up names). No page code changed, so no browser checks.
+
+## 30 Nov, morning: "found by position alone" (Rob: yes)
+Rob agreed that an unnamed feature of the same kind on the site counts as found. Built as `byPosition` in
+`scripts/replay-score.mjs`, tried after the name match and the named-differently rule:
+- Only for facts the document puts **on the site or next to it**. Further out, "something of this kind within 3 km"
+  says too little, so a fact at a distance still needs a name. (My narrowing of Rob's yes; he was asked about "on the
+  site".)
+- Only a feature from the fact's own check whose source gives no name of its own ("Stream", "River", "Water body").
+  A feature with a different real name is another place and never stands in, unless the named-differently rule
+  says it's the same one.
+- The row keeps `outcome: "found"` with `by_position: true`; the headline counts them and a section lists each.
+- Re-scored offline on `gate-2026-11-30-named-differently`: 60 of 60, threshold met; only R1's Tomlachlan Burn
+  changed (an unnamed "River" crossing the site). Committed outputs left as they were.
+- Rob asked which kinds the named-differently rule reaches: every kind the scorer matches by name (designations,
+  heritage records, landscapes, ancient woodland, roads, aerodromes, water). Left as is.
+
+Tested: `npm test` (one new test in `replayscore`). No page code changed.

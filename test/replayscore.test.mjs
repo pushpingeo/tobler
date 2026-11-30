@@ -76,14 +76,33 @@ test("named differently counts as found only where the document puts it, and say
   assert.equal(far.outcome, "missed", "named differently and somewhere else is not the same loch");
   const exact = scoreFact(f, record([chk("water.water-bodies", "found", ds)], [ev("Loch Achadale", ds, 0)]));
   assert.equal(exact.named_differently, undefined, "a plain name match isn't flagged");
-  const generic = scoreFact(f, record([chk("water.water-bodies", "found", ds)], [ev("Water body", ds, 0), ev("Pond", ds, 0)]));
-  assert.equal(generic.outcome, "missed", "position alone isn't a find");
+  const other = scoreFact(f, record([chk("water.water-bodies", "found", ds)], [ev("Loch Garvan", ds, 0)]));
+  assert.equal(other.outcome, "missed", "a different real name is another loch");
   const site = scoreSite({ id: "T1", name: "Test", expected: [f] }, record([chk("water.water-bodies", "found", ds)], [ev("Loch Achadail", ds, 0)]));
   assert.equal(site.must.surfaced, 1);
   assert.equal(site.must.named_differently, 1);
   const rep = gateReport([site]);
   assert.match(rep, /1 named differently/);
   assert.match(rep, /## Found, named differently[\s\S]*Loch Achadale \(next to\): run has Loch Achadail, 0 km/);
+});
+
+test("by position alone: an unnamed feature of the same check, on the site or next to it only", () => {
+  const ds = "OpenStreetMap: rivers";
+  const burn = fact({ feature: "Allt Beag (headwaters)", kind: "watercourse", relation: "on_site" });
+  const on = scoreFact(burn, record([chk("water.watercourses", "found", ds)], [ev("Stream", ds, 0), ev("River Dulnain", ds, 0)]));
+  assert.equal(on.outcome, "found");
+  assert.equal(on.by_position, true);
+  assert.equal(on.name, "Stream");
+  assert.equal(scoreFact(burn, record([chk("water.watercourses", "found", ds)], [ev("River Dulnain", ds, 0)])).outcome, "missed", "named, and another name");
+  assert.equal(scoreFact(burn, record([chk("water.watercourses", "found", ds)], [ev("Stream", ds, 0.3)])).outcome, "missed", "not on the site");
+  assert.equal(scoreFact(burn, record([chk("water.watercourses", "found", ds)], [ev("Stream", "SACs", 0)])).outcome, "missed", "another check's feature");
+  const far = fact({ feature: "Allt Beag", kind: "watercourse", relation: "distance", distance_km: 3 });
+  assert.equal(scoreFact(far, record([chk("water.watercourses", "found", ds)], [ev("Stream", ds, 1)])).outcome, "missed", "further out, position says too little");
+  const named = scoreFact(burn, record([chk("water.watercourses", "found", ds)], [ev("Allt Beag", ds, 0), ev("Stream", ds, 0)]));
+  assert.equal(named.by_position, undefined, "a name match wins");
+  const site = scoreSite({ id: "T2", name: "Test", expected: [burn] }, record([chk("water.watercourses", "found", ds)], [ev("Stream", ds, 0)]));
+  assert.equal(site.must.by_position, 1);
+  assert.match(gateReport([site]), /1 by position alone[\s\S]*## Found by position alone[\s\S]*Allt Beag \(headwaters\) \(on site\): the source has an unnamed Stream, 0 km/);
 });
 
 test("evidence counts only from the check's own datasets", () => {

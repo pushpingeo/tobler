@@ -10,7 +10,8 @@
 //   found            the check that covers its kind surfaced a feature by that name (or, for a class such as homes or
 //                    peat, found something of that class) at about the stated position
 //                    (or, failing that, a feature from the same check named differently, where the document puts it:
-//                    found, with named_differently set, and listed apart in the report)
+//                    found, with named_differently set, and listed apart in the report; or, on the site or next to
+//                    it, an unnamed feature of the same check: found, with by_position set, also listed apart)
 //   found_elsewhere  surfaced, but not where the document puts it (a different distance, or not on site)
 //   missed           the check ran and answered, and didn't surface it: the outcome the gate exists to catch
 //   beyond_reach     the check ran, but not out as far as the document's distance
@@ -118,11 +119,18 @@ export function consonantKey(name, kind = "") {
 }
 // Names that say only what a thing is, as OpenStreetMap features without a name are labelled.
 const GENERIC = new Set("stream ditch drain canal body pond pool lake lagoon spring dam weir unnamed unknown feature".split(" "));
+const isGeneric = (name) => !nameTokens(name).filter((w) => !GENERIC.has(w)).length; // "Stream", "Water body": a kind, not a name
 export function namedDifferently(fact, name) {
-  if (!nameTokens(name).filter((w) => !GENERIC.has(w)).length) return false; // "Stream", "Water body": a kind, not a name
+  if (isGeneric(name)) return false;
   const a = consonantKey(fact.feature, fact.kind), b = consonantKey(name, fact.kind);
   return !!a && a === b;
 }
+
+// By position alone (Rob, 30 Nov): a named fact on the site or next to it, where the source has a feature of the same
+// check there with no name of its own ("Stream", "River"). Only for those two positions: further out, "something of
+// this kind within 3 km" says too little. A feature with a different real name never stands in this way; it's
+// another place, unless namedDifferently says it's the same one.
+export const byPosition = (fact, e) => (fact.relation === "on_site" || fact.relation === "adjacent") && e.distance_km != null && inPlace(fact, e.distance_km) && isGeneric(e.name);
 
 // Where the document puts a fact, against the nearest matching feature's distance (km from the site's edge, 0 on
 // site). Documents often measure from the nearest turbine, which is further than from the boundary, so a found
@@ -173,6 +181,11 @@ export function scoreFact(fact, record) {
       const near = alike.reduce((a, b) => (b.distance_km < a.distance_km ? b : a));
       return { outcome: "found", named_differently: true, name: near.name, distance_km: near.distance_km };
     }
+    const unnamed = ev.filter((e) => byPosition(fact, e));
+    if (unnamed.length) {
+      const near = unnamed.reduce((a, b) => (b.distance_km < a.distance_km ? b : a));
+      return { outcome: "found", by_position: true, name: near.name, distance_km: near.distance_km };
+    }
   }
   // Class checks such as peat or farmland grade answer with classes, not features.
   // Their position is the nearest class: 0 if any is on the site.
@@ -194,10 +207,10 @@ export function scoreSite(expected, record) {
   const must = of("must");
   const hit = must.filter((r) => r.outcome === "found" || r.outcome === "found_elsewhere").length;
   const scored = hit + must.filter((r) => r.outcome === "missed" || r.outcome === "beyond_reach").length;
-  const renamed = must.filter((r) => r.named_differently).length;
+  const renamed = must.filter((r) => r.named_differently).length, unnamed = must.filter((r) => r.by_position).length;
   return {
     id: expected.id, name: expected.name, rows,
-    must: { total: must.length, scored, surfaced: hit, recall: scored ? hit / scored : null, ...count(must), ...(renamed ? { named_differently: renamed } : {}) },
+    must: { total: must.length, scored, surfaced: hit, recall: scored ? hit / scored : null, ...count(must), ...(renamed ? { named_differently: renamed } : {}), ...(unnamed ? { by_position: unnamed } : {}) },
     should: count(of("should")), none_expected: count(of("none_expected")),
   };
 }
@@ -234,11 +247,11 @@ export function belowThreshold(scores) {
 
 // The gate's report, for the push note and the committed results.
 export function gateReport(scores, { label = "", trust = null, regressed = [], failed = [] } = {}) {
-  const tot = scores.reduce((a, s) => ({ scored: a.scored + s.must.scored, hit: a.hit + s.must.surfaced, total: a.total + s.must.total, renamed: a.renamed + (s.must.named_differently || 0) }), { scored: 0, hit: 0, total: 0, renamed: 0 });
+  const tot = scores.reduce((a, s) => ({ scored: a.scored + s.must.scored, hit: a.hit + s.must.surfaced, total: a.total + s.must.total, renamed: a.renamed + (s.must.named_differently || 0), unnamed: a.unnamed + (s.must.by_position || 0) }), { scored: 0, hit: 0, total: 0, renamed: 0, unnamed: 0 });
   const below = belowThreshold(scores);
   const n = (s, k) => s.must[k] || 0;
   const L = [`# Replay gate${label ? `: ${label}` : ""}`, "",
-    `**Must facts surfaced:** ${tot.hit} of ${tot.scored} that Tobler has a check for (${pct(tot.scored ? tot.hit / tot.scored : null)})${tot.renamed ? `, ${tot.renamed} named differently` : ""}; ${tot.total} must facts in all.`,
+    `**Must facts surfaced:** ${tot.hit} of ${tot.scored} that Tobler has a check for (${pct(tot.scored ? tot.hit / tot.scored : null)})${tot.renamed ? `, ${tot.renamed} named differently` : ""}${tot.unnamed ? `, ${tot.unnamed} by position alone` : ""}; ${tot.total} must facts in all.`,
     `**Threshold (every must fact with a check surfaced):** ${below.length ? `failed, ${below.length} not surfaced` : "met"}.`,
     `**Regressions against the last gate run:** ${regressed.length ? regressed.length : "none"}.`, ...(failed.length ? [`**Sites that didn't run:** ${failed.join("; ")}.`] : []), "",
     "| Site | Must surfaced | Recall | Found elsewhere | Missed | Beyond reach | Not checked | Check not run | No check | None-expected contradicted |",
@@ -252,6 +265,8 @@ export function gateReport(scores, { label = "", trust = null, regressed = [], f
   if (off.length) L.push("## Found, not where the document puts it", "", ...off, "");
   const renamed = scores.flatMap((s) => s.rows.filter((r) => r.named_differently).map((r) => `- ${s.id}: ${r.fact.feature} (${where(r.fact)}): run has ${r.name}, ${r.distance_km} km`));
   if (renamed.length) L.push("## Found, named differently (counted as found)", "", ...renamed, "");
+  const unnamed = scores.flatMap((s) => s.rows.filter((r) => r.by_position).map((r) => `- ${s.id}: ${r.fact.feature} (${where(r.fact)}): the source has an unnamed ${r.name}, ${r.distance_km} km`));
+  if (unnamed.length) L.push("## Found by position alone, unnamed in the source (counted as found)", "", ...unnamed, "");
   const contra = scores.flatMap((s) => s.rows.filter((r) => r.outcome === "contradicted").map((r) => `- ${s.id}: ${r.fact.feature} (${where(r.fact)}): run found ${r.found.join("; ")}`));
   if (contra.length) L.push("## Document says none; the run found some", "", ...contra, "");
   const gaps = scores.flatMap((s) => s.rows.filter((r) => r.fact.weight === "must" && r.outcome === "not_checked").map((r) => `- ${s.id}: ${r.fact.feature}${r.why ? `: ${r.why}` : ""}`));
