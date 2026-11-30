@@ -1,18 +1,18 @@
 {
   "base": "https://data.asktobler.com/osm/",
-  "at": "2026-11-25T12:11:58.755Z",
-  "runner": "GitHub Actions 1000002063",
+  "at": "2026-11-30T15:09:41.821Z",
+  "runner": "GitHub Actions 1000003066",
   "results": [
     {
       "site": "Barnston (Wirral), by the railway",
       "ha": 10,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 5.3,
+        "seconds": 6.76,
         "requests": 44,
-        "kb": 488,
+        "kb": 492,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "building": 1,
@@ -26,11 +26,11 @@
         }
       },
       "copy_warm": {
-        "seconds": 2.67,
+        "seconds": 3.86,
         "requests": 43,
-        "kb": 488,
+        "kb": 492,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "building": 1,
@@ -44,24 +44,15 @@
         }
       },
       "overpass_quick": {
-        "seconds": 12.05,
-        "answered": true,
-        "error": null,
-        "found": {
-          "building": 1,
-          "water body": 0,
-          "watercourse": 1,
-          "homes": 1,
-          "power line": 0,
-          "pipeline": 0,
-          "main road": 1,
-          "railway": 0
-        }
+        "seconds": 15,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 6.999 s).",
+        "found": null
       },
       "overpass_patient": {
         "seconds": 55,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 55 s; last: timed out after 35 s).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 55 s; last: timed out after 34.999 s).",
         "found": null
       },
       "query_chars": 691
@@ -71,11 +62,11 @@
       "ha": 10,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 3.41,
+        "seconds": 6.32,
         "requests": 37,
-        "kb": 927,
+        "kb": 1085,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "homes": 1,
@@ -91,11 +82,11 @@
         }
       },
       "copy_warm": {
-        "seconds": 2.72,
+        "seconds": 4.89,
         "requests": 36,
-        "kb": 927,
+        "kb": 1085,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "homes": 1,
@@ -129,11 +120,11 @@
       "ha": 22,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 4.92,
+        "seconds": 6.08,
         "requests": 36,
-        "kb": 582,
+        "kb": 584,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "building": 2,
@@ -147,11 +138,11 @@
         }
       },
       "copy_warm": {
-        "seconds": 2.11,
+        "seconds": 4.17,
         "requests": 35,
-        "kb": 582,
+        "kb": 584,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "building": 2,
@@ -167,13 +158,13 @@
       "overpass_quick": {
         "seconds": 15,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 6.999 s).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 10.999 s).",
         "found": null
       },
       "overpass_patient": {
         "seconds": 55,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 55 s; last: timed out after 34.999 s).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 55 s; last: timed out after 35.001 s).",
         "found": null
       },
       "query_chars": 673
@@ -183,11 +174,11 @@
       "ha": 22,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 3.68,
+        "seconds": 5,
         "requests": 27,
-        "kb": 2203,
+        "kb": 2348,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "homes": 3,
@@ -203,11 +194,11 @@
         }
       },
       "copy_warm": {
-        "seconds": 2.26,
+        "seconds": 4,
         "requests": 26,
-        "kb": 2203,
+        "kb": 2348,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "homes": 3,
@@ -229,7 +220,7 @@
         "found": null
       },
       "overpass_patient": {
-        "seconds": 43.08,
+        "seconds": 49.37,
         "answered": true,
         "error": null,
         "found": {
@@ -252,11 +243,11 @@
       "ha": 131,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 2.95,
+        "seconds": 4.96,
         "requests": 23,
-        "kb": 504,
+        "kb": 505,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "building": 0,
@@ -270,11 +261,11 @@
         }
       },
       "copy_warm": {
-        "seconds": 1.45,
+        "seconds": 3.16,
         "requests": 22,
-        "kb": 504,
+        "kb": 505,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "building": 0,
@@ -290,14 +281,23 @@
       "overpass_quick": {
         "seconds": 15,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 7 s).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 6.998 s).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 55,
-        "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 55 s; last: timed out after 35 s).",
-        "found": null
+        "seconds": 42.15,
+        "answered": true,
+        "error": null,
+        "found": {
+          "building": 0,
+          "water body": 0,
+          "watercourse": 0,
+          "homes": 0,
+          "power line": 0,
+          "pipeline": 0,
+          "main road": 1,
+          "railway": 0
+        }
       },
       "query_chars": 691
     },
@@ -306,11 +306,11 @@
       "ha": 131,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 1.5,
+        "seconds": 3.79,
         "requests": 14,
-        "kb": 132,
+        "kb": 138,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "homes": 0,
@@ -326,11 +326,11 @@
         }
       },
       "copy_warm": {
-        "seconds": 1.21,
+        "seconds": 2.97,
         "requests": 13,
-        "kb": 132,
+        "kb": 138,
         "via": "copy",
-        "data_as_of": "2026-11-24T21:21:23Z",
+        "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
         "found": {
           "homes": 0,
@@ -348,14 +348,25 @@
       "overpass_quick": {
         "seconds": 15,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 14.507 s).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 6.999 s).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 55,
-        "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 55 s; last: timed out after 34.999 s).",
-        "found": null
+        "seconds": 42.23,
+        "answered": true,
+        "error": null,
+        "found": {
+          "homes": 0,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 6,
+          "pipeline": 0,
+          "main road": 1,
+          "railway": 0,
+          "aerodrome": 0,
+          "wind turbine": 1
+        }
       },
       "query_chars": 879
     }
