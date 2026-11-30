@@ -24,6 +24,9 @@ const NAMED_LEAD_RE = /(?:\b(?:for|as)\s+(?:the|our|my|this)\s+(?:(?:proposed|pl
 // Words just before that put it beside the site, or deny it.
 const NOT_RE = /\b(?:not|no|isn'?t|aren'?t|rather\s+than|instead\s+of|except|near|nearby|next\s+to|beside|by|from|around|to|existing|operational|neighbou?ring|adjacent\s+to|close\s+to|away\s+from|of\s+the|than)\s+(?:(?:an?|the|any|our|my|this|its|nearest)\s+)?[\w\s,.-]{0,12}$/i;
 // Words after a name that put it beside the site ("a wind farm is next door").
+// A denial just before the words that set it up ("not as a hydro site", "rather than for a mine"): refused even
+// though "as a" would otherwise win over it (30 Nov, Almondvale: "not as a hydro site, but a housing site").
+const DENIED_RE = /\b(?:not|never|no\s+longer|rather\s+than|instead\s+of|isn'?t|aren'?t|wasn'?t)\s+(?:(?:just|really|actually|meant)\s+)?$/i;
 const BESIDE_AFTER_RE = /^\s*(?:is|are|was|were|lies|sits|stands)\s+(?:right\s+|just\s+)?(?:next|near|nearby|beside|close|adjacent|over|across|along|up|down|on\s+the|in\s+the|to\s+the)\b/i;
 // "Just a general screen", "nothing particular planned": the person chose no asset.
 const GENERAL_RE = /\b(?:general\s+screen|nothing\s+(?:in\s+)?particular(?:\s+is)?\s+planned|nothing\s+(?:is\s+)?planned|not\s+sure\s+what(?:'s|\s+is)?\s+planned|don'?t\s+know\s+(?:yet\s+)?what(?:'s|\s+is)?\s+planned)\b/i;
@@ -78,7 +81,8 @@ export function readMessage(text, table, { offshore = false } = {}) {
       // A name refused as beside the site takes the shorter names inside it with it ("wind farm", then "wind").
       if (BESIDE_AFTER_RE.test(t.slice(end + (tail ? tail[0].length : 0), end + 60))
         || (pass === 1 && (NOT_RE.test(before) || (lead && NOT_RE.test(before.slice(0, before.length - lead[0].length))))
-          && !(lead && SETS_UP_RE.test(lead[0])))) { beside.push([at, end]); continue; }
+          && !(lead && SETS_UP_RE.test(lead[0])))
+        || (pass === 1 && lead && DENIED_RE.test(before.slice(0, before.length - lead[0].length)))) { beside.push([at, end]); continue; }
       taken.push([at, end]);
       const from = pass === 1 && lead ? at - lead[0].length : at;
       const words = t.slice(from, end + (tail ? tail[0].length : 0)).replace(/^\s*(?:for|as|screen(?:ing)?)\s+/i, "").replace(/\s+/g, " ").trim();

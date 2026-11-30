@@ -6,7 +6,7 @@ export function picksFor(config, offshore) {
   const setting = offshore ? "offshore" : "onshore";
   const list = (config?.picks || [])
     .filter((p) => !p.only || p.only === setting)
-    .map((p) => ({ label: p.label, type: p.type || p[setting] }))
+    .map((p) => ({ label: p.label, type: p.type || p[setting], ...(p.planned ? { planned: p.planned } : {}) }))
     .filter((p) => p.type);
   const n = config?.first ?? 6;
   return { shown: list.slice(0, n), more: list.slice(n) };

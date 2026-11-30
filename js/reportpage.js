@@ -435,7 +435,7 @@ function findingsTable(r, rows, { compact = false } = {}) {
     if (f.evidence.length) {
       const ul = el("ul", null, "ev");
       for (const e of f.evidence) {
-        const li = el("li", `${e.name} · ${e.band === "around the site" ? "around the site" : e.band === SEARCH_BAND ? whereText(e) : whereWords(e, U.dist) || km(e.distance_km)}${e.dataset ? ` · ${e.dataset}` : ""}${e.publisher && !compact ? ` (${e.publisher})` : ""}${e.checked ? `, ${e.checked}` : ""}`);
+        const li = el("li", `${e.name}${e.check ? "" : ` · ${e.band === "around the site" ? "around the site" : e.band === SEARCH_BAND ? whereText(e) : whereWords(e, U.dist) || km(e.distance_km)}`}${e.dataset ? ` · ${e.dataset}` : ""}${e.publisher && !compact ? ` (${e.publisher})` : ""}${e.checked ? `, ${e.checked}` : ""}`);
         if (!e.traced) li.append(el("span", " · not traced to fetched data", "untraced"));
         ul.append(li);
       }

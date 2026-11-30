@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
-import { gapsToSearch, wordsForCheck, licenceLabel, namesEnough, latestEditions, pickLayer, offerFor, offerLines, offerSummary, bringIn, bringInReply } from "../js/bringin.js";
+import { gapsToSearch, wordsForCheck, licenceLabel, namesEnough, latestEditions, pickLayer, offerFor, offerLines, offerSummary, bringIn, bringInReply, plainWhy } from "../js/bringin.js";
 
 const checksCat = JSON.parse(readFileSync(new URL("../catalogue/checks.json", import.meta.url), "utf8"));
 let passed = 0;
@@ -108,7 +108,8 @@ await test("the offer: searched over the site, one layer per gap, nothing found 
   assert.match(lines, /I'll put it on the map out to 20 km/);
   assert.match(lines, /For landfill \(historic and authorised\), the atlas has Landfill sites \(Runnymede\) \(Runnymede Borough Council\), but it has nothing within 20 km, so it isn't offered\./);
   assert.match(lines, /found no layer to offer/);
-  assert.match(lines, /didn't answer \(D1 DB is overloaded\)/);
+  assert.match(lines, /didn't answer \(it was busy; try again in a minute\)/);
+  assert.doesNotMatch(lines, /D1|_ERROR/);
   assert.match(offerSummary(rec.tobler_run), /R1: layers offered after the run.*L1 Historic Landfill Sites/);
   // No atlas: said, not hidden.
   const none = await offerFor(run(), { atlas: null, catalogue: checksCat });
@@ -188,3 +189,11 @@ await test("Heswall (26 Nov): the same data under another title isn't offered ag
 });
 
 console.log(`${passed} bring-in tests passed`);
+
+test("plainWhy: a server's error text stays out of the reply", () => {
+  assert.equal(plainWhy("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window."), "it was busy; try again in a minute");
+  assert.equal(plainWhy("timed out"), "it timed out");
+  assert.equal(plainWhy("HTTP 502 Bad Gateway"), "it returned an error");
+  assert.equal(plainWhy("the atlas isn't connected here"), "the atlas isn't connected here");
+  assert.equal(plainWhy(""), "no reply");
+});

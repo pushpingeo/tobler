@@ -156,9 +156,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForSelector(".progress", { timeout: 20000 });
   await page.waitForTimeout(1200);
   const pr = await page.evaluate(() => ({ title: document.querySelector(".progress-title")?.textContent || "", step: document.querySelector(".progress-step")?.textContent || "",
-    width: parseFloat(document.querySelector(".progress-bar span")?.style.width || "0"), globe: document.getElementById("activity").classList.contains("busy") && getComputedStyle(document.querySelector("#activity .pulse")).display !== "none" && getComputedStyle(document.querySelector("#activity .globe")).display === "none" }));
-  check(/usually takes about/.test(pr.title) && /\d+ s/.test(pr.step) && pr.width > 0, `${label}: progress shown while screening (${pr.title.slice(0, 60)} | ${pr.step.slice(0, 50)} | ${pr.width}%)`);
-  check(pr.globe, `${label}: the buffer pulse (not the globe) while a screen's checks run`);
+    width: parseFloat(document.querySelector(".progress-bar span")?.style.width || "0"), one: !document.getElementById("activity").classList.contains("busy") && !document.querySelector("#activity .activity-text").textContent && !!document.querySelector(".progress .pulse") }));
+  check(/usually takes about/.test(pr.title) && /\d+\u00a0s so far/.test(pr.step) && /of \d+ done/.test(pr.step) && pr.width > 0, `${label}: progress shown while screening (${pr.title.slice(0, 60)} | ${pr.step.slice(0, 50)} | ${pr.width}%)`);
+  check(pr.one, `${label}: one indicator while a screen runs: the card's pulse, no activity line or globe under it`);
   const big = await page.evaluate(() => { const p = document.querySelector(".progress .pulse"); if (!p) return null; const r = p.getBoundingClientRect(); return { w: r.width, anim: getComputedStyle(p.querySelector(".ring")).animationName }; });
   check(big && big.w >= 24 && big.anim === "buffer-ring", `${label}: the larger buffer pulse beside the progress title, animated (${JSON.stringify(big)})`);
   check(!/\b[CD]\d+\b/.test(pr.step), `${label}: no internal ids in the progress line (${pr.step.slice(0, 50)})`);

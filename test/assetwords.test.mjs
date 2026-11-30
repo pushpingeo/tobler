@@ -98,6 +98,8 @@ ok("every quick pick reads back as its own asset (no loop of picks)", () => {
     const { shown, more } = picksFor(picks, offshore);
     for (const p of [...shown, ...more]) {
       const r = read(pickMessage("Area 1", p).text, { offshore });
+      // A pick with no row of its own (housing) reads back as what's planned, which runs as "other".
+      if (p.planned) { assert.equal(r?.planned, p.planned, `${p.label} reads as ${p.planned}, got ${JSON.stringify(r)}`); continue; }
       assert.equal(r?.asset_type, p.type, `${p.label} (${offshore ? "offshore" : "onshore"}) reads as ${p.type}, got ${JSON.stringify(r)}`);
     }
     assert.equal(read(pickMessage("Area 1", null).text, { offshore }).general, true);
@@ -137,3 +139,18 @@ ok("settle: not said is asked; the analyst's guess is offered first", () => {
 });
 
 console.log(`${n} asset-words tests passed`);
+
+ok("a denial before 'as a' or 'for a' isn't what's planned (30 Nov, Almondvale)", () => {
+  const r = read("not as a hydro site, but a housing site");
+  assert.equal(r.planned, "housing development", JSON.stringify(r));
+  assert.equal(r.several, undefined);
+  assert.equal(read("rather than for a solar farm, screen it for a warehouse").asset_type !== "solar", true);
+  assert.equal(readAsset(["Screen Flats at Almond Vale as a hydro site.", "not as a hydro site, but a housing site"], table).planned, "housing development");
+});
+
+ok("flats and apartments are housing", () => {
+  assert.equal(read("i'd like to screen a location for a housing development of 110 flats, just off almondvale parkway").planned, "housing development");
+  assert.equal(read("a 110-flat scheme in Livingston").planned, "housing development");
+  assert.equal(read("screen it for apartments").planned, "housing development");
+  assert.equal(read("the site is next to the tidal flats"), null);
+});

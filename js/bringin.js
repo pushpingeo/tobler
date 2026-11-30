@@ -274,8 +274,19 @@ export function offerLines(r, { brief = false } = {}) {
     }
   }
   if (o.nothing.length && !brief) out.push(`I looked in the atlas for ${list(o.nothing.map(lower))} and found no layer to offer.`);
-  if (o.failed.length) out.push(`The atlas search for ${list(o.failed.map(lower))} didn't answer (${o.why_failed || "no reply"}), so there's nothing to offer for ${o.failed.length === 1 ? "it" : "them"} yet.`);
+  if (o.failed.length) out.push(`The atlas search for ${list(o.failed.map(lower))} didn't answer (${plainWhy(o.why_failed)}), so there's nothing to offer for ${o.failed.length === 1 ? "it" : "them"} yet.`);
   return out;
+}
+
+// Why the atlas didn't answer, in words for the person: a server's own error text ("D1_ERROR: D1 DB is overloaded…")
+// stays in the run record and the log, not in the reply (30 Nov, Almondvale log).
+export function plainWhy(why) {
+  const w = String(why || "");
+  if (!w) return "no reply";
+  if (/overload|too many|rate.?limit|\b429\b|busy/i.test(w)) return "it was busy; try again in a minute";
+  if (/timed? ?out|timeout/i.test(w)) return "it timed out";
+  if (/\b[A-Z0-9]+_ERROR\b|\b5\d\d\b|exception|internal|failed to fetch|network/i.test(w)) return "it returned an error";
+  return w.length > 80 ? "it returned an error" : w;
 }
 
 // For the project summary the conversation agent reads: what's on offer and waiting for the person.

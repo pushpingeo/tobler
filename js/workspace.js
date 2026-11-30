@@ -42,6 +42,9 @@ import { saveProject, loadProject, listProjects, placeSnapshot, projectName, new
 import { readFiles, placesFromFile, resolveLayer, LIST_MAX } from "./fileimport.js";
 import { createEpsgTools } from "./epsgtools.js";
 import { setupFileDrop } from "./filedrop.js";
+import { readAsset } from "./assetwords.js";
+// The screening progress card in hand (see startProgress), declared early: activity() reads it.
+let progress = null;
 
 const $ = (id) => document.getElementById(id);
 // Version-stamped URLs for fetched files (written into the page by scripts/stamp.mjs).
@@ -984,7 +987,7 @@ host.screening = createScreening({
   onRun: (record) => {
     const r = record.tobler_run;
     // The log keeps what the card shows, so a downloaded log explains the card on its own.
-    runLog?.events.push({ screen_result: { run: r.id, ...(r.reach ? { reach: { scale: r.reach.scale, range: r.reach.range, furthest_km: r.reach.furthest_km, changes: r.reach.changes, not_used: r.reach.not_used } } : { distances: r.distances }), baseline: r.baseline, sea: r.sea, flags: r.flags.map((f) => ({ risk: f.risk, ...(f.overruled ? { overruled: f.overruled } : {}), theme: f.theme, confidence: f.confidence, nearest_km: f.nearest_km, evidence: f.evidence.map((e) => `${e.name} ${e.distance_km} km${e.traced ? "" : " (not traced)"}`) })),
+    runLog?.events.push({ screen_result: { run: r.id, ...(r.reach ? { reach: { scale: r.reach.scale, range: r.reach.range, furthest_km: r.reach.furthest_km, changes: r.reach.changes, not_used: r.reach.not_used } } : { distances: r.distances }), baseline: r.baseline, sea: r.sea, flags: r.flags.map((f) => ({ risk: f.risk, ...(f.overruled ? { overruled: f.overruled } : {}), theme: f.theme, confidence: f.confidence, nearest_km: f.nearest_km, evidence: f.evidence.map((e) => `${e.name}${e.check ? "" : ` ${e.distance_km} km`}${e.traced ? "" : " (not traced)"}`) })),
       checked: r.checked.map((c) => `${c.dataset}: ${c.result}${c.count ? ` ${c.count}` : ""}${c.why ? ` (${c.why})` : ""}`), gaps: r.data_gaps, ...(r.parse_error ? { problem: r.parse_error } : {}),
       ...(r.debug ? { debug: r.debug } : {}), ...(r.note ? { note: r.note } : {}), usage: r.usage } });
     stopProgress(record);
@@ -996,8 +999,10 @@ host.screening = createScreening({
   },
   onEvent: (ev) => {
     progressEvent(ev);
-    if (ev.type === "tool_start") activity(`Screening: ${activityFor(ev.name, ev.input)}…`, true, "pulse");
-    if (ev.type === "offer_start") activity(`${activityFor("offer_start")}…`, true);
+    // While the progress card is up it is the only indicator; without one (an older path), the activity line says it.
+    if (progress?.box.isConnected) { if (ev.type === "tool_start" || ev.type === "offer_start") activity(""); }
+    else if (ev.type === "tool_start") activity(`Screening: ${activityFor(ev.name, ev.input)}…`, true, "pulse");
+    else if (ev.type === "offer_start") activity(`${activityFor("offer_start")}…`, true);
     if (ev.type === "offer") runLog?.events.push({ offer: { run: ev.run, offered: ev.offered } });
     if (ev.type === "round") runLog?.events.push({ screen_model_round: ev.round, ms: ev.ms, tokens_in: ev.input_tokens, tokens_out: ev.output_tokens, tool_calls: ev.tools });
     if (ev.type === "tool") {
@@ -1562,7 +1567,6 @@ function estimateFor(kind) {
   return { secs: TYPICAL_S[kind], basis: kind === "inside" ? "typical inside an area" : kind === "study" ? "typical for a desk study" : `typical for an ${kind} site` };
 }
 const fmtSecs = (s) => (s < 75 ? `${Math.max(10, Math.round(s / 5) * 5)} seconds` : `${Math.round((s / 60) * 2) / 2} minutes`.replace(".5 ", "½ ").replace(/^1 minutes/, "1 minute"));
-let progress = null;
 function startProgress(ev) {
   stopProgress(null);
   const kind = ev.study ? "study" : ev.inside ? "inside" : ev.setting;
@@ -1582,14 +1586,18 @@ function startProgress(ev) {
   box.scrollIntoView({ block: "end", behavior: "smooth" });
   progress = { box, kind, est: est.secs, t0: Date.now(), base: 0, baseDone: 0, round: 0, step: "Starting", writing: false };
   progress.timer = setInterval(paintProgress, 1000);
+  activity("");
   paintProgress();
 }
 function progressEvent(ev) {
   if (ev.type === "screen_start") return startProgress(ev);
   const p = progress;
   if (!p) return;
-  if (ev.type === "baseline") { p.base = ev.layers + 1; p.step = `Checking the must-check layers and boundaries (${ev.layers + 1})`; }
+  if (ev.type === "baseline") { p.base = ev.layers + 1; p.step = "Checking the must-check layers and boundaries"; }
   if (ev.type === "tool" && ev.baseline) p.baseDone++;
+  // The run's own steps go on the card, not on the activity line under the conversation: one indicator at a time.
+  if (ev.type === "tool_start" && ev.name === "openstreetmap" && !p.round) p.step = activityFor(ev.name, ev.input);
+  if (ev.type === "offer_start") p.step = activityFor("offer_start");
   if (ev.type === "tool_start" && !p.writing && p.round > 0) p.step = `Analyst, step ${p.round + 1}: ${activityFor(ev.name, ev.input)}`;
   if (ev.type === "round") {
     p.round = ev.round;
@@ -1608,7 +1616,9 @@ function paintProgress() {
   p.box.querySelector(".progress-bar span").style.width = `${Math.round(frac * 100)}%`;
   p.box.querySelector(".progress-bar").setAttribute("aria-valuenow", String(Math.round(frac * 100)));
   const over = secs > p.est * 1.3;
-  p.box.querySelector(".progress-step").textContent = `${p.step}… · ${Math.round(secs)} s${over ? " · taking longer than usual: busy areas need more searches" : ""}`;
+  // "12 of 29 layers" while the must-check layers are being read; the time so far, its unit kept on the same line.
+  const count = p.base && !p.round && !p.writing && p.step.startsWith("Checking the must-check") ? `: ${Math.min(p.baseDone, p.base)} of ${p.base} done` : "";
+  p.box.querySelector(".progress-step").textContent = `${p.step}${count} · ${Math.round(secs)}\u00a0s so far${over ? " · taking longer than usual: busy areas need more searches" : ""}`;
 }
 // record: the finished run (its time is kept for the next estimate), or null when the turn failed.
 function stopProgress(record) {
@@ -2041,7 +2051,9 @@ function paintRun(entry) {
     const ev = el("ul", null, "ev");
     for (const e of f.evidence) {
       const item = el("li");
-      item.append(el("b", e.name || "Unnamed"), document.createTextNode(` · ${e.band === "around the site" ? "around the site (a wide area it lies within)" : e.band === SEARCH_BAND ? whereText(e) : e.distance_km == null ? "distance not given" : whereWords(e, U.dist) || `${fmtKm(e.distance_km)}${e.band && e.band !== "on site" ? ` (${e.band})` : ""}`} `));
+      // A check's line already says its nearest and how far ("…; nearest Calderwood, 1.9 km"): no second distance.
+      if (e.check) item.append(el("b", e.name || "Unnamed"), document.createTextNode(" "));
+      else item.append(el("b", e.name || "Unnamed"), document.createTextNode(` · ${e.band === "around the site" ? "around the site (a wide area it lies within)" : e.band === SEARCH_BAND ? whereText(e) : e.distance_km == null ? "distance not given" : whereWords(e, U.dist) || `${fmtKm(e.distance_km)}${e.band && e.band !== "on site" ? ` (${e.band})` : ""}`} `));
       item.append(el("span", `· ${[e.dataset, e.publisher && `(${e.publisher})`].filter(Boolean).join(" ")}${e.licence ? `, ${e.licence}` : ""}${e.checked ? `, checked ${String(e.checked).slice(0, 10)}` : ""} `, "src"));
       item.append(e.traced ? el("span", "· traced to the data", "src") : el("span", "· not traced to fetched data", "untraced"));
       ev.append(item);
@@ -2428,6 +2440,8 @@ function note(text) { $("conversation").append(el("p", text, "msg note")); }
 // The activity line under the conversation: a spinning globe while the analyst works, the text beside it.
 // icon: "globe" (thinking, looking things up) or "pulse" (measuring around a site: a screen's checks, features near).
 function activity(text, isBusy = false, icon = "globe") {
+  // A run's progress card is the indicator while it's up: no "Thinking…" or step line underneath as well.
+  if (isBusy && progress?.box.isConnected) text = "", isBusy = false;
   const a = $("activity");
   a.querySelector(".activity-text").textContent = text;
   a.classList.toggle("busy", isBusy);
@@ -2699,13 +2713,24 @@ function skillSoon(s) {
 }
 // When what's planned there isn't known yet, the chip asks with quick picks first (no model call); once a place
 // has been screened, it fills the input as before.
-document.querySelector(".chip[data-screen]").addEventListener("click", () => {
+document.querySelector(".chip[data-screen]").addEventListener("click", async () => {
   const p = focusedOrLatest();
   if (!p || busy) return;
-  if (!p.assetType) { askAssetType(p.name); return; }
+  // Not screened yet: what the person already said is planned counts (30 Nov, Almondvale: "a housing development of
+  // 110 flats" in the first message, then the chip asked again, without housing). The screen reads the words itself.
+  if (!p.assetType && !(await saidPlanned(p))) { askAssetType(p.name); return; }
   say.value = `Screen ${p.name} for environmental constraints`; grow(); say.focus();
   say.setSelectionRange(say.value.length, say.value.length);
 });
+
+// Whether the person's words already say what's planned (one thing, or a general screen); several named still asks.
+async function saidPlanned(p) {
+  if (!assetTable) return false;
+  let offshore = false;
+  try { offshore = !!(await R.describe(ref, p.feature)).offshore; } catch { /* on land */ }
+  const read = readAsset([...said], assetTable, { offshore });
+  return !!(read && !read.several);
+}
 
 // "What would you like for <place>?": the profile's skills as buttons, when the person hasn't said which analysis
 // (Rob, 24 Nov). A ready skill sends its request as the person's next message; a "soon" one says what it will do.

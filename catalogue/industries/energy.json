@@ -133,6 +133,12 @@
         "only": "offshore"
       },
       {
+        "label": "Housing",
+        "type": "other",
+        "planned": "housing development",
+        "only": "onshore"
+      },
+      {
         "label": "Oil and gas",
         "onshore": "oil-gas-onshore",
         "offshore": "oil-gas-field"

@@ -27,7 +27,7 @@ await test("every ready profile names a skill that exists, picks the asset table
     assert.equal(p.id, entry.id);
     assert.ok(existsSync(new URL(`../${p.skill_file}`, import.meta.url)), `${p.id}: ${p.skill_file}`);
     assert.equal(parseSkill(readFileSync(new URL(`../${p.skill_file}`, import.meta.url), "utf8")).name, p.skill);
-    for (const pick of p.asset_picks.picks) for (const t of [pick.type, pick.onshore, pick.offshore].filter(Boolean)) assert.ok(table.assets[t], `${p.id}: pick ${t} not in the asset table, distances`);
+    for (const pick of p.asset_picks.picks) for (const t of [pick.type, pick.onshore, pick.offshore].filter(Boolean)) assert.ok(table.assets[t] || (t === "other" && table.general.planned.some((g) => g.label === pick.planned)), `${p.id}: pick ${t} not in the asset table, distances`);
     // The profile's themes are IFC framework data until frameworks are data (plan item 3c); each reads as a topic.
     for (const th of p.themes) assert.ok(TOPICS[topicOf(th.ifc || th.id)] && topicOf(th.ifc || th.id) !== "context" || th.id === "context", `${p.id}: theme ${th.id}`);
     assert.deepEqual(p.decisions, DECISIONS);

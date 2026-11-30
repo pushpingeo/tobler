@@ -2,6 +2,29 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 30 Nov 2026 (morning): Almondvale log fixes
+From Rob's log (a 110-flat housing site off Almondvale Parkway, Livingston, screened first as hydro by mistake).
+- **What's planned, from words:** a denial before "as a" or "for a" ("not as a hydro site, but a housing site") now
+  refuses that name (`DENIED_RE`, `js/assetwords.js`); before, "as a" won and the screen held to ask between housing
+  and hydro. "flats", "apartments", "apartment block" and the counts "flat", "apartment" are housing
+  (`catalogue/assets.json` general row). Risk: "on the flats" isn't read (no lead word); "for the tidal flats" would
+  be. Judged rare.
+- **The screen chip** reads the person's words before asking: if they already said what's planned (one thing, or a
+  general screen), it fills the request and the screen reads the words itself. Before, it asked whenever the place
+  hadn't been screened, ignoring "a housing development of 110 flats" in the first message.
+- **Housing is a quick pick** (land only, third), sent as `other` with planned "housing development": the general
+  defaults and the housing extensions, as the words already gave. A housing asset row of its own is on the
+  enhancements list.
+- **One progress indicator:** while a run's card is up, the activity line under the conversation stays empty (no
+  "Thinking…", no step line). The card's step says "Checking the must-check layers and boundaries: 12 of 29 done ·
+  35 s so far" (unit on the same line); OpenStreetMap and the offer search show on the card.
+- **The atlas's own error text stays out of replies:** `plainWhy` in `js/bringin.js` turns "D1_ERROR: D1 DB is
+  overloaded…" into "it was busy; try again in a minute". The full text stays in the run record and the log.
+- **A check's evidence line isn't given a second distance** (it already ends "nearest Calderwood, 1.9 km"): card,
+  report page and the log.
+- **Not done here:** the developable area still runs housing as "general (no asset type)", which is what its rules
+  have. It moves with the housing asset row.
+
 ## 27 Nov 2026 (late night): the developable area's protection distances from package D
 Plan step 1, first half. Rob chose (27 Nov): battery storage 30 m from homes in the UK, sourced, over the 100 m
 first cut; the Scottish 50 m watercourse buffer stays out (its only source is R7, held back); reaches come next, gated.

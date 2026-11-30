@@ -10,11 +10,16 @@ const table = JSON.parse(readFileSync(new URL("../catalogue/assets.json", import
 // Every pick is an asset the asset table knows, in both settings.
 for (const offshore of [false, true]) {
   const { shown, more } = picksFor(config, offshore);
-  for (const p of [...shown, ...more]) assert.ok(table.assets[p.type], `${p.label} → ${p.type} is in assets.json`);
+  // A pick with no row of its own (housing) is "other" with a planned label the table's general rows know.
+  for (const p of [...shown, ...more]) assert.ok(table.assets[p.type] || (p.type === "other" && table.general.planned.some((g) => g.label === p.planned)), `${p.label} → ${p.type} is in assets.json`);
 }
 // Energy-led, by setting: six buttons, the rest under More.
 const land = picksFor(config, false), sea = picksFor(config, true);
-assert.deepEqual(land.shown.map((p) => p.type), ["solar", "wind-onshore", "oil-gas-onshore", "mine", "pipeline-cable", "substation"]);
+assert.deepEqual(land.shown.map((p) => p.type), ["solar", "wind-onshore", "other", "oil-gas-onshore", "mine", "pipeline-cable"]);
+assert.deepEqual(land.shown[2], { label: "Housing", type: "other", planned: "housing development" });
+assert.ok(!sea.shown.concat(sea.more).some((p) => p.label === "Housing"));
+// The housing pick tells the analyst what's planned, as the words would.
+assert.match(pickMessage("Flats at Almond Vale", land.shown[2]).forModel, /asset_type "other" and planned "housing development"/);
 assert.deepEqual(sea.shown.map((p) => p.type), ["wind-offshore", "oil-gas-field", "pipeline-cable", "platform", "port-terminal", "exploration-block"]);
 assert.ok(land.more.length > 0 && !land.more.some((p) => p.type === "wind-offshore"));
 assert.ok(sea.more.some((p) => p.type === "seismic-survey"));

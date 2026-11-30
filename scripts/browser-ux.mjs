@@ -57,7 +57,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.click(".chip[data-screen]");
   await page.waitForSelector(".asset-pick");
   const picks = await page.evaluate(() => [...document.querySelectorAll(".asset-pick .picks button")].map((b) => b.textContent));
-  check(picks.slice(0, 6).join("|") === "Solar farm|Onshore wind|Oil and gas|Mine|Pipeline or cable|Substation" && picks.at(-2) === "More…" && picks.at(-1) === "Just a general screen",
+  check(picks.slice(0, 6).join("|") === "Solar farm|Onshore wind|Housing|Oil and gas|Mine|Pipeline or cable" && picks.at(-2) === "More…" && picks.at(-1) === "Just a general screen",
     `${label}: what's planned? land picks, More…, general (${picks.join(", ")})`);
   check(sent.length === 0, `${label}: asking costs no model call`);
   await page.click(".asset-pick .more");

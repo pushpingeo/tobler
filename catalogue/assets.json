@@ -23,7 +23,7 @@
       ] },
     "global_from_km2": 100,
     "planned": [
-      { "label": "housing development", "names": ["housing", "housing development", "housing scheme", "residential development", "homes", "houses", "dwellings", "new homes"], "counts": ["home", "house", "dwelling", "unit", "plot"],
+      { "label": "housing development", "names": ["housing", "housing development", "housing scheme", "residential development", "homes", "houses", "dwellings", "new homes", "flats", "apartments", "apartment block"], "counts": ["home", "house", "dwelling", "unit", "plot", "flat", "apartment"],
         "extends": [
           {"checks": ["bio.sac", "bio.spa", "bio.ramsar"], "to_km": 10, "countries": ["United Kingdom"], "why": "European sites (SAC, SPA, Ramsar): housing scoping searches 10 km, further only for named sites", "source": "West of Ifield (Horsham; up to 3,000 homes, ~171 ha) EIA scoping report, Homes England, https://www.horsham.gov.uk/__data/assets/pdf_file/0003/129810/R-1620007949_3-WoI-HPA-Scoping-Report.pdf, §7.4.5", "basis": "case"},
           {"checks": ["heritage.scheduled-monuments", "heritage.parks-gardens", "heritage.battlefields"], "to_km": 1, "countries": ["United Kingdom"], "why": "settings of designated heritage assets: housing scoping uses at least 1 km", "source": "West of Ifield (Horsham; up to 3,000 homes, ~171 ha) EIA scoping report, Homes England, https://www.horsham.gov.uk/__data/assets/pdf_file/0003/129810/R-1620007949_3-WoI-HPA-Scoping-Report.pdf, §9.3.5, p.80", "basis": "case", "not_extended": "Listed buildings stay at the check's own reach: towns have hundreds, and the layer's fetch limit would undercount them (Rob, 28 Nov, as for wind)."},
