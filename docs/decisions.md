@@ -3017,3 +3017,27 @@ Tested: `npm test` (new tests in `relevance`, `ntrrun`, `datapack`, `judgementsc
 browser checks, the search-area report looked at on desktop and phone. Old gate records re-scored offline: fault
 counts unchanged. Not tested before the gate: a live model reply in the new shape (the gate is the test), the map
 key's new line in a browser (the sheet's browser fixtures use old flags; the unit test checks the key's inputs).
+
+**Results (29–30 Nov), gate run on branch `steps-2-3`, merged after.** First run (`gate-2026-11-29-steps23`, skill as
+first written): 0 of 97 lines at fault, but the guard left 42 concerns off the card ("Homes close to the site could
+be affected by…": the place restated inside the concern). The skill and prompt were reworded (the concern lists
+effects, "not even in passing"), with no change to code. Then three runs of that commit (`-a`, `-b`, `-c`):
+
+| Run | Lines at fault | Concerns overruled | Found must facts in no flag | Screens at the limit (12) | Must surfaced |
+|---|---|---|---|---|---|
+| -a | 0 of 96 | 4 | 1 of 57 | 7 of 8 | 57 of 93 |
+| -b | 0 of 97 | 6 | 2 of 57 | 8 of 8 | 57 of 93 |
+| -c | 0 of 98 | 9 | 1 of 57 | 8 of 8 | 57 of 93 |
+
+Before (`gate-2026-11-29-judgement`, `-b`, `-c`): 0, 5 and 1 lines at fault; 3 to 5 of 49 found must facts in no flag;
+8 of 8 at the 8-flag limit; 49 of 93 surfaced. **Step 2 is done** (0 in three runs of one commit). **Step 3: 12 stays**
+(fewer left out: 1–2 of 57 against 3–5 of 49), and the water checks add 8 surfaced must facts. Still left out: R21's
+best farmland (every run), R5's A836 at 1.66 km (once).
+- **The gate's threshold fails** on three water facts with a check, every run. Two were found and named differently
+  in OpenStreetMap ("Loch Ulgadail" for the document's "Loch Ulagadale", R2; "Loch Goin" for "Lochgoin Reservoir",
+  R11, both crossing the site); R1's "Tomlachlan Burn" isn't named in OpenStreetMap, though five watercourses cross
+  the site. No regressions. **Rob (29 Nov, question card): merge, and fix the scorer next** with a general rule: a
+  feature of the same kind where the document puts it, named differently, scores "found, named differently", by
+  position, never per case.
+- Screens still sit at the limit (7 or 8 of 8), and the analyst sometimes sends 13 (R6 in `-a`, R19 and R21 in the
+  first run). Code doesn't cut a flag the analyst raised, so the limit is the prompt's alone. Not changed: Rob to see.
