@@ -6,7 +6,7 @@ import * as turf from "./vendor/turf.js";
 import * as G from "./geometry.js";
 import * as R from "./reference.js";
 import { placeToolDefs, createPlaceTools, projectSummary } from "./placetools.js";
-import { parseSkill, systemPrompt, buildMessages, runTurn, activityFor } from "./converse.js";
+import { systemPrompt, buildMessages, runTurn, activityFor } from "./converse.js";
 import { finishTurn, runReply } from "./runreply.js";
 import { offerSummary, lower as lowerLabel } from "./bringin.js";
 import * as SV from "./servicesite.js";
@@ -15,7 +15,7 @@ import { callClaude, LimitReached } from "./claude.js";
 import { atlasViaWorker, firmsViaWorker, epsgViaWorker } from "./atlasclient.js";
 import { CONFIG } from "./config.js";
 import { TOPICS, topicOf, topicInfo, colourExpression, themeFor, bandOf, BAND_OPACITY, BIG_AREA_KM2, chooseLabels, ringDistances } from "./findings.js";
-import { createScreening, SCREEN_RULES, evidenceOf, evidenceWithin, nearestByTheme, flagBeyond, reassess, isArea } from "./ntrrun.js";
+import { evidenceOf, evidenceWithin, nearestByTheme, flagBeyond, reassess, isArea } from "./ntrrun.js";
 import { distanceNote } from "./developable.js";
 import { groupGaps, gapSummary, GAP_GROUPS } from "./gaps.js";
 import { checksView, noCheckGap } from "./checks.js";
@@ -23,7 +23,7 @@ import * as U from "./units.js";
 import { relationPart, whereWords } from "./relation.js";
 import { CLASSES as REL, relevanceLine, sourceNote, headlineText, isRelevanceRun, riskLine } from "./relevance.js";
 import { pickExamples } from "./examples.js";
-import { chooseIndustry, industryNote } from "./industry.js";
+import { industryNote } from "./industry.js";
 import { getUserKey, setUserKey } from "./claude.js";
 import { runDistancesLine, runRings, runFurthest, sliderSteps, changesLine, isLegacy, kmText } from "./reach.js";
 import { DISCLAIMER, DISCLAIMER_SHORT } from "./disclaimer.js";
@@ -43,7 +43,7 @@ import { readFiles, placesFromFile, resolveLayer, LIST_MAX } from "./fileimport.
 import { createEpsgTools } from "./epsgtools.js";
 import { setupFileDrop } from "./filedrop.js";
 import { readAsset } from "./assetwords.js";
-import { screenConfigSource } from "./screenconfig.js";
+import { COMING_SOON, loadCore, loadProfile, createCore, conversationSkillNames } from "./core.js";
 // The screening progress card in hand (see startProgress), declared early: activity() reads it.
 let progress = null;
 
@@ -886,15 +886,12 @@ function logEdit(p, words) {
 }
 
 // ---- the host: what the analyst's tools can see and do -------------------------------------
-const skills = {};
-let anchors = [];
-let trusted = { services: [], publishers: { patterns: [] } };
-let checksCatalogue = { checks: [], topics: [], scales: {} };
-let gridTable = null; // catalogue/grids.json: national grids for the presentation CRS (js/presentation.js)
-let irzCodes = null;
+// What every screen reads (js/core.js): the catalogue files, the skills and the industry profile, loaded after start-up.
+// The host reads them from here (anchors, trusted, grids, irz, the screen config), so they're live once loaded.
+const core = { skills: {} };
+const skills = core.skills;
 const host = {
   ref,
-  get anchors() { return anchors; },
   fetchFn: (...a) => fetch(...a),
   atlas: atlasViaWorker,
   firms: firmsViaWorker,
@@ -903,11 +900,6 @@ const host = {
   // Datum transformations are chosen for the person (Rob, 20 Nov late night: simple and largely hidden). The tools still
   // ask when the best option is worse than 25 m. The old "Ask me" setting is gone.
   transformationChoice: () => "choose",
-  get trusted() { return trusted; },
-  // The checks every screen runs before the analyst starts (catalogue/checks.json, plan item 1).
-  get grids() { return gridTable; },
-  // Natural England's SSSI Impact Risk Zone codes, decoded (catalogue/sssi_irz_codes.json, from the atlas).
-  get irz() { return irzCodes; },
   // Settings (the gear): whether the person holds an Esri licence, so Esri-licensed layers can be used.
   esriLicence: () => store.get("esriLicence") === "yes",
   // Non-commercial data (e.g. WDPA): off by default; on only for people whose use allows it (Rob, 18 Nov).
@@ -975,18 +967,14 @@ const host = {
   offerSkills: (name) => offerSkills(name),
 };
 // Screening runs: sealed NTR runs with their own tools; the conversation gets the headline, the card the detail.
-let assetTable = null;
 // The industry profile in use (Settings → Industry; catalogue/industries/). Only Environment and Energy is ready so far.
 let industries = null, profile = null;
-host.profile = () => profile;
-// The screen config (js/screenconfig.js): built once checks, the asset table and the profile are in, and again when
-// Settings → Industry changes the profile. null until then.
-host.config = screenConfigSource(() => ({ checks: checksCatalogue, assets: assetTable, profile }), SCREEN_RULES);
 const assetPicks = () => profile?.asset_picks || null;
 const screenSkill = () => skills[profile?.skill || "ntr-screening"];
+// The core (js/core.js) adds anchors, trusted, grids, irz, the profile, the screen config and the screening to the host.
 let runLog = null, runSteps = null; // the turn a run belongs to, for the log and "How I worked this out"
-host.screening = createScreening({
-  host, skill: screenSkill, skillFor: (name) => skills[name], callClaude, model: CONFIG.model,
+createCore({
+  data: core, host, callClaude, model: CONFIG.model,
   onRun: (record) => {
     const r = record.tobler_run;
     // The log keeps what the card shows, so a downloaded log explains the card on its own.
@@ -1018,19 +1006,15 @@ const tools = createPlaceTools(host);
 // The conversation doesn't load the NTR method itself: screen_site runs it as a sealed run.
 // Nor the methods of studies that run sealed (the desk study, the developable area): loaded into the conversation, the
 // desk study's Output section had the analyst rewrite the study in chat, JSON and all (review, 25 Nov).
-const sealedSkills = () => new Set([profile?.skill || "ntr-screening", ...(profile?.skills_offered || []).map((s) => s.skill).filter(Boolean)]);
-const conversationSkills = () => Object.values(skills).filter((s) => !sealedSkills().has(s.name));
+const conversationSkills = () => conversationSkillNames(profile, Object.keys(skills)).map((n) => skills[n]);
 
 // Loads the industry index and the chosen (ready) profile, its screening skill if not already loaded, and puts its
 // wording and examples on the page. Called at start and when Settings → Industry changes.
+const read = (path, kind) => fetch(asset(path)).then((r) => (kind === "text" ? r.text() : r.json()));
 async function loadIndustry(stored) {
-  industries = industries || await fetch(asset("catalogue/industries/index.json")).then((r) => r.json());
-  const id = chooseIndustry(industries, stored);
-  const entry = industries.industries.find((i) => i.id === id);
-  if (!entry) throw new Error("no industry profile is ready");
-  const next = await fetch(asset(entry.file)).then((r) => r.json());
-  if (next.skill_file && !skills[next.skill]) { const sk = parseSkill(await fetch(asset(next.skill_file)).then((r) => r.text())); skills[sk.name] = sk; }
-  profile = next;
+  await loadProfile(read, core, stored);
+  industries = core.industries;
+  profile = core.profile;
   const chip = document.querySelector(".chip[data-screen]");
   if (chip && profile.wording?.screen_chip) chip.textContent = profile.wording.screen_chip;
   paintExamples();
@@ -1039,13 +1023,7 @@ async function loadIndustry(stored) {
 }
 
 Promise.all([
-  ...["skills/place-finding/SKILL.md", "skills/ntr-screening/SKILL.md", "skills/coordinate-reference/SKILL.md", "skills/contamination-desk-study/SKILL.md", "skills/developable-area/SKILL.md"].map((f) => fetch(asset(f)).then((r) => r.text()).then((t) => { const s = parseSkill(t); skills[s.name] = s; })),
-  fetch(asset("catalogue/anchors.json")).then((r) => r.json()).then((j) => { anchors = j.sources; }),
-  fetch(asset("catalogue/trusted.json")).then((r) => r.json()).then((j) => { trusted = j; }),
-  fetch(asset("catalogue/checks.json")).then((r) => r.json()).then((j) => { checksCatalogue = j; }),
-  fetch(asset("catalogue/grids.json")).then((r) => r.json()).then((j) => { gridTable = j; }),
-  fetch(asset("catalogue/sssi_irz_codes.json")).then((r) => r.json()).then((j) => { irzCodes = j; }),
-  fetch(asset("catalogue/assets.json")).then((r) => r.json()).then((j) => { assetTable = j; }),
+  loadCore(read, { data: core, withProfile: false }),
   loadIndustry(store.get("industry")),
 ]).catch((e) => note(`Something the analyst needs didn't load: ${e.message}`));
 
@@ -2570,7 +2548,7 @@ async function send(text, forModel = text, direct = null) {
     const skillList = conversationSkills();
     runLog = turnLog; runSteps = steps;
     const res = direct ? await runDirect(direct, turnLog, steps) : await runTurn({
-      system: systemPrompt({ skills: skillList, loaded: skillList.filter((s) => loadedSkills.has(s.name)), comingSoon: ["constraints-and-access analysis"], industryRule: profile?.other_requests || "" }),
+      system: systemPrompt({ skills: skillList, loaded: skillList.filter((s) => loadedSkills.has(s.name)), comingSoon: COMING_SOON, industryRule: profile?.other_requests || "" }),
       messages: buildMessages({ recent, summary, userText: forModel }),
       tools: placeToolDefs(skillList),
       maxRounds: CONFIG.workspaceRounds || 10,

@@ -6,33 +6,23 @@ import { readFileSync } from "node:fs";
 import * as turf from "@turf/turf";
 import * as R from "../js/reference.js";
 import { createPlaceTools, placeToolDefs, projectSummary } from "../js/placetools.js";
-import { parseSkill, systemPrompt, buildMessages, runTurn } from "../js/converse.js";
+import { systemPrompt, buildMessages, runTurn } from "../js/converse.js";
 import { finishTurn } from "../js/runreply.js";
 import { offerSummary } from "../js/bringin.js";
 import { coordinateNote } from "../js/coords.js";
-import { chooseIndustry, industryNote } from "../js/industry.js";
+import { industryNote } from "../js/industry.js";
 import { atlasCall } from "./atlas-client.mjs";
-import { createScreening, evidenceOf, SCREEN_RULES } from "../js/ntrrun.js";
-import { buildScreenConfig } from "../js/screenconfig.js";
+import { evidenceOf } from "../js/ntrrun.js";
+import { loadCore, createCore, conversationSkillNames, COMING_SOON } from "../js/core.js";
 import { siteChange, runLines } from "../js/outofdate.js";
 import { firmsCall } from "./firms-client.mjs";
 
 const UA = { "User-Agent": "tobler-try/1.0 (+https://github.com/pushpingeo/tobler)" };
 const ref = R.createReference(async (n) => JSON.parse(readFileSync(`data/ref/${n}.json`, "utf8")));
-const anchors = JSON.parse(readFileSync("catalogue/anchors.json", "utf8")).sources;
-const trusted = JSON.parse(readFileSync("catalogue/trusted.json", "utf8"));
-const checks = JSON.parse(readFileSync("catalogue/checks.json", "utf8"));
-const irz = JSON.parse(readFileSync("catalogue/sssi_irz_codes.json", "utf8"));
-// The industry profile, as the page uses it (Energy until another is ready).
-const industries = JSON.parse(readFileSync("catalogue/industries/index.json", "utf8"));
-const profile = JSON.parse(readFileSync(industries.industries.find((i) => i.id === chooseIndustry(industries, process.env.INDUSTRY)).file, "utf8"));
-const skill = parseSkill(readFileSync("skills/place-finding/SKILL.md", "utf8"));
-const ntr = parseSkill(readFileSync("skills/ntr-screening/SKILL.md", "utf8"));
-const crs = parseSkill(readFileSync("skills/coordinate-reference/SKILL.md", "utf8"));
-// The studies run sealed, as in the page: their methods are read by the run, never loaded into the conversation.
-const study = (n) => parseSkill(readFileSync(`skills/${n}/SKILL.md`, "utf8"));
-const studySkills = (profile.skills_offered || []).filter((s) => s.skill).map((s) => study(s.skill));
-const allSkills = [skill, ntr, crs, ...studySkills];
+// The core (js/core.js): the catalogue files, the profile and its skills, as the page loads them.
+const readCore = async (path, kind) => (kind === "text" ? readFileSync(path, "utf8") : JSON.parse(readFileSync(path, "utf8")));
+const core = await loadCore(readCore, { industry: process.env.INDUSTRY });
+const { profile, industries } = core;
 // EPSG registry through the live Worker, as the page does (the Worker serves Tobler's origin only).
 const epsgCall = async ({ path, query }) => {
   const r = await fetch("https://tobler-api.robdunfey.workers.dev/epsg", { method: "POST", headers: { "content-type": "application/json", origin: "https://asktobler.com" }, body: JSON.stringify({ path, query }) });
@@ -49,9 +39,8 @@ const epsgCall = async ({ path, query }) => {
   if (!r.ok) throw new Error(j?.message || `EPSG answered ${r.status}`);
   return j ?? t;
 };
-// The conversation doesn't load the NTR method itself: screen_site runs it as a sealed run (as in the page).
-const convSkills = [skill, crs];
-const assetTable = JSON.parse(readFileSync("catalogue/assets.json", "utf8"));
+// The conversation doesn't load the sealed methods (the screen, the studies), as in the page.
+const convSkills = conversationSkillNames(profile, Object.keys(core.skills)).map((n) => core.skills[n]);
 let spend = { input: 0, output: 0 };
 
 async function callClaude({ system, messages, tools, maxTokens }) {
@@ -72,7 +61,7 @@ const convs = (process.env.REQUESTS || "").split("\n").map((l) => l.trim()).filt
 for (const conv of convs) {
   const list = [];
   const host = {
-    ref, anchors, headers: UA, list, trusted, config: buildScreenConfig({ checks, assets: assetTable, profile, rules: SCREEN_RULES }), irz, profile: () => profile, grids: JSON.parse(readFileSync("catalogue/grids.json", "utf8")),
+    ref, headers: UA, list,
     firms: process.env.FIRMS_MAP_KEY ? firmsCall : null,
     epsg: epsgCall,
     transformationChoice: () => (process.env.TRANSFORMATION_CHOICE === "ask" ? "ask" : "choose"),
@@ -89,7 +78,6 @@ for (const conv of convs) {
     places: () => list,
     // As in the page: a place answers to its name and to the "Area N" it was counted as.
     findPlace: (n) => list.find((p) => p.name.toLowerCase() === String(n).toLowerCase()) || list.find((p) => p.alias.toLowerCase() === String(n).toLowerCase() || p.given?.toLowerCase() === String(n).toLowerCase()),
-    skillText: (n) => (allSkills.find((x) => x.name === n) || skill).body,
     addPlace({ feature, origin, name, given }) {
       const alias = `Area ${list.length + 1}`;
       let nm = name || alias;
@@ -110,8 +98,8 @@ for (const conv of convs) {
     },
   };
   const said = [];
-  host.screening = createScreening({
-    host, skill: ntr, skillFor: (n) => allSkills.find((x) => x.name === n), callClaude, model: "claude-haiku-5-5",
+  createCore({
+    data: core, host, callClaude, model: "claude-haiku-5-5",
     onEvent: (ev) => {
       if (ev.type === "round") console.log(`     [screen round ${ev.round + 1}: ${(ev.ms / 1000).toFixed(1)} s, ${ev.input_tokens} in / ${ev.output_tokens} out, ${ev.tools} tool calls]`);
       if (ev.type === "tool") { const o = ev.output || {}; console.log(`     · screen ${ev.name} (${(ev.ms / 1000).toFixed(1)} s) ${JSON.stringify(ev.input).slice(0, 140)} → ${ev.error ? `ERROR ${ev.error}` : ev.name === "get_data" ? (o.not_checked ? `NOT CHECKED ${String(o.not_checked).slice(0, 120)}` : `${o.dataset}: ${o.within_distance} within ${o.within_km} km`) : ev.name === "find_data" ? (o.datasets || []).map((d) => `${d.id} ${d.title} (${d.publisher})`).join("; ").slice(0, 300) : ev.name === "find_features_near" ? `${o.found} found` : JSON.stringify(o).slice(0, 160)}`); }
@@ -145,7 +133,7 @@ for (const conv of convs) {
     said.push(text);
     try {
       const res = await runTurn({
-        system: systemPrompt({ skills: convSkills, loaded, comingSoon: ["constraints-and-access analysis"], industryRule: profile.other_requests }),
+        system: systemPrompt({ skills: convSkills, loaded, comingSoon: COMING_SOON, industryRule: profile.other_requests }),
         messages: buildMessages({ recent, summary: [await projectSummary(ref, list, list.at(-1)?.name, null, runLines([...host.screening.runs.values()].map((record) => ({ record, change: siteChange(record, list.find((q) => q.id === record.tobler_run.place_id) || null), replacedBy: record.tobler_run.replaced_by }))).concat([...host.screening.runs.values()].filter((x) => !x.tobler_run.replaced_by).map((x) => offerSummary(x.tobler_run)).filter(Boolean).map((l) => `- ${l}`))), industryNote(profile, industries)].join("\n"), userText: coordinateNote(text) ? `${text}\n\n${coordinateNote(text)}` : text }),
         tools: placeToolDefs(convSkills),
         maxRounds: 14,
@@ -156,7 +144,7 @@ for (const conv of convs) {
           if (ev.type === "round") { timing.model += ev.ms; timing.rounds++; console.log(`   [model round ${ev.round + 1}: ${(ev.ms / 1000).toFixed(1)} s, ${ev.input_tokens} in / ${ev.output_tokens} out, ${ev.tools} tool calls]`); return; }
           if (ev.type !== "tool") return;
           timing.tools.push([ev.name, ev.ms]);
-          if (ev.name === "load_skill") { const k = allSkills.find((x) => x.name === ev.input?.name); if (k && !loaded.includes(k)) loaded = [...loaded, k]; }
+          if (ev.name === "load_skill") { const k = core.skills[ev.input?.name]; if (k && !loaded.includes(k)) loaded = [...loaded, k]; }
           const o = ev.output || {};
           const brief = ev.error ? `ERROR ${ev.error}`
             : ev.name === "find_features_near" ? `${o.found} found; sources ${JSON.stringify(o.sources)}; top: ${(o.candidates || []).slice(0, 5).map((c) => `${c.name} (${c.distance_km} km, ${c.source})`).join("; ")}`

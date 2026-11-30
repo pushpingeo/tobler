@@ -35,6 +35,25 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
   - **Where it travels (lesson 8):** the record (`screen_config: {id, version}`), the share link (its own `pick`, so
     the invariant-10 test's exact match on the `presentation_crs` line is untouched), the report's method line and
     the data pack's README rows. `browser-run-card` checks the page's run names it, desktop and phone.
+  - **Gate, step 2 (`gate-r-step2`):** 60 of 93, no regressions; judgement 0 of 98 lines at fault, 23 of 23, 59 of
+    60 must facts flagged, 6 overruled, 8 of 8 at the limit. The gate's runs carry the same version as the page's
+    (`default 8.1.2-08a3ee5c`).
+- **Step 3: one core** (`js/core.js`). `loadCore(read)` loads the catalogue files, the industry profile and the skills
+  it names (the conversation's two, its screen, its studies); `createCore({ data, host, … })` adds them to the caller's
+  host with the screen config and builds the screening. The page, the gate and `try-requests` all use it; each keeps
+  its own environment (how it reaches the atlas, EPSG, the network and the model). What changed by unifying:
+  - **The gate now loads the study skills** (it had only the screen's), so it could run a study. Screens unchanged.
+  - **`try-requests`' conversation skills and "coming soon" list come from the same place as the page's**
+    (`conversationSkillNames`, `COMING_SOON`); the lists were equal, now they can't drift. Its `skillText` for an
+    unknown skill now answers empty, as the page's does (it gave the place-finding method).
+  - **The page's skills come from the profile** (`skillNamesFor`), not a hard-coded list of five; for Environment and
+    Energy it's the same five.
+  - **The gate still reads its files fresh for each site,** so a run can't leave a changed object behind for the next.
+  - **Checked offline:** the gate's offline plumbing run on R1 gives the same 45 checks, states, config and record
+    fields before and after.
+  - **Not done:** `configFor`'s older-host path in `js/ntrrun.js` stays, now used only by the unit tests' hand-built
+    hosts (34 of them, several overriding the profile); moving them all to `createCore` is churn with no gain for the
+    product. Every real caller goes through `createCore`.
 
 ## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
 From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).

@@ -1,0 +1,82 @@
+// The core (work package R, step 3; 30 Nov 2026): one way to load what a screen needs and to build the screening, for
+// the page, the replay gate and try-requests (and MCP later). Before this each built its own, and they had drifted:
+// the gate loaded no study skills, try-requests read its own list.
+//
+// Two things are kept apart. The core is the same everywhere: the catalogue files, the skills, the screen config and
+// the screening built on them. The environment is each caller's own: how it reaches the atlas, the EPSG registry, the
+// network and the model (the page through Tobler's Worker, Node directly), and the person's settings. The caller passes
+// its environment in `host`; the core adds its fields to it.
+import { parseSkill } from "./converse.js";
+import { chooseIndustry } from "./industry.js";
+import { createScreening, SCREEN_RULES } from "./ntrrun.js";
+import { screenConfigSource } from "./screenconfig.js";
+
+// The files every screen reads (paths from the site's root).
+export const CORE_FILES = {
+  anchors: "catalogue/anchors.json",
+  trusted: "catalogue/trusted.json",
+  checks: "catalogue/checks.json",
+  grids: "catalogue/grids.json",
+  irz: "catalogue/sssi_irz_codes.json",
+  assets: "catalogue/assets.json",
+  industries: "catalogue/industries/index.json",
+};
+// The conversation's own skills; the profile adds its screen and its studies (which run sealed).
+export const CONVERSATION_SKILLS = ["place-finding", "coordinate-reference"];
+// What the conversation says isn't built yet, so the analyst doesn't improvise it (js/converse.js systemPrompt).
+export const COMING_SOON = ["constraints-and-access analysis"];
+
+const skillPath = (name) => `skills/${name}/SKILL.md`;
+
+// The skills a profile uses: the conversation's, its screen, and each study's.
+export const skillNamesFor = (profile) => [...new Set([...CONVERSATION_SKILLS, profile?.skill || "ntr-screening", ...(profile?.skills_offered || []).map((s) => s.skill).filter(Boolean)])];
+// The skills the conversation loads: all but the sealed ones (the screen and the studies read their own method).
+export const conversationSkillNames = (profile, loaded) => {
+  const sealed = new Set([profile?.skill || "ntr-screening", ...(profile?.skills_offered || []).map((s) => s.skill).filter(Boolean)]);
+  return loaded.filter((n) => !sealed.has(n));
+};
+
+// The industry profile for a stored choice, and the skills it needs that aren't loaded yet, into data.
+// read(path, "json" | "text") → Promise.
+export async function loadProfile(read, data, stored) {
+  data.industries = data.industries || await read(CORE_FILES.industries, "json");
+  const id = chooseIndustry(data.industries, stored);
+  const entry = data.industries.industries.find((i) => i.id === id);
+  if (!entry) throw new Error("no industry profile is ready");
+  const profile = await read(entry.file, "json");
+  data.skills = data.skills || {};
+  await Promise.all(skillNamesFor(profile).filter((n) => !data.skills[n]).map(async (n) => { data.skills[n] = parseSkill(await read(skillPath(n), "text")); }));
+  data.profile = profile;
+  return profile;
+}
+
+// Everything, in parallel, into data (a fresh object unless the caller keeps one it reads from already).
+// withProfile false: the files only (the page loads the profile itself, so it can paint as soon as that's in).
+export async function loadCore(read, { industry = null, data = {}, withProfile = true } = {}) {
+  data.skills = data.skills || {};
+  await Promise.all([
+    ...Object.entries(CORE_FILES).filter(([k]) => k !== "industries").map(async ([k, path]) => { data[k] = await read(path, "json"); }),
+    ...(withProfile ? [loadProfile(read, data, industry)] : []),
+  ]);
+  return data;
+}
+
+// The host's core fields, read from data as it stands (the page loads it after start-up and can switch profile), and
+// the screening on top. host: the caller's environment (ref, fetchFn, atlas, epsg, settings, places, …).
+export function createCore({ data, host, callClaude, model = "", onRun, onEvent, now }) {
+  Object.defineProperties(host, {
+    anchors: { get: () => data.anchors?.sources || [], configurable: true, enumerable: true },
+    trusted: { get: () => data.trusted || { services: [], publishers: { patterns: [] } }, configurable: true, enumerable: true },
+    grids: { get: () => data.grids || null, configurable: true, enumerable: true },
+    irz: { get: () => data.irz || null, configurable: true, enumerable: true },
+  });
+  host.profile = () => data.profile || null;
+  host.config = screenConfigSource(() => ({ checks: data.checks, assets: data.assets, profile: data.profile }), SCREEN_RULES);
+  host.skillText = host.skillText || ((name) => data.skills?.[name]?.body || "");
+  host.screening = createScreening({
+    host, callClaude, model, ...(onRun ? { onRun } : {}), ...(onEvent ? { onEvent } : {}), ...(now ? { now } : {}),
+    skill: () => data.skills?.[data.profile?.skill || "ntr-screening"],
+    skillFor: (name) => data.skills?.[name] || null,
+  });
+  return host;
+}
