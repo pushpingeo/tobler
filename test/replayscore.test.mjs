@@ -1,7 +1,7 @@
 // The replay gate's scoring (scripts/replay-score.mjs), on made-up run records. The real replay set's answers are
 // in eval/replay/ and aren't read here.
 import assert from "node:assert/strict";
-import { checksFor, sameName, nameTokens, inPlace, scoreFact, scoreSite, regressions, gateReport, belowThreshold } from "../scripts/replay-score.mjs";
+import { checksFor, sameName, nameTokens, inPlace, consonantKey, namedDifferently, scoreFact, scoreSite, regressions, gateReport, belowThreshold } from "../scripts/replay-score.mjs";
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok ${name}`); };
@@ -51,6 +51,39 @@ test("found, found elsewhere, missed and not checked are told apart", () => {
   assert.equal(scoreFact(f, record([chk("bio.sac", "not_checked", ds, { why: "NatureScot didn't answer" })])).outcome, "not_checked");
   assert.equal(scoreFact(f, record([])).outcome, "check_not_run");
   assert.equal(scoreFact(fact({ kind: "core path" }), record([])).outcome, "no_check");
+});
+
+test("named differently: same consonants once the fact's kind word, spaces and vowels are set aside", () => {
+  // Made-up names in the shape of the drift seen: vowels change, words join or split.
+  assert.ok(namedDifferently({ feature: "Loch Achadale", kind: "loch" }, "Loch Achadail"));
+  assert.ok(namedDifferently({ feature: "Lochbrae Reservoir", kind: "reservoir" }, "Loch Brae"));
+  assert.ok(namedDifferently({ feature: "Allt na Mhorag", kind: "watercourse" }, "Allt na Mhòrag"), "accents fold");
+  assert.ok(!namedDifferently({ feature: "Loch Achadale", kind: "loch" }, "Loch Achadale Farm"), "an extra word is another place");
+  assert.ok(!namedDifferently({ feature: "Glenbarr Burn", kind: "watercourse" }, "Stream"), "a generic name never stands in");
+  assert.ok(!namedDifferently({ feature: "Unnamed burn", kind: "watercourse" }, "Water body"));
+  assert.ok(!namedDifferently({ feature: "A836", kind: "A road" }, "A863"), "numbers never");
+  assert.equal(consonantKey("Loch Ard", "loch"), null, "too short to say: fewer than four consonants");
+});
+
+test("named differently counts as found only where the document puts it, and says so", () => {
+  const ds = "OpenStreetMap: water bodies";
+  const f = fact({ feature: "Loch Achadale", kind: "loch", relation: "adjacent" });
+  const near = scoreFact(f, record([chk("water.water-bodies", "found", ds)], [ev("Lake", ds, 0), ev("Loch Achadail", ds, 0)]));
+  assert.equal(near.outcome, "found");
+  assert.equal(near.named_differently, true);
+  assert.equal(near.name, "Loch Achadail");
+  const far = scoreFact(f, record([chk("water.water-bodies", "found", ds)], [ev("Loch Achadail", ds, 3)]));
+  assert.equal(far.outcome, "missed", "named differently and somewhere else is not the same loch");
+  const exact = scoreFact(f, record([chk("water.water-bodies", "found", ds)], [ev("Loch Achadale", ds, 0)]));
+  assert.equal(exact.named_differently, undefined, "a plain name match isn't flagged");
+  const generic = scoreFact(f, record([chk("water.water-bodies", "found", ds)], [ev("Water body", ds, 0), ev("Pond", ds, 0)]));
+  assert.equal(generic.outcome, "missed", "position alone isn't a find");
+  const site = scoreSite({ id: "T1", name: "Test", expected: [f] }, record([chk("water.water-bodies", "found", ds)], [ev("Loch Achadail", ds, 0)]));
+  assert.equal(site.must.surfaced, 1);
+  assert.equal(site.must.named_differently, 1);
+  const rep = gateReport([site]);
+  assert.match(rep, /1 named differently/);
+  assert.match(rep, /## Found, named differently[\s\S]*Loch Achadale \(next to\): run has Loch Achadail, 0 km/);
 });
 
 test("evidence counts only from the check's own datasets", () => {

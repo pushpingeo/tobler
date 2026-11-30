@@ -3041,3 +3041,26 @@ best farmland (every run), R5's A836 at 1.66 km (once).
   position, never per case.
 - Screens still sit at the limit (7 or 8 of 8), and the analyst sometimes sends 13 (R6 in `-a`, R19 and R21 in the
   first run). Code doesn't cut a flag the analyst raised, so the limit is the prompt's alone. Not changed: Rob to see.
+
+## 30 Nov, early: the gate's scorer, "found, named differently" (plan step 2)
+**Rob's decision (29 Nov):** a feature of the same kind where the document puts it, but named differently, scores
+as found and says so; a general rule, never a per-case alias. Built in `scripts/replay-score.mjs`
+(`namedDifferently`, `consonantKey`):
+- Tried only after the normal name match fails, only on features from the fact's own check, and only where
+  `inPlace` puts the fact. Named differently and somewhere else stays a miss (never "found elsewhere").
+- The test for "same name": drop the fact's own kind words ("reservoir", "loch") from both names, ignore spaces,
+  vowels, accents and doubled letters, and the consonants left must be identical, at least four of them. Names with
+  numbers never qualify (road numbers match exactly). A generic label ("Stream", "Water body", "Pond") never stands
+  in: that would be position alone.
+- The row keeps `outcome: "found"` with `named_differently: true` and the run's name, so the threshold, regressions
+  and the judgement score need no change. The report's headline says how many, and a section lists each pair.
+- Why consonants: the drift seen is anglicised Gaelic and Scots spelling in OpenStreetMap, where vowels change and
+  words join or split. Alternative was a looser edit distance (two or three letters), which matches unrelated short
+  names more often and has no natural cut-off. Known false match: two different lochs with the same consonants
+  ("Ard"/"Ord" shapes) at the same position; the four-consonant floor and the position test make it rare, and the
+  report lists every pair for a person to see.
+- Re-scored offline on `gate-2026-11-29-steps23-c`'s saved records: 59 of 60 (was 57); only the two water facts in
+  the plan changed; R1's unnamed burn stays a miss (asked Rob whether position alone may count). Committed outputs
+  left as they were; the live gate run is the record.
+
+Tested: `npm test` (two new tests in `replayscore`, made-up names). No page code changed, so no browser checks.
