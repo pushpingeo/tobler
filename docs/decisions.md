@@ -3081,3 +3081,18 @@ Rob agreed that an unnamed feature of the same kind on the site counts as found.
   heritage records, landscapes, ancient woodland, roads, aerodromes, water). Left as is.
 
 Tested: `npm test` (one new test in `replayscore`). No page code changed.
+
+## 30 Nov, morning: two developable-area bugs from the 30 Nov digest (Rob's Brimstage log, S29)
+- **The crash** ("Spread syntax requires ...iterable", twice, 26 Nov, Safari's wording). `js/osmchecks.js` kept a
+  feature's other pieces in `parts`, then `Object.assign`ed the relation fields over it, and `js/relation.js` sets
+  `parts` to a count for a lone multi-part shape. A multipolygon from Tobler's copy of OpenStreetMap (live since
+  26 Nov; Overpass never returns one) turned the list into a number, and the area budget spread it. The list is now
+  `pieces`; `parts` only ever means the count. Side effect, also fixed: evidence copied `parts` (`relationPart`'s
+  KEEP), so a road or stream in several pieces carried every piece's geometry in its properties (38 such features in
+  one gate record, R11). Evidence now carries no piece shapes.
+- **Copy relations took nothing off.** The budget skipped every OpenStreetMap relation as "mapped only as a centre
+  point", true of Overpass, false of the copy, which has the whole shape. A loch or building mapped as a
+  multipolygon was left in the net area, and the card said it was a centre point. Now skipped only when its geometry
+  is a point. This can make a net area smaller; it's the code doing what the card already said.
+- Tested: `npm test` (new tests in `osmchecks` and `ntrrun`; the `ntrrun` one fails on the old code with both bugs),
+  browser checks budget, osmcopy, choice, run-card. The gate, since the run's data path changed.

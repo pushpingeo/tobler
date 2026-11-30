@@ -1138,6 +1138,31 @@ await test("package A end to end: a Barnston office site on the general defaults
   assert.match(r3.reach.asset.note, /some reaches are extended for a housing development/);
 });
 
+await test("the developable area with a multi-part shape from Tobler's copy of OpenStreetMap runs (30 Nov, Rob's Brimstage log)", async () => {
+  // A lone multipolygon (two barns in one relation) carries parts: 2, a count. Until 30 Nov that count overwrote the
+  // list of a feature's other pieces, and the budget crashed spreading it ("Spread syntax requires ...iterable").
+  const C = [-1.3, 53.7]; // not the next test's site: Overpass answers are cached by query
+  const inv = laeaInverse(C);
+  const kmBox = (x0, y0, x1, y1) => ({ type: "Polygon", coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map(inv)] });
+  const field = { id: 8, name: "Low Farm", feature: { type: "Feature", properties: {}, geometry: kmBox(-0.5, -0.5, 0.5, 0.5) }, origin: { method: "drawn" } };
+  const barns = { type: "MultiPolygon", coordinates: [kmBox(-0.2, -0.2, -0.1, -0.1).coordinates, kmBox(0.1, 0.1, 0.2, 0.2).coordinates] };
+  const overpass = { elements: [{ type: "relation", id: 9, tags: { building: "barn", name: "Low Farm barns" }, geojson: barns }] };
+  const fetchFn = async (url) => (/overpass|kumi|interpreter/i.test(String(url)) ? { ok: true, json: async () => overpass } : { ok: true, json: async () => ({ samples: [] }) });
+  const ukAtlas = async (tool, args) => (tool === "fetch_features" ? { returned: 0, features: [] } : atlas(tool, args));
+  const profile = JSON.parse(read("../catalogue/industries/energy.json"));
+  const entry = profile.skills_offered.find((x) => x.id === "developable-area");
+  const sk = parseSkill(read("../skills/developable-area/SKILL.md"));
+  const svc = createScreening({ host: { ...host(), atlas: ukAtlas, profile: () => profile, fetchFn }, table, skill, skillFor: (n) => (n === "developable-area" ? sk : null),
+    callClaude: async () => { throw new Error("no model call expected"); }, onRun: () => {} });
+  await svc.study(entry, field, { asset_type: "solar" });
+  const r = [...svc.runs.values()].at(-1).tobler_run;
+  const b = r.budget.rows.find((x) => x.id === "buildings");
+  assert.equal(b.state, "found");
+  assert.ok(b.ha > 0, `both barns taken off: ${b.ha} ha`);
+  const ev = [...svc.runs.values()].at(-1).features.find((f) => f.properties.role === "evidence" && /barns/.test(f.properties.name));
+  if (ev) assert.ok(ev.properties.parts === undefined || typeof ev.properties.parts === "number", "evidence carries a count, never shapes");
+});
+
 await test("the developable area: the skill's rules for the asset type, the checks within each buffer, one area budget, no model call", async () => {
   // A 1 km square solar site south of York, built on the ground (laea), so the true gross is 100 ha.
   const C = [-1.08, 53.9];

@@ -62,8 +62,21 @@ await test("a line kind keeps its other pieces' shapes with its one row", async 
   const got = await osmAnswers({ wants: new Map([["main road", 2]]), site, query: async () => json });
   const road = got.get("main road").features[0];
   const pieces = json.elements.filter((e) => e.tags?.highway && (e.tags.ref === road.name)).length;
-  assert.equal(1 + (road.parts?.length || 0), pieces);
-  for (const p of road.parts || []) assert.ok(p.geometry?.type);
+  assert.equal(1 + (road.pieces?.length || 0), pieces);
+  for (const p of road.pieces || []) assert.ok(p.geometry?.type);
+});
+await test("pieces and parts are kept apart: a lone multi-part shape counts its parts and has no pieces (30 Nov, Rob's Brimstage log)", async () => {
+  // Before 30 Nov the pieces list was called parts, and a lone multipolygon from Tobler's copy had its part count
+  // written over it: the area budget then spread a number and crashed ("Spread syntax requires ...iterable", the
+  // 30 Nov digest's S29).
+  const sq = (x, y) => [[[x, y], [x + 0.0005, y], [x + 0.0005, y + 0.0005], [x, y + 0.0005], [x, y]]];
+  const [x0, y0] = (site.geometry || site).coordinates[0][0];
+  const pools = { type: "relation", id: 77, tags: { building: "yes", name: "Twin Barns" }, geojson: { type: "MultiPolygon", coordinates: [sq(x0 + 0.001, y0 + 0.001), sq(x0 + 0.002, y0 + 0.001)] } };
+  const got = await osmAnswers({ wants: new Map([["building", 1]]), site, query: async () => ({ elements: [pools] }) });
+  const f = got.get("building").features.find((x) => x.name === "Twin Barns") || got.get("building").features[0];
+  assert.ok(f, "the barns come back");
+  assert.equal(f.pieces, undefined, "no other pieces");
+  assert.ok(f.parts === undefined || typeof f.parts === "number", `parts is a count, not ${JSON.stringify(f.parts)?.slice(0, 40)}`);
 });
 await test("B roads come from Tobler's copy alone: never Overpass, and 'not checked' until the copy has them", async () => {
   let asked = [];

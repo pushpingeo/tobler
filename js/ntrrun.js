@@ -849,9 +849,11 @@ export function budgetFrom({ budget, plans, results, layerAnswers, keyOf, catalo
           if (!K.passes(s, f)) continue;
           if (d.classes && !classMatches(K.classOf(s, f), d.classes)) continue;
           if (!f.around_site && !(f.distance_km != null && f.distance_km <= km + 1e-6)) continue;
-          for (const piece of [f, ...(f.parts || [])]) {
+          for (const piece of [f, ...(Array.isArray(f.pieces) ? f.pieces : [])]) {
             if (!piece.geometry) continue;
-            if (String(piece.osm || "").startsWith("relation/")) { centreOnly++; continue; }
+            // Overpass gives a relation only its centre; Tobler's copy has its whole shape (30 Nov: copy relations
+            // were skipped too, so a loch mapped as a multipolygon took nothing off).
+            if (String(piece.osm || "").startsWith("relation/") && piece.geometry.type === "Point") { centreOnly++; continue; }
             geometries.push(piece.geometry);
           }
           count++; used++;

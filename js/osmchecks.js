@@ -132,20 +132,21 @@ export async function osmAnswers({ wants, site, query, snapshot = null, timeoutS
     features.sort((a, b) => a.distance_km - b.distance_km);
     // A road, railway or power line comes in many pieces, and homes in many patches: one row per name (or per
     // unnamed kind), at its nearest piece, so the count is of things, not segments. The other pieces' shapes stay
-    // with that row (parts), for the area budget; nothing else reads them.
+    // with that row (pieces), for the area budget; nothing else reads them. Not "parts": that's the count of a
+    // multi-part shape's parts, from js/relation.js, and it used to overwrite the list (30 Nov).
     if (def.line || def.byName) {
       const seen = new Map();
       const kept = [];
       for (const f of features) {
         const key = f.name.toLowerCase();
         const k = seen.get(key);
-        if (k) { (k.parts ||= []).push({ geometry: f.geometry, osm: f.osm }); continue; }
+        if (k) { (k.pieces ||= []).push({ geometry: f.geometry, osm: f.osm }); continue; }
         seen.set(key, f); kept.push(f);
       }
       features.length = 0; features.push(...kept);
     }
     // How each sits against the site, the pieces of one thing taken together (js/relation.js).
-    for (const f of features) Object.assign(f, relationFieldsAll(site.geometry, [f.geometry, ...(f.parts || []).map((x) => x.geometry)], f.distance_km));
+    for (const f of features) Object.assign(f, relationFieldsAll(site.geometry, [f.geometry, ...(f.pieces || []).map((x) => x.geometry)], f.distance_km));
     out.set(k, { features, meta: { dataset: via === "copy" ? copyTitle(k, source.data_as_of) : osmTitle(k), publisher: "OpenStreetMap contributors", licence: "ODbL 1.0 (© OpenStreetMap contributors)", checked_at: checkedAt, capped, fetched_km: within, ...source } });
   }
   }
