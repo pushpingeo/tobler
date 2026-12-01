@@ -1,0 +1,3945 @@
+{
+  "about": "Checks as data (plan item 1; design note claude/checks-design.md, agreed by Rob 23 Nov 2026). A check is one line on the report: a neutral topic, the layers that answer it in each region, the kind of answer, and how far it looks at each scale. The run carries out every check that applies, in code, before the analyst starts, and each comes back as found, none found, or not checked with the reason. Replaces 'baseline' in trusted.json. Version 2 (24 Nov): the UK statutory sites from the atlas's fixed records (22 Nov). Version 3 (24 Nov): the UK pack (23 Nov): heritage, landscape, flood, farmland, peat and the SSSI Impact Risk Zones. Edit by hand; js/checks.js reads it and test/checks.test.mjs and the invariants test check it. Version 4 (24 Nov): checks fetch only to their own reach; World Heritage Site buffer zones apart from the sites. Version 5 (24 Nov): the coverage drive (claude/coverage-audit-2026-11-24.md): OpenStreetMap checks for infrastructure and community receptors everywhere; coal mining risk, active faults, source protection zones; offshore installations, wind farms, wind leases and cables; Indigenous territories (indicative). Version 6 (24 Nov, Rob's licence calls): contamination (landfill, closed mining waste, council records, NI past land use, permitted sites, pollution incidents, the US EPA layers), radon, more Crown Estate leases and agreements, subsea pipelines.",
+  "version": "8",
+  "fields": {
+    "search": "words that would be in the title of a layer for this check (a topic can have them too): after a run, Tobler searches the atlas with them for the checks that came back not checked and offers what it finds (js/bringin.js, 26 Nov). Without them, the label is used.",
+    "answer": "count_by_band (features per distance band, plus the nearest), value_at_site (a reading over the site: elevation, depth, traffic) or inside (whether the site is inside or touching one), or classes (which classes are on the site, with the share they cover, and the nearest of each within reach: flood zones, farmland grade, peat)",
+    "reach_km": "how far the check looks at each scale, from the footprint edge. null means the check doesn't apply at that scale. Value checks have no reach (they read the site). Reach values are a first cut from research-reach-evidence.md, defaults to tune on the example sites.",
+    "applies": "setting: any, land (onshore), offshore, sea (offshore or the coast within reach), or land_or_coast (onshore, or offshore with the coast within the check's own reach: heritage and landscape seen from the sea). where: a [west, south, east, north] box the site must overlap for the check to apply at all (e.g. tropical coral reefs); without it, the check applies everywhere in that setting. countries: on land, the site must be in one of these (UK-only checks); at sea the box decides.",
+    "must": "a check whose topic can't be called clear without it; drives the decision rule (js/industry.js settleDecision)",
+    "sources": "Per region. Every source that covers what the check's reach can touch is used, and the results are merged (a site near a border needs both nations' layers). countries (onshore: the site must be in one), not_countries, and where (a box the site's box, grown by the reach, must overlap; offshore sites match on the box). atlas_id: an AI Living World Atlas record; record holds its title, publisher and licence as the atlas gave them on as_of (the atlas contract has no record-by-id lookup). name_field: the attribute holding the feature's name. code_field: a site code, so the same site in two layers counts once. filter: keep only features whose field has one of these values (JNCC's offshore layer holds several designations). supplementary: its absence doesn't stop a 'none found' when another source answered. tool: a Tobler tool instead of an atlas layer (boundaries, elevation, depth, traffic). setting: as for applies, for one source (JNCC's offshore layer only at sea). pending: a layer we know exists but can't use yet. If no source covers the site, the answer is not checked: no source for this region. class_field and classes: the field that holds a class, and its values mapped to labels (values not mapped are left out); class_prefix instead of a map; class: a layer that is one class. keep_fields: more attributes to keep on each feature (a grade). dense: a layer with many features (listed buildings), fetched only to the check's own reach so the 100-feature limit doesn't cut the count; class and inside checks always fetch only to their own reach. where_any: several boxes, any of which will do (outside the UK only). in: UK nations or councils, matched on their real outlines (see areas at the end); extent: the box of such a source's own data, used only at sea. name_filter: include or exclude features whose name matches (case-insensitive), e.g. buffer zones. detail_prefix: put before a kept field in the card's list (Grade, Category). osm: an OpenStreetMap kind (js/osmchecks.js OSM_KINDS), fetched in one Overpass query per run; completeness varies, so never a must-check. partial: this source covers only part of what it's about (a few councils, EPA-funded brownfields); its silence never reads as a clear none, and the line says which records were read.",
+    "decode": "irz: an inside check whose zones are read for the development (catalogue/sssi_irz_codes.json; the profile's irz_categories by asset type)",
+    "class_order": "classes, most significant first (a label starting with one of these)",
+    "caveat": "A line shown once on the card and in the report whenever this check runs (the contamination checks: an early screen of open records, not a contaminated land report).",
+    "used_by": "Optional: the skills a check is for (the developable area's buildings and water). Screens leave such a check out; the skills named run it.",
+    "reached_by": "How the check's receptor can be reached from a development, where it's clear: water, sight, flight, ground, road (package A, 26 Nov; plain data for now, package E uses it). Left out where it isn't clear.",
+    "read_km": "For a value check that reads round the site (vessel traffic): how far it reads, by scale. Not a search distance, and 'look out to X km' doesn't change it.",
+    "bands": "Every count check reports on one ladder (js/reach.js LADDER: within the site, 0–100 m, 100–250 m, 250–500 m, 500 m–1 km, 1–2, 2–5, 5–10, 10–20, 20–30, 30–50 km), up to its own reach, plus the actual nearest distance. Bands are for reporting, never risk. Version 8 (26 Nov, package A): reached_by and read_km added; the per-scale band sets are gone: reach_km is the only search distance, extended by catalogue/assets.json and overridden by the person."
+  },
+  "topics": [
+    {
+      "id": "biodiversity",
+      "label": "Biodiversity"
+    },
+    {
+      "id": "water",
+      "label": "Water"
+    },
+    {
+      "id": "ground-soil",
+      "label": "Ground and soil"
+    },
+    {
+      "id": "land-use",
+      "label": "Land use",
+      "search": ["land cover", "land use"]
+    },
+    {
+      "id": "heritage",
+      "label": "Heritage"
+    },
+    {
+      "id": "landscape-visual",
+      "label": "Landscape and visual",
+      "search": ["landscape character"]
+    },
+    {
+      "id": "community-health",
+      "label": "Community and health"
+    },
+    {
+      "id": "air-climate",
+      "label": "Air and climate",
+      "search": ["air quality"]
+    },
+    {
+      "id": "hazards",
+      "label": "Hazards"
+    },
+    {
+      "id": "material-assets",
+      "label": "Material assets"
+    },
+    {
+      "id": "topography",
+      "label": "Topography and bathymetry"
+    },
+    {
+      "id": "context",
+      "label": "Context"
+    },
+    {
+      "id": "indigenous",
+      "label": "Indigenous Peoples", "search": ["indigenous"],
+      "only_scale": "global",
+      "about": "its own line for global and lender work"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bio.sac",
+      "topic": "biodiversity",
+      "label": "Special Areas of Conservation",
+      "search": ["special areas of conservation", "natura 2000"],
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 2,
+        "regional": 10,
+        "global": 50
+      },
+      "reach_why": "International sites: 10 km in UK practice (CIEEM preliminary ecological appraisal desk studies; wind and solar scoping reports)",
+      "applies": {
+        "setting": "any",
+        "where": [
+          -32,
+          27,
+          45,
+          72
+        ]
+      },
+      "must": true,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "a9cad137cd6e2466",
+          "record": {
+            "title": "Special Areas of Conservation (SAC), England (Natural England)",
+            "publisher": "Natural England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "SAC_NAME",
+          "code_field": "SAC_CODE",
+          "in": ["England"],
+          "extent": [-7.13, 49.82, 3.61, 55.85]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "7d382e1686a08bff",
+          "record": {
+            "title": "Special Areas of Conservation (SAC), Scotland (NatureScot)",
+            "publisher": "NatureScot",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "NAME",
+          "code_field": "PA_CODE",
+          "in": ["Scotland"],
+          "extent": [-20.19, 53.66, 1.71, 60.77]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "f1f2acb0cb971df9",
+          "record": {
+            "title": "Special Areas of Conservation (SAC), Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "SAC_name",
+          "code_field": "Site_code",
+          "in": ["Wales"],
+          "extent": [-5.95, 50.24, -2.36, 53.92]
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "da17adda6e50b6da",
+          "record": {
+            "title": "Special Areas of Conservation (SAC), Northern Ireland (DAERA)",
+            "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "name",
+          "code_field": "reference",
+          "in": ["Northern Ireland"],
+          "extent": [-8.25, 53.95, -5.3, 55.45]
+        },
+        {
+          "region": "UK offshore, beyond 12 nm",
+          "where": [
+            -19.25,
+            48.17,
+            3.25,
+            63.89
+          ],
+          "atlas_id": "1d6371b702df0abc",
+          "record": {
+            "title": "UK offshore Marine Protected Areas (JNCC)",
+            "publisher": "Joint Nature Conservation Committee (JNCC)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "SITE_NAME",
+          "code_field": "SITE_CODE",
+          "filter": {
+            "field": "SITE_STATU",
+            "values": [
+              "SAC"
+            ]
+          },
+          "setting": "sea"
+        },
+        {
+          "region": "EU (not UK since 2021)",
+          "not_countries": [
+            "United Kingdom"
+          ],
+          "where": [
+            -32,
+            27,
+            45,
+            72
+          ],
+          "atlas_id": "2764f9d94e700980",
+          "record": {
+            "title": "Natura 2000: Habitats Directive Sites (pSCI, SCI or SAC)",
+            "publisher": "European Environment Agency",
+            "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
+            "as_of": "2026-11-18"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bio.spa",
+      "topic": "biodiversity",
+      "label": "Special Protection Areas (birds)",
+      "search": ["special protection area", "natura 2000"],
+      "answer": "count_by_band",
+      "reached_by": ["flight", "water"],
+      "reach_km": {
+        "local": 2,
+        "regional": 10,
+        "global": 50
+      },
+      "reach_why": "International sites: 10 km in UK practice; bird SPAs further for wind (functional linkage), set by the asset type later with a reason",
+      "applies": {
+        "setting": "any",
+        "where": [
+          -32,
+          27,
+          45,
+          72
+        ]
+      },
+      "must": true,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "8b28077c10e3e057",
+          "record": {
+            "title": "Special Protection Areas (SPA), England (Natural England)",
+            "publisher": "Natural England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "SPA_NAME",
+          "code_field": "SPA_CODE",
+          "in": ["England"],
+          "extent": [-7.09, 49.85, 2.63, 55.67]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "b10cb9d7a2892f7f",
+          "record": {
+            "title": "Special Protection Areas (SPA), Scotland (NatureScot)",
+            "publisher": "NatureScot",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "NAME",
+          "code_field": "PA_CODE",
+          "in": ["Scotland"],
+          "extent": [-9.61, 54.38, -0.72, 60.88]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "0f71127c51a2172c",
+          "record": {
+            "title": "Special Protection Areas (SPA), Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "SPA_Name",
+          "code_field": "SPA_code",
+          "in": ["Wales"],
+          "extent": [-6.07, 51.16, -2.38, 54.01]
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "7571a1f57be683da",
+          "record": {
+            "title": "Special Protection Areas (SPA), Northern Ireland (DAERA)",
+            "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "name",
+          "code_field": "reference",
+          "in": ["Northern Ireland"],
+          "extent": [-8.25, 53.95, -5.3, 55.45]
+        },
+        {
+          "region": "UK offshore, beyond 12 nm",
+          "where": [
+            -19.25,
+            48.17,
+            3.25,
+            63.89
+          ],
+          "atlas_id": "1d6371b702df0abc",
+          "record": {
+            "title": "UK offshore Marine Protected Areas (JNCC)",
+            "publisher": "Joint Nature Conservation Committee (JNCC)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "SITE_NAME",
+          "code_field": "SITE_CODE",
+          "filter": {
+            "field": "SITE_STATU",
+            "values": [
+              "SPA"
+            ]
+          },
+          "setting": "sea"
+        },
+        {
+          "region": "EU (not UK since 2021)",
+          "not_countries": [
+            "United Kingdom"
+          ],
+          "where": [
+            -32,
+            27,
+            45,
+            72
+          ],
+          "atlas_id": "68cb5df76ffaecad",
+          "record": {
+            "title": "Natura 2000: Birds Directive Sites (SPA)",
+            "publisher": "European Environment Agency",
+            "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
+            "as_of": "2026-11-18"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bio.ramsar",
+      "topic": "biodiversity",
+      "label": "Ramsar sites (wetlands)",
+      "search": ["ramsar"],
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 2,
+        "regional": 10,
+        "global": 50
+      },
+      "reach_why": "International sites: 10 km in UK practice (CIEEM desk studies)",
+      "applies": {
+        "setting": "any",
+        "where": [
+          -20.5,
+          48.1,
+          3.7,
+          64.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": true,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "fc67624f3bd09663",
+          "record": {
+            "title": "Ramsar sites (wetlands of international importance), England (Natural England)",
+            "publisher": "Natural England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "NAME",
+          "code_field": "CODE",
+          "in": ["England"],
+          "extent": [-7.05, 49.86, 2.0, 55.69]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "b2f1c178d39c0d0e",
+          "record": {
+            "title": "Ramsar sites (wetlands of international importance), Scotland (NatureScot)",
+            "publisher": "NatureScot",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "NAME",
+          "code_field": "PA_CODE",
+          "in": ["Scotland"],
+          "extent": [-8.03, 54.69, -1.34, 60.59]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "a6fa6c34e1ffe4c1",
+          "record": {
+            "title": "Ramsar sites (wetlands of international importance), Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "RAM_name",
+          "code_field": "RAM_code",
+          "in": ["Wales"],
+          "extent": [-4.55, 51.16, -2.38, 53.39]
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "a13d205bd42efeb8",
+          "record": {
+            "title": "Ramsar sites (wetlands of international importance), Northern Ireland (DAERA)",
+            "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "name",
+          "code_field": "reference",
+          "in": ["Northern Ireland"],
+          "extent": [-8.25, 53.95, -5.3, 55.45]
+        }
+      ]
+    },
+    {
+      "id": "bio.national-sites",
+      "topic": "biodiversity",
+      "label": "Nationally designated sites (SSSI and equivalents)",
+      "search": ["SSSI", "nature reserve"],
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 2,
+        "regional": 5,
+        "global": 20
+      },
+      "reach_why": "National sites (SSSI and equivalents): 2 to 5 km in UK practice",
+      "applies": {
+        "setting": "any"
+      },
+      "must": true,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "0c53cecc65701f0c",
+          "record": {
+            "title": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+            "publisher": "Natural England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "NAME",
+          "code_field": "REF_CODE",
+          "in": ["England"],
+          "extent": [-7.05, 49.86, 2.06, 55.74]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "c6e90f0435ff9097",
+          "record": {
+            "title": "Sites of Special Scientific Interest (SSSI), Scotland (NatureScot)",
+            "publisher": "NatureScot",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "NAME",
+          "code_field": "PA_CODE",
+          "in": ["Scotland"],
+          "extent": [-14.64, 54.19, -0.76, 60.86]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "0761e0de1e55f269",
+          "record": {
+            "title": "Sites of Special Scientific Interest (SSSI), Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "SSSI_Name",
+          "code_field": "SSSI_Code",
+          "in": ["Wales"],
+          "extent": [-5.81, 51.32, -2.64, 53.45]
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "e4d3902ce86a9334",
+          "record": {
+            "title": "Areas of Special Scientific Interest (ASSI), Northern Ireland (DAERA)",
+            "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "name",
+          "code_field": "reference",
+          "in": ["Northern Ireland"],
+          "extent": [-8.25, 53.95, -5.3, 55.45]
+        },
+        {
+          "region": "Europe outside the UK (CDDA)",
+          "where": [
+            -32,
+            27,
+            45,
+            72
+          ],
+          "atlas_id": "26326b863be227ce",
+          "record": {
+            "title": "Nationally designated areas (CDDA)",
+            "publisher": "European Environment Agency",
+            "licence": "© European Environment Agency (EEA reuse policy: attribution)",
+            "as_of": "2026-11-18"
+          },
+          "not_countries": [
+            "United Kingdom"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bio.marine-protected",
+      "topic": "biodiversity",
+      "label": "Marine and coastal protected areas",
+      "search": ["marine protected"],
+      "answer": "count_by_band",
+      "reached_by": ["water"],
+      "reach_km": {
+        "local": 2,
+        "regional": 10,
+        "global": 50
+      },
+      "reach_why": "As for international sites. The UK's own marine layers (MCZ, NCMPA, NI MPAs, JNCC offshore) are open; WDPA adds sites outside the UK",
+      "applies": {
+        "setting": "sea"
+      },
+      "must": true,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "2470b667af95db9c",
+          "record": {
+            "title": "Marine Conservation Zones (MCZ), England (Natural England)",
+            "publisher": "Natural England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "MCZ_NAME",
+          "code_field": "MCZ_CODE",
+          "in": ["England"],
+          "extent": [-11.39, 48.15, 3.24, 56.58]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "f682edebaabd1b8b",
+          "record": {
+            "title": "Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland (NatureScot)",
+            "publisher": "NatureScot",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "NAME",
+          "code_field": "PA_CODE",
+          "in": ["Scotland"],
+          "extent": [-19.15, 54.3, 2.62, 63.82]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "10f54cd67c434aa8",
+          "record": {
+            "title": "Marine Conservation Zones (MCZ), Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "MNR_Name",
+          "code_field": "MNR_Code",
+          "in": ["Wales"],
+          "extent": [-5.32, 51.72, -5.22, 51.75]
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "6f8ffc3a4d831d53",
+          "record": {
+            "title": "Marine Protected Areas (SAC, SPA, MCZ, ASSI with marine parts), Northern Ireland (DAERA)",
+            "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "NAME",
+          "code_field": "Site_Code",
+          "in": ["Northern Ireland"],
+          "extent": [-7.26, 53.74, -4.87, 55.38]
+        },
+        {
+          "region": "UK offshore, beyond 12 nm",
+          "where": [
+            -19.25,
+            48.17,
+            3.25,
+            63.89
+          ],
+          "atlas_id": "1d6371b702df0abc",
+          "record": {
+            "title": "UK offshore Marine Protected Areas (JNCC)",
+            "publisher": "Joint Nature Conservation Committee (JNCC)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "SITE_NAME",
+          "code_field": "SITE_CODE",
+          "setting": "sea",
+          "filter": {
+            "field": "SITE_STATU",
+            "values": [
+              "MCZ - Secretary of State",
+              "NCMPA",
+              "HPMA (MCZ)",
+              "MPA"
+            ]
+          }
+        },
+        {
+          "region": "European seas and coasts (WDPA via EMODnet)",
+          "where": [
+            -45,
+            24,
+            50,
+            85
+          ],
+          "atlas_id": "154dfce48e32f9ee",
+          "record": {
+            "title": "World Database on Protected Areas (European seas and coasts, via EMODnet)",
+            "publisher": "EMODnet Human Activities (data: UNEP-WCMC and IUCN)",
+            "licence": "WDPA terms: no commercial use without a licence from UNEP-WCMC (data via EMODnet, CC-BY 4.0)",
+            "as_of": "2026-11-18"
+          },
+          "note": "Non-commercial: not checked unless non-commercial data is switched on in Settings. Supplementary where the UK's own layers cover the site, so its absence doesn't stop a 'none found' there.",
+          "supplementary": true
+        }
+      ]
+    },
+    {
+      "id": "bio.ancient-woodland",
+      "topic": "biodiversity",
+      "label": "Ancient woodland",
+      "search": ["ancient woodland"],
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 0.5,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Irreplaceable habitat: 1 km in CIEEM practice for ancient woodland and priority habitats",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -20.5,
+          48.1,
+          3.7,
+          64.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "4d20427c9827e672",
+          "record": {
+            "title": "Ancient Woodland, England (Natural England)",
+            "publisher": "Natural England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "NAME",
+          "in": ["England"],
+          "extent": [-6.05, 50.03, 2.04, 55.71]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "83edcb984cbc578d",
+          "record": {
+            "title": "Ancient Woodland Inventory, Scotland (NatureScot)",
+            "publisher": "NatureScot",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "SITE_NAME",
+          "in": ["Scotland"],
+          "extent": [-6.79, 54.64, -1.82, 58.65]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "dae5eef189e09f22",
+          "record": {
+            "title": "Ancient Woodland Inventory 2021, Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-22"
+          },
+          "name_field": "CATEGORY_NAME",
+          "in": ["Wales"],
+          "extent": [-5.32, 51.35, -2.64, 53.44]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "no Northern Ireland ancient woodland layer in Tobler's data",
+          "in": ["Northern Ireland"]
+        }
+      ]
+    },
+    {
+      "id": "bio.sssi-irz",
+      "topic": "biodiversity",
+      "label": "SSSI Impact Risk Zones",
+      "answer": "inside",
+      "reach_km": {
+        "local": 0,
+        "regional": 0,
+        "global": null
+      },
+      "reach_why": "Natural England's zones say which developments need consulting on, read for the site itself",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -6.4,
+          49.9,
+          1.8,
+          55.8
+        ],
+        "countries": [
+          "United Kingdom"
+        ],
+        "in": ["England"]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "05ca97cc51458e33",
+          "record": {
+            "title": "SSSI Impact Risk Zones, England (Natural England)",
+            "publisher": "Natural England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "code_field": "IRZURL",
+          "in": ["England"],
+          "extent": [-7.22, 49.77, 2.24, 55.83]
+        }
+      ],
+      "decode": "irz"
+    },
+    {
+      "id": "bio.marine-mammal-areas",
+      "topic": "biodiversity",
+      "label": "Important Marine Mammal Areas",
+      "search": ["marine mammal"],
+      "answer": "count_by_band",
+      "reached_by": ["water"],
+      "reach_km": {
+        "local": null,
+        "regional": 20,
+        "global": 50
+      },
+      "reach_why": "Wide-ranging species: underwater noise and vessel effects reach tens of kilometres",
+      "applies": {
+        "setting": "sea"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "atlas_id": "f89a739e0de5befe",
+          "record": {
+            "title": "IUCN Important Marine Mammal Areas",
+            "publisher": "UN Environment Programme World Conservation Monitoring Centre",
+            "licence": "IUCN Joint SSC/WCPA Marine Mammal Protected Areas Task Force: check terms before commercial use",
+            "as_of": "2026-11-18"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bio.coral-reefs",
+      "topic": "biodiversity",
+      "label": "Warm-water coral reefs",
+      "search": ["coral"],
+      "answer": "count_by_band",
+      "reached_by": ["water"],
+      "reach_km": {
+        "local": null,
+        "regional": 10,
+        "global": 50
+      },
+      "reach_why": "Sediment plumes and spill reach",
+      "applies": {
+        "setting": "sea",
+        "where": [
+          -180,
+          -35,
+          180,
+          35
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "Tropics",
+          "where": [
+            -180,
+            -35,
+            180,
+            35
+          ],
+          "atlas_id": "26712d28f51a6645",
+          "record": {
+            "title": "Global Distribution of Coral Reefs (2003)",
+            "publisher": "UN Environment Programme World Conservation Monitoring Centre",
+            "licence": "UNEP-WCMC (2003): check terms before commercial use",
+            "as_of": "2026-11-18"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bio.us-critical-habitat",
+      "topic": "biodiversity",
+      "label": "US critical habitat (NMFS)",
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 2,
+        "regional": 10,
+        "global": 50
+      },
+      "reach_why": "As for international sites",
+      "applies": {
+        "setting": "any",
+        "where": [
+          -180,
+          15,
+          -60,
+          72
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "US waters and coasts",
+          "where": [
+            -180,
+            15,
+            -60,
+            72
+          ],
+          "atlas_id": "06ab03dddac3cdd2",
+          "record": {
+            "title": "Critical Habitat Areas by NMFS",
+            "publisher": "NOAA (National Marine Fisheries Service)",
+            "licence": "US federal government work: public domain",
+            "as_of": "2026-11-18"
+          }
+        }
+      ]
+    },
+    {
+      "id": "community.homes",
+      "topic": "community-health",
+      "label": "Nearest homes",
+      "answer": "count_by_band",
+      "reached_by": ["sight", "road"],
+      "reach_km": {
+        "local": 0.5,
+        "regional": 2,
+        "global": null
+      },
+      "reach_why": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "homes"
+        }
+      ]
+    },
+    {
+      "id": "community.schools",
+      "topic": "community-health",
+      "label": "Schools and nurseries",
+      "answer": "count_by_band",
+      "reached_by": ["sight", "road"],
+      "reach_km": {
+        "local": 1,
+        "regional": 2,
+        "global": null
+      },
+      "reach_why": "Sensitive receptors for noise, air quality and construction traffic. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "school"
+        }
+      ]
+    },
+    {
+      "id": "community.health-care",
+      "topic": "community-health",
+      "label": "Hospitals, clinics and care homes",
+      "answer": "count_by_band",
+      "reached_by": ["road"],
+      "reach_km": {
+        "local": 1,
+        "regional": 2,
+        "global": null
+      },
+      "reach_why": "Sensitive receptors for noise, air quality and emergency access. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "health care"
+        }
+      ]
+    },
+    {
+      "id": "community.radon",
+      "topic": "community-health",
+      "label": "Radon potential",
+      "search": ["radon"],
+      "answer": "classes",
+      "reached_by": ["ground"],
+      "reach_km": {
+        "local": 0,
+        "regional": 0,
+        "global": null
+      },
+      "reach_why": "The land the site takes: in higher classes, new homes and workplaces need radon protection; class 2 and above, measurement is advised.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "UK",
+          "atlas_id": "3f1f871836efd2da", "coarse": true,
+          "record": {
+            "title": "Maximum radon potential, 1 km grid, UK and Isle of Man (UK Health Security Agency)",
+            "publisher": "UK Health Security Agency",
+            "licence": "Open Government Licence (accepted, Rob, 24 Nov 2026)",
+            "as_of": "2026-11-24"
+          },
+          "class_field": "CLASS_MAX",
+          "classes": {
+            "1": "Class 1 (under 1% of homes at or above the Action Level)",
+            "2": "Class 2 (1–3%)",
+            "3": "Class 3 (3–5%)",
+            "4": "Class 4 (5–10%)",
+            "5": "Class 5 (10–30%)",
+            "6": "Class 6 (over 30%)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "air.permitted-sites",
+      "topic": "air-climate",
+      "label": "Permitted industrial and waste sites",
+      "search": ["permitted", "waste site"],
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 0.5,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Sources of emissions, odour and noise near the site, and of past contamination.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+      "sources": [
+        {
+          "region": "Scotland",
+          "atlas_id": "b32daeca2c368112",
+          "record": {
+            "title": "Granted authorisations, Scotland (SEPA)",
+            "publisher": "Scottish Environment Protection Agency",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "authorisation_description",
+          "code_field": "authorisation_no",
+          "keep_fields": [
+            "authorisation_level"
+          ],
+          "filter": {
+            "field": "regulatory_area",
+            "values": [
+              "Industrial Activities",
+              "Waste",
+              "Radioactive Substances"
+            ]
+          },
+          "in": ["Scotland"]
+        },
+        {
+          "region": "England",
+          "pending": "the Environment Agency publishes permits only as downloads, not as a service",
+          "in": ["England"]
+        },
+        {
+          "region": "Wales",
+          "pending": "Natural Resources Wales doesn't grant re-use of its full data (a redacted copy under its own licence): not used until Rob decides",
+          "in": ["Wales"]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "no permitted-sites layer for Northern Ireland in Tobler's data (trade discharge consents aren't used yet)",
+          "in": ["Northern Ireland"]
+        }
+      ]
+    },
+    {
+      "id": "air.us-emission-sources",
+      "topic": "air-climate",
+      "label": "Toxic release and major air emission sources (EPA)",
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 0.5,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Facilities reporting toxic releases or holding major air permits near the site.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -180.0,
+          13.0,
+          -60.0,
+          72.0
+        ],
+        "countries": [
+          "United States of America",
+          "United States"
+        ]
+      },
+      "must": false,
+      "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+      "sources": [
+        {
+          "region": "United States",
+          "where": [
+            -180.0,
+            13.0,
+            -60.0,
+            72.0
+          ],
+          "atlas_id": "287038202610ca08",
+          "record": {
+            "title": "Toxics Release Inventory reporting facilities (EPA)",
+            "publisher": "U.S. Environmental Protection Agency",
+            "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "PRIMARY_NAME",
+          "code_field": "REGISTRY_ID"
+        },
+        {
+          "region": "United States",
+          "where": [
+            -180.0,
+            13.0,
+            -60.0,
+            72.0
+          ],
+          "atlas_id": "41198ffb356b4b40",
+          "record": {
+            "title": "Air emission sources in EPA's compliance system (EPA, ICIS-Air)",
+            "publisher": "U.S. Environmental Protection Agency",
+            "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "PRIMARY_NAME",
+          "code_field": "REGISTRY_ID",
+          "filter": {
+            "field": "INTEREST_TYPE",
+            "values": [
+              "AIR MAJOR"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "hazards.coal-mining",
+      "topic": "hazards",
+      "label": "Coal mining: development high risk area",
+      "search": ["coal mining", "mine entries"],
+      "answer": "inside",
+      "reached_by": ["ground"],
+      "reach_km": {
+        "local": 0,
+        "regional": 0,
+        "global": null
+      },
+      "reach_why": "The land the site takes: in a high risk area, a coal mining risk assessment goes with a planning application.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "Great Britain",
+          "atlas_id": "ec38ddbef814026b",
+          "record": {
+            "title": "Coal Development High Risk Area, Great Britain (Mining Remediation Authority)",
+            "publisher": "Mining Remediation Authority",
+            "licence": "Open Government Licence",
+            "as_of": "2026-11-24"
+          },
+          "in": ["England", "Wales", "Scotland"]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "no coal mining risk layer for Northern Ireland in Tobler's data (abandoned mines: GSNI)",
+          "in": ["Northern Ireland"]
+        }
+      ]
+    },
+    {
+      "id": "hazards.active-faults",
+      "topic": "hazards",
+      "label": "Active faults",
+      "search": ["fault"],
+      "answer": "count_by_band",
+      "reached_by": ["ground"],
+      "reach_km": {
+        "local": 2,
+        "regional": 10,
+        "global": 50
+      },
+      "reach_why": "Ground rupture on the fault itself, and shaking near it; a first look, not a seismic hazard assessment.",
+      "applies": {
+        "setting": "any"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "atlas_id": "0b6ff37a18b1aab2",
+          "record": {
+            "title": "Active Faults (GEM Global Active Faults Database)",
+            "publisher": "Global Earthquake Model Foundation",
+            "licence": "Creative Commons Attribution 4.0 International",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "name",
+          "keep_fields": [
+            "slip_type"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "material.marpol-special-areas",
+      "topic": "material-assets",
+      "label": "MARPOL special areas",
+      "answer": "inside",
+      "reach_km": {
+        "local": null,
+        "regional": 0,
+        "global": 0
+      },
+      "reach_why": "Rules for ships apply inside the area; distance doesn't matter",
+      "applies": {
+        "setting": "sea"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "atlas_id": "751ddc65885f897d",
+          "record": {
+            "title": "Special Areas under MARPOL",
+            "publisher": "UN Environment Programme World Conservation Monitoring Centre (data: IMO)",
+            "licence": "International Maritime Organization: check terms before commercial use",
+            "as_of": "2026-11-18"
+          }
+        }
+      ]
+    },
+    {
+      "id": "material.vessel-traffic",
+      "topic": "material-assets",
+      "label": "Vessel traffic (AIS)",
+      "answer": "value_at_site",
+      "reach_km": null,
+      "read_km": {
+        "local": 2,
+        "regional": 5,
+        "global": 10
+      },
+      "reach_why": "Read on the site and out to read_km, by scale (the former close band); not a search distance",
+      "applies": {
+        "setting": "sea"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "EU waters and neighbouring seas",
+          "where": [
+            -45,
+            24,
+            50,
+            85
+          ],
+          "tool": "traffic"
+        }
+      ]
+    },
+    {
+      "id": "material.power-lines",
+      "topic": "material-assets",
+      "label": "Overhead power lines",
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 0.5,
+        "regional": 2,
+        "global": null
+      },
+      "reach_why": "Clearance and easements along the line, and the grid connection; most matter where they cross or skirt the site. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "power line"
+        }
+      ]
+    },
+    {
+      "id": "material.substations",
+      "topic": "material-assets",
+      "label": "Substations",
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 2,
+        "regional": 5,
+        "global": null
+      },
+      "reach_why": "The likely grid connection point for generation and storage, and a neighbour for housing. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "substation"
+        }
+      ]
+    },
+    {
+      "id": "material.pipelines",
+      "topic": "material-assets",
+      "label": "Pipelines",
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 0.5,
+        "regional": 2,
+        "global": null
+      },
+      "reach_why": "Easements and the consultation zones round major hazard pipelines, typically a few hundred metres. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "pipeline"
+        }
+      ]
+    },
+    {
+      "id": "material.main-roads",
+      "topic": "material-assets",
+      "label": "Main roads",
+      "answer": "count_by_band",
+      "reached_by": ["road"],
+      "reach_km": {
+        "local": 0.5,
+        "regional": 2,
+        "global": null
+      },
+      "reach_why": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "main road"
+        },
+        {
+          "region": "United Kingdom",
+          "in": ["England", "Scotland", "Wales", "Northern Ireland"],
+          "label": "The B road layer (OpenStreetMap)",
+          "osm": "b road"
+        }
+      ]
+    },
+    {
+      "id": "material.railways",
+      "topic": "material-assets",
+      "label": "Railways",
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 0.5,
+        "regional": 2,
+        "global": null
+      },
+      "reach_why": "Crossings, glint and glare for solar beside the line, and the railway's own safeguarding. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "railway"
+        }
+      ]
+    },
+    {
+      "id": "material.buildings",
+      "topic": "material-assets",
+      "label": "Buildings on the site",
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 0,
+        "regional": 0,
+        "global": null
+      },
+      "reach_why": "What already stands on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+      "used_by": [
+        "developable-area"
+      ],
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "building"
+        }
+      ]
+    },
+    {
+      "id": "material.aerodromes",
+      "topic": "material-assets",
+      "label": "Aerodromes",
+      "answer": "count_by_band",
+      "reached_by": ["flight", "sight"],
+      "reach_km": {
+        "local": 5,
+        "regional": 15,
+        "global": 30
+      },
+      "reach_why": "Aerodrome safeguarding (about 13 to 15 km round safeguarded aerodromes in the UK) and glint and glare; wind turbines are consulted on further out, for radar. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+      "applies": {
+        "setting": "land_or_coast"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "aerodrome"
+        }
+      ]
+    },
+    {
+      "id": "material.wind-turbines",
+      "topic": "material-assets",
+      "label": "Existing wind turbines",
+      "answer": "count_by_band",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 2,
+        "regional": 10,
+        "global": null
+      },
+      "reach_why": "Cumulative landscape and visual effects, and turbine spacing for new wind. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+      "applies": {
+        "setting": "any"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "wind turbine"
+        }
+      ]
+    },
+    {
+      "id": "material.offshore-installations",
+      "topic": "material-assets",
+      "label": "Offshore installations",
+      "search": ["platform", "offshore installation"],
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": null,
+        "regional": 5,
+        "global": 20
+      },
+      "reach_why": "Platforms and their 500 m safety zones, helicopter routes and decommissioning.",
+      "applies": {
+        "setting": "sea",
+        "where": [
+          -45,
+          24,
+          50,
+          85
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "European seas",
+          "where": [
+            -45,
+            24,
+            50,
+            85
+          ],
+          "atlas_id": "a38e968b2ce8d36a",
+          "record": {
+            "title": "Offshore Installations (EMODnet Human Activities)",
+            "publisher": "EMODnet Human Activities",
+            "licence": "Creative Commons Attribution 4.0",
+            "as_of": "2026-11-24"
+          }
+        }
+      ]
+    },
+    {
+      "id": "material.offshore-wind-farms",
+      "topic": "material-assets",
+      "label": "Offshore wind farms",
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": null,
+        "regional": 10,
+        "global": 50
+      },
+      "reach_why": "Cumulative effects and wake losses between neighbouring wind farms.",
+      "applies": {
+        "setting": "sea",
+        "where": [
+          -45,
+          24,
+          50,
+          85
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "European seas",
+          "where": [
+            -45,
+            24,
+            50,
+            85
+          ],
+          "atlas_id": "f70f5adfc354d387",
+          "record": {
+            "title": "Wind Farms (Polygons) (EMODnet Human Activities)",
+            "publisher": "EMODnet Human Activities",
+            "licence": "Creative Commons Attribution 4.0",
+            "as_of": "2026-11-24"
+          }
+        }
+      ]
+    },
+    {
+      "id": "material.wind-leases",
+      "topic": "material-assets",
+      "label": "Offshore wind leases and agreements",
+      "search": ["wind lease", "offshore wind"],
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": null,
+        "regional": 10,
+        "global": 50
+      },
+      "reach_why": "Seabed already let or agreed for wind, and its export cable routes.",
+      "applies": {
+        "setting": "sea",
+        "where": [
+          -14.0,
+          48.0,
+          4.0,
+          62.0
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "Scotland's seas",
+          "where": [
+            -14.0,
+            54.6,
+            2.0,
+            62.0
+          ],
+          "atlas_id": "4e485998501cde5f",
+          "record": {
+            "title": "Offshore Wind (Crown Estate Scotland)",
+            "publisher": "Crown Estate Scotland",
+            "licence": "Open Government Licence",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "Property_Description"
+        },
+        {
+          "region": "England, Wales and Northern Ireland seas",
+          "where": [
+            -11.0,
+            48.0,
+            4.0,
+            56.0
+          ],
+          "atlas_id": "4d4f3f1290943689",
+          "record": {
+            "title": "Wind Site Agreements (England, Wales & NI), The Crown Estate",
+            "publisher": "The Crown Estate",
+            "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "Name_Prop"
+        },
+        {
+          "region": "Scotland's seas",
+          "where": [
+            -14.0,
+            54.6,
+            2.0,
+            62.0
+          ],
+          "atlas_id": "d769096b70ee72bb",
+          "record": {
+            "title": "ScotWind Offers (Crown Estate Scotland)",
+            "publisher": "Crown Estate Scotland",
+            "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "Lead_App",
+          "keep_fields": [
+            "Technology"
+          ]
+        },
+        {
+          "region": "Scotland's seas",
+          "where": [
+            -14.0,
+            54.6,
+            2.0,
+            62.0
+          ],
+          "atlas_id": "2b0ba4d2646c0a50",
+          "record": {
+            "title": "INTOG Application Areas (Crown Estate Scotland)",
+            "publisher": "Crown Estate Scotland",
+            "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "Lead_App",
+          "keep_fields": [
+            "Technology"
+          ]
+        },
+        {
+          "region": "England, Wales and Northern Ireland seas",
+          "where": [
+            -11.0,
+            48.0,
+            4.0,
+            56.0
+          ],
+          "atlas_id": "b19662f3493ef9a3",
+          "record": {
+            "title": "Offshore Wind Leasing Round 5 - Project Development Areas (The Crown Estate)",
+            "publisher": "The Crown Estate",
+            "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "Name"
+        }
+      ]
+    },
+    {
+      "id": "material.cables",
+      "topic": "material-assets",
+      "label": "Subsea cables and cable agreements",
+      "search": ["cable"],
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": null,
+        "regional": 2,
+        "global": 10
+      },
+      "reach_why": "Crossing agreements and separation distances for new cables, foundations and anchoring.",
+      "applies": {
+        "setting": "sea",
+        "where": [
+          -14.0,
+          48.0,
+          4.0,
+          62.0
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "UK waters",
+          "where": [
+            -14.0,
+            48.0,
+            4.0,
+            62.0
+          ],
+          "atlas_id": "6f36ead7970b8386",
+          "record": {
+            "title": "Telecommunication Cables - UK (EMODnet Human Activities, from NSTA)",
+            "publisher": "EMODnet Human Activities",
+            "licence": "Creative Commons Attribution 4.0",
+            "as_of": "2026-11-24"
+          }
+        },
+        {
+          "region": "England, Wales and Northern Ireland seas",
+          "where": [
+            -11.0,
+            48.0,
+            4.0,
+            56.0
+          ],
+          "atlas_id": "0db236263e88622b",
+          "record": {
+            "title": "Wind Cable Agreements (England, Wales & NI), The Crown Estate",
+            "publisher": "The Crown Estate",
+            "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "Name_Prop",
+          "keep_fields": [
+            "Infra_Stat"
+          ]
+        },
+        {
+          "region": "Scotland's seas",
+          "where": [
+            -14.0,
+            54.6,
+            2.0,
+            62.0
+          ],
+          "atlas_id": "16a401bb82d4d010",
+          "record": {
+            "title": "Cables (Crown Estate Scotland)",
+            "publisher": "Crown Estate Scotland",
+            "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "Lease_Description"
+        },
+        {
+          "region": "UK power cables (interconnectors)",
+          "pending": "UK interconnectors outside Crown Estate agreements aren't in Tobler's data yet; asked of the atlas",
+          "where": [
+            -14.0,
+            48.0,
+            4.0,
+            62.0
+          ],
+          "supplementary": true
+        }
+      ]
+    },
+    {
+      "id": "material.subsea-pipelines",
+      "topic": "material-assets",
+      "label": "Subsea pipelines and pipeline agreements",
+      "search": ["pipeline"],
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": null,
+        "regional": 2,
+        "global": 10
+      },
+      "reach_why": "Crossing agreements and separation distances for new cables, foundations and anchoring.",
+      "applies": {
+        "setting": "sea",
+        "where": [
+          -14.0,
+          48.0,
+          4.0,
+          62.0
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "Scotland's seas",
+          "where": [
+            -14.0,
+            54.6,
+            2.0,
+            62.0
+          ],
+          "atlas_id": "c026fa004eab396c",
+          "record": {
+            "title": "Pipelines (Crown Estate Scotland)",
+            "publisher": "Crown Estate Scotland",
+            "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "Lease_Description"
+        },
+        {
+          "region": "England, Wales and Northern Ireland seas",
+          "where": [
+            -11.0,
+            48.0,
+            4.0,
+            56.0
+          ],
+          "atlas_id": "d562171a3698a42b",
+          "record": {
+            "title": "Natural Gas Storage Pipeline Agreements (England, Wales & NI), The Crown Estate",
+            "publisher": "The Crown Estate",
+            "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "Name_Prop"
+        },
+        {
+          "region": "UK oil and gas pipelines",
+          "pending": "the North Sea Transition Authority's pipelines aren't in Tobler's data yet; asked of the atlas",
+          "where": [
+            -14.0,
+            48.0,
+            4.0,
+            62.0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topo.elevation",
+      "topic": "topography",
+      "label": "Elevation",
+      "answer": "value_at_site",
+      "reach_km": null,
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "tool": "elevation"
+        }
+      ]
+    },
+    {
+      "id": "topo.water-depth",
+      "topic": "topography",
+      "label": "Water depth",
+      "answer": "value_at_site",
+      "reach_km": null,
+      "applies": {
+        "setting": "offshore"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "tool": "depth"
+        }
+      ]
+    },
+    {
+      "id": "context.boundaries",
+      "topic": "context",
+      "label": "National and maritime boundaries",
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": 2,
+        "regional": 20,
+        "global": 100
+      },
+      "reach_why": "Transboundary effects and permitting: another country within reach changes who must be consulted",
+      "applies": {
+        "setting": "any"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "tool": "boundaries"
+        }
+      ]
+    },
+    {
+      "id": "heritage.scheduled-monuments",
+      "topic": "heritage",
+      "label": "Scheduled monuments",
+      "search": ["scheduled monument"],
+      "answer": "count_by_band",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 0.5,
+        "regional": 5,
+        "global": null
+      },
+      "reach_why": "Setting has no fixed distance (Historic England GPA3); wind scoping uses 10 km, solar 1 to 5 km for the most highly graded assets",
+      "applies": {
+        "setting": "land_or_coast",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": true,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "3ab45d9b3f6c7b62",
+          "record": {
+            "title": "Scheduled Monuments, England (Historic England)",
+            "publisher": "Historic England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Name",
+          "code_field": "ListEntry",
+          "in": ["England"],
+          "extent": [-7.03, 49.87, 2.02, 55.72]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "a6136b469d7f05be",
+          "record": {
+            "title": "Scheduled Monuments, Scotland (Historic Environment Scotland)",
+            "publisher": "Historic Environment Scotland",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "DES_TITLE",
+          "code_field": "DES_REF",
+          "in": ["Scotland"],
+          "extent": [-8.06, 54.52, -0.76, 60.83]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "2a620f0931d8f136",
+          "record": {
+            "title": "Scheduled Monuments, Wales (Cadw)",
+            "publisher": "Cadw (Welsh Government)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Name",
+          "code_field": "SAMNumber",
+          "in": ["Wales"],
+          "extent": [-5.67, 51.37, -2.65, 53.44]
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "bd19212dd9c5657b",
+          "record": {
+            "title": "Scheduled Monument Zones, Northern Ireland (DfC Historic Environment Division)",
+            "publisher": "Department for Communities (DfC), Historic Environment Division",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "TOWNLAND",
+          "code_field": "SMNO",
+          "in": ["Northern Ireland"],
+          "extent": [-8.12, 54.01, -5.41, 55.32]
+        }
+      ]
+    },
+    {
+      "id": "heritage.listed-buildings",
+      "topic": "heritage",
+      "label": "Listed buildings",
+      "search": ["listed building"],
+      "answer": "count_by_band",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 0.25,
+        "regional": 2,
+        "global": null
+      },
+      "reach_why": "Solar practice: 2 km for designated assets; kept short because towns have hundreds",
+      "applies": {
+        "setting": "land_or_coast",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": true,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "983f6d4fe0ad19b7",
+          "record": {
+            "title": "Listed Buildings, England (Historic England)",
+            "publisher": "Historic England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Name",
+          "code_field": "ListEntry",
+          "keep_fields": [
+            "Grade"
+          ],
+          "dense": true,
+          "in": ["England"],
+          "extent": [-7.08, 49.87, 2.06, 55.72],
+          "detail_prefix": "Grade "
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "11286ed717adf1b6",
+          "record": {
+            "title": "Listed Buildings, Scotland (Historic Environment Scotland)",
+            "publisher": "Historic Environment Scotland",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "DES_TITLE",
+          "code_field": "DES_REF",
+          "keep_fields": [
+            "CATEGORY"
+          ],
+          "dense": true,
+          "in": ["Scotland"],
+          "extent": [-7.34, 54.55, -0.71, 60.85],
+          "detail_prefix": "Category "
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "80195c0f4b64266b",
+          "record": {
+            "title": "Listed Buildings, Wales (Cadw)",
+            "publisher": "Cadw (Welsh Government)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Name",
+          "code_field": "RecordNumber",
+          "keep_fields": [
+            "Grade"
+          ],
+          "dense": true,
+          "in": ["Wales"],
+          "extent": [-5.67, 51.37, -2.65, 53.44],
+          "detail_prefix": "Grade "
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "f88428f3ab779e89",
+          "record": {
+            "title": "Historic Buildings Record incl. Listed Buildings, Northern Ireland (DfC Historic Environment Division)",
+            "publisher": "Department for Communities (DfC), Historic Environment Division",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Address",
+          "code_field": "HB_ref",
+          "keep_fields": [
+            "CurrentGra"
+          ],
+          "filter": {
+            "field": "CurrentGra",
+            "values": [
+              "A",
+              "B+",
+              "B",
+              "B1",
+              "B2"
+            ]
+          },
+          "dense": true,
+          "in": ["Northern Ireland"],
+          "extent": [-8.14, 54.01, -5.39, 55.32],
+          "detail_prefix": "Grade "
+        }
+      ]
+    },
+    {
+      "id": "heritage.world-heritage",
+      "topic": "heritage",
+      "label": "World Heritage Sites",
+      "search": ["world heritage"],
+      "answer": "count_by_band",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 2,
+        "regional": 10,
+        "global": 20
+      },
+      "reach_why": "The most highly graded assets: settings reach further",
+      "applies": {
+        "setting": "land_or_coast",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": true,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "88dd85f584df67eb",
+          "record": {
+            "title": "World Heritage Sites, England (Historic England)",
+            "publisher": "Historic England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Name",
+          "code_field": "ListEntry",
+          "in": ["England"],
+          "extent": [-6.15, 50.08, 1.38, 55.03],
+          "name_filter": {
+            "exclude": "buffer zone"
+          }
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "0d622d81aa3431a4",
+          "record": {
+            "title": "World Heritage Sites, Scotland (Historic Environment Scotland)",
+            "publisher": "Historic Environment Scotland",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "DES_TITLE",
+          "code_field": "DES_REF",
+          "in": ["Scotland"],
+          "extent": [-8.31, 55.49, -3.14, 59.09],
+          "name_filter": {
+            "exclude": "buffer zone"
+          }
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "4af8b44459c04866",
+          "record": {
+            "title": "World Heritage Sites, Wales (Cadw)",
+            "publisher": "Cadw (Welsh Government)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Name",
+          "code_field": "UNESCO_Ref",
+          "in": ["Wales"],
+          "extent": [-5.67, 51.37, -2.65, 53.44],
+          "name_filter": {
+            "exclude": "buffer zone"
+          }
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "916bd027a2130550",
+          "record": {
+            "title": "World Heritage Site (Giant's Causeway), Northern Ireland (DAERA)",
+            "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "name_whs",
+          "code_field": "site_code",
+          "in": ["Northern Ireland"],
+          "extent": [-6.53, 55.23, -6.48, 55.25],
+          "name_filter": {
+            "exclude": "buffer zone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "heritage.whs-buffer",
+      "topic": "heritage",
+      "label": "World Heritage Site buffer zones",
+      "answer": "inside",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 0,
+        "regional": 0,
+        "global": 0
+      },
+      "reach_why": "Whether the site is inside a buffer zone; distance to the World Heritage Site itself is the check above",
+      "applies": {
+        "setting": "land_or_coast",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "88dd85f584df67eb",
+          "record": {
+            "title": "World Heritage Sites, England (Historic England)",
+            "publisher": "Historic England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Name",
+          "code_field": "ListEntry",
+          "in": ["England"],
+          "extent": [-6.15, 50.08, 1.38, 55.03],
+          "name_filter": {
+            "include": "buffer zone"
+          }
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "0d622d81aa3431a4",
+          "record": {
+            "title": "World Heritage Sites, Scotland (Historic Environment Scotland)",
+            "publisher": "Historic Environment Scotland",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "DES_TITLE",
+          "code_field": "DES_REF",
+          "in": ["Scotland"],
+          "extent": [-8.31, 55.49, -3.14, 59.09],
+          "name_filter": {
+            "include": "buffer zone"
+          }
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "4af8b44459c04866",
+          "record": {
+            "title": "World Heritage Sites, Wales (Cadw)",
+            "publisher": "Cadw (Welsh Government)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Name",
+          "code_field": "UNESCO_Ref",
+          "in": ["Wales"],
+          "extent": [-5.67, 51.37, -2.65, 53.44],
+          "name_filter": {
+            "include": "buffer zone"
+          }
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "916bd027a2130550",
+          "record": {
+            "title": "World Heritage Site (Giant's Causeway), Northern Ireland (DAERA)",
+            "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "name_whs",
+          "code_field": "site_code",
+          "in": ["Northern Ireland"],
+          "extent": [-6.53, 55.23, -6.48, 55.25],
+          "name_filter": {
+            "include": "buffer zone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "heritage.parks-gardens",
+      "topic": "heritage",
+      "label": "Registered parks and gardens",
+      "search": ["parks and gardens", "designed landscape"],
+      "answer": "count_by_band",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 0.5,
+        "regional": 5,
+        "global": null
+      },
+      "reach_why": "As for scheduled monuments",
+      "applies": {
+        "setting": "land_or_coast",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "cb837def8797354a",
+          "record": {
+            "title": "Registered Parks and Gardens, England (Historic England)",
+            "publisher": "Historic England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Name",
+          "code_field": "ListEntry",
+          "keep_fields": [
+            "Grade"
+          ],
+          "in": ["England"],
+          "extent": [-6.94, 49.94, 2.05, 55.62],
+          "detail_prefix": "Grade "
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "34e3e976f1938536",
+          "record": {
+            "title": "Inventory of Gardens and Designed Landscapes, Scotland (Historic Environment Scotland)",
+            "publisher": "Historic Environment Scotland",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "DES_TITLE",
+          "code_field": "DES_REF",
+          "in": ["Scotland"],
+          "extent": [-6.28, 54.69, -0.93, 60.69]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "72b425ef6d5c8d27",
+          "record": {
+            "title": "Registered Historic Parks and Gardens, Wales (Cadw)",
+            "publisher": "Cadw (Welsh Government)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "site_name_en",
+          "code_field": "reference_number",
+          "keep_fields": [
+            "grade_gradd"
+          ],
+          "in": ["Wales"],
+          "extent": [-5.67, 51.37, -2.65, 53.44],
+          "detail_prefix": "Grade "
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "950ab4ea78ffb5d6",
+          "record": {
+            "title": "Historic Parks, Gardens and Demesnes, Northern Ireland (DfC Historic Environment Division)",
+            "publisher": "Department for Communities (DfC), Historic Environment Division",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "SITE",
+          "code_field": "REF_NO",
+          "keep_fields": [
+            "Grade"
+          ],
+          "in": ["Northern Ireland"],
+          "extent": [-8.0, 54.05, -5.43, 55.31],
+          "detail_prefix": "Grade "
+        }
+      ]
+    },
+    {
+      "id": "heritage.battlefields",
+      "topic": "heritage",
+      "label": "Battlefields",
+      "search": ["battlefield"],
+      "answer": "count_by_band",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 0.5,
+        "regional": 5,
+        "global": null
+      },
+      "reach_why": "As for scheduled monuments",
+      "applies": {
+        "setting": "land_or_coast",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "eeddb3a335fe89ac",
+          "record": {
+            "title": "Registered Battlefields, England (Historic England)",
+            "publisher": "Historic England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Name",
+          "code_field": "ListEntry",
+          "in": ["England"],
+          "extent": [-5.03, 50.36, 0.99, 55.77]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "f4cbbfd5efdb9163",
+          "record": {
+            "title": "Inventory of Historic Battlefields, Scotland (Historic Environment Scotland)",
+            "publisher": "Historic Environment Scotland",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "DES_TITLE",
+          "code_field": "DES_REF",
+          "in": ["Scotland"],
+          "extent": [-5.15, 54.94, -2.32, 57.95]
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "94d72c520a2f4a38",
+          "record": {
+            "title": "Battlesites, Northern Ireland (DfC Historic Environment Division)",
+            "publisher": "Department for Communities (DfC), Historic Environment Division",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "BATTLE",
+          "code_field": "MAIN_REF",
+          "in": ["Northern Ireland"],
+          "extent": [-8.11, 54.03, -5.46, 55.31]
+        },
+        {
+          "region": "Wales",
+          "pending": "no layer of Cadw's battlefields found",
+          "in": ["Wales"]
+        }
+      ]
+    },
+    {
+      "id": "landscape.national-parks",
+      "topic": "landscape-visual",
+      "label": "National Parks",
+      "search": ["national park"],
+      "answer": "count_by_band",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 2,
+        "regional": 10,
+        "global": 20
+      },
+      "reach_why": "Wind scoping: designated landscapes named to 10 km and beyond; a full answer needs a ZTV",
+      "applies": {
+        "setting": "land_or_coast",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": true,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "e6b26569ae936cbc",
+          "record": {
+            "title": "National Parks, England (Natural England)",
+            "publisher": "Natural England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "NAME",
+          "code_field": "CODE",
+          "in": ["England"],
+          "extent": [-4.43, 50.35, 2.0, 55.57]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "2c64c45082dde4d4",
+          "record": {
+            "title": "Cairngorms National Park, Scotland (Scottish Government)",
+            "publisher": "Scottish Government",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "in": ["Scotland"],
+          "extent": [-4.48, 56.74, -2.8, 57.41]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "31c64df372cb3cc8",
+          "record": {
+            "title": "Loch Lomond and The Trossachs National Park, Scotland (Scottish Government)",
+            "publisher": "Scottish Government",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "in": ["Scotland"],
+          "extent": [-5.1, 55.98, -4.08, 56.48]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "b92f5c5c3588e51d",
+          "record": {
+            "title": "National Parks, Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "NP_NAME",
+          "code_field": "ISIS_ID",
+          "in": ["Wales"],
+          "extent": [-5.67, 51.6, -2.95, 53.29]
+        }
+      ]
+    },
+    {
+      "id": "landscape.national-landscapes",
+      "topic": "landscape-visual",
+      "label": "National Landscapes, NSAs and AONBs",
+      "search": ["national landscape", "outstanding natural beauty"],
+      "answer": "count_by_band",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 2,
+        "regional": 10,
+        "global": 20
+      },
+      "reach_why": "As for National Parks",
+      "applies": {
+        "setting": "land_or_coast",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": true,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "516acf7fb62329d4",
+          "record": {
+            "title": "National Landscapes (Areas of Outstanding Natural Beauty), England (Natural England)",
+            "publisher": "Natural England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "NAME",
+          "code_field": "CODE",
+          "in": ["England"],
+          "extent": [-7.09, 49.85, 2.04, 55.68]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "cab9ecdbc9a0d348",
+          "record": {
+            "title": "National Scenic Areas, Scotland (Scottish Government)",
+            "publisher": "Scottish Government",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "nsaname",
+          "code_field": "nsacode",
+          "in": ["Scotland"],
+          "extent": [-8.66, 54.8, -0.83, 60.86]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "c36dc458130de6ad",
+          "record": {
+            "title": "National Landscapes (Areas of Outstanding Natural Beauty), Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "AONB_NAME",
+          "code_field": "ISIS_ID",
+          "in": ["Wales"],
+          "extent": [-4.8, 51.53, -2.53, 53.44]
+        },
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "e592ebe2d66ea421",
+          "record": {
+            "title": "Areas of Outstanding Natural Beauty, Northern Ireland (DAERA)",
+            "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "name",
+          "code_field": "id_ref",
+          "in": ["Northern Ireland"],
+          "extent": [-7.45, 54.04, -5.39, 55.3]
+        }
+      ]
+    },
+    {
+      "id": "landscape.wild-land",
+      "topic": "landscape-visual",
+      "label": "Wild Land Areas",
+      "search": ["wild land"],
+      "answer": "count_by_band",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 2,
+        "regional": 10,
+        "global": 20
+      },
+      "reach_why": "Scottish policy (NPF4) protects their qualities; wind reaches them from outside",
+      "applies": {
+        "setting": "land_or_coast",
+        "where": [
+          -8.0,
+          54.6,
+          -0.7,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "Scotland",
+          "atlas_id": "e3aaad523213b9e5",
+          "record": {
+            "title": "Wild Land Areas 2014, Scotland (NatureScot)",
+            "publisher": "NatureScot",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "NAME",
+          "code_field": "ID",
+          "in": ["Scotland"],
+          "extent": [-7.88, 55.0, -1.36, 60.6]
+        }
+      ]
+    },
+    {
+      "id": "landscape.local-designations",
+      "topic": "landscape-visual",
+      "label": "Local and regional landscape designations",
+      "search": ["landscape area", "special landscape"],
+      "answer": "count_by_band",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 1,
+        "regional": 5,
+        "global": null
+      },
+      "reach_why": "Local plan designations: the immediate setting",
+      "applies": {
+        "setting": "land_or_coast",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "Wales",
+          "atlas_id": "59dcdad44dc244ad",
+          "record": {
+            "title": "Special Landscape Areas, Wales (local plan designations, collated by Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "SLA_Name",
+          "in": ["Wales"],
+          "extent": [-4.71, 51.37, -2.73, 53.41]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "f4a9ac905085b8bb",
+          "record": {
+            "title": "Registered Historic Landscapes, Wales (Cadw)",
+            "publisher": "Cadw (Welsh Government)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "name_field": "Name",
+          "code_field": "RecordNumber",
+          "in": ["Wales"],
+          "extent": [-5.67, 51.37, -2.65, 53.44]
+        },
+        {
+          "region": "Scotland",
+          "pending": "Scotland's Local Landscape Areas aren't in Tobler's data (on the Spatial Hub)",
+          "in": ["Scotland"]
+        },
+        {
+          "region": "England",
+          "pending": "England's local landscape designations are council by council, not in Tobler's data",
+          "in": ["England"]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "no Northern Ireland local landscape layer in Tobler's data",
+          "in": ["Northern Ireland"]
+        }
+      ]
+    },
+    {
+      "id": "water.flood-zones",
+      "topic": "water",
+      "label": "Flood zones (rivers and sea)",
+      "search": ["flood zone", "flood map"],
+      "answer": "classes",
+      "reached_by": ["water"],
+      "reach_km": {
+        "local": 0.25,
+        "regional": 0.5,
+        "global": null
+      },
+      "reach_why": "The site and its immediate surroundings (access routes, drainage)",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": true,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "5ffe9c81924b8082",
+          "record": {
+            "title": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+            "publisher": "Environment Agency",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "class_field": "flood_zone",
+          "classes": {
+            "FZ2": "Flood Zone 2",
+            "FZ3": "Flood Zone 3",
+            "Flood Zone 2": "Flood Zone 2",
+            "Flood Zone 3": "Flood Zone 3"
+          },
+          "in": ["England"],
+          "extent": [-6.42, 49.86, 1.76, 55.81]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "9474dd68603a995c",
+          "record": {
+            "title": "Flood Map for Planning: rivers, Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "class_field": "risk",
+          "classes": {
+            "FZ2": "Flood Zone 2 (rivers)",
+            "FZ3": "Flood Zone 3 (rivers)",
+            "Flood Zone 2": "Flood Zone 2 (rivers)",
+            "Flood Zone 3": "Flood Zone 3 (rivers)"
+          },
+          "in": ["Wales"],
+          "extent": [-5.67, 51.37, -2.65, 53.44]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "56805a5239c6052a",
+          "record": {
+            "title": "Flood Map for Planning: sea, Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "class_field": "risk",
+          "classes": {
+            "FZ2": "Flood Zone 2 (sea)",
+            "FZ3": "Flood Zone 3 (sea)",
+            "Flood Zone 2": "Flood Zone 2 (sea)",
+            "Flood Zone 3": "Flood Zone 3 (sea)"
+          },
+          "in": ["Wales"],
+          "extent": [-5.67, 51.37, -2.65, 53.44]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "f267f1d11983d686",
+          "record": {
+            "title": "River flooding, medium likelihood (1 in 200 years), Scotland (SEPA)",
+            "publisher": "Scottish Environment Protection Agency (SEPA)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "class": "River, medium likelihood (1 in 200 years)",
+          "in": ["Scotland"],
+          "extent": [-7.53, 54.66, -0.78, 60.83]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "e65fa9c5834c9d96",
+          "record": {
+            "title": "River flooding, low likelihood (1 in 1,000 years and 1 in 200 plus climate change), Scotland (SEPA)",
+            "publisher": "Scottish Environment Protection Agency (SEPA)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "class": "River, low likelihood (1 in 1,000 years)",
+          "in": ["Scotland"],
+          "extent": [-7.53, 54.66, -0.78, 60.83]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "b998a526249919d6",
+          "record": {
+            "title": "Coastal flooding, medium likelihood (1 in 200 years), Scotland (SEPA)",
+            "publisher": "Scottish Environment Protection Agency (SEPA)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "class": "Coastal, medium likelihood (1 in 200 years)",
+          "in": ["Scotland"],
+          "extent": [-7.73, 54.63, -0.72, 60.87]
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "53dde745af4ecbd8",
+          "record": {
+            "title": "Coastal flooding, low likelihood (1 in 1,000 years and 1 in 200 plus climate change), Scotland (SEPA)",
+            "publisher": "Scottish Environment Protection Agency (SEPA)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "class": "Coastal, low likelihood (1 in 1,000 years)",
+          "in": ["Scotland"],
+          "extent": [-7.73, 54.63, -0.72, 60.87]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "no Northern Ireland flood map in Tobler's data",
+          "in": ["Northern Ireland"]
+        }
+      ],
+      "class_order": [
+        "Flood Zone 3",
+        "River, medium",
+        "Coastal, medium",
+        "Flood Zone 2",
+        "River, low",
+        "Coastal, low"
+      ]
+    },
+    {
+      "id": "water.surface-water",
+      "topic": "water",
+      "label": "Surface water flooding",
+      "search": ["flooding from surface water", "surface water flood"],
+      "answer": "classes",
+      "reached_by": ["water"],
+      "reach_km": {
+        "local": 0.25,
+        "regional": 0.5,
+        "global": null
+      },
+      "reach_why": "As for flood zones",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "Scotland",
+          "atlas_id": "874a454456a0df96",
+          "record": {
+            "title": "Surface water and small watercourses flooding, medium likelihood (1 in 200 years), Scotland (SEPA)",
+            "publisher": "Scottish Environment Protection Agency (SEPA)",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "class": "Surface water, medium likelihood (1 in 200 years)",
+          "in": ["Scotland"],
+          "extent": [-7.73, 54.63, -0.72, 60.87]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "75b9c6058f651588",
+          "record": {
+            "title": "Flood Map for Planning: surface water and small watercourses, Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "class_field": "risk",
+          "classes": {
+            "FZ2": "Flood Zone 2 (surface water)",
+            "FZ3": "Flood Zone 3 (surface water)",
+            "Flood Zone 2": "Flood Zone 2 (surface water)",
+            "Flood Zone 3": "Flood Zone 3 (surface water)"
+          },
+          "in": ["Wales"],
+          "extent": [-5.67, 51.37, -2.65, 53.44]
+        },
+        {
+          "region": "England",
+          "pending": "England's surface water map isn't in Tobler's data yet",
+          "in": ["England"]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "no Northern Ireland flood map in Tobler's data",
+          "in": ["Northern Ireland"]
+        }
+      ],
+      "class_order": [
+        "Flood Zone 3",
+        "Surface water, medium",
+        "Flood Zone 2"
+      ]
+    },
+    {
+      "id": "water.water-bodies",
+      "topic": "water",
+      "label": "Lakes, ponds and reservoirs",
+      "answer": "count_by_band",
+      "reached_by": ["water"],
+      "reach_km": {
+        "local": 0.25,
+        "regional": 0.5,
+        "global": null
+      },
+      "reach_why": "Open water on the site and round it, as for flood zones: the site's drainage and run-off can reach it (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place; large lakes mapped as relations are read only by their centre.",
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "water body"
+        }
+      ]
+    },
+    {
+      "id": "water.watercourses",
+      "topic": "water",
+      "label": "Rivers, streams and ditches",
+      "answer": "count_by_band",
+      "reached_by": ["water"],
+      "reach_km": {
+        "local": 0.25,
+        "regional": 0.5,
+        "global": null
+      },
+      "reach_why": "Watercourses across the site or round it, as for flood zones: crossings, run-off and pollution pathways (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers.",
+      "applies": {
+        "setting": "land"
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "osm": "watercourse"
+        }
+      ]
+    },
+    {
+      "id": "water.source-protection",
+      "topic": "water",
+      "label": "Groundwater source protection zones",
+      "search": ["source protection"],
+      "answer": "classes",
+      "reached_by": ["water", "ground"],
+      "reach_km": {
+        "local": 0,
+        "regional": 0,
+        "global": null
+      },
+      "reach_why": "The land the site takes: works over a zone near a drinking water source need extra care with fuels, drainage and foundations.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "6c3e0babf56f294e",
+          "record": {
+            "title": "Source Protection Zones, England (Environment Agency)",
+            "publisher": "Environment Agency",
+            "licence": "Open Government Licence",
+            "as_of": "2026-11-24"
+          },
+          "class_field": "number",
+          "classes": {
+            "1": "Zone 1 (inner)",
+            "1c": "Zone 1c (inner, subsurface activity only)",
+            "2": "Zone 2 (outer)",
+            "2c": "Zone 2c (outer, subsurface activity only)",
+            "3": "Zone 3 (total catchment)",
+            "3c": "Zone 3c (total catchment, subsurface activity only)",
+            "4": "Zone of special interest"
+          },
+          "in": ["England"]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "5d4037034edc4d37",
+          "record": {
+            "title": "Source Protection Zones, Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence",
+            "as_of": "2026-11-24"
+          },
+          "class_field": "NUMBER",
+          "classes": {
+            "1": "Zone 1 (inner)",
+            "2": "Zone 2 (outer)",
+            "3": "Zone 3 (total catchment)"
+          },
+          "in": ["Wales"]
+        },
+        {
+          "region": "Scotland",
+          "pending": "Scotland has no equivalent zones in Tobler's data (SEPA protects drinking water protected areas instead)",
+          "in": ["Scotland"]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "no Northern Ireland source protection zones in Tobler's data",
+          "in": ["Northern Ireland"]
+        }
+      ]
+    },
+    {
+      "id": "water.pollution-incidents",
+      "topic": "water",
+      "label": "Water pollution incidents",
+      "search": ["pollution incident"],
+      "answer": "count_by_band",
+      "reached_by": ["water"],
+      "reach_km": {
+        "local": 0.5,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Where pollution has reached water nearby: a pointer to sources and pathways.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+      "sources": [
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "ca262452381e06c6",
+          "record": {
+            "title": "Confirmed water pollution incidents per 1 km square, 2011-2024, Northern Ireland (DAERA)",
+            "publisher": "Department of Agriculture, Environment and Rural Affairs",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-24"
+          },
+          "code_field": "gridsq",
+          "keep_fields": [
+            "totals"
+          ],
+          "in": ["Northern Ireland"]
+        },
+        {
+          "region": "England",
+          "pending": "the Environment Agency publishes incidents only as downloads",
+          "in": ["England"]
+        },
+        {
+          "region": "Wales",
+          "pending": "Natural Resources Wales publishes incidents only as a download",
+          "in": ["Wales"]
+        },
+        {
+          "region": "Scotland",
+          "pending": "no pollution incident layer for Scotland",
+          "in": ["Scotland"]
+        }
+      ]
+    },
+    {
+      "id": "water.us-discharges",
+      "topic": "water",
+      "label": "Major water discharge permits (EPA)",
+      "answer": "count_by_band",
+      "reached_by": ["water"],
+      "reach_km": {
+        "local": 0.5,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Permitted discharges to water near the site.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -180.0,
+          13.0,
+          -60.0,
+          72.0
+        ],
+        "countries": [
+          "United States of America",
+          "United States"
+        ]
+      },
+      "must": false,
+      "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+      "sources": [
+        {
+          "region": "United States",
+          "where": [
+            -180.0,
+            13.0,
+            -60.0,
+            72.0
+          ],
+          "atlas_id": "33493d9c2306128a",
+          "record": {
+            "title": "Major water discharge permits (EPA, NPDES major)",
+            "publisher": "U.S. Environmental Protection Agency",
+            "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "PRIMARY_NAME",
+          "code_field": "REGISTRY_ID"
+        }
+      ]
+    },
+    {
+      "id": "land.farmland-grade",
+      "topic": "land-use",
+      "label": "Farmland grade",
+      "search": ["agricultural land", "land capability"],
+      "answer": "classes",
+      "reached_by": ["ground"],
+      "reach_km": {
+        "local": 0,
+        "regional": 0,
+        "global": null
+      },
+      "reach_why": "The land the site takes; best and most versatile land is grades 1, 2 and 3a (England and Wales), classes 1 to 3.1 (Scotland)",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "5e7c583217c03078",
+          "record": {
+            "title": "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+            "publisher": "Natural England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "code_field": "JOB_NUMBER",
+          "keep_fields": [
+            "ALC_GRADE"
+          ],
+          "class_field": "ALC_GRADE",
+          "classes": {
+            "Grade 1": "Grade 1",
+            "Grade 2": "Grade 2",
+            "Grade 3": "Grade 3",
+            "Grade 3a": "Grade 3a",
+            "Grade 3b": "Grade 3b",
+            "Grade 4": "Grade 4",
+            "Grade 5": "Grade 5",
+            "Non Agricultural": "Non Agricultural",
+            "Urban": "Urban"
+          },
+          "in": ["England"],
+          "extent": [-6.2, 50.0, 2.05, 55.74],
+          "detail_prefix": "Grade "
+        },
+        {
+          "region": "England",
+          "atlas_id": "13092572fa28c747", "coarse": true,
+          "record": {
+            "title": "Provisional Agricultural Land Classification, England (Natural England)",
+            "publisher": "Natural England",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "keep_fields": [
+            "ALC_GRADE"
+          ],
+          "class_field": "ALC_GRADE",
+          "classes": {
+            "Grade 1": "Grade 1 (provisional map)",
+            "Grade 2": "Grade 2 (provisional map)",
+            "Grade 3": "Grade 3 (provisional map)",
+            "Grade 3a": "Grade 3a (provisional map)",
+            "Grade 3b": "Grade 3b (provisional map)",
+            "Grade 4": "Grade 4 (provisional map)",
+            "Grade 5": "Grade 5 (provisional map)",
+            "Non Agricultural": "Non Agricultural (provisional map)",
+            "Urban": "Urban (provisional map)"
+          },
+          "in": ["England"],
+          "extent": [-6.98, 49.88, 2.08, 55.74],
+          "detail_prefix": "Grade "
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "ad19381cfa5083b1", "coarse": true,
+          "record": {
+            "title": "Predictive Agricultural Land Classification Map 2, Wales (Welsh Government)",
+            "publisher": "Welsh Government",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-23"
+          },
+          "keep_fields": [
+            "predictive"
+          ],
+          "class_field": "predictive",
+          "classes": {
+            "1": "Grade 1 (predictive map)",
+            "2": "Grade 2 (predictive map)",
+            "3a": "Grade 3a (predictive map)",
+            "3b": "Grade 3b (predictive map)",
+            "4": "Grade 4 (predictive map)",
+            "5": "Grade 5 (predictive map)",
+            "NA": "Non Agricultural (predictive map)",
+            "U": "Urban (predictive map)"
+          },
+          "in": ["Wales"],
+          "extent": [-5.67, 51.37, -2.65, 53.44],
+          "detail_prefix": "Grade "
+        },
+        {
+          "region": "Scotland",
+          "atlas_id": "339b7b656d0df917", "coarse": true,
+          "record": {
+            "title": "Land Capability for Agriculture, national scale (1:250,000), Scotland (James Hutton Institute)",
+            "publisher": "James Hutton Institute",
+            "licence": "The James Hutton Institute Open Data Licence (read by Rob, 24 Nov 2026: no limits on public use)",
+            "as_of": "2026-11-23"
+          },
+          "class_field": "LCCODE",
+          "class_prefix": "Class ",
+          "in": ["Scotland"],
+          "extent": [-7.72, 54.63, -0.72, 60.86]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "no Northern Ireland farmland classification in Tobler's data",
+          "in": ["Northern Ireland"]
+        }
+      ],
+      "class_order": [
+        "Grade 1",
+        "Class 1",
+        "Grade 2",
+        "Class 2",
+        "Grade 3a",
+        "Class 3.1",
+        "Grade 3 ",
+        "Grade 3b",
+        "Class 3"
+      ]
+    },
+    {
+      "id": "ground.peat",
+      "topic": "ground-soil",
+      "label": "Peat and carbon-rich soils",
+      "search": ["peat"],
+      "answer": "classes",
+      "reached_by": ["ground"],
+      "reach_km": {
+        "local": 0,
+        "regional": 0,
+        "global": null
+      },
+      "reach_why": "The land the site takes",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "Scotland",
+          "atlas_id": "c083949b58058a10", "coarse": true,
+          "record": {
+            "title": "Carbon and Peatland 2016 map, Scotland (NatureScot)",
+            "publisher": "NatureScot",
+            "licence": "Available under the UK Non-Commercial Government Licence - https://www.nationalarchives.gov.uk/doc/non-commercial-government-licence/version/2/",
+            "as_of": "2026-11-23"
+          },
+          "class_field": "IMPORTANCE",
+          "classes": {
+            "1": "Class 1 (nationally important carbon-rich soils, deep peat and priority peatland habitat)",
+            "2": "Class 2 (nationally important carbon-rich soils, deep peat and priority peatland habitat, likely of high conservation value)",
+            "3": "Class 3 (wet and acidic soils, occasional peat)",
+            "5": "Class 5 (peat soil without peatland vegetation)"
+          },
+          "in": ["Scotland"],
+          "extent": [-8.34, 54.55, -0.72, 60.85]
+        },
+        {
+          "region": "England and Wales",
+          "pending": "England's and Wales's peat maps aren't in Tobler's data yet",
+          "in": ["England", "Wales"]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "no Northern Ireland peat map in Tobler's data",
+          "in": ["Northern Ireland"]
+        }
+      ],
+      "class_order": [
+        "Class 1",
+        "Class 2",
+        "Class 5",
+        "Class 3"
+      ]
+    },
+    {
+      "id": "ground.landfill",
+      "topic": "ground-soil",
+      "label": "Landfill (historic and authorised)",
+      "search": ["landfill"],
+      "answer": "count_by_band",
+      "reached_by": ["ground", "water"],
+      "reach_km": {
+        "local": 0.25,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Landfill gas and leachate can travel a few hundred metres; established practice screens to 250 m, and to 1 km for larger sites.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "3a4c49302d01deb3",
+          "record": {
+            "title": "Historic Landfill Sites, England (Environment Agency)",
+            "publisher": "Environment Agency",
+            "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by Nov 2027)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "site_name",
+          "code_field": "hld_ref",
+          "in": ["England"]
+        },
+        {
+          "region": "England",
+          "atlas_id": "7c9fa9e8c48a162a",
+          "record": {
+            "title": "Authorised Landfill Site Boundaries, England (Environment Agency)",
+            "publisher": "Environment Agency",
+            "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by Nov 2027)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "site_name",
+          "code_field": "lic_nmbr",
+          "keep_fields": [
+            "status"
+          ],
+          "in": ["England"]
+        },
+        {
+          "region": "Wales",
+          "pending": "Natural Resources Wales doesn't grant re-use of its full data (a redacted copy under its own licence): not used until Rob decides",
+          "in": ["Wales"]
+        },
+        {
+          "region": "Scotland",
+          "pending": "Scotland has no national landfill layer (SEPA's permits are under permitted sites)",
+          "in": ["Scotland"]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "no national landfill layer for Northern Ireland (see historical land use)",
+          "in": ["Northern Ireland"]
+        }
+      ]
+    },
+    {
+      "id": "ground.mining-waste",
+      "topic": "ground-soil",
+      "label": "Closed mining waste facilities",
+      "search": ["mining waste", "mine waste"],
+      "answer": "count_by_band",
+      "reached_by": ["ground", "water"],
+      "reach_km": {
+        "local": 0.25,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Spoil heaps and tailings: instability and contaminated run-off near the site.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -14.0,
+          49.8,
+          2.5,
+          61.0
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+      "sources": [
+        {
+          "region": "England",
+          "atlas_id": "7719defbb5b780ef",
+          "record": {
+            "title": "Inventory of Closed Mining Waste Facilities, England (Environment Agency)",
+            "publisher": "Environment Agency",
+            "licence": "Licence not stated by the publisher",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "name",
+          "code_field": "urn",
+          "keep_fields": [
+            "mine_type"
+          ],
+          "in": ["England"]
+        },
+        {
+          "region": "Wales",
+          "atlas_id": "4f4d8e01d0678a76",
+          "record": {
+            "title": "Inventory of Closed Mining Waste Facilities, Wales (Natural Resources Wales)",
+            "publisher": "Natural Resources Wales",
+            "licence": "Open Government Licence",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "NAME",
+          "code_field": "URN",
+          "keep_fields": [
+            "MINE_TYPE"
+          ],
+          "in": ["Wales"]
+        },
+        {
+          "region": "Scotland",
+          "pending": "no closed mining waste inventory for Scotland in Tobler's data",
+          "in": ["Scotland"]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "no closed mining waste inventory for Northern Ireland in Tobler's data",
+          "in": ["Northern Ireland"]
+        }
+      ]
+    },
+    {
+      "id": "ground.council-records",
+      "topic": "ground-soil",
+      "label": "Council contaminated land records",
+      "search": ["contaminated land"],
+      "answer": "count_by_band",
+      "reached_by": ["ground", "water"],
+      "reach_km": {
+        "local": 0.25,
+        "regional": 0.5,
+        "global": null
+      },
+      "reach_why": "Councils' own records of possibly contaminated land. Only a few councils publish them, so the check applies only inside those councils (elsewhere the caveat's next step, a full environmental search, covers it), and inside them silence isn't a clear answer.",
+      "applies": {
+        "setting": "land",
+        "in": ["Clackmannanshire", "Derby", "Lambeth", "Sheffield"],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+      "sources": [
+        {
+          "region": "Derby",
+          "in": ["Derby"],
+          "atlas_id": "5ef41092de2010de",
+          "record": {
+            "title": "Potentially Contaminated Sites, Derby (Derby City Council)",
+            "publisher": "Derby City Council",
+            "licence": "Licence not stated by the publisher",
+            "as_of": "2026-11-24"
+          },
+          "keep_fields": [
+            "Land_Use"
+          ],
+          "partial": "Derby City Council's potentially contaminated sites"
+        },
+        {
+          "region": "Lambeth",
+          "in": ["Lambeth"],
+          "atlas_id": "164c454dced356b7",
+          "record": {
+            "title": "Contaminated Land (Possible), Lambeth (London Borough of Lambeth)",
+            "publisher": "London Borough of Lambeth",
+            "licence": "Licence not stated by the publisher",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "ADDRESS_1",
+          "keep_fields": [
+            "DESCRIPTION"
+          ],
+          "partial": "Lambeth's possible contaminated land"
+        },
+        {
+          "region": "Lambeth",
+          "in": ["Lambeth"],
+          "atlas_id": "ac1475ee668c32b4",
+          "record": {
+            "title": "Historic Landfill Sites, Lambeth (London Borough of Lambeth)",
+            "publisher": "London Borough of Lambeth",
+            "licence": "Licence not stated by the publisher",
+            "as_of": "2026-11-24"
+          },
+          "partial": "Lambeth's historic landfill"
+        },
+        {
+          "region": "Sheffield",
+          "in": ["Sheffield"],
+          "atlas_id": "8d25d1f7b39def53",
+          "record": {
+            "title": "Contaminated Land register, Sheffield (Sheffield City Council)",
+            "publisher": "Sheffield City Council",
+            "licence": "Ordnance Survey INSPIRE end user licence",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "site_name",
+          "partial": "Sheffield's contaminated land register"
+        },
+        {
+          "region": "Clackmannanshire",
+          "in": ["Clackmannanshire"],
+          "atlas_id": "e310e4158da08197",
+          "record": {
+            "title": "Potentially Contaminated Land, Clackmannanshire (Clackmannanshire Council)",
+            "publisher": "Clackmannanshire Council",
+            "licence": "Licence not stated by the publisher",
+            "as_of": "2026-11-24"
+          },
+          "partial": "Clackmannanshire Council's potentially contaminated land"
+        }
+      ]
+    },
+    {
+      "id": "ground.ni-land-use",
+      "topic": "ground-soil",
+      "label": "Past land use (Northern Ireland)",
+      "answer": "count_by_band",
+      "reached_by": ["ground", "water"],
+      "reach_km": {
+        "local": 0.25,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Past industrial and other uses that can leave contamination; a list of past uses, not of contamination.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -8.2,
+          54.0,
+          -5.4,
+          55.4
+        ],
+        "countries": [
+          "United Kingdom"
+        ]
+      },
+      "must": false,
+      "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+      "sources": [
+        {
+          "region": "Northern Ireland",
+          "atlas_id": "ecea8189ad7c042f",
+          "record": {
+            "title": "Historical Land Use Database, Northern Ireland (NIEA)",
+            "publisher": "Northern Ireland Environment Agency",
+            "licence": "Open Government Licence v3.0",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "Descriptio",
+          "code_field": "Site_ID",
+          "in": ["Northern Ireland"]
+        }
+      ]
+    },
+    {
+      "id": "ground.us-superfund",
+      "topic": "ground-soil",
+      "label": "Superfund sites (EPA)",
+      "answer": "count_by_band",
+      "reached_by": ["ground", "water"],
+      "reach_km": {
+        "local": 0.25,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Federal cleanup sites near the site; state cleanup lists aren't in EPA's records.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -180.0,
+          13.0,
+          -60.0,
+          72.0
+        ],
+        "countries": [
+          "United States of America",
+          "United States"
+        ]
+      },
+      "must": false,
+      "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+      "sources": [
+        {
+          "region": "United States",
+          "where": [
+            -180.0,
+            13.0,
+            -60.0,
+            72.0
+          ],
+          "atlas_id": "a1a721163c4fb225",
+          "record": {
+            "title": "Superfund sites, NPL and non-NPL (EPA, SEMS)",
+            "publisher": "U.S. Environmental Protection Agency",
+            "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "PRIMARY_NAME",
+          "code_field": "REGISTRY_ID",
+          "keep_fields": [
+            "INTEREST_TYPE"
+          ],
+          "partial": "EPA's federal records (state cleanup sites aren't in them)"
+        }
+      ]
+    },
+    {
+      "id": "ground.us-cleanup",
+      "topic": "ground-soil",
+      "label": "Other cleanup and hazardous waste sites (EPA)",
+      "answer": "count_by_band",
+      "reached_by": ["ground", "water"],
+      "reach_km": {
+        "local": 0.25,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Brownfields, RCRA corrective action and hazardous waste facilities near the site.",
+      "applies": {
+        "setting": "land",
+        "where": [
+          -180.0,
+          13.0,
+          -60.0,
+          72.0
+        ],
+        "countries": [
+          "United States of America",
+          "United States"
+        ]
+      },
+      "must": false,
+      "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+      "sources": [
+        {
+          "region": "United States",
+          "where": [
+            -180.0,
+            13.0,
+            -60.0,
+            72.0
+          ],
+          "atlas_id": "07c5b1364a229296",
+          "record": {
+            "title": "Hazardous waste treatment, storage and disposal facilities (EPA, RCRA TSD)",
+            "publisher": "U.S. Environmental Protection Agency",
+            "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "PRIMARY_NAME",
+          "code_field": "REGISTRY_ID"
+        },
+        {
+          "region": "United States",
+          "where": [
+            -180.0,
+            13.0,
+            -60.0,
+            72.0
+          ],
+          "atlas_id": "85b4bdc7c49e5055",
+          "record": {
+            "title": "Brownfield properties with EPA grant funding (EPA, ACRES)",
+            "publisher": "U.S. Environmental Protection Agency",
+            "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "PRIMARY_NAME",
+          "code_field": "REGISTRY_ID",
+          "partial": "EPA-funded brownfields only"
+        },
+        {
+          "region": "United States",
+          "where": [
+            -180.0,
+            13.0,
+            -60.0,
+            72.0
+          ],
+          "atlas_id": "8427fb0a7235a865",
+          "record": {
+            "title": "RCRA corrective action site boundaries (EPA)",
+            "publisher": "U.S. Environmental Protection Agency",
+            "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "HANDLER_NAME",
+          "code_field": "HANDLER_ID",
+          "partial": "RCRA boundaries for EPA Regions 1, 3, 4, 7 and 10 only"
+        }
+      ]
+    },
+    {
+      "id": "indigenous.territories",
+      "topic": "indigenous",
+      "label": "Indigenous territories (indicative)",
+      "search": ["indigenous"],
+      "answer": "count_by_band",
+      "reach_km": {
+        "local": null,
+        "regional": 5,
+        "global": 20
+      },
+      "reach_why": "IFC PS7 and lender work start with whether the land is, or is near, Indigenous Peoples' territory. Indicative only: these are not legal boundaries. Native Land Digital maps the Americas, Australia and New Zealand well, so the check applies there only: elsewhere it would answer \"none\" for land it doesn't map.",
+      "applies": {
+        "setting": "land",
+        "where_any": [
+          [
+            -170.0,
+            -56.0,
+            -25.0,
+            72.0
+          ],
+          [
+            110.0,
+            -48.0,
+            180.0,
+            -8.0
+          ]
+        ]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "World",
+          "where": [
+            -180,
+            -90,
+            180,
+            90
+          ],
+          "atlas_id": "33835b94806a7d64",
+          "record": {
+            "title": "Indigenous Territories (Native Land Digital)",
+            "publisher": "Native Land Digital",
+            "licence": "Creative Commons 0 (public domain); indicative, not legal or authoritative boundaries",
+            "as_of": "2026-11-24"
+          },
+          "name_field": "Name"
+        }
+      ]
+    }
+  ],
+  "areas": {
+    "about": "Which nation's or council's layers a site gets is decided on real outlines (invariant 2): data/ref/uk-areas.json, the ONS's Countries (December 2025) and Local Authority Districts (May 2025), generalised and simplified to within 100 m, Open Government Licence v3.0, built by scripts/build-uk-areas.mjs. in: the areas a source covers; it's used when the site's footprint, grown by the check's reach, touches one of them (measured in code, js/ukareas.js). extent: the box of the source's own data, used only at sea, so an inshore marine site gets a nation's layers that reach its waters. applies.in: the check applies only where the site itself touches one of the areas. Until 26 Nov these were boxes, which missed England's border strip at Stanlow (24 Nov) and let Welsh layers answer for English sites."
+  }
+}

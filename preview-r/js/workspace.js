@@ -1,0 +1,25 @@
+// The workspace page: map, drawing and editing tools, and the conversation with the analyst.
+// Places are the record; cards are views of them. The analyst sees a compact project summary each turn.
+// This file is the entry: the page's parts (js/ws/) and the order they start in. Each part's code that runs on
+// load is in its init function, called here in the order the single file ran it (work package R, step 5).
+import { initSettings, initReference } from "./ws/state.js";
+import { initMap, initKey } from "./ws/map.js";
+import { initProjects } from "./ws/projects.js";
+import { initPlaces } from "./ws/places.js";
+import { initHost } from "./ws/host.js";
+import { initSiteFile } from "./ws/sitefile.js";
+import { initServicePanel } from "./ws/servicepanel.js";
+import { initChat } from "./ws/chat.js";
+import { initSheet } from "./ws/sheet.js";
+
+initSettings();
+initReference();
+initMap();
+initProjects();
+initKey();
+initPlaces();
+initHost();
+initSiteFile();
+initServicePanel();
+initChat();
+initSheet();
