@@ -76,6 +76,9 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
     record and events: identical; (3) a lint for names used before they exist or not defined: none in the new file
     (the old one had the three closures). Three new unit tests run the stages on their own (481).
   - **Not covered by (1) and (2):** the live network paths (real Overpass, real atlas answers). The gate covers those.
+  - **Gate, step 4 (`gate-r-step4`, against `gate-r-step3`):** 60 of 93, no regressions; judgement 0 of 100 lines at
+    fault, 23 of 23, 57 of 60 must facts flagged, 8 overruled, 7 of 8 at the limit. Browser checks: 14 of 16, the two
+    known failures word for word as before (705 lines pass before and after).
 
 ## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
 From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).
