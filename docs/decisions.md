@@ -178,6 +178,13 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
   and it reads nothing outside itself (checked headless, desktop and phone; main's `npm test` 468 with it in place).
   It shares the live site's saved project in the browser, and ArcGIS sign-in doesn't work from it. It is a copy, so a
   later change to the branch needs copying again. Delete it once the branch is merged (a deletion: Rob's go).
+- **Merged to main (Rob's go, 1 Dec, 10:10)** after his run of the preview on desktop and phone, the by-hand
+  blocking steps included (in Edge). A merge commit, `3489ea6`; the merged tree is the branch's plus `preview-r/`.
+  On it: `npm test` 483; all 17 browser checks, 729 lines passing, the two known failures as before; gate
+  `gate-r-merged` on main: 60 of 93, no regressions; judgement 0 of 96 at fault, 23 of 23, 59 of 60, 2 overruled.
+  Live checked on asktobler.com (`js/workspace.js` is the entry). **Still to do:** delete `preview-r/` (Rob's go); the
+  OpenStreetMap error Rob saw during his run (which address, which words: not yet known); `browser-osmcopy`'s
+  expectation.
 
 ## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
 From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).
