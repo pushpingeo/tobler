@@ -30,6 +30,25 @@ isn't built.
 - **Frameworks map topics to report headings**, per job; each skill owns its report shape and says which frameworks
   fit. *IFC only, hard-wired* (plan item 3).
 
+## Where the run and the page are (work package R, 1 Dec)
+
+- **One core.** `js/core.js` (`loadCore`, `createCore`) builds the screening for the page, the gate and
+  `try-requests`; each brings only its own environment. The screen config (`js/screenconfig.js`) is the one versioned
+  input that says what a screen checks; every record names it (`screen_config`).
+- **A run is six stages on one run object** (`js/ntrrun.js`): `openRun` → `gatherChecks` → `fetchChecks` →
+  `traceChecks` → `judge` → `settleRecord`. Each reads what it needs from the run and adds what it made, so a stage
+  can be run and tested alone. `judge` is the only stage that calls the model. Change a stage; don't add a seventh
+  path through `runScreening`.
+- **The page is `js/ws/`,** started by `js/workspace.js`. Code that runs on load lives in a file's `init…` function,
+  called from `workspace.js` in a fixed order; never at a module's top level (import loops between the parts are
+  normal, and a top-level statement would run before its neighbours exist). State that is reassigned and shared is a
+  field of `W` in `ws/state.js`, read in place and never copied.
+- **The map engine is behind `ws/map.js`.** MapLibre and Terra Draw are called only there and in the drawing
+  functions of `ws/places.js`. Other files ask in Tobler's terms (`fitTo`, `showHighlight`, `addShape`…); if a new
+  need has no such function, add one to `ws/map.js` rather than reaching for the map. What still reaches the engine
+  directly is listed in `docs/decisions.md` (1 Dec 2026); keep that list current. A map library only draws what
+  code has already transformed (invariant 1).
+
 ## Invariants
 
 These must always be true. `test/invariants.test.mjs` checks the ones marked *tested*, and `npm test` runs it. If a
@@ -119,7 +138,7 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 
 - **Tests:** `npm test`, and `npm test` in `worker/`. In a fresh clone run `npm ci` first. Read the exit code: the
   tests are chained with `&&`, and a thrown assertion stops the chain without printing "fail".
-- **Browser checks** (`scripts/browser-*.mjs`, 15): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
+- **Browser checks** (`scripts/browser-*.mjs`, 16): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
   `https://` addresses, or it blocks Tobler's own files. A scripted check must queue exactly the model calls the page
