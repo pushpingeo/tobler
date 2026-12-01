@@ -1,0 +1,486 @@
+// The conversation: the composer, sending a turn, the analyst's replies, chips, offers and the session log.
+import * as R from "../reference.js";
+import { placeToolDefs, projectSummary } from "../placetools.js";
+import { systemPrompt, buildMessages, runTurn, activityFor } from "../converse.js";
+import { finishTurn } from "../runreply.js";
+import { lower as lowerLabel } from "../bringin.js";
+import * as SV from "../servicesite.js";
+import { callClaude, LimitReached } from "../claude.js";
+import { CONFIG } from "../config.js";
+import * as U from "../units.js";
+import { pickExamples } from "../examples.js";
+import { industryNote } from "../industry.js";
+import { placeRole } from "../siterole.js";
+import { createLogSharer } from "../sharelog.js";
+import { feedbackRow } from "../feedback.js";
+import { coordinateNote } from "../coords.js";
+import { picksFor, pickMessage } from "../assetpicks.js";
+import { readAsset } from "../assetwords.js";
+import { COMING_SOON } from "../core.js";
+import { W, $, store, ref, places, runs } from "./state.js";
+import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
+import { placeByName, drawReady } from "./places.js";
+import { saveSoon } from "./projects.js";
+import { host, assetPicks, tools, conversationSkills } from "./host.js";
+import { openServicePanel } from "./servicepanel.js";
+import { stopProgress } from "./progress.js";
+import { sendFeedback, runSummaryLines } from "./runcard.js";
+import { paintStatus } from "./cards.js";
+import { expandSheet } from "./sheet.js";
+
+// ---- conversation ---------------------------------------------------------------------
+export function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+export function note(text) { $("conversation").append(el("p", text, "msg note")); }
+// The activity line under the conversation: a spinning globe while the analyst works, the text beside it.
+// icon: "globe" (thinking, looking things up) or "pulse" (measuring around a site: a screen's checks, features near).
+export function activity(text, isBusy = false, icon = "globe") {
+  // A run's progress card is the indicator while it's up: no "Thinking…" or step line underneath as well.
+  if (isBusy && W.progress?.box.isConnected) text = "", isBusy = false;
+  const a = $("activity");
+  a.querySelector(".activity-text").textContent = text;
+  a.classList.toggle("busy", isBusy);
+  a.classList.toggle("empty", !text);
+  a.classList.toggle("with-pulse", icon === "pulse");
+}
+let MEASURES;
+const iconFor = (name) => (MEASURES.has(name) ? "pulse" : "globe");
+
+// The last few exchanges as plain text; tool results are never replayed (see converse.js).
+const recent = [];
+export function remember(role, text) { recent.push({ role, text }); while (recent.length > 8) recent.shift(); }
+
+// Plain text with **bold** and "- " lists, safely.
+export function renderText(text) {
+  const box = document.createElement("div");
+  for (const block of text.split(/\n{2,}/)) {
+    const lines = block.split("\n");
+    // A lead-in line and then a list ("2 flags, most serious first:" then "- F-01 …"): the line, then the list.
+    if (lines.length > 1 && !/^\s*[-*] /.test(lines[0]) && lines.slice(1).every((l) => /^\s*[-*] /.test(l))) {
+      box.append(inline(el("p"), lines[0]));
+      const ul = el("ul");
+      lines.slice(1).forEach((l) => ul.append(inline(el("li"), l.replace(/^\s*[-*] /, ""))));
+      box.append(ul);
+    } else if (lines.every((l) => /^\s*[-*] /.test(l))) {
+      const ul = el("ul");
+      lines.forEach((l) => ul.append(inline(el("li"), l.replace(/^\s*[-*] /, ""))));
+      box.append(ul);
+    } else box.append(inline(el("p"), lines.join("\n")));
+  }
+  return box;
+}
+function inline(node, text) {
+  text.split(/(\*\*[^*]+\*\*)/).forEach((part) => {
+    if (/^\*\*[^*]+\*\*$/.test(part)) node.append(el("strong", part.slice(2, -2)));
+    else node.append(document.createTextNode(part));
+  });
+  return node;
+}
+
+let say;
+function grow() { say.style.height = "auto"; say.style.height = Math.min(say.scrollHeight, 140) + "px"; }
+// Once a skill is loaded, later turns carry it in the system prompt instead of spending a round on load_skill.
+const loadedSkills = new Set();
+// The welcome examples change on every load: one of each kind from a small pool (js/examples.js).
+// Examples come from the industry profile once it has loaded (the page's own text stands until then).
+export function paintExamples() {
+  if (!W.profile?.examples) return;
+  pickExamples(W.profile.examples).forEach((text, i) => { const b = document.querySelectorAll("[data-example]")[i]; if (b) b.textContent = text; });
+}
+
+// The whole session, tool inputs and outputs included, for checking what the analyst did. Kept in the page only;
+// "Download the log" in any "How I worked this out" saves it as JSON, and window.toblerLog holds it for tests.
+export const sessionLog = [];
+// Each finished turn also goes, trimmed, to Tobler's Worker while "Share my sessions" is on (on unless turned off
+// in settings; the welcome card says so). Read weekly to see what people ask and where the analyst goes wrong.
+export let sharer;
+function downloadLog() {
+  const blob = new Blob([JSON.stringify({ page: location.href, saved: new Date().toISOString(), turns: sessionLog }, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `tobler-log-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// `forModel` is what the analyst reads when it needs more than the person sees (a picked candidate's id).
+// Everything the person has typed or said in this project: distance checks must quote it (js/placetools.js).
+export const said = [];
+// direct: { name, input } runs that one tool and lets code write the reply, with no model call: the card's answer to a
+// held run (plan item 1, 25 Nov), which runs exactly what was asked.
+export async function send(text, forModel = text, direct = null) {
+  if (!text || W.busy || !drawReady()) return;
+  // A service address opens the service panel and isn't sent to the analyst (it may be a private address).
+  const svc = !direct && forModel === text ? SV.findServiceUrl(text) : null;
+  if (svc) {
+    const shown = svc.token ? text.replace(/([?&])token=[^&\s]*/i, "$1token=…") : text;
+    $("conversation").append(el("div", shown, "msg user"));
+    say.value = ""; grow();
+    sessionLog.push({ at: new Date().toISOString(), user: SV.redactService(text), events: [{ service_panel: { kind: svc.kind, layer: svc.layerId != null } }], reply: "[opened the service panel]" });
+    openServicePanel(svc);
+    return;
+  }
+  // Coordinates in what the person typed are read in code, and the analyst is told so it uses them as a place
+  // rather than searching for them as a name (Rob, 20 Nov).
+  if (forModel === text) { const note = coordinateNote(text); if (note) forModel = `${text}\n\n${note}`; }
+  W.busy = true;
+  tools.newTurn();
+  said.push(text);
+  $("ask").classList.add("busy");
+  const asked = el("div", text, "msg user");
+  $("conversation").append(asked);
+  say.value = ""; grow();
+  const reply = el("div", null, "msg analyst");
+  const trace = el("details", null, "trace"); trace.append(el("summary", "How I worked this out"), el("ol"));
+  $("conversation").append(reply);
+  W.pendingReply = reply;
+  reply.scrollIntoView({ block: "end", behavior: "smooth" });
+  activity("Thinking…", true);
+  showCandidates([]);
+  const steps = trace.querySelector("ol");
+  const save = el("button", "Download the log", "log-link");
+  save.type = "button";
+  save.addEventListener("click", downloadLog);
+  trace.append(save);
+  const turnLog = { at: new Date().toISOString(), user: text, ...(forModel !== text ? { sent: forModel } : {}), events: [] };
+  sessionLog.push(turnLog);
+  try {
+    const waiting = tools.pendingLines();
+    const summary = [await projectSummary(ref, host.places(), W.focusName, viewBounds(), runSummaryLines(), host.loadedFile()), waiting.length ? ["Asked for and waiting:", ...waiting].join("\n") : "", U.unitsNote(), industryNote(W.profile, W.industries)].filter(Boolean).join("\n");
+    const skillList = conversationSkills();
+    W.runLog = turnLog; W.runSteps = steps;
+    const res = direct ? await runDirect(direct, turnLog, steps) : await runTurn({
+      system: systemPrompt({ skills: skillList, loaded: skillList.filter((s) => loadedSkills.has(s.name)), comingSoon: COMING_SOON, industryRule: W.profile?.other_requests || "" }),
+      messages: buildMessages({ recent, summary, userText: forModel }),
+      tools: placeToolDefs(skillList),
+      maxRounds: CONFIG.workspaceRounds || 10,
+      exec: (name, input) => tools.exec(name, input),
+      finish: finishTurn(host.screening),
+      callClaude,
+      onEvent: (ev) => {
+        if (ev.type === "round") turnLog.events.push({ model_round: ev.round, ms: ev.ms, tokens_in: ev.input_tokens, tokens_out: ev.output_tokens, tool_calls: ev.tools });
+        if (ev.type === "tool_start") activity(`${activityFor(ev.name, ev.input)}…`, true, iconFor(ev.name));
+        if (ev.type === "tool" && ev.name === "load_skill" && !ev.error) loadedSkills.add(ev.input?.name);
+        if (ev.type === "tool") toolEvent(ev, turnLog, steps);
+        if (ev.type === "warning") { steps.append(el("li", ev.message, "err")); turnLog.events.push({ warning: ev.message }); }
+      },
+    });
+    turnLog.reply = res.text;
+    turnLog.usage = res.usage;
+    reply.replaceChildren(renderText(res.text || "Done."));
+    if (steps.children.length) reply.append(trace);
+    reply.append(feedbackRow({ on: "reply", turnAt: turnLog.at, excerpt: res.text, send: sendFeedback }));
+    remember("user", forModel);
+    remember("assistant", res.text);
+    activity("");
+  } catch (err) {
+    // Leave no half exchange behind: nothing is remembered from a failed turn.
+    reply.replaceChildren(el("p", err instanceof LimitReached
+      ? `${err.message} You can carry on drawing and editing; the analyst will be back tomorrow.`
+      : `That didn't work: ${err.message}. Nothing was changed by this request; try again.`));
+    reply.classList.add("error");
+    turnLog.error = String(err.message || err);
+    activity("");
+  } finally {
+    turnLog.ms = Date.now() - Date.parse(turnLog.at);
+    sharer.share(turnLog);
+    stopProgress(null);
+    W.busy = false;
+    W.pendingReply = null;
+    W.runLog = null; W.runSteps = null;
+    $("ask").classList.remove("busy");
+    showTurnTop(asked);
+  }
+}
+
+function toolEvent(ev, turnLog, steps) {
+  turnLog.events.push({ tool: ev.name, input: ev.input, ms: ev.ms, ...(ev.error ? { error: ev.error } : { output: ev.output }) });
+  steps.append(el("li", traceLine(ev), ev.error ? "err" : ""));
+  // A held run changes what the place card's buttons say (all of a lake, or this area).
+  if (ev.output?.held) { const p = host.findPlace(ev.output.place); if (p?.card) paintStatus(p); }
+  activity("Thinking…", true);
+}
+// One tool, run from the page, with the reply written in code: the same shape runTurn returns.
+async function runDirect({ name, input }, turnLog, steps) {
+  activity(`${activityFor(name, input)}…`, true, iconFor(name));
+  const t0 = Date.now();
+  const out = await tools.exec(name, input);
+  toolEvent({ name, input, output: out, ms: Date.now() - t0 }, turnLog, steps);
+  const f = finishTurn(host.screening)(name, input, out);
+  const text = (typeof f === "string" ? f : f?.text) || "Done.";
+  return { text, usage: { input_tokens: 0, output_tokens: 0 }, stopReason: "finished_in_code" };
+}
+
+// At the end of a turn, the first thing it produced (a shape card, a run card, the reply) goes to the top of the
+// conversation, so results can be read from the start without scrolling back up. Short turns that fit stay put.
+function showTurnTop(asked) {
+  const conv = $("conversation");
+  const first = asked?.nextElementSibling;
+  if (!first) return;
+  const top = first.getBoundingClientRect().top - conv.getBoundingClientRect().top + conv.scrollTop - 8;
+  const fits = conv.scrollHeight - top <= conv.clientHeight;
+  conv.scrollTo({ top: fits ? conv.scrollHeight : top, behavior: "smooth" });
+}
+
+const HELD_WHY = { confirm: "you hadn't seen the place yet, so I asked first", which_part: "the place isn't a site, so I asked which part", skills: "no analysis was chosen, so the options were offered" };
+export function traceLine(ev) {
+  const i = ev.input || {};
+  if (ev.error) return `${activityFor(ev.name, i)}: ${ev.error}`;
+  const o = ev.output || {};
+  switch (ev.name) {
+    case "load_skill": return `Loaded the ${i.name} skill`;
+    case "find_place": return `Searched for “${i.query}”: ${o.candidates?.length || 0} found${o.candidates?.length ? ` (${o.candidates.slice(0, 3).map((c) => `${c.name}, ${c.source.split(" – ")[0]}`).join("; ")})` : ""}`;
+    case "find_features_near": return `Looked for ${i.feature_type} within ${i.radius_km} km of ${o.anchor}: ${o.found} found${o.not_listed ? ` (nearest ${o.listed} listed)` : ""}`;
+    case "make_place": return `Built ${o.place}${o.replaced ? ` (replacing the earlier proposal)` : ""}: ${o.how}`;
+    case "edit_place": return `Changed ${o.place}: ${o.changed}`;
+    case "get_place": return `Read ${i.place}`;
+    case "find_data": return `Searched the catalogue for “${i.text}”: ${o.datasets?.length || 0} datasets${o.not_checked ? " (catalogue not checked)" : ""}`;
+    case "get_data": return o.not_checked ? `Fetched ${o.dataset || i.dataset}: not checked (${String(o.not_checked).slice(0, 80)})` : `Fetched ${o.dataset} (${o.publisher}): ${o.within_distance} within ${o.within_km} km`;
+    case "screen_site": return o.run ? `Screened ${o.site} (${o.run}): ${o.flags} flags; ${o.distances}` : o.held ? `Not screened yet: ${HELD_WHY[o.held] || "held"}` : `Screening: ${o.not_available || "no result"}`;
+    case "run_study": return o.run ? `Ran ${i.study?.replace(/-/g, " ")} on ${o.site} (${o.run})` : o.held ? `Not run yet: ${HELD_WHY[o.held] || "held"}` : `Not run: ${o.not_available || "no result"}`;
+    case "offer_skills": return o.not_available || `Offered the skills for ${o.place}`;
+    case "get_run": return `Read the screen ${o.run || ""}`;
+    case "bring_in_layers": return o.not_available || (o.declined ? `Left out the layers offered for ${o.run}` : `Brought in for ${o.run}: ${(o.added || []).map((a) => `${a.dataset} (${a.not_checked ? "not checked" : `${a.count} ${a.scope}`})`).join("; ")}`);
+    case "remove_place": return `Removed ${o.removed}`;
+    case "ask_asset_type": return `Asked what's planned at ${o.place}`;
+    case "get_elevation": return o.not_checked ? `Elevation: not checked (${String(o.not_checked).slice(0, 80)})` : o.water_depth_m?.typical != null ? `Water depth about ${o.water_depth_m.typical} m (${o.dataset})` : `Elevation about ${o.elevation_m?.typical} m (${o.dataset})`;
+    case "sea_values": return [...(o.lines || []), ...(o.not_found || [])].join(" ") || "Read water depth and vessel traffic: nothing returned";
+    default: return ev.name;
+  }
+}
+
+// The skill chips (the profile's skills_offered), shown only while there's a place. "Screen for environmental
+// constraints" (the profile's wording) fills the input with the place in focus (or the latest place), ready to send
+// or add to. A skill that isn't built yet is a quieter "soon" chip: a tap says what it will do, with no model call
+// (Rob, 24 Nov: show the potential, never pretend to run). A chip that doesn't suit the place's role is hidden.
+// Finding is typing; drawing is the Draw button.
+function focusedOrLatest() {
+  return (W.focusName && placeByName(W.focusName)) || [...places.values()].at(-1) || null;
+}
+// The developable area's words for a place's screened asset type, when it has one of its own.
+const BUDGET_WORDS = { solar: "a solar farm", "wind-onshore": "onshore wind" };
+const assetLabelOf = (t) => BUDGET_WORDS[t] || null;
+export function paintChips() {
+  const row = document.querySelector(".chips");
+  row.hidden = !places.size;
+  const p = focusedOrLatest();
+  const role = p ? placeRole(p.origin || {}, p.feature.geometry).role : null;
+  row.querySelectorAll(".chip[data-skill]").forEach((b) => b.remove());
+  for (const s of W.profile?.skills_offered || []) {
+    if (s.id === "screen") continue; // the screen's chip is in the page, with its asset-type questions
+    const soon = s.status !== "ready";
+    const b = el("button", s.label, soon ? "chip soon" : "chip");
+    if (soon) { b.append(el("span", "soon", "soon-tag")); b.title = "Coming soon"; }
+    b.type = "button";
+    b.dataset.skill = s.id;
+    b.hidden = !!(s.roles && role && !s.roles.includes(role));
+    // A ready study fills the input for the place in focus, like the screen chip: ready to send or add to.
+    b.addEventListener("click", () => {
+      if (soon) { skillSoon(s); return; }
+      const q = focusedOrLatest();
+      if (!q || W.busy) return;
+      // The developable area depends on what's planned: say it when the place already knows (from a screen).
+      const planned = s.kind === "budget" && assetLabelOf(q.assetType) ? ` for ${assetLabelOf(q.assetType)}` : "";
+      say.value = `Run the ${s.label.toLowerCase()} for ${q.name}${planned}`; grow(); say.focus();
+      say.setSelectionRange(say.value.length, say.value.length);
+    });
+    row.append(b);
+  }
+}
+function skillSoon(s) {
+  const card = el("div", null, "msg analyst soon-note");
+  const p = el("p");
+  p.append(el("b", s.label), document.createTextNode(` isn't built yet. ${s.about}`));
+  card.append(p);
+  if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
+  else $("conversation").append(card);
+  card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  expandSheet();
+}
+
+// Whether the person's words already say what's planned (one thing, or a general screen); several named still asks.
+async function saidPlanned(p) {
+  const table = host.screening.assetTable();
+  if (!table?.assets || !Object.keys(table.assets).length) return false;
+  let offshore = false;
+  try { offshore = !!(await R.describe(ref, p.feature)).offshore; } catch { /* on land */ }
+  const read = readAsset([...said], table, { offshore });
+  return !!(read && !read.several);
+}
+
+// "What would you like for <place>?": the profile's skills as buttons, when the person hasn't said which analysis
+// (Rob, 24 Nov). A ready skill sends its request as the person's next message; a "soon" one says what it will do.
+export function offerSkills(name) {
+  const p = placeByName(name);
+  if (!p) throw new Error(`No place called "${name}".`);
+  const card = el("div", null, "msg analyst skill-pick");
+  card.append(el("p", `What would you like for ${p.name}?`));
+  const row = el("div", null, "picks");
+  const offered = (W.profile?.skills_offered || []).filter((s) => !s.roles || s.roles.includes(placeRole(p.origin || {}, p.feature.geometry).role));
+  for (const s of offered) {
+    const ready = s.status === "ready";
+    const label = s.id === "screen" ? (W.profile.wording?.screen_chip || "Screen for environmental constraints") : s.label;
+    const b = el("button", label, ready ? "chip" : "chip soon");
+    b.type = "button";
+    if (!ready) b.append(el("span", "soon", "soon-tag"));
+    b.addEventListener("click", () => {
+      if (W.busy) return;
+      if (!ready) { skillSoon(s); return; }
+      card.classList.add("done");
+      card.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+      send(s.id === "screen" ? `Screen ${p.name} for environmental constraints.` : `Run the ${s.label.toLowerCase()} for ${p.name}.`);
+    });
+    row.append(b);
+  }
+  card.append(row);
+  if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
+  else $("conversation").append(card);
+  card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  expandSheet();
+  return { place: p.name, offered: offered.map((s) => `${s.label || "screen"}${s.status === "ready" ? "" : " (not built yet)"}`) };
+}
+
+// Layers offered after a run (plan item 1, 26 Nov; js/bringin.js): one button per layer, all of them, or no. A tap runs
+// bring_in_layers with no model call, and code writes the reply, as the held-run buttons do.
+const offerCards = new Map(); // run id → the offer's card
+export function showOffer(record) {
+  const r = record.tobler_run;
+  const open = r.offer.items.filter((x) => x.state === "offered");
+  const card = el("div", null, "msg analyst layer-offer");
+  card.dataset.run = r.id;
+  card.append(el("p", `Bring in from the atlas, for ${r.id}?`));
+  const row = el("div", null, "picks");
+  const go = (layers, words) => {
+    if (W.busy) return;
+    card.classList.add("done");
+    card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    send(words, words, { name: "bring_in_layers", input: { run: r.id, layers } });
+  };
+  const button = (label, layers, words, cls = "chip") => { const b = el("button", label, cls); b.type = "button"; b.addEventListener("click", () => go(layers, words)); return b; };
+  for (const x of open) {
+    const b = button(x.dataset.title, [x.id], `Bring in ${x.dataset.title}`);
+    b.title = `${x.dataset.publisher || "Publisher not stated"} · ${x.dataset.licence_short} · for ${lowerLabel(x.label)}`;
+    row.append(b);
+  }
+  if (open.length > 1) row.append(button("All of them", ["all"], "Bring in all of them", "chip primary"));
+  row.append(button("No thanks", [], "No thanks, leave them out", "chip general"));
+  card.append(row);
+  offerCards.set(r.id, card);
+  // Under the reply, which says "use the buttons below".
+  if (W.pendingReply?.isConnected) W.pendingReply.after(card);
+  else $("conversation").append(card);
+  expandSheet();
+}
+// A run changed after it was shown (layers brought in, or the offer answered in words): the card's list, the offer's
+// buttons, and the saved project.
+function runChanged(record) {
+  const r = record.tobler_run;
+  const entry = runs.get(r.id);
+  if (entry) paintAdded(entry);
+  // What came in shows with the run (it replaces the plain search results the fetch put on the map).
+  if (r.added?.length && entry) showRunOnMap(record, { fit: false });
+  const card = offerCards.get(r.id);
+  if (card && !r.offer?.items?.some((x) => x.state === "offered")) { card.classList.add("done"); card.querySelectorAll("button").forEach((b) => { b.disabled = true; }); }
+  else if (card) card.querySelectorAll("button").forEach((b) => { const x = r.offer.items.find((y) => b.textContent === y.dataset.title); if (x && x.state !== "offered") b.disabled = true; });
+  saveSoon();
+}
+export function paintAdded(entry) {
+  const r = entry.record.tobler_run;
+  const box = entry.card.querySelector(".added");
+  if (!box) return;
+  const added = r.added || [];
+  box.hidden = !added.length;
+  if (!added.length) return;
+  box.querySelector("summary").textContent = `Brought in after the run (${added.length})`;
+  const ul = box.querySelector("ul");
+  ul.replaceChildren(...added.map((a) => el("li", `${a.dataset} (${a.publisher || "publisher not stated"}; ${a.licence_class === "unknown" ? "licence not stated" : a.licence}; checked ${String(a.checked_at).slice(0, 10)}): ${a.not_checked ? `not checked (${a.not_checked})` : a.count ? `${a.count} within ${U.dist(a.within_km)}${a.nearest?.[0] ? `, nearest ${a.nearest[0].name} ${U.dist(a.nearest[0].distance_km)}` : ""}` : `none within ${U.dist(a.within_km)}`}. For ${lowerLabel(a.for)}.`)));
+  box.querySelector(".added-note").textContent = "Fetched after the run, at your request. The decision and flags above were made without these; a re-run includes them.";
+}
+
+// "What's planned at <place>?": a few buttons, More… for the rest, and a general screen. A tap screens at once.
+export async function askAssetType(name, question, { first = [] } = {}) {
+  const p = placeByName(name);
+  if (!p) throw new Error(`No place called "${name}".`);
+  let offshore = false;
+  try { offshore = !!(await R.describe(ref, p.feature)).offshore; } catch { /* reference not loaded: on land */ }
+  const base = picksFor(assetPicks(), offshore);
+  // The analyst's guess, or the things the person named, go first (and out of the rest, so none shows twice).
+  const lead = first.filter((k) => k?.label);
+  const same = (a, b) => a.type === b.type && (a.planned || null) === (b.planned || null);
+  const shown = [...lead, ...base.shown.filter((k) => !lead.some((x) => same(x, k)))].slice(0, Math.max(base.shown.length, lead.length));
+  const more = [...base.shown, ...base.more].filter((k) => !shown.some((x) => same(x, k)));
+  const card = el("div", null, "msg analyst asset-pick");
+  card.append(el("p", question || `What's planned at ${p.name}? It sets how far the screen looks.`));
+  const row = el("div", null, "picks");
+  const go = (pick) => {
+    if (W.busy) return;
+    card.classList.add("done");
+    card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    const m = pickMessage(p.name, pick);
+    // A pick answers for the place too, when it was still a proposal.
+    if (p.status === "proposed") { p.status = "accepted"; paintStatus(p); scheduleRefresh(); }
+    // A screen held for this place runs from the page with what was asked and this pick, with no model call.
+    const held = tools.pendingFor(p);
+    if (held?.tool === "screen_site") {
+      const input = { ...held.input, place: p.name, asset_type: pick?.type || "other", assumed: false };
+      delete input.planned; delete input.asset_from;
+      if (pick?.planned) input.planned = pick.planned;
+      send(m.text, m.text, { name: "screen_site", input });
+    } else send(m.text, m.forModel);
+  };
+  const button = (pick, cls = "chip") => { const b = el("button", pick ? pick.label : "Just a general screen", cls); b.type = "button"; b.addEventListener("click", () => go(pick)); return b; };
+  shown.forEach((k, j) => row.append(button(k, j < lead.length && lead.length === 1 ? "chip primary" : "chip")));
+  if (more.length) {
+    const m = el("button", "More…", "chip more"); m.type = "button";
+    m.addEventListener("click", () => { m.remove(); more.forEach((k) => row.insertBefore(button(k), general)); });
+    row.append(m);
+  }
+  const general = button(null, "chip general");
+  row.append(general);
+  card.append(row);
+  if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
+  else $("conversation").append(card);
+  card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  expandSheet();
+  return { place: p.name, setting: offshore ? "offshore" : "onshore", options: [...shown, ...more].map((k) => k.type) };
+}
+
+// Speech: the browser's own recognition where it exists (Chrome, Edge, Safari). Typing always works.
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+export function initChat() {
+  MEASURES = new Set(["find_features_near"]);
+  say = $("say");
+  say.addEventListener("input", grow);
+  say.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("ask").requestSubmit(); } });
+  $("ask").addEventListener("submit", (e) => { e.preventDefault(); send(say.value.trim()); });
+  document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => send(b.textContent.trim())));
+  window.toblerLog = sessionLog;
+  sharer = createLogSharer({ url: CONFIG.proxyUrl && `${CONFIG.proxyUrl}/logs`, enabled: () => store.get("shareSessions") !== "no" });
+  window.toblerSharer = sharer; // for tests
+  // When what's planned there isn't known yet, the chip asks with quick picks first (no model call); once a place
+  // has been screened, it fills the input as before.
+  document.querySelector(".chip[data-screen]").addEventListener("click", async () => {
+    const p = focusedOrLatest();
+    if (!p || W.busy) return;
+    // Not screened yet: what the person already said is planned counts (30 Nov, Almondvale: "a housing development of
+    // 110 flats" in the first message, then the chip asked again, without housing). The screen reads the words itself.
+    if (!p.assetType && !(await saidPlanned(p))) { askAssetType(p.name); return; }
+    say.value = `Screen ${p.name} for environmental constraints`; grow(); say.focus();
+    say.setSelectionRange(say.value.length, say.value.length);
+  });
+  host.onRunChanged = runChanged;
+  if (Speech) {
+    const mic = $("mic"); mic.hidden = false;
+    let rec = null, base = "";
+    mic.addEventListener("click", () => {
+      if (rec) { rec.stop(); return; }
+      rec = new Speech(); rec.lang = navigator.language || "en-GB"; rec.interimResults = true; rec.continuous = false;
+      base = say.value ? say.value.replace(/\s*$/, " ") : "";
+      rec.onresult = (e) => { say.value = base + Array.from(e.results).map((r) => r[0].transcript).join(""); grow(); };
+      rec.onerror = (e) => activity(e.error === "not-allowed" ? "Microphone access was blocked. You can type instead." : `Speech stopped: ${e.error}.`);
+      rec.onend = () => { rec = null; mic.classList.remove("on"); mic.title = "Speak"; say.focus(); if (!W.busy) activity(""); };
+      rec.start(); mic.classList.add("on"); mic.title = "Stop listening";
+      activity("Listening…", true);
+    });
+  }
+}

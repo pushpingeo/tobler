@@ -7,7 +7,7 @@ import * as R from "../js/reference.js";
 import { createPlaceTools } from "../js/placetools.js";
 import { parseSkill } from "../js/converse.js";
 import { chooseAsset, readDistances, runBand, runDistancesLine, ladderBand, runRings } from "../js/reach.js";
-import { runScreening, createScreening, evidenceWithin, nearestByTheme, flagBeyond, reassess, parseResult, traceFlags, traceResult, notRaisedGap, footprintOf, headline, RUN_SCHEMA } from "../js/ntrrun.js";
+import { runScreening, openRun, gatherChecks, fetchChecks, traceChecks, judge, settleRecord, createScreening, evidenceWithin, nearestByTheme, flagBeyond, reassess, parseResult, traceFlags, traceResult, notRaisedGap, footprintOf, headline, RUN_SCHEMA } from "../js/ntrrun.js";
 import * as G from "../js/geometry.js";
 import { siteChange, rerunInput, runLines, outOfDateText } from "../js/outofdate.js";
 import * as K from "../js/checks.js";
@@ -487,6 +487,10 @@ await test("findings get IDs in the order shown; without relevance (a study, an 
   // A screen drops the analyst's decision word (package E, Rob 27 Nov): no "major issue"; its headline is code's.
   assert.equal(rec.tobler_run.decision, null);
   assert.equal(rec.tobler_run.industry, "energy");
+  // The screen config it ran on (work package R, step 2): named in the record, and kept by the share link.
+  assert.equal(rec.tobler_run.screen_config.id, "default");
+  assert.match(rec.tobler_run.screen_config.version, /^[\d?]+\.[\d?]+\.[\d?]+-[0-9a-f]{8}$/);
+  assert.deepEqual((await import("../js/share.js")).slimRun(rec).tobler_run.screen_config, rec.tobler_run.screen_config);
   assert.equal(rec.tobler_run.flags[0].id, "F-01");
   assert.equal(headline(rec).decision, undefined);
   assert.ok(!/major issue/i.test(JSON.stringify(headline(rec))));
@@ -1377,6 +1381,60 @@ await test("the sealed screen (26 Nov): one judgement with no tools, then the at
   assert.ok(!r2.offer.items.some((x) => x.dataset.atlas_id === "wreck"), "not offered again");
   assert.match(r2.replaces.diff.lines.join(" "), /This run also judged what you brought in: Worldwide wreck locations/);
   assert.ok(atlasCalls.slice(before).some(([tool, a]) => tool === "fetch_features" && a.id === "wreck" && a.limit === 500));
+});
+
+// Work package R, step 4: a run in stages, each usable on its own from a run prepared by the stages before it.
+const stageArgs = (model, extra = {}) => ({ broughtIn: BROUGHT, host: host(), site, asset: chooseAsset(table, { asset_type: "oil-gas-field", offshore: true }), skill, callClaude: model, model: "claude-haiku-5-5", runId: "R1",
+  inputs: { asset_type: "oil-gas-field", asset_label: "offshore oil or gas field", asset_assumed: true }, now: () => "2026-11-18T05:00:00Z", ...extra });
+// The data tools stamp checked_at from their own clock, so timings and those stamps are set aside.
+const noTimes = (rec) => JSON.parse(JSON.stringify(rec, (k, v) => (k === "ms" || k === "checked_at" ? 0 : v)));
+
+await test("stages: opening a run and gathering its checks fetches no layer and asks no model", async () => {
+  atlasCalls.length = 0;
+  const model = standardScript();
+  const run = openRun(stageArgs(model));
+  assert.equal(run.reach, undefined);
+  assert.equal(run.evidence.length, 0);
+  await gatherChecks(run);
+  assert.equal(atlasCalls.filter(([t]) => t === "fetch_features").length, 0);
+  assert.equal(model.calls.length, 0);
+  assert.ok(run.plans.length > 5);
+  assert.equal(run.reach, run.reachRec.furthest_km);
+  // Only a check with no source here has its answer already (not checked, with the reason); nothing is fetched yet.
+  assert.equal(run.results.size, run.plans.filter((p) => K.unsourced(p)).length);
+  for (const [, r] of run.results) assert.equal(r.state, "not_checked");
+});
+
+await test("stages: only judge asks the model, and the stages in order give the record runScreening gives", async () => {
+  const whole = await runScreening(stageArgs(standardScript()));
+  const model = standardScript();
+  const run = openRun(stageArgs(model));
+  await gatherChecks(run);
+  await fetchChecks(run);
+  traceChecks(run);
+  assert.equal(model.calls.length, 0);
+  assert.ok(run.checkResults.length > 5);
+  assert.match(run.baselineLines.join("\n"), /\(must\)/);
+  await judge(run);
+  assert.equal(model.calls.length, 1);
+  assert.equal(model.calls[0].tools, undefined);
+  const record = await settleRecord(run);
+  assert.deepEqual(noTimes(record), noTimes(whole));
+});
+
+await test("stages: judge is one seam; another judgement on the same traced checks changes the flags and nothing measured", async () => {
+  const run = openRun(stageArgs(standardScript()));
+  await gatherChecks(run);
+  await fetchChecks(run);
+  traceChecks(run);
+  const checksBefore = JSON.stringify(run.checkResults), evidenceBefore = run.evidence.length;
+  const quiet = scriptedModel([final('Nothing to raise.\n```json\n{"flags":[],"data_gaps":[],"checked":[]}\n```')]);
+  await judge(Object.assign(run, { callClaude: quiet }));
+  assert.equal(quiet.calls.length, 1);
+  const record = await settleRecord(run);
+  assert.equal(record.tobler_run.flags.length, 0);
+  assert.equal(JSON.stringify(record.tobler_run.checks), checksBefore);
+  assert.equal(record.features.filter((f) => f.properties.role === "evidence").length, evidenceBefore);
 });
 
 console.log(`${passed} ntrrun tests passed`);

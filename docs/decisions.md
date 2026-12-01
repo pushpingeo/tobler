@@ -2,6 +2,183 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 30 Nov 2026 (evening): work package R, the refactor (branch `refactor-r`)
+Rob's order: on a branch, step by step, each gated; no answer may change; no `worker/` changes. Package:
+`claude/work-package-r-refactor-2026-11-30.md`.
+- **Baseline (step 1), on `refactor-r` at `9d72e57` (identical to main).** `npm test` 468. Browser checks: 14 of 16
+  pass; two fail on main already and must stay as they are: `browser-fixtures` (page 1 over A4 on desktop, four runs,
+  left for Rob in `9d72e57`) and `browser-osmcopy` "desktop outside: only the manifest read (2, 0)" (expects one
+  manifest; since `e4a9892` uk and nl are both read; the check wasn't run then). Gate: the first run
+  (`gate-r-baseline`) showed 9 "regressions" on R1, R2 and R5, every one "not checked": Tobler's OpenStreetMap copy
+  couldn't be read and all three Overpass servers failed, mid-run. The copy answered minutes later (release
+  2026-11-29). Re-run alone (`gate-r-baseline-2`): **60 of 93**, no regressions; judgement 0 of 91 lines at fault,
+  23 of 23, 56 of 60 must facts flagged, 7 overruled. **Rule for the package:** a step's regression that is only "not
+  checked" with a source outage as the reason gets one re-run; any other moves stop the work and go to Rob.
+- **Step 2: the screen config** (`js/screenconfig.js`). The shape Rob agreed (30 Nov, evening): id, version, markets,
+  topics, checks, areas, rules, and the asset parts (scope, picks, applies, general, rows, irz, protection), plus the
+  profile's studies. **Id `default`** (Rob): one worldwide catalogue today, gated for the UK (`markets: ["uk"]`); the
+  Netherlands will be the first screen that is truly per country. **Version** `<checks>.<assets>.<profile>-<hash8>`
+  (FNV-1a over what's screened, the same in Node and the browser; the files' `about` and `fields` notes are left out
+  of the hash). **Rules** hold the flag limit and the ladder; the 50 km fetch cap stays a constant (a standing
+  decision, not something a screen varies). The flag limit now reaches the analyst's prompt from the config
+  (`systemForScreen(skill, flagLimit)`, 12 as before); a re-assessment keeps the constant.
+  - **Built from today's files, nothing moved.** `catalogueOf` and `assetTableOf` give back checks.json's and
+    assets.json's shapes; a unit test proves they deep-equal the files. That is why no answer can change.
+  - **Asset parts, from the code:** no check is switched on or off by asset today (`applies` is empty). An asset
+    changes a screen only by its scale, its `extends`, the IRZ categories read and the budget's protection rows.
+  - **Who passes it:** the page (`host.config`, rebuilt when Settings → Industry changes the profile), the gate and
+    `try-requests` (both build it once). `host.checks` and createScreening's `table` are gone from all three.
+    **Kept for one step:** `configFor(host)` builds a config from an older host's `checks`, `profile` and table, so the
+    34 unit-test hosts run unchanged (and so prove old and new wiring agree). Step 3's single builder retires it.
+    `js/placetools.js` still reads the profile's `skills_offered` for studies (the same array as `config.studies`);
+    moved in step 3 to avoid an import loop now.
+  - **Where it travels (lesson 8):** the record (`screen_config: {id, version}`), the share link (its own `pick`, so
+    the invariant-10 test's exact match on the `presentation_crs` line is untouched), the report's method line and
+    the data pack's README rows. `browser-run-card` checks the page's run names it, desktop and phone.
+  - **Gate, step 2 (`gate-r-step2`):** 60 of 93, no regressions; judgement 0 of 98 lines at fault, 23 of 23, 59 of
+    60 must facts flagged, 6 overruled, 8 of 8 at the limit. The gate's runs carry the same version as the page's
+    (`default 8.1.2-08a3ee5c`).
+- **Step 3: one core** (`js/core.js`). `loadCore(read)` loads the catalogue files, the industry profile and the skills
+  it names (the conversation's two, its screen, its studies); `createCore({ data, host, … })` adds them to the caller's
+  host with the screen config and builds the screening. The page, the gate and `try-requests` all use it; each keeps
+  its own environment (how it reaches the atlas, EPSG, the network and the model). What changed by unifying:
+  - **The gate now loads the study skills** (it had only the screen's), so it could run a study. Screens unchanged.
+  - **`try-requests`' conversation skills and "coming soon" list come from the same place as the page's**
+    (`conversationSkillNames`, `COMING_SOON`); the lists were equal, now they can't drift. Its `skillText` for an
+    unknown skill now answers empty, as the page's does (it gave the place-finding method).
+  - **The page's skills come from the profile** (`skillNamesFor`), not a hard-coded list of five; for Environment and
+    Energy it's the same five.
+  - **The gate still reads its files fresh for each site,** so a run can't leave a changed object behind for the next.
+  - **Checked offline:** the gate's offline plumbing run on R1 gives the same 45 checks, states, config and record
+    fields before and after.
+  - **Not done:** `configFor`'s older-host path in `js/ntrrun.js` stays, now used only by the unit tests' hand-built
+    hosts (34 of them, several overriding the profile); moving them all to `createCore` is churn with no gain for the
+    product. Every real caller goes through `createCore`.
+- **Step 4: `runScreening` in stages** (1 Dec, `js/ntrrun.js`). `runScreening` is now six calls on one run object:
+  `openRun` (the site as screened, the evidence store, the run's own sealed tools; no network), `gatherChecks` (where
+  the site is, the screen config, the plans and reaches), `fetchChecks` (`fetchBoundaries`, `fetchLayers`,
+  `answerLayerChecks`, `fetchBroughtIn`, `settleValues`), `traceChecks` (answers tied to evidence ids, the analyst's
+  lines), `judge` (the one model call and, if the reply was cut off, up to two repair tries; a budget asks no model) and `settleRecord`. All exported.
+  - **How it was split:** the function's own lines were moved, not retyped, by a script; each stage opens by reading
+    what it needs from the run and ends by adding what it made. Three lines changed: the evidence store and the tool
+    wrapper read the run's furthest reach as `run.reach` (they were closures over a variable declared further down).
+    `plainName`, `nameOf`, `keyOf` and the "plan answered by a tool" lookup moved to module level, same text.
+  - **Order kept:** the raster values still start with the layers and are awaited after the brought-in layers, so
+    events arrive in the same order. `planFor` is asked at the same two moments as before.
+  - **Stayed in `js/ntrrun.js`** rather than a new file: the stages use a dozen helpers that live there, and a second
+    file would import them back in a loop. A stage file per job can follow if the stages grow.
+  - **Screen, study and budget** still share the stages; what differs sits in the stage that owns it (which checks in
+    `gatherChecks`, no model in `judge`, the decision in `settleRecord`). Not untangled further: that would change code
+    paths, and this step may not.
+  - **Proved the same, three ways:** (1) every `runScreening` call the unit tests make (44: 38 screens, 2 studies, 4
+    budgets; 3 repaired, 25 with brought-in layers, 2 search areas, 1 inside-only) had its record and its
+    event stream saved before and after: identical, timings and clock stamps aside; (2) the gate's offline run on R1,
+    record and events: identical; (3) a lint for names used before they exist or not defined: none in the new file
+    (the old one had the three closures). Three new unit tests run the stages on their own (481).
+  - **Not covered by (1) and (2):** the live network paths (real Overpass, real atlas answers). The gate covers those.
+  - **Gate, step 4 (`gate-r-step4`, against `gate-r-step3`):** 60 of 93, no regressions; judgement 0 of 100 lines at
+    fault, 23 of 23, 57 of 60 must facts flagged, 8 overruled, 7 of 8 at the limit. Browser checks: 14 of 16, the two
+    known failures word for word as before (705 lines pass before and after).
+- **Step 5: `js/workspace.js` split into `js/ws/`** (1 Dec). Twelve files, as agreed: `state`, `map`, `places`,
+  `projects`, `host`, `cards`, `sitefile`, `servicepanel`, `progress`, `runcard`, `chat`, `sheet`. `workspace.js` is
+  now the entry: it imports each part's init function and calls them in the order the single file ran its code.
+  - **How it was split:** by a script that moved every top-level statement whole, by line range, to its file (parsed,
+    not pattern-matched, so a local name that shadows a shared one is left alone). Functions and constants with
+    nothing evaluated on load stay at module level. Everything that ran on load (55 statements, and any constant that
+    calls something or reads another declared value) went into its file's init function, in the original order:
+    `initSettings`, `initReference`, `initMap`, `initProjects`, `initKey`, `initPlaces`, `initHost`, `initSiteFile`,
+    `initServicePanel`, `initChat`, `initSheet`. So nothing runs when a file is merely imported, and import loops
+    between the parts are harmless (the `progress` lesson).
+  - **Shared state that changes** (20 names that are reassigned and used from more than one file: the drawing tools,
+    the selected place, the profile, the run in hand, busy…) is one object, `W`, in `ws/state.js`, read and written in
+    place as `W.name`. `places`, `counts` and `runs` (filled and emptied, never reassigned) are constants there. State
+    used by one file only stays a plain variable in that file. Constants that are set on load (`ref`, `host`, `tools`,
+    `project`, DOM handles) became `let`, assigned once in their init; other files read them through live imports.
+  - **By hand, after the script:** the map functions below; `W`'s comments; a header on each file; `scheduleRefresh`
+    placed in `ws/map.js` (it redraws the places' shapes); `test/units.test.mjs` now also looks in `js/ws/` for stray
+    conversion factors (it listed `js/` only, so the split would have hidden these files from it).
+  - **The map engine stays swappable (Rob, 1 Dec).** The MapLibre map object is private to `ws/map.js` (not
+    exported). Other files ask in Tobler's terms: `fitTo`, `flyToPoint`, `zoomTo`, `showHighlight`, `highlight`,
+    `showSiteFileShapes`, `paintPlaceColour`, `whenMapIdle`, `mapView`, `viewBounds`, `showRunOnMap`, `showFindings`,
+    `addFindings`, `clearFindings`, `showCandidates`, `drawFindings`, `setFocus`, `showFeatureSet`, `paintMask`,
+    `scheduleRefresh`. Drawing goes through `ws/places.js`: `addShape`, `drawReady`, `setMode`,
+    `startAdjust`, `endAdjust`, `removePlace`, `applyGeometry`. Geodesy is untouched (invariant 1): a map library draws
+    what code has already transformed.
+  - **What still reaches MapLibre or Terra Draw outside `ws/map.js`** (the inventory for a later swap):
+    - `ws/servicepanel.js`: the panel's own small map is a second MapLibre map, built and driven directly in
+      `openServicePanel` (the map, its sources and layers, its events), `setServiceLayer` (the raster layer),
+      `drawServiceLayer` (bounds, the features source), `pickServiceFeature` (the click's `lngLat`, zoom),
+      `paintServicePicks` (the picks source) and `closeServicePanel` (removes the map). Left as is: wrapping a whole
+      second map changes more than this step should.
+    - `ws/places.js`, Terra Draw through `W.draw`: `addShape`, `drawReady`, `featureOf`, `setShapeColour` and
+      `drawStyles` (Terra Draw's style options), `setMode`, `showHint`, `startAdjust`, `endAdjust`, `onSelect`,
+      `removePlace`, `applyGeometry`, and `initPlaces` (the tray's buttons and Escape). `onFinish`, `onSelect` and
+      `onDeleted` take Terra Draw's events (registered in `ws/map.js` `start`).
+    - `ws/map.js` `start` puts `window.__ws = { map, draw, … }` on the page for the browser checks, which drive
+      MapLibre and Terra Draw directly (`scripts/browser-*.mjs`).
+    - `ws/state.js` holds `W.draw`, so any file could reach Terra Draw; only the rule stops it (no test yet).
+    - `js/findings.js` `colourExpression` builds a MapLibre style expression for the findings layer; `BASEMAP` (a
+      MapLibre style address) goes from `ws/map.js` to the service panel.
+    - Not in the workspace: the report, sheet and series pages use MapLibre for their basemap (`js/basemapwarp.js`,
+      `js/reportpage.js`, passed in by `js/sheetpage.js` and `js/seriespage.js`); `js/mapsheet.js` itself has none.
+  - **Checked:** lint on the new files (no undefined name, no write to an imported name, no unused import);
+    `npm test` 481; all 16 browser checks after the script alone and again after the hand edits, the same 705 lines
+    passing and the two known failures word for word.
+  - **Not checked by any script:** real WebGL drawing on a phone, the fallback basemap when the tiles can't be reached,
+    ArcGIS sign-in, and dictation. Rob's real run covers the first; the others are unchanged code moved whole.
+  - **Approximations:** none that can change an answer; the split touches no run, check or catalogue code. One
+    difference in kind: load-time constants are now `let` (assigned once), so the language no longer stops a second
+    assignment; the lint does.
+  - **Gate, step 5 (`gate-r-step5`, against `gate-r-step4`):** 60 of 93, no regressions; judgement 0 of 107 lines at
+    fault, 23 of 23, 57 of 60 must facts flagged, 4 overruled, 7 of 8 at the limit.
+- **Step 6: docs** (1 Dec). `CLAUDE.md` gains "Where the run and the page are": one core, the six stages, the page's
+  init rule and `W`, and the map rule with a pointer to the inventory above. The plan doc and the package doc carry
+  the state. No code.
+- **Seen in the gate runs, not from the refactor:** the analyst goes over its 12-flag limit by more than the plan
+  says ("13 against 12"). Flags per screen reached 16 and 18 on main's 30 Nov runs (`…-pieces` R1, `…-office-loop`
+  R2) and 17, 16 and 20 on this branch (step 3 R5, step 4 R6, step 5 R2 and R6). The prompt's limit is word for word
+  the same; code still doesn't cut. It bears on Rob's open call (leave it, or cut in code).
+- **Cold review of the branch against main** (1 Dec, a separate agent, reading only). Steps 4 and 5: no defect found
+  (every stage's reads and writes, the order of awaits and events, all 224 moved declarations, the nine replaced map
+  calls, 97 listeners before and after). It corrected the inventory and three claims above, and found comments the
+  split had dropped (restored). **Open, from step 3, for Rob:** the page's loading changed in ways no check covers,
+  all while files load or when one fails:
+  1. one skill file failing to load now leaves the profile unset, so no screen runs (`loadProfile` waits for every
+     skill before it sets the profile; before, only that skill was lost);
+  2. skills load after the industry index and the profile, two round trips later than before, and not at all if the
+     index fails;
+  3. before `assets.json` arrives the asset table reads as empty, not missing: `js/placetools.js` `settleFor` and the
+     study and budget paths don't tell the two apart;
+  4. a study now needs `assets.json` too, and without it runs with no checks and still writes a record;
+  5. so `configFor`'s older path is not "only the unit tests'": the page takes it whenever the config isn't ready.
+  Not fixed at first: each fix changes loading behaviour, which is Rob's call on a branch whose rule is no change.
+- **Fixed on Rob's go (1 Dec): findings 1 and 4.**
+  - **A skill that fails to load is lost alone** (`js/core.js` `loadProfile`): each skill settles by itself, the
+    profile is set whatever happens, and what failed is listed in `data.skills_failed` and asked for again next time.
+    The page says which part is missing ("Part of the analyst's method didn't load (developable area); the rest
+    works. Reload the page to try again."). `loadCore` with the profile (the gate, `try-requests`) still throws if
+    any skill is missing: a gate run on half its skills should fail loudly.
+  - **A study or budget refuses to run with no checks** (`js/ntrrun.js` `study`): when the catalogue isn't in (still
+    loading, or `assets.json` or `checks.json` failed), it throws "The checks for the … haven't loaded yet", as a
+    screen already did, before any run id, card or record. Invariant 4: no record that ran nothing.
+  - **Left as notes (findings 2, 3 and 5):** skills load after the index and the profile; `settleFor` reads an empty
+    table as a table; `configFor`'s older path serves the page until the config is ready. None writes a record or
+    changes an answer; each lasts only while files load.
+  - **Tests:** two unit tests in `test/core.test.mjs` (483 in all) and a new browser check,
+    `scripts/browser-loading.mjs` (17 checks now): it blocks the skill file, then the asset table, on desktop and
+    phone, 24 lines. On the code before the fix it can't pass (the profile is null and it stops).
+  - **Gate (`gate-r-review-fixes`, against `gate-r-step6`):** 60 of 93, no regressions; judgement 0 of 99 lines at
+    fault, 23 of 23, 59 of 60 must facts flagged, 8 overruled.
+  - **Not covered:** a file that answers 404 with a page of HTML rather than failing. `read` in `ws/host.js` doesn't
+    look at the status (it didn't on main either), so a skill "loads" as that page's text. GitHub Pages serves all or
+    nothing per deploy, so the real case is a dropped connection, which is covered.
+- **A preview of the branch on the live site (Rob's go, 1 Dec).** `preview-r/` on main (`9b3023e`): a copy of
+  `refactor-r`'s site at `de9c936` (the pages, `js`, `css`, `catalogue`, `skills`, `data`, `fonts`, `img`), at
+  `asktobler.com/preview-r/` and `pushpingeo.github.io/tobler/preview-r/`. A new folder only: nothing live reads it,
+  and it reads nothing outside itself (checked headless, desktop and phone; main's `npm test` 468 with it in place).
+  It shares the live site's saved project in the browser, and ArcGIS sign-in doesn't work from it. It is a copy, so a
+  later change to the branch needs copying again. Delete it once the branch is merged (a deletion: Rob's go).
+
 ## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
 From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).
 - **NL copy read.** The atlas published `osm/nl.json` on 27 Nov (12 provinces, Zuid-Holland included); Tobler only
