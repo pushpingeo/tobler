@@ -125,6 +125,15 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
   - **Approximations:** none that can change an answer; the split touches no run, check or catalogue code. One
     difference in kind: load-time constants are now `let` (assigned once), so the language no longer stops a second
     assignment; the lint does.
+  - **Gate, step 5 (`gate-r-step5`, against `gate-r-step4`):** 60 of 93, no regressions; judgement 0 of 107 lines at
+    fault, 23 of 23, 57 of 60 must facts flagged, 4 overruled, 7 of 8 at the limit.
+- **Step 6: docs** (1 Dec). `CLAUDE.md` gains "Where the run and the page are": one core, the six stages, the page's
+  init rule and `W`, and the map rule with a pointer to the inventory above. The plan doc and the package doc carry
+  the state. No code.
+- **Seen in the gate runs, not from the refactor:** the analyst goes over its 12-flag limit by more than the plan
+  says ("13 against 12"). Flags per screen reached 16 and 18 on main's 30 Nov runs (`…-pieces` R1, `…-office-loop`
+  R2) and 17, 16 and 20 on this branch (step 3 R5, step 4 R6, step 5 R2 and R6). The prompt's limit is word for word
+  the same; code still doesn't cut. It bears on Rob's open call (leave it, or cut in code).
 
 ## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
 From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).
