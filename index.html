@@ -9,7 +9,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=2c95e0f3">
+<link rel="stylesheet" href="css/workspace.css?v=958fc18b">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -47,11 +47,11 @@
   "./js/industry.js": "./js/industry.js?v=cc1bdc2f",
   "./js/licence.js": "./js/licence.js?v=3385dd2d",
   "./js/nearness.js": "./js/nearness.js?v=6807b2f9",
-  "./js/ntrrun.js": "./js/ntrrun.js?v=ab86c98d",
+  "./js/ntrrun.js": "./js/ntrrun.js?v=5d4c8865",
   "./js/osmchecks.js": "./js/osmchecks.js?v=cba98de9",
   "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=92c7b92e",
   "./js/outofdate.js": "./js/outofdate.js?v=769e802b",
-  "./js/placetools.js": "./js/placetools.js?v=63adce70",
+  "./js/placetools.js": "./js/placetools.js?v=1f20af8f",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
   "./js/presentation.js": "./js/presentation.js?v=82514713",
   "./js/projectstore.js": "./js/projectstore.js?v=c0e11ae3",
@@ -60,7 +60,7 @@
   "./js/relation.js": "./js/relation.js?v=1dfb524a",
   "./js/relevance.js": "./js/relevance.js?v=d5fe14a9",
   "./js/rundiff.js": "./js/rundiff.js?v=5cee7db6",
-  "./js/runreply.js": "./js/runreply.js?v=26b3d0d3",
+  "./js/runreply.js": "./js/runreply.js?v=c860b447",
   "./js/screenconfig.js": "./js/screenconfig.js?v=d0229f56",
   "./js/seavalues.js": "./js/seavalues.js?v=fd697cba",
   "./js/servicesite.js": "./js/servicesite.js?v=142927ba",
@@ -76,14 +76,14 @@
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
   "./js/workspace.js": "./js/workspace.js?v=eebda784",
-  "./js/ws/cards.js": "./js/ws/cards.js?v=35506206",
-  "./js/ws/chat.js": "./js/ws/chat.js?v=0b50d30c",
+  "./js/ws/cards.js": "./js/ws/cards.js?v=91cebace",
+  "./js/ws/chat.js": "./js/ws/chat.js?v=b0190acf",
   "./js/ws/host.js": "./js/ws/host.js?v=947ad5a2",
   "./js/ws/map.js": "./js/ws/map.js?v=1f9b718a",
   "./js/ws/places.js": "./js/ws/places.js?v=06a7b244",
   "./js/ws/progress.js": "./js/ws/progress.js?v=4fd27b4d",
   "./js/ws/projects.js": "./js/ws/projects.js?v=5fe5222b",
-  "./js/ws/runcard.js": "./js/ws/runcard.js?v=e1af0557",
+  "./js/ws/runcard.js": "./js/ws/runcard.js?v=71d9de74",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=4a426567",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=55555625",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=258c7cdc",
@@ -259,6 +259,7 @@
     <header>
       <h2></h2>
       <span class="badge"></span>
+      <button type="button" class="fold-btn" data-op="fold" aria-expanded="true" aria-label="Collapse this card" title="Collapse this card"></button>
     </header>
     <p class="summary"></p>
     <details class="origin"><summary></summary><div></div></details>
@@ -369,6 +370,7 @@
       <h2><span class="kind">Constraints screen</span>: <span class="site"></span></h2>
       <span class="meta"></span>
       <button type="button" class="icon-btn" data-op="show" aria-label="Zoom to this run" title="Zoom to this run"><span class="ic ic-focus" aria-hidden="true"></span></button>
+      <button type="button" class="fold-btn" data-op="fold" aria-expanded="true" aria-label="Collapse this card" title="Collapse this card"></button>
     </header>
     <p class="setup"></p>
     <p class="asset-from" hidden><span></span> <button type="button" class="link" data-op="change-asset">Change</button></p>

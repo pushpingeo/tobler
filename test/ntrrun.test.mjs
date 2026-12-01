@@ -15,6 +15,10 @@ import { laeaInverse } from "../js/areabudget.js";
 import { budgetRules, resolveDeductions, classMatches } from "../js/developable.js";
 import { BUDGET_RULE_IDS, BUDGET_ASSETS } from "../js/placetools.js";
 import { finishTurn } from "../js/runreply.js";
+// The plan comes first (plan step 2, 1 Dec): a first run of a skill on a place is held with what it would do, and
+// the card's button sends it. This is that button; anything that isn't a plan comes back as it is.
+const go = async (t, tool, input) => { const o = await t.exec(tool, input); if (o?.held !== "plan") return o; t.approvePending(input.place); return t.exec(tool, input); };
+
 const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b} (±${tol})`);
 
 let passed = 0;
@@ -276,8 +280,19 @@ await test("screen_site from the conversation: needs a place, runs sealed, retur
   h.screening = createScreening({ host: h, table, skill, callClaude: standardScript(), onRun: (rec) => shown.push(rec) });
   const t = createPlaceTools(h);
   await assert.rejects(t.exec("screen_site", { place: "Area 9", asset_type: "oil-gas-field" }), /No place called "Area 9"/);
-  const out = await t.exec("screen_site", { place: "Area 1", asset_type: "oil-gas-field", assumed: true });
+  // The plan first (1 Dec): held, with what the run would do worked out by the run's own first two stages.
+  const plan = await t.exec("screen_site", { place: "Area 1", asset_type: "oil-gas-field", assumed: true });
+  assert.equal(plan.held, "plan");
+  assert.equal(shown.length, 0, "nothing ran, and nothing was fetched for the plan");
+  const out = await go(t, "screen_site", { place: "Area 1", asset_type: "oil-gas-field", assumed: true });
   assert.equal(out.run, "R1");
+  // The plan shown is the plan the run followed: the same checks, the same distances, the same gaps.
+  const ran = shown[0].tobler_run;
+  assert.equal(plan.will.checks, ran.checks.length);
+  assert.equal(plan.will.range, ran.reach.range);
+  assert.equal(plan.will.furthest_km, ran.reach.furthest_km);
+  assert.ok(plan.will.no_data <= ran.checks.filter((c) => c.state === "not_checked").length, "every check with no data here is among the run's not checked");
+  assert.equal(plan.will.asset_label, "offshore oil or gas field");
   // Run from the conversation, with nothing brought in: the pipelines come from their check; the wreck the result cites
   // was never fetched, so that flag isn't raised.
   assert.equal(out.flags, 1);
@@ -307,7 +322,7 @@ await test("outside the profile (housing): screened at once as a general screen;
   const script = standardScript();
   h.screening = createScreening({ host: h, table, skill, callClaude: (req) => { if (req.messages.length === 1) firsts.push(String(req.messages[0].content)); return script(req); }, onRun: (rec) => shown.push(rec) });
   const t = createPlaceTools(h);
-  const out = await t.exec("screen_site", { place: "Area 1", asset_type: "other", planned: "  housing   estate " });
+  const out = await go(t, "screen_site", { place: "Area 1", asset_type: "other", planned: "  housing   estate " });
   assert.equal(out.asset, "housing estate");
   const r = shown[0].tobler_run;
   assert.equal(r.site.asset_label, "housing estate");
@@ -317,7 +332,7 @@ await test("outside the profile (housing): screened at once as a general screen;
   assert.match(firsts[0], /outside what the method was built for/);
   assert.equal(rerunInput(shown[0]).planned, "housing estate", "a re-run keeps it");
   // A general screen with nothing planned stays as before: no caveat.
-  await t.exec("screen_site", { place: "Area 1", asset_type: "other" });
+  await go(t, "screen_site", { place: "Area 1", asset_type: "other" });
   assert.equal(shown[1].tobler_run.site.outside_profile, undefined);
   assert.equal(shown[1].tobler_run.site.asset_label, "site of unknown type");
 });
@@ -331,9 +346,9 @@ await test("a rerun on an unchanged site is linked to the run before and says wh
   let model = standardScript();
   h.screening = createScreening({ host: h, table, skill, callClaude: (...a) => model(...a), onRun: (rec) => shown.push(rec) });
   const t = createPlaceTools(h);
-  await t.exec("screen_site", { place: "Area 1", asset_type: "oil-gas-field" });
+  await go(t, "screen_site", { place: "Area 1", asset_type: "oil-gas-field" });
   model = standardScript();
-  const head = await t.exec("screen_site", { place: "Area 1", asset_type: "oil-gas-field" });
+  const head = await go(t, "screen_site", { place: "Area 1", asset_type: "oil-gas-field" });
   const r2 = shown[1].tobler_run;
   assert.equal(r2.replaces.run, "R1");
   assert.equal(r2.replaces.why, "run again on the same site");
@@ -353,7 +368,7 @@ await test("out-of-date runs: a re-run records its inputs and replaces the run m
   let model = standardScript(); // a fresh script for each screen
   h.screening = createScreening({ host: h, table, skill, callClaude: (...a) => model(...a), onRun: (rec) => shown.push(rec) });
   const t = createPlaceTools(h);
-  await t.exec("screen_site", { place: "Area 1", asset_type: "oil-gas-field", stage: "appraisal", distances: [{ what: "heritage", value: 2, unit: "km" }] });
+  await go(t, "screen_site", { place: "Area 1", asset_type: "oil-gas-field", stage: "appraisal", distances: [{ what: "heritage", value: 2, unit: "km" }] });
   const r1 = shown[0];
   assert.equal(r1.tobler_run.place_id, "p1");
   assert.deepEqual(r1.tobler_run.inputs, { asset_type: "oil-gas-field", assumed: false, stage: "appraisal", focus: "", distances: [{ what: "heritage", value: 2, unit: "km" }] });
@@ -380,7 +395,7 @@ await test("out-of-date runs: a re-run records its inputs and replaces the run m
   // The analyst screening an edited place itself (no replaces given) links the runs too.
   p.feature = G.roundCoords(G.move(p.feature, 1, 90));
   model = standardScript();
-  await t.exec("screen_site", { place: "Area 1", asset_type: "oil-gas-field" });
+  await go(t, "screen_site", { place: "Area 1", asset_type: "oil-gas-field" });
   assert.equal(shown[2].tobler_run.replaces.run, "R2");
   assert.equal(shown[1].tobler_run.replaced_by, "R3");
   // Lines for the project summary.
@@ -771,7 +786,7 @@ await test("inside only is ignored for a point (screened with its surroundings, 
   h.places = () => list; h.findPlace = () => list[0];
   let rec;
   h.screening = createScreening({ host: h, table, skill, callClaude: standardScript(), onRun: (x) => { rec = x; } });
-  await createPlaceTools(h).exec("screen_site", { place: "Point 1", asset_type: "platform", extent: "inside" });
+  await go(createPlaceTools(h), "screen_site", { place: "Point 1", asset_type: "platform", extent: "inside" });
   assert.equal(rec.tobler_run.extent, "around");
   assert.match(rec.tobler_run.note_scope, /only applies to areas/);
 });
@@ -1312,8 +1327,19 @@ await test("the sealed screen (26 Nov): one judgement with no tools, then the at
   atlasCalls.length = 0;
   h.screening = createScreening({ host: h, table, skill, callClaude: model, onRun: (rec) => shown.push(rec) });
   const t = createPlaceTools(h);
-  const out = await t.exec("screen_site", { place: "Area 1", asset_type: "oil-gas-field", assumed: true });
+  // The plan first (1 Dec): held, with what the run would do worked out by the run's own first two stages.
+  const plan = await t.exec("screen_site", { place: "Area 1", asset_type: "oil-gas-field", assumed: true });
+  assert.equal(plan.held, "plan");
+  assert.equal(shown.length, 0, "nothing ran, and nothing was fetched for the plan");
+  const out = await go(t, "screen_site", { place: "Area 1", asset_type: "oil-gas-field", assumed: true });
   assert.equal(out.run, "R1");
+  // The plan shown is the plan the run followed: the same checks, the same distances, the same gaps.
+  const ran = shown[0].tobler_run;
+  assert.equal(plan.will.checks, ran.checks.length);
+  assert.equal(plan.will.range, ran.reach.range);
+  assert.equal(plan.will.furthest_km, ran.reach.furthest_km);
+  assert.ok(plan.will.no_data <= ran.checks.filter((c) => c.state === "not_checked").length, "every check with no data here is among the run's not checked");
+  assert.equal(plan.will.asset_label, "offshore oil or gas field");
   // One model call, no tools offered, and the brief asks for look_for.
   assert.equal(model.calls.length, 1);
   assert.equal(model.calls[0].tools, undefined);
@@ -1371,7 +1397,7 @@ await test("the sealed screen (26 Nov): one judgement with no tools, then the at
   assert.match(again.not_available, /already been brought in or declined/);
   // A re-run takes what came in as evidence the analyst can cite, listed apart, and doesn't offer it again (Rob, 26 Nov).
   const before = atlasCalls.length;
-  await t.exec("screen_site", { place: "Area 1", asset_type: "oil-gas-field", assumed: true });
+  await go(t, "screen_site", { place: "Area 1", asset_type: "oil-gas-field", assumed: true });
   const brief = model.calls.at(-1).messages[0].content;
   assert.match(brief, /Brought in by the person after an earlier run[^\n]*\n- Worldwide wreck locations \(UK Hydrographic Office\) \(EMODnet Human Activities\), for shipwrecks: 2 within 50 km; nearest E\d+ Troldfos \(Possibly\) 2 km/);
   const r2 = shown[1].tobler_run;

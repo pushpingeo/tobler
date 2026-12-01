@@ -6,6 +6,7 @@
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-budget.mjs [chrome path].
 import { chromium } from "playwright-core";
 import * as turf from "@turf/turf";
+import { goPlan } from "./plan-go.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const C = [-1.08, 53.9]; // south of York
@@ -70,6 +71,14 @@ for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...
   const typed = await page.inputValue("#say");
   check(/^Run the developable area for Area 1/.test(typed), `${label}: the chip fills the input (${typed})`);
   await page.keyboard.press("Enter");
+  // The plan first (1 Dec): what the developable area will do, then its button runs it with no model call.
+  const plan = await goPlan(page);
+  if (mode === "usual") {
+    check(plan?.title === "Ready to run the developable area on Area 1", `${label}: the plan card comes before the run (${plan?.title})`);
+    check(/^Area 1, drawn on the map, [\d.]+ ha\.$/.test(plan?.lines.Site || ""), `${label}: the plan says the site, how it was made and its size (${plan?.lines.Site})`);
+    check(/^The developable area: 13 deductions for a solar farm, measured on the site's outline, and 5 soft constraints measured on what's left\./.test(plan?.lines["What happens"] || "") && !("Planned" in (plan?.lines || {})), `${label}: the plan says what will happen (${plan?.lines["What happens"]})`);
+    check(plan?.buttons[0] === "Run the developable area", `${label}: one button to go (${plan?.buttons.join(", ")})`);
+  }
   await page.waitForSelector(".run", { timeout: 40000 }).catch(() => {});
   await page.waitForTimeout(1500);
   const card = await page.evaluate(() => {

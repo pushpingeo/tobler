@@ -7,6 +7,7 @@
 import { chromium } from "playwright-core";
 import * as turf from "@turf/turf";
 import { readFileSync, statSync } from "node:fs";
+import { goPlan } from "./plan-go.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const FIX = new URL("../test/fixtures/osm-copy/", import.meta.url);
@@ -57,6 +58,7 @@ for (const [label, viewport, site, inside] of [["desktop", { width: 1280, height
   await page.waitForTimeout(400);
   await page.locator('.chips .chip[data-skill="developable-area"]').click();
   await page.keyboard.press("Enter");
+  await goPlan(page, { timeout: 15000 }); // the plan first (1 Dec), then its button
   await page.waitForSelector(".run", { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(1500);
   const card = await page.evaluate(() => document.querySelector(".run .checks")?.textContent || "");

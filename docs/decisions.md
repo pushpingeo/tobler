@@ -2,6 +2,49 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 1 Dec 2026 (afternoon): the plan before a run (plan step 2); cards fold
+Feedback from two people Rob showed Tobler to: "it gets to the point too quickly". Decided by Rob, 29 Nov: every site
+waits. Design and the three calls below agreed 1 Dec before building; Rob also asked for cards that collapse.
+- **One card before the first run of a skill on a place,** built in code with no model turn: the site (how it was
+  made, its size, and where it came from when it's a proposal found from words), what's planned (in the person's
+  words, or "not said" with the quick picks on the same card), and what will happen (how many checks, how far each
+  looks, and how many have no data for this place yet). One button to go; "Change what's planned", "Change how far"
+  and, for a proposal, "Not the right place". Once answered it folds to one line.
+- **It replaces two holds (call 1).** The "is this the right place?" hold (`held: "confirm"`) and the "what's
+  planned?" picks (`held: "asset"`) are gone; the tools return `held: "plan"`. A place found from words is stopped
+  once, not three times (Jubilee Gardens, 30 Nov). The place card stops asking while a plan waits on it. "Which part
+  of it is the site?" (a lake, a country, a town, a road) stays as it was, and "Use all of it" isn't stopped again.
+- **A pick runs the screen (call 2);** so does the card's button. Both go from the page with what was asked, no
+  conversation call. A typed answer in the next message runs it too: the plan was seen. The same message asking
+  twice (the analyst retrying) is held again.
+- **Which runs wait (call 3):** the first run of each skill on an outline. A re-run on the same outline goes straight
+  through (the run records say so: same place, same kind, same geometry); an edited outline shows the plan again,
+  except from the run card's own "re-run" button, which is the person's instruction and doesn't pass through the
+  tools.
+- **The plan is the run's own.** `createScreening().preview(i, place, entry)` uses the same setup as the run
+  (`screenSetup`, `studySetup`, `budgetSetup`, extracted so both read them) and the run's first two stages, `openRun`
+  and `gatherChecks`, which fetch nothing (`gatherChecks(run, { preview: true })` only skips starting the presentation
+  CRS lookup). A unit test holds the plan's check count, range and furthest reach equal to the run's. A run that can't
+  be planned (a point for an area budget, a method not loaded) isn't held: the run says why in its own words.
+- **Where the words are:** `planLines` and `heldReply` in `js/runreply.js`; `finishTurn(screening, { cards })`: on the
+  page the reply only points to the card, and where there's no card (`try-requests`) the reply carries the lines.
+  The facts are `holdPlan`'s in `js/placetools.js`; the card is `showPlanCard` in `js/ws/chat.js`.
+- **The screen chip** goes straight to the plan card (a direct `screen_site`, no model call) until the place has been
+  screened; after that it fills the box as before. The picks on the plan card leave out "Just a general screen",
+  because the card's own button says it.
+- **Typed coordinates** are the person's own: the plan doesn't present them as something found.
+- **Cards fold (Rob, 1 Dec):** a fold button on place and run cards takes the card down to its header and back. Only
+  the person folds those; nothing folds them on its own. The plan card is the one that folds itself.
+- **No gate:** nothing a screen reads, fetches or judges changed; the refactor of the run's setup is covered by the
+  unit tests' runs. `worker/` untouched.
+- **Approximations and things left:** a project reloaded from the browser forgets a plan that was waiting (the
+  person asks again). The typed-answer rule is "any later message": if the analyst screens the place in a later
+  message that wasn't a yes, it runs. A re-run from the run card on an edited site shows no plan. "Change how far"
+  only fills the message box. Whether what's planned should be held as project state (known fault 17) is unchanged.
+- **Tests:** `npm test` 493 (`places` and `runreply` rewritten for the plan; `ntrrun` runs go through the card's
+  button, and one asserts the plan equals the run). Browser checks take the plan's button through
+  `scripts/plan-go.mjs`; `browser-ux`, `browser-choice`, `browser-run-card` and `browser-budget` assert the card.
+
 ## 1 Dec 2026 (late morning): cautious net wording for the developable area; `preview-r/` deleted
 Plan step 1's first item (decided by Rob, 30 Nov; wording and the four calls below agreed 1 Dec before building).
 Seen in the digest as S16 (Overpass down) and S30 (Malaysia): a net of "100%" when almost nothing had been checked.

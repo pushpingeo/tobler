@@ -2,7 +2,7 @@
 import * as R from "../reference.js";
 import { placeToolDefs, projectSummary } from "../placetools.js";
 import { systemPrompt, buildMessages, runTurn, activityFor } from "../converse.js";
-import { finishTurn } from "../runreply.js";
+import { finishTurn, planLines } from "../runreply.js";
 import { lower as lowerLabel } from "../bringin.js";
 import * as SV from "../servicesite.js";
 import { callClaude, LimitReached } from "../claude.js";
@@ -15,7 +15,6 @@ import { createLogSharer } from "../sharelog.js";
 import { feedbackRow } from "../feedback.js";
 import { coordinateNote } from "../coords.js";
 import { picksFor, pickMessage } from "../assetpicks.js";
-import { readAsset } from "../assetwords.js";
 import { COMING_SOON } from "../core.js";
 import { W, $, store, ref, places, runs } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
@@ -154,7 +153,7 @@ export async function send(text, forModel = text, direct = null) {
       tools: placeToolDefs(skillList),
       maxRounds: CONFIG.workspaceRounds || 10,
       exec: (name, input) => tools.exec(name, input),
-      finish: finishTurn(host.screening),
+      finish: finishTurn(host.screening, { cards: true }),
       callClaude,
       onEvent: (ev) => {
         if (ev.type === "round") turnLog.events.push({ model_round: ev.round, ms: ev.ms, tokens_in: ev.input_tokens, tokens_out: ev.output_tokens, tool_calls: ev.tools });
@@ -197,6 +196,14 @@ function toolEvent(ev, turnLog, steps) {
   steps.append(el("li", traceLine(ev), ev.error ? "err" : ""));
   // A held run changes what the place card's buttons say (all of a lake, or this area).
   if (ev.output?.held) { const p = host.findPlace(ev.output.place); if (p?.card) paintStatus(p); }
+  // The plan before a run: its card, with the go button and, when what's planned wasn't said, the picks.
+  if (ev.output?.held === "plan") showPlanCard(ev.output);
+  // The run went ahead some other way (the person typed their yes, or changed what's planned in words): the plan
+  // card for that place is answered, so it folds.
+  if ((ev.name === "screen_site" || ev.name === "run_study") && ev.output?.run) {
+    const p = host.findPlace(ev.input?.place);
+    if (p) document.querySelectorAll(".plan-card:not(.done)").forEach((c) => { if (c.dataset.place === String(p.id)) foldPlan(c, "run"); });
+  }
   activity("Thinking…", true);
 }
 // One tool, run from the page, with the reply written in code: the same shape runTurn returns.
@@ -205,7 +212,7 @@ async function runDirect({ name, input }, turnLog, steps) {
   const t0 = Date.now();
   const out = await tools.exec(name, input);
   toolEvent({ name, input, output: out, ms: Date.now() - t0 }, turnLog, steps);
-  const f = finishTurn(host.screening)(name, input, out);
+  const f = finishTurn(host.screening, { cards: true })(name, input, out);
   const text = (typeof f === "string" ? f : f?.text) || "Done.";
   return { text, usage: { input_tokens: 0, output_tokens: 0 }, stopReason: "finished_in_code" };
 }
@@ -221,7 +228,7 @@ function showTurnTop(asked) {
   conv.scrollTo({ top: fits ? conv.scrollHeight : top, behavior: "smooth" });
 }
 
-const HELD_WHY = { confirm: "you hadn't seen the place yet, so I asked first", which_part: "the place isn't a site, so I asked which part", skills: "no analysis was chosen, so the options were offered" };
+const HELD_WHY = { plan: "the plan is shown first, so you can see what will be checked before it runs", confirm: "you hadn't seen the place yet, so I asked first", which_part: "the place isn't a site, so I asked which part", skills: "no analysis was chosen, so the options were offered" };
 export function traceLine(ev) {
   const i = ev.input || {};
   if (ev.error) return `${activityFor(ev.name, i)}: ${ev.error}`;
@@ -295,16 +302,6 @@ function skillSoon(s) {
   else $("conversation").append(card);
   card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   expandSheet();
-}
-
-// Whether the person's words already say what's planned (one thing, or a general screen); several named still asks.
-async function saidPlanned(p) {
-  const table = host.screening.assetTable();
-  if (!table?.assets || !Object.keys(table.assets).length) return false;
-  let offshore = false;
-  try { offshore = !!(await R.describe(ref, p.feature)).offshore; } catch { /* on land */ }
-  const read = readAsset([...said], table, { offshore });
-  return !!(read && !read.several);
 }
 
 // "What would you like for <place>?": the profile's skills as buttons, when the person hasn't said which analysis
@@ -396,8 +393,79 @@ export function paintAdded(entry) {
   box.querySelector(".added-note").textContent = "Fetched after the run, at your request. The decision and flags above were made without these; a re-run includes them.";
 }
 
+// The plan before a run (plan step 2, 1 Dec): one card that says the site, what's planned, and what will be checked and
+// how far, with one button to go. Words from js/runreply.js planLines; the facts are the tool's (js/placetools.js
+// holdPlan), so nothing here is worked out. Once answered it folds to one line, so the conversation stays short.
+function foldPlan(card, how) {
+  if (!card?.classList?.contains("plan-card") || card.dataset.folded) return;
+  card.dataset.folded = "yes";
+  card.classList.add("done");
+  card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+  const d = card.querySelector("details");
+  if (d) { d.open = false; d.querySelector("summary .state").textContent = how; }
+}
+export function showPlanCard(o) {
+  const p = placeByName(o.place);
+  if (!p) return;
+  // One plan per place at a time: an earlier one for this place that wasn't answered gives way to this one.
+  document.querySelectorAll(".plan-card:not(.done)").forEach((c) => { if (c.dataset.place === String(p.id)) c.remove(); });
+  const words = planLines(o);
+  const card = el("div", null, "msg analyst plan-card");
+  card.dataset.place = String(p.id);
+  const d = document.createElement("details");
+  d.open = true;
+  const sum = el("summary");
+  sum.append(el("span", words.title, "ptitle"), el("span", "", "state"));
+  const dl = el("dl");
+  for (const [k, v] of words.lines) dl.append(el("dt", k), el("dd", v));
+  d.append(sum, dl);
+  card.append(d);
+  const acts = el("div", null, "plan-acts");
+  const btn = (label, cls, fn) => { const b = el("button", label, cls); b.type = "button"; b.addEventListener("click", () => { if (!W.busy) fn(); }); acts.append(b); return b; };
+  const accept = () => { if (p.status === "proposed") { p.status = "accepted"; paintStatus(p); scheduleRefresh(); } };
+  btn(words.go, "chip primary go", () => {
+    const held = tools.pendingFor(p);
+    if (!held) return;
+    accept();
+    tools.approvePending(p);
+    foldPlan(card, "run");
+    const input = { ...held.input, place: p.name };
+    // What's planned wasn't said and no pick was made: a general screen, as the button says.
+    if (held.tool === "screen_site" && o.planned?.ask && o.planned.ask !== "guess") { input.asset_type = "other"; input.assumed = false; delete input.planned; delete input.asset_from; }
+    const text = held.tool === "run_study" ? `Yes, run the ${String(o.study_label || "study").toLowerCase()} on ${p.name}.` : input.asset_type === "other" && !input.planned && o.planned?.ask ? pickMessage(p.name, null).text : `Yes, screen ${p.name}.`;
+    send(text, text, { name: held.tool, input });
+  });
+  if (o.tool === "screen_site" && !words.asks) btn("Change what's planned", "chip", () => askAssetType(p.name, `What's planned at ${p.name} instead? A pick runs the screen.`, { into: card }));
+  if (o.tool === "screen_site") btn("Change how far", "chip", () => { say.value = `Screen ${p.name}, looking out to `; grow(); say.focus(); say.setSelectionRange(say.value.length, say.value.length); });
+  if (o.proposed) btn("Not the right place", "chip", () => { foldPlan(card, "not the right place"); p.status = "revising"; paintStatus(p); send(`${p.name} isn't quite right.`); });
+  card.append(acts);
+  if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
+  else $("conversation").append(card);
+  // Not said: the picks sit on the same card, the guess or the named things first. A pick runs the screen.
+  if (words.asks) askAssetType(p.name, o.question || `What's planned at ${p.name}? A pick runs the screen.`, { first: o.first || [], into: card, general: false });
+  // On a phone the plan needs the tall sheet, as a run card does: it's read before anything is pressed.
+  expandSheet({ tall: true });
+  card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+// A card folds to its header and opens again (Rob, 1 Dec: the conversation gets busy). The person's choice only:
+// nothing folds a place or run card on its own.
+export function wireFold(card) {
+  const b = card.querySelector('header [data-op="fold"]');
+  if (!b) return;
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const folded = card.classList.toggle("folded");
+    b.setAttribute("aria-expanded", String(!folded));
+    const label = folded ? "Open this card" : "Collapse this card";
+    b.setAttribute("aria-label", label); b.title = label;
+  });
+}
+
 // "What's planned at <place>?": a few buttons, More… for the rest, and a general screen. A tap screens at once.
-export async function askAssetType(name, question, { first = [] } = {}) {
+// into: a card already in the conversation (the plan card) that takes the question and the picks, in place of a new one.
+// general: false leaves out the "Just a general screen" pick, where the card's own button already says it.
+export async function askAssetType(name, question, { first = [], into = null, general: withGeneral = true } = {}) {
   const p = placeByName(name);
   if (!p) throw new Error(`No place called "${name}".`);
   let offshore = false;
@@ -408,8 +476,10 @@ export async function askAssetType(name, question, { first = [] } = {}) {
   const same = (a, b) => a.type === b.type && (a.planned || null) === (b.planned || null);
   const shown = [...lead, ...base.shown.filter((k) => !lead.some((x) => same(x, k)))].slice(0, Math.max(base.shown.length, lead.length));
   const more = [...base.shown, ...base.more].filter((k) => !shown.some((x) => same(x, k)));
-  const card = el("div", null, "msg analyst asset-pick");
-  card.append(el("p", question || `What's planned at ${p.name}? It sets how far the screen looks.`));
+  const card = into || el("div", null, "msg analyst asset-pick");
+  card.querySelector(".picks")?.remove(); card.querySelector(".pick-q")?.remove();
+  card.classList.add("asset-pick"); // the plan card with the picks on it is the asset pick too
+  card.append(el("p", question || `What's planned at ${p.name}? It sets how far the screen looks.`, "pick-q"));
   const row = el("div", null, "picks");
   const go = (pick) => {
     if (W.busy) return;
@@ -421,6 +491,8 @@ export async function askAssetType(name, question, { first = [] } = {}) {
     // A screen held for this place runs from the page with what was asked and this pick, with no model call.
     const held = tools.pendingFor(p);
     if (held?.tool === "screen_site") {
+      tools.approvePending(p); // a pick on the plan's card is the yes to the plan
+      foldPlan(card, pick ? `screened as ${pick.label.toLowerCase()}` : "a general screen");
       const input = { ...held.input, place: p.name, asset_type: pick?.type || "other", assumed: false };
       delete input.planned; delete input.asset_from;
       if (pick?.planned) input.planned = pick.planned;
@@ -434,11 +506,13 @@ export async function askAssetType(name, question, { first = [] } = {}) {
     m.addEventListener("click", () => { m.remove(); more.forEach((k) => row.insertBefore(button(k), general)); });
     row.append(m);
   }
-  const general = button(null, "chip general");
-  row.append(general);
+  const general = withGeneral ? button(null, "chip general") : null;
+  if (general) row.append(general);
   card.append(row);
-  if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
-  else $("conversation").append(card);
+  if (!into) {
+    if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
+    else $("conversation").append(card);
+  }
   card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   expandSheet();
   return { place: p.name, setting: offshore ? "offshore" : "onshore", options: [...shown, ...more].map((k) => k.type) };
@@ -464,7 +538,8 @@ export function initChat() {
     if (!p || W.busy) return;
     // Not screened yet: what the person already said is planned counts (30 Nov, Almondvale: "a housing development of
     // 110 flats" in the first message, then the chip asked again, without housing). The screen reads the words itself.
-    if (!p.assetType && !(await saidPlanned(p))) { askAssetType(p.name); return; }
+    // The plan card comes up first (1 Dec), with the picks on it when nothing was said; no model call for that.
+    if (!p.assetType) { const t = `Screen ${p.name} for environmental constraints`; send(t, t, { name: "screen_site", input: { place: p.name } }); return; }
     say.value = `Screen ${p.name} for environmental constraints`; grow(); say.focus();
     say.setSelectionRange(say.value.length, say.value.length);
   });

@@ -53,24 +53,60 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.press(".shape h2 input.rename", "Escape");
   check(await page.evaluate(() => document.querySelector(".shape h2 .name").textContent) === "Kettlestoun site", `${label}: Escape cancels a rename`);
 
-  // The screen chip asks what's planned: land picks, More…, a general screen. A pick screens at once.
+  // The screen chip brings up the plan (1 Dec): the site, what's planned (not said, so the picks: land picks, More…, a
+  // general screen) and what will run. A pick screens at once, from the page.
   await page.click(".chip[data-screen]");
-  await page.waitForSelector(".asset-pick");
+  await page.waitForSelector(".plan-card.asset-pick .picks");
+  const planCard = await page.evaluate(() => { const c = document.querySelector(".plan-card"); return { title: c.querySelector(".ptitle").textContent, lines: Object.fromEntries([...c.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling.textContent])), buttons: [...c.querySelectorAll(".plan-acts button")].map((b) => b.textContent),
+    placeAsks: !document.querySelector(".shape [data-op=\"accept\"]").hidden }; });
+  check(planCard.title === "Ready to screen Kettlestoun site" && /^Kettlestoun site, drawn on the map, a point\. It's a point, so a small area round it is treated as a search area/.test(planCard.lines.Site) && planCard.lines.Planned === "not said."
+    && /^A constraints screen: \d+ checks against public data\. Each looks out its own distance from the site's edge: /.test(planCard.lines["What happens"]),
+    `${label}: the plan says the site, that what's planned wasn't said, and what will run (${JSON.stringify(planCard.lines).slice(0, 260)})`);
+  check(planCard.buttons.join("|") === "Run a general screen|Change how far" && !planCard.placeAsks, `${label}: one button to go; the place card doesn't ask as well (${planCard.buttons.join(", ")})`);
   const picks = await page.evaluate(() => [...document.querySelectorAll(".asset-pick .picks button")].map((b) => b.textContent));
-  check(picks.slice(0, 6).join("|") === "Solar farm|Onshore wind|Housing|Oil and gas|Mine|Pipeline or cable" && picks.at(-2) === "More…" && picks.at(-1) === "Just a general screen",
-    `${label}: what's planned? land picks, More…, general (${picks.join(", ")})`);
+  check(picks.slice(0, 6).join("|") === "Solar farm|Onshore wind|Housing|Oil and gas|Mine|Pipeline or cable" && picks.at(-1) === "More…" && !picks.includes("Just a general screen"),
+    `${label}: what's planned? land picks and More…; the general screen is the card's own button (${picks.join(", ")})`);
   check(sent.length === 0, `${label}: asking costs no model call`);
   await page.click(".asset-pick .more");
   const all = await page.evaluate(() => [...document.querySelectorAll(".asset-pick .picks button")].map((b) => b.textContent));
-  check(all.includes("Hydro") && all.includes("Road or rail") && !all.includes("Offshore wind") && !all.includes("More…") && all.at(-1) === "Just a general screen", `${label}: More… shows the rest for the setting`);
-  queue.push(msg([{ type: "text", text: LONG }]));
+  check(all.includes("Hydro") && all.includes("Road or rail") && !all.includes("Offshore wind") && !all.includes("More…") && all.at(-1) === "Seismic survey", `${label}: More… shows the rest for the setting (${all.slice(-3).join(", ")})`);
+  await page.locator(".plan-card").screenshot({ path: `/tmp/ux-${label}-plan.png` });
+  const before = sent.length;
   await page.click('.asset-pick button:text-is("Onshore wind")');
-  await page.waitForFunction(() => !document.getElementById("ask").classList.contains("busy"), null, { timeout: 10000 });
+  await page.waitForSelector(".run", { timeout: 60000 }).catch(() => {});
+  await page.waitForFunction(() => !document.getElementById("ask").classList.contains("busy"), null, { timeout: 60000 });
   await page.waitForTimeout(900);
-  const turn = await page.evaluate(() => ({ said: [...document.querySelectorAll(".msg.user")].at(-1)?.textContent, done: document.querySelector(".asset-pick").classList.contains("done") }));
-  const toModel = JSON.stringify(sent.at(-1)?.messages?.at(-1)?.content || "");
+  const turn = await page.evaluate(() => ({ said: [...document.querySelectorAll(".msg.user")].at(-1)?.textContent, done: document.querySelector(".asset-pick").classList.contains("done"),
+    folded: !document.querySelector(".plan-card details").open, state: document.querySelector(".plan-card .state").textContent,
+    asset: [...window.__ws.runs.values()].at(-1)?.record?.tobler_run?.inputs?.asset_type }));
   check(turn.said === "Screen Kettlestoun site as an onshore wind site." && turn.done, `${label}: a tap sends the request in plain words ("${turn.said}")`);
-  check(/asset_type \\"wind-onshore\\" and assumed false/.test(toModel), `${label}: the analyst is told the asset type the person picked`);
+  check(turn.asset === "wind-onshore" && sent.slice(before).every((b) => !(b.tools || []).length), `${label}: the pick runs the screen from the page as onshore wind, with no conversation call (${turn.asset}; ${sent.length - before} calls, all the sealed run's)`);
+  check(turn.folded && turn.state === "screened as onshore wind", `${label}: the answered plan folds to one line (${turn.state})`);
+  // Cards fold to their header and open again (1 Dec): the person's choice, for a busy conversation.
+  const folds = await page.evaluate(() => {
+    const out = {};
+    for (const [k, sel] of [["run", ".run"], ["place", ".shape"]]) {
+      const c = document.querySelector(sel), b = c.querySelector('header [data-op="fold"]');
+      const tall = c.getBoundingClientRect().height;
+      b.click();
+      const shown = [...c.children].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.tagName);
+      out[k] = { folded: c.classList.contains("folded"), shown: shown.join(","), shorter: c.getBoundingClientRect().height < tall / 2 || tall < 120, label: b.getAttribute("aria-label"), expanded: b.getAttribute("aria-expanded") };
+      b.click();
+      out[k].open = !c.classList.contains("folded") && Math.abs(c.getBoundingClientRect().height - tall) < 2;
+    }
+    return out;
+  });
+  check(folds.run.folded && folds.run.shown === "HEADER" && folds.run.shorter && folds.run.label === "Open this card" && folds.run.expanded === "false" && folds.run.open, `${label}: a run card folds to its header and opens again (${JSON.stringify(folds.run)})`);
+  check(folds.place.folded && folds.place.shown === "HEADER" && folds.place.open, `${label}: a place card folds to its header and opens again (${JSON.stringify(folds.place)})`);
+  await page.evaluate(() => document.querySelector('.run header [data-op="fold"]').click());
+  await page.locator("#conversation").screenshot({ path: `/tmp/ux-${label}-folded.png` });
+  await page.evaluate(() => document.querySelector('.run header [data-op="fold"]').click());
+  // A long answer, typed for.
+  queue.push(msg([{ type: "text", text: LONG }]));
+  await page.fill("#say", "tell me about the site");
+  await page.click("#ask button[type=submit]");
+  await page.waitForFunction(() => !document.getElementById("ask").classList.contains("busy"), null, { timeout: 10000 });
+  await page.waitForTimeout(2500); // a smooth scroll past the run card
 
   // The long answer starts at the top of the conversation, not scrolled away.
   const pos = await page.evaluate(() => {

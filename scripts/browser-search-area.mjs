@@ -7,6 +7,7 @@
 import { chromium } from "playwright-core";
 import { cite } from "./scripted-refs.mjs";
 import * as turf from "@turf/turf";
+import { goPlan } from "./plan-go.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const BELLOCHANTUY = [-5.7, 55.5167];
@@ -94,6 +95,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(what.first === "What it is" && /^A search area \(built from clues round Bellochantuy\), standing in for an outline that wasn't found/.test(what.text), `${label}: the place card says what it is`);
   await page.fill("#say", "Screen Cnoc Buidhe for environmental constraints, for a wind farm");
   await page.click("#ask button[type=submit]");
+  await goPlan(page, { timeout: 15000 }); // the plan first (1 Dec), then its button
   await page.waitForSelector(".run .flag", { timeout: 30000 });
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
   const card = await page.evaluate(() => ({

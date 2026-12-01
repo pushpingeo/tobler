@@ -95,23 +95,56 @@ const WHICH_PART = {
   line: (o) => ({ is: `is ${o.what || "a road, railway or river"}`, ask: "Where along it is the site?", ways: "draw it, or describe it (\"a 2 ha plot on the east side, by the roundabout\")" }),
 };
 
-export function heldReply(o) {
+// The plan before a run (plan step 2, 1 Dec), as lines: the same words on the page's card and in a reply where there
+// is no card. Everything here is from code: the place, what the person said is planned, and the run's own preview.
+const an = (w) => (/^[aeiou]/i.test(w) ? `an ${w}` : `a ${w}`);
+export function planLines(o) {
+  const study = o.tool === "run_study";
+  const label = study ? String(o.study_label || "study").toLowerCase() : "constraints screen";
+  const found = o.proposed ? `found from ${[o.anchor ? `${o.anchor}${o.source ? ` (${o.source})` : ""}` : "your description", o.confidence ? `${o.confidence} confidence` : null].filter(Boolean).join(", ")}` : o.made;
+  const role = o.role === "search_area" || (o.role === "point" || o.geometry === "Point")
+    ? o.geometry === "Point" ? " It's a point, so a small area round it is treated as a search area: findings in it may or may not be on the site."
+      : ` It's a search area (${o.role_why}), not the site's own outline: findings in it may or may not be on the site.` : "";
+  const site = `${o.place}, ${[found, size(o)].filter(Boolean).join(", ")}.${role}`;
+  const pl = o.planned;
+  const planned = !pl ? null
+    : pl.ask === "several" ? `not settled: you mentioned ${(pl.named || []).map(an).join(" and ")}.`
+    : pl.ask === "guess" ? `not said. My guess is ${an(pl.guess)}.`
+    : pl.ask ? "not said."
+    : pl.general || !pl.label ? "nothing in particular, so a general screen."
+    : `${an(pl.label)}${pl.words ? ` (your words: “${pl.words}”)` : pl.earlier_run ? ", as before" : ""}.`;
+  const w = o.will || {};
+  const far = w.inside ? "inside the area only" : U.localise ? U.localise(w.range || "") : w.range;
+  const gaps = w.no_data ? ` ${w.no_data} of them ${w.no_data === 1 ? "has" : "have"} no data for this place yet and will be listed as not checked.` : "";
+  const what = !o.will ? String(o.queued || `${an(label)}`)
+    : study && o.study_kind === "budget"
+    ? `the developable area: ${w.deductions} deductions for ${/^general/.test(w.asset_label || "") ? "a general site" : an(w.asset_label)}${w.asset_assumed ? " (no asset type given, so general rules)" : ""}, measured on the site's outline${w.soft ? `, and ${w.soft} soft constraint${w.soft === 1 ? "" : "s"} measured on what's left` : ""}. A measure with stated rules, not a judgement on the site.${gaps.replace("of them", "of its checks").replace("listed as", "shown as")}`
+    : study ? `${an(label)}: ${w.checks} checks of open records, each looking out its own distance from the site's edge (${far}).${gaps}`
+    : w.inside ? `a constraints screen: ${w.checks} checks against public data, inside the area only.${gaps}`
+    : `a constraints screen: ${w.checks} checks against public data. Each looks out its own distance from the site's edge: ${far}.${gaps}`;
+  const general = !study && pl?.ask && pl.ask !== "guess";
+  return {
+    title: study ? `Ready to run the ${label} on ${o.place}` : `Ready to screen ${o.place}`,
+    lines: [["Site", site], ...(planned ? [["Planned", planned]] : []), ["What happens", what.charAt(0).toUpperCase() + what.slice(1)]],
+    go: study ? `Run the ${o.study_kind === "budget" ? "developable area" : "study"}` : general ? "Run a general screen" : pl?.ask === "guess" ? `Screen as ${an(pl.guess)}` : "Run the screen",
+    asks: !study && !!pl?.ask,
+  };
+}
+
+// cards: the page shows the plan as a card, so the reply only points to it.
+export function heldReply(o, { cards = false } = {}) {
+  if (o.held === "plan") {
+    const p = planLines(o);
+    if (cards) return p.asks ? `The plan for **${o.place}** is on the card above. Pick what's planned there and the screen runs, or tell me in words.`
+      : `The plan for **${o.place}** is on the card above. Run it from there, or tell me what to change.`;
+    return [`**${p.title}.**`, ...p.lines.map(([k, v]) => `${k}: ${v}`), p.asks ? "Tell me what's planned, or say yes for a general screen." : "Say yes and I'll run it, or tell me what to change."].join("\n\n");
+  }
   if (o.held === "skills") return `**${o.place}** is ready. Which analysis would you like? The options are under this message.`;
   if (o.held === "which_part") {
     const w = (WHICH_PART[o.kind] || WHICH_PART.region)(o);
     return `**${o.place}** ${w.is}, so it isn't a site yet.${w.note ? ` ${w.note}` : ""} ${w.ask} You can ${w.ways}. Then I'll run ${o.queued}.`;
   }
-  // confirm
-  const found = [
-    o.anchor ? `from ${o.anchor}${o.source ? ` (${o.source})` : ""}` : null,
-    size(o),
-    o.confidence ? `${o.confidence} confidence` : null,
-  ].filter(Boolean).join(", ");
-  const role = o.role === "search_area"
-    ? o.geometry === "Point" ? " It's a point, so the run will treat a small area round it as a search area: findings in it may or may not be on the site."
-      : ` It's a search area (${o.role_why}), because the site's own outline wasn't found: findings in it may or may not be on the site.`
-    : o.role === "point" ? " It's a point, so the run will treat a small area round it as a search area: findings in it may or may not be on the site." : "";
-  return `I've put **${o.place}** on the map: ${found}.${role} Is that the right place? If it is, say so (or use it from the card) and I'll run ${o.queued}. If not, tell me what to change, or draw the site.`;
+  return null;
 }
 
 // The line under a set of buttons, when the model didn't write one in the step that showed them.
@@ -123,7 +156,7 @@ const BUTTONS = {
 
 // For runTurn's finish hook: the tools that end the conversation's turn, and the reply code writes for each.
 // screening: the page's createScreening service (for the run records). Returns null when the model should carry on.
-export function finishTurn(screening) {
+export function finishTurn(screening, { cards = false } = {}) {
   return (name, input, out) => {
     if (!out || typeof out !== "object") return null;
     if (name === "screen_site" || name === "run_study") {
@@ -135,8 +168,7 @@ export function finishTurn(screening) {
       if (out.not_available) return sentence(out.not_available);
       // Held until the person has seen the place, said which part of it is the site, or picked an analysis.
       // Asked what's planned with the quick picks (package E): the question is on the buttons' card.
-      if (out.held === "asset") return { text: BUTTONS.ask_asset_type(), soft: true };
-      if (out.held) return heldReply(out);
+      if (out.held) return heldReply(out, { cards });
     }
     // Layers brought in after a run (or the offer declined): what came back, written in code.
     if (name === "bring_in_layers") return bringInReply(out);

@@ -142,12 +142,13 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
   `https://` addresses, or it blocks Tobler's own files. A scripted check must queue exactly the model calls the page
-  will make.
+  will make. A first run stops at its plan card: `goPlan(page)` from `scripts/plan-go.mjs` reads it and presses its
+  button.
 - **Actions** start through the REST API (`gh workflow run` needs GraphQL, which isn't available):
   `gh api -X POST repos/pushpingeo/tobler/actions/workflows/<file>/dispatches -f ref=main …`. The digest:
   `log-digest.yml` with `-f 'inputs[days]=7'`, about 4 minutes.
 - **Live replays:** `try-requests.yml` with `-f 'inputs[requests]=<one conversation per line; " >> " between turns>'`.
-  A place found from words is held, so add `" >> Yes, go ahead"` or nothing runs. Read the log with
+  Every first run is held for its plan (1 Dec), so add `" >> Yes, go ahead"` or nothing runs. Read the log with
   `gh api repos/pushpingeo/tobler/actions/runs/<id>/logs` (a zip; unzip into a new empty folder).
 - **The workspace** reaches GitHub, package registries and `*.arcgis.com` only (not data.asktobler.com). Check a
   deploy on asktobler.com with the cloud browser. It may open an ArcGIS authorize address to check a redirect URI;
@@ -168,9 +169,10 @@ The dated history and reasons are in `docs/decisions.md`; these shape daily work
   nations and councils are matched on ONS outlines (a source's `in`, touched by the site grown by the check's reach;
   a new council needs `node scripts/build-uk-areas.mjs`); `extent` boxes only at sea. A sea check applies on land
   only with the coast within its reach plus 1 km.
-- **Runs are sealed.** A place found from words is shown and confirmed before anything runs; a pick on the choice
-  card is that confirmation. The screen judges its checks with no tools. Nothing on the map looks like a screen until
-  one has run.
+- **Runs are sealed.** The first run of a skill on a place waits for its plan (1 Dec): one card, in code, saying the
+  site, what's planned and what will be checked and how far, from the run's own preview; its button or a pick runs
+  it, and a re-run on the same outline goes straight through. The screen judges its checks with no tools. Nothing on
+  the map looks like a screen until one has run.
 - **The offer:** code searches the atlas for the named gaps, looks at each layer first and offers only those with
   something in reach, saying what they hold. Nothing comes in without a yes; what comes in keeps publisher, licence
   and date, is held to the run's distances and isn't judged until the person re-runs.

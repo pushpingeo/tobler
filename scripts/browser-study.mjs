@@ -7,6 +7,7 @@
 import { chromium } from "playwright-core";
 import { cite } from "./scripted-refs.mjs";
 import * as turf from "@turf/turf";
+import { goPlan } from "./plan-go.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const C = [-1.08, 53.9]; // south of York
@@ -66,6 +67,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const typed = await page.inputValue("#say");
   check(/^Run the contamination desk study for Area 1/.test(typed), `${label}: the chip fills the input (${typed})`);
   await page.keyboard.press("Enter");
+  await goPlan(page, { timeout: 15000 }); // the plan first (1 Dec), then its button
   await page.waitForSelector(".run", { timeout: 40000 }).catch(() => {});
   await page.waitForTimeout(1200);
   const card = await page.evaluate(() => {

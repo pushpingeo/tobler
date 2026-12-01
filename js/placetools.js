@@ -317,14 +317,63 @@ export function createPlaceTools(host) {
   // person said "Not quite" (status "revising"): a rejected proposal isn't the person's (Shell House, Perth, 24 Nov:
   // the rejected outline stayed beside its replacement, because both replace and remove refused it).
   const analystsOwn = (p) => p.origin?.method === "words" && ["proposed", "revising"].includes(p.status);
-  // Places built from words in the current turn: the person hasn't seen them yet, so they aren't screened until the
-  // person has looked (Rob, 24 Nov: "screen a warehouse location in Livingston" found Livingston and screened it at
-  // once). Typed coordinates are exempt: they're exactly what the person gave. The page calls newTurn() per message.
-  const unseen = new Set();
+  // Places built from coordinates the person typed: exactly what they gave, so the plan before a run doesn't present
+  // them as something found (Rob, 24 Nov: "screen a warehouse location in Livingston" found Livingston and screened it
+  // at once; since 1 Dec every place waits for its plan, and a found one says where it came from).
+  const typed = new WeakSet();
   // A run held back until the person has seen the place, or said which part of it (plan item 1, 25 Nov): what was
   // asked is kept here, in code, so a yes runs exactly that, whoever remembers it. Keyed by place id (or name).
   const pending = new Map();
   const pkey = (p) => p.id ?? p.name;
+  // The plan shown before a run (plan step 2, 1 Dec): every first run of a skill on a place waits for a yes to a card
+  // that says, in code, the site, what's planned, and what will be checked and how far. It takes the place of the
+  // "is this the right place?" hold and the "what's planned?" picks, so a site is stopped once, not three times.
+  // A run goes straight through when the card's own button or a pick sent it (approved), when the plan was shown in
+  // an earlier message and this one is the person's answer, or when this skill already ran on this outline (a re-run).
+  let turn = 0;
+  const planShown = new Map(); // plan key → { turn, geom }
+  const approved = new Set();
+  const planKey = (tool, p, i) => `${pkey(p)}:${tool === "run_study" ? i.study : "screen"}`;
+  const ranOn = (tool, p, i, geom) => [...(host.screening?.runs?.values?.() || [])].some((rec) => {
+    const r = rec.tobler_run;
+    return p.id != null && r.place_id === p.id && (r.kind || "ntr-screen") === (tool === "run_study" ? i.study : "ntr-screen") && r.place_geometry_at_run === geom;
+  });
+  const HOW_MADE = { drawn: "drawn on the map", file: "from your file", service: "from a service", words: "built from your description" };
+  async function holdPlan(tool, p, i, { asked = i, settled = null, entry = null, said = queued(tool, i) } = {}) {
+    const k = planKey(tool, p, i), geom = JSON.stringify(p.feature.geometry);
+    if (approved.delete(k)) return null;
+    // "Use all of it" answers the which-part question, which already said what would run: not stopped twice.
+    if (i.whole) return null;
+    if (ranOn(tool, p, i, geom)) return null;
+    const shown = planShown.get(k);
+    if (shown && shown.turn < turn && shown.geom === geom) return null;
+    // What the run would do, from the run's own first two stages (nothing is fetched). A run that can't be planned
+    // (a point for an area budget, a method not loaded) isn't held: the run says why in its own words.
+    const will = host.screening?.preview ? await host.screening.preview(i, p, entry) : null;
+    if (will?.unknown) return null;
+    planShown.set(k, { turn, geom });
+    pending.set(pkey(p), { tool, input: { ...asked }, held: "plan", place: p.name, ...(settled?.ask ? { ask: settled.ask } : {}) });
+    const d = await R.describe(host.ref, p.feature);
+    const role = placeRole(p.origin || {}, p.feature.geometry);
+    const a = p.origin?.anchor || {};
+    // Still a proposal the person hasn't said yes to (made this turn or earlier): the plan says where it came from.
+    const fresh = p.status === "proposed" && p.origin?.method === "words" && !typed.has(p);
+    const from = i.asset_from || {};
+    const guess = settled?.ask === "guess" ? (settled.model.planned || host.screening.assetLabel?.(settled.model.asset_type) || null) : null;
+    const planned = tool !== "screen_site" ? null
+      : settled?.ask ? { ask: settled.ask, ...(guess ? { guess } : {}), ...(settled.options ? { named: settled.options.map((o) => o.label) } : {}) }
+      : { label: (i.planned && String(i.planned).replace(/^(a|an|the)\s+/i, "")) || (i.asset_type && i.asset_type !== "other" ? host.screening?.assetLabel?.(i.asset_type) || i.asset_type.replace(/-/g, " ") : null),
+        ...(from.general ? { general: true } : {}), ...(from.by === "words" && from.words && !from.general ? { words: from.words } : {}), ...(from.earlier_run ? { earlier_run: true } : {}) };
+    // The picks the card leads with: the analyst's guess, or the things the person named.
+    const first = settled?.ask === "guess" ? [{ type: settled.model.planned ? "other" : settled.model.asset_type, ...(settled.model.planned ? { planned: settled.model.planned } : {}), label: cap(guess) }]
+      : settled?.ask === "several" ? settled.options.map((o) => ({ type: o.asset_type || "other", ...(o.planned ? { planned: o.planned } : {}), label: cap(o.label) })) : [];
+    return { held: "plan", tool, place: p.name, ...(entry ? { study: entry.id, study_label: entry.label, ...(entry.kind ? { study_kind: entry.kind } : {}) } : {}),
+      made: HOW_MADE[p.origin?.method] || HOW_MADE.drawn,
+      ...(fresh ? { proposed: true, anchor: a.name || a.place || null, source: a.source?.publisher || a.source?.title || null, confidence: p.origin?.confidence || null } : {}),
+      role: role.role, role_why: role.why, geometry: p.feature.geometry.type,
+      ...(d.area_km2 != null ? { area_km2: d.area_km2 } : {}), ...(d.length_km != null ? { length_km: d.length_km } : {}),
+      ...(planned ? { planned } : {}), ...(first.length ? { first } : {}), will, queued: said };
+  }
   // What the person will get on a yes, in words, from what was asked.
   const queued = (tool, i) => {
     if (tool === "run_study") {
@@ -335,7 +384,8 @@ export function createPlaceTools(host) {
     const words = i.asset_from?.by === "words" && i.asset_from.words && !i.asset_from.general ? ` (your words: “${i.asset_from.words}”)` : "";
     return `a constraints screen${what ? ` for ${/^[aeiou]/i.test(what) ? "an" : "a"} ${what}${words}` : i.asset_from?.general ? ", a general one" : ""}`;
   };
-  // Before a run: hold it if the place isn't a site, or the person hasn't seen it yet. Returns the held result, or null.
+  // Before a run: hold it if the place isn't a site (a lake, a country, a town, a road). Returns the held result, or
+  // null. Whether the person has seen the place is the plan's to ask now (holdPlan).
   async function holdRun(tool, p, i, said = queued(tool, i)) {
     const k = pkey(p);
     if (!i.whole) {
@@ -346,20 +396,11 @@ export function createPlaceTools(host) {
         return { held: "which_part", place: p.name, kind: n.kind, what: n.what, ...(n.area_km2 ? { area_km2: n.area_km2 } : {}), geometry: p.feature.geometry.type, queued: said };
       }
     }
-    if (unseen.has(p) && p.status === "proposed") {
-      pending.set(k, { tool, input: { ...i }, held: "confirm", place: p.name });
-      const d = await R.describe(host.ref, p.feature);
-      const role = placeRole(p.origin || {}, p.feature.geometry);
-      const a = p.origin?.anchor || {};
-      return { held: "confirm", place: p.name, anchor: a.name || a.place || null, source: a.source?.publisher || a.source?.title || null,
-        confidence: p.origin?.confidence || null, role: role.role, role_why: role.why, geometry: p.feature.geometry.type,
-        ...(d.area_km2 != null ? { area_km2: d.area_km2 } : {}), ...(d.length_km != null ? { length_km: d.length_km } : {}), queued: said };
-    }
     return null;
   }
   // What's asked and waiting, for the project summary: the person's yes runs it.
   const pendingLines = () => [...pending.values()].filter((x) => host.findPlace(x.place))
-    .map((x) => `- ${x.place}: ${queued(x.tool, x.input)} is waiting for the person's ${x.held === "which_part" ? "answer on which part of it is the site" : x.held === "asset" ? "pick of what's planned there (the buttons are showing)" : "yes that the place is right"} (${x.tool} ${JSON.stringify(x.input)})`);
+    .map((x) => `- ${x.place}: ${queued(x.tool, x.input)} is waiting for the person's ${x.held === "which_part" ? "answer on which part of it is the site" : x.held === "plan" ? `go-ahead on the plan shown on its card (the site, what's planned, what will be checked and how far)${x.ask ? "; what's planned wasn't said, and the card has the picks" : ""}` : "yes that the place is right"} (${x.tool} ${JSON.stringify(x.input)})`);
 
   const resolve = (ref) => {
     if (!ref) throw new Error("No anchor given.");
@@ -760,7 +801,7 @@ export function createPlaceTools(host) {
       // the pick, never from the analyst's say-so.
       const asPicked = !!a.cand && host.pickedCandidate?.() === a.cand.id && ["feature", "point"].includes(i.shape) && !i.offset_km && !i.also?.length && !i.clip;
       const p = host.addPlace({ feature: f, origin, scale: i.scale, name: placeName(i, a, f), given: i.name ? String(i.name).replace(/\s+/g, " ").trim() : null, ...(asPicked ? { status: "accepted" } : {}) });
-      if (!asPicked && !["typed", "transformed"].includes(a.cand?.source?.id)) unseen.add(p);
+      if (["typed", "transformed"].includes(a.cand?.source?.id)) typed.add(p);
       if (old && host.removePlace) {
         const oldName = old.name;
         host.removePlace(oldName, { by: "analyst", reason: "replaced by a rebuilt place" });
@@ -816,7 +857,10 @@ export function createPlaceTools(host) {
       if (was?.tool === "run_study" && was.input.study === i.study) i = { ...was.input, ...i };
       const held = await holdRun("run_study", p, i);
       if (held) return held;
+      const plan = await holdPlan("run_study", p, i, { entry });
+      if (plan) return plan;
       pending.delete(pkey(p));
+      planShown.delete(planKey("run_study", p, i));
       return host.screening.study(entry, p, i);
     },
 
@@ -963,8 +1007,10 @@ export function createPlaceTools(host) {
     const was = pending.get(pkey(p));
     const asked = was?.tool === "screen_site" ? { ...was.input, ...input } : input;
     const settled = await settleFor(p, asked);
+    // A yes to the plan settles the same words again: what the analyst had asked for, where it differed, stays on record.
+    if (settled.from && !settled.from.model && asked.asset_from?.model && asked.asset_from.words === settled.from.words) settled.from.model = asked.asset_from.model;
     const i = settled.input ? { ...settled.input, ...(settled.from ? { asset_from: settled.from } : {}) } : { ...asked };
-    const held = await holdRun("screen_site", p, i, settled.ask ? "a constraints screen, once you've said what's planned there" : undefined);
+    const held = await holdRun("screen_site", p, i);
     if (held) return held;
     // Several skills are on offer (Rob, 24 Nov): the analyst runs a screen only when the person asked for one (in
     // words, with the screen chip or an asset-type pick, which all say "screen"), and otherwise offers the skills.
@@ -974,19 +1020,14 @@ export function createPlaceTools(host) {
       host.offerSkills(p.name);
       return { held: "skills", place: p.name };
     }
-    // What's planned wasn't in the person's words (nothing said, the analyst's guess, or two things named): the quick
-    // picks, with the guess first. The pick runs the screen from the page with what was asked (Rob, 27 Nov: confirm
-    // only when it wasn't said).
-    if (settled.ask && host.askAssetType) {
-      pending.set(pkey(p), { tool: "screen_site", input: { ...asked }, held: "asset", place: p.name });
-      const guess = settled.ask === "guess" ? (settled.model.planned || host.screening.assetLabel?.(settled.model.asset_type) || null) : null;
-      const shown = await host.askAssetType(p.name, assetQuestion(p.name, settled, guess), {
-        first: settled.ask === "guess" ? [{ type: settled.model.planned ? "other" : settled.model.asset_type, ...(settled.model.planned ? { planned: settled.model.planned } : {}), label: cap(guess) }]
-          : settled.ask === "several" ? settled.options.map((o) => ({ type: o.asset_type || "other", ...(o.planned ? { planned: o.planned } : {}), label: cap(o.label) })) : [],
-      });
-      return { held: "asset", place: p.name, ask: settled.ask, ...(guess ? { guess } : {}), ...(settled.options ? { named: settled.options.map((o) => o.label) } : {}), options: shown?.options || [] };
-    }
+    // The plan, before the first screen of this outline: the site, what's planned (with the quick picks when it wasn't
+    // in the person's words: nothing said, the analyst's guess, or two things named) and what will be checked. A pick
+    // or the card's button runs it from the page with what was asked (Rob, 29 Nov: every site waits for it).
+    // Kept for the yes: what was asked, as settled from the person's words; when it wasn't said, as asked, for the pick.
+    const plan = await holdPlan("screen_site", p, i, { asked: settled.ask ? asked : i, settled });
+    if (plan) return { ...plan, ...(settled.ask ? { question: assetQuestion(p.name, settled, plan.planned?.guess || null) } : {}) };
     pending.delete(pkey(p));
+    planShown.delete(planKey("screen_site", p, i));
     const out = await host.screening.screen(i, p);
     screenedAt.set(pkey(p), (host.personMessages?.() || []).length);
     if (i.asset_from) lastAsset.set(pkey(p), { asset_type: i.asset_type, ...(i.planned ? { planned: i.planned } : {}), from: (({ model, earlier_run, ...f }) => f)(i.asset_from) });
@@ -1040,7 +1081,9 @@ export function createPlaceTools(host) {
   return {
     candidates: cands,
     datasets: data.datasets,
-    newTurn: () => unseen.clear(),
+    newTurn: () => { turn++; },
+    // The card's own yes to a held plan (its button, or a pick): the next call for that run goes straight through.
+    approvePending: (ref) => { const p = typeof ref === "string" ? host.findPlace(ref) : ref; const h = p && pending.get(pkey(p)); if (h?.held === "plan") approved.add(planKey(h.tool, p, h.input)); },
     pendingLines,
     // The held run for a place, for the card's buttons: { tool, input, held } or null.
     pendingFor: (p) => (p ? pending.get(pkey(p)) || null : null),

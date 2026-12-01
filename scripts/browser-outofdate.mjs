@@ -7,6 +7,7 @@
 import { chromium } from "playwright-core";
 import { cite } from "./scripted-refs.mjs";
 import * as turf from "@turf/turf";
+import { goPlan } from "./plan-go.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const CENTRE = [-3.6, 55.98];
@@ -73,6 +74,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Area 1", origin: { method: "drawn" } }), SITE);
   await page.fill("#say", "Screen Area 1 for a solar farm");
   await page.click("#ask button[type=submit]");
+  await goPlan(page, { timeout: 15000 }); // the plan first (1 Dec), then its button
   await page.waitForSelector(".run .flag", { timeout: 30000 });
   await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 20000 });
   await open();

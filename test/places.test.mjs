@@ -655,12 +655,16 @@ await test("a place found from words isn't screened in the same turn: shown and 
   const name = host.list[0].name;
   const held = await t.exec("screen_site", { place: name, asset_type: "platform" });
   assert.equal(held.run, undefined, "not screened before the person has seen it");
-  assert.equal(held.held, "confirm");
+  // Since 1 Dec the hold is the plan: the place, what's planned and what will run, on one card (plan step 2).
+  assert.equal(held.held, "plan");
+  assert.equal(held.proposed, true, "found from words this turn: the plan says where it came from");
   assert.equal(held.place, name);
   assert.match(held.queued, /^a constraints screen for a platform/);
   assert.ok(!("next" in held) && !("not_yet" in held), "no instructions to the model: code writes the question");
   assert.equal(screened.length, 0);
-  assert.match(t.pendingLines()[0], /constraints screen .* is waiting for the person's yes/);
+  assert.match(t.pendingLines()[0], /constraints screen .* is waiting for the person's go-ahead on the plan/);
+  // Asked again in the same message (the analyst retrying): still held.
+  assert.equal((await t.exec("screen_site", { place: name, asset_type: "platform" })).held, "plan");
   // Next message ("yes, that's it"): screened, with what was asked kept in code even if the analyst forgets it.
   t.newTurn();
   const asked = [];
@@ -668,17 +672,68 @@ await test("a place found from words isn't screened in the same turn: shown and 
   assert.equal((await t.exec("screen_site", { place: name, asset_type: "other" })).run, "R1");
   assert.equal(asked[0].asset_type, "other", "what's said now wins");
   assert.equal(t.pendingLines().length, 0, "nothing waiting once it ran");
-  // Accepted with the card's button: screened, whatever the turn.
+  // The plan card's button (or a pick on it): screened in the same turn.
   await t.exec("make_place", { anchor: c.id, shape: "square", area_km2: 5, words: "5 km² round Jackdaw", match: "named_place", reason: "found" });
   host.list[1].status = "accepted";
+  assert.equal((await t.exec("screen_site", { place: host.list[1].name, asset_type: "platform" })).held, "plan", "an accepted place still shows its plan first");
+  t.approvePending(host.list[1]);
   assert.equal((await t.exec("screen_site", { place: host.list[1].name, asset_type: "platform" })).run, "R2");
-  // Typed coordinates are the person's own: screened at once.
+  // Typed coordinates are the person's own, so the plan doesn't ask where they came from; it still comes first.
   const typed = await t.exec("find_place", { query: "55.522759, -5.650122" });
   await t.exec("make_place", { anchor: typed.candidates[0].id, shape: "point", words: "screen 55.522759, -5.650122", match: "named_place", reason: "typed" });
-  assert.equal((await t.exec("screen_site", { place: host.list[2].name, asset_type: "other" })).run, "R3");
-  // A drawn place (not built by make_place) is screened at once too.
+  const typedPlan = await t.exec("screen_site", { place: host.list[2].name, asset_type: "other" });
+  assert.equal(typedPlan.held, "plan");
+  assert.ok(!typedPlan.proposed);
+  t.newTurn();
+  assert.equal((await t.exec("screen_site", { place: host.list[2].name, asset_type: "other" })).run, "R3", "the next message is the answer");
+  // A drawn place waits for its plan too (Rob, 29 Nov: every site waits; S46 went from a file straight to a screen).
   host.list.push({ name: "Area 9", feature: host.list[0].feature, origin: { method: "drawn" }, status: "drawn", edits: [] });
+  const drawn = await t.exec("screen_site", { place: "Area 9", asset_type: "other" });
+  assert.equal(drawn.held, "plan");
+  assert.equal(drawn.made, "drawn on the map");
+  assert.equal(screened.length, 3, "nothing ran");
+  t.approvePending(host.list[3]);
   assert.equal((await t.exec("screen_site", { place: "Area 9", asset_type: "other" })).run, "R4");
+});
+
+await test("the plan before a run: once per skill and outline; a re-run goes straight through; an edited outline asks again", async () => {
+  const host = memoryHost();
+  const runs = new Map();
+  const sq = (d) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[0, 0], [d, 0], [d, d], [0, d], [0, 0]]] } });
+  const place = { id: 7, name: "Field", feature: sq(0.01), origin: { method: "drawn" }, status: "drawn", edits: [] };
+  host.list.push(place);
+  host.profile = () => ({ skills_offered: [{ id: "developable-area", label: "Developable area", status: "ready", skill: "developable-area", kind: "budget" }] });
+  const previews = [];
+  host.screening = { runs,
+    preview: async (i, p, entry) => { previews.push(entry?.id || "screen"); return { checks: 31, no_data: 6, range: "250 m to 5 km", furthest_km: 5 }; },
+    screen: async (i, p) => { const id = `R${runs.size + 1}`; runs.set(id, { tobler_run: { id, place_id: p.id, place_geometry_at_run: JSON.stringify(p.feature.geometry) } }); return { run: id }; },
+    study: async (entry, p) => { const id = `R${runs.size + 1}`; runs.set(id, { tobler_run: { id, kind: entry.id, place_id: p.id, place_geometry_at_run: JSON.stringify(p.feature.geometry) } }); return { run: id }; } };
+  const t = createPlaceTools(host);
+  t.newTurn();
+  const plan = await t.exec("screen_site", { place: "Field", asset_type: "solar" });
+  assert.equal(plan.held, "plan");
+  assert.deepEqual(plan.will, { checks: 31, no_data: 6, range: "250 m to 5 km", furthest_km: 5 }, "what the run would do, from the run's own preview");
+  assert.equal(t.pendingFor(place).held, "plan");
+  t.approvePending(place);
+  assert.equal((await t.exec("screen_site", { place: "Field", asset_type: "solar" })).run, "R1");
+  // Screened on this outline already: a re-run (other distances, another asset) isn't stopped again.
+  assert.equal((await t.exec("screen_site", { place: "Field", asset_type: "wind-onshore" })).run, "R2");
+  // Another skill on the same place is its own first run.
+  const study = await t.exec("run_study", { place: "Field", study: "developable-area", asset_type: "solar" });
+  assert.equal(study.held, "plan");
+  assert.equal(study.study_label, "Developable area");
+  assert.deepEqual(previews, ["screen", "developable-area"]);
+  t.approvePending(place);
+  assert.equal((await t.exec("run_study", { place: "Field", study: "developable-area", asset_type: "solar" })).run, "R3");
+  assert.equal((await t.exec("run_study", { place: "Field", study: "developable-area", asset_type: "solar" })).run, "R4", "a re-run");
+  // The outline edited: the plan is for a different site now, so it's shown again.
+  place.feature = sq(0.02);
+  assert.equal((await t.exec("screen_site", { place: "Field", asset_type: "solar" })).held, "plan");
+  // A run that can't be planned isn't held: the run itself says why.
+  host.screening.preview = async () => ({ unknown: "needs_outline" });
+  host.screening.study = async () => ({ not_available: "needs an outline" });
+  place.feature = sq(0.03);
+  assert.equal((await t.exec("run_study", { place: "Field", study: "developable-area" })).not_available, "needs an outline");
 });
 
 await test("a proposal the person said 'Not quite' to stays the analyst's to replace or remove (Shell House, Perth, 24 Nov)", async () => {
@@ -718,6 +773,9 @@ await test("several skills on offer: no screen until the person asks for one; th
   // The screen chip, an asset pick or the person's own words ask for a screen.
   for (const ask of ["Screen Area 1 for environmental constraints.", "Screen Area 1 as a substation site.", "what are the risks here?", "any constraints?"]) {
     host.said.push(ask);
+    // Asked for now: the plan first, then the card's button runs it.
+    assert.equal((await t.exec("screen_site", { place: "Area 1", asset_type: "substation" })).held, "plan", ask);
+    t.approvePending(host.list[0]);
     assert.equal((await t.exec("screen_site", { place: "Area 1", asset_type: "substation" })).run, "R1", ask);
     host.said.pop();
   }
@@ -796,8 +854,14 @@ await test("what's planned is read from the person's words in code, and asked on
   const sq = turf.polygon([[[-3.6, 55.97], [-3.59, 55.97], [-3.59, 55.976], [-3.6, 55.976], [-3.6, 55.97]]]);
   host.list.push({ name: "Area 1", feature: sq, origin: { method: "drawn" }, status: "drawn", edits: [] });
   host.list.push({ name: "Area 2", feature: sq, origin: { method: "drawn" }, status: "drawn", edits: [] });
-  // Said: runs at once, the person's words win over the analyst's choice, and the record keeps both.
+  // Said: the plan says so in the person's words (1 Dec: the plan comes first), and its button runs it. The person's
+  // words win over the analyst's choice, and the record keeps both.
   t.newTurn(); said.push("Screen Area 1 as a 200-home scheme");
+  const plan1 = await t.exec("screen_site", { place: "Area 1", asset_type: "solar" });
+  assert.equal(plan1.held, "plan");
+  assert.deepEqual(plan1.planned, { label: "housing development", words: "a 200-home scheme" });
+  assert.ok(!plan1.question, "nothing to ask: it was said");
+  t.approvePending(host.list[0]);
   const out = await t.exec("screen_site", { place: "Area 1", asset_type: "solar" });
   assert.equal(out.run, "R1");
   assert.equal(ran[0].asset_type, "other");
@@ -807,11 +871,12 @@ await test("what's planned is read from the person's words in code, and asked on
   // Not said, about another place: the earlier site's housing doesn't carry over, so the picks are shown, nothing runs.
   t.newTurn(); said.push("Now screen Area 2");
   const held = await t.exec("screen_site", { place: "Area 2", asset_type: "other" });
-  assert.equal(held.held, "asset");
-  assert.equal(held.ask, "unsaid");
+  assert.equal(held.held, "plan");
+  assert.deepEqual(held.planned, { ask: "unsaid" });
   assert.equal(ran.length, 1, "nothing ran");
-  assert.match(asked[0].question, /What's planned at Area 2\?/);
-  assert.match(t.pendingLines()[0], /pick of what's planned/);
+  assert.match(held.question, /What's planned at Area 2\?/);
+  assert.equal(asked.length, 0, "the picks go on the plan's card, from its result: the tool opens no card of its own");
+  assert.match(t.pendingLines()[0], /go-ahead on the plan .*what's planned wasn't said, and the card has the picks/);
   // The pick (its words, and the page's direct run): runs with what was asked.
   t.newTurn(); said.push("Screen Area 2 as a solar farm site.");
   assert.equal((await t.exec("screen_site", { place: "Area 2", asset_type: "solar", assumed: false })).run, "R2");
@@ -820,22 +885,31 @@ await test("what's planned is read from the person's words in code, and asked on
   assert.equal(t.pendingLines().length, 0);
   // The analyst's guess from the place's name: offered first, not run on.
   t.newTurn(); said.push("Screen Area 1 again please");
-  // Area 1's own earlier words still count for it ("again" keeps its housing).
+  // Area 1's own earlier words still count for it ("again" keeps its housing). This test's screening keeps no run
+  // records, so the tools can't know it's a re-run and show the plan again; on the page a re-run goes straight through.
+  const again = await t.exec("screen_site", { place: "Area 1", asset_type: "other" });
+  assert.equal(again.held, "plan");
+  assert.equal(again.planned.label, "housing development");
+  assert.equal(again.planned.earlier_run, true);
+  t.approvePending(host.list[0]);
   assert.equal((await t.exec("screen_site", { place: "Area 1", asset_type: "other" })).run, "R3");
   assert.equal(ran[2].planned, "housing development");
   t.newTurn(); said.push("what about Area 2 for Jackdaw-style oil and gas? no, just screen Area 2");
   host.list.push({ name: "Jackdaw", feature: sq, origin: { method: "drawn" }, status: "drawn", edits: [] });
   t.newTurn(); said.push("Screen Jackdaw");
   const g = await t.exec("screen_site", { place: "Jackdaw", asset_type: "oil-gas-onshore", assumed: true });
-  assert.equal(g.held, "asset");
-  assert.equal(g.ask, "guess");
-  assert.equal(asked.at(-1).first[0].type, "oil-gas-onshore");
-  assert.match(asked.at(-1).question, /My guess is an onshore oil and gas plant or wells, but you didn't say/);
+  assert.equal(g.held, "plan");
+  assert.equal(g.planned.ask, "guess");
+  assert.equal(g.first[0].type, "oil-gas-onshore");
+  assert.match(g.question, /My guess is an onshore oil and gas plant or wells, but you didn't say/);
   // Two things named: asked which, with both first.
   t.newTurn(); said.push("Screen Jackdaw for a solar farm with battery storage");
-  const two = await t.exec("screen_site", { place: "Jackdaw", asset_type: "solar" });
-  assert.equal(two.ask, "several");
-  assert.deepEqual(asked.at(-1).first.map((x) => x.label), ["Solar farm", "Battery energy storage site"]);
+  // (A new message after the plan was shown is the person's answer, so this one would run: a fresh place shows it.)
+  host.list.push({ name: "Area 5", feature: sq, origin: { method: "drawn" }, status: "drawn", edits: [] });
+  t.newTurn(); said.push("Screen Area 5 for a solar farm with battery storage");
+  const two = await t.exec("screen_site", { place: "Area 5", asset_type: "solar" });
+  assert.equal(two.planned.ask, "several");
+  assert.deepEqual(two.first.map((x) => x.label), ["Solar farm", "Battery energy storage site"]);
 });
 
 await test("a place built from words: one yes for the place and the asset read from the words (package E)", async () => {
@@ -851,13 +925,16 @@ await test("a place built from words: one yes for the place and the asset read f
   const c = found.candidates.find((x) => /JACKDAW/i.test(x.name));
   await t.exec("make_place", { anchor: c.id, shape: "square", area_km2: 3, words: "the Jackdaw platform", match: "named_place", reason: "found" });
   const held = await t.exec("screen_site", { place: host.list[0].name, asset_type: "platform" });
-  assert.equal(held.held, "confirm");
+  assert.equal(held.held, "plan");
+  assert.equal(held.proposed, true);
   assert.match(held.queued, /^a constraints screen for an offshore platform or installation \(your words: “a platform site”\)/);
-  // Nothing said about what's planned: the place is still asked first, and the screen waits for the asset after.
+  assert.deepEqual(held.planned, { label: "offshore platform or installation", words: "a platform site" });
+  // Nothing said about what's planned: one stop still, the same card asking for the place and the asset together.
   said.length = 0; said.push("find the Jackdaw platform and screen it");
   const h2 = await t.exec("screen_site", { place: host.list[0].name, asset_type: "platform" });
-  assert.equal(h2.held, "confirm");
-  assert.match(h2.queued, /once you've said what's planned/);
+  assert.equal(h2.held, "plan");
+  assert.equal(h2.proposed, true);
+  assert.equal(h2.planned.ask, "guess");
 });
 
 console.log(`${passed} place tests passed`);

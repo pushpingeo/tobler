@@ -7,6 +7,7 @@
 import { chromium } from "playwright-core";
 import { cite } from "./scripted-refs.mjs";
 import * as turf from "@turf/turf";
+import { goPlan } from "./plan-go.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const FIELD = [-3.95, 60.98];
@@ -127,16 +128,21 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     accept: !c.querySelector('[data-op="accept"]').hidden, delInRow: !!c.querySelector('.actions [data-op="delete"]'), adjustOpen: !c.querySelector(".adjust").hidden,
     help: c.querySelector(".adjust-help").textContent, hint: !document.getElementById("hint").hidden, active: c.classList.contains("active"),
     selected: ws.draw.getSnapshot().some((f) => f.properties?.selected) }; });
-  // The chip asks what's planned there first (no model call): quick picks for the setting, More…, a general screen.
-  await page.click(".chip[data-screen]");
-  await page.waitForSelector(".asset-pick");
-  const chip = await page.evaluate(() => ({ shown: !document.querySelector(".chips").hidden, text: document.querySelector(".chip[data-screen]").textContent,
-    picks: [...document.querySelectorAll(".asset-pick .picks button")].map((b) => b.textContent) }));
-  check(chip.shown && chip.text === "Screen for environmental constraints" && chip.picks[0] === "Offshore wind" && chip.picks.length === 8 && chip.picks.includes("More…") && chip.picks.at(-1) === "Just a general screen",
-    `${label}: one chip once there's a place; it asks what's planned, with picks for the sea (${chip.picks.join(", ")})`);
-  await page.evaluate(() => document.querySelector(".asset-pick").remove());
   let c = await card();
   check(c.accept && c.delInRow && !c.adjustOpen && !c.hint, `${label}: card: Use this area, Adjust and delete in one row; no banner`);
+  // The chip brings up the plan first (1 Dec; no model call): the site, what will run, and, as nothing was said about
+  // what's planned, quick picks for the setting, More…, a general screen. The place card stops asking: one question.
+  await page.click(".chip[data-screen]");
+  await page.waitForSelector(".plan-card.asset-pick .picks");
+  const chip = await page.evaluate(() => ({ shown: !document.querySelector(".chips").hidden, text: document.querySelector(".chip[data-screen]").textContent,
+    picks: [...document.querySelectorAll(".asset-pick .picks button")].map((b) => b.textContent), title: document.querySelector(".plan-card .ptitle").textContent,
+    site: document.querySelector(".plan-card dd").textContent, acts: [...document.querySelectorAll(".plan-card .plan-acts button")].map((b) => b.textContent) }));
+  check(chip.shown && chip.text === "Screen for environmental constraints" && chip.picks[0] === "Offshore wind" && chip.picks.length === 7 && chip.picks.at(-1) === "More…" && !chip.picks.includes("Just a general screen"),
+    `${label}: one chip once there's a place; it asks what's planned, with picks for the sea (${chip.picks.join(", ")})`);
+  check(/^Ready to screen /.test(chip.title) && /found from Rosebank \(North Sea Transition Authority\), high confidence/.test(chip.site) && chip.acts.includes("Not the right place") && chip.acts[0] === "Run a general screen",
+    `${label}: the plan card says where the place came from and offers "Not the right place" (${chip.site.slice(0, 110)} | ${chip.acts.join(", ")})`);
+  c = await card();
+  check(!c.accept, `${label}: while the plan asks, the place card doesn't ask as well`);
   await page.evaluate(() => { const id = [...window.__ws.places.keys()][0]; window.__ws.draw.selectFeature(id); });
   await page.waitForTimeout(150);
   c = await card();
@@ -526,6 +532,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, origin: { method: "drawn", at: new Date().toISOString() } }), SQUARE);
   await page.fill("#say", "Screen Area 1 as an oil field, only inside the area");
   await page.click("#ask button[type=submit]");
+  await goPlan(page, { timeout: 15000 }); // the plan first (1 Dec), then its button
   await page.waitForSelector(".run .flag", { timeout: 30000 });
   await page.waitForTimeout(500);
   const s = await page.evaluate(() => ({

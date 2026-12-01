@@ -8,12 +8,13 @@ import { W, $, ref, places } from "./state.js";
 import { scheduleRefresh, showCandidates, autoUnits, zoomTo, fitTo, flyToPoint } from "./map.js";
 import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, removePlace, applyGeometry } from "./places.js";
 import { tools } from "./host.js";
-import { el, activity, send, askAssetType } from "./chat.js";
+import { el, activity, send, askAssetType, wireFold } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 
 // ---- cards ----------------------------------------------------------------------------
 export function makeCard(p) {
   const card = $("shape-card").content.firstElementChild.cloneNode(true);
+  wireFold(card);
   card.dataset.id = p.id;
   const sw = document.createElement("span");
   sw.className = `swatch ${p.kind === "Line" ? "line" : p.kind === "Point" ? "point" : ""}`;
@@ -143,15 +144,17 @@ export function makeChoiceCard({ choices, recommended, reason, question, labels 
 
 export function paintStatus(p, card = p.card) {
   card.classList.toggle("proposed", p.status === "proposed");
-  const asking = p.status === "proposed";
+  let held = null;
+  try { held = tools.pendingFor(p); } catch { held = null; } // the tools may not be made yet while the page starts
+  // A plan waiting on this place asks on its own card (the site, what's planned, what will run), so this one doesn't
+  // ask a second time.
+  const asking = p.status === "proposed" && held?.held !== "plan";
   card.querySelectorAll('.question, [data-op="accept"], [data-op="revise"]').forEach((e) => { e.hidden = !asking; });
   // Asked which part of a lake, a country, a town or a road: the button uses all of it, said as a rough look.
   const accept = card.querySelector('[data-op="accept"]');
-  let held = null;
-  try { held = tools.pendingFor(p); } catch { held = null; } // the tools may not be made yet while the page starts
   if (accept) accept.textContent = held?.held === "which_part" ? "Use all of it" : "Use this area";
   const asset = card.querySelector('[data-op="asset"]');
-  if (asset) asset.hidden = !(asking && held?.tool === "screen_site" && held.held === "confirm");
+  if (asset) asset.hidden = true; // what's planned is changed on the plan card now
   card.querySelector(".badge").textContent = p.status === "proposed" ? "Proposed" : "";
 }
 

@@ -3,6 +3,7 @@
 // buttons. Model scripted, no network, no cost.
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-choice.mjs [chrome path].
 import { chromium } from "playwright-core";
+import { goPlan } from "./plan-go.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -89,15 +90,20 @@ await turn("I would like to screen a warehouse location in Livingston");
 // The hold ends the turn and code writes the question (25 Nov): the analyst isn't asked again.
 const held = JSON.stringify(await page.evaluate(() => window.toblerLog.at(-1).events.find((e) => e.tool === "screen_site")?.output || null));
 const heldReplyText = await page.evaluate(() => [...document.querySelectorAll(".msg.analyst")].at(-1)?.textContent || "");
-check(queue.length === 0 && /^I've put .* on the map: .*Is that the right place\? .*I'll run a constraints screen for a warehouse/.test(heldReplyText), `code asks, and keeps what was asked (${heldReplyText.slice(0, 200)})`);
+check(queue.length === 0 && /^The plan for .* is on the card above\. Run it from there, or tell me what to change\./.test(heldReplyText), `code asks, on the plan's card, and the reply points to it (${heldReplyText.slice(0, 200)})`);
 const lv = await page.evaluate(() => ({ runs: document.querySelectorAll(".run").length, proposed: window.__ws.host.places().filter((p) => p.status === "proposed").map((p) => p.name), trace: [...document.querySelectorAll(".trace li")].map((li) => li.textContent).join(" | ") }));
-check(/"held":"confirm"/.test(held), `the screen is held until the person has seen ${placeName} (${held.slice(0, 160)})`);
+check(/"held":"plan"/.test(held) && /"proposed":true/.test(held), `the screen is held until the person has seen ${placeName} and the plan (${held.slice(0, 160)})`);
 check(lv.runs === 0 && lv.proposed.length >= 1, `no run card; the place waits as a proposal (${JSON.stringify(lv.proposed)})`);
 check(/Not screened yet/.test(lv.trace), "the working-out says it wasn't screened yet");
 await page.locator(".msg.analyst").last().screenshot({ path: "/tmp/choice-livingston.png" });
-// "Use this area" on the card runs exactly what was asked, from the page: no model call to decide it.
+// The plan card's button runs exactly what was asked, from the page: no model call to decide it. The card says where the
+// place came from, what's planned in the person's words, and what will run; the place card doesn't ask a second time.
 const convBefore = sent.filter((b) => !/sealed/.test(JSON.stringify(b.system || ""))).length;
-await page.locator(".shape.proposed [data-op=\"accept\"]").last().click();
+const placeAsks = await page.evaluate(() => { const b = [...document.querySelectorAll(".shape.proposed [data-op=\"accept\"]")].at(-1); return !!b && !b.hidden; });
+const planCard = await goPlan(page);
+check(/^Ready to screen /.test(planCard?.title || "") && /found from Livingston/.test(planCard?.lines.Site || "") && /^a warehouse or logistics site \(your words: “a warehouse location”\)\.$/.test(planCard?.lines.Planned || "") && /^A constraints screen: \d+ checks against public data/.test(planCard?.lines["What happens"] || ""),
+  `the plan card: the place and where it came from, what's planned in the person's words, what will run (${JSON.stringify(planCard?.lines).slice(0, 330)})`);
+check(planCard?.buttons.join("|") === "Run the screen|Change what's planned|Change how far|Not the right place" && !placeAsks, `one card asks: go, change what's planned or how far, or not the right place (${planCard?.buttons.join(", ")})`);
 await page.waitForFunction(() => document.querySelectorAll(".run").length > 0 && !document.querySelector("#ask")?.classList.contains("busy"), null, { timeout: 30000 }).catch(() => {});
 await page.waitForTimeout(500);
 const ran = await page.evaluate(() => ({ runs: document.querySelectorAll(".run").length, reply: [...document.querySelectorAll(".msg.analyst")].at(-1)?.textContent || "", user: [...document.querySelectorAll(".msg.user")].at(-1)?.textContent || "",
@@ -105,7 +111,7 @@ const ran = await page.evaluate(() => ({ runs: document.querySelectorAll(".run")
 const convAfter = sent.filter((b) => !/sealed/.test(JSON.stringify(b.system || ""))).length;
 check(ran.runs === 1 && convAfter === convBefore, `the card's yes runs the held screen with no conversation call (${ran.runs} run, ${convAfter - convBefore} calls)`);
 // Code's reading of the person's words wins over the analyst's (package E, Rob 27 Nov); the analyst's is kept.
-check(ran.input?.planned === "warehouse or logistics site" && ran.input?.asset_from?.model?.planned === "a warehouse" && /^Yes, use /.test(ran.user), `what was asked is what ran (${JSON.stringify(ran.input)})`);
+check(ran.input?.planned === "warehouse or logistics site" && ran.input?.asset_from?.model?.planned === "a warehouse" && /^Yes, screen /.test(ran.user), `what was asked is what ran (${JSON.stringify(ran.input)})`);
 check(/^Constraints screen of .*\(R1\)/.test(ran.reply), `the reply after the run is written from the record (${ran.reply.slice(0, 120)})`);
 
 // Heswall (Rob's log, 26 Nov): three Brimstage Roads, two of them stretches 30 m apart. One choice for those two, named

@@ -27,7 +27,7 @@ import { withExtras, focusPlace } from "./places.js";
 import { project, saveSoon, newProject, openProject } from "./projects.js";
 import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
-import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType } from "./chat.js";
+import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold } from "./chat.js";
 import { setSheet, expandSheet } from "./sheet.js";
 
 // ---- run cards: a screening run, flags first --------------------------------------------------
@@ -98,6 +98,7 @@ export function sendFeedback(entry) {
 
 export function showRun(record) {
   const card = $("run-card").content.firstElementChild.cloneNode(true);
+  wireFold(card);
   const r = record.tobler_run;
   const siteF = record.features.find((f) => f.properties.role === "site");
   const entry = { record, card, km: r.assessed_within_km, area: isArea(siteF), aroundKm: r.assessed_within_km || r.fetched_to_km };

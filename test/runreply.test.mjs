@@ -1,7 +1,7 @@
 // The reply after a run, written in code (plan item 1, 25 Nov): every name and number from the record, short, and
 // the turn ends without asking the model to write it.
 import assert from "node:assert/strict";
-import { runReply, screenReply, studyReply, budgetReply, finishTurn, heldReply } from "../js/runreply.js";
+import { runReply, screenReply, studyReply, budgetReply, finishTurn, heldReply, planLines } from "../js/runreply.js";
 import { runTurn } from "../js/converse.js";
 import * as F from "./fixtures/runreply-records.mjs";
 import { headline, budgetHeadline } from "../js/ntrrun.js";
@@ -148,11 +148,50 @@ await test("the run tools' results are data: no instructions to the model", () =
 });
 
 await test("held runs: code asks, with what was found and what will run on a yes", () => {
-  const c = heldReply({ held: "confirm", place: "Oracle campus, Linlithgow", anchor: "Oracle", source: "OpenStreetMap contributors", confidence: "medium", role: "footprint", geometry: "Polygon", area_km2: 0.121, queued: "a constraints screen for a solar farm" });
+  // The plan before a run (1 Dec): the place, what's planned and what will be checked, in code. With no card to
+  // show it on (a replay), the reply carries the lines; on the page the card does and the reply points to it.
+  const plan = { held: "plan", tool: "screen_site", place: "Oracle campus, Linlithgow", made: "built from your description", proposed: true, anchor: "Oracle", source: "OpenStreetMap contributors", confidence: "medium",
+    role: "footprint", geometry: "Polygon", area_km2: 0.121, planned: { label: "solar farm", words: "solar" }, will: { checks: 31, no_data: 6, range: "250 m to 5 km", furthest_km: 5 }, queued: "a constraints screen for a solar farm" };
+  const c = heldReply(plan);
   clean(c);
-  assert.equal(c, "I've put **Oracle campus, Linlithgow** on the map: from Oracle (OpenStreetMap contributors), 12 ha, medium confidence. Is that the right place? If it is, say so (or use it from the card) and I'll run a constraints screen for a solar farm. If not, tell me what to change, or draw the site.");
-  const sa = heldReply({ held: "confirm", place: "Linlithgow housing 5 ha", anchor: "Linlithgow", confidence: "low", role: "search_area", role_why: "built from clues round Linlithgow", geometry: "Polygon", area_km2: 0.05, queued: "a constraints screen for a housing site" });
-  assert.match(sa, /It's a search area \(built from clues round Linlithgow\), because the site's own outline wasn't found/);
+  assert.equal(c, ["**Ready to screen Oracle campus, Linlithgow.**",
+    "Site: Oracle campus, Linlithgow, found from Oracle (OpenStreetMap contributors), medium confidence, 12 ha.",
+    "Planned: a solar farm (your words: “solar”).",
+    "What happens: A constraints screen: 31 checks against public data. Each looks out its own distance from the site's edge: 250 m to 5 km. 6 of them have no data for this place yet and will be listed as not checked.",
+    "Say yes and I'll run it, or tell me what to change."].join("\n\n"));
+  assert.equal(heldReply(plan, { cards: true }), "The plan for **Oracle campus, Linlithgow** is on the card above. Run it from there, or tell me what to change.");
+  const lines = planLines(plan);
+  assert.equal(lines.title, "Ready to screen Oracle campus, Linlithgow");
+  assert.equal(lines.go, "Run the screen");
+  assert.equal(lines.asks, false);
+  // Not said: the card asks, and its main button is a general screen; a guess is offered as the button.
+  const unsaid = planLines({ ...plan, proposed: false, made: "drawn on the map", planned: { ask: "unsaid" } });
+  assert.deepEqual(unsaid.lines[0], ["Site", "Oracle campus, Linlithgow, drawn on the map, 12 ha."]);
+  assert.deepEqual(unsaid.lines[1], ["Planned", "not said."]);
+  assert.equal(unsaid.go, "Run a general screen");
+  assert.equal(unsaid.asks, true);
+  assert.match(heldReply({ ...plan, planned: { ask: "unsaid" } }, { cards: true }), /Pick what's planned there and the screen runs, or tell me in words\.$/);
+  const guess = planLines({ ...plan, planned: { ask: "guess", guess: "office" } });
+  assert.deepEqual(guess.lines[1], ["Planned", "not said. My guess is an office."]);
+  assert.equal(guess.go, "Screen as an office");
+  assert.deepEqual(planLines({ ...plan, planned: { ask: "several", named: ["solar farm", "battery energy storage site"] } }).lines[1], ["Planned", "not settled: you mentioned a solar farm and a battery energy storage site."]);
+  assert.deepEqual(planLines({ ...plan, planned: { label: "housing development", earlier_run: true } }).lines[1], ["Planned", "a housing development, as before."]);
+  // A search area says so; inside-only says so; one gap is singular.
+  const sa = planLines({ ...plan, place: "Linlithgow housing 5 ha", anchor: "Linlithgow", source: null, confidence: "low", role: "search_area", role_why: "built from clues round Linlithgow", area_km2: 0.05 });
+  assert.match(sa.lines[0][1], /found from Linlithgow, low confidence, 5 ha\. It's a search area \(built from clues round Linlithgow\), not the site's own outline: findings in it may or may not be on the site\.$/);
+  assert.match(planLines({ ...plan, will: { checks: 12, no_data: 1, inside: true } }).lines.at(-1)[1], /^A constraints screen: 12 checks against public data, inside the area only\. 1 of them has no data/);
+  // The developable area and a study: no "planned" line of their own; the budget names its asset and its rules.
+  const bud = planLines({ held: "plan", tool: "run_study", study: "developable-area", study_label: "Developable area", study_kind: "budget", place: "Area 1", made: "drawn on the map", role: "footprint", geometry: "Polygon", area_km2: 0.437,
+    will: { checks: 16, no_data: 2, deductions: 13, asset_label: "solar farm", range: "0 m to 50 m" }, queued: "a developable area" });
+  assert.equal(bud.title, "Ready to run the developable area on Area 1");
+  assert.equal(bud.lines.length, 2);
+  assert.match(bud.lines[1][1], /^The developable area: 13 deductions for a solar farm, measured on the site's outline\. A measure with stated rules, not a judgement on the site\. 2 of its checks have no data for this place yet and will be shown as not checked\.$/);
+  assert.equal(bud.go, "Run the developable area");
+  const st = planLines({ held: "plan", tool: "run_study", study: "contamination-desk-study", study_label: "Contamination desk study", place: "Area 1", made: "from your file", role: "footprint", geometry: "Polygon", area_km2: 0.437, will: { checks: 9, no_data: 0, range: "250 m to 1 km" }, queued: "x" });
+  assert.match(st.lines[1][1], /^A contamination desk study: 9 checks of open records, each looking out its own distance from the site's edge \(250 m to 1 km\)\.$/);
+  assert.equal(st.go, "Run the study");
+  // A building is a few hundred square metres, not "0 ha" (Shell House, Perth, replay 26 Nov).
+  assert.match(planLines({ ...plan, place: "Shell House", anchor: "Shell House", source: null, area_km2: 0.000437 }).lines[0][1], /found from Shell House, medium confidence, 440 m²\./);
   const w = heldReply({ held: "which_part", place: "Lake Tekapo", kind: "water", what: "a lake or other water body", area_km2: 83, geometry: "Polygon", queued: "a constraints screen for an onshore oil or gas field" });
   clean(w);
   assert.match(w, /^\*\*Lake Tekapo\*\* is a lake or other water body \(83 km²\), so it isn't a site yet\. Which part of it is the site\?/);
@@ -164,8 +203,6 @@ await test("held runs: code asks, with what was found and what will run on a yes
   const road = heldReply({ held: "which_part", place: "Linlithgow Road", kind: "line", what: "a road", geometry: "Point", queued: "a constraints screen" });
   assert.match(road, /is a road, so it isn't a site yet\. Where along it is the site\?/);
   assert.match(heldReply({ held: "skills", place: "Area 1" }), /Which analysis would you like/);
-  // A building is a few hundred square metres, not "0 ha" (Shell House, Perth, replay 26 Nov).
-  assert.match(heldReply({ held: "confirm", place: "Shell House", anchor: "Shell House", confidence: "medium", role: "footprint", geometry: "Polygon", area_km2: 0.000437, queued: "a constraints screen" }), /: from Shell House, 440 m², medium confidence\./);
   assert.equal(finishTurn({ runs: new Map() })("screen_site", {}, { held: "skills", place: "Area 1" }), heldReply({ held: "skills", place: "Area 1" }));
 });
 
