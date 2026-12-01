@@ -114,7 +114,7 @@ export function newProject() {
 }
 export function openProject(id) {
   store.set("project", id);
-  // Opened from the list on purpose: restore it at once, without asking (js/workspace.js offerResume).
+  // Opened from the list on purpose: restore it at once, without asking (offerResume, above).
   try { sessionStorage.setItem("tobler-open-project", id); } catch { /* private mode: it asks instead */ }
   location.reload();
 }

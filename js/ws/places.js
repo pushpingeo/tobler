@@ -141,6 +141,8 @@ function showHint() {
   h.querySelector('[data-hint="cancel"]').hidden = mode === "select";
   h.hidden = !text;
 }
+// Adjust: a shape gets its drag handles (and the card its rotate and resize controls) only when the person asks,
+// so a stray drag can't move it. Clicking a shape on the map just brings its card forward.
 export function startAdjust(p) {
   if (!places.has(p.id) || !W.draw) return;
   if (W.adjustingId && W.adjustingId !== p.id) endAdjust();

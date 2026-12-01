@@ -58,7 +58,7 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
   `openRun` (the site as screened, the evidence store, the run's own sealed tools; no network), `gatherChecks` (where
   the site is, the screen config, the plans and reaches), `fetchChecks` (`fetchBoundaries`, `fetchLayers`,
   `answerLayerChecks`, `fetchBroughtIn`, `settleValues`), `traceChecks` (answers tied to evidence ids, the analyst's
-  lines), `judge` (the one model call and its one repair; a budget asks no model) and `settleRecord`. All exported.
+  lines), `judge` (the one model call and, if the reply was cut off, up to two repair tries; a budget asks no model) and `settleRecord`. All exported.
   - **How it was split:** the function's own lines were moved, not retyped, by a script; each stage opens by reading
     what it needs from the run and ends by adding what it made. Three lines changed: the evidence store and the tool
     wrapper read the run's furthest reach as `run.reach` (they were closures over a variable declared further down).
@@ -101,7 +101,7 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
     exported). Other files ask in Tobler's terms: `fitTo`, `flyToPoint`, `zoomTo`, `showHighlight`, `highlight`,
     `showSiteFileShapes`, `paintPlaceColour`, `whenMapIdle`, `mapView`, `viewBounds`, `showRunOnMap`, `showFindings`,
     `addFindings`, `clearFindings`, `showCandidates`, `drawFindings`, `setFocus`, `showFeatureSet`, `paintMask`,
-    `scheduleRefresh`, `fitPadding`. Drawing goes through `ws/places.js`: `addShape`, `drawReady`, `setMode`,
+    `scheduleRefresh`. Drawing goes through `ws/places.js`: `addShape`, `drawReady`, `setMode`,
     `startAdjust`, `endAdjust`, `removePlace`, `applyGeometry`. Geodesy is untouched (invariant 1): a map library draws
     what code has already transformed.
   - **What still reaches MapLibre or Terra Draw outside `ws/map.js`** (the inventory for a later swap):
@@ -116,7 +116,11 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
       `onDeleted` take Terra Draw's events (registered in `ws/map.js` `start`).
     - `ws/map.js` `start` puts `window.__ws = { map, draw, … }` on the page for the browser checks, which drive
       MapLibre and Terra Draw directly (`scripts/browser-*.mjs`).
-    - Not in the workspace: `js/mapsheet.js` (the printed outputs' own engine) and the report pages.
+    - `ws/state.js` holds `W.draw`, so any file could reach Terra Draw; only the rule stops it (no test yet).
+    - `js/findings.js` `colourExpression` builds a MapLibre style expression for the findings layer; `BASEMAP` (a
+      MapLibre style address) goes from `ws/map.js` to the service panel.
+    - Not in the workspace: the report, sheet and series pages use MapLibre for their basemap (`js/basemapwarp.js`,
+      `js/reportpage.js`, passed in by `js/sheetpage.js` and `js/seriespage.js`); `js/mapsheet.js` itself has none.
   - **Checked:** lint on the new files (no undefined name, no write to an imported name, no unused import);
     `npm test` 481; all 16 browser checks after the script alone and again after the hand edits, the same 705 lines
     passing and the two known failures word for word.
@@ -134,6 +138,20 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
   says ("13 against 12"). Flags per screen reached 16 and 18 on main's 30 Nov runs (`…-pieces` R1, `…-office-loop`
   R2) and 17, 16 and 20 on this branch (step 3 R5, step 4 R6, step 5 R2 and R6). The prompt's limit is word for word
   the same; code still doesn't cut. It bears on Rob's open call (leave it, or cut in code).
+- **Cold review of the branch against main** (1 Dec, a separate agent, reading only). Steps 4 and 5: no defect found
+  (every stage's reads and writes, the order of awaits and events, all 224 moved declarations, the nine replaced map
+  calls, 97 listeners before and after). It corrected the inventory and three claims above, and found comments the
+  split had dropped (restored). **Open, from step 3, for Rob:** the page's loading changed in ways no check covers,
+  all while files load or when one fails:
+  1. one skill file failing to load now leaves the profile unset, so no screen runs (`loadProfile` waits for every
+     skill before it sets the profile; before, only that skill was lost);
+  2. skills load after the industry index and the profile, two round trips later than before, and not at all if the
+     index fails;
+  3. before `assets.json` arrives the asset table reads as empty, not missing: `js/placetools.js` `settleFor` and the
+     study and budget paths don't tell the two apart;
+  4. a study now needs `assets.json` too, and without it runs with no checks and still writes a record;
+  5. so `configFor`'s older path is not "only the unit tests'": the page takes it whenever the config isn't ready.
+  Not fixed here: each fix changes loading behaviour, which is Rob's call on a branch whose rule is no change.
 
 ## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
 From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).

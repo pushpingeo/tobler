@@ -1400,7 +1400,8 @@ await test("stages: opening a run and gathering its checks fetches no layer and 
   assert.equal(model.calls.length, 0);
   assert.ok(run.plans.length > 5);
   assert.equal(run.reach, run.reachRec.furthest_km);
-  // A check with no source here already has its answer: not checked, with the reason.
+  // Only a check with no source here has its answer already (not checked, with the reason); nothing is fetched yet.
+  assert.equal(run.results.size, run.plans.filter((p) => K.unsourced(p)).length);
   for (const [, r] of run.results) assert.equal(r.state, "not_checked");
 });
 

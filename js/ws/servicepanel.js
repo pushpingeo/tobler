@@ -1,5 +1,5 @@
 // A site from a map or feature service: the panel, its own small map, sign-in, and using what was picked.
-// The panel's small map is MapLibre, called directly here (listed in docs/decisions.md, 1 Dec 2026).
+// The panel's small map is MapLibre, called directly here (listed in docs/decisions.md, "Step 5" under work package R).
 import * as turf from "../vendor/turf.js";
 import * as SV from "../servicesite.js";
 import { createSignIn } from "../arcgisauth.js";

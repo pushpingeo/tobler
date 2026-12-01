@@ -97,6 +97,8 @@ export function makeCard(p) {
   expandSheet();
   return card;
 }
+// A carousel of candidates: flick through them on the map, each with its source; the pick is your reply.
+// W.lastPick: the candidate the person last picked from a choice card: a place built on it as they saw it needs no second yes.
 export function makeChoiceCard({ choices, recommended, reason, question, labels }) {
   const nameOf = (c) => labels?.get?.(c) || c.name || c.id;
   const card = $("choice-card").content.firstElementChild.cloneNode(true);

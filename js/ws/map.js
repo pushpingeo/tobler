@@ -1,7 +1,7 @@
 // The map: the engine (MapLibre), its layers, the places' shapes, the findings layer, rings, the key, units on the
 // map, and what the rest of the page may ask of it (fitTo, flyToPoint, showHighlight… near the end). MapLibre and
 // Terra Draw are called here and in the drawing functions of ws/places.js; nowhere else, bar the list in
-// docs/decisions.md (1 Dec 2026).
+// docs/decisions.md ("Step 5", under work package R).
 import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
 import * as turf from "../vendor/turf.js";
 import * as R from "../reference.js";
@@ -29,6 +29,8 @@ export const phone = innerWidth <= 720;
 // MapLibre stacks bottom-corner controls upwards, so the scale bar goes in first to sit below the zoom buttons.
 let scaleCtl;
 // A hidden tab may not finish loading the style at all, so the wait only counts while the page is visible.
+// If the basemap can't be reached, fall back to the reference countries on a plain background so the tools still work.
+// Start on "style.load", not "load": a hidden tab doesn't render, so "load" may never come (lesson from demo 1).
 let fallbackTimer;
 function fallbackIfVisible() {
   if (document.hidden) fallbackTimer = setTimeout(fallbackIfVisible, 15000);
@@ -213,6 +215,7 @@ export function showCandidates(list) {
 const findings = new Map();
 const hiddenThemes = new Set();
 let ringsAround = null;
+// A run's evidence is fetched out to its widest band once; the run card's slider sets how far is shown.
 export function drawFindings() {
   const feats = [...findings.values()].filter((f) => !hiddenThemes.has(f.properties.theme) && !(f.properties.run && f.properties.distance_km > W.findingLimit + 1e-9));
   chooseLabels(feats);
@@ -526,6 +529,9 @@ export function highlight(record, fids) {
   const site = record.features.find((f) => f.properties.role === "site");
   map.fitBounds(turf.bbox(turf.featureCollection([...feats, site])), { padding: fitPadding(), maxZoom: 14 });
 }
+// Display units (package C): the person's choice in Settings wins and is kept; without one, the units follow the
+// country of the place in view (imperial in the United States, metric elsewhere; js/units.js unitsFor). Nothing is
+// re-measured: the record stays metric and everything on screen is redrawn from it.
 export function applyUnits(u) {
   U.setUnits(u);
   scaleCtl.setUnit(U.UNIT_SETS[U.getUnits()].scale);

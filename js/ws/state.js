@@ -24,7 +24,7 @@ export const W = {
   runSteps: null, // and for "How I worked this out" (host)
   siteFile: null, // a site file being read: { file, card, picked: Set of fids, width } (sitefile)
   lastPick: null, // the candidate the person last picked from a choice card (cards)
-  shownRun: null, // the id of the run on the map (runcard)
+  shownRun: null, // the id of the run on the map (map)
   busy: false, // a turn is running (chat)
   pendingReply: null, // the reply being written; new cards go in above it (chat)
 };
@@ -67,6 +67,7 @@ export function initReference() {
     return r.json();
   });
 }
+// A place: { id (Terra Draw id), name, kind, feature, status: drawn | proposed | accepted, origin, edits, scale, scaleFrom, card }
 export const places = new Map();
 export const counts = { Point: 0, Line: 0, Area: 0 };
 export const runs = new Map(); // run id → { record, card }

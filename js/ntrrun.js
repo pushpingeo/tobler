@@ -815,7 +815,7 @@ export function traceChecks(run) {
 }
 
 // Stage 4, judge: the one model call, behind one seam. A budget asks no model; a study and a screen ask once, with
-// no tools, and once more for the JSON alone if the write-up was cut off.
+// no tools, and again for the JSON alone if the write-up was cut off (two tries: from a summary, then the history).
 export async function judge(run) {
   const { site, inputs, skill, study, budget, callClaude, onEvent, plans, results, layerAnswers, catalogue, fp, describe, reachRec, baselineLines, inside, searchNote, flagLimit, checked, summarise, origin } = run;
   // An area budget asks no model: the rules are the skill's, the geometry is the area_budget tool's.

@@ -21,6 +21,8 @@ import { el, note, activity, paintExamples, said, traceLine, paintChips, offerSk
 const core = { skills: {} };
 const skills = core.skills;
 export let host;
+// Screening runs: sealed NTR runs with their own tools; the conversation gets the headline, the card the detail.
+// The industry profile in use (Settings → Industry; catalogue/industries/). Only Environment and Energy is ready so far.
 export const assetPicks = () => W.profile?.asset_picks || null;
 export const screenSkill = () => skills[W.profile?.skill || "ntr-screening"];
 export let tools;
@@ -43,6 +45,7 @@ export async function loadIndustry(stored) {
   return W.profile;
 }
 
+// The core (js/core.js) adds anchors, trusted, grids, irz, the profile, the screen config and the screening to the host.
 export function initHost() {
   host = {
     ref,

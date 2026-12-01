@@ -14,6 +14,10 @@ import { expandSheet } from "./sheet.js";
 // Datum transformations for files come from the live EPSG registry, chosen in code by where the data is, as for typed
 // coordinates (js/epsgtools.js). Only a real judgement goes to the analyst and the coordinate-reference skill.
 // Registry lookups are counted and timed per drop and shown on the card (Rob, 23 Nov: is a local copy worth it?).
+// ---- site files (Rob, 23 Nov) ------------------------------------------------------------------------------
+// A shapefile or GeoJSON dropped anywhere on the page (or picked from the drawing tray) is read in the browser,
+// shown on the map, and the person picks the site from it. The picked features are copied into places; the file is
+// then forgotten. One polygon is the site straight away. Points and lines need a width.
 let fileLookups = 0;
 export let fileGeodesy;
 const kindWord = (k, n) => `${k}${n === 1 ? "" : "s"}`;

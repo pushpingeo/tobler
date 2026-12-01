@@ -42,11 +42,11 @@ isn't built.
 - **The page is `js/ws/`,** started by `js/workspace.js`. Code that runs on load lives in a file's `init…` function,
   called from `workspace.js` in a fixed order; never at a module's top level (import loops between the parts are
   normal, and a top-level statement would run before its neighbours exist). State that is reassigned and shared is a
-  field of `W` in `ws/state.js`, read in place and never copied.
+  field of `W` in `ws/state.js`, read in place and never copied into a variable that outlives the call.
 - **The map engine is behind `ws/map.js`.** MapLibre and Terra Draw are called only there and in the drawing
   functions of `ws/places.js`. Other files ask in Tobler's terms (`fitTo`, `showHighlight`, `addShape`…); if a new
   need has no such function, add one to `ws/map.js` rather than reaching for the map. What still reaches the engine
-  directly is listed in `docs/decisions.md` (1 Dec 2026); keep that list current. A map library only draws what
+  directly is listed in `docs/decisions.md` ("Step 5", under work package R); keep that list current. A map library only draws what
   code has already transformed (invariant 1).
 
 ## Invariants
