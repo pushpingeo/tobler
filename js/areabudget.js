@@ -9,6 +9,7 @@
 // The remaining shape comes back as WGS84. The model only ever sees names, hectares and shares (invariant 3).
 import * as turf from "./vendor/turf.js";
 import { laea } from "./siterole.js";
+import { netWords } from "./developable.js";
 
 const RE = 6371.0088;
 const rad = (d) => (d * Math.PI) / 180, deg = (r) => (r * 180) / Math.PI;
@@ -174,7 +175,8 @@ export function budgetLines(b) {
     if (r.state === "not_checked") out.push(`${r.label}: not checked (${r.why || "no data"})`);
     else if (r.ha > 0) out.push(`− ${r.label}: ${r.ha} ha (${pct(r.share)})`);
   }
-  out.push(`Net developable: ${b.net_ha} ha (${pct(b.net_share)} of gross)`);
+  // The net in its cautious words when a deduction wasn't checked (js/developable.js netWords).
+  out.push(netWords(b, { ha: (v) => `${v} ha` }).line);
   const softs = b.soft.filter((r) => r.ha > 0);
   if (softs.length) out.push(`Of which soft constraints: ${b.soft_ha} ha (${softs.map((r) => `${r.label} ${r.ha} ha`).join("; ")})`);
   for (const r of b.soft.filter((x) => x.state === "not_checked")) out.push(`${r.label}: not checked (${r.why || "no data"})`);

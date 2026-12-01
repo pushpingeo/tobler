@@ -30,7 +30,7 @@ import { overpassQuery } from "./gazetteer.js";
 import { osmSnapshot } from "./osmsnapshot.js";
 import { offerFor } from "./bringin.js";
 import { areaBudget, budgetLines } from "./areabudget.js";
-import { budgetRules, resolveDeductions, reachByCheck, classMatches, budgetSummary } from "./developable.js";
+import { budgetRules, resolveDeductions, reachByCheck, classMatches, budgetSummary, netWords } from "./developable.js";
 import { placeRole, coverageIn, whereText, applySearchArea, reword, sameShape, SEARCH_BAND, SEARCH_NOTE } from "./siterole.js";
 import { presentationCrs } from "./presentation.js";
 
@@ -998,8 +998,13 @@ export function budgetFrom({ budget, plans, results, layerAnswers, keyOf, catalo
     const r = rowOf.get(id);
     if (g) feats.push({ type: "Feature", geometry: g, properties: { role: "budget", part: r.kind === "soft" ? "soft" : "taken", deduction: id, label: r.label, kind: r.kind, theme: topicOf(r.topic), ha: r.ha } });
   }
-  if (b.shapes.net) feats.push({ type: "Feature", geometry: b.shapes.net, properties: { role: "budget", part: "net", label: "Net developable area", ha: b.net_ha } });
+  // The net figure's bound (exact, at_most, unknown) is settled here, once, and kept on the record beside net_ha.
+  // When it's unknown nothing is drawn as "net": the shape would be the whole site dressed as an answer.
+  const nw = netWords(b);
+  if (b.shapes.net && nw.map_label) feats.push({ type: "Feature", geometry: b.shapes.net, properties: { role: "budget", part: "net", label: nw.map_label, ha: b.net_ha, net_bound: nw.bound } });
   const { shapes, ...rest } = b;
+  rest.net_bound = nw.bound;
+  if (nw.open.length) rest.net_open = nw.open;
   return {
     budget: { asset_type: budget.asset_type, asset_label: budget.asset_label, asset_assumed: !!budget.asset_assumed, changes: budget.changes || [], ...(budget.notes?.length ? { notes: budget.notes } : {}), ...(budget.unknown?.length ? { unknown: budget.unknown } : {}), ...rest },
     features: feats,
@@ -1104,9 +1109,10 @@ export function budgetHeadline(record) {
   const r = record.tobler_run, b = r.budget;
   const nc = [...b.rows, ...b.soft].filter((x) => x.state === "not_checked").map((x) => `${x.label} (${x.why})`);
   const biggest = [...b.rows].sort((x, y) => y.ha - x.ha)[0];
+  const nw = netWords(b, { ha: (v) => `${v} ha` });
   return {
     run: r.id, site: r.site.name, asset: `${b.asset_label}${b.asset_assumed ? " (assumed: no asset type given)" : ""}`,
-    gross_ha: b.gross_ha, net_ha: b.net_ha, net_share: `${Math.round(b.net_share * 100)}%`, soft_ha: b.soft_ha,
+    gross_ha: b.gross_ha, net: nw.figure, net_bound: nw.bound, ...(nw.bound === "unknown" ? {} : { net_ha: b.net_ha, net_share: nw.share }), soft_ha: b.soft_ha,
     budget: budgetLines(b), ...(biggest?.ha > 0 ? { biggest_deduction: `${biggest.label}, ${biggest.ha} ha` } : {}),
     not_checked: nc, ...(b.changes.length ? { your_changes: b.changes } : {}),
     ...(b.unknown?.length ? { not_rules: b.unknown } : {}),

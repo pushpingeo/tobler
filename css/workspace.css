@@ -549,6 +549,9 @@ a { color: var(--sea); }
 .run .brow.gross .bhead { font-weight: 600; }
 .run .brow.net { border-top: 2px solid var(--ink); }
 .run .brow.net .bhead { font-weight: 700; font-size: 15px; }
+/* An "at most" net (1 Dec): the share goes under the figure, so the label keeps one line on a phone. */
+.run .brow.net.at_most .bhead { grid-template-columns: 12px 1fr auto; }
+.run .brow.net.at_most .bpct { grid-column: 3; white-space: nowrap; }
 .run .brow.net .blabel::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 2px solid var(--sea, #2b6a80); border-radius: 2px; vertical-align: -1px; }
 .run .brow.softhead .bhead { color: var(--ink-2); font-size: 13px; padding-bottom: 2px; }
 .run .brow.soft .bhead { padding-left: 14px; font-size: 13.5px; }

@@ -12,7 +12,7 @@ import { whereText, searchHeadline, SEARCH_BAND } from "./siterole.js";
 import { elevationLine } from "./elevation.js";
 import { relevanceLine, isRelevanceRun, inSentence, shortLabel } from "./relevance.js";
 import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages, reportHeadline, sourceGroups } from "./report.js";
-import { distanceNote } from "./developable.js";
+import { distanceNote, netWords } from "./developable.js";
 import { presentationLine } from "./presentation.js";
 import { openRun } from "./runsource.js";
 import { projectorFor } from "./presentation.js";
@@ -146,7 +146,7 @@ function render(record) {
   // 1. Decision and summary.
   const dec = decisionText(r);
   const decision = el("p", null, "decision");
-  if (r.budget) decision.append(el("b", `Net developable: ${U.hectares(r.budget.net_ha)} of ${U.hectares(r.budget.gross_ha)} (${Math.round(r.budget.net_share * 100)}%).`),
+  if (r.budget) decision.append(el("b", netWords(r.budget, { ha: U.hectares }).headline),
     document.createTextNode(" A measure with stated rules, not a judgement on whether the site is good."));
   else if (dec?.headline) { decision.append(document.createTextNode(dec.head)); if (dec.why) decision.append(el("b", ` ${dec.why}`)); }
   else if (dec) decision.append(el("b", dec.head), document.createTextNode(dec.why ? ` ${dec.why}` : ""));
@@ -589,7 +589,8 @@ function budgetSection(r, sec, searchArea) {
   const src = (x) => (x.source || []).map((y) => y.publisher || y.dataset).filter(Boolean).join("; ");
   row("gross", "Gross site area", U.hectares(b.gross_ha), "100%");
   for (const x of b.rows.filter((y) => y.state === "found" && y.ha > 0)) row(`minus ${x.kind}`, `− ${x.label}${x.buffer_m ? ` + ${x.buffer_m} m` : ""}`, U.hectares(x.ha), pct(x.share), [x.reason, x.changed ? `Changed: ${x.changed}.` : (x.buffer_m && x.distance ? `Distance: ${distanceNote(x.distance)}` : ""), src(x) ? `Source: ${src(x)}.` : ""].filter(Boolean).join(" "), x.topic);
-  row("net", "Net developable", U.hectares(b.net_ha), pct(b.net_share), "What's left. Access, layout and drainage take more off later.");
+  const nw = netWords(b, { ha: U.hectares });
+  row(`net ${nw.bound}`, nw.label, nw.figure, nw.share.replace("under 1%", "<1%"), nw.note);
   const soft = b.soft.filter((y) => y.state === "found" && y.ha > 0);
   if (soft.length) {
     row("softhead", "Of which, usable at a cost", U.hectares(b.soft_ha), "");
@@ -605,8 +606,9 @@ function budgetSection(r, sec, searchArea) {
   const centre = [...b.rows, ...b.soft].filter((x) => x.centre_only);
   if (centre.length) sec.append(el("p", `Mapped only as a centre point in OpenStreetMap, so their area isn't counted: ${centre.map((x) => `${x.label.toLowerCase()} (${x.centre_only})`).join(", ")}.`, "made"));
   const topics = [...new Set([...b.rows, ...b.soft].filter((x) => x.ha > 0 && x.topic).map((x) => topicOf(x.topic)))];
-  const fig = figure("budget-map", "What's left (outlined in blue) and what was taken off, by topic. Soft constraints are dashed. Shapes are simplified for display.",
-    [["site", "The site"], ["net", "Net developable"], ...topics.map((x) => [x, topicInfo(x).label])]);
+  // No net outline when the net wasn't worked out (the run doesn't draw one); "at most" says so in the key.
+  const fig = figure("budget-map", `${nw.map_label ? "What's left (outlined in blue) and what" : "What"} was taken off, by topic. Soft constraints are dashed. Shapes are simplified for display.`,
+    [["site", "The site"], ...(nw.map_label ? [["net", nw.map_label]] : []), ...topics.map((x) => [x, topicInfo(x).label])]);
   sec.append(fig.fig);
   return fig;
 }

@@ -6,7 +6,7 @@ import { offerSummary } from "../bringin.js";
 import { callClaude, LimitReached } from "../claude.js";
 import { topicInfo } from "../findings.js";
 import { evidenceWithin, nearestByTheme, flagBeyond, reassess, isArea } from "../ntrrun.js";
-import { distanceNote } from "../developable.js";
+import { distanceNote, netWords } from "../developable.js";
 import { groupGaps, gapSummary, GAP_GROUPS } from "../gaps.js";
 import { checksView, noCheckGap } from "../checks.js";
 import * as U from "../units.js";
@@ -571,7 +571,9 @@ function paintBudget(entry) {
     ol.append(line(`minus ${row.kind}`, `− ${row.label}${row.buffer_m ? ` + ${row.buffer_m} m` : ""}`, U.hectares(row.ha), pct(row.share),
       { topic: row.topic, body: (() => { const bd = bodyOf(row); const k = KIND[row.kind] || row.kind; bd.prepend(el("p", k.charAt(0).toUpperCase() + k.slice(1), "kindtag")); return bd; })(), shape: shapeOf(row.id) }));
   }
-  ol.append(line("net", "Net developable", U.hectares(b.net_ha), pct(b.net_share), { body: (() => { const bd = el("div", null, "bbody"); bd.append(el("p", "What's left after the deductions above, outlined in blue on the map. Access, layout and drainage take more off later.", "why")); return bd; })(),
+  // The net row in the budget's own words (netWords): a plain figure, "at most" or "not worked out".
+  const nw = netWords(b, { ha: U.hectares });
+  ol.append(line(`net ${nw.bound}`, nw.label, nw.figure, nw.share, { body: (() => { const bd = el("div", null, "bbody"); bd.append(el("p", nw.bound === "exact" ? "What's left after the deductions above, outlined in blue on the map. Access, layout and drainage take more off later." : nw.note, "why")); return bd; })(),
     shape: record.features.find((f) => f.properties.role === "budget" && f.properties.part === "net") }));
   const soft = b.soft.filter((x) => x.state === "found" && x.ha > 0);
   if (soft.length) {

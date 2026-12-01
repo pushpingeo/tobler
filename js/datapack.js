@@ -362,8 +362,8 @@ export function buildPack(record, opts) {
     add(tableName(`found_${g.topic}_${KW[g.kind]}`), `${topicLabel(g.topic)}: ${KW[g.kind]} found`, `Features found by the screen, ${topicLabel(g.topic).toLowerCase()}.`, g.kind, FEATURE_FIELDS, g.rows, g.topic);
   // An area budget's shapes: Tobler's arithmetic on the checks' features.
   const budget = (record.features || []).filter((f) => f.properties?.role === "budget" && f.geometry && kindOf(f.geometry) === "polygon");
-  add("area_budget", "Area budget", "Net developable area and what was taken off, worked out by Tobler from the checks' features.", "polygon",
-    [["part", "TEXT"], ["label", "TEXT"], ["kind", "TEXT"], ["ha", "REAL"]], budget.map((f) => ({ geom: proj(f.geometry), props: { part: f.properties.part, label: f.properties.label, kind: f.properties.kind, ha: f.properties.ha } })));
+  add("area_budget", "Area budget", "Net developable area and what was taken off, worked out by Tobler from the checks' features. net_bound says how sure the net is: exact, or at_most when a deduction wasn't checked.", "polygon",
+    [["part", "TEXT"], ["label", "TEXT"], ["kind", "TEXT"], ["ha", "REAL"], ["net_bound", "TEXT"]], budget.map((f) => ({ geom: proj(f.geometry), props: { part: f.properties.part, label: f.properties.label, kind: f.properties.kind, ha: f.properties.ha, net_bound: f.properties.net_bound ?? null } })));
 
   // The tables.
   const cv = checksView(r) || { groups: [] };

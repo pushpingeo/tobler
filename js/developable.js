@@ -102,17 +102,66 @@ export function reachByCheck(deductions) {
   return m;
 }
 
-// The budget in a few plain sentences: the card's and report's summary, and nothing the table doesn't say.
+// How sure the net figure is (Rob, 30 Nov; built 1 Dec). A deduction that wasn't checked takes nothing off, so the
+// net can only be too high: "at_most" when any row that comes off the net (can't build, keep clear, avoided by
+// default) wasn't checked or was only partly checked; "unknown" when none of the hard ones (can't build, keep clear)
+// was checked at all, so there is no figure worth giving. Soft constraints never come off the net, so they don't
+// count here (steep ground is never checked; they keep their own "not checked" line). Worked out from the rows, so a
+// record made before the field existed reads the same way.
+const HARD_KINDS = new Set(["hard", "buffer"]);
+export function netBound(b) {
+  const rows = b?.rows || [];
+  const open = rows.filter((r) => r.state === "not_checked" || r.partly).map((r) => ({ id: r.id, label: r.label, partly: r.state !== "not_checked" }));
+  const hard = rows.filter((r) => HARD_KINDS.has(r.kind));
+  const bound = hard.length && hard.every((r) => r.state === "not_checked") ? "unknown" : open.length ? "at_most" : "exact";
+  return { bound, rows: rows.length, open, hard: hard.length };
+}
+
+// The net figure's words, the same for every copy: card, report, map label, data pack, get_run, the reply.
+// ha: how to write hectares (the page passes its units; the default is metric, as the record is).
 const fmtHa = (v) => (v >= 100 ? `${Math.round(v)} ha` : `${v.toFixed(1)} ha`);
+const sharePct = (v) => (v >= 0.995 ? "100%" : v > 0 && v < 0.005 ? "under 1%" : `${Math.round(v * 100)}%`);
+const openList = (open) => open.map((o) => `${o.label.toLowerCase()}${o.partly ? ", partly checked" : ""}`).join("; ");
+export function netWords(b, { ha = fmtHa } = {}) {
+  const n = netBound(b);
+  const N = n.open.length, gross = ha(b.gross_ha), net = ha(b.net_ha);
+  // "Not checked" when every open row failed outright; "not fully checked" once one of them was partly checked.
+  const fully = n.open.some((o) => o.partly) ? "fully " : "";
+  const werent = `${N === 1 ? "wasn't" : "weren't"} ${fully}checked`;
+  const count = `${N} of ${n.rows} deductions`;
+  if (n.bound === "unknown") return { ...n,
+    label: "Net developable", figure: "not worked out", share: "", map_label: null,
+    headline: `Net developable: not worked out. Gross ${gross}.`,
+    sentence: `not worked out. Gross area ${gross}. None of the ${n.hard} "can't build" and "keep clear" deductions could be checked.`,
+    note: "Too little was checked to give a figure. Not checked is not the same as none.",
+    line: `Net developable: not worked out (gross ${gross}; none of the ${n.hard} "can't build" and "keep clear" deductions checked)` };
+  if (n.bound === "at_most") return { ...n,
+    label: "Net developable", figure: `at most ${net}`, share: b.net_share >= 0.995 ? "" : `at most ${sharePct(b.net_share)}`, // "at most 100%" says nothing
+    map_label: "Net developable area (at most)",
+    headline: `Net developable: at most ${net} of ${gross}. ${count} not ${fully}checked.`,
+    sentence: `at most ${net} of ${gross} gross. ${count} ${werent} (${openList(n.open)}), so the real figure could be lower.`,
+    note: `What's left after the deductions that were checked. The ${N} not ${fully}checked could take more off, as will access, layout and drainage.`,
+    line: `Net developable: at most ${net} (${count} not ${fully}checked: ${openList(n.open)})` };
+  return { ...n,
+    label: "Net developable", figure: net, share: sharePct(b.net_share), map_label: "Net developable area",
+    headline: `Net developable: ${net} of ${gross} (${Math.round(b.net_share * 100)}%).`,
+    sentence: `${net} of ${gross} gross (${Math.round(b.net_share * 100)}%).`,
+    note: "What's left. Access, layout and drainage take more off later.",
+    line: `Net developable: ${net} (${sharePct(b.net_share)} of gross)` };
+}
+
+// The budget in a few plain sentences: the card's and report's summary, and nothing the table doesn't say.
 export function budgetSummary(b) {
-  const pct = Math.round(b.net_share * 100);
-  const out = [`Net developable area for ${/^general/.test(b.asset_label) ? "a general site" : `a ${b.asset_label}`}${b.asset_assumed ? " (no asset type given)" : ""}: ${fmtHa(b.net_ha)} of ${fmtHa(b.gross_ha)} gross (${pct}%).`];
+  const w = netWords(b);
+  const out = [`Net developable area for ${/^general/.test(b.asset_label) ? "a general site" : `a ${b.asset_label}`}${b.asset_assumed ? " (no asset type given)" : ""}: ${w.sentence}`];
   const taken = b.rows.filter((r) => r.ha > 0).sort((x, y) => y.ha - x.ha);
   if (taken.length) out.push(`The biggest deduction is ${taken[0].label.toLowerCase()}${taken[0].buffer_m ? ` with a ${taken[0].buffer_m} m buffer` : ""} (${fmtHa(taken[0].ha)}).`);
-  else out.push("Nothing in the data checked takes any of the site.");
+  else if (w.bound === "exact") out.push("Nothing in the data checked takes any of the site.");
   const soft = b.soft.filter((r) => r.ha > 0);
-  if (soft.length) out.push(`${fmtHa(b.soft_ha)} of what's left is under soft constraints (${soft.map((r) => r.label.toLowerCase()).join(", ")}).`);
-  const nc = [...b.rows, ...b.soft].filter((r) => r.state === "not_checked");
-  if (nc.length) out.push(`Not checked: ${nc.map((r) => r.label.toLowerCase()).join(", ")}.`);
+  if (soft.length && w.bound !== "unknown") out.push(`${fmtHa(b.soft_ha)} of what's left is under soft constraints (${soft.map((r) => r.label.toLowerCase()).join(", ")}).`);
+  // Named once: the "at most" sentence already lists the rows it counted, so this line carries only the rest.
+  const said = new Set(w.bound === "at_most" ? w.open.map((o) => o.id) : []);
+  const nc = [...b.rows, ...b.soft].filter((r) => r.state === "not_checked" && !said.has(r.id));
+  if (nc.length) out.push(`${said.size ? "Also not checked" : "Not checked"}: ${nc.map((r) => r.label.toLowerCase()).join(", ")}.`);
   return out.join(" ");
 }

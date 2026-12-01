@@ -43,7 +43,10 @@ function model(body) {
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 const results = [];
 const check = (ok, what) => { results.push(`${ok ? "PASS" : "FAIL"} ${what}`); };
-for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["phone", { width: 390, height: 844 }]]) {
+// Three runs at each size (1 Dec, cautious net wording): the usual one; OpenStreetMap down, so the net is a ceiling
+// with several rows unchecked; and every source down, so no hard deduction was checked and the net isn't worked out.
+const SIZES = [["desktop", { width: 1280, height: 820 }], ["phone", { width: 390, height: 844 }]];
+for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...SIZES.flatMap(([l, v]) => [[`${l}, OpenStreetMap down`, v, "osm-down"], [`${l}, all sources down`, v, "all-down"]])]) {
   seen.length = 0;
   const page = await browser.newPage({ viewport });
   const errors = [];
@@ -51,9 +54,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|tiles|openfreemap/i.test(m.text())) errors.push(m.text()); });
   await page.route(/^https:\/\/.*(?:openfreemap|nominatim|wikidata|environment\.data\.gov|arcgis|usgs|noaa)/, (r) => r.abort());
   let osmQ = "";
-  await page.route(/overpass/, (r) => { osmQ = decodeURIComponent(r.request().postData() || ""); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(OSM) }); });
+  await page.route(/overpass/, (r) => { osmQ = decodeURIComponent(r.request().postData() || ""); if (mode !== "usual") return r.fulfill({ status: 504, body: "gateway timeout" }); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(OSM) }); });
   await page.route(/tobler-api.*\/v1\/messages/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(model(JSON.parse(r.request().postData()))) }));
-  await page.route(/tobler-api.*\/atlas/, async (r) => { const b = JSON.parse(r.request().postData()); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { structuredContent: atlas(b.params.name, b.params.arguments) } }) }); });
+  await page.route(/tobler-api.*\/atlas/, async (r) => { const b = JSON.parse(r.request().postData()); if (mode === "all-down") return r.fulfill({ status: 503, body: "down" }); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { structuredContent: atlas(b.params.name, b.params.arguments) } }) }); });
   await page.route(/tobler-api.*\/logs/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
   await page.goto("http://localhost:8000/");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
@@ -82,10 +85,44 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
       checks: c.querySelector(".checks")?.textContent || "",
     };
   });
+  const slug = label.replace(/[^a-z]+/gi, "-");
+  if (mode !== "usual") {
+    const net = (card?.rows || []).find((r) => /^net/.test(r[0])) || [];
+    const mapParts = await page.evaluate(() => (window.__ws?.map?.getSource("budget")?._data?.features || []).map((f) => `${f.properties.part}:${f.properties.label || ""}`));
+    const run = await page.evaluate(() => { const e = [...window.__ws.runs.values()].at(-1); const r = (e?.record || e)?.tobler_run; return r ? { bound: r.budget.net_bound, net_ha: r.budget.net_ha, open: (r.budget.net_open || []).length, rows: r.budget.rows.length } : null; }).catch(() => null);
+    const reply = await page.evaluate(() => [...document.querySelectorAll(".msg.analyst")].at(-1)?.textContent || "");
+    if (mode === "osm-down") {
+      check(run?.bound === "at_most" && run.open > 1 && typeof run.net_ha === "number", `${label}: the record says at_most and keeps net_ha (${JSON.stringify(run)})`);
+      check(new RegExp(`^Net developable area for a solar farm: at most [\\d.]+ ha of [\\d.]+ ha gross\\. ${run?.open} of ${run?.rows} deductions weren't checked \\(`).test(card?.summary || ""), `${label}: the summary says at most, and how many weren't checked (${card?.summary?.slice(0, 150)})`);
+      check(/^net at_most/.test(net[0] || "") && /^at most [\d.,]+ ha$/.test(net[2] || "") && /^at most \d+%$/.test(net[3] || ""), `${label}: the card's net row reads at most (${net.join(" | ")})`);
+      check(mapParts.includes("net:Net developable area (at most)"), `${label}: the map's net shape is labelled at most (${mapParts.join(", ")})`);
+    } else {
+      check(run?.bound === "unknown" && typeof run.net_ha === "number", `${label}: the record says unknown and keeps net_ha (${JSON.stringify(run)})`);
+      check(/^Net developable area for a solar farm: not worked out\. Gross area [\d.]+ ha\. None of the \d+ "can't build" and "keep clear" deductions could be checked\./.test(card?.summary || "") && !/100%/.test(card?.summary || ""), `${label}: the summary says not worked out, gross only (${card?.summary?.slice(0, 150)})`);
+      check(/^net unknown/.test(net[0] || "") && net[2] === "not worked out" && !net[3], `${label}: the card's net row reads not worked out, no share (${net.join(" | ")})`);
+      check(!mapParts.some((x) => x.startsWith("net:")), `${label}: no net shape on the map (${mapParts.join(", ") || "nothing drawn"})`);
+    }
+    check(!/100%/.test(reply) || mode === "osm-down", `${label}: the reply has no 100% (${reply.slice(0, 80)})`);
+    await page.locator(".run .brow.net details").evaluate((d) => { d.open = true; }).catch(() => {});
+    await page.waitForTimeout(300);
+    await page.locator(".run").screenshot({ path: `/tmp/budget-card-${slug}.png` });
+    if (/^desktop/.test(label)) {
+      const [rp] = await Promise.all([page.waitForEvent("popup"), page.click('.run [data-op="report"]')]);
+      await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
+      const rep = await rp.evaluate(() => ({ error: window.__report?.error || "", decision: document.querySelector(".decision")?.textContent || "", net: [...document.querySelectorAll("table.budget tr.net td")].map((td) => td.textContent), key: [...document.querySelectorAll("figure .key li")].map((li) => li.textContent) }));
+      if (mode === "osm-down") check(!rep.error && /^Net developable: at most [\d.,]+ ha of [\d.,]+ ha\. \d+ of \d+ deductions not checked\./.test(rep.decision) && /^at most/.test(rep.net[1] || "") && rep.key.includes("Net developable area (at most)"), `${label}: the report's headline, table and map key read at most (${rep.error || rep.decision.slice(0, 90)} | ${rep.net.slice(0, 3).join(" | ")} | ${rep.key.join(", ")})`);
+      else check(!rep.error && /^Net developable: not worked out\. Gross [\d.,]+ ha\./.test(rep.decision) && rep.net[1] === "not worked out" && !rep.key.some((k) => /Net developable/.test(k)), `${label}: the report reads not worked out, with no net in the key (${rep.error || rep.decision.slice(0, 90)} | ${rep.net.slice(0, 3).join(" | ")} | ${rep.key.join(", ")})`);
+      await rp.screenshot({ path: `/tmp/budget-report-${slug}.png`, fullPage: true });
+      await rp.close();
+    }
+    check(errors.length === 0, `${label}: no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);
+    await page.close();
+    continue;
+  }
   const map = await page.evaluate(() => { const s = window.__ws?.map?.getSource("budget"); const d = s?._data; return d ? (d.features || []).map((f) => f.properties.part + ":" + (f.properties.deduction || "")) : null; });
   check(card && card.title === "Developable area: Area 1", `${label}: the card names the skill (${card?.title})`);
   check(/For a solar farm/.test(card?.setup || ""), `${label}: the asset type is on the card (${card?.setup})`);
-  check(/^Net developable area for a solar farm: /.test(card?.summary || ""), `${label}: the summary leads with the net area (${card?.summary?.slice(0, 90)})`);
+  check(/^Net developable area for a solar farm: /.test(card?.summary || ""), `${label}: the summary leads with the net area (${card?.summary?.slice(0, 260)})`);
   const lab = (card?.rows || []).map((r) => r[1]).join(" | ");
   check(/Gross site area/.test(lab) && /Statutory nature sites/.test(lab) && /Overhead power lines \+ 30 m/.test(lab) && /Existing buildings/.test(lab) && /Flood Zone 3/.test(lab) && /Net developable/.test(lab), `${label}: gross, the deductions with buffers, and the net (${lab.slice(0, 200)})`);
   check(/Best and most versatile farmland/.test(lab) && /Of which, usable at a cost/.test(lab), `${label}: soft constraints under the net`);

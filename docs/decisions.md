@@ -2,6 +2,44 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 1 Dec 2026 (late morning): cautious net wording for the developable area; `preview-r/` deleted
+Plan step 1's first item (decided by Rob, 30 Nov; wording and the four calls below agreed 1 Dec before building).
+Seen in the digest as S16 (Overpass down) and S30 (Malaysia): a net of "100%" when almost nothing had been checked.
+- **One function, every copy.** `netBound(b)` and `netWords(b, { ha })` in `js/developable.js` decide how sure the net
+  is from the budget's rows and write every phrase: the summary (card, reply, report), the report's headline, the
+  table row and its note, the map and pack label, the analyst's line and the run comparison. The record keeps
+  `net_ha` and gains `net_bound: "exact" | "at_most" | "unknown"` and, when not exact, `net_open` (the rows counted).
+  A record from before the field reads the same way, because the words come from its rows, not the field; its stored
+  summary sentence stays as it was written.
+- **Which rows count (call 1).** Only rows that come off the net: can't build, keep clear, avoided by default. Soft
+  constraints aren't taken off, and steep ground is never checked, so counting them would make every run "at most";
+  they keep their own "not checked" line.
+- **Partly checked counts (call 2).** A row where one source answered and another failed makes the net "at most" and
+  is named "partly checked". The sentence says "weren't checked" when every open row failed outright, "weren't fully
+  checked" once one was partial.
+- **No percentage in the "at most" sentence (call 3);** the table says "at most 64%". "At most 100%" says nothing, so
+  it's left blank.
+- **"Not worked out" draws no net shape (call 4):** when none of the can't-build and keep-clear rows was checked, the
+  run makes no `part: "net"` feature, so the map, the report's map and key, and the pack have none. A partly checked
+  hard row is a ceiling, not "unknown". The analyst's `get_run` headline gets no `net_ha` or share in that case, so it
+  has no figure to repeat (lesson 1).
+- **Where it travels (lesson 8):** the share link carries the whole budget object, so `net_bound` rides with it; the
+  net feature's `net_bound` is added to the link's `KEEP_PROPS` and to the pack's `area_budget` table as a column.
+- **The summary names an unchecked row once:** the "at most" sentence lists the rows it counted; the closing line is
+  "Also not checked:" with only the rest (soft rows).
+- **The rule is in code, not the skill's text** (lesson 1: what must always be said goes in code). The skill's rules
+  block is untouched, so no answer a screen gives can move: no gate (the gate doesn't run budgets).
+- **Left as they were, said to Rob:** OpenStreetMap relations that come only as a centre point and shapes that couldn't
+  be read also overstate the net; each already has its own line on the card and report, and neither makes it "at
+  most". On pushpingeo.github.io (known fault 19) the copy-only B roads make "main roads and railways" partly
+  checked, so every budget there reads "at most"; the scripted browser check shows the same, for the same reason.
+- **Tests:** `test/networds.test.mjs` (9: each bound, partly, units, the run with nothing and with one check answered,
+  the share link, the run comparison); `test/runreply.test.mjs`'s budget fixture had Flood Zone 3 unchecked and now
+  expects "at most". `npm test` 492. `browser-budget` runs three times at each size (usual, OpenStreetMap down, all
+  sources down): 68 lines pass, with the report opened on desktop for each.
+- **`preview-r/` deleted from main (Rob's go, 1 Dec).** The OpenStreetMap error on his preview run was on
+  pushpingeo.github.io and not on asktobler.com: known fault 19, nothing new.
+
 ## 30 Nov 2026 (evening): work package R, the refactor (branch `refactor-r`)
 Rob's order: on a branch, step by step, each gated; no answer may change; no `worker/` changes. Package:
 `claude/work-package-r-refactor-2026-11-30.md`.

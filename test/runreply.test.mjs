@@ -60,9 +60,15 @@ await test("desk study: decision, the count, what a full study adds is on the ca
 await test("developable area: the budget's own summary", () => {
   const t = budgetReply(F.barnstonBudget);
   clean(t);
-  assert.match(t, /Net developable area for a solar farm: 7\.4 ha of 10\.2 ha gross \(73%\)\./);
+  // Flood Zone 3 wasn't checked in this record, so the net is a ceiling and says so (cautious net wording, 1 Dec).
+  assert.match(t, /Net developable area for a solar farm: at most 7\.4 ha of 10\.2 ha gross\. 1 of 4 deductions wasn't checked \(flood zone 3\), so the real figure could be lower\./);
+  assert.ok(!/73%/.test(t), "no bare percentage beside an at-most figure");
   assert.match(t, /The biggest deduction is railway with a 30 m buffer \(1\.9 ha\)\./);
-  assert.match(t, /Not checked: flood zone 3\./);
+  assert.equal(t.match(/flood zone 3/g).length, 1, "the unchecked row is named once");
+  // The same record with everything checked reads as a plain figure.
+  const full = structuredClone(F.barnstonBudget);
+  for (const x of full.tobler_run.budget.rows) if (x.state === "not_checked") { x.state = "none"; delete x.why; }
+  assert.match(budgetReply(full), /Net developable area for a solar farm: 7\.4 ha of 10\.2 ha gross \(73%\)\./);
   assert.match(t, /The card above has each deduction/);
   assert.equal(runReply(F.barnstonBudget), t);
 });

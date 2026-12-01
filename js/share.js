@@ -45,7 +45,7 @@ export function simplifyGeometry(g, tol) {
 }
 
 const KEEP_PROPS = ["role", "fid", "name", "type", "theme", "distance_km", "band", "dataset", "publisher", "licence", "checked_at", "surrounds", "in_search_area", "coverage", "side",
-  "part", "deduction", "label", "kind", "ha", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"];
+  "part", "deduction", "label", "kind", "ha", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "net_bound"];
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] != null).map((k) => [k, o[k]]));
 
 // The run, slimmed for a link. tol: simplification in degrees (0.0002 ≈ 20 m).

@@ -4,6 +4,7 @@
 // not checked) and the result. When the asking, the site and the checks are all the same, the difference can only
 // be the analyst's judgement, and the reply says so. No DOM.
 import { topicOf } from "./findings.js";
+import { netWords } from "./developable.js";
 
 const list = (xs, and = "and") => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)}`);
 const STATE = { found: "found something", none: "none found", not_checked: "not checked" };
@@ -55,7 +56,8 @@ export function runDiff(oldRec, newRec, { siteChanged = null } = {}) {
   if (newly.length) lines.push(`This run also judged what you brought in: ${list(newly)}.`);
   // The result.
   if (a.budget && b.budget) {
-    if (a.budget.net_ha !== b.budget.net_ha) lines.push(`Net area: was ${a.budget.net_ha} ha, now ${b.budget.net_ha} ha.`);
+    const fa = netWords(a.budget, { ha: (v) => `${v} ha` }).figure, fb = netWords(b.budget, { ha: (v) => `${v} ha` }).figure;
+    if (fa !== fb) lines.push(`Net area: was ${fa}, now ${fb}.`);
   } else {
     const dv = (r) => r.decision?.value || null;
     // A screen from 27 Nov has no decision word (package E): an older run's isn't compared with it, and the reply says why.
