@@ -24,6 +24,38 @@ await test("the conversation loads only its own skills; the screen and studies s
   assert.deepEqual(COMING_SOON, ["constraints-and-access analysis"]);
 });
 
+await test("a skill that fails to load is lost alone: the profile and the other skills still arrive (1 Dec)", async () => {
+  const flaky = async (path, kind) => { if (/developable-area/.test(path)) throw new Error("Failed to fetch"); return read(path, kind); };
+  const d = {};
+  const profile = await loadProfile(flaky, d, null);
+  assert.equal(profile.id, "energy");
+  assert.equal(d.profile, profile);
+  assert.deepEqual(d.skills_failed.map((f) => f.skill), ["developable-area"]);
+  assert.match(d.skills_failed[0].why, /Failed to fetch/);
+  assert.deepEqual(Object.keys(d.skills).sort(), ["contamination-desk-study", "coordinate-reference", "ntr-screening", "place-finding"]);
+  // Asked for again next time, and then it's in.
+  await loadProfile(read, d, null);
+  assert.deepEqual(d.skills_failed, []);
+  assert.ok(d.skills["developable-area"].body.length > 100);
+  // The gate and try-requests load everything in one go and must have every skill.
+  await assert.rejects(loadCore(flaky, {}), /Skills that didn't load: developable-area/);
+});
+
+await test("before the asset table is in there is no config, and a study refuses to run on no checks (1 Dec)", async () => {
+  const partial = { ...data, assets: undefined };
+  const host = createCore({ data: partial, host: { ref: null }, callClaude: async () => { throw new Error("no model call expected"); } });
+  assert.equal(host.config(), null);
+  const entry = data.profile.skills_offered.find((x) => x.skill === "contamination-desk-study");
+  const place = { name: "Field", feature: { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [-3.6, 55.97] } }, origin: { method: "drawn" } };
+  await assert.rejects(host.screening.study(entry, place), /checks for the .* haven't loaded yet/);
+  const budget = data.profile.skills_offered.find((x) => x.kind === "budget");
+  await assert.rejects(host.screening.study(budget, place), /haven't loaded yet/);
+  assert.equal(host.screening.runs.size, 0);
+  // With the table in, the same host has its checks.
+  partial.assets = data.assets;
+  assert.ok(catalogueOf(host.config()).checks.length > 10);
+});
+
 await test("createCore: the host gets the files, the config and the screening, on top of the caller's environment", () => {
   const env = { ref: null, headers: { a: 1 }, fetchFn: () => null };
   const host = createCore({ data, host: env, callClaude: async () => ({}) });

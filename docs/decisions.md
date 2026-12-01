@@ -151,7 +151,25 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
      study and budget paths don't tell the two apart;
   4. a study now needs `assets.json` too, and without it runs with no checks and still writes a record;
   5. so `configFor`'s older path is not "only the unit tests'": the page takes it whenever the config isn't ready.
-  Not fixed here: each fix changes loading behaviour, which is Rob's call on a branch whose rule is no change.
+  Not fixed at first: each fix changes loading behaviour, which is Rob's call on a branch whose rule is no change.
+- **Fixed on Rob's go (1 Dec): findings 1 and 4.**
+  - **A skill that fails to load is lost alone** (`js/core.js` `loadProfile`): each skill settles by itself, the
+    profile is set whatever happens, and what failed is listed in `data.skills_failed` and asked for again next time.
+    The page says which part is missing ("Part of the analyst's method didn't load (developable area); the rest
+    works. Reload the page to try again."). `loadCore` with the profile (the gate, `try-requests`) still throws if
+    any skill is missing: a gate run on half its skills should fail loudly.
+  - **A study or budget refuses to run with no checks** (`js/ntrrun.js` `study`): when the catalogue isn't in (still
+    loading, or `assets.json` or `checks.json` failed), it throws "The checks for the … haven't loaded yet", as a
+    screen already did, before any run id, card or record. Invariant 4: no record that ran nothing.
+  - **Left as notes (findings 2, 3 and 5):** skills load after the index and the profile; `settleFor` reads an empty
+    table as a table; `configFor`'s older path serves the page until the config is ready. None writes a record or
+    changes an answer; each lasts only while files load.
+  - **Tests:** two unit tests in `test/core.test.mjs` (483 in all) and a new browser check,
+    `scripts/browser-loading.mjs` (17 checks now): it blocks the skill file, then the asset table, on desktop and
+    phone, 24 lines. On the code before the fix it can't pass (the profile is null and it stops).
+  - **Not covered:** a file that answers 404 with a page of HTML rather than failing. `read` in `ws/host.js` doesn't
+    look at the status (it didn't on main either), so a skill "loads" as that page's text. GitHub Pages serves all or
+    nothing per deploy, so the real case is a dropped connection, which is covered.
 
 ## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
 From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).

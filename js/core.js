@@ -45,7 +45,14 @@ export async function loadProfile(read, data, stored) {
   if (!entry) throw new Error("no industry profile is ready");
   const profile = await read(entry.file, "json");
   data.skills = data.skills || {};
-  await Promise.all(skillNamesFor(profile).filter((n) => !data.skills[n]).map(async (n) => { data.skills[n] = parseSkill(await read(skillPath(n), "text")); }));
+  // Each skill on its own (lesson 6: fall back per item): one that fails to load is lost alone and named in
+  // data.skills_failed; the profile and the other skills still arrive. Before 1 Dec one failed skill left the profile
+  // unset, and with it every screen. A skill that failed is asked for again the next time this runs.
+  const failed = [];
+  await Promise.all(skillNamesFor(profile).filter((n) => !data.skills[n]).map(async (n) => {
+    try { data.skills[n] = parseSkill(await read(skillPath(n), "text")); } catch (e) { failed.push({ skill: n, why: String(e?.message || e).slice(0, 160) }); }
+  }));
+  data.skills_failed = failed;
   data.profile = profile;
   return profile;
 }
@@ -58,6 +65,8 @@ export async function loadCore(read, { industry = null, data = {}, withProfile =
     ...Object.entries(CORE_FILES).filter(([k]) => k !== "industries").map(async ([k, path]) => { data[k] = await read(path, "json"); }),
     ...(withProfile ? [loadProfile(read, data, industry)] : []),
   ]);
+  // A caller that loads everything in one go (the gate, try-requests) must have every skill: fail loudly.
+  if (withProfile && data.skills_failed?.length) throw new Error(`Skills that didn't load: ${data.skills_failed.map((f) => `${f.skill} (${f.why})`).join("; ")}`);
   return data;
 }
 

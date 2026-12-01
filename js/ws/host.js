@@ -38,6 +38,8 @@ export async function loadIndustry(stored) {
   await loadProfile(read, core, stored);
   W.industries = core.industries;
   W.profile = core.profile;
+  // A skill that didn't load is lost alone (js/core.js loadProfile): say which, so a missing study isn't a mystery.
+  if (core.skills_failed?.length) note(`Part of the analyst's method didn't load (${core.skills_failed.map((f) => f.skill.replace(/-/g, " ")).join(", ")}); the rest works. Reload the page to try again.`);
   const chip = document.querySelector(".chip[data-screen]");
   if (chip && W.profile.wording?.screen_chip) chip.textContent = W.profile.wording.screen_chip;
   paintExamples();

@@ -1219,6 +1219,9 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     async study(entry, place, i = {}) {
       const sk = skillFor(entry.skill);
       if (!sk?.body) throw new Error(`The ${entry.label.toLowerCase()} method hasn't loaded yet; try again in a moment.`);
+      // No checks to run means the catalogue or the asset table isn't in (still loading, or it failed): refuse, as a
+      // screen does. A study that ran now would run nothing and still write a record (invariant 4; 1 Dec).
+      if (!catalogue()?.checks?.length) throw new Error(`The checks for the ${entry.label.toLowerCase()} haven't loaded yet; try again in a moment, or reload the page if this keeps happening.`);
       if (entry.kind === "budget") return this.budget(entry, sk, place, i);
       const d0 = await R.describe(host.ref, place.feature);
       if (entry.setting === "land" && d0.offshore) return { not_available: `The ${entry.label.toLowerCase()} is for sites on land, and ${place.name} is offshore. A constraints screen works at sea.` };
