@@ -167,6 +167,8 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
   - **Tests:** two unit tests in `test/core.test.mjs` (483 in all) and a new browser check,
     `scripts/browser-loading.mjs` (17 checks now): it blocks the skill file, then the asset table, on desktop and
     phone, 24 lines. On the code before the fix it can't pass (the profile is null and it stops).
+  - **Gate (`gate-r-review-fixes`, against `gate-r-step6`):** 60 of 93, no regressions; judgement 0 of 99 lines at
+    fault, 23 of 23, 59 of 60 must facts flagged, 8 overruled.
   - **Not covered:** a file that answers 404 with a page of HTML rather than failing. `read` in `ws/host.js` doesn't
     look at the status (it didn't on main either), so a skill "loads" as that page's text. GitHub Pages serves all or
     nothing per deploy, so the real case is a dropped connection, which is covered.
