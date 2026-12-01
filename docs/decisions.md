@@ -172,6 +172,12 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
   - **Not covered:** a file that answers 404 with a page of HTML rather than failing. `read` in `ws/host.js` doesn't
     look at the status (it didn't on main either), so a skill "loads" as that page's text. GitHub Pages serves all or
     nothing per deploy, so the real case is a dropped connection, which is covered.
+- **A preview of the branch on the live site (Rob's go, 1 Dec).** `preview-r/` on main (`9b3023e`): a copy of
+  `refactor-r`'s site at `de9c936` (the pages, `js`, `css`, `catalogue`, `skills`, `data`, `fonts`, `img`), at
+  `asktobler.com/preview-r/` and `pushpingeo.github.io/tobler/preview-r/`. A new folder only: nothing live reads it,
+  and it reads nothing outside itself (checked headless, desktop and phone; main's `npm test` 468 with it in place).
+  It shares the live site's saved project in the browser, and ArcGIS sign-in doesn't work from it. It is a copy, so a
+  later change to the branch needs copying again. Delete it once the branch is merged (a deletion: Rob's go).
 
 ## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
 From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).
