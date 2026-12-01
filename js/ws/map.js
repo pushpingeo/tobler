@@ -21,6 +21,13 @@ import { refreshCard } from "./cards.js";
 import { el, note, activity } from "./chat.js";
 import { setSheet } from "./sheet.js";
 export const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
+// Satellite view (Rob, 1 Dec): EOX's Sentinel-2 cloudless mosaic, the 2016 layer, which is CC BY 4.0 and so usable
+// commercially with this credit (their later years are non-commercial without a paid licence). 10 m imagery: good
+// for the lie of the land round a site, not for detail inside a small one. Tiles are asked for only while it shows.
+const SATELLITE = {
+  tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"],
+  attribution: '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless - https://s2maps.eu</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017)',
+};
 
 // ---- map ---------------------------------------------------------------------------
 let map;
@@ -69,6 +76,24 @@ function placeControls() {
   map.addControl(scaleCtl, "bottom-right");
   if (!phone) { zoomCtl = zoomCtl || new maplibregl.NavigationControl({ showCompass: false }); map.addControl(zoomCtl, "bottom-right"); }
 }
+// Map or satellite: the switch is named for the view a tap goes to. The choice is kept in this browser.
+function setBasemap(satellite) {
+  if (!map.getLayer("satellite")) return;
+  map.setLayoutProperty("satellite", "visibility", satellite ? "visible" : "none");
+  const b = $("basemap-switch");
+  b.setAttribute("aria-pressed", String(satellite));
+  b.classList.toggle("to-map", satellite);
+  b.querySelector(".bm-label").textContent = satellite ? "Map" : "Satellite";
+  b.title = satellite ? "Back to the map" : "Satellite view (Sentinel-2, 2016, 10 m)";
+  store.set("basemap", satellite ? "satellite" : "map");
+}
+function initBasemapSwitch() {
+  const b = $("basemap-switch");
+  if (!b) return;
+  b.hidden = false;
+  b.onclick = () => setBasemap(b.getAttribute("aria-pressed") !== "true");
+  setBasemap(store.get("basemap") === "satellite");
+}
 export function initMap() {
   map = new maplibregl.Map({
     container: "map", style: BASEMAP, center: [8, 30], zoom: 1.6, attributionControl: false,
@@ -87,6 +112,10 @@ function start() {
   W.started = true;
   clearTimeout(fallbackTimer);
 
+  // The satellite view: one raster layer over the basemap and under everything Tobler draws, hidden until asked for.
+  map.addSource("satellite", { type: "raster", tiles: SATELLITE.tiles, tileSize: 256, maxzoom: 14, attribution: SATELLITE.attribution });
+  map.addLayer({ id: "satellite", type: "raster", source: "satellite", layout: { visibility: "none" } });
+  initBasemapSwitch();
   // Your places, drawn as ranging-pole bands. Terra Draw's own layers sit above these, for handles.
   map.addSource("aoi", { type: "geojson", data: turf.featureCollection([]) });
   const proposed = ["==", ["get", "status"], "proposed"];

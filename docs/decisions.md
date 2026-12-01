@@ -2,6 +2,29 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 1 Dec 2026 (night): a satellite view; the microphone
+- **Map or satellite (Rob: yes to EOX 2016, "a really super simple little toggle").** One raster layer,
+  `satellite`, over the basemap and under everything Tobler draws, hidden until asked for, so no tile is requested
+  until then. The source is EOX's Sentinel-2 cloudless mosaic, the 2016 layer (`s2cloudless_3857`), which EOX
+  licenses CC BY 4.0 with commercial use allowed; its credit is on the map while it shows. Their 2018-and-later
+  layers are non-commercial without a paid licence, so the layer name must not be bumped to a newer year without
+  one. 10 m imagery, zoom 0 to 14 (stretched beyond). The switch (`#basemap-switch`, `setBasemap` in
+  `js/ws/map.js`) is named for the view a tap goes to, top right on a desktop with the map key under it, top left on
+  a phone; the choice is kept in the browser. The report, sheet and series pages are untouched. Basemap labels are
+  hidden under the imagery (the simple version). **Not seen with imagery in a browser check** (the workspace can't
+  reach EOX); one tile was opened directly and loads.
+- **The microphone.** It is the browser's own speech recogniser (`SpeechRecognition`), not a model of Tobler's, so
+  how well it hears depends on the browser. What was Tobler's: the button waited for the recogniser's "end" before
+  showing off (seconds, sometimes), a second tap in that gap did nothing visible, words that arrived after Send were
+  written into the emptied box, and on Android every result repeats the phrase so far, which was joined as if new.
+  Now: on and off show at once (`stopMic` in `js/ws/chat.js`); a desktop session is continuous, ending on a second
+  tap, on Send, or after 7 s of silence; a phone's ends at a pause; Send aborts it and drops late words; the words
+  are assembled in `js/speechtext.js` (`speechText` drops a result that only repeats the start of the next;
+  `speechProblem` says plainly why it stopped), tested in `test/speechtext.test.mjs` and, with a stand-in
+  recogniser, in `scripts/browser-draw.mjs`. **Not tested with a real voice.** If the browser's recogniser itself is
+  the weak part, the fix is a speech-to-text service through the Worker: a new outside service, a cost per minute,
+  audio leaving the browser, and a `worker/` change. Rob's call; not started.
+
 ## 1 Dec 2026 (late evening): drawing lag; the map's controls follow the window
 Rob: drawing an area was "very slow and very laggy", the outline trailing the line and taking about 10 seconds to
 catch up; the zoom buttons had gone and the credits were at the top right.

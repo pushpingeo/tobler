@@ -103,7 +103,19 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }]]) {
 {
   const ctx = await browser.newContext({ viewport: { width: 600, height: 800 } });
   const page = await ctx.newPage();
-  await page.route(/^https:\/\/.*(openfreemap|wikidata|overpass|nominatim)/, (r) => r.abort());
+  // A stand-in for the browser's speech recogniser: it starts when asked, says what the check tells it to, and, like
+  // the real one, takes a while to end after stop() and delivers its last words on the way out.
+  await page.addInitScript(() => {
+    window.__sr = [];
+    window.SpeechRecognition = class {
+      constructor() { window.__sr.push(this); }
+      start() { setTimeout(() => this.onstart?.(), 10); }
+      say(list) { const results = list.map(([t, f]) => Object.assign([{ transcript: t }], { isFinal: f })); this.onresult?.({ results }); }
+      stop() { this.stopped = true; setTimeout(() => { if (this.late) this.say(this.late); this.onend?.(); }, 1200); }
+      abort() { this.aborted = true; setTimeout(() => { if (this.late) this.say(this.late); this.onend?.(); }, 300); }
+    };
+  });
+  await page.route(/^https:\/\/.*(openfreemap|wikidata|overpass|nominatim|eox)/, (r) => r.abort());
   await page.route(/^https:\/\/.*tobler-api/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
   await page.goto("http://localhost:8000/");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
@@ -122,6 +134,52 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }]]) {
   await page.waitForTimeout(600);
   const back = await where();
   check(back.zoom === null && back.creditsTop !== null && back.n === 1, `narrowed again: back to the phone's places (${JSON.stringify(back)})`);
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await page.waitForTimeout(500);
+
+  // Map or satellite (Rob, 1 Dec): one small switch, named for the view a tap goes to.
+  const bm = () => page.evaluate(() => { const b = document.getElementById("basemap-switch"), ws = window.__ws; const r = b.getBoundingClientRect(); const k = document.getElementById("key");
+    return { shown: !b.hidden && r.width > 0, label: b.textContent.trim(), pressed: b.getAttribute("aria-pressed"), layer: ws.map.getLayoutProperty("satellite", "visibility"), right: Math.round(innerWidth - r.right), top: Math.round(r.top),
+      under: ws.map.getStyle().layers.findIndex((l) => l.id === "satellite") < ws.map.getStyle().layers.findIndex((l) => l.id === "aoi-fill"), credit: ws.map.getSource("satellite").attribution, kept: localStorage.getItem("tobler.basemap"), keyTop: parseInt(getComputedStyle(k).top, 10) }; });
+  const m0 = await bm();
+  check(m0.shown && m0.label === "Satellite" && m0.pressed === "false" && m0.layer === "none" && m0.right === 16 && m0.top === 16 && m0.under && m0.keyTop > 50, `the map starts on the grey map with a "Satellite" switch top right, the key under it (${JSON.stringify({ ...m0, credit: undefined })})`);
+  await page.click("#basemap-switch");
+  const m1 = await bm();
+  check(m1.label === "Map" && m1.pressed === "true" && m1.layer === "visible" && m1.kept === "satellite" && /Sentinel-2 cloudless - https:\/\/s2maps\.eu.*EOX IT Services GmbH.*Copernicus Sentinel data 2016/.test(m1.credit), `a tap shows the satellite layer under Tobler's own layers, with EOX's credit, and the switch reads "Map" (${m1.label}, ${m1.layer})`);
+  await page.screenshot({ path: `${SHOTS}/draw-satellite-switch.png` });
+  await page.click("#basemap-switch");
+  const m2 = await bm();
+  check(m2.label === "Satellite" && m2.layer === "none" && m2.kept === "map", `and back (${m2.label}, ${m2.layer})`);
+
+  // The microphone (Rob, 1 Dec: it didn't come on and off reliably, and the words were jumbled).
+  const mic = () => page.evaluate(() => { const b = document.getElementById("mic"); return { on: b.classList.contains("on"), pressed: b.getAttribute("aria-pressed"), box: document.getElementById("say").value, line: document.querySelector("#activity .activity-text").textContent, recs: window.__sr.length }; });
+  await page.fill("#say", "Screen this");
+  await page.click("#mic");
+  const s0 = await mic();
+  await page.waitForTimeout(80);
+  await page.evaluate(() => window.__sr.at(-1).say([["as a", false]]));
+  await page.evaluate(() => window.__sr.at(-1).say([["as a solar", true], [" farm near", false]]));
+  const s1 = await mic();
+  check(s0.on && s0.pressed === "true" && /^Listening/.test(s1.line) && s1.box === "Screen this as a solar farm near", `the microphone shows on at once, and the words follow what was typed (${JSON.stringify(s1)})`);
+  await page.evaluate(() => { window.__sr.at(-1).late = [["as a solar", true], [" farm near Perth", true]]; });
+  await page.click("#mic");
+  const s2 = await mic();
+  await page.waitForTimeout(1500);
+  const s3 = await mic();
+  check(!s2.on && s2.pressed === "false" && s2.line === "" && !s3.on && s3.box === "Screen this as a solar farm near Perth" && s3.recs === 1, `a second tap shows it off at once, before the recogniser has ended, and its last words still land (${JSON.stringify(s2)} then "${s3.box}")`);
+  // Android's list repeats the phrase so far in every result.
+  await page.fill("#say", "");
+  await page.click("#mic");
+  await page.waitForTimeout(60);
+  await page.evaluate(() => window.__sr.at(-1).say([["screen", true], ["screen this", true], ["screen this site", true]]));
+  const s4 = await mic();
+  check(s4.box === "screen this site" && s4.recs === 2, `a list that repeats itself is said once (${s4.box})`);
+  // Sending ends dictation; late words don't go into the emptied box.
+  await page.evaluate(() => { window.__sr.at(-1).late = [["screen this site again", true]]; });
+  await page.click("#ask .send");
+  await page.waitForTimeout(900);
+  const s5 = await mic();
+  check(!s5.on && s5.box === "" && (await page.evaluate(() => window.__sr.at(-1).aborted === true)), `sending stops the microphone, and words that arrive late stay out of the box ("${s5.box}")`);
   await ctx.close();
 }
 await browser.close();

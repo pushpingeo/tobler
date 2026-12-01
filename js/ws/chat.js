@@ -16,6 +16,7 @@ import { feedbackRow } from "../feedback.js";
 import { coordinateNote } from "../coords.js";
 import { picksFor, pickMessage } from "../assetpicks.js";
 import { COMING_SOON } from "../core.js";
+import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
 import { placeByName, drawReady } from "./places.js";
@@ -110,6 +111,8 @@ export const said = [];
 // held run (plan item 1, 25 Nov), which runs exactly what was asked.
 export async function send(text, forModel = text, direct = null) {
   if (!text || W.busy || !drawReady()) return;
+  // Sending ends dictation, and words that arrive late don't go into the emptied box.
+  stopMic({ drop: true });
   // A service address opens the service panel and isn't sent to the analyst (it may be a private address).
   const svc = !direct && forModel === text ? SV.findServiceUrl(text) : null;
   if (svc) {
@@ -540,8 +543,11 @@ export async function askAssetType(name, question, { first = [], into = null, ge
   return { place: p.name, setting: offshore ? "offshore" : "onshore", options: [...shown, ...more].map((k) => k.type) };
 }
 
-// Speech: the browser's own recognition where it exists (Chrome, Edge, Safari). Typing always works.
+// Speech: the browser's own recognition where it exists (Chrome, Edge, Safari). Typing always works. The words are
+// put together in js/speechtext.js. It is the browser's speech service, not a model of Tobler's: how well it hears
+// is the browser's doing.
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+let micRec = null, stopMic = () => {};
 
 export function initChat() {
   MEASURES = new Set(["find_features_near"]);
@@ -568,16 +574,42 @@ export function initChat() {
   host.onRunChanged = runChanged;
   if (Speech) {
     const mic = $("mic"); mic.hidden = false;
-    let rec = null, base = "";
+    grow(); // the microphone narrows the box, so its placeholder may need another line
+    // Continuous on a desktop, so a pause for thought doesn't end it; it stops on a second tap, on send, or after a
+    // few seconds of silence. On a phone the browser ends it at a pause itself (continuous repeats words there).
+    const touch = matchMedia("(pointer: coarse)").matches;
+    const QUIET_MS = 7000;
+    let quiet = null;
+    const paint = (on) => { mic.classList.toggle("on", on); mic.setAttribute("aria-pressed", String(on)); mic.title = on ? "Stop listening" : "Speak"; };
+    // The button and the line show off the moment the person stops it; the recogniser's own "end" can come seconds
+    // later (Rob, 1 Dec: it didn't come on and off reliably), and its last words still land in the box.
+    stopMic = ({ drop = false } = {}) => {
+      const r = micRec;
+      if (!r) return;
+      micRec = null;
+      clearTimeout(quiet);
+      paint(false);
+      if (!W.busy) activity("");
+      if (drop) { r.onresult = null; r.onerror = null; }
+      try { drop ? r.abort() : r.stop(); } catch { /* already stopped */ }
+    };
     mic.addEventListener("click", () => {
-      if (rec) { rec.stop(); return; }
-      rec = new Speech(); rec.lang = navigator.language || "en-GB"; rec.interimResults = true; rec.continuous = false;
-      base = say.value ? say.value.replace(/\s*$/, " ") : "";
-      rec.onresult = (e) => { say.value = base + Array.from(e.results).map((r) => r[0].transcript).join(""); grow(); };
-      rec.onerror = (e) => activity(e.error === "not-allowed" ? "Microphone access was blocked. You can type instead." : `Speech stopped: ${e.error}.`);
-      rec.onend = () => { rec = null; mic.classList.remove("on"); mic.title = "Speak"; say.focus(); if (!W.busy) activity(""); };
-      rec.start(); mic.classList.add("on"); mic.title = "Stop listening";
-      activity("Listening…", true);
+      if (micRec) { stopMic(); say.focus(); return; }
+      const r = new Speech();
+      r.lang = navigator.language || "en-GB"; r.interimResults = true; r.continuous = !touch; r.maxAlternatives = 1;
+      const base = say.value;
+      const rest = () => { clearTimeout(quiet); if (r.continuous) quiet = setTimeout(() => { if (micRec === r) stopMic(); }, QUIET_MS); };
+      r.onstart = () => { if (micRec === r) { paint(true); activity("Listening… tap the microphone to stop.", true); rest(); } };
+      r.onresult = (e) => {
+        say.value = withSpeech(base, Array.from(e.results).map((x) => ({ text: x[0].transcript, final: x.isFinal })));
+        grow();
+        if (micRec === r) rest();
+      };
+      r.onerror = (e) => { const was = micRec === r; if (was) stopMic({ drop: true }); const why = speechProblem(e.error); if (why && was) activity(why); };
+      r.onend = () => { if (micRec === r) { micRec = null; clearTimeout(quiet); paint(false); if (!W.busy) activity(""); say.focus(); } };
+      micRec = r;
+      paint(true); // at once: the browser may take a moment to ask for the microphone
+      try { r.start(); } catch { micRec = null; paint(false); activity("The microphone couldn't start. You can type instead."); }
     });
   }
 }
