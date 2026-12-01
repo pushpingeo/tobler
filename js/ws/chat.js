@@ -8,7 +8,7 @@ import * as SV from "../servicesite.js";
 import { callClaude, LimitReached } from "../claude.js";
 import { CONFIG } from "../config.js";
 import * as U from "../units.js";
-import { pickExamples } from "../examples.js";
+import { pickStarts } from "../examples.js";
 import { industryNote } from "../industry.js";
 import { placeRole } from "../siterole.js";
 import { createLogSharer } from "../sharelog.js";
@@ -19,7 +19,7 @@ import { COMING_SOON } from "../core.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
-import { placeByName, drawReady } from "./places.js";
+import { placeByName, drawReady, openTray } from "./places.js";
 import { saveSoon } from "./projects.js";
 import { host, assetPicks, tools, conversationSkills } from "./host.js";
 import { openServicePanel } from "./servicepanel.js";
@@ -82,11 +82,13 @@ let say;
 function grow() { say.style.height = "auto"; say.style.height = Math.min(say.scrollHeight, 140) + "px"; }
 // Once a skill is loaded, later turns carry it in the system prompt instead of spending a round on load_skill.
 const loadedSkills = new Set();
-// The welcome examples change on every load: one of each kind from a small pool (js/examples.js).
-// Examples come from the industry profile once it has loaded (the page's own text stands until then).
+// The welcome card's examples change on every load (js/examples.js): the described place is never the one shown last
+// time. They come from the industry profile once it has loaded (the page's own text stands until then).
 export function paintExamples() {
   if (!W.profile?.examples) return;
-  pickExamples(W.profile.examples).forEach((text, i) => { const b = document.querySelectorAll("[data-example]")[i]; if (b) b.textContent = text; });
+  const picked = pickStarts(W.profile.examples, Math.random, store.get("lastExample"));
+  for (const [kind, text] of Object.entries(picked)) { const eg = document.querySelector(`[data-example="${kind}"]`); if (eg && text) eg.textContent = text; }
+  if (picked.place) store.set("lastExample", picked.place);
 }
 
 // The whole session, tool inputs and outputs included, for checking what the analyst did. Kept in the page only;
@@ -555,7 +557,13 @@ export function initChat() {
   say.addEventListener("input", grow);
   say.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("ask").requestSubmit(); } });
   $("ask").addEventListener("submit", (e) => { e.preventDefault(); send(say.value.trim()); });
-  document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => send(b.textContent.trim())));
+  // Ways to start, on the welcome card: a quoted example is sent as it reads; the other rows open the tool they name.
+  document.querySelectorAll(".start").forEach((b) => b.addEventListener("click", () => {
+    const how = b.dataset.start;
+    if (how === "example") send(b.querySelector("[data-example]").textContent.trim());
+    else if (how === "draw") { openTray(true); $("tools").scrollIntoView({ block: "nearest" }); }
+    else if (how === "file") $("site-file").click();
+  }));
   window.toblerLog = sessionLog;
   sharer = createLogSharer({ url: CONFIG.proxyUrl && `${CONFIG.proxyUrl}/logs`, enabled: () => store.get("shareSessions") !== "no" });
   window.toblerSharer = sharer; // for tests

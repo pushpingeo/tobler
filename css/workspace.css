@@ -261,11 +261,20 @@ a { color: var(--sea); }
 .msg.analyst ul { margin: 4px 0 6px; padding-left: 20px; }
 .msg.analyst li { margin: 2px 0; }
 .msg.error { color: var(--alert); }
-.examples { list-style: none; padding: 0 !important; margin: 4px 0 10px !important; display: grid; gap: 6px; }
-.examples button { text-align: left; border: 1px solid var(--rule); background: var(--paper); border-radius: 10px; padding: 6px 11px; font-size: 13.5px; width: 100%; }
-.examples button:hover { border-color: var(--sea); color: var(--sea); }
-.examples button::before { content: "\201C"; }
-.examples button::after { content: "\201D"; }
+/* Ways to start: one list, four rows, each a way to give a site. A quoted second line is sent as it reads. */
+.starts { list-style: none; padding: 0 !important; margin: 6px 0 10px !important; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+.starts li { margin: 0 !important; }
+.starts li + li { border-top: 1px solid var(--rule); }
+.start { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 12px; text-align: left; border: 0; background: var(--panel); }
+.start:hover { background: var(--paper); }
+.start:hover b { color: var(--sea); }
+.start > svg { width: 34px; height: 34px; flex: none; padding: 7px; border-radius: 9px; background: var(--paper); color: var(--sea); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.start:hover > svg { background: var(--panel); }
+.start-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.start-text b { font-weight: 650; font-size: 14px; }
+.start-eg, .start-how { font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+.start-eg::before { content: "\201C"; }
+.start-eg::after { content: "\201D"; }
 /* The quiet note under the examples: that sessions are saved, with a link into settings. */
 .welcome .note { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: var(--ink-2); }
 .inline-link { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -725,7 +734,16 @@ button > .ic { margin-right: 6px; }
 
 /* Phone: anything tapped is at least 44 px (the cold review measured 19 to 32). */
 @media (max-width: 720px) {
-  .chip, .examples button { min-height: 44px; padding: 9px 14px; }
+  .chip { min-height: 44px; padding: 9px 14px; }
+  /* The welcome card in the half-height sheet: the ways to start come straight under the headline, tighter, and the
+     paragraph about what Tobler does follows them (1 Dec, night: two rows showed, of four). */
+  .welcome { display: flex; flex-direction: column; }
+  .welcome .starts { order: 1; margin-top: 8px !important; }
+  .welcome > p:not(.lead) { order: 2; }
+  .welcome .note { order: 3; }
+  .start { min-height: 48px; padding: 6px 12px; gap: 10px; }
+  .start > svg { width: 30px; height: 30px; padding: 6px; }
+  .start-how { display: none; }
   .icon-btn, .fold-btn { width: 44px; height: 44px; }
   .shape .actions button { min-height: 44px; }
   .shape .actions .icon { width: 44px; height: 44px; padding: 13px; }

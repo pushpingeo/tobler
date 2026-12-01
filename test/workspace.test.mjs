@@ -127,13 +127,20 @@ await test("a country only clipped at an area's edge is 'touching', not 'across'
   assert.ok(d2.countries.includes("Brunei") && d2.countries.includes("Malaysia") && !d2.touches_at_edge?.includes("Brunei"), d2.countries.join());
 });
 
-await test("welcome examples: one per scale (local, regional, global), rotating, none about oil and gas", async () => {
-  const { pickExamples } = await import("../js/examples.js");
+await test("welcome examples: one described place and one by coordinates, never the place shown last, none about oil and gas", async () => {
+  const { pickStarts } = await import("../js/examples.js");
   const EXAMPLES = JSON.parse(readFileSync(new URL("../catalogue/industries/energy.json", import.meta.url))).examples;
-  const first = pickExamples(EXAMPLES, () => 0), last = pickExamples(EXAMPLES, () => 0.999);
-  assert.equal(first.length, 3);
-  assert.deepEqual(first, [EXAMPLES.local[0], EXAMPLES.regional[0], EXAMPLES.global[0]]);
-  assert.deepEqual(last, [EXAMPLES.local.at(-1), EXAMPLES.regional.at(-1), EXAMPLES.global.at(-1)]);
+  const places = [...EXAMPLES.local, ...EXAMPLES.regional, ...EXAMPLES.global];
+  const first = pickStarts(EXAMPLES, () => 0), last = pickStarts(EXAMPLES, () => 0.999);
+  assert.deepEqual(first, { place: places[0], coordinates: EXAMPLES.coordinates[0] });
+  assert.deepEqual(last, { place: places.at(-1), coordinates: EXAMPLES.coordinates.at(-1) });
+  // A reload never shows the described place it showed last time, wherever the dice land.
+  for (const p of places) for (const r of [0, 0.5, 0.999]) assert.notEqual(pickStarts(EXAMPLES, () => r, p).place, p);
+  assert.equal(pickStarts({ local: ["only"] }, () => 0, "only").place, "only"); // unless it is the only one
+  assert.deepEqual(pickStarts({}), { place: null, coordinates: null });
+  // The coordinates example holds coordinates that code reads (js/coords.js), so the analyst is handed a position.
+  const { parseCoordinates } = await import("../js/coords.js");
+  for (const e of EXAMPLES.coordinates) assert.ok(/-?\d+\.\d+, -?\d+\.\d+/.test(e) && parseCoordinates(e.match(/-?\d+\.\d+, -?\d+\.\d+/)[0]), e);
   assert.ok(!Object.values(EXAMPLES).flat().some((e) => /oil|gas|platform|block \d|mine|pipeline/i.test(e)));
 });
 

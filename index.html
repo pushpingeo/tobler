@@ -9,7 +9,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=6be9a82c">
+<link rel="stylesheet" href="css/workspace.css?v=94bc16ba">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -35,7 +35,7 @@
   "./js/disclaimer.js": "./js/disclaimer.js?v=8cfa6424",
   "./js/elevation.js": "./js/elevation.js?v=5314c7b4",
   "./js/epsgtools.js": "./js/epsgtools.js?v=d240ec21",
-  "./js/examples.js": "./js/examples.js?v=8fee0134",
+  "./js/examples.js": "./js/examples.js?v=b4ac50da",
   "./js/feedback.js": "./js/feedback.js?v=f09b2bc7",
   "./js/fence.js": "./js/fence.js?v=eee6e5f0",
   "./js/filedrop.js": "./js/filedrop.js?v=57c4c487",
@@ -78,7 +78,7 @@
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
   "./js/workspace.js": "./js/workspace.js?v=eebda784",
   "./js/ws/cards.js": "./js/ws/cards.js?v=2a5d6937",
-  "./js/ws/chat.js": "./js/ws/chat.js?v=5cd1e100",
+  "./js/ws/chat.js": "./js/ws/chat.js?v=ca026c37",
   "./js/ws/host.js": "./js/ws/host.js?v=947ad5a2",
   "./js/ws/map.js": "./js/ws/map.js?v=1136f780",
   "./js/ws/places.js": "./js/ws/places.js?v=9b1b99db",
@@ -110,7 +110,7 @@
  "catalogue/assets.json": "catalogue/assets.json?v=2052da8d",
  "catalogue/checks.json": "catalogue/checks.json?v=caf34958",
  "catalogue/grids.json": "catalogue/grids.json?v=232a38cb",
- "catalogue/industries/energy.json": "catalogue/industries/energy.json?v=090c0a25",
+ "catalogue/industries/energy.json": "catalogue/industries/energy.json?v=853d3446",
  "catalogue/industries/index.json": "catalogue/industries/index.json?v=3e703a5e",
  "catalogue/osm-snapshot.json": "catalogue/osm-snapshot.json?v=c4fa12b6",
  "catalogue/sssi_irz_codes.json": "catalogue/sssi_irz_codes.json?v=1790ecf5",
@@ -150,10 +150,13 @@
     <div class="msg analyst welcome">
       <p class="lead">Screen more sites. Find the issues earlier.</p>
       <p>Tell me the site and what's planned. Roughly is fine. I'll check it against public data, show my sources, and list what still needs a specialist.</p>
-      <ul class="examples">
-        <li><button data-example>Screen a 5 ha housing site on the edge of Linlithgow</button></li>
-        <li><button data-example>Screen a 10 km² area 6 km south-east of Gifford, East Lothian, for the proposed Newlands Hill wind farm</button></li>
-        <li><button data-example>Screen the Reventazón hydropower dam in Costa Rica against IFC standards</button></li>
+      <!-- Ways to start (1 Dec, night): how a site can be given, each row doing what it says. The two quoted rows
+           send their example (js/examples.js picks them from the industry profile); the others open the tool. -->
+      <ul class="starts" aria-label="Ways to start">
+        <li><button type="button" class="start" data-start="example"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="start-text"><b>Describe a place</b><span class="start-eg" data-example="place">Screen a 10 km² area between Swaffham and Castle Acre, Norfolk, for the proposed Droves solar farm</span></span></button></li>
+        <li><button type="button" class="start" data-start="example"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg><span class="start-text"><b>Paste coordinates</b><span class="start-eg" data-example="coordinates">Screen the refused Scoop Hill wind farm site: about 57 km² centred on 55.2734, -3.3316</span></span></button></li>
+        <li><button type="button" class="start" data-start="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7l8-3 7 6-3 9-11-2z"/><circle cx="5" cy="7" r="1.6"/><circle cx="13" cy="4" r="1.6"/><circle cx="20" cy="10" r="1.6"/></svg><span class="start-text"><b>Draw it on the map</b><span class="start-how">A point, a route or a boundary</span></span></button></li>
+        <li><button type="button" class="start" data-start="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg><span class="start-text"><b>Use a site file</b><span class="start-how">A shapefile, zip or GeoJSON. Or paste an ArcGIS service address in the box below</span></span></button></li>
       </ul>
       <p class="note">Tobler is being tested. Conversations are saved so we can improve it. You can turn this off in <button type="button" class="inline-link" data-open-settings>settings</button>.</p>
     </div>

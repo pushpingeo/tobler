@@ -2,6 +2,41 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 1 Dec 2026 (near midnight): the welcome card's ways to start (Rob: "I like A")
+
+- **What Rob asked:** fewer canned prompts on the landing panel, more room, and a way to show what else Tobler takes
+  (coordinates, drawing, files, services). Three options were drawn on a design canvas; he picked A.
+- **Built:** the three quoted examples are replaced by four rows, each a way to give a site, each doing what it says:
+  "Describe a place" and "Paste coordinates" send the quoted example on their second line; "Draw it on the map"
+  opens the drawing tools; "Use a site file" opens the file picker (its line also says an ArcGIS service address can
+  be pasted in the box). `index.html` (`.starts`), `css/workspace.css`, the click handler in `initChat`.
+- **Examples:** `pickStarts` in `js/examples.js` picks one described place from local, regional and global together
+  (six today) and one from the profile's new `examples.coordinates`. The described place shown last is remembered
+  in the browser (`lastExample`) and left out next time, so a reload always shows another. Rob had only ever seen the
+  same three: those were the page's own text, and each slot had a pool of two.
+- **Scoop Hill by coordinates (Rob: relax "undecided only" for it).** Refused 5 Feb 2026, never built, decision
+  public. "Screen the refused Scoop Hill wind farm site: about 57 km² centred on 55.2734, -3.3316": the coordinates
+  are the planning appeals record's (DPEA WIN-170-2008), about 700 m from the middle of the boundary's extent; the
+  area is the boundary's (56.7 km²) rounded. **Approximation:** the example screens a 57 km² square, not the real
+  boundary, so its distances and "on site" findings differ from the gate's R6 run.
+- **Tried live** (`try-requests`, twice, with and without the scheme's name): coordinates read in code, a 57 km²
+  square made, the plan card, then the screen. It flags the SSSI on the site (Dryfe Water), ancient woodland, flood
+  zones, scheduled monuments, pipelines; landscape and wild land in range. **What it doesn't surface are the two
+  grounds of refusal as the decision states them:** the Eskdalemuir seismic array (Tobler has no check for
+  safeguarding zones) and local landscape (Scotland's Local Landscape Areas aren't in the data; listed as not
+  checked). Rob should know this before the example is shown to anyone as "check it against the decision".
+- **On a phone** the half-height sheet showed under two rows, so there the rows come straight under the headline,
+  tighter, with the draw and file rows as titles only, and the paragraph follows them. Three rows show; the fourth
+  peeks.
+- **A rule broken, said plainly:** this chat opened `eval/replay/R6/expected.json` before it had the repo's
+  CLAUDE.md (the comparison Rob asked for). Nothing a screen reads was changed here, so nothing was tuned to it, but
+  this chat shouldn't work on checks or skills for that site. The comparison above is from the gate's own report
+  (`gate-r-merged`: R6 4 of 4 with a check; one must fact not checked, two with no check) and the live run.
+- **Not built:** the "What can you do?" guide card (option B's, offered as a quiet link under the rows).
+- Tested: `npm test`; new `scripts/browser-welcome.mjs` (22 pass, desktop and phone: the rows, the reload, each
+  row's action, the example sent word for word with the coordinate note); `browser-run-card`, `-sheet`, `-ux`,
+  `-loading`, `-coords` pass. Not run: the other thirteen browser checks (none reads the welcome card). No gate:
+  nothing a screen reads, fetches or judges changed. Not seen: a real phone, Safari, a screen reader.
 ## 1 Dec 2026 (night, later): the distance filter is one sentence and one slider
 - **Rob's pick (option A of three mocked up in chat).** The filter block was two scope buttons, a label, a slider
   and a small "Nearest: …" paragraph. It is now a sentence ("12 findings within 5 km", with "2 on site" at the
