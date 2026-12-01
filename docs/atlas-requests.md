@@ -4,6 +4,37 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **1 Dec (night): data for a CAP skill (communication, access, proximity), from the lab chat with Rob.** CAP is
+  the next skill being scoped: what the signal is like on a site, how you get to it, and what it sits near. Most of
+  access and proximity is already in the checks. These are the gaps. Nothing here blocks a push, and Tobler builds
+  nothing until the atlas says what it can serve.
+  1. **Mobile coverage as a value at a site.** "A global mobile network coverage raster product at 1km resolution,
+     1999-2030" (Koebe and others, Zenodo `10.5281/zenodo.21594337`, v1, 29 Aug 2026, CC BY 4.0). Cloud-optimised
+     GeoTIFFs, one per country, technology and year, but zipped by region on Zenodo (154 GB in all), so they can't be
+     read by range from there. Asked: host a thin slice on R2 as a curated values record (concept `telecoms`), with a
+     sample method like the elevation and shipping density records: the combined best estimate only, 2G, 3G and 4G,
+     for the latest year that isn't a projection (the paper calls 2021 to 2024 modelled and 2025 on projected). UK
+     first, then NL and AU. Before publishing, open one UK file and say what the names, CRS, value range and nodata
+     are. Rob has written to the authors to ask for a cloud-hosted copy; if one appears the record points there and
+     the slice goes. Not read by anyone yet: the README and the files themselves.
+  2. **Travel time to the nearest port and city, as values.** "Travel time to cities and ports in the year 2015"
+     (Nelson and others, figshare `10.6084/m9.figshare.7638134`, 30 arc-seconds, minutes; 5 layers by port size, 12
+     by city size). Asked: is the licence one Tobler can use (not confirmed from here), and can the port layers and
+     two or three of the city layers be read as values at a point? It is 2015 data and Tobler would say so.
+  3. **The nearest airport and port, however far.** Tobler fetches nothing beyond 50 km; Rob's call (1 Dec) is that
+     CAP's airport and port lines may look further. Asked: a small world list of each as points Tobler can ship or
+     read whole (name, size or class, an IATA or port code), with publisher and licence. The World Port Index and
+     OurAirports are the two the lab chat would look at first; neither has been checked.
+  4. **New kinds in Tobler's copy of OpenStreetMap**, to ride the next build with the 29 Nov kinds: `telecoms mast`
+     (man_made = mast or tower with tower:type = communication), `port` (landuse = port, harbour = yes,
+     industrial = port), `ferry terminal` (amenity = ferry_terminal), `police` (amenity = police), `fire station`
+     (amenity = fire_station), and `minor road` (highway = tertiary, unclassified, residential, service, track) so a
+     site with no main road nearby can still say whether any road reaches it. Say if minor roads make a tile too big
+     for a phone; if so, tertiary and unclassified only. Also `iata` in `keep_tags`, so an airport with scheduled
+     flights can be told from an airstrip. Tobler adds the kinds to `catalogue/osm-snapshot.json` once the atlas says
+     which it will build.
+  **What Tobler needs back:** for 1 and 2 the record id, the sample method, the year and the licence as stated; for
+  3 the file or record and its licence; for 4 which kinds will be built and when.
 - **30 Nov (afternoon): a Netherlands data pack (NL is a focus market).** A screen of a site west of
   Zuid-Beijerland (Hoeksche Waard) ran 5 baseline layers against England's 27: only EU and global fallbacks (EEA
   Natura 2000 SAC and SPA, EEA CDDA, IUCN marine mammal areas, GEM faults), and the three EEA services all timed out
