@@ -115,7 +115,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }]]) {
       abort() { this.aborted = true; setTimeout(() => { if (this.late) this.say(this.late); this.onend?.(); }, 300); }
     };
   });
-  await page.route(/^https:\/\/.*(openfreemap|wikidata|overpass|nominatim|eox)/, (r) => r.abort());
+  await page.route(/^https:\/\/.*(openfreemap|wikidata|overpass|nominatim)/, (r) => r.abort());
   await page.route(/^https:\/\/.*tobler-api/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
   await page.goto("http://localhost:8000/");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
@@ -136,20 +136,6 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }]]) {
   check(back.zoom === null && back.creditsTop !== null && back.n === 1, `narrowed again: back to the phone's places (${JSON.stringify(back)})`);
   await page.setViewportSize({ width: 1280, height: 820 });
   await page.waitForTimeout(500);
-
-  // Map or satellite (Rob, 1 Dec): one small switch, named for the view a tap goes to.
-  const bm = () => page.evaluate(() => { const b = document.getElementById("basemap-switch"), ws = window.__ws; const r = b.getBoundingClientRect(); const k = document.getElementById("key");
-    return { shown: !b.hidden && r.width > 0, label: b.textContent.trim(), pressed: b.getAttribute("aria-pressed"), layer: ws.map.getLayoutProperty("satellite", "visibility"), right: Math.round(innerWidth - r.right), top: Math.round(r.top),
-      under: ws.map.getStyle().layers.findIndex((l) => l.id === "satellite") < ws.map.getStyle().layers.findIndex((l) => l.id === "aoi-fill"), credit: ws.map.getSource("satellite").attribution, kept: localStorage.getItem("tobler.basemap"), keyTop: parseInt(getComputedStyle(k).top, 10) }; });
-  const m0 = await bm();
-  check(m0.shown && m0.label === "Satellite" && m0.pressed === "false" && m0.layer === "none" && m0.right === 16 && m0.top === 16 && m0.under && m0.keyTop > 50, `the map starts on the grey map with a "Satellite" switch top right, the key under it (${JSON.stringify({ ...m0, credit: undefined })})`);
-  await page.click("#basemap-switch");
-  const m1 = await bm();
-  check(m1.label === "Map" && m1.pressed === "true" && m1.layer === "visible" && m1.kept === "satellite" && /Sentinel-2 cloudless - https:\/\/s2maps\.eu.*EOX IT Services GmbH.*Copernicus Sentinel data 2016/.test(m1.credit), `a tap shows the satellite layer under Tobler's own layers, with EOX's credit, and the switch reads "Map" (${m1.label}, ${m1.layer})`);
-  await page.screenshot({ path: `${SHOTS}/draw-satellite-switch.png` });
-  await page.click("#basemap-switch");
-  const m2 = await bm();
-  check(m2.label === "Satellite" && m2.layer === "none" && m2.kept === "map", `and back (${m2.label}, ${m2.layer})`);
 
   // The microphone (Rob, 1 Dec: it didn't come on and off reliably, and the words were jumbled).
   const mic = () => page.evaluate(() => { const b = document.getElementById("mic"); return { on: b.classList.contains("on"), pressed: b.getAttribute("aria-pressed"), box: document.getElementById("say").value, line: document.querySelector("#activity .activity-text").textContent, recs: window.__sr.length }; });

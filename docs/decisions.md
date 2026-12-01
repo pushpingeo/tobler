@@ -2,6 +2,16 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 1 Dec 2026 (late): the satellite switch backed out
+- **Removed (Rob: "too slow, actually useless in its current form").** The `satellite` raster layer, the
+  `#basemap-switch` button, its styles and its browser check are gone; the map is the grey basemap only again. The
+  entry below is kept as the record of what was tried: EOX's tiles were slow to arrive, and a 2016 mosaic at 10 m
+  adds little at site scale. A choice of "satellite" saved in a browser is ignored. The microphone work from the
+  same push stays.
+- **Next, not built:** imagery asked for only once someone has zoomed in to a useful scale, from a recent Sentinel-2
+  scene rather than a whole-world basemap (Rob). To be researched; `claude/eye-in-the-sky-build-brief.md` already
+  covers the per-site route (Earth Search, a window read from the scene's files).
+
 ## 1 Dec 2026 (night): a satellite view; the microphone
 - **Map or satellite (Rob: yes to EOX 2016, "a really super simple little toggle").** One raster layer,
   `satellite`, over the basemap and under everything Tobler draws, hidden until asked for, so no tile is requested
