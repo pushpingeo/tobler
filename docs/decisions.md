@@ -2,6 +2,54 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 1 Dec 2026 (evening): the card pass, after a cold UX review
+A separate agent reviewed the cards cold against the best current product UX, on the real page at desktop and phone
+widths (`claude/ux-review-2026-12-01.md` in the project). Its main finding: a run card was about five screens long,
+and older cards never folded. Rob: build it all, in his order. Nothing here changes what a screen checks, fetches or
+judges, so no gate run.
+- **The run card's order (Rob's):** headline; one setup line; Open report and share; the distance filter; the flags;
+  everything that was checked (closed); what wasn't checked (closed, at the foot); distances; sources. The reviewer
+  would have kept the gaps open and capped at three lines; Rob chose folded at the foot with the count in the title.
+  The count of unanswered checks is still in the headline, first thing on the card, and "N not checked" is picked
+  out in the gap colour in each folded title (`ncWords` in `js/ws/runcard.js`), so "not checked" is never out of
+  sight, only its list (invariant 4 is about what's reported, and nothing is reported less).
+- **Checks are closed on a desktop too** (they were open there). The title says how many found something, how many
+  found none and how many weren't checked.
+- **"couldn't check" is "not checked"** in the gaps title (`gapSummary`), the product's own words.
+- **One setup line:** "Screened as …, from your words: “…”. Change · stage · setting · footprint". The asset's label
+  isn't said twice. Studies and the developable area keep their own `.setup` line.
+- **A flag's row:** colour, the line at full width, then badge, topic, relevance and distance on the line under it,
+  the next step in one line before it's opened, and a chevron. The badge and its classes are unchanged.
+- **One chevron** (`.chev`, and `summary::after` in the panel and the map key): right when closed, down when open, at
+  the right-hand end. It replaces the "▾/▸" glyphs, the browser's own triangles and the check line's "›".
+- **Folding:** the whole header is the control (`wireFold`, `setFold` in `js/ws/chat.js`); a folded run card keeps its
+  headline (`.fold-line`), a folded place card its summary. **Older cards fold on their own** when a run lands: the
+  place's earlier run cards and its own card (`showRun`). A proposal still being asked about isn't folded.
+- **The card is the reply.** `finishTurn(…, { cards: true })` returns `{ text, shown }` for a run and for a plan:
+  `text` is the full reply as before (the log, the analyst's memory, `try-requests`); `shown` is what the page prints
+  under the card (`runShown` in `js/runreply.js`): what changed from the run it replaces, a result that couldn't be
+  read, what a developable area left out, and the offer. Often nothing, and then only "How I worked this out" is
+  left. The plan card gets no echo line. `runTurn` passes `shown` through.
+- **The plan card with picks:** the question and the picks come first; "Run a general screen" is the quiet, dashed
+  last option. With a guess, the guess stays the dark button. Which screen runs from which button is unchanged.
+- **One family of signs, built on the buffer pulse.** The spinning globe is gone. The activity line has one drawing in
+  three states: the dot and a still ring (a note), the dot alone, breathing (thinking, lookups), the rings growing
+  out (measuring round a site, as before). Zoom to a place or a run is the same dot and ring, still (`.ic-site`).
+  Not built: "done" and "failed" ring states (nowhere shows them once the progress card has gone), and thumbs as
+  line icons (the vendored set has none; adding files is small, but left).
+- **Phone:** everything tapped is at least 44 px (chips, icon buttons, fold, section titles, Change, thumbs, the
+  composer's buttons); the sheet's handle is the full width. Not done: drag to resize; hiding the tree row in half.
+- **The developable area says exactly what it looked for** (Rob: "I don't know whether it's checking buildings").
+  The card has "What was checked: N things looked for", closed, listing every deduction and soft constraint with its
+  buffer, what came of it and its source; it replaces the one-line "Checked, nothing taken off". **Its plan is in
+  plain words and names them** (`budgetPlan` in `js/runreply.js`; the preview now passes `names` and `soft_names`):
+  "Tobler looks for 11 things on the site that reduce the land you can build on: … Each one found is measured and
+  taken off the site's area." "General site", "deductions", "soft constraints" and "not a judgement" are gone from
+  it. The "no data" count is the catalogue's (no source covers the place); nothing is fetched for a plan.
+- **Small:** "Why: undefined" on a place card with no reason (`js/ws/cards.js`).
+- **Left from the review:** the whole conversation is still `aria-live` (a screen reader hears each card in full);
+  the progress bar has no value attributes; the composer's chips take two rows on a desktop.
+
 ## 1 Dec 2026 (afternoon): the plan before a run (plan step 2); cards fold
 Feedback from two people Rob showed Tobler to: "it gets to the point too quickly". Decided by Rob, 29 Nov: every site
 waits. Design and the three calls below agreed 1 Dec before building; Rob also asked for cards that collapse.

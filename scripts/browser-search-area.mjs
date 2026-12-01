@@ -107,7 +107,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   }));
   // What's planned came from the person's words (package E): the card quotes them, with Change.
   { const af = await page.evaluate(() => { const a = document.querySelector(".run .asset-from"); return { hidden: a.hidden, text: a.textContent }; });
-    check(!af.hidden && /^Screened as an onshore wind farm, from your words: “a wind farm”\. Change$/.test(af.text.trim()), `${label}: the card says what was planned came from the person's words (${af.text.trim()})`);
+    check(!af.hidden && /^Screened as an onshore wind farm, from your words: “a wind farm”\. Change · greenfield/.test(af.text.trim()), `${label}: the card says what was planned came from the person's words (${af.text.trim()})`);
     if (label === "phone") await page.locator(".run").first().screenshot({ path: "/tmp/search-area-phone-asset-from.png" }); }
   check(/^Screened a 19\.\d km² search area \(built from clues round Bellochantuy\), because the site's outline wasn't found/.test(card.note), `${label}: the card leads with the search-area line`);
   { const m = card.body.replace(/none of them is known to be on the site itself/, "").match(/.{0,60}\bon (the )?site\b.{0,30}/i); check(!m, `${label}: nothing on the card says "on site"${m ? `: …${m[0]}…` : ""}`); }

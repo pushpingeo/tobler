@@ -76,6 +76,26 @@ export function changedLine(r) {
   return `Compared with ${r.replaces.run}: ${d.lines.join(" ")}`;
 }
 
+// Under a run's card (2 Dec): only what the card doesn't already say. The card has the headline, the flags, the gaps
+// and the table, so this is what changed from the run before, a result that couldn't be read, what was left out of
+// a developable area, and the offer. Often nothing. The full reply (runReply) still goes to the log and to the
+// analyst's memory of the conversation.
+export function runShown(record) {
+  const r = record.tobler_run;
+  const paras = [];
+  const changed = changedLine(r);
+  if (changed) paras.push(changed);
+  if (r.budget) {
+    if (r.budget.unknown?.length) paras.push(`These weren't deductions Tobler measures, so they were left out: ${r.budget.unknown.join(", ")}.`);
+    if (r.reach?.not_used?.length) paras.push(`Not used: ${r.reach.not_used.map((n) => n.line).join("; ")}.`);
+    paras.push("Tell me to change a buffer, leave something out or treat it as usable at a cost, and I'll run it again.");
+    return paras.join("\n\n");
+  }
+  if (r.parse_error) paras.push("The analyst's result couldn't be read, so there are no structured flags; its write-up is on the card above.");
+  paras.push(...offerLines(r, { brief: true }));
+  return paras.join("\n\n");
+}
+
 export function runReply(record, opts = {}) {
   const r = record.tobler_run;
   if (opts.replaced === undefined) opts = { ...opts, replaced: changedLine(r) };
@@ -98,6 +118,22 @@ const WHICH_PART = {
 // The plan before a run (plan step 2, 1 Dec), as lines: the same words on the page's card and in a reply where there
 // is no card. Everything here is from code: the place, what the person said is planned, and the run's own preview.
 const an = (w) => (/^[aeiou]/i.test(w) ? `an ${w}` : `a ${w}`);
+// The developable area's plan in plain words (Rob, 1 Dec: "general site" and "judgement" are our words, not a
+// consultant's): what is looked for, by name, and what happens to it. The "no data" count comes from the catalogue
+// (which sources cover this place); nothing has been fetched yet.
+const lowerFirst = (t) => (/[A-Z]/.test(String(t).slice(1)) ? String(t) : String(t).charAt(0).toLowerCase() + String(t).slice(1));
+const listed = (a) => (a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a.at(-1)}` : a[0] || "");
+function budgetPlan(w) {
+  const names = (w.names || []).map(lowerFirst), soft = (w.soft_names || []).map(lowerFirst);
+  const general = /^general/.test(w.asset_label || "") || w.asset_assumed;
+  return [
+    `Tobler looks for ${w.deductions} thing${w.deductions === 1 ? "" : "s"} on the site that reduce the land you can build on${names.length ? `: ${listed(names)}` : ""}.`,
+    "Each one found is measured and taken off the site's area.",
+    w.soft ? `Then it measures ${w.soft} thing${w.soft === 1 ? "" : "s"} that make${w.soft === 1 ? "s" : ""} the land that's left harder to build on${soft.length ? `: ${listed(soft)}` : ""}.` : "",
+    general ? "You haven't said what's being built, so set-backs that depend on it aren't applied." : `Set-back distances are those for ${an(w.asset_label)}.`,
+    w.no_data ? `Tobler has no data here yet for ${w.no_data} of these, so ${w.no_data === 1 ? "it" : "they"}'ll be shown as not checked.` : "",
+  ].filter(Boolean).join(" ");
+}
 export function planLines(o) {
   const study = o.tool === "run_study";
   const label = study ? String(o.study_label || "study").toLowerCase() : "constraints screen";
@@ -118,7 +154,7 @@ export function planLines(o) {
   const gaps = w.no_data ? ` ${w.no_data} of them ${w.no_data === 1 ? "has" : "have"} no data for this place yet and will be listed as not checked.` : "";
   const what = !o.will ? String(o.queued || `${an(label)}`)
     : study && o.study_kind === "budget"
-    ? `the developable area: ${w.deductions} deductions for ${/^general/.test(w.asset_label || "") ? "a general site" : an(w.asset_label)}${w.asset_assumed ? " (no asset type given, so general rules)" : ""}, measured on the site's outline${w.soft ? `, and ${w.soft} soft constraint${w.soft === 1 ? "" : "s"} measured on what's left` : ""}. A measure with stated rules, not a judgement on the site.${gaps.replace("of them", "of its checks").replace("listed as", "shown as")}`
+    ? budgetPlan(w)
     : study ? `${an(label)}: ${w.checks} checks of open records, each looking out its own distance from the site's edge (${far}).${gaps}`
     : w.inside ? `a constraints screen: ${w.checks} checks against public data, inside the area only.${gaps}`
     : `a constraints screen: ${w.checks} checks against public data. Each looks out its own distance from the site's edge: ${far}.${gaps}`;
@@ -162,13 +198,14 @@ export function finishTurn(screening, { cards = false } = {}) {
     if (name === "screen_site" || name === "run_study") {
       if (out.run) {
         const rec = screening?.runs?.get(out.run);
-        return rec ? runReply(rec) : null;
+        return rec ? (cards ? { text: runReply(rec), shown: runShown(rec) } : runReply(rec)) : null;
       }
       // Couldn't run here (offshore, a point for an area budget, no such study): code already wrote why.
       if (out.not_available) return sentence(out.not_available);
       // Held until the person has seen the place, said which part of it is the site, or picked an analysis.
       // Asked what's planned with the quick picks (package E): the question is on the buttons' card.
-      if (out.held) return heldReply(out, { cards });
+      // The plan's card is the question (2 Dec): the page prints nothing under it; the text is for the log and memory.
+      if (out.held) { const t = heldReply(out, { cards }); return cards && out.held === "plan" && t ? { text: t, shown: "" } : t; }
     }
     // Layers brought in after a run (or the offer declined): what came back, written in code.
     if (name === "bring_in_layers") return bringInReply(out);

@@ -76,7 +76,7 @@ for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...
   if (mode === "usual") {
     check(plan?.title === "Ready to run the developable area on Area 1", `${label}: the plan card comes before the run (${plan?.title})`);
     check(/^Area 1, drawn on the map, [\d.]+ ha\.$/.test(plan?.lines.Site || ""), `${label}: the plan says the site, how it was made and its size (${plan?.lines.Site})`);
-    check(/^The developable area: 13 deductions for a solar farm, measured on the site's outline, and 5 soft constraints measured on what's left\./.test(plan?.lines["What happens"] || "") && !("Planned" in (plan?.lines || {})), `${label}: the plan says what will happen (${plan?.lines["What happens"]})`);
+    check(/^Tobler looks for 13 things on the site that reduce the land you can build on: statutory nature sites, .*existing buildings.*\. Each one found is measured and taken off the site's area\. Then it measures 5 things that make the land that's left harder to build on: .*Set-back distances are those for a solar farm\./.test(plan?.lines["What happens"] || "") && !("Planned" in (plan?.lines || {})), `${label}: the plan says what will happen (${plan?.lines["What happens"]})`);
     check(plan?.buttons[0] === "Run the developable area", `${label}: one button to go (${plan?.buttons.join(", ")})`);
   }
   await page.waitForSelector(".run", { timeout: 40000 }).catch(() => {});

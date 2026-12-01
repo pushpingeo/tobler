@@ -1231,7 +1231,9 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
             if (!isArea(place.feature) || placeRole(place.origin || {}, place.feature.geometry).role === "search_area" || d0.offshore) return { unknown: "needs_outline" };
             const b = await budgetSetup(entry, sk, place, i, d0);
             run = openRun({ ...base, asset: b.asset, said: b.said, skill: sk, study: b.studyEntry, inputs: { asset_type: b.plan.asset_type, extent: "around" } });
-            extra = { asset_label: b.plan.asset_label, asset_assumed: !!b.plan.asset_assumed, deductions: b.plan.deductions.filter((d) => d.kind !== "soft").length, soft: b.plan.deductions.filter((d) => d.kind === "soft").length };
+            extra = { asset_label: b.plan.asset_label, asset_assumed: !!b.plan.asset_assumed, deductions: b.plan.deductions.filter((d) => d.kind !== "soft").length, soft: b.plan.deductions.filter((d) => d.kind === "soft").length,
+              // Their names, so the plan can say exactly what will be looked for (Rob, 1 Dec).
+              names: b.plan.deductions.filter((d) => d.kind !== "soft").map((d) => d.label), soft_names: b.plan.deductions.filter((d) => d.kind === "soft").map((d) => d.label) };
           } else {
             if (entry.setting === "land" && d0.offshore) return { unknown: "offshore" };
             const st = studySetup(entry, i);

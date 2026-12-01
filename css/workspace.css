@@ -281,16 +281,6 @@ a { color: var(--sea); }
 /* ---- composer ---- */
 .composer { padding: 8px 14px 12px; border-top: 1px solid var(--rule); }
 .activity { margin: 0 2px 8px; min-height: 18px; font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 7px; }
-/* A small globe: still when idle, turning while the analyst works (the meridians sweep across). */
-.activity .globe { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--sea); stroke-width: 1.4; overflow: visible; }
-.activity.empty .globe { display: none; }
-.activity .globe .spin ellipse { transform-box: fill-box; transform-origin: center; transform: scaleX(.35); }
-.activity .globe .m2, .activity .globe .m3 { display: none; }
-.activity.busy .globe .m2, .activity.busy .globe .m3 { display: inline; }
-.activity.busy .globe .spin ellipse { animation: meridian 2.4s linear infinite; }
-.activity.busy .globe .m2 { animation-delay: -.8s; }
-.activity.busy .globe .m3 { animation-delay: -1.6s; }
-@keyframes meridian { from { transform: scaleX(1); } to { transform: scaleX(-1); } }
 @keyframes pulse { 50% { opacity: .25; } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .chip { border: 1px solid var(--rule); background: var(--panel); border-radius: 999px; padding: 4px 11px; font-size: 13px; }
@@ -631,9 +621,6 @@ button > .ic { margin-right: 6px; }
 /* The buffer pulse (Rob, 27 Nov, picked; 29 Nov, for processing time): while Tobler measures around a site. The site
    as a red point, two rings growing out from it, and features lighting up as a ring reaches them. Reduced motion
    freezes it (the rule above): rings part-grown, features lit. */
-.activity .pulse { display: none; width: 16px; height: 16px; flex: none; overflow: visible; }
-.activity.with-pulse .globe { display: none; }
-.activity.with-pulse:not(.empty) .pulse { display: block; }
 /* The same pulse, larger, in a screen's progress box: that's where the eye is while a screen runs (Rob, 29 Nov: at
    16 px in the activity line it was too faint to notice). */
 .progress-head { display: flex; align-items: flex-start; gap: 10px; }
@@ -641,9 +628,6 @@ button > .ic { margin-right: 6px; }
 .pulse .dot { fill: var(--pole); }
 .pulse .ring { fill: none; stroke: var(--sea); stroke-width: 1.6; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; transform: scale(.6); opacity: .7; }
 .pulse .sq { fill: var(--sea); opacity: .8; }
-.activity.busy .pulse .ring, .progress .pulse .ring { animation: buffer-ring 1.8s linear infinite; }
-.activity.busy .pulse .r2, .progress .pulse .r2 { animation-delay: -.9s; }
-.activity.busy .pulse .sq, .progress .pulse .sq { animation: buffer-hit .9s linear infinite; opacity: .25; }
 /* A ring is at radius 2.3 + 7.7·t over the cycle; a square lights when it's reached (its distance from the centre). */
 .pulse .s1 { animation-delay: 0.8s !important; }
 .pulse .s2 { animation-delay: 0.34s !important; }
@@ -653,9 +637,115 @@ button > .ic { margin-right: 6px; }
 @keyframes buffer-hit { 0% { opacity: 1; } 45% { opacity: .2; } 100% { opacity: .2; } }
 
 /* Folding a place or run card to its header (1 Dec). */
-.fold-btn { border: 0; background: none; cursor: pointer; color: var(--ink-2); font-size: 15px; line-height: 1; padding: 6px 4px 6px 8px; align-self: center; }
-.fold-btn::before { content: "▾"; }
-.folded .fold-btn::before { content: "▸"; }
+
+/* ---- one family of signs (2 Dec, after the cold UX review) ------------------------------------------------------
+   The site's dot and its rings say what Tobler is doing; one chevron says "this opens". */
+/* The activity line: idle with words, the dot and one still ring; thinking, the dot alone, breathing; measuring
+   round a site, the rings growing out and features lighting up (the buffer pulse, as on the progress card). */
+.activity .pulse { display: block; width: 16px; height: 16px; flex: none; overflow: visible; }
+.activity.empty .pulse { display: none; }
+.activity .pulse .r2, .activity .pulse .sq { display: none; }
+.activity .pulse .r1 { transform: scale(.72); opacity: .7; }
+.activity.busy .pulse .ring { display: none; }
+.activity.busy .pulse .dot { transform-box: fill-box; transform-origin: center; animation: dot-breathe 1.5s ease-in-out infinite; }
+.activity.busy.with-pulse .pulse .ring, .activity.busy.with-pulse .pulse .sq { display: inline; }
+.activity.busy.with-pulse .pulse .dot { animation: none; }
+.activity.busy.with-pulse .pulse .ring, .progress .pulse .ring { animation: buffer-ring 1.8s linear infinite; }
+.activity.busy.with-pulse .pulse .r2, .progress .pulse .r2 { animation-delay: -.9s; }
+.activity.busy.with-pulse .pulse .sq, .progress .pulse .sq { animation: buffer-hit .9s linear infinite; opacity: .25; }
+@keyframes dot-breathe { 0%, 100% { transform: scale(.7); opacity: .55; } 50% { transform: scale(1.3); opacity: 1; } }
+/* Zoom to a place or a run: the same dot and ring, still. */
+.ic-site { width: 16px; height: 16px; display: block; overflow: visible; }
+.ic-site .ring { fill: none; stroke: currentColor; stroke-width: 1.7; }
+.ic-site .dot { fill: currentColor; stroke: none; }
+
+/* The chevron: right when closed, down when open, at the right-hand end of whatever it opens. */
+.chev, .panel details > summary::after, .key > summary::after {
+  content: ""; display: inline-block; flex: none; width: 7px; height: 7px; margin: 0 4px 2px auto;
+  border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; transform: rotate(-45deg); transition: transform .12s; opacity: .8;
+}
+.panel details[open] > summary::after, .key[open] > summary::after, details[open] > summary > .chev, .fold-btn[aria-expanded="true"] .chev { transform: rotate(45deg); }
+.panel details > summary, .key > summary { list-style: none; display: flex; align-items: center; gap: 10px; }
+.panel details > summary::-webkit-details-marker, .key > summary::-webkit-details-marker { display: none; }
+.run .flag summary::after, .run details.dists.no-why > summary::after { display: none; }
+.run li.check.has-feats > .check-line::after { content: ""; width: 6px; height: 6px; margin: 0 0 1px 9px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(-45deg); transition: transform .12s; }
+.run li.check.open > .check-line::after { transform: rotate(45deg); }
+.run .nc-count { color: #9a3412; font-weight: 600; }
+
+/* Folding a card: the whole header is the control, the chevron its sign. Folded, a card keeps its header and one
+   line: a run's headline, a place's summary. */
+.run header, .shape header { cursor: pointer; }
+.run header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 6px; }
+.run header h2 { grid-column: 1; }
+.run header .meta { grid-column: 1; grid-row: 2; }
+.run header .icon-btn { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+.run header .fold-btn { grid-column: 3; grid-row: 1 / span 2; }
+.fold-btn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; flex: none; }
+.fold-btn .chev { margin: 0 0 3px; }
+.fold-btn[aria-expanded="false"] .chev { margin: 0 3px 0 0; }
+.run header:hover .fold-btn, .shape header:hover .fold-btn, .fold-btn:focus-visible { background: var(--paper); color: var(--ink); }
 .shape header .fold-btn { margin-left: auto; }
-.msg.folded > :not(header) { display: none !important; }
-.msg.folded { padding-bottom: 8px; }
+.fold-line { display: none; }
+.msg.folded > :not(header):not(.fold-line):not(.summary) { display: none !important; }
+.msg.folded > .fold-line:not([hidden]) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 4px 0 0; font-size: 13px; color: var(--ink-2); }
+.shape.folded > .summary { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); }
+.msg.folded { padding-bottom: 10px; }
+
+/* The run card's first screen: headline, one setup line, the way out, the distance filter, then the findings. */
+.run .setup { margin: 0 0 8px; }
+.run .asset-from { margin: 0 0 8px; }
+.run .edit { margin: 0 0 10px; }
+.run .reach { margin: 0 0 10px; }
+.run details.checks, .run details.gaps, .run details.added, .run details.dists, .run details.checked { margin: 0 0 6px; padding: 7px 10px; border-radius: 10px; background: var(--paper); border: 0; font-size: 13px; }
+.run details.checks > summary, .run details.gaps > summary, .run details.added > summary, .run details.checked > summary { color: var(--ink); font-weight: 600; }
+.run details.dists > summary { color: var(--ink-2); font-weight: 400; }
+.run details.checks details.nocheck > summary { color: var(--sea); font-weight: 400; }
+/* A flag's row: colour, then the line at full width with the badge, topic and distance under it and the next step
+   before it's opened, then the chevron. */
+.run .flag summary { grid-template-columns: 12px minmax(0, 1fr) 14px; align-items: start; gap: 10px; padding: 9px 0; }
+.run .flag .swatch { align-self: start; margin-top: 5px; }
+.run .flag summary > .chev { align-self: center; margin: 0; }
+.run .flag .sub { margin-top: 3px; line-height: 1.7; }
+.run .flag .sub .rel, .run .flag .sub .sev, .run .flag .sub .conf { display: inline-block; min-width: 0; margin-right: 2px; font-size: 10.5px; line-height: 1.5; }
+.run .flag .sub .dist { font-size: 12px; }
+.run .flag .next-line { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.run .flag .next-line b { font-weight: 600; }
+.run .flag details[open] .next-line { display: none; }
+/* The budget's rows get the chevron's column, so figures line up whether or not a row opens. */
+.run .brow .bhead, .run .brow.net.at_most .bhead { grid-template-columns: 12px minmax(0, 1fr) auto 3.2em 12px; }
+.run .brow.net.at_most .bhead { grid-template-columns: 12px minmax(0, 1fr) auto 12px; }
+.run .brow summary.bhead::after { grid-row: 1; grid-column: -2 / -1; margin: 0; align-self: center; }
+.run .budget details.bchecked { margin: 8px 0 0; padding: 7px 10px; border-radius: 10px; background: var(--paper); font-size: 13px; }
+.run .budget details.bchecked > summary { color: var(--ink); font-weight: 600; }
+.run .budget details.bchecked .src { color: var(--ink-2); }
+.run .budget details.bchecked .bnote { margin: 4px 0 0; color: var(--ink-2); }
+/* The plan card with picks: the general screen is the quiet way out, under them. */
+.plan-card .plan-acts .chip.general.go { border-style: dashed; }
+/* A turn whose card was the answer leaves only "How I worked this out". */
+.msg.quiet-reply { margin-top: -6px; }
+.msg.quiet-reply .trace { margin-top: 0; }
+
+/* Phone: anything tapped is at least 44 px (the cold review measured 19 to 32). */
+@media (max-width: 720px) {
+  .chip, .examples button { min-height: 44px; padding: 9px 14px; }
+  .icon-btn, .fold-btn { width: 44px; height: 44px; }
+  .shape .actions button { min-height: 44px; }
+  .shape .actions .icon { width: 44px; height: 44px; padding: 13px; }
+  .run .edit button, .run .stale button, .run .outdated button, .run .scope button { min-height: 44px; }
+  .run .edit .icon-only { min-width: 44px; justify-content: center; }
+  .panel details > summary { min-height: 44px; }
+  .run .flag summary { min-height: 44px; }
+  .run .asset-from .link, .inline-link { display: inline-block; padding: 12px 6px; margin: -12px -2px; }
+  .feedback button { min-height: 44px; min-width: 44px; }
+  /* The half-height sheet is short of room (the review: a run card showed two lines in it). The composer's own
+     buttons stop at 40 px so the message box keeps two lines; and the place line under the chat takes one line.
+     (Hiding "Sites and screens" in half was tried and taken back: it's how an earlier project is opened.) */
+  .ask button { width: 40px; height: 40px; }
+  .activity .activity-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .handle { width: 100%; height: 28px; }
+  .handle::after { left: calc(50% - 20px); right: auto; width: 40px; top: 11px; }
+  .run header { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 2px; }
+}
+.run .decision, .run .budget, .run .outdated, .run .search-note, .run .outside, .run .problem { margin-top: 8px; }
+.run .budget { margin-top: 0; }
+.run .flag[data-rel] .sub .dist-sep, .run .flag[data-rel] .sub .dist { display: none; }

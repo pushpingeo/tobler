@@ -185,7 +185,11 @@ await test("held runs: code asks, with what was found and what will run on a yes
     will: { checks: 16, no_data: 2, deductions: 13, asset_label: "solar farm", range: "0 m to 50 m" }, queued: "a developable area" });
   assert.equal(bud.title, "Ready to run the developable area on Area 1");
   assert.equal(bud.lines.length, 2);
-  assert.match(bud.lines[1][1], /^The developable area: 13 deductions for a solar farm, measured on the site's outline\. A measure with stated rules, not a judgement on the site\. 2 of its checks have no data for this place yet and will be shown as not checked\.$/);
+  assert.match(bud.lines[1][1], /^Tobler looks for 13 things on the site that reduce the land you can build on\. Each one found is measured and taken off the site's area\. Set-back distances are those for a solar farm\. Tobler has no data here yet for 2 of these, so they'll be shown as not checked\.$/);
+  // With the names (the page's preview gives them): exactly what is looked for, and no "general site" or "judgement".
+  const named = planLines({ held: "plan", tool: "run_study", study_label: "Developable area", study_kind: "budget", place: "Area 1", made: "drawn on the map", geometry: "Polygon", area_km2: 0.4,
+    will: { checks: 16, no_data: 0, deductions: 2, soft: 1, asset_label: "general (no asset type)", asset_assumed: true, names: ["Existing buildings", "World Heritage Sites"], soft_names: ["Flood Zone 2"] }, queued: "x" }).lines[1][1];
+  assert.equal(named, "Tobler looks for 2 things on the site that reduce the land you can build on: existing buildings and World Heritage Sites. Each one found is measured and taken off the site's area. Then it measures 1 thing that makes the land that's left harder to build on: Flood Zone 2. You haven't said what's being built, so set-backs that depend on it aren't applied.");
   assert.equal(bud.go, "Run the developable area");
   const st = planLines({ held: "plan", tool: "run_study", study: "contamination-desk-study", study_label: "Contamination desk study", place: "Area 1", made: "from your file", role: "footprint", geometry: "Polygon", area_km2: 0.437, will: { checks: 9, no_data: 0, range: "250 m to 1 km" }, queued: "x" });
   assert.match(st.lines[1][1], /^A contamination desk study: 9 checks of open records, each looking out its own distance from the site's edge \(250 m to 1 km\)\.$/);

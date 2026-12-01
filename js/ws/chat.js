@@ -30,9 +30,11 @@ import { expandSheet } from "./sheet.js";
 // ---- conversation ---------------------------------------------------------------------
 export function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
 export function note(text) { $("conversation").append(el("p", text, "msg note")); }
-// The activity line under the conversation: a spinning globe while the analyst works, the text beside it.
-// icon: "globe" (thinking, looking things up) or "pulse" (measuring around a site: a screen's checks, features near).
-export function activity(text, isBusy = false, icon = "globe") {
+// The activity line under the conversation: one drawing, the site's dot and its rings, in three states (2 Dec; it
+// replaced the spinning globe, so every busy sign is one family). icon: "dot" (thinking, looking things up: the dot
+// alone, breathing) or "pulse" (measuring around a site: rings growing out, features lighting up). Not busy, with
+// words (a note, "Listening" ended): the dot and one still ring.
+export function activity(text, isBusy = false, icon = "dot") {
   // A run's progress card is the indicator while it's up: no "Thinking…" or step line underneath as well.
   if (isBusy && W.progress?.box.isConnected) text = "", isBusy = false;
   const a = $("activity");
@@ -42,7 +44,7 @@ export function activity(text, isBusy = false, icon = "globe") {
   a.classList.toggle("with-pulse", icon === "pulse");
 }
 let MEASURES;
-const iconFor = (name) => (MEASURES.has(name) ? "pulse" : "globe");
+const iconFor = (name) => (MEASURES.has(name) ? "pulse" : "dot");
 
 // The last few exchanges as plain text; tool results are never replayed (see converse.js).
 const recent = [];
@@ -165,9 +167,14 @@ export async function send(text, forModel = text, direct = null) {
     });
     turnLog.reply = res.text;
     turnLog.usage = res.usage;
-    reply.replaceChildren(renderText(res.text || "Done."));
+    // When a card is the answer (a plan, a run), the reply shows only what the card doesn't say (2 Dec): often
+    // nothing but "How I worked this out". The log and the analyst's memory keep the full text.
+    const shown = res.shown ?? (res.text || "Done.");
+    if (res.shown != null) turnLog.shown = shown;
+    reply.replaceChildren(...(shown ? [renderText(shown)] : []));
     if (steps.children.length) reply.append(trace);
-    reply.append(feedbackRow({ on: "reply", turnAt: turnLog.at, excerpt: res.text, send: sendFeedback }));
+    if (shown) reply.append(feedbackRow({ on: "reply", turnAt: turnLog.at, excerpt: res.text, send: sendFeedback }));
+    if (!shown) { reply.classList.add("quiet-reply"); if (!steps.children.length) reply.remove(); }
     remember("user", forModel);
     remember("assistant", res.text);
     activity("");
@@ -214,7 +221,7 @@ async function runDirect({ name, input }, turnLog, steps) {
   toolEvent({ name, input, output: out, ms: Date.now() - t0 }, turnLog, steps);
   const f = finishTurn(host.screening, { cards: true })(name, input, out);
   const text = (typeof f === "string" ? f : f?.text) || "Done.";
-  return { text, usage: { input_tokens: 0, output_tokens: 0 }, stopReason: "finished_in_code" };
+  return { text, ...(f?.shown != null ? { shown: f.shown } : {}), usage: { input_tokens: 0, output_tokens: 0 }, stopReason: "finished_in_code" };
 }
 
 // At the end of a turn, the first thing it produced (a shape card, a run card, the reply) goes to the top of the
@@ -442,23 +449,38 @@ export function showPlanCard(o) {
   if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
   else $("conversation").append(card);
   // Not said: the picks sit on the same card, the guess or the named things first. A pick runs the screen.
-  if (words.asks) askAssetType(p.name, o.question || `What's planned at ${p.name}? A pick runs the screen.`, { first: o.first || [], into: card, general: false });
+  // The question and its picks come before the buttons, and the general screen is the quiet way out, not the
+  // main button (the cold UX review, 1 Dec; Rob: yes). With a guess, the guess stays the main button.
+  if (words.asks) {
+    if (o.planned?.ask !== "guess") acts.querySelector(".go").className = "chip general go";
+    const done = askAssetType(p.name, o.question || `What's planned at ${p.name}? A pick runs the screen.`, { first: o.first || [], into: card, general: false });
+    done.then(() => card.append(acts), () => {});
+  }
   // On a phone the plan needs the tall sheet, as a run card does: it's read before anything is pressed.
   expandSheet({ tall: true });
   card.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
-// A card folds to its header and opens again (Rob, 1 Dec: the conversation gets busy). The person's choice only:
-// nothing folds a place or run card on its own.
-export function wireFold(card) {
-  const b = card.querySelector('header [data-op="fold"]');
+// A card folds to its header and one line, and opens again (Rob, 1 Dec: the conversation gets busy). The whole
+// header is the control, with the chevron at its right as the sign (2 Dec: the small arrow alone wasn't found).
+// Older cards fold on their own when a run lands (js/ws/runcard.js showRun); the person can open any of them.
+export function setFold(card, folded) {
+  const b = card?.querySelector?.('header [data-op="fold"]');
   if (!b) return;
-  b.addEventListener("click", (e) => {
+  card.classList.toggle("folded", folded);
+  b.setAttribute("aria-expanded", String(!folded));
+  const label = folded ? "Open this card" : "Collapse this card";
+  b.setAttribute("aria-label", label); b.title = label;
+}
+export function wireFold(card) {
+  const head = card.querySelector("header");
+  const b = head?.querySelector('[data-op="fold"]');
+  if (!b) return;
+  head.addEventListener("click", (e) => {
+    // The header's other controls (zoom, the name that renames on a tap) keep their own click.
+    if (e.target.closest("button, input, a, .name") && !e.target.closest('[data-op="fold"]')) return;
     e.stopPropagation();
-    const folded = card.classList.toggle("folded");
-    b.setAttribute("aria-expanded", String(!folded));
-    const label = folded ? "Open this card" : "Collapse this card";
-    b.setAttribute("aria-label", label); b.title = label;
+    setFold(card, !card.classList.contains("folded"));
   });
 }
 

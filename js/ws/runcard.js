@@ -1,7 +1,7 @@
 // Run cards: a screening run with its flags first, the tree of sites and screens, out-of-date runs, the developable
 // area's budget, the reach, re-run and share.
 import * as turf from "../vendor/turf.js";
-import { runReply } from "../runreply.js";
+import { runReply, runShown } from "../runreply.js";
 import { offerSummary } from "../bringin.js";
 import { callClaude, LimitReached } from "../claude.js";
 import { topicInfo } from "../findings.js";
@@ -27,7 +27,7 @@ import { withExtras, focusPlace } from "./places.js";
 import { project, saveSoon, newProject, openProject } from "./projects.js";
 import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
-import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold } from "./chat.js";
+import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold } from "./chat.js";
 import { setSheet, expandSheet } from "./sheet.js";
 
 // ---- run cards: a screening run, flags first --------------------------------------------------
@@ -112,6 +112,11 @@ export function showRun(record) {
   card.querySelector(".meta").textContent = `${r.id} · ${new Date(r.finished_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
   card.querySelector(".meta").title = `Method ${r.skill.version}${r.screen_seconds ? `, took ${r.screen_seconds} s` : ""}`;
   // A study has no asset type or stage: its title says what it is.
+  // One setup line (2 Dec): when the card says where what's planned came from, that sentence leads and the rest
+  // (stage, setting, footprint) follows it; the asset's label isn't said twice.
+  const fromShown = !r.study && !r.budget && !!r.site.asset_from;
+  card.querySelector(".setup").hidden = fromShown;
+  card.querySelector(".asset-from .rest").textContent = fromShown ? [r.site.stage, r.site.setting, r.site.footprint].filter(Boolean).map((x) => ` · ${x}`).join("") : "";
   card.querySelector(".setup").textContent = (r.budget ? [`For a ${r.budget.asset_label}${r.budget.asset_assumed ? " (no asset type given)" : ""}`, "on the site's outline"]
     : r.study ? [r.site.setting, r.site.footprint] : [
     `${r.site.asset_label[0].toUpperCase()}${r.site.asset_label.slice(1)}${r.site.asset_assumed ? " (assumed)" : ""}`, r.site.stage, r.site.setting, r.site.footprint,
@@ -225,6 +230,10 @@ export function showRun(record) {
   if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
   else $("conversation").append(card);
   showRunOnMap(record);
+  // Older cards step back when a run lands (the cold UX review, 1 Dec; Rob: yes): the place's earlier run cards and
+  // its own card fold to their header and one line. Nothing is removed, and a tap on the header opens one again.
+  for (const e of runs.values()) if (e !== entry && e.record.tobler_run.place_id === r.place_id) setFold(e.card, true);
+  { const pl = places.get(r.place_id); if (pl?.card?.isConnected && pl.status !== "proposed" && pl.status !== "revising") setFold(pl.card, true); }
   // On a phone a run card opens the sheet tall and starts at its heading: at half height the card had about 190 px
   // between the panel's headers and the chips (Rob, 30 Nov, Jubilee Gardens).
   expandSheet({ tall: true });
@@ -293,7 +302,8 @@ async function rerun(entry) {
     // The same reply as any run, written from the record, with what changed from the run it replaces (25 Nov).
     const rec = runs.get(head.run)?.record;
     const text = rec ? runReply(rec) : `${head.run || "The re-run"} didn't return a run.`;
-    reply.replaceChildren(renderText(text));
+    const shown = rec ? runShown(rec) : text;
+    if (shown) reply.replaceChildren(renderText(shown)); else reply.remove();
     turnLog.reply = text;
     remember("assistant", `(I re-ran ${r.id} on ${place.name}'s edited outline as ${head.run}. ${text})`);
   } catch (err) {
@@ -337,6 +347,12 @@ function showLinkToCopy(where, url) {
   where.replaceChildren(document.createTextNode("This browser won't let Tobler copy for you. The link is selected here: copy it with Ctrl+C (Cmd+C on a Mac)."), input);
   input.focus(); input.select();
 }
+// A summary line with its "N not checked" picked out in the gap colour, so a folded section still shows it.
+function ncWords(node, text) {
+  const span = el("span");
+  String(text).split(/(\d+ not checked)/).forEach((part) => span.append(/^\d+ not checked$/.test(part) ? el("span", part, "nc-count") : document.createTextNode(part)));
+  node.replaceChildren(span);
+}
 export function paintRun(entry) {
   const { record, card } = entry;
   prepShare(entry);
@@ -365,7 +381,15 @@ export function paintRun(entry) {
     else if (f.severity) sub.append(document.createTextNode(" · "), el("span", `${f.confidence} confidence${f.confidence_capped ? " (capped)" : ""}`, "cw"));
     risk.append(sub);
     const badge = rel ? el("span", REL[rel.class]?.badge || rel.class, "rel") : el("span", f.severity || f.confidence, f.severity ? "sev" : "conf");
-    s.append(badge, sw, risk, el("span", f.relation === SEARCH_BAND ? "in search area" : f.nearest_km == null ? "" : fmtKm(f.nearest_km), "dist"));
+    // The row (2 Dec): the title has the full width; the badge and the distance sit on the line under it; the next
+    // step shows before the flag is opened; a chevron says it opens.
+    sub.prepend(badge, document.createTextNode(" "));
+    const far = f.relation === SEARCH_BAND ? "in search area" : f.nearest_km == null ? "" : fmtKm(f.nearest_km);
+    // A screen's relevance line already says where ("on the site", "18.3 km from the edge"), so the distance is kept
+    // for older runs and studies only (hidden in CSS for a flag with a relevance class).
+    if (far) sub.append(el("span", " · ", "dist-sep"), el("span", far, "dist"));
+    if (f.next_step) { const nl = el("span", null, "next-line"); nl.append(el("b", "Next: "), document.createTextNode(f.next_step)); risk.append(nl); }
+    s.append(sw, risk, el("span", null, "chev"));
     s.title = rel ? `${REL[rel.class]?.badge}: ${REL[rel.class]?.words}` : `${f.severity ? `Severity ${f.severity}, ` : ""}confidence ${f.confidence}`;
     const body = el("div", null, "body");
     if (rel) {
@@ -402,6 +426,10 @@ export function paintRun(entry) {
   card.classList.toggle("is-budget", !!r.budget);
   if (r.budget) { paintBudget(entry); list.replaceChildren(); }
   else if (!r.flags.length && !r.parse_error) list.replaceChildren(el("li", r.study ? "No contaminant linkages identified in the open records. See what a full desk study would add below." : "No flags raised. See what still needs checking below.", "flag note"));
+  // What a folded card keeps under its header: the headline, the budget's summary or the decision.
+  { const fl = card.querySelector(".fold-line");
+    const line = r.budget ? U.localise(r.summary || "") : isRelevanceRun(r) ? headlineText(r.headline) : r.decision ? `${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}.` : `${r.flags.length} flag${r.flags.length === 1 ? "" : "s"}.`;
+    fl.textContent = line; fl.hidden = !line; }
   // The decision first (from the ESIA read, 20 Nov): what the screen suggests, in the analyst's words, and why.
   const dec = card.querySelector(".decision");
   // A screen leads with its headline, written in code from the flags' classes; "insufficient evidence" is its only
@@ -437,7 +465,7 @@ export function paintRun(entry) {
   dists.classList.toggle("no-why", !why || r.extent === "inside" || (entry.area && r.assessed_within_km === 0));
   const checked = card.querySelector(".checked");
   const nc = r.checked.filter((c) => c.result === "not checked");
-  checked.querySelector("summary").textContent = `What was checked: ${r.checked.length} source${r.checked.length === 1 ? "" : "s"}${nc.length ? `, ${nc.length} not checked` : ""}`;
+  ncWords(checked.querySelector("summary"), `Sources read: ${r.checked.length}${nc.length ? `, ${nc.length} not checked` : ""}`);
   checked.querySelector("ul").replaceChildren(...r.checked.map((c) => {
     const li = el("li", `${c.dataset}${c.publisher ? ` (${c.publisher})` : ""}: ${c.result === "features" ? `${c.count} found` : c.result}${c.why ? ` (${c.why.slice(0, 120)})` : ""}`);
     if (c.result === "not checked") li.className = "nc";
@@ -446,7 +474,9 @@ export function paintRun(entry) {
   // Gaps in three groups: couldn't check (tools and the analyst), no data, caveats.
   const gaps = card.querySelector(".gaps");
   const groups = groupGaps(r.data_gaps, r.checked, [noCheckGap(r)]);
-  gaps.querySelector("summary").textContent = gapSummary(groups);
+  // Folded at the foot of the card (Rob, 1 Dec): the title carries the count, in the gap colour, and the headline at
+  // the top says it too. "Not checked" is never out of sight, only its list.
+  ncWords(gaps.querySelector("summary"), gapSummary(groups));
   gaps.querySelector("ul").replaceChildren(...GAP_GROUPS.filter(([k]) => groups[k].length).map(([k, label]) => {
     const li = el("li", null, `gap-group ${k}`);
     const ul = el("ul");
@@ -468,7 +498,7 @@ export function paintRun(entry) {
   const ck = card.querySelector(".checks");
   ck.hidden = !cv;
   if (cv) {
-    ck.querySelector(":scope > summary").textContent = cv.summary;
+    ncWords(ck.querySelector(":scope > summary"), cv.summary);
     ck.querySelector(":scope > ul").replaceChildren(...cv.groups.map((g) => {
       const li = el("li", null, "check-topic");
       const ul = el("ul");
@@ -508,7 +538,8 @@ export function paintRun(entry) {
       nc.querySelector("p").textContent = `${list}. Not checked by Tobler yet: search for these where they matter.`; }
     ck.querySelectorAll(":scope > p.caveat").forEach((p) => p.remove());
     for (const c of cv.caveats || []) nc.after(el("p", c, "caveat"));
-    if (!ck.dataset.painted) { ck.open = !phone; ck.dataset.painted = "1"; }
+    // Closed on every screen (2 Dec): the summary line says how many found something and how many weren't checked.
+    if (!ck.dataset.painted) { ck.open = false; ck.dataset.painted = "1"; }
     paintChecksOpen(card, entry);
   }
   card.querySelector('input[type="range"]').value = String(entry.km);
@@ -585,7 +616,24 @@ function paintBudget(entry) {
   const nc = [...b.rows, ...b.soft].filter((x) => x.state === "not_checked");
   if (nc.length) notes.push(el("p", `Not checked: ${nc.map((x) => `${x.label.toLowerCase()} (${x.why})`).join("; ")}.`, "bnc"));
   const clear = [...b.rows, ...b.soft].filter((x) => x.state === "none" || (x.state === "found" && !(x.ha > 0)));
-  if (clear.length) notes.push(el("p", `Checked, nothing taken off: ${clear.map((x) => x.label.toLowerCase()).join(", ")}.`, "bclear"));
+  // Exactly what was looked for (Rob, 1 Dec: "I don't know whether it's checking buildings or not"): every deduction
+  // and soft constraint the run had, found or not, with its buffer, what came of it and the data it was read from.
+  // Closed, under the table; it replaces the one-line "Checked, nothing taken off".
+  { const all = [...b.rows.map((x) => ({ ...x, soft: false })), ...b.soft.map((x) => ({ ...x, soft: true }))];
+    const took = all.filter((x) => x.state === "found" && x.ha > 0).length;
+    const d = el("details", null, "bchecked");
+    d.append(el("summary", `What was checked: ${all.length} thing${all.length === 1 ? "" : "s"} looked for (${[took && `${took} found on the site`, clear.length && `${clear.length} checked, nothing to take off`, nc.length && `${nc.length} not checked`].filter(Boolean).join(", ")})`));
+    const ul = el("ul");
+    for (const x of all) {
+      const what = x.soft ? "usable at a cost" : KIND[x.kind] || x.kind;
+      const came = x.state === "not_checked" ? `not checked (${x.why})` : x.state === "found" && x.ha > 0 ? `${U.hectares(x.ha)} ${x.soft ? "of what's left" : "taken off"}` : "checked, nothing to take off";
+      const src = (x.source || []).map((y) => `${y.dataset}${y.publisher && !String(y.dataset).includes(y.publisher) ? ` (${y.publisher})` : ""}`).join("; ");
+      const li = el("li", null, x.state === "not_checked" ? "nc" : "");
+      li.append(el("b", `${x.label}${x.buffer_m ? ` + ${x.buffer_m} m` : ""}`), document.createTextNode(` (${what}): ${came}.`), ...(src && x.state !== "not_checked" ? [el("span", ` ${src}`, "src")] : []));
+      ul.append(li);
+    }
+    d.append(ul, el("p", "Nothing else is taken off. Access, layout, drainage and anything not in this list are for later work.", "bnote"));
+    notes.push(d); }
   if (b.changes?.length) notes.push(el("p", `Your changes: ${b.changes.join("; ")}.`, "bchanges"));
   if (b.unknown?.length) notes.push(el("p", `Not something Tobler measures yet, so ignored: ${b.unknown.join(", ")}.`, "bchanges"));
   if (b.notes?.length) notes.push(el("p", `Distances: ${b.notes.join("; ")}.`, "bchanges"));

@@ -43,10 +43,11 @@ export const GAP_GROUPS = [
   ["caveat", "Assumptions and caveats"],
 ];
 
-// "What still needs checking: 2 couldn't check, 3 no data, 1 caveat"
+// "What still needs checking: 2 not checked, 3 no data, 1 caveat" ("not checked" since 2 Dec: the product's own words,
+// and what the folded title at the foot of the card has to say).
 export function gapSummary(groups) {
   const bits = [];
-  if (groups.couldnt.length) bits.push(`${groups.couldnt.length} couldn't check`);
+  if (groups.couldnt.length) bits.push(`${groups.couldnt.length} not checked`);
   if (groups.nodata.length) bits.push(`${groups.nodata.length} no data`);
   if (groups.caveat.length) bits.push(`${groups.caveat.length} caveat${groups.caveat.length === 1 ? "" : "s"}`);
   return bits.length ? `What still needs checking: ${bits.join(", ")}` : "What still needs checking: nothing flagged";

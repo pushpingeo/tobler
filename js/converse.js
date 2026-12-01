@@ -83,7 +83,7 @@ export const READ_ONLY = new Set(["load_skill", "find_place", "find_features_nea
 export async function runTurn({ system, messages, tools, exec, callClaude, onEvent = () => {}, maxRounds = 10, finish = () => null }) {
   const history = messages.map((m) => ({ ...m }));
   const usage = { input_tokens: 0, output_tokens: 0 };
-  let text = "", stopReason = null;
+  let text = "", stopReason = null, shown = null;
   for (let round = 0; round < maxRounds; round++) {
     const t0 = Date.now();
     const resp = await callClaude({ system, messages: compact(history), tools });
@@ -124,14 +124,18 @@ export async function runTurn({ system, messages, tools, exec, callClaude, onEve
       // A run's reply (a string) always wins. Buttons ({ text, soft: true }) end the turn too, but the model's own line
       // from this step is kept when it wrote one; code's line is only the fallback.
       const hard = ended.filter((e) => typeof e === "string");
-      text = hard.length ? hard.join("\n\n") : said || ended.map((e) => e.text).filter(Boolean).join("\n\n");
+      // { text, shown } (2 Dec): a run or a plan whose card is the answer. text is the full reply (the log, the
+      // analyst's memory); shown is what the page prints under the card, often nothing.
+      const full = ended.filter((e) => typeof e === "string" || e.shown != null);
+      text = full.length ? full.map((e) => (typeof e === "string" ? e : e.text)).join("\n\n") : said || ended.map((e) => e.text).filter(Boolean).join("\n\n");
+      if (full.length && full.every((e) => typeof e !== "string")) shown = full.map((e) => e.shown).filter(Boolean).join("\n\n");
       stopReason = "finished_in_code";
       onEvent({ type: "text", text, final: true, by: "code" });
       break;
     }
     if (round === maxRounds - 1) onEvent({ type: "warning", message: "Stopped after the maximum number of steps." });
   }
-  return { text, usage, history, stopReason };
+  return { text, ...(shown != null ? { shown } : {}), usage, history, stopReason };
 }
 
 // What the activity line says while a tool runs.

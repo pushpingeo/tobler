@@ -9,7 +9,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=958fc18b">
+<link rel="stylesheet" href="css/workspace.css?v=f456d89f">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -27,7 +27,7 @@
   "./js/confidence.js": "./js/confidence.js?v=ad22f5c6",
   "./js/config.js": "./js/config.js?v=dadf4b32",
   "./js/config.js?v=m2b": "./js/config.js?v=dadf4b32",
-  "./js/converse.js": "./js/converse.js?v=851ca048",
+  "./js/converse.js": "./js/converse.js?v=5bdcc7e1",
   "./js/coords.js": "./js/coords.js?v=7f6bb52e",
   "./js/core.js": "./js/core.js?v=a320fd16",
   "./js/datatools.js": "./js/datatools.js?v=1dd749c8",
@@ -41,13 +41,13 @@
   "./js/filedrop.js": "./js/filedrop.js?v=57c4c487",
   "./js/fileimport.js": "./js/fileimport.js?v=cadef8d5",
   "./js/findings.js": "./js/findings.js?v=0ad6b1be",
-  "./js/gaps.js": "./js/gaps.js?v=05ff4ed9",
+  "./js/gaps.js": "./js/gaps.js?v=3f790332",
   "./js/gazetteer.js": "./js/gazetteer.js?v=8a7d362c",
   "./js/geometry.js": "./js/geometry.js?v=6bc3cd92",
   "./js/industry.js": "./js/industry.js?v=cc1bdc2f",
   "./js/licence.js": "./js/licence.js?v=3385dd2d",
   "./js/nearness.js": "./js/nearness.js?v=6807b2f9",
-  "./js/ntrrun.js": "./js/ntrrun.js?v=5d4c8865",
+  "./js/ntrrun.js": "./js/ntrrun.js?v=9f712dfa",
   "./js/osmchecks.js": "./js/osmchecks.js?v=cba98de9",
   "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=92c7b92e",
   "./js/outofdate.js": "./js/outofdate.js?v=769e802b",
@@ -60,7 +60,7 @@
   "./js/relation.js": "./js/relation.js?v=1dfb524a",
   "./js/relevance.js": "./js/relevance.js?v=d5fe14a9",
   "./js/rundiff.js": "./js/rundiff.js?v=5cee7db6",
-  "./js/runreply.js": "./js/runreply.js?v=c860b447",
+  "./js/runreply.js": "./js/runreply.js?v=8e8a9895",
   "./js/screenconfig.js": "./js/screenconfig.js?v=d0229f56",
   "./js/seavalues.js": "./js/seavalues.js?v=fd697cba",
   "./js/servicesite.js": "./js/servicesite.js?v=142927ba",
@@ -76,14 +76,14 @@
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
   "./js/workspace.js": "./js/workspace.js?v=eebda784",
-  "./js/ws/cards.js": "./js/ws/cards.js?v=91cebace",
-  "./js/ws/chat.js": "./js/ws/chat.js?v=b0190acf",
+  "./js/ws/cards.js": "./js/ws/cards.js?v=2a5d6937",
+  "./js/ws/chat.js": "./js/ws/chat.js?v=1eeae52a",
   "./js/ws/host.js": "./js/ws/host.js?v=947ad5a2",
   "./js/ws/map.js": "./js/ws/map.js?v=1f9b718a",
   "./js/ws/places.js": "./js/ws/places.js?v=06a7b244",
   "./js/ws/progress.js": "./js/ws/progress.js?v=4fd27b4d",
   "./js/ws/projects.js": "./js/ws/projects.js?v=5fe5222b",
-  "./js/ws/runcard.js": "./js/ws/runcard.js?v=71d9de74",
+  "./js/ws/runcard.js": "./js/ws/runcard.js?v=8bf44203",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=4a426567",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=55555625",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=258c7cdc",
@@ -159,7 +159,7 @@
   </div>
 
   <div class="composer">
-    <p class="activity empty" id="activity" role="status"><svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M5 7.5h14M5 16.5h14"/><g class="spin"><ellipse class="m1" cx="12" cy="12" rx="9" ry="9"/><ellipse class="m2" cx="12" cy="12" rx="9" ry="9"/><ellipse class="m3" cx="12" cy="12" rx="9" ry="9"/></g></svg><svg class="pulse" viewBox="0 0 24 24" aria-hidden="true"><circle class="ring r1" cx="12" cy="12" r="10"/><circle class="ring r2" cx="12" cy="12" r="10"/><rect class="sq s1" x="15.4" y="7.4" width="2.4" height="2.4"/><rect class="sq s2" x="4.2" y="14.6" width="2.4" height="2.4"/><rect class="sq s3" x="17.6" y="17.2" width="2.4" height="2.4"/><rect class="sq s4" x="7.2" y="3.4" width="2.4" height="2.4"/><circle class="dot" cx="12" cy="12" r="2.3"/></svg><span class="activity-text"></span></p>
+    <p class="activity empty" id="activity" role="status"><svg class="pulse" viewBox="0 0 24 24" aria-hidden="true"><circle class="ring r1" cx="12" cy="12" r="10"/><circle class="ring r2" cx="12" cy="12" r="10"/><rect class="sq s1" x="15.4" y="7.4" width="2.4" height="2.4"/><rect class="sq s2" x="4.2" y="14.6" width="2.4" height="2.4"/><rect class="sq s3" x="17.6" y="17.2" width="2.4" height="2.4"/><rect class="sq s4" x="7.2" y="3.4" width="2.4" height="2.4"/><circle class="dot" cx="12" cy="12" r="2.3"/></svg><span class="activity-text"></span></p>
     <!-- Shown only once there's a place to screen; it fills in the place in focus. -->
     <div class="chips" role="group" aria-label="What to do" hidden>
       <button type="button" class="chip" data-screen>Screen for environmental constraints</button>
@@ -259,7 +259,7 @@
     <header>
       <h2></h2>
       <span class="badge"></span>
-      <button type="button" class="fold-btn" data-op="fold" aria-expanded="true" aria-label="Collapse this card" title="Collapse this card"></button>
+      <button type="button" class="fold-btn" data-op="fold" aria-expanded="true" aria-label="Collapse this card" title="Collapse this card"><span class="chev" aria-hidden="true"></span></button>
     </header>
     <p class="summary"></p>
     <details class="origin"><summary></summary><div></div></details>
@@ -273,7 +273,7 @@
       <button type="button" data-op="revise" hidden>Not quite</button>
       <button type="button" data-op="adjust" aria-expanded="false">Adjust</button>
       <button type="button" class="icon zoom" data-op="zoom" title="Zoom to this shape" aria-label="Zoom to this shape">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg></button>
+        <svg class="ic-site" viewBox="0 0 24 24" aria-hidden="true"><circle class="ring" cx="12" cy="12" r="8.2"/><circle class="dot" cx="12" cy="12" r="2.6"/></svg></button>
       <button type="button" class="icon card-delete" data-op="delete" title="Delete this shape" aria-label="Delete this shape">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
     </div>
@@ -369,21 +369,27 @@
     <header>
       <h2><span class="kind">Constraints screen</span>: <span class="site"></span></h2>
       <span class="meta"></span>
-      <button type="button" class="icon-btn" data-op="show" aria-label="Zoom to this run" title="Zoom to this run"><span class="ic ic-focus" aria-hidden="true"></span></button>
-      <button type="button" class="fold-btn" data-op="fold" aria-expanded="true" aria-label="Collapse this card" title="Collapse this card"></button>
+      <button type="button" class="icon-btn" data-op="show" aria-label="Zoom to this run" title="Zoom to this run"><svg class="ic-site" viewBox="0 0 24 24" aria-hidden="true"><circle class="ring" cx="12" cy="12" r="8.2"/><circle class="dot" cx="12" cy="12" r="2.6"/></svg></button>
+      <button type="button" class="fold-btn" data-op="fold" aria-expanded="true" aria-label="Collapse this card" title="Collapse this card"><span class="chev" aria-hidden="true"></span></button>
     </header>
-    <p class="setup"></p>
-    <p class="asset-from" hidden><span></span> <button type="button" class="link" data-op="change-asset">Change</button></p>
+    <!-- The one line a folded card keeps: its headline (2 Dec). -->
+    <p class="fold-line" hidden></p>
     <p class="outside" hidden></p>
     <p class="outdated" hidden><span></span> <button type="button" data-op="rerun"></button></p>
     <p class="search-note" hidden></p>
     <p class="problem" hidden></p>
     <p class="decision" hidden></p>
+    <!-- One setup line: what it was screened as and where that came from, then stage and setting. -->
+    <p class="asset-from" hidden><span></span> <button type="button" class="link" data-op="change-asset">Change</button><span class="rest"></span></p>
+    <p class="setup"></p>
+    <!-- The way out of the chat sits on the first screen of the card, not under five screens of detail. -->
+    <div class="edit">
+      <button type="button" data-op="report" class="primary"><span class="ic ic-report" aria-hidden="true"></span>Open report</button>
+      <button type="button" data-op="share" class="icon-only" title="Copy share link" aria-label="Copy share link"><span class="ic ic-link" aria-hidden="true"></span></button>
+    </div>
+    <p class="share-note" hidden></p>
     <div class="budget" hidden></div>
-    <ol class="flags"></ol>
-    <details class="gaps" open><summary></summary><ul></ul></details>
-    <details class="added" open hidden><summary></summary><ul></ul><p class="added-note"></p></details>
-    <details class="checks" hidden><summary></summary><ul></ul><details class="nocheck" hidden><summary></summary><p></p></details></details>
+    <!-- Rob's order (1 Dec, evening): the distance filter, the findings, everything that was checked, then what wasn't. -->
     <div class="reach">
       <div class="scope" role="radiogroup" aria-label="What to look at" hidden>
         <button type="button" role="radio" data-scope="around">Area and surroundings</button>
@@ -395,14 +401,13 @@
       <p class="nearest"></p>
       <p class="stale" hidden><span></span> <button type="button" data-op="reassess" class="primary"></button></p>
     </div>
+    <ol class="flags"></ol>
+    <details class="added" open hidden><summary></summary><ul></ul><p class="added-note"></p></details>
+    <details class="checks" hidden><summary></summary><ul></ul><details class="nocheck" hidden><summary></summary><p></p></details></details>
+    <details class="gaps"><summary></summary><ul></ul></details>
     <details class="dists"><summary></summary><p class="why-dists"></p></details>
     <p class="sea" hidden></p>
     <details class="checked"><summary></summary><ul></ul></details>
-    <div class="edit">
-      <button type="button" data-op="report" class="primary"><span class="ic ic-report" aria-hidden="true"></span>Open report</button>
-      <button type="button" data-op="share" class="icon-only" title="Copy share link" aria-label="Copy share link"><span class="ic ic-link" aria-hidden="true"></span></button>
-    </div>
-    <p class="share-note" hidden></p>
     <p class="disclaimer"></p>
   </article>
 </template>

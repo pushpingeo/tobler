@@ -82,22 +82,29 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(turn.said === "Screen Kettlestoun site as an onshore wind site." && turn.done, `${label}: a tap sends the request in plain words ("${turn.said}")`);
   check(turn.asset === "wind-onshore" && sent.slice(before).every((b) => !(b.tools || []).length), `${label}: the pick runs the screen from the page as onshore wind, with no conversation call (${turn.asset}; ${sent.length - before} calls, all the sealed run's)`);
   check(turn.folded && turn.state === "screened as onshore wind", `${label}: the answered plan folds to one line (${turn.state})`);
-  // Cards fold to their header and open again (1 Dec): the person's choice, for a busy conversation.
+  // Cards fold to their header and one line and open again (1 Dec; 2 Dec: the whole header is the control, and a
+  // place's card folds on its own once it has a run).
   const folds = await page.evaluate(() => {
     const out = {};
     for (const [k, sel] of [["run", ".run"], ["place", ".shape"]]) {
-      const c = document.querySelector(sel), b = c.querySelector('header [data-op="fold"]');
+      const c = document.querySelector(sel), b = c.querySelector('header [data-op="fold"]'), h = c.querySelector("header h2");
+      const was = c.classList.contains("folded");
+      if (was) b.click();
       const tall = c.getBoundingClientRect().height;
       b.click();
       const shown = [...c.children].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.tagName);
-      out[k] = { folded: c.classList.contains("folded"), shown: shown.join(","), shorter: c.getBoundingClientRect().height < tall / 2 || tall < 120, label: b.getAttribute("aria-label"), expanded: b.getAttribute("aria-expanded") };
-      b.click();
+      out[k] = { was, folded: c.classList.contains("folded"), shown: shown.join(","), line: c.querySelector(":scope > .fold-line, :scope > .summary")?.textContent || "", shorter: c.getBoundingClientRect().height < tall / 2 || tall < 120, label: b.getAttribute("aria-label"), expanded: b.getAttribute("aria-expanded"),
+        chevron: !!b.querySelector(".chev"), size: Math.round(Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)) };
+      // The header itself opens it again (not only the small button).
+      (k === "run" ? h : c.querySelector("header")).dispatchEvent(new MouseEvent("click", { bubbles: true }));
       out[k].open = !c.classList.contains("folded") && Math.abs(c.getBoundingClientRect().height - tall) < 2;
+      if (was) b.click();
     }
     return out;
   });
-  check(folds.run.folded && folds.run.shown === "HEADER" && folds.run.shorter && folds.run.label === "Open this card" && folds.run.expanded === "false" && folds.run.open, `${label}: a run card folds to its header and opens again (${JSON.stringify(folds.run)})`);
-  check(folds.place.folded && folds.place.shown === "HEADER" && folds.place.open, `${label}: a place card folds to its header and opens again (${JSON.stringify(folds.place)})`);
+  check(folds.run.folded && folds.run.shown === "HEADER,P" && folds.run.line.length > 20 && folds.run.shorter && folds.run.label === "Open this card" && folds.run.expanded === "false" && folds.run.open && folds.run.chevron, `${label}: a run card folds to its header and headline, and a tap on the header opens it (${JSON.stringify(folds.run)})`);
+  check(folds.place.was && folds.place.folded && folds.place.shown === "HEADER,P" && folds.place.open, `${label}: a place card folds on its own once it has a run, keeps its summary, and opens again (${JSON.stringify(folds.place)})`);
+  check(label !== "phone" || (folds.run.size >= 44 && folds.place.size >= 44), `${label}: the fold control is at least 44 px on a phone (${folds.run.size}, ${folds.place.size})`);
   await page.evaluate(() => document.querySelector('.run header [data-op="fold"]').click());
   await page.locator("#conversation").screenshot({ path: `/tmp/ux-${label}-folded.png` });
   await page.evaluate(() => document.querySelector('.run header [data-op="fold"]').click());

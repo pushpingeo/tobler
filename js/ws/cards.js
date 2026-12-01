@@ -193,7 +193,7 @@ function paintOrigin(p, card = p.card) {
     if (a.source?.licence) line.append(document.createTextNode(`, licence: ${a.source.licence}`));
     body.append(line);
   } else if (a.place) body.append(el("p", `Anchor: ${a.place}`));
-  body.append(el("p", `Built: ${o.steps.join(", then ")}.`), el("p", `Why: ${o.reason}`));
+  body.append(el("p", `Built: ${(o.steps || []).join(", then ")}.`), ...(o.reason ? [el("p", `Why: ${o.reason}`)] : []));
   if (o.confidence_rules?.length) body.append(el("p", `Confidence: ${o.confidence_rules.join("; ")}.`));
   for (const c of o.checks || []) {
     const verdict = c.pass === true ? "fits" : c.pass === false ? `doesn't fit (${c.why})` : "not checked";

@@ -90,7 +90,8 @@ await turn("I would like to screen a warehouse location in Livingston");
 // The hold ends the turn and code writes the question (25 Nov): the analyst isn't asked again.
 const held = JSON.stringify(await page.evaluate(() => window.toblerLog.at(-1).events.find((e) => e.tool === "screen_site")?.output || null));
 const heldReplyText = await page.evaluate(() => [...document.querySelectorAll(".msg.analyst")].at(-1)?.textContent || "");
-check(queue.length === 0 && /^The plan for .* is on the card above\. Run it from there, or tell me what to change\./.test(heldReplyText), `code asks, on the plan's card, and the reply points to it (${heldReplyText.slice(0, 200)})`);
+const heldLog = await page.evaluate(() => ({ reply: window.toblerLog.at(-1).reply || "", shown: window.toblerLog.at(-1).shown, plan: !!document.querySelector(".plan-card:not(.done)") }));
+check(queue.length === 0 && heldLog.plan && heldLog.shown === "" && !/on the card above/.test(heldReplyText) && /^How I worked this out/.test(heldReplyText) && /^The plan for .* is on the card above\. Run it from there, or tell me what to change\./.test(heldLog.reply), `code asks, on the plan's card; nothing is said twice under it, and the log keeps the reply (${heldReplyText.slice(0, 120)})`);
 const lv = await page.evaluate(() => ({ runs: document.querySelectorAll(".run").length, proposed: window.__ws.host.places().filter((p) => p.status === "proposed").map((p) => p.name), trace: [...document.querySelectorAll(".trace li")].map((li) => li.textContent).join(" | ") }));
 check(/"held":"plan"/.test(held) && /"proposed":true/.test(held), `the screen is held until the person has seen ${placeName} and the plan (${held.slice(0, 160)})`);
 check(lv.runs === 0 && lv.proposed.length >= 1, `no run card; the place waits as a proposal (${JSON.stringify(lv.proposed)})`);
@@ -112,7 +113,8 @@ const convAfter = sent.filter((b) => !/sealed/.test(JSON.stringify(b.system || "
 check(ran.runs === 1 && convAfter === convBefore, `the card's yes runs the held screen with no conversation call (${ran.runs} run, ${convAfter - convBefore} calls)`);
 // Code's reading of the person's words wins over the analyst's (package E, Rob 27 Nov); the analyst's is kept.
 check(ran.input?.planned === "warehouse or logistics site" && ran.input?.asset_from?.model?.planned === "a warehouse" && /^Yes, screen /.test(ran.user), `what was asked is what ran (${JSON.stringify(ran.input)})`);
-check(/^Constraints screen of .*\(R1\)/.test(ran.reply), `the reply after the run is written from the record (${ran.reply.slice(0, 120)})`);
+const ranLog = await page.evaluate(() => window.toblerLog.at(-1).reply || "");
+check(/^\*\*Constraints screen of .*\(R1\)/.test(ranLog) && !/Constraints screen of/.test(ran.reply), `the reply after the run is written from the record, and the page doesn't repeat the card's headline under it (${ran.reply.slice(0, 120)})`);
 
 // Heswall (Rob's log, 26 Nov): three Brimstage Roads, two of them stretches 30 m apart. One choice for those two, named
 // by locality; no ids in the words the person reads; the pick is the yes, so the place it builds isn't a proposal.
