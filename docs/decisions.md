@@ -54,6 +54,28 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
   - **Not done:** `configFor`'s older-host path in `js/ntrrun.js` stays, now used only by the unit tests' hand-built
     hosts (34 of them, several overriding the profile); moving them all to `createCore` is churn with no gain for the
     product. Every real caller goes through `createCore`.
+- **Step 4: `runScreening` in stages** (1 Dec, `js/ntrrun.js`). `runScreening` is now six calls on one run object:
+  `openRun` (the site as screened, the evidence store, the run's own sealed tools; no network), `gatherChecks` (where
+  the site is, the screen config, the plans and reaches), `fetchChecks` (`fetchBoundaries`, `fetchLayers`,
+  `answerLayerChecks`, `fetchBroughtIn`, `settleValues`), `traceChecks` (answers tied to evidence ids, the analyst's
+  lines), `judge` (the one model call and its one repair; a budget asks no model) and `settleRecord`. All exported.
+  - **How it was split:** the function's own lines were moved, not retyped, by a script; each stage opens by reading
+    what it needs from the run and ends by adding what it made. Three lines changed: the evidence store and the tool
+    wrapper read the run's furthest reach as `run.reach` (they were closures over a variable declared further down).
+    `plainName`, `nameOf`, `keyOf` and the "plan answered by a tool" lookup moved to module level, same text.
+  - **Order kept:** the raster values still start with the layers and are awaited after the brought-in layers, so
+    events arrive in the same order. `planFor` is asked at the same two moments as before.
+  - **Stayed in `js/ntrrun.js`** rather than a new file: the stages use a dozen helpers that live there, and a second
+    file would import them back in a loop. A stage file per job can follow if the stages grow.
+  - **Screen, study and budget** still share the stages; what differs sits in the stage that owns it (which checks in
+    `gatherChecks`, no model in `judge`, the decision in `settleRecord`). Not untangled further: that would change code
+    paths, and this step may not.
+  - **Proved the same, three ways:** (1) every `runScreening` call the unit tests make (44: 38 screens, 2 studies, 4
+    budgets; 3 repaired, 25 with brought-in layers, 2 search areas, 1 inside-only) had its record and its
+    event stream saved before and after: identical, timings and clock stamps aside; (2) the gate's offline run on R1,
+    record and events: identical; (3) a lint for names used before they exist or not defined: none in the new file
+    (the old one had the three closures). Three new unit tests run the stages on their own (481).
+  - **Not covered by (1) and (2):** the live network paths (real Overpass, real atlas answers). The gate covers those.
 
 ## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
 From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).
