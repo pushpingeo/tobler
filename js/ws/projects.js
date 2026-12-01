@@ -1,0 +1,124 @@
+// Projects kept in this browser (js/projectstore.js): saving, picking up where the person left off, starting new.
+import { saveProject, loadProject, listProjects, placeSnapshot, projectName, newProjectId } from "../projectstore.js";
+import { $, store, places, counts, runs } from "./state.js";
+import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
+import { splitParts, newPlace, addShape } from "./places.js";
+import { host } from "./host.js";
+import { paintTree, showRun, checkRuns } from "./runcard.js";
+import { paintStatus, refreshCard } from "./cards.js";
+import { el, note } from "./chat.js";
+import { expandSheet } from "./sheet.js";
+
+// ---- projects kept in this browser (js/projectstore.js) ---------------------------------------------------------
+// The places and screens are saved as they change and put back on reload. Nothing leaves the browser. A new project
+// keeps the old one, which the sites-and-screens strip can open again.
+export let project;
+let saveTimer = null;
+let resumeOffer = null; // { saved, card } while the person hasn't chosen Resume or Start new
+export function saveSoon() {
+  if (project.restoring) return;
+  // New work before the person chose Resume or Start new: it's a new project, and the old one stays as it was.
+  if (resumeOffer) startFresh();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    if (!places.size && !runs.size) return;
+    if (!project.id) { project.id = newProjectId(); project.created_at = new Date().toISOString(); store.set("project", project.id); }
+    const list = [...places.values()];
+    try {
+      await saveProject({ id: project.id, name: projectName(list), created_at: project.created_at || new Date().toISOString(), updated_at: new Date().toISOString(),
+        places: list.map(placeSnapshot), runs: [...runs.values()].map((e) => e.record), counts: { ...counts } });
+    } catch (e) { console.warn("Couldn't save the project in this browser:", e); }
+  }, 700);
+}
+export async function restoreProject() {
+  try { project.earlier = (await listProjects()).filter((p) => p.id !== project.id); } catch { project.earlier = []; }
+  if (!project.id) { paintTree(); return; }
+  let saved = null;
+  try { saved = await loadProject(project.id); } catch { /* no store: start empty */ }
+  if (!saved || (!saved.places?.length && !saved.runs?.length)) { paintTree(); return; }
+  // Ask first (Rob, 24 Nov): restored run cards without their conversation looked like stray old runs. The page opens
+  // empty, with one line offering the last project back.
+  let chosen = null;
+  try { chosen = sessionStorage.getItem("tobler-open-project"); sessionStorage.removeItem("tobler-open-project"); } catch { /* no session storage */ }
+  if (chosen === project.id) { applyRestore(saved); return; }
+  offerResume(saved);
+  paintTree();
+}
+function offerResume(saved) {
+  const nSites = saved.places?.length || 0, nRuns = saved.runs?.length || 0;
+  const card = el("div", null, "msg analyst resume");
+  const when = saved.updated_at ? new Date(saved.updated_at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  card.append(el("p", `Pick up where you left off? ${saved.name || "Your last project"}: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? `, ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}${when ? `, last changed ${when}` : ""}.`));
+  const row = el("div", null, "picks");
+  const resume = el("button", "Resume", "chip primary"); resume.type = "button"; resume.dataset.op = "resume";
+  const fresh = el("button", "Start new", "chip"); fresh.type = "button"; fresh.dataset.op = "fresh";
+  resume.addEventListener("click", () => { const s = resumeOffer?.saved; card.remove(); resumeOffer = null; if (s) applyRestore(s); });
+  fresh.addEventListener("click", () => startFresh());
+  row.append(resume, fresh);
+  card.append(row);
+  $("conversation").prepend(card); // first, above the welcome card: someone coming back sees it before the pitch
+  resumeOffer = { saved, card };
+  expandSheet(); // on a phone the sheet starts lowered; the question needs to be seen
+}
+// Start new without a reload: the last project stays saved and listed under Sites and screens.
+function startFresh() {
+  if (!resumeOffer) return;
+  const { saved, card } = resumeOffer;
+  resumeOffer = null;
+  card.remove();
+  project.id = null; project.created_at = null;
+  store.set("project", null);
+  project.earlier = [{ id: saved.id, name: saved.name, updated_at: saved.updated_at, sites: saved.places?.length || 0, screens: saved.runs?.length || 0 }, ...project.earlier.filter((x) => x.id !== saved.id)];
+  paintTree();
+}
+function applyRestore(saved) {
+  project.restoring = true;
+  project.created_at = saved.created_at;
+  try {
+    for (const snap of saved.places || []) {
+      const mode = snap.feature.geometry.type === "Point" ? "point" : /LineString/.test(snap.feature.geometry.type) ? "linestring" : "polygon";
+      const { main } = splitParts(snap.feature.geometry);
+      const bad = addShape(snap.id, main, mode);
+      if (bad) continue;
+      const p = newPlace(snap.id, snap.feature, { status: snap.status, origin: snap.origin, extraParts: snap.extraParts || [], name: snap.name, given: snap.given });
+      Object.assign(p, { alias: snap.alias, edits: snap.edits || [], former: snap.former, scale: snap.scale, scaleFrom: snap.scaleFrom || p.scaleFrom });
+      paintStatus(p);
+      refreshCard(p);
+    }
+    Object.assign(counts, saved.counts || {});
+    for (const record of saved.runs || []) {
+      host.screening.restore(record);
+      showRun(record);
+    }
+    checkRuns();
+    // Back to where they were: the newest screen on the map, or the last site, once the map has settled.
+    const last = [...runs.values()].at(-1);
+    const lastPlace = [...places.values()].at(-1);
+    const back = () => {
+      if (last) showRunOnMap(last.record, { instant: true });
+      else if (lastPlace) fitTo(lastPlace.feature, { maxZoom: 14, instant: true });
+    };
+    back();
+    whenMapIdle(back);
+    const nSites = saved.places?.length || 0, nRuns = saved.runs?.length || 0;
+    note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}, kept in this browser.`);
+  } finally {
+    project.restoring = false;
+  }
+  paintTree();
+}
+// A new project: the current one stays saved; the page starts again empty.
+export function newProject() {
+  store.set("project", null);
+  location.reload();
+}
+export function openProject(id) {
+  store.set("project", id);
+  // Opened from the list on purpose: restore it at once, without asking (js/workspace.js offerResume).
+  try { sessionStorage.setItem("tobler-open-project", id); } catch { /* private mode: it asks instead */ }
+  location.reload();
+}
+
+export function initProjects() {
+  project = { id: store.get("project") || null, created_at: null, restoring: false, earlier: [] };
+}

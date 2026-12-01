@@ -79,6 +79,52 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
   - **Gate, step 4 (`gate-r-step4`, against `gate-r-step3`):** 60 of 93, no regressions; judgement 0 of 100 lines at
     fault, 23 of 23, 57 of 60 must facts flagged, 8 overruled, 7 of 8 at the limit. Browser checks: 14 of 16, the two
     known failures word for word as before (705 lines pass before and after).
+- **Step 5: `js/workspace.js` split into `js/ws/`** (1 Dec). Twelve files, as agreed: `state`, `map`, `places`,
+  `projects`, `host`, `cards`, `sitefile`, `servicepanel`, `progress`, `runcard`, `chat`, `sheet`. `workspace.js` is
+  now the entry: it imports each part's init function and calls them in the order the single file ran its code.
+  - **How it was split:** by a script that moved every top-level statement whole, by line range, to its file (parsed,
+    not pattern-matched, so a local name that shadows a shared one is left alone). Functions and constants with
+    nothing evaluated on load stay at module level. Everything that ran on load (55 statements, and any constant that
+    calls something or reads another declared value) went into its file's init function, in the original order:
+    `initSettings`, `initReference`, `initMap`, `initProjects`, `initKey`, `initPlaces`, `initHost`, `initSiteFile`,
+    `initServicePanel`, `initChat`, `initSheet`. So nothing runs when a file is merely imported, and import loops
+    between the parts are harmless (the `progress` lesson).
+  - **Shared state that changes** (20 names that are reassigned and used from more than one file: the drawing tools,
+    the selected place, the profile, the run in hand, busy…) is one object, `W`, in `ws/state.js`, read and written in
+    place as `W.name`. `places`, `counts` and `runs` (filled and emptied, never reassigned) are constants there. State
+    used by one file only stays a plain variable in that file. Constants that are set on load (`ref`, `host`, `tools`,
+    `project`, DOM handles) became `let`, assigned once in their init; other files read them through live imports.
+  - **By hand, after the script:** the map functions below; `W`'s comments; a header on each file; `scheduleRefresh`
+    placed in `ws/map.js` (it redraws the places' shapes); `test/units.test.mjs` now also looks in `js/ws/` for stray
+    conversion factors (it listed `js/` only, so the split would have hidden these files from it).
+  - **The map engine stays swappable (Rob, 1 Dec).** The MapLibre map object is private to `ws/map.js` (not
+    exported). Other files ask in Tobler's terms: `fitTo`, `flyToPoint`, `zoomTo`, `showHighlight`, `highlight`,
+    `showSiteFileShapes`, `paintPlaceColour`, `whenMapIdle`, `mapView`, `viewBounds`, `showRunOnMap`, `showFindings`,
+    `addFindings`, `clearFindings`, `showCandidates`, `drawFindings`, `setFocus`, `showFeatureSet`, `paintMask`,
+    `scheduleRefresh`, `fitPadding`. Drawing goes through `ws/places.js`: `addShape`, `drawReady`, `setMode`,
+    `startAdjust`, `endAdjust`, `removePlace`, `applyGeometry`. Geodesy is untouched (invariant 1): a map library draws
+    what code has already transformed.
+  - **What still reaches MapLibre or Terra Draw outside `ws/map.js`** (the inventory for a later swap):
+    - `ws/servicepanel.js`: the panel's own small map is a second MapLibre map, built and driven directly in
+      `openServicePanel` (the map, its sources and layers, its events), `setServiceLayer` (the raster layer),
+      `drawServiceLayer` (bounds, the features source), `pickServiceFeature` (the click's `lngLat`, zoom),
+      `paintServicePicks` (the picks source) and `closeServicePanel` (removes the map). Left as is: wrapping a whole
+      second map changes more than this step should.
+    - `ws/places.js`, Terra Draw through `W.draw`: `addShape`, `drawReady`, `featureOf`, `setShapeColour` and
+      `drawStyles` (Terra Draw's style options), `setMode`, `showHint`, `startAdjust`, `endAdjust`, `onSelect`,
+      `removePlace`, `applyGeometry`, and `initPlaces` (the tray's buttons and Escape). `onFinish`, `onSelect` and
+      `onDeleted` take Terra Draw's events (registered in `ws/map.js` `start`).
+    - `ws/map.js` `start` puts `window.__ws = { map, draw, … }` on the page for the browser checks, which drive
+      MapLibre and Terra Draw directly (`scripts/browser-*.mjs`).
+    - Not in the workspace: `js/mapsheet.js` (the printed outputs' own engine) and the report pages.
+  - **Checked:** lint on the new files (no undefined name, no write to an imported name, no unused import);
+    `npm test` 481; all 16 browser checks after the script alone and again after the hand edits, the same 705 lines
+    passing and the two known failures word for word.
+  - **Not checked by any script:** real WebGL drawing on a phone, the fallback basemap when the tiles can't be reached,
+    ArcGIS sign-in, and dictation. Rob's real run covers the first; the others are unchanged code moved whole.
+  - **Approximations:** none that can change an answer; the split touches no run, check or catalogue code. One
+    difference in kind: load-time constants are now `let` (assigned once), so the language no longer stops a second
+    assignment; the lint does.
 
 ## 30 Nov 2026 (afternoon): the OpenStreetMap copy for the Netherlands; the github.io 403
 From Rob's log (Jorrit Winfarm, Lake District, and west of Zuid-Beijerland, NL; page pushpingeo.github.io/tobler).

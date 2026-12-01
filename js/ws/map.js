@@ -1,0 +1,586 @@
+// The map: the engine (MapLibre), its layers, the places' shapes, the findings layer, rings, the key, units on the
+// map, and what the rest of the page may ask of it (fitTo, flyToPoint, showHighlight… near the end). MapLibre and
+// Terra Draw are called here and in the drawing functions of ws/places.js; nowhere else, bar the list in
+// docs/decisions.md (1 Dec 2026).
+import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
+import * as turf from "../vendor/turf.js";
+import * as R from "../reference.js";
+import { TOPICS, topicOf, topicInfo, colourExpression, themeFor, bandOf, BAND_OPACITY, BIG_AREA_KM2, chooseLabels, ringDistances } from "../findings.js";
+import { evidenceOf, isArea } from "../ntrrun.js";
+import * as U from "../units.js";
+import { relationPart, whereWords } from "../relation.js";
+import { runRings, runFurthest, isLegacy } from "../reach.js";
+import { placeRole, whereText, SEARCH_BAND } from "../siterole.js";
+import { W, $, C, store, ref, places, runs } from "./state.js";
+import { withExtras, drawStyles, setMode, focusPlace, onFinish, onSelect, onDeleted } from "./places.js";
+import { project, restoreProject } from "./projects.js";
+import { host } from "./host.js";
+import { toggleFileFeature } from "./sitefile.js";
+import { paintTree, paintRun } from "./runcard.js";
+import { refreshCard } from "./cards.js";
+import { el, note, activity } from "./chat.js";
+import { setSheet } from "./sheet.js";
+export const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
+
+// ---- map ---------------------------------------------------------------------------
+let map;
+// On a phone the sheet covers the bottom of the map, so the attribution moves to the top.
+export const phone = innerWidth <= 720;
+// MapLibre stacks bottom-corner controls upwards, so the scale bar goes in first to sit below the zoom buttons.
+let scaleCtl;
+// A hidden tab may not finish loading the style at all, so the wait only counts while the page is visible.
+let fallbackTimer;
+function fallbackIfVisible() {
+  if (document.hidden) fallbackTimer = setTimeout(fallbackIfVisible, 15000);
+  else useFallbackBasemap();
+}
+
+async function useFallbackBasemap() {
+  if (W.started || W.fellBack || map.isStyleLoaded()) return;
+  W.fellBack = true;
+  map.off("style.load", start);
+  const countries = await ref.get("countries").catch(() => null);
+  map.setStyle({
+    version: 8, sources: countries ? { ne: { type: "geojson", data: countries, attribution: "Natural Earth" } } : {},
+    layers: [{ id: "bg", type: "background", paint: { "background-color": "#dce7ea" } },
+      ...(countries ? [{ id: "land", type: "fill", source: "ne", paint: { "fill-color": "#f6f7f5" } },
+        { id: "borders", type: "line", source: "ne", paint: { "line-color": "#b9c6c9", "line-width": 0.6 } }] : [])],
+  });
+  map.once("style.load", start);
+  note("The background map couldn't be loaded, so a plain outline map is shown. Drawing still works.");
+  activity("");
+}
+
+export const viewBounds = () => map.getBounds().toArray().flat();
+
+export function initMap() {
+  map = new maplibregl.Map({
+    container: "map", style: BASEMAP, center: [8, 30], zoom: 1.6, attributionControl: false,
+    boxZoom: false, // Shift-drag rotates a selected shape instead
+  });
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), phone ? "top-right" : "bottom-right");
+  scaleCtl = new maplibregl.ScaleControl({ unit: U.UNIT_SETS[U.getUnits()].scale });
+  map.addControl(scaleCtl, "bottom-right");
+  if (!phone) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+  fallbackTimer = setTimeout(fallbackIfVisible, 15000);
+  map.on("error", (e) => { if (!W.started && /style|fetch|Failed|NetworkError/i.test(String(e?.error?.message || ""))) useFallbackBasemap(); });
+  map.once("style.load", start);
+}
+
+function start() {
+  if (W.started) return;
+  W.started = true;
+  clearTimeout(fallbackTimer);
+
+  // Your places, drawn as ranging-pole bands. Terra Draw's own layers sit above these, for handles.
+  map.addSource("aoi", { type: "geojson", data: turf.featureCollection([]) });
+  const proposed = ["==", ["get", "status"], "proposed"];
+  // A search area (a stand-in for an outline nobody found) is drawn lighter: a thin dashed line, no ranging pole.
+  const search = ["==", ["get", "role"], "search_area"];
+  const solid = ["all", ["!=", ["geometry-type"], "Point"], ["!", search]];
+  map.addLayer({ id: "aoi-fill", type: "fill", source: "aoi", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": C.pole, "fill-opacity": ["case", search, 0.03, proposed, 0.04, 0.07] } });
+  map.addLayer({ id: "aoi-halo", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.ink, "line-width": 6.5, "line-opacity": ["case", proposed, 0.45, 0.85] } });
+  map.addLayer({ id: "aoi-white", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.white, "line-width": 4.5 } });
+  map.addLayer({ id: "aoi-red", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.pole, "line-width": 4.5, "line-dasharray": [1.6, 1.6], "line-opacity": ["case", proposed, 0.6, 1] } });
+  map.addLayer({ id: "aoi-search-halo", type: "line", source: "aoi", filter: ["all", ["!=", ["geometry-type"], "Point"], search], paint: { "line-color": C.white, "line-width": 4, "line-opacity": 0.85 } });
+  map.addLayer({ id: "aoi-search", type: "line", source: "aoi", filter: ["all", ["!=", ["geometry-type"], "Point"], search], paint: { "line-color": C.pole, "line-width": 2.2, "line-dasharray": [2.5, 2], "line-opacity": ["case", proposed, 0.7, 1] } });
+  // Candidates the analyst found: small, quiet markers so you can see what it was choosing between.
+  map.addSource("cands", { type: "geojson", data: turf.featureCollection([]) });
+  map.addLayer({ id: "cands-line", type: "line", source: "cands", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": C.sea, "line-width": 1.2, "line-dasharray": [2, 2] } });
+  map.addLayer({ id: "cands-pt", type: "circle", source: "cands", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 4, "circle-color": C.white, "circle-stroke-color": C.sea, "circle-stroke-width": 2 } });
+  // A dropped site file, before the person picks from it: every feature quiet, the picked ones in ranging-pole red.
+  map.addSource("sitefile", { type: "geojson", data: turf.featureCollection([]) });
+  const picked = ["==", ["get", "picked"], true];
+  map.addLayer({ id: "sitefile-fill", type: "fill", source: "sitefile", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": ["case", picked, C.pole, C.sea], "fill-opacity": ["case", picked, 0.18, 0.06] } });
+  map.addLayer({ id: "sitefile-line", type: "line", source: "sitefile", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": ["case", picked, C.pole, C.sea], "line-width": ["case", picked, 3, 1.6] } });
+  map.addLayer({ id: "sitefile-pt", type: "circle", source: "sitefile", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": ["case", picked, 7, 5], "circle-color": ["case", picked, C.pole, C.white], "circle-stroke-color": ["case", picked, C.white, C.sea], "circle-stroke-width": 2 } });
+  for (const id of ["sitefile-fill", "sitefile-line", "sitefile-pt"]) {
+    map.on("click", id, (e) => { const fid = e.features?.[0]?.properties?.fid; if (fid) toggleFileFeature(fid); });
+    map.on("mouseenter", id, () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; });
+  }
+  // Findings: features from data searches, drawn by topic (js/findings.js). They stay for the session,
+  // until the person clears them; a later search never wipes them (Rosebank, 17 Nov). Big areas sit underneath,
+  // quiet; distance from the site sets the emphasis.
+  const themeColour = colourExpression();
+  const emphasis = ["match", ["get", "band"], "near", BAND_OPACITY.near, "close", BAND_OPACITY.close, BAND_OPACITY.wider];
+  const big = [">", ["coalesce", ["get", "area_km2"], 0], BIG_AREA_KM2];
+  map.addSource("rings", { type: "geojson", data: turf.featureCollection([]) });
+  map.addLayer({ id: "rings-line", type: "line", source: "rings", paint: { "line-color": C.ink, "line-width": 1, "line-opacity": 0.35, "line-dasharray": [3, 3] } });
+  map.addSource("findings", { type: "geojson", data: turf.featureCollection([]) });
+  map.addLayer({ id: "find-fill", type: "fill", source: "findings", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
+    layout: { "fill-sort-key": ["-", 0, ["coalesce", ["get", "area_km2"], 0]] },
+    // Operating context (blocks, licences, infrastructure) is background: outlines with a whisper of fill.
+    paint: { "fill-color": themeColour, "fill-opacity": ["case", big, 0.03, ["==", ["get", "theme"], "context"], ["*", 0.05, emphasis], ["*", 0.14, emphasis]] } });
+  map.addLayer({ id: "find-line", type: "line", source: "findings", filter: ["!=", ["geometry-type"], "Point"],
+    paint: { "line-color": themeColour, "line-width": ["case", big, 1, 2], "line-opacity": emphasis } });
+  map.addLayer({ id: "find-pt", type: "circle", source: "findings", filter: ["==", ["geometry-type"], "Point"],
+    paint: { "circle-radius": ["match", ["get", "band"], "near", 6, 5], "circle-color": themeColour, "circle-opacity": emphasis, "circle-stroke-color": C.white, "circle-stroke-width": 1.5 } });
+  // An area budget's shapes (the developable area): what was taken off, by topic; soft constraints dashed; what's left
+  // outlined strongly. Its own layer: it changes only when another run is shown.
+  map.addSource("budget", { type: "geojson", data: turf.featureCollection([]) });
+  map.addLayer({ id: "budget-taken", type: "fill", source: "budget", filter: ["==", ["get", "part"], "taken"], paint: { "fill-color": themeColour, "fill-opacity": 0.42 } });
+  map.addLayer({ id: "budget-net", type: "fill", source: "budget", filter: ["==", ["get", "part"], "net"], paint: { "fill-color": C.sea, "fill-opacity": 0.16 } });
+  map.addLayer({ id: "budget-soft", type: "line", source: "budget", filter: ["==", ["get", "part"], "soft"], paint: { "line-color": themeColour, "line-width": 1.6, "line-dasharray": [2, 2] } });
+  map.addLayer({ id: "budget-net-line", type: "line", source: "budget", filter: ["==", ["get", "part"], "net"], paint: { "line-color": C.sea, "line-width": 2.4 } });
+  // Inside the area only (a run card's switch): everything outside the site is dimmed.
+  map.addSource("mask", { type: "geojson", data: turf.featureCollection([]) });
+  map.addLayer({ id: "mask-fill", type: "fill", source: "mask", paint: { "fill-color": C.ink, "fill-opacity": 0.22 } });
+  // The evidence behind one flag, picked out on the map when the flag is opened on the run card.
+  map.addSource("hl", { type: "geojson", data: turf.featureCollection([]) });
+  map.addLayer({ id: "hl-line", type: "line", source: "hl", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": C.ink, "line-width": 5, "line-opacity": 0.55 } }, "find-line");
+  map.addLayer({ id: "hl-pt", type: "circle", source: "hl", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 11, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": C.ink, "circle-stroke-width": 2.5 } });
+  // Tap a point or an outline to see what it is (not a big area's inside: that would get in the way of the site).
+  for (const id of ["find-pt", "find-line"]) map.on("click", id, (e) => findingPopup(e));
+  if (map.getStyle().glyphs) {
+    const text = { "text-size": 12, "text-font": ["Noto Sans Bold"], "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true };
+    map.addLayer({ id: "find-label", type: "symbol", source: "findings", filter: ["==", ["get", "label_on"], true], layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    map.addLayer({ id: "rings-label", type: "symbol", source: "rings", layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 10, "text-font": ["Noto Sans Bold"] }, paint: { "text-color": C.ink, "text-opacity": 0.6, "text-halo-color": C.white, "text-halo-width": 1.4 } });
+    map.addLayer({ id: "sitefile-label", type: "symbol", source: "sitefile", layout: { ...text, "text-field": ["get", "label"], "text-size": 11.5 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    map.addLayer({ id: "cands-label", type: "symbol", source: "cands", layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.sea, "text-halo-color": C.white, "text-halo-width": 1.4 } });
+    map.addLayer({ id: "aoi-label", type: "symbol", source: "aoi", layout: { ...text, "text-field": ["get", "label"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+  }
+
+  const st = drawStyles();
+  W.draw = new TerraDraw({
+    adapter: new TerraDrawMapLibreGLAdapter({ map }),
+    modes: [
+      new TerraDrawSelectMode({
+        flags: Object.fromEntries(["point", "linestring", "polygon", "rectangle", "circle"].map((m) => [m, {
+          feature: {
+            draggable: true, rotateable: m !== "point", scaleable: m !== "point",
+            coordinates: m === "point" ? undefined : m === "polygon" || m === "linestring"
+              ? { midpoints: true, draggable: true, deletable: true }
+              : { draggable: true, resizable: "center" },
+          },
+        }])),
+        keyEvents: { deselect: "Escape", delete: "Delete", rotate: ["Shift"], scale: null },
+        styles: st.select,
+      }),
+      new TerraDrawPointMode({ styles: st.point }),
+      new TerraDrawLineStringMode({ styles: st.linestring }),
+      new TerraDrawPolygonMode({ styles: st.polygon }),
+      new TerraDrawRectangleMode({ styles: st.rectangle }),
+      new TerraDrawCircleMode({ styles: st.circle }),
+    ],
+  });
+  W.draw.start();
+  W.draw.on("finish", onFinish);
+  W.draw.on("change", (ids, type, ctx) => {
+    if (pointerDown && type === "update" && ctx?.target === "geometry" && places.has(ids[0])) liveEdit = ids[0];
+    scheduleRefresh();
+    if (type === "delete") ids.forEach(onDeleted);
+  });
+  // A drag on the map: Terra Draw draws the shape as it moves. Our copy goes through MapLibre's worker and would trail
+  // a frame or two behind as a "shadow", so it's left out until the pointer lifts, then redrawn where the shape landed.
+  map.getCanvasContainer().addEventListener("pointerdown", () => { pointerDown = true; });
+  const lift = () => { pointerDown = false; if (liveEdit) { liveEdit = null; scheduleRefresh(); } };
+  window.addEventListener("pointerup", lift);
+  window.addEventListener("pointercancel", lift);
+  W.draw.on("select", onSelect);
+  W.draw.on("deselect", () => onSelect(null));
+  setMode("select");
+  window.__ws = { map, draw: W.draw, places, ref, host, runs, project: () => project }; // for testing in the browser console
+  restoreProject();
+}
+
+let refreshQueued = false;
+let pointerDown = false, liveEdit = null; // the place being dragged on the map, if any
+export function scheduleRefresh() {
+  if (refreshQueued || !W.draw) return;
+  refreshQueued = true;
+  requestAnimationFrame(() => {
+    refreshQueued = false;
+    const feats = W.draw.getSnapshot().filter((f) => f.id !== liveEdit && (places.has(f.id) || !isGuide(f))).map((f) => {
+      const p = places.get(f.id);
+      const role = p ? placeRole(p.origin || {}, p.feature?.geometry || f.geometry).role : "";
+      return { type: "Feature", geometry: withExtras(p, f.geometry), properties: { label: p ? `${p.name}${role === "search_area" ? " · search area" : ""}${p.status === "proposed" ? " (proposed)" : ""}` : "", status: p?.status || "", role } };
+    });
+    map.getSource("aoi")?.setData(turf.featureCollection(feats));
+    paintTree();
+  });
+}
+const isGuide = (f) => ["selectionPoint", "midPoint", "closingPoint", "snappingPoint", "coordinatePoint"].some((k) => f.properties?.[k]);
+
+export function showCandidates(list) {
+  const feats = list.map((c) => ({ type: "Feature", geometry: c.geometry, properties: { label: c.name || c.type || "" } }));
+  map.getSource("cands")?.setData(turf.featureCollection(feats));
+}
+
+// Findings stay until cleared, one entry per feature id, drawn by topic; the analyst can bring them into view with
+// show_on_map. The legend (#key) lists the topics with counts and lets the person switch each off. A finding's
+// "theme" property holds its topic id, normalised as it comes in (older records carry the six IFC-based themes).
+const findings = new Map();
+const hiddenThemes = new Set();
+let ringsAround = null;
+export function drawFindings() {
+  const feats = [...findings.values()].filter((f) => !hiddenThemes.has(f.properties.theme) && !(f.properties.run && f.properties.distance_km > W.findingLimit + 1e-9));
+  chooseLabels(feats);
+  map.getSource("findings")?.setData(turf.featureCollection(feats));
+  drawKey();
+}
+export function addFindings(list, meta = {}) {
+  const theme = topicOf(meta.theme || themeFor({}));
+  for (const c of list) {
+    findings.set(c.id, { type: "Feature", geometry: c.geometry, properties: {
+      id: c.id, label: c.name || c.type || "", theme, band: bandOf(c.distance_km), distance_km: c.distance_km ?? null, ...(c.around_site ? {} : relationPart(c)),
+      area_km2: c.area_km2 ?? null, dataset: meta.dataset || "", publisher: meta.publisher || c.source?.publisher || "",
+    } });
+  }
+  // No distance rings for a search: rings are a run's bands, drawn from its card (Rob, 25 Nov: a search for the solar
+  // farm near Castle Acre drew 1/5/20 km rings there before any site was confirmed, and they read as a screen).
+  drawFindings();
+}
+let ringsArgs = null; // to redraw the rings when the units change
+async function drawRings(place, kms = null) {
+  ringsArgs = [place, kms];
+  const key = JSON.stringify(place.geometry).slice(0, 200) + (kms || []).join(",") + U.getUnits();
+  if (ringsAround === key) return;
+  ringsAround = key;
+  let offshore = false;
+  if (!kms) { try { offshore = !!(await R.describe(ref, place)).offshore; } catch { /* reference not loaded */ } }
+  const rings = (kms || ringDistances(offshore)).map((km) => {
+    const b = turf.buffer(place, km, { units: "kilometers", steps: 32 });
+    const line = turf.polygonToLine(b);
+    const f = line.type === "FeatureCollection" ? line.features[0] : line;
+    f.properties = { label: U.ringText(km) };
+    return f;
+  });
+  map.getSource("rings")?.setData(turf.featureCollection(rings));
+}
+export function clearFindings() {
+  setFocus(null);
+  findings.clear(); hiddenThemes.clear(); ringsAround = null; W.findingLimit = Infinity;
+  W.shownRun = null; paintMask();
+  map.getSource("hl")?.setData(turf.featureCollection([]));
+  map.getSource("rings")?.setData(turf.featureCollection([]));
+  drawFindings();
+}
+export function showFindings(ids) {
+  const feats = ids?.length ? ids.map((id) => findings.get(String(id).toUpperCase())).filter(Boolean) : [...findings.values()];
+  if (!feats.length) return { shown: 0 };
+  feats.forEach((f) => hiddenThemes.delete(f.properties.theme));
+  drawFindings();
+  const focus = places.get(W.selectedId) || [...places.values()].at(-1);
+  const all = turf.featureCollection([...feats, ...(focus ? [focus.feature] : [])]);
+  map.fitBounds(turf.bbox(all), { padding: fitPadding(), maxZoom: 14 });
+  return { shown: feats.length, on_map: findings.size };
+}
+// The map key: one row per topic on the map, with a count and a switch; doubles as the list of what's shown.
+let keyOpen = null;
+function drawKey() {
+  const key = $("key");
+  if (!key) return;
+  const counts = new Map();
+  for (const f of findings.values()) counts.set(f.properties.theme, (counts.get(f.properties.theme) || 0) + 1);
+  key.hidden = !counts.size;
+  if (!counts.size) return;
+  const list = key.querySelector("ul");
+  list.replaceChildren(...Object.entries(TOPICS).filter(([k]) => counts.has(k)).map(([k, t]) => {
+    const li = document.createElement("li");
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox"; box.checked = !hiddenThemes.has(k);
+    box.addEventListener("change", () => { box.checked ? hiddenThemes.delete(k) : hiddenThemes.add(k); drawFindings(); });
+    const sw = document.createElement("span"); sw.className = "swatch"; sw.style.background = t.colour;
+    label.append(box, sw);
+    // The topic's name opens its findings by distance from the site, nearest first (24 Nov).
+    const name = el("button", null, "key-name");
+    name.type = "button";
+    name.append(document.createTextNode(`${t.label} `), Object.assign(document.createElement("span"), { className: "count", textContent: counts.get(k) }));
+    name.setAttribute("aria-expanded", String(keyOpen === k));
+    name.addEventListener("click", () => { keyOpen = keyOpen === k ? null : k; if (W.focusOwner?.closest("#key")) setFocus(null); drawKey(); });
+    li.append(label, name);
+    if (keyOpen === k) {
+      const items = [...findings.values()].filter((f) => f.properties.theme === k)
+        .sort((a, b) => (a.properties.surrounds ? 1e9 : a.properties.distance_km ?? 1e9) - (b.properties.surrounds ? 1e9 : b.properties.distance_km ?? 1e9))
+        .map((f) => ({ id: f.properties.id, name: f.properties.label, distance_km: f.properties.distance_km, around: !!f.properties.surrounds, dataset: f.properties.dataset, ...relationPart(f.properties) }));
+      li.append(featureList(items, { record: W.shownRun ? runs.get(W.shownRun)?.record : null, label: t.label }));
+    }
+    return li;
+  }));
+}
+
+// Tap a finding: its name, theme, distance and source, and which checks counted it.
+let popup = null;
+function findingPopup(e) {
+  if (W.draw && W.draw.getMode() !== "select") return;
+  const f = e.features?.[0];
+  if (!f) return;
+  openPopup(f.properties, e.lngLat);
+}
+function openPopup(p, lngLat) {
+  const box = document.createElement("div");
+  box.className = "finding-pop";
+  const name = document.createElement("b"); name.textContent = p.label || "Unnamed feature";
+  const what = document.createElement("span");
+  const km = p.surrounds ? "around the site (a wide area it lies within) · " : p.in_search_area ? `${whereText(p)} · ` : p.distance_km == null || p.distance_km === "null" ? "" : whereWords({ ...p, distance_km: +p.distance_km }, U.dist) ? `${whereWords({ ...p, distance_km: +p.distance_km }, U.dist)} · ` : +p.distance_km === 0 ? "on site · " : `${U.dist(+p.distance_km)} from the site · `;
+  // The publisher only when the layer's title doesn't already name it ("... (JNCC)").
+  const pub = p.publisher && !/\([^)]*\)\s*$/.test(p.dataset || "") && !String(p.dataset || "").includes(p.publisher) ? ` (${p.publisher})` : "";
+  what.textContent = `${topicInfo(p.theme).label} · ${km}${p.dataset}${pub}`;
+  box.append(name, what);
+  // Which of the run's checks counted it: the way back from the map to the card.
+  const [runId, fid] = String(p.id || "").split(":");
+  const counted = fid ? (runs.get(runId)?.record.tobler_run.checks || []).filter((c) => c.features?.some((x) => x.fid === fid)).map((c) => c.label) : [];
+  if (counted.length) box.append(el("span", `Counted in: ${counted.join("; ")}`, "counted"));
+  if (p.added === true || p.added === "true") box.append(el("span", "Brought in after the run; not part of its judgement", "counted"));
+  popup?.remove();
+  popup = new maplibregl.Popup({ closeButton: true, maxWidth: "280px" }).setLngLat(lngLat).setDOMContent(box).addTo(map);
+}
+
+// A list of features by distance from the site (a check's, or one row of the map key's), the nearest ten first, with
+// "Show all" and a way to put them all on the map. Tapping a row flies the map to it and opens its popup. items:
+// { id (a findings id, when it's on the map), name, distance_km, around, coverage, detail, publisher | dataset }.
+const LIST_FIRST = 10;
+// The source as a row shows it: the layer's title without the publisher in brackets (the popup has the publisher).
+const layerTitle = (f) => String(f.dataset || f.publisher || "").replace(/\s*\([^()]*\)\s*$/, "").trim();
+// Rows with the same name from the same layer are one feature in parts (two outlines of Castledike Wood): one row,
+// at its nearest part, saying how many (Rob, 24 Nov). Nearest first, as given.
+function groupParts(items) {
+  const rows = [], by = new Map();
+  for (const f of items) {
+    const k = `${String(f.name || "").toLowerCase()}|${layerTitle(f).toLowerCase()}`;
+    const g = f.name ? by.get(k) : null;
+    if (g) { g.parts++; if (f.id) g.ids.push(f.id); if (!g.id && f.id) g.id = f.id; continue; }
+    const row = { ...f, parts: 1, ids: f.id ? [f.id] : [] };
+    rows.push(row);
+    if (f.name) by.set(k, row);
+  }
+  return rows;
+}
+export function featureList(rawItems, { record = null, label = "" } = {}) {
+  const box = el("div", null, "feat-list");
+  const items = groupParts(rawItems);
+  // One layer for the whole list: name it once above the rows instead of on each.
+  const layers = [...new Set(items.map(layerTitle).filter(Boolean))];
+  const one = layers.length === 1 ? (rawItems.find((f) => f.dataset || f.publisher)?.dataset || rawItems.find((f) => f.publisher)?.publisher) : null;
+  const ol = el("ol");
+  const row = (f) => {
+    const li = el("li");
+    const b = el("button", null, "feat");
+    b.type = "button";
+    // Short words for a narrow list (Rob, 27 Nov: the key was too wordy); the card's check lines keep the long form.
+    const where = (f.around ? "around the site" : f.coverage ? `${Math.max(1, Math.round(f.coverage * 100))}% of the site` : f.distance_km == null ? "" : whereWords(f, U.dist) || (f.distance_km === 0 ? "on site" : U.dist(f.distance_km)))
+      .replace("next to the site (touching its edge)", "touching the site");
+    const layer = layerTitle(f);
+    // A feature named only by its layer (unnamed flood areas carry the layer's title) when the list already says
+    // "From <layer>" above: no name on the row, or it says the layer twice.
+    const sameAsLayer = one && f.name && f.name.replace(/\s*\([^()]*\)\s*$/, "").trim().toLowerCase() === layer.toLowerCase();
+    const name = sameAsLayer && where ? "" : f.name || "Unnamed";
+    // The layer goes on the row only when the list mixes layers, and not when it's the feature's name already.
+    const meta = [f.detail, f.parts > 1 ? `${f.parts} parts` : "", !one && layer && layer.toLowerCase() !== (f.name || "").toLowerCase() ? layer : ""].filter(Boolean).join(" · ");
+    const head = el("span", null, "feat-head");
+    head.append(...(where ? [el("strong", where, "feat-dist")] : []), ...(name ? [el("span", name, "feat-name")] : []));
+    b.append(head, ...(meta ? [el("span", meta, "feat-meta")] : []));
+    if (!f.id) { b.disabled = true; b.title = "Not on the map in this view"; }
+    b.addEventListener("click", (e) => { e.stopPropagation(); flyToFinding(f.id, record); });
+    li.append(b);
+    return li;
+  };
+  let all = false;
+  const paint = () => {
+    ol.replaceChildren(...(all ? items : items.slice(0, LIST_FIRST)).map(row));
+    more.hidden = all || items.length <= LIST_FIRST;
+  };
+  const more = el("button", `Show all ${items.length}`, "feat-more");
+  more.type = "button";
+  more.addEventListener("click", (e) => { e.stopPropagation(); all = true; paint(); });
+  const onMap = el("button", "Show these on the map", "feat-map");
+  onMap.type = "button";
+  onMap.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (focus && W.focusOwner === box) { setFocus(null); return; }
+    const ids = [...new Set(items.flatMap((f) => f.ids || [f.id]).filter(Boolean))];
+    if (innerWidth <= 720) setSheet(false);
+    showFeatureSet(record, ids, { fit: true, ids: true });
+    setFocus(ids, box);
+  });
+  box.setAttribute("aria-label", label ? `${label}: features by distance from the site` : "Features by distance from the site");
+  box.append(...(one ? [el("p", `From ${one}`, "feat-src")] : []), ol, more, onMap);
+  paint();
+  return box;
+}
+// "Show these on the map" (Rob, 24 Nov: it seemed to do nothing, as the set was already on the map): only the set at
+// full strength, every other finding faded, until "Show all findings" or the list closes. focus: finding ids.
+let focus = null;
+const FADED = 0.08;
+const FOCUS_PAINT = [["find-fill", "fill-opacity"], ["find-line", "line-opacity"], ["find-pt", "circle-opacity"], ["find-pt", "circle-stroke-opacity"], ["find-label", "text-opacity"]];
+const focusBase = new Map();
+function paintFocus() {
+  for (const [layer, prop] of FOCUS_PAINT) {
+    if (!map.getLayer(layer)) continue;
+    const k = `${layer}|${prop}`;
+    if (!focusBase.has(k)) focusBase.set(k, map.getPaintProperty(layer, prop) ?? 1);
+    const base = focusBase.get(k);
+    map.setPaintProperty(layer, prop, focus ? ["case", ["in", ["get", "id"], ["literal", [...focus]]], base, FADED] : base);
+  }
+  document.querySelectorAll(".feat-map").forEach((b) => { b.textContent = focus && b.closest(".feat-list") === W.focusOwner ? "Show all findings" : "Show these on the map"; });
+}
+export function setFocus(ids, owner = null) {
+  focus = ids?.length ? new Set(ids) : null;
+  W.focusOwner = focus ? owner : null;
+  paintFocus();
+}
+// Outline a set of findings on the map (a check's, or a key row's) and fit to them with the site. A wide area the
+// site merely lies within (a zone round it, a sea) is left out of the fit, so the map doesn't zoom out to it.
+export function showFeatureSet(record, idsOrFids, { fit = true, ids = false } = {}) {
+  if (record && W.shownRun !== record.tobler_run.id) showRunOnMap(record, { fit: false });
+  const keys = ids ? idsOrFids : idsOrFids.map((fid) => `${record.tobler_run.id}:${fid}`);
+  const feats = keys.map((k) => findings.get(k)).filter(Boolean);
+  map.getSource("hl")?.setData(turf.featureCollection(feats));
+  if (!fit || !feats.length) return;
+  const site = record?.features.find((f) => f.properties.role === "site");
+  const near = feats.filter((f) => !f.properties.surrounds);
+  map.fitBounds(turf.bbox(turf.featureCollection([...(near.length ? near : feats), ...(site ? [site] : [])])), { padding: fitPadding(), maxZoom: 15 });
+}
+// One feature: fly to it, outline it and open its popup. On a phone the sheet lowers so the map shows.
+function flyToFinding(id, record) {
+  if (!id) return;
+  if (record && W.shownRun !== record.tobler_run.id) showRunOnMap(record, { fit: false });
+  const f = findings.get(id);
+  if (!f) return;
+  if (innerWidth <= 720) setSheet(false);
+  hiddenThemes.delete(f.properties.theme);
+  if (f.properties.distance_km > W.findingLimit) { W.findingLimit = f.properties.distance_km; drawFindings(); }
+  map.getSource("hl")?.setData(turf.featureCollection([f]));
+  const at = f.geometry.type === "Point" ? f.geometry.coordinates : turf.pointOnFeature(f).geometry.coordinates;
+  // The feature with the site, so it's seen where it is relative to it (a wide area around the site: just centre on it).
+  const site = (record || (W.shownRun ? runs.get(W.shownRun)?.record : null))?.features.find((x) => x.properties.role === "site");
+  if (f.properties.surrounds) map.flyTo({ center: at, zoom: Math.max(map.getZoom(), 8) });
+  else map.fitBounds(turf.bbox(turf.featureCollection([f, ...(site ? [site] : [])])), { padding: fitPadding(), maxZoom: 15, duration: 600 });
+  openPopup(f.properties, at);
+}
+// Which check's list is open on a run card (one at a time).
+export function paintChecksOpen(card, entry) {
+  card.querySelectorAll(".checks li.has-feats").forEach((li) => {
+    const open = li.dataset.check === entry.openCheck;
+    li.classList.toggle("open", open);
+    li.querySelector(".check-line")?.setAttribute("aria-expanded", String(open));
+  });
+}
+
+export function initKey() {
+  $("key-clear")?.addEventListener("click", () => clearFindings());
+  if (phone) $("key")?.removeAttribute("open");
+}
+
+// Put a run's evidence on the map (replacing other findings), up to the card's slider.
+export function showRunOnMap(record, { fit = true, instant = false } = {}) {
+  const r = record.tobler_run;
+  if (W.shownRun !== r.id) setFocus(null);
+  findings.clear(); hiddenThemes.clear();
+  // Layers brought in after the run (js/bringin.js) show with it, marked as added.
+  for (const f of [...evidenceOf(record), ...record.features.filter((x) => x.properties?.role === "added")]) {
+    const p = f.properties;
+    // Emphasis on the map by distance (strong near the site, fainter further out): display only, never risk.
+    const band = p.band === "on site" || p.band === SEARCH_BAND || !(p.distance_km > 0) ? "near" : bandOf(p.distance_km);
+    findings.set(`${r.id}:${p.fid}`, { type: "Feature", geometry: f.geometry, properties: {
+      id: `${r.id}:${p.fid}`, run: r.id, label: p.name, theme: topicOf(p.theme), band: p.surrounds ? "wider" : band, ...(p.surrounds ? { surrounds: true } : {}),
+      ...(p.in_search_area ? { in_search_area: true, ...(p.coverage != null ? { coverage: p.coverage } : {}), ...(p.side ? { side: p.side } : {}) } : {}), distance_km: p.distance_km, area_km2: p.area_km2 ?? null, dataset: p.dataset, publisher: p.publisher,
+      ...(p.role === "added" ? { added: true } : {}), ...(p.surrounds || p.in_search_area ? {} : relationPart(p)),
+    } });
+  }
+  W.shownRun = r.id;
+  const site = record.features.find((f) => f.properties.role === "site");
+  map.getSource("budget")?.setData(turf.featureCollection(record.features.filter((f) => f.properties.role === "budget")));
+  W.findingLimit = runs.get(r.id)?.km ?? r.assessed_within_km;
+  ringsAround = null;
+  map.getSource("hl")?.setData(turf.featureCollection([]));
+  drawFindings();
+  paintMask();
+  const inside = r.extent === "inside" || W.findingLimit === 0 || !!r.budget;
+  // Fit to the middle of the reach (an old run's close band), not the furthest ring: a wind farm's 45 km would lose the site.
+  const fitKm = isLegacy(r) ? r.distances.close : Math.min(runFurthest(r), 5);
+  if (fit) map.fitBounds(turf.bbox(inside ? site : turf.buffer(site, Math.max(fitKm, 1), { units: "kilometers", steps: 16 })), { padding: fitPadding(), maxZoom: 13, ...(instant ? { duration: 0 } : {}) });
+  paintTree();
+}
+
+// Distance rings for a run: none when it's looking inside the area only.
+// New runs: faint labelled rings at the ladder's steps up to the furthest any check looked (js/reach.js).
+const ringsFor = (r) => runRings(r, U.getUnits());
+
+// Inside the area only: dim the world outside the site and drop the rings; otherwise the rings come back.
+export function paintMask() {
+  const e = W.shownRun ? runs.get(W.shownRun) : null;
+  const site = e?.record.features.find((f) => f.properties.role === "site");
+  const on = !!(e && site && isArea(site) && e.km === 0);
+  map.getSource("mask")?.setData(on ? maskOutside(site) : turf.featureCollection([]));
+  if (!e || !site) return;
+  if (on || e.record.tobler_run.extent === "inside") { ringsAround = null; ringsArgs = null; map.getSource("rings")?.setData(turf.featureCollection([])); }
+  else drawRings(site, ringsFor(e.record.tobler_run));
+}
+// The world with the site cut out. MapLibre tells holes from outer rings by winding, so holes go clockwise.
+function maskOutside(site) {
+  const signed = (ring) => ring.reduce((a, [x1, y1], i) => { const [x2, y2] = ring[(i + 1) % ring.length]; return a + (x1 * y2 - x2 * y1); }, 0);
+  const g = site.geometry;
+  const outers = g.type === "Polygon" ? [g.coordinates[0]] : g.coordinates.map((poly) => poly[0]);
+  const holes = outers.map((ring) => (signed(ring) > 0 ? [...ring].reverse() : ring));
+  return turf.featureCollection([{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], ...holes] } }]);
+}
+
+export function highlight(record, fids) {
+  const want = new Set(fids || []);
+  const feats = evidenceOf(record).filter((f) => want.has(f.properties.fid));
+  map.getSource("hl")?.setData(turf.featureCollection(feats));
+  if (!feats.length) return;
+  const site = record.features.find((f) => f.properties.role === "site");
+  map.fitBounds(turf.bbox(turf.featureCollection([...feats, site])), { padding: fitPadding(), maxZoom: 14 });
+}
+export function applyUnits(u) {
+  U.setUnits(u);
+  scaleCtl.setUnit(U.UNIT_SETS[U.getUnits()].scale);
+  places.forEach((p) => refreshCard(p));
+  runs.forEach((e) => paintRun(e));
+  // Rings sit on the reader's ladder: a run's rings are worked out again; others keep their distances.
+  if (W.shownRun && runs.get(W.shownRun)) { ringsAround = null; paintMask(); }
+  else if (ringsArgs) { ringsAround = null; drawRings(...ringsArgs); }
+}
+export function autoUnits(p, d, { force = false } = {}) {
+  if (!p || !d) { if (force) applyUnits("metric"); return; }
+  const current = places.get(W.selectedId) || [...places.values()].at(-1);
+  if (p !== current && !force) return;
+  W.lastDescribed = { p, d };
+  if (store.get("units") != null) return;
+  const pick = U.unitsFor({ country: d.countries?.length === 1 ? d.countries[0] : null, offshore: d.offshore });
+  if (pick.units === U.getUnits() && !force) return;
+  if (pick.units !== U.getUnits()) {
+    W.unitsSwitched = { p, units: pick.units, text: `Showing ${pick.units === "imperial" ? "feet and miles" : "metres and kilometres"}, ${pick.why}. Change it in Settings${pick.offer_nautical ? ", where nautical miles are too" : ""}.` };
+    applyUnits(pick.units);
+  }
+}
+
+export function zoomTo(p) {
+  if (p.kind === "Point") map.flyTo({ center: p.feature.geometry.coordinates, zoom: Math.max(map.getZoom(), 11), padding: fitPadding() });
+  else map.fitBounds(turf.bbox(p.feature), { padding: fitPadding(), maxZoom: 15 });
+  if (places.has(p.id)) focusPlace(p);
+}
+// ---- what the rest of the page may ask of the map, in Tobler's own terms ----------------------------------------
+// The map engine (MapLibre) and the drawing library (Terra Draw) are reached only from this file and the drawing
+// functions in ws/places.js, so the engine can be changed later without touching cards, runs or the conversation
+// (work package R, step 5; what still reaches MapLibre directly is listed in docs/decisions.md). A map library only
+// draws what code has already transformed: geodesy stays in js/epsgtools.js and js/transform.js (invariant 1).
+// Bring a feature or a set of features into view, clear of the panel. instant: no animation.
+export function fitTo(target, { maxZoom, instant = false } = {}) {
+  map.fitBounds(turf.bbox(target), { padding: fitPadding(), maxZoom, ...(instant ? { duration: 0 } : {}) });
+}
+// Fly to a point, zooming in to at least minZoom (never out).
+export function flyToPoint(coordinates, minZoom) {
+  map.flyTo({ center: coordinates, zoom: Math.max(map.getZoom(), minZoom), padding: fitPadding() });
+}
+// The highlight layer: the shapes to pick out (features or geometries), or none.
+export function showHighlight(shapes = []) { map.getSource("hl")?.setData(turf.featureCollection(shapes)); }
+// The shapes of a site file being read (ws/sitefile.js), or none. Safe before the map exists.
+export function showSiteFileShapes(features = []) { map?.getSource("sitefile")?.setData(turf.featureCollection(features)); }
+// The colour of every place's outline and fill.
+export function paintPlaceColour(colour) {
+  for (const [layer, prop] of [["aoi-fill", "fill-color"], ["aoi-red", "line-color"], ["aoi-search", "line-color"]]) if (map.getLayer(layer)) map.setPaintProperty(layer, prop, colour);
+}
+// Once, when the map has finished drawing.
+export function whenMapIdle(fn) { map.once("idle", fn); }
+// Where the map is looking: { center: { lng, lat }, zoom }.
+export function mapView() { const c = map.getCenter(); return { center: { lng: c.lng, lat: c.lat }, zoom: map.getZoom() }; }
+
+export function fitPadding() {
+  if (innerWidth <= 720) return { top: 130, bottom: Math.min(innerHeight * 0.55, 420), left: 50, right: 50 };
+  return { top: 140, bottom: 140, left: 560, right: 200 };
+}

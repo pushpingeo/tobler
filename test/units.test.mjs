@@ -23,7 +23,7 @@ ok("every factor is exact, by definition", () => {
 ok("no other file holds a conversion factor", () => {
   const factors = /(?<![\d.])(0\.3048|1\.609344?|1\.852|0\.9144|247\.10?5|2\.4710?5|4046\.8|0\.621\d*|3\.2808\d*|1200\s*\/\s*3937)(?!\d)/;
   const hits = [];
-  for (const dir of ["js", "scripts"]) {
+  for (const dir of ["js", "js/ws", "scripts"]) {
     for (const f of readdirSync(dir)) {
       if (!/\.(m?js)$/.test(f) || f === "units.js") continue;
       readFileSync(`${dir}/${f}`, "utf8").split("\n").forEach((line, i) => { if (factors.test(line)) hits.push(`${dir}/${f}:${i + 1}`); });
