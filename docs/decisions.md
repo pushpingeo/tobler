@@ -2,6 +2,20 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 1 Dec 2026 (late night): a CAP check scoped, nothing built (lab chat with Rob)
+- **What:** a draft method and build notes for a fourth skill, CAP (communication, access, proximity), in
+  `docs/cap/`. Docs only: no skill folder, no check, no code, nothing wired in. The data it needs is asked of the
+  atlas in `docs/atlas-requests.md` (1 Dec, night).
+- **Rob's calls:** the C is communication, not constraints. The airport and port lines may look past 50 km, from a
+  small world list, which is a read of a list and not a wider fetch. Straight-line distances for a first version,
+  labelled, with published travel-time grids beside them where the atlas can serve them. Mobile coverage from an
+  open 1 km modelled grid, plus the nearest mapped mast as supporting evidence.
+- **Judgement calls in the draft, for the Tobler chat to accept or change:** no decision line and no "remote"
+  class; a point is accepted (the developable area refuses one); a switched-off network is reported from a table by
+  country, because the coverage grid never shows coverage going down; 3G and 2G stay "not checked" until that table
+  exists.
+- **Not tested:** nothing to test. The draft's rules block parses and its `checks` ids exist in the catalogue.
+
 ## 1 Dec 2026 (late): the satellite switch backed out
 - **Removed (Rob: "too slow, actually useless in its current form").** The `satellite` raster layer, the
   `#basemap-switch` button, its styles and its browser check are gone; the map is the grey basemap only again. The
