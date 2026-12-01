@@ -2,6 +2,27 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 1 Dec 2026 (night, later): the distance filter is one sentence and one slider
+- **Rob's pick (option A of three mocked up in chat).** The filter block was two scope buttons, a label, a slider
+  and a small "Nearest: …" paragraph. It is now a sentence ("12 findings within 5 km", with "2 on site" at the
+  right) over the slider, with "On site" and the furthest reach under its ends.
+- **The scope buttons are gone.** "Inside the area only" was already the slider at 0 km for an area
+  (`paintReach`), so the slider's first stop does that job: the outside dims and the rings go, as before.
+  Dragging to it doesn't re-fit the map (the button did); the header's zoom does that.
+- **The small text is gone,** nearest-by-topic and the "lies within N wide areas" line with it: flags, checks and
+  the feature lists below carry both. Wide areas still aren't counted as findings. `nearestByTheme` stays in
+  `js/ntrrun.js`, unused by the card.
+- **Zero keeps its qualifier:** "Nothing found within 1 km in the sources checked", never a bare 0.
+- **A run screened inside the area only** has nowhere to slide to: no slider, the note as before, and the count as
+  "n findings inside the area or touching its edge".
+- **The slider's `aria-valuetext`** is the sentence, so a screen reader hears "12 findings within 5 km", not "4".
+- **Open report and the link button** are the same height: the row stretched nothing (`align-items: flex-start`)
+  and the icon button has less padding. Now `stretch`.
+- **Tested:** `npm test`; browser checks run-card (rewritten for the slider's first stop), budget, units, study,
+  search-area, sheet, ux, cards and outofdate, desktop and phone; the filter and button-row screenshots looked at
+  on both. **Not tested:** the other browser checks (choice, coords, draw, epsg, loading, osmcopy, service,
+  sitefile), which don't touch the run card; a real phone; a screen reader; a live run.
+
 ## 1 Dec 2026 (late night): a CAP check scoped, nothing built (lab chat with Rob)
 - **What:** a draft method and build notes for a fourth skill, CAP (communication, access, proximity), in
   `docs/cap/`. Docs only: no skill folder, no check, no code, nothing wired in. The data it needs is asked of the

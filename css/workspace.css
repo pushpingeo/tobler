@@ -398,10 +398,12 @@ a { color: var(--sea); }
 .run .flag .ev .untraced { color: #9a3412; }
 .run .flag .note { color: var(--ink-2); font-style: italic; margin: 4px 0 0; }
 .run .reach { background: var(--paper); border-radius: 10px; padding: 8px 10px; margin: 0 0 6px; }
-.run .reach-label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+.run .reach-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; font-size: 13px; }
+.run .reach-line .count { font-size: 15px; font-weight: 600; }
+.run .reach-line .onsite { flex: none; font-size: 12.5px; color: var(--ink-2); }
+.run .reach-ends { display: flex; justify-content: space-between; margin: 0; font-size: 12px; color: var(--ink-2); }
 .run .reach output { font-variant-numeric: tabular-nums; }
-.run .reach input[type="range"] { width: 100%; margin: 6px 0 2px; accent-color: var(--ink); }
-.run .nearest { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.run .reach input[type="range"] { width: 100%; margin: 4px 0 0; accent-color: var(--ink); }
 .run .stale { margin: 6px 0 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .run .stale button { border: 1px solid var(--ink); background: var(--ink); color: #fff; border-radius: 8px; padding: 4px 10px; font-size: 13px; }
 .run .stale button[disabled] { opacity: .6; cursor: wait; }
@@ -432,7 +434,7 @@ a { color: var(--sea); }
 .run details.nocheck { margin: 4px 0 2px; }
 .run .checks p.caveat { margin: 6px 0 2px; font-size: 12.5px; color: var(--ink-2); border-left: 2px solid var(--rule); padding-left: 8px; }
 .run details.nocheck p { margin: 2px 0 4px 18px; color: var(--ink-2); }
-.run .edit { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.run .edit { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
 .run .flag summary { color: var(--ink); }
 .shape .actions .card-delete:hover { color: var(--alert); }
 .shape.gone .card-delete { display: none; }
@@ -481,10 +483,6 @@ a { color: var(--sea); }
 .settings .foot { margin: 6px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--ink-2); }
 
 /* ---- run card: area and surroundings, or inside the area only ---- */
-.run .scope { display: flex; gap: 0; margin: 0 0 6px; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--panel); }
-.run .scope button { flex: 1; padding: 5px 8px; border: 0; background: none; font: inherit; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
-.run .scope button + button { border-left: 1px solid var(--rule); }
-.run .scope button[aria-checked="true"] { background: var(--ink); color: #fff; font-weight: 600; }
 .run .inside-note { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
 .run .reach [hidden] { display: none; }
 
@@ -731,7 +729,7 @@ button > .ic { margin-right: 6px; }
   .icon-btn, .fold-btn { width: 44px; height: 44px; }
   .shape .actions button { min-height: 44px; }
   .shape .actions .icon { width: 44px; height: 44px; padding: 13px; }
-  .run .edit button, .run .stale button, .run .outdated button, .run .scope button { min-height: 44px; }
+  .run .edit button, .run .stale button, .run .outdated button { min-height: 44px; }
   .run .edit .icon-only { min-width: 44px; justify-content: center; }
   .panel details > summary { min-height: 44px; }
   .run .flag summary { min-height: 44px; }

@@ -9,7 +9,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=0ea9458e">
+<link rel="stylesheet" href="css/workspace.css?v=6be9a82c">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -84,7 +84,7 @@
   "./js/ws/places.js": "./js/ws/places.js?v=9b1b99db",
   "./js/ws/progress.js": "./js/ws/progress.js?v=4fd27b4d",
   "./js/ws/projects.js": "./js/ws/projects.js?v=5fe5222b",
-  "./js/ws/runcard.js": "./js/ws/runcard.js?v=8bf44203",
+  "./js/ws/runcard.js": "./js/ws/runcard.js?v=9e710b65",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=4a426567",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=55555625",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=258c7cdc",
@@ -392,14 +392,12 @@
     <div class="budget" hidden></div>
     <!-- Rob's order (1 Dec, evening): the distance filter, the findings, everything that was checked, then what wasn't. -->
     <div class="reach">
-      <div class="scope" role="radiogroup" aria-label="What to look at" hidden>
-        <button type="button" role="radio" data-scope="around">Area and surroundings</button>
-        <button type="button" role="radio" data-scope="inside">Inside the area only</button>
-      </div>
       <p class="inside-note" hidden></p>
-      <label class="reach-label"><span>Show findings up to</span> <output></output></label>
-      <input type="range" min="0" step="0.5" aria-label="Show findings up to this distance from the site">
-      <p class="nearest"></p>
+      <!-- One sentence and one slider (Rob, 1 Dec, night): the count, how far, and how many of them are on the site.
+           The slider's first stop is the site itself, which is what the two scope buttons used to do. -->
+      <p class="reach-line"><span><b class="count"></b><span class="pre"></span><output></output><span class="post"></span></span><span class="onsite"></span></p>
+      <input type="range" min="0" step="1" aria-label="How far from the site to show findings">
+      <p class="reach-ends"><span class="lo"></span><span class="hi"></span></p>
       <p class="stale" hidden><span></span> <button type="button" data-op="reassess" class="primary"></button></p>
     </div>
     <ol class="flags"></ol>

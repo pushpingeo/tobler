@@ -1,6 +1,6 @@
 // Headless browser check of a screening run in the workspace: the conversation calls screen_site, the sealed run
 // fetches (atlas and model scripted, no network, no cost), the run card appears with flags first, the slider filters
-// the map, re-assess replaces the flags, a flag picks out its evidence, the card switches to inside the area only and
+// the map, re-assess replaces the flags, a flag picks out its evidence, the slider goes to its first stop (inside the area only) and
 // back, an inside-only screen, and the settings gear (units, shape colour, licence switches). Screenshots at desktop
 // and phone sizes.
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-run-card.mjs [chrome path].
@@ -182,7 +182,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     beyond: document.querySelectorAll(".run .flag.beyond").length,
     stale: !document.querySelector(".run .stale").hidden,
     out: document.querySelector(".run .reach output").textContent,
-    nearest: document.querySelector(".run .nearest").textContent,
+    line: document.querySelector(".run .reach-line").textContent, onsite: document.querySelector(".run .reach-line .onsite").textContent,
+    ends: document.querySelector(".run .reach-ends").textContent, noScope: !document.querySelector(".run .scope") && !document.querySelector(".run .nearest"),
+    valuetext: document.querySelector(".run input[type=range]").getAttribute("aria-valuetext"),
     onMap: window.__ws.map.getSource("findings")._data.features.length,
     hl: window.__ws.map.getSource("hl")._data.features?.length ?? 0,
     checked: document.querySelector(".run .checked summary").textContent,
@@ -196,8 +198,6 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
         nocheckShown: !c.querySelector(".nocheck").hidden, visible: c.getBoundingClientRect().width > 0 }; })(),
     dists: document.querySelector(".run .dists").textContent,
     sea: document.querySelector(".run .sea").hidden ? "" : document.querySelector(".run .sea").textContent,
-    scopeShown: !document.querySelector(".run .scope").hidden,
-    insideChecked: document.querySelector('.run [data-scope="inside"]').getAttribute("aria-checked") === "true",
     sliderShown: !document.querySelector(".run input[type=range]").hidden,
     mask: window.__ws.map.getSource("mask")._data.features?.length ?? 0,
     rings: window.__ws.map.getSource("rings")._data.features?.length ?? 0,
@@ -340,8 +340,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   s = await st();
   check(s.onMap === 2 && s.out === "1 km", `${label}: slider to 1 km leaves 1 finding and the wide area on the map (${s.onMap})`);
   check(s.stale && s.beyond === 1, `${label}: re-assess offered, wreck flag dimmed as beyond (${s.beyond})`);
-  check(/Nearest: material assets, Rosebank 9 inch Production flowline 1 \(on site\)/.test(s.nearest), `${label}: nearest-by-topic line (the check's topic) (${s.nearest})`);
-  check(/lies within a wide area: North West European waters\./.test(s.nearest) && !/Nearest:[^.]*North West European/.test(s.nearest), `${label}: a wide area around the site is counted apart, not as on site (${s.nearest})`);
+  // One sentence and one slider (1 Dec, night): the count, how far, how many are on the site; the wide area isn't counted.
+  check(/^1 finding within 1 km/.test(s.line) && s.onsite === "1 on site" && s.valuetext === "1 finding within 1 km", `${label}: the filter is one sentence: count, distance, how many on site (${s.line})`);
+  check(s.noScope && !/Nearest|wide area/.test(s.line) && s.ends === "On site50 km", `${label}: no scope buttons and no small text; the slider runs from "On site" to the furthest reach (${s.ends})`);
   // Checks (plan item 1): UK waters, so the UK's own layers (24 Nov) beside the EU's; one SPA layer down; the run's
   // active faults (global, 24 Nov coverage drive) put Hazards in too;
   // checks by topic in three states; the topics nothing checks yet in one line; open on a desktop, closed on a phone.
@@ -444,7 +445,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
       const top = r.top; return { x: Math.max(0, r.left - 8), y: Math.max(0, top - 8), width: Math.min(innerWidth, r.width + 16), height: (r.bottom - top) + 16 }; }, sel);
     await page.screenshot({ path: `/tmp/run-card-${label}-${name}.png`, clip: bb }).catch(() => {});
   }
-  await page.evaluate(() => { document.querySelector(".run .gaps").open = true; document.querySelector(".run .nearest").scrollIntoView(); });
+  await page.evaluate(() => { document.querySelector(".run .gaps").open = true; document.querySelector(".run .reach").scrollIntoView(); });
   await page.locator(".run .reach").screenshot({ path: `/tmp/run-card-${label}-reach.png` });
   await page.locator(".run .gaps").screenshot({ path: `/tmp/run-card-${label}-gaps.png` });
   await page.evaluate(() => { document.querySelector(".run .gaps").open = false; });
@@ -461,22 +462,24 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   s = await st();
   check(s.hl === 1, `${label}: opening a flag picks out its evidence on the map (${s.hl})`);
   await page.screenshot({ path: `/tmp/run-card-${label}-3.png` });
-  // Inside the area only, from the same evidence, and back.
-  check(s.scopeShown && !s.insideChecked && s.rings > 0 && s.mask === 0, `${label}: area run offers the inside switch; rings on, no mask`);
-  await page.click('.run [data-scope="inside"]');
+  // Inside the area only is the slider's first stop, from the same evidence, and back.
+  const slideTo = (v) => page.$eval(".run input[type=range]", (el, v) => { el.value = v === "max" ? el.max : v; el.dispatchEvent(new Event("input", { bubbles: true })); }, v);
+  check(s.rings > 0 && s.mask === 0, `${label}: area and surroundings: rings on, no mask`);
+  await slideTo("0");
   await page.waitForTimeout(300);
   s = await st();
-  check(s.insideChecked && s.onMap === 2 && s.mask === 1 && s.rings === 0 && !s.sliderShown, `${label}: inside only: 1 finding and the wide area, outside dimmed, no rings, slider hidden (${s.onMap}, mask ${s.mask}, rings ${s.rings})`);
-  check(/inside the area or touching its edge/.test(s.nearest) && s.stale && s.staleText === "Re-assess inside the area", `${label}: inside wording and re-assess offer (${s.staleText})`);
+  check(s.out === "on site" && s.onMap === 2 && s.mask === 1 && s.rings === 0 && s.sliderShown, `${label}: slider at its first stop: 1 finding and the wide area, outside dimmed, no rings, slider still there (${s.onMap}, mask ${s.mask}, rings ${s.rings})`);
+  check(/^1 finding on site$/.test(s.line.trim()) && s.onsite === "" && s.stale && s.staleText === "Re-assess inside the area", `${label}: on-site wording and re-assess offer (${s.line}; ${s.staleText})`);
   await page.screenshot({ path: `/tmp/run-card-${label}-4-inside.png` });
+  await page.locator(".run .reach").screenshot({ path: `/tmp/run-card-${label}-reach-inside.png` });
   await page.click(".run [data-op=reassess]");
   await page.waitForFunction(() => document.querySelector(".run .stale").hidden, null, { timeout: 10000 });
   s = await st();
-  check(/^Flags written for inside the area only/.test(s.dists) && s.insideChecked, `${label}: re-assessed inside; distances line says so (${s.dists.slice(0, 45)})`);
-  await page.click('.run [data-scope="around"]');
+  check(/^Flags written for inside the area only/.test(s.dists) && s.out === "on site", `${label}: re-assessed inside; distances line says so (${s.dists.slice(0, 45)})`);
+  await slideTo("max");
   await page.waitForTimeout(300);
   s = await st();
-  check(!s.insideChecked && s.onMap === 6 && s.mask === 0 && s.rings > 0 && s.out === "50 km", `${label}: back to area and surroundings at 50 km (${s.onMap}, ${s.out})`);
+  check(s.onMap === 6 && s.mask === 0 && s.rings > 0 && s.out === "50 km", `${label}: back to the surroundings at 50 km (${s.onMap}, ${s.out})`);
   // Settings: units, colour, licence switches.
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
   await page.click("#gear");
@@ -537,11 +540,12 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(500);
   const s = await page.evaluate(() => ({
     note: document.querySelector(".run .inside-note").hidden ? "" : document.querySelector(".run .inside-note").textContent,
-    scope: !document.querySelector(".run .scope").hidden, dists: document.querySelector(".run .dists").textContent,
+    scope: !!document.querySelector(".run .scope"), sliderShown: !document.querySelector(".run input[type=range]").hidden, line: document.querySelector(".run .reach-line").textContent, dists: document.querySelector(".run .dists").textContent,
     onMap: window.__ws.map.getSource("findings")._data.features.length, mask: window.__ws.map.getSource("mask")._data.features.length,
     rings: window.__ws.map.getSource("rings")._data.features.length,
   }));
-  check(/inside the area only/.test(s.note) && !s.scope && /^Inside the area only/.test(s.dists), `inside screen: card says so, no switch (${s.note.slice(0, 50)})`);
+  check(/inside the area only/.test(s.note) && !s.scope && !s.sliderShown && /^Inside the area only/.test(s.dists), `inside screen: card says so, no slider (${s.note.slice(0, 50)})`);
+  check(/^1 finding inside the area or touching its edge$/.test(s.line.trim()), `inside screen: the count sentence (${s.line})`);
   check(s.onMap === 2 && s.mask === 1 && s.rings === 0, `inside screen: only the on-site finding and the wide area, outside dimmed, no rings (${s.onMap}, ${s.mask}, ${s.rings})`);
   await page.$eval(".run", (e) => e.scrollIntoView({ block: "start" }));
   await page.screenshot({ path: "/tmp/run-card-inside-screen.png" });

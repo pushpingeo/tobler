@@ -5,7 +5,7 @@ import { runReply, runShown } from "../runreply.js";
 import { offerSummary } from "../bringin.js";
 import { callClaude, LimitReached } from "../claude.js";
 import { topicInfo } from "../findings.js";
-import { evidenceWithin, nearestByTheme, flagBeyond, reassess, isArea } from "../ntrrun.js";
+import { evidenceWithin, flagBeyond, reassess, isArea } from "../ntrrun.js";
 import { distanceNote, netWords } from "../developable.js";
 import { groupGaps, gapSummary, GAP_GROUPS } from "../gaps.js";
 import { checksView, noCheckGap } from "../checks.js";
@@ -101,7 +101,7 @@ export function showRun(record) {
   wireFold(card);
   const r = record.tobler_run;
   const siteF = record.features.find((f) => f.properties.role === "site");
-  const entry = { record, card, km: r.assessed_within_km, area: isArea(siteF), aroundKm: r.assessed_within_km || r.fetched_to_km };
+  const entry = { record, card, km: r.assessed_within_km, area: isArea(siteF) };
   runs.set(r.id, entry);
   queueMicrotask(paintTree);
   card.dataset.run = r.id;
@@ -154,27 +154,21 @@ export function showRun(record) {
   slider.value = String(stepOf(r.assessed_within_km));
   const setKm = (km) => {
     entry.km = km;
-    if (km > 0) entry.aroundKm = km;
     slider.value = String(stepOf(km));
     paintReach(entry);
     if (W.shownRun === r.id) { W.findingLimit = km; drawFindings(); paintMask(); }
   };
   slider.addEventListener("input", () => setKm(steps[+slider.value] ?? 0));
-  // An area screened with its surroundings can be looked at inside the area only, from the same evidence.
-  const scope = card.querySelector(".scope");
+  // Screened inside the area only: say so. Otherwise the slider's first stop is the site itself (was two scope buttons).
   if (r.extent === "inside") {
     const note = card.querySelector(".inside-note");
     note.hidden = false;
     note.textContent = "Screened inside the area only, as you asked. The surroundings weren't checked; ask me to screen around it to see them.";
-  } else if (entry.area) {
-    scope.hidden = false;
-    scope.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-      if (b.dataset.scope === "inside") setKm(0);
-      else setKm(entry.aroundKm > 0 ? entry.aroundKm : r.fetched_to_km);
-      if (W.shownRun !== r.id) showRunOnMap(record);
-      else if (b.dataset.scope === "inside") fitTo(siteF, { maxZoom: 13 });
-    }));
   }
+  const one = steps.length < 2; // nowhere to slide to
+  slider.hidden = one; card.querySelector(".reach-ends").hidden = one;
+  card.querySelector(".reach-ends .lo").textContent = r.site.role === "search_area" ? "In the search area" : "On site";
+  card.querySelector(".reach-ends .hi").textContent = U.dist(steps.at(-1) ?? 0);
   card.querySelector('[data-op="reassess"]').addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     if (btn.disabled) return;
@@ -640,28 +634,28 @@ function paintBudget(entry) {
   box.replaceChildren(el("p", U.localise(r.summary), "bsummary"), ol, ...notes);
 }
 
-// The slider's line: how far, the nearest finding of each theme, flags whose evidence is all further out,
+// The slider's line: how many findings and how far, flags whose evidence is all further out,
 // and the offer to re-assess when the distance differs from the one the flags were written for.
 function paintReach(entry) {
   const { record, card, km } = entry;
   const r = record.tobler_run;
   // Inside the area only: either the run was screened that way, or the card is switched to it (0 km for an area).
   const inside = entry.area && km === 0;
-  const scope = card.querySelector(".scope");
-  scope.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String((b.dataset.scope === "inside") === inside)));
-  card.querySelector(".reach-label").hidden = inside;
-  card.querySelector('.reach input[type="range"]').hidden = inside;
-  card.querySelector(".reach output").textContent = km === 0 ? (r.site.role === "search_area" ? "inside the search area" : "on site") : U.dist(km);
-  const near = nearestByTheme(record, km);
+  const here = r.site.role === "search_area" ? "in the search area" : "on site";
   const within = evidenceWithin(record, km);
-  const n = within.filter((f) => !f.properties.surrounds).length;
-  // Wide areas the site lies within (seas, regions, very large designations) are counted apart from findings on it.
-  const wide = [...new Set(within.filter((f) => f.properties.surrounds).map((f) => f.properties.name))];
-  const where = inside ? (r.site.role === "search_area" ? "inside the search area or touching its edge" : "inside the area or touching its edge") : `within ${U.dist(km)}`;
-  const wideLine = wide.length ? ` The site also lies within ${wide.length === 1 ? "a wide area" : `${wide.length} wide areas`}: ${wide.slice(0, 3).join("; ")}${wide.length > 3 ? ` and ${wide.length - 3} more` : ""}.` : "";
-  card.querySelector(".nearest").textContent = (n
-    ? `${n} finding${n === 1 ? "" : "s"} ${where}. ${inside ? "Found" : "Nearest"}: ${near.map((x) => `${topicInfo(x.theme).label.toLowerCase()}, ${x.name}${inside ? "" : ` (${r.site.role === "search_area" && x.distance_km === 0 ? "in the search area" : fmtKm(x.distance_km)})`}`).join("; ")}.`
-    : `Nothing found ${where} in the sources checked.`) + wideLine;
+  // Wide areas the site lies within (seas, regions, very large designations) aren't counted as findings; the checks name them.
+  const found = within.filter((f) => !f.properties.surrounds);
+  const n = found.length;
+  const on = found.filter((f) => !(f.properties.distance_km > 0)).length;
+  const where = km === 0 ? (r.extent === "inside" && entry.area ? (r.site.role === "search_area" ? "inside the search area or touching its edge" : "inside the area or touching its edge") : here) : U.dist(km);
+  const line = card.querySelector(".reach-line");
+  line.querySelector(".count").textContent = n ? `${n} finding${n === 1 ? "" : "s"}` : "Nothing found";
+  line.querySelector(".pre").textContent = km === 0 ? " " : " within ";
+  line.querySelector("output").textContent = where;
+  // Zero isn't "none": it's none in what was read.
+  line.querySelector(".post").textContent = n ? "" : " in the sources checked";
+  line.querySelector(".onsite").textContent = km > 0 && on ? `${on} ${here}` : "";
+  card.querySelector('.reach input[type="range"]').setAttribute("aria-valuetext", `${n ? `${n} finding${n === 1 ? "" : "s"}` : "Nothing found"}${km === 0 ? " " : " within "}${where}`);
   card.querySelectorAll(".flag").forEach((li, i) => {
     const f = r.flags[i];
     if (!f) return;
