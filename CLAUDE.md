@@ -48,6 +48,11 @@ isn't built.
   need has no such function, add one to `ws/map.js` rather than reaching for the map. What still reaches the engine
   directly is listed in `docs/decisions.md` ("Step 5", under work package R); keep that list current. A map library only draws what
   code has already transformed (invariant 1).
+- **A place is in the drawing tool only while it's drawn or adjusted** (1 Dec). Terra Draw redraws everything it holds
+  on every pointer move, so places at rest are "parked": drawn by Tobler's own `aoi` layer from `p.feature` (the
+  record of a place's geometry), put back by Adjust (`park`, `unpark` in `ws/places.js`). The shape being drawn has
+  its own source, `aoi-live`. Nothing that runs on a pointer move may grow with the project
+  (`scripts/browser-draw.mjs`).
 
 ## Invariants
 
@@ -138,7 +143,7 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 
 - **Tests:** `npm test`, and `npm test` in `worker/`. In a fresh clone run `npm ci` first. Read the exit code: the
   tests are chained with `&&`, and a thrown assertion stops the chain without printing "fail".
-- **Browser checks** (`scripts/browser-*.mjs`, 17): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
+- **Browser checks** (`scripts/browser-*.mjs`, 18): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
   `https://` addresses, or it blocks Tobler's own files. A scripted check must queue exactly the model calls the page

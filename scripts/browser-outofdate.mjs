@@ -177,7 +177,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: after a reload the project comes back from this browser (${back.cards.join()}; ${t.runs.join(" ; ")}; ${back.note})`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-restored.png` });
   // Deleted: says so, no re-run.
-  await page.evaluate(() => { const p = [...window.__ws.places.values()][0]; window.__ws.draw.removeFeatures([p.id]); });
+  await page.evaluate(() => { const p = [...window.__ws.places.values()][0]; p.card.querySelector('[data-op="delete"]').click(); });
   await page.waitForTimeout(300);
   s = await strip(1);
   check(s.shown && /deleted after this screen/.test(s.text) && !s.btn, `${label}: deleting the site marks R2, with no re-run`);

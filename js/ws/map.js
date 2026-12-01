@@ -25,7 +25,10 @@ export const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
 // ---- map ---------------------------------------------------------------------------
 let map;
 // On a phone the sheet covers the bottom of the map, so the attribution moves to the top.
-export const phone = innerWidth <= 720;
+// Follows the window (1 Dec, evening): it was read once as the page loaded, so a window that opened narrow and was
+// then widened kept the phone's map (no zoom buttons, credits at the top) beside the desktop's panel (Rob).
+const NARROW = matchMedia("(max-width: 720px)");
+export let phone = NARROW.matches;
 // MapLibre stacks bottom-corner controls upwards, so the scale bar goes in first to sit below the zoom buttons.
 let scaleCtl;
 // A hidden tab may not finish loading the style at all, so the wait only counts while the page is visible.
@@ -55,15 +58,25 @@ async function useFallbackBasemap() {
 
 export const viewBounds = () => map.getBounds().toArray().flat();
 
+// The map's own controls, bottom right on a desktop, from the top: zoom, the scale bar, the credits. On a phone the
+// sheet covers the bottom of the map, so the credits go to the top and zooming is by pinch. Placed again when the
+// window crosses between the two.
+let creditsCtl, zoomCtl;
+function placeControls() {
+  for (const c of [creditsCtl, scaleCtl, zoomCtl]) { if (c && map.hasControl(c)) map.removeControl(c); }
+  creditsCtl = new maplibregl.AttributionControl({ compact: true });
+  map.addControl(creditsCtl, phone ? "top-right" : "bottom-right");
+  map.addControl(scaleCtl, "bottom-right");
+  if (!phone) { zoomCtl = zoomCtl || new maplibregl.NavigationControl({ showCompass: false }); map.addControl(zoomCtl, "bottom-right"); }
+}
 export function initMap() {
   map = new maplibregl.Map({
     container: "map", style: BASEMAP, center: [8, 30], zoom: 1.6, attributionControl: false,
     boxZoom: false, // Shift-drag rotates a selected shape instead
   });
-  map.addControl(new maplibregl.AttributionControl({ compact: true }), phone ? "top-right" : "bottom-right");
   scaleCtl = new maplibregl.ScaleControl({ unit: U.UNIT_SETS[U.getUnits()].scale });
-  map.addControl(scaleCtl, "bottom-right");
-  if (!phone) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+  placeControls();
+  NARROW.addEventListener("change", () => { phone = NARROW.matches; placeControls(); });
   fallbackTimer = setTimeout(fallbackIfVisible, 15000);
   map.on("error", (e) => { if (!W.started && /style|fetch|Failed|NetworkError/i.test(String(e?.error?.message || ""))) useFallbackBasemap(); });
   map.once("style.load", start);
@@ -86,6 +99,26 @@ function start() {
   map.addLayer({ id: "aoi-red", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.pole, "line-width": 4.5, "line-dasharray": [1.6, 1.6], "line-opacity": ["case", proposed, 0.6, 1] } });
   map.addLayer({ id: "aoi-search-halo", type: "line", source: "aoi", filter: ["all", ["!=", ["geometry-type"], "Point"], search], paint: { "line-color": C.white, "line-width": 4, "line-opacity": 0.85 } });
   map.addLayer({ id: "aoi-search", type: "line", source: "aoi", filter: ["all", ["!=", ["geometry-type"], "Point"], search], paint: { "line-color": C.pole, "line-width": 2.2, "line-dasharray": [2.5, 2], "line-opacity": ["case", proposed, 0.7, 1] } });
+  // A point place at rest (the drawing tool drew points itself while it held every place).
+  map.addLayer({ id: "aoi-pt", type: "circle", source: "aoi", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 8, "circle-color": C.pole, "circle-stroke-color": C.white, "circle-stroke-width": 2.5 } });
+  // A click on a place brings its card forward (the drawing tool did this when it held every place). Not while
+  // drawing, and not on the place being adjusted, whose clicks are the tool's.
+  for (const id of ["aoi-fill", "aoi-red", "aoi-search", "aoi-pt"]) {
+    map.on("click", id, (e) => {
+      if (W.draw && W.draw.getMode() !== "select") return;
+      const pid = e.features?.[0]?.properties?.pid;
+      if (pid && pid !== W.adjustingId) onSelect(pid);
+    });
+  }
+  // The shape being drawn has its own small source (1 Dec, evening). It used to share "aoi", so every pointer move
+  // sent every place's outline to the map again: with a few detailed outlines in the project that was seconds of
+  // work per second of drawing, and the outline trailed the line (Rob). Now a move only redraws the shape in hand.
+  map.addSource("aoi-live", { type: "geojson", data: turf.featureCollection([]) });
+  const liveLine = ["!=", ["geometry-type"], "Point"];
+  map.addLayer({ id: "aoi-live-fill", type: "fill", source: "aoi-live", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": C.pole, "fill-opacity": 0.07 } });
+  map.addLayer({ id: "aoi-live-halo", type: "line", source: "aoi-live", filter: liveLine, paint: { "line-color": C.ink, "line-width": 6.5, "line-opacity": 0.85 } });
+  map.addLayer({ id: "aoi-live-white", type: "line", source: "aoi-live", filter: liveLine, paint: { "line-color": C.white, "line-width": 4.5 } });
+  map.addLayer({ id: "aoi-live-red", type: "line", source: "aoi-live", filter: liveLine, paint: { "line-color": C.pole, "line-width": 4.5, "line-dasharray": [1.6, 1.6] } });
   // Candidates the analyst found: small, quiet markers so you can see what it was choosing between.
   map.addSource("cands", { type: "geojson", data: turf.featureCollection([]) });
   map.addLayer({ id: "cands-line", type: "line", source: "cands", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": C.sea, "line-width": 1.2, "line-dasharray": [2, 2] } });
@@ -170,8 +203,12 @@ function start() {
   W.draw.on("finish", onFinish);
   W.draw.on("change", (ids, type, ctx) => {
     if (pointerDown && type === "update" && ctx?.target === "geometry" && places.has(ids[0])) liveEdit = ids[0];
-    scheduleRefresh();
-    if (type === "delete") ids.forEach(onDeleted);
+    // A change to a shape that isn't a place yet is the shape being drawn: only its own layer is redrawn.
+    if (type !== "delete" && !ids.some((id) => places.has(id))) scheduleLive();
+    else scheduleRefresh();
+    // Deleted in the tool by the person (the Delete key on the shape being adjusted). A place leaving the tool
+    // because it was parked isn't a deletion.
+    if (type === "delete") ids.filter((id) => id === W.adjustingId || id === W.selectedId).forEach(onDeleted);
   });
   // A drag on the map: Terra Draw draws the shape as it moves. Our copy goes through MapLibre's worker and would trail
   // a frame or two behind as a "shadow", so it's left out until the pointer lifts, then redrawn where the shape landed.
@@ -182,21 +219,42 @@ function start() {
   W.draw.on("select", onSelect);
   W.draw.on("deselect", () => onSelect(null));
   setMode("select");
-  window.__ws = { map, draw: W.draw, places, ref, host, runs, project: () => project }; // for testing in the browser console
+  window.__ws = { map, draw: W.draw, places, ref, host, runs, project: () => project, clickPlace: (id) => onSelect(id) }; // for testing in the browser console
   restoreProject();
 }
 
 let refreshQueued = false;
 let pointerDown = false, liveEdit = null; // the place being dragged on the map, if any
+let liveQueued = false, heldFor = null; // heldFor: the place whose drag the places' layer is already drawn without
+// The shape being drawn (not a place yet), on its own layer. Cheap: one small shape, whatever the project holds.
+function paintLive(snapshot) {
+  const feats = snapshot.filter((f) => !places.has(f.id) && !isGuide(f)).map((f) => ({ type: "Feature", geometry: f.geometry, properties: {} }));
+  map.getSource("aoi-live")?.setData(turf.featureCollection(feats));
+}
+function scheduleLive() {
+  if (liveQueued || refreshQueued || !W.draw) return;
+  liveQueued = true;
+  requestAnimationFrame(() => { liveQueued = false; if (W.draw) paintLive(W.draw.getSnapshot()); });
+}
+// The places on the map, and the tree of sites: redrawn when a place is made, changed, renamed or removed, never on
+// a pointer move. While one place is dragged it's left out (Terra Draw draws it), and the others are sent once, not
+// on every frame of the drag.
 export function scheduleRefresh() {
   if (refreshQueued || !W.draw) return;
   refreshQueued = true;
   requestAnimationFrame(() => {
     refreshQueued = false;
-    const feats = W.draw.getSnapshot().filter((f) => f.id !== liveEdit && (places.has(f.id) || !isGuide(f))).map((f) => {
-      const p = places.get(f.id);
-      const role = p ? placeRole(p.origin || {}, p.feature?.geometry || f.geometry).role : "";
-      return { type: "Feature", geometry: withExtras(p, f.geometry), properties: { label: p ? `${p.name}${role === "search_area" ? " · search area" : ""}${p.status === "proposed" ? " (proposed)" : ""}` : "", status: p?.status || "", role } };
+    // The tool holds only the shape being drawn or adjusted, so its snapshot is small.
+    const snapshot = W.draw.getSnapshot();
+    paintLive(snapshot);
+    if (liveEdit && heldFor === liveEdit) return;
+    heldFor = liveEdit;
+    const inTool = new Map(snapshot.filter((f) => places.has(f.id)).map((f) => [f.id, f]));
+    // Every place from its own geometry; the one being adjusted from the tool, where its edits happen.
+    const feats = [...places.values()].filter((p) => p.id !== liveEdit).map((p) => {
+      const g = inTool.has(p.id) ? withExtras(p, inTool.get(p.id).geometry) : p.feature.geometry;
+      const role = placeRole(p.origin || {}, p.feature?.geometry || g).role;
+      return { type: "Feature", geometry: g, properties: { pid: p.id, label: `${p.name}${role === "search_area" ? " · search area" : ""}${p.status === "proposed" ? " (proposed)" : ""}`, status: p.status || "", role } };
     });
     map.getSource("aoi")?.setData(turf.featureCollection(feats));
     paintTree();
@@ -579,7 +637,7 @@ export function showHighlight(shapes = []) { map.getSource("hl")?.setData(turf.f
 export function showSiteFileShapes(features = []) { map?.getSource("sitefile")?.setData(turf.featureCollection(features)); }
 // The colour of every place's outline and fill.
 export function paintPlaceColour(colour) {
-  for (const [layer, prop] of [["aoi-fill", "fill-color"], ["aoi-red", "line-color"], ["aoi-search", "line-color"]]) if (map.getLayer(layer)) map.setPaintProperty(layer, prop, colour);
+  for (const [layer, prop] of [["aoi-fill", "fill-color"], ["aoi-red", "line-color"], ["aoi-search", "line-color"], ["aoi-pt", "circle-color"], ["aoi-live-fill", "fill-color"], ["aoi-live-red", "line-color"]]) if (map.getLayer(layer)) map.setPaintProperty(layer, prop, colour);
 }
 // Once, when the map has finished drawing.
 export function whenMapIdle(fn) { map.once("idle", fn); }

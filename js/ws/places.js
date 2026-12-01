@@ -57,6 +57,26 @@ export function addShape(id, geometry, mode) {
 }
 const featureOf = (id) => { const f = W.draw.getSnapshotFeature(id); return f && { type: "Feature", properties: {}, geometry: f.geometry }; };
 
+// A place is in the drawing tool only while it's being drawn or adjusted (1 Dec, evening). The tool redraws every
+// shape it holds on every pointer move, so with all the project's places in it, drawing a new area cost more with
+// each place made and with each corner of their outlines: with a few detailed outlines the line lagged seconds
+// behind the pointer (Rob). At rest a place is "parked": drawn by Tobler's own layer from the place's own geometry
+// (p.feature, which was always the record), and put back in the tool when Adjust is pressed.
+export const inDraw = (id) => { try { return !!W.draw?.getSnapshotFeature(id); } catch { return false; } };
+const modeOf = (g) => (g.type === "Point" ? "point" : /LineString/.test(g.type) ? "linestring" : "polygon");
+export function park(p) {
+  if (!W.draw || !p || W.adjustingId === p.id || !inDraw(p.id)) return;
+  try { W.draw.removeFeatures([p.id]); } catch { /* already out */ }
+  scheduleRefresh();
+}
+function unpark(p) {
+  if (inDraw(p.id)) return true;
+  const { main } = splitParts(p.feature.geometry);
+  const bad = addShape(p.id, main, modeOf(main));
+  if (bad) { activity(`This shape can't be adjusted on the map: ${bad.reason}`); return false; }
+  return true;
+}
+
 // Multi-part outlines (a field or protected area published in pieces, e.g. Bonga Main, 18 Nov): the drawing tool
 // edits single shapes only, so it holds the largest part and the place keeps the rest beside it. The place, the map,
 // the card and every analysis use the whole outline.
@@ -85,6 +105,8 @@ export function newPlace(id, feature, { status = "drawn", origin = { method: "dr
   W.focusName = p.name;
   refreshCard(p);
   scheduleRefresh();
+  // Out of the drawing tool once whatever made it has finished (a microtask: never inside the tool's own callback).
+  queueMicrotask(() => { if (places.has(p.id)) park(p); });
   return p;
 }
 
@@ -148,6 +170,7 @@ export function startAdjust(p) {
   if (W.adjustingId && W.adjustingId !== p.id) endAdjust();
   W.adjustingId = p.id;
   if (W.draw.getMode() !== "select") setMode("select");
+  if (!unpark(p)) { W.adjustingId = null; return; }
   p.card.querySelector(".adjust").hidden = false;
   p.card.querySelector('[data-op="adjust"]').setAttribute("aria-expanded", "true");
   p.card.querySelector('[data-op="adjust"]').classList.add("on");
@@ -162,6 +185,8 @@ export function endAdjust() {
     p.card.querySelector('[data-op="adjust"]').classList.remove("on");
   }
   if (W.selectedId && W.draw) { try { W.draw.deselectFeature(W.selectedId); } catch { /* already deselected */ } }
+  // Adjusting is over: the place goes back to Tobler's own layer (after the tool has finished deselecting it).
+  if (p) setTimeout(() => { if (places.has(p.id) && W.adjustingId !== p.id) park(p); }, 0);
 }
 // The place being talked about: its card lights up and the Screen chip names it.
 export function focusPlace(p) {
@@ -230,13 +255,18 @@ export function onDeleted(id, by = null) {
   if (W.selectedId === id) onSelect(null);
   checkRuns();
 }
-export function removePlace(id, by = null) { onDeleted(id, by); W.draw.removeFeatures([id]); scheduleRefresh(); }
+export function removePlace(id, by = null) { onDeleted(id, by); if (inDraw(id)) W.draw.removeFeatures([id]); scheduleRefresh(); }
 
 // Editing from the card or the analyst goes through the same deterministic functions.
 export function applyGeometry(p, raw, words) {
   const feature = G.roundCoords(raw);
   const { main, extra } = splitParts(feature.geometry);
-  try { W.draw.updateFeatureGeometry(p.id, main); } catch (e) { activity(`That edit didn't work: ${e.message}`); return false; }
+  // The drawing tool checks the new shape (it refuses one that crosses itself). A parked place goes in for the
+  // check and comes straight out again.
+  const held = inDraw(p.id);
+  if (!held && !unpark(p)) return false;
+  try { W.draw.updateFeatureGeometry(p.id, main); } catch (e) { if (!held) park(p); activity(`That edit didn't work: ${e.message}`); return false; }
+  if (!held) park(p);
   p.extraParts = extra;
   p.feature = { type: "Feature", properties: {}, geometry: feature.geometry };
   logEdit(p, words);

@@ -143,7 +143,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: the plan card says where the place came from and offers "Not the right place" (${chip.site.slice(0, 110)} | ${chip.acts.join(", ")})`);
   c = await card();
   check(!c.accept, `${label}: while the plan asks, the place card doesn't ask as well`);
-  await page.evaluate(() => { const id = [...window.__ws.places.keys()][0]; window.__ws.draw.selectFeature(id); });
+  await page.evaluate(() => { const id = [...window.__ws.places.keys()][0]; window.__ws.clickPlace(id); });
   await page.waitForTimeout(150);
   c = await card();
   check(c.active && !c.selected && !c.hint && !c.adjustOpen, `${label}: clicking the shape focuses its card, no handles, no banner`);

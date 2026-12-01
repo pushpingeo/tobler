@@ -2,6 +2,40 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 1 Dec 2026 (late evening): drawing lag; the map's controls follow the window
+Rob: drawing an area was "very slow and very laggy", the outline trailing the line and taking about 10 seconds to
+catch up; the zoom buttons had gone and the credits were at the top right.
+- **Why drawing lagged.** Terra Draw held every place in the project, and on every pointer move it copies every
+  shape it holds and sends them all to the map again; Tobler's own refresh then sent every place a second time and
+  rebuilt the tree of sites. The cost grew with the number of places and the corners in their outlines, so it got
+  worse as a saved project filled up (a town, a loch or a country from OpenStreetMap has thousands of corners). It
+  wasn't package R: the same code was there before; the project grew. Measured in a headless browser with six
+  outlines of 6,000 corners: 1.6 s of script in Terra Draw's `clone`, 0.5 s in MapLibre and 0.4 s of garbage
+  collection over 75 pointer moves, and 50 MB of outlines re-sent. After: none of the three, the same as an empty
+  project. (That browser draws in software, so its remaining time is rendering; Rob's own machine is the real test.)
+- **Places are parked.** A place is in the drawing tool only while it's being drawn or adjusted (`park`, `unpark`,
+  `inDraw` in `js/ws/places.js`). At rest it's drawn by the `aoi` layer from `p.feature`, which was always the
+  record. Adjust puts it back in the tool; Done, Escape or a click away takes it out. A new place is parked in a
+  microtask after it's made (never inside the tool's own callback). `applyGeometry` still has the tool check an
+  edited shape: a parked place goes in for the check and straight out.
+- **What the tool used to do for places at rest, now in `js/ws/map.js`:** points are drawn (`aoi-pt`); a click on a
+  place brings its card forward (a click handler on the `aoi` layers, through `onSelect`; not while drawing). A
+  delete reported by the tool counts only for the shape being adjusted (the Delete key); a place leaving the tool
+  is not a deletion.
+- **The shape being drawn has its own source,** `aoi-live`, redrawn per frame (`scheduleLive`). `scheduleRefresh`
+  (the places and the tree) runs when a place is made, changed, renamed or removed, and once, not per frame, while
+  one is dragged.
+- **New check, `scripts/browser-draw.mjs` (the 18th):** with big outlines in the project, drawing sends no places to
+  the map and doesn't rebuild the tree; the tool is empty at rest; a click focuses; Adjust and Done move a place in
+  and out. `PROFILE=1` prints where script time went. `window.__ws.clickPlace(id)` stands in for a map click in
+  checks that used `draw.selectFeature`.
+- **The map's controls follow the window.** `phone` was read once as the page loaded, so a window that opened at
+  720 px or less and was then widened kept the phone's map: no zoom buttons, credits at the top. Now a media query
+  with a listener (`placeControls` in `js/ws/map.js`; `phone` is a live binding). Wide: zoom, scale bar, credits,
+  from the top, bottom right, as before. Narrow: credits at the top (the sheet covers the bottom), zoom by pinch.
+- **Not built, asked of Rob:** a basemap switch to satellite imagery. It needs an imagery service, which is a new
+  outside source with licence terms (CLAUDE.md, "Ask Rob first").
+
 ## 1 Dec 2026 (evening): the card pass, after a cold UX review
 A separate agent reviewed the cards cold against the best current product UX, on the real page at desktop and phone
 widths (`claude/ux-review-2026-12-01.md` in the project). Its main finding: a run card was about five screens long,
