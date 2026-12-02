@@ -101,4 +101,48 @@ await test("B roads come from Tobler's copy alone: never Overpass, and 'not chec
   got = await osmAnswers({ wants: new Map([["b road", 2]]), site, query, snapshot: later });
   assert.deepEqual(got.get("b road").features.map((f) => f.name), ["B9007"]);
 });
+await test("minor roads: read in a 2 km box first, widened to the check's reach only when that box holds none (atlas, 2 Dec)", async () => {
+  const boxes = [];
+  const near = way(20, { highway: "unclassified", name: "Ryhall Lane" }, [[-0.445, 52.69], [-0.445, 52.70]]);
+  const far = way(21, { highway: "track" }, [[-0.30, 52.69], [-0.30, 52.70]]);
+  const query = (els) => async (q) => { boxes.push(q.match(/\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\);/).slice(1).map(Number)); return { elements: els }; };
+  const width = (b) => turf.distance([b[1], 52.695], [b[3], 52.695]);
+  let got = await osmAnswers({ wants: new Map([["minor road", 20]]), site, query: query([near, far]) });
+  assert.equal(boxes.length, 1, "one read: the small box found a road");
+  assert.ok(width(boxes[0]) < 6, `small box, ${width(boxes[0]).toFixed(1)} km across`);
+  assert.deepEqual(got.get("minor road").features.map((f) => f.name), ["Ryhall Lane"]);
+  assert.equal(got.get("minor road").meta.fetched_km, 2, "says it was read 2 km out, so the check can't claim more");
+  boxes.length = 0;
+  got = await osmAnswers({ wants: new Map([["minor road", 20]]), site, query: query([far]) });
+  assert.equal(boxes.length, 2, "nothing in the small box: read again at the reach");
+  assert.ok(width(boxes[1]) > 40, "the wide box");
+  assert.deepEqual(got.get("minor road").features.map((f) => f.name), ["Track"]);
+  assert.equal(got.get("minor road").meta.fetched_km, 20);
+  boxes.length = 0;
+  got = await osmAnswers({ wants: new Map([["minor road", 1]]), site, query: query([]) });
+  assert.equal(boxes.length, 1, "a reach under 2 km is read once");
+});
+
+await test("minor roads stay out of the main roads check: their own kind, group and file, and no check's main road source", async () => {
+  const spec = JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(new URL("../catalogue/osm-snapshot.json", import.meta.url), "utf8")));
+  assert.equal(spec.kinds["minor road"].group, "minor-roads");
+  assert.ok(Object.entries(spec.kinds).every(([k, d]) => k === "minor road" || d.group !== "minor-roads"), "nothing else in minor-roads");
+  for (const t of ["tertiary", "unclassified", "residential", "service", "track"]) {
+    assert.ok(!OSM_KINDS["main road"].match({ highway: t }) && !OSM_KINDS["b road"].match({ highway: t }), t);
+  }
+  const checks = JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(new URL("../catalogue/checks.json", import.meta.url), "utf8")));
+  for (const c of checks.checks) {
+    const kinds = c.sources.map((x) => x.osm).filter(Boolean);
+    if (kinds.some((k) => /^(main|b) road$/.test(k))) assert.ok(!kinds.includes("minor road"), `${c.id}: a main roads check never reads minor roads`);
+  }
+});
+
+await test("telecoms mast: a communication mast or tower, or a mobile phone antenna; not a lighting mast", () => {
+  const m = OSM_KINDS["telecoms mast"];
+  assert.ok(m.match({ man_made: "mast", "tower:type": "communication" }));
+  assert.ok(m.match({ man_made: "tower", "tower:type": "communication" }));
+  assert.ok(m.match({ man_made: "mast", "communication:mobile_phone": "yes" }));
+  assert.ok(!m.match({ man_made: "mast", "tower:type": "lighting" }));
+  assert.ok(!m.match({ man_made: "mast" }));
+});
 console.log(`${passed} osmchecks tests passed`);

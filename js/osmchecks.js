@@ -30,6 +30,23 @@ export const OSM_KINDS = {
   building: { sel: ['way["building"]'], match: (t) => !!t.building && t.building !== "no", name: () => "Buildings", byName: true },
   "water body": { sel: ['way["natural"="water"]', 'way["landuse"~"^(reservoir|basin)$"]'], match: (t) => t.natural === "water" || /^(reservoir|basin)$/.test(t.landuse || ""), name: (t) => cap(t.water || "water body") },
   watercourse: { sel: ['way["waterway"~"^(river|stream|canal|ditch|drain)$"]'], match: (t) => /^(river|stream|canal|ditch|drain)$/.test(t.waterway || ""), name: (t) => cap(t.waterway), line: true },
+  // For the CAP skill (communication, access, proximity; agreed with the atlas 2 Dec, docs/cap-data-reply in the
+  // project). A telecoms mast is a mast or tower that says it's for communication, or anything that says it carries
+  // mobile phone antennas: man_made=mast alone also catches lighting and monitoring masts.
+  "telecoms mast": { sel: ['nwr["man_made"~"^(mast|tower)$"]["tower:type"="communication"]', 'nwr["communication:mobile_phone"="yes"]'],
+    match: (t) => (/^(mast|tower)$/.test(t.man_made || "") && t["tower:type"] === "communication") || t["communication:mobile_phone"] === "yes",
+    name: (t) => (t["communication:mobile_phone"] === "yes" ? "Mobile phone mast" : "Telecoms mast") },
+  // landuse=port is left out: it matches nothing in the UK, NL or AU (atlas, 2 Dec).
+  port: { sel: ['nwr["harbour"="yes"]', 'nwr["industrial"="port"]'], match: (t) => t.harbour === "yes" || t.industrial === "port", name: (t) => (t.industrial === "port" ? "Port" : "Harbour") },
+  "ferry terminal": { sel: ['nwr["amenity"="ferry_terminal"]'], match: (t) => t.amenity === "ferry_terminal", name: () => "Ferry terminal" },
+  police: { sel: ['nwr["amenity"="police"]'], match: (t) => t.amenity === "police", name: () => "Police station" },
+  "fire station": { sel: ['nwr["amenity"="fire_station"]'], match: (t) => t.amenity === "fire_station", name: () => "Fire station" },
+  // Minor roads: whether any road reaches a site with no main road nearby. In their own group of the copy
+  // (minor-roads), so the main roads check never reads them, and read in a small box first (firstKm): a 40 km box
+  // in London holds about 245,000 of them, far over what a phone should read. Only when that box holds none is the
+  // check's whole reach read (cheap where it's empty: 2,000 around Glen Affric). Never a source of the main roads check.
+  "minor road": { sel: ['way["highway"~"^(tertiary|unclassified|residential|service|track)$"]'], match: (t) => /^(tertiary|unclassified|residential|service|track)$/.test(t.highway || ""),
+    name: (t) => t.ref || (t.highway === "track" ? "Track" : t.highway === "service" ? "Service road" : `${cap(t.highway)} road`), line: true, firstKm: 2 },
 };
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ") : s);
 const kv = (v) => String(v).split(";").map((x) => (+x >= 1000 ? `${Math.round(+x / 1000)} kV` : x)).join(", ");
@@ -74,7 +91,22 @@ export function elementGeometry(el, isLine) {
 // fallbacks, and "not answering" when all fail). meta.via says which answered; data_as_of is the copy's date.
 // timeoutS: the Overpass server's own limit (osmQuery). onOverpass(): called just before Overpass is asked, so a run
 // can say it's waiting on the public servers.
-export async function osmAnswers({ wants, site, query, snapshot = null, timeoutS = 25, onOverpass = () => {}, now = () => new Date().toISOString() }) {
+// A kind with firstKm (minor roads) is read only that far out first; if nothing is within it and the check reaches
+// further, it alone is read again at the check's reach (widen). Its answer then says how far it was read
+// (fetched_km), so a check that reached further reports the shorter distance, never "none" beyond it.
+export async function osmAnswers(args) {
+  const { wants } = args;
+  const first = new Map([...wants].map(([k, km]) => [k, OSM_KINDS[k]?.firstKm != null ? Math.min(km, OSM_KINDS[k].firstKm) : km]));
+  const out = await osmAnswersAt({ ...args, wants: first });
+  const wider = [...out].filter(([k, a]) => first.get(k) < wants.get(k) && a.features && !a.features.length && !a.meta?.capped).map(([k]) => k);
+  if (wider.length) {
+    const again = await osmAnswersAt({ ...args, wants: new Map(wider.map((k) => [k, wants.get(k)])) });
+    for (const [k, a] of again) out.set(k, a);
+  }
+  return out;
+}
+
+async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25, onOverpass = () => {}, now = () => new Date().toISOString() }) {
   const kinds = [...wants.keys()].filter((k) => OSM_KINDS[k]);
   const out = new Map();
   if (!kinds.length) return out;
@@ -155,7 +187,9 @@ export async function osmAnswers({ wants, site, query, snapshot = null, timeoutS
 }
 const PLURAL = { "power line": "power lines", substation: "substations", pipeline: "pipelines", "main road": "main roads", "b road": "B roads", railway: "railways", aerodrome: "aerodromes",
   "wind turbine": "wind turbines", homes: "residential land", school: "schools", "health care": "hospitals, clinics and care homes",
-  building: "buildings", "water body": "water bodies", watercourse: "rivers, streams and ditches" };
+  building: "buildings", "water body": "water bodies", watercourse: "rivers, streams and ditches",
+  "telecoms mast": "telecoms masts", port: "ports and harbours", "ferry terminal": "ferry terminals", police: "police stations",
+  "fire station": "fire stations", "minor road": "minor roads and tracks" };
 export const osmTitle = (kind) => `OpenStreetMap: ${PLURAL[kind] || kind} (completeness varies)`;
 // From Tobler's copy, the title says how old the data is.
 export const copyTitle = (kind, asOf) => osmTitle(kind).replace(/\)$/, `; Tobler's copy${asOf ? `, data as of ${String(asOf).slice(0, 10)}` : ""})`);

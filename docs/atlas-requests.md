@@ -65,7 +65,9 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
      site with no main road nearby can still say whether any road reaches it. Say if minor roads make a tile too big
      for a phone; if so, tertiary and unclassified only. Also `iata` in `keep_tags`, so an airport with scheduled
      flights can be told from an airstrip. Tobler adds the kinds to `catalogue/osm-snapshot.json` once the atlas says
-     which it will build.
+     which it will build. **Done 2 Dec (night):** all six are in `catalogue/osm-snapshot.json` version 2, with
+     `minor-roads` as a seventh group and the mast rule pinned (see `docs/decisions.md`); `keep_tags` also gains
+     `harbour` and `industrial`, which the reader needs to sort ports.
   **What Tobler needs back:** for 1 and 2 the record id, the sample method, the year and the licence as stated; for
   3 the file or record and its licence; for 4 which kinds will be built and when.
 - **30 Nov (afternoon): a Netherlands data pack (NL is a focus market).** A screen of a site west of

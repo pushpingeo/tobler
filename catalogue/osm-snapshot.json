@@ -1,13 +1,14 @@
 {
-  "about": "What Tobler's own copy of OpenStreetMap keeps (25 Nov). Read by scripts/osm-extract/build.py, which makes the files, and by js/osmsnapshot.js, which reads them. One entry per kind in js/osmchecks.js OSM_KINDS, with the same tags (test/osmsnapshot.test.mjs checks they agree). match: any one of these tag sets; a value of true means any value. types: n node, w way, a area (a closed way or a multipolygon relation). line: kept as the way's line, never as an area. group: which file the kind goes in, so a railway lookup never reads the buildings.",
-  "version": 1,
+  "about": "What Tobler's own copy of OpenStreetMap keeps (25 Nov). Read by scripts/osm-extract/build.py, which makes the files, and by js/osmsnapshot.js, which reads them. One entry per kind in js/osmchecks.js OSM_KINDS, with the same tags (test/osmsnapshot.test.mjs checks they agree). match: any one of these tag sets; a value of true means any value. types: n node, w way, a area (a closed way or a multipolygon relation). line: kept as the way's line, never as an area. group: which file the kind goes in, so a railway lookup never reads the buildings. Version 2 (2 Dec): the CAP kinds, agreed with the atlas. minor-roads is its own group, read in a small box first (js/osmchecks.js firstKm), and never by the main roads check.",
+  "version": 2,
   "groups": [
     "transport",
     "utilities",
     "water",
     "landuse",
     "community",
-    "buildings"
+    "buildings",
+    "minor-roads"
   ],
   "keep_tags": [
     "name",
@@ -30,7 +31,12 @@
     "social_facility",
     "building",
     "natural",
-    "waterway"
+    "waterway",
+    "tower:type",
+    "communication:mobile_phone",
+    "harbour",
+    "industrial",
+    "iata"
   ],
   "kinds": {
     "power line": {
@@ -189,6 +195,77 @@
             "canal",
             "ditch",
             "drain"
+          ]
+        }
+      ]
+    },
+    "telecoms mast": {
+      "group": "utilities",
+      "types": "nwa",
+      "match": [
+        {
+          "man_made": [
+            "mast",
+            "tower"
+          ],
+          "tower:type": "communication"
+        },
+        {
+          "communication:mobile_phone": "yes"
+        }
+      ]
+    },
+    "port": {
+      "group": "transport",
+      "types": "nwa",
+      "match": [
+        {
+          "harbour": "yes"
+        },
+        {
+          "industrial": "port"
+        }
+      ]
+    },
+    "ferry terminal": {
+      "group": "transport",
+      "types": "nwa",
+      "match": [
+        {
+          "amenity": "ferry_terminal"
+        }
+      ]
+    },
+    "police": {
+      "group": "community",
+      "types": "nwa",
+      "match": [
+        {
+          "amenity": "police"
+        }
+      ]
+    },
+    "fire station": {
+      "group": "community",
+      "types": "nwa",
+      "match": [
+        {
+          "amenity": "fire_station"
+        }
+      ]
+    },
+    "minor road": {
+      "group": "minor-roads",
+      "types": "w",
+      "line": true,
+      "match": [
+        {
+          "highway": [
+            "tertiary",
+            "unclassified",
+            "residential",
+            "service",
+            "track"
           ]
         }
       ]

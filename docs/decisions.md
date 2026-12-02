@@ -2,6 +2,23 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 2 Dec 2026 (night): the CAP kinds in the OpenStreetMap copy's spec (version 2)
+
+- **Added** (agreed by Rob with the atlas, `claude/cap-data-reply-2026-12-02.md` in the project): `telecoms mast`
+  (utilities), `port` and `ferry terminal` (transport), `police` and `fire station` (community), and `minor road` in a
+  new seventh group, `minor-roads`. `keep_tags` gains `iata`, `tower:type` and `communication:mobile_phone` as asked,
+  plus `harbour` and `industrial`: the reader sorts features back into kinds by their tags, so every tag a kind matches
+  on has to be kept (the spec test checks it). Nothing asks for these kinds yet; CAP will.
+- **The mast rule, pinned:** (`man_made` mast or tower) with `tower:type=communication`, or anything with
+  `communication:mobile_phone=yes`. `man_made=mast` alone also catches lighting and monitoring masts (about 6,500 in GB).
+- **`port` drops `landuse=port`**: it matches nothing in the UK, NL or AU.
+- **Minor roads are read in a small box first** (`firstKm: 2` on the kind, in `osmAnswers`): 2 km out, and only if that
+  holds none, again at the check's own reach. A first read that finds roads says `fetched_km: 2`, so a check reaching
+  further reports the shorter distance, never "none" beyond it. Why: a 40 km box in London holds about 245,000 minor
+  roads against the reader's 20,000-a-group cap. A test keeps them out of any check that reads main or B roads.
+- **Not changed:** every existing kind reads exactly as before (the wrapper only re-reads `firstKm` kinds). The replay
+  gate wasn't run: no check reads the new kinds, so no answer can change.
+
 ## 2 Dec 2026 (night, later): the briefing's model trial (plan order: town, trial, voice)
 
 - **What's tried.** Haiku proposes short spoken joins in front of code's sentences; code decides what survives
