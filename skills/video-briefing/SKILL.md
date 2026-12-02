@@ -1,6 +1,6 @@
 ---
 name: video-briefing
-version: 1.0-draft
+version: 1.1-draft
 description: Turn one screening record into a short narrated briefing that a person can watch in two to three minutes - the site, what was flagged topic by topic, what couldn't be checked, and where the full report is. Use after a screen has run, when someone asks to watch, hear or be walked through the results.
 ---
 
@@ -9,7 +9,7 @@ description: Turn one screening record into a short narrated briefing that a per
 ## What this is
 A spoken walk through one sealed screening record. It re-runs nothing, adds no finding the record doesn't hold and rates nothing. The report and the maps stay the deliverable; the briefing is a way into them.
 
-The script is written by code, not by a model. Every sentence that states a fact is built round one value in the record, and the figure a voice says is the figure the card shows, in words. So the same record always gives the same briefing, whoever opens it, and nothing can be said that the record doesn't hold. The one part a model wrote is each flag's "what" and "concern", which the screen's own guard has already checked.
+The script is written by code, not by a model. Every sentence that states a fact is built round one value in the record. The card shows the record's figure; the voice says it the way a person would, rounded by a fixed rule (see Voice), which the checker works out again. So the same record always gives the same briefing, whoever opens it, and nothing can be said that the record doesn't hold. The one part a model wrote is each flag's "what" and "concern", which the screen's own guard has already checked.
 
 ## What it needs
 - **A screening record** with flags ordered by where they are (a constraints screen). An area budget has no briefing.
@@ -22,14 +22,16 @@ Scenes, in this order:
 3. **At a glance.** How many checks ran, how many flags, how many of those are on the site or at its edge, and how many checks couldn't be answered.
 4. **Findings.** A topic with two or more flags gets a scene of its own. Topics with one flag share a scene, three flags at most. Topics and flags keep the record's order. Each flag says what it is, where its closest evidence is, the name of the nearest thing where it has a real name, and the concern. A concern is said whole or not at all: its first clause when the analyst gave several ("One concern"), and nothing when that clause carries a figure, places a thing or runs past sixteen words.
 5. **Not checked.** Always its own scene, never last. How many checks couldn't be answered, the first few by name with must-checks first, and that the report gives the reason for each.
-6. **Close.** Desk screen, not a survey; where the report is; that AI worded the findings.
+6. **Close.** Desk screen, not a survey; where the report is; that Tobler measured the figures and AI wrote the short descriptions.
 
 Every flag appears once. Every check that couldn't be answered is counted in the not-checked scene.
 
 ## Voice
 - About 150 words a minute, three minutes at most. If a run would go over, concerns are left off flags from the end of the record's order backwards, and the briefing says nothing less true for it; the report has them all.
 - Short sentences. Plain words a planning officer would use.
-- Numbers are said as the card shows them: "one point five nine kilometres" beside "1.59 km". No "about", "nearly" or "just under": the figure is the figure.
+- The card shows the true figure; the voice rounds it to two significant figures and says "about" when that changes it: "about three point nine kilometres" beside "3.86 km", "about two hundred and thirty to about four hundred and eighty metres" beside "231 m to 482 m" (Rob, 2 Dec, evening). Never "nearly", "just under" or "over". A figure the rounding doesn't change is said as it is, with no "about". Counts (checks, flags) are never rounded.
+- A distance is said as shown when rounding would move it into another band of the distance ladder. Metres that would round to a thousand or more are said as shown. Two heights that would round to the same figure are both said as shown.
+- When three or more checks couldn't be answered because their source didn't respond, the not-checked scene says how many, names the source when they share one, and suggests running the screen again later: an outage is usually temporary, a gap in Tobler's data isn't.
 - A name is said only when it's a real name. "Water body", "Wind turbine" and a dataset's title are not names; a road number is shown on the card, not said.
 - A scheduled monument recorded as "Laverhay Cottage, enclosure 480m NNE of" is said the way a person would: "Enclosure near Laverhay Cottage".
 
@@ -45,13 +47,13 @@ The sentence patterns, as data. Code fills each slot from the record; a pattern 
 
 ```json
 {
-  "version": "1.0",
+  "version": "1.1",
   "title": "{site}: a desk screen for {asset}{where}.",
   "title_general": "{site}: a general desk screen{where}.",
   "source": "Everything in this briefing comes from the screening record.",
   "area": "The site covers {area}.",
   "height_range": "The ground runs from {low} to {high} above sea level.",
-  "height_flat": "The ground is about {low} above sea level.",
+  "height_flat": "The ground is {low} above sea level.",
   "height_below": "The elevation data runs from {low} below sea level to {high} above it.",
   "checks": "Tobler ran {checks} here.",
   "direct_where": { "site": "on the site or at its edge", "search": "in the search area or at its edge" },
@@ -75,6 +77,11 @@ The sentence patterns, as data. Code fills each slot from the record; a pattern 
   "concern": "The concern: {concern}.",
   "concern_first": "One concern: {concern}.",
   "gaps_open": "{unanswered} couldn't be answered.",
+  "gaps_failed": "{failed} of them because a data service didn't answer.",
+  "gaps_failed_named": "{failed} of them because {source} didn't answer.",
+  "gaps_failed_all": "All of them because a data service didn't answer.",
+  "gaps_failed_all_named": "All of them because {source} didn't answer.",
+  "gaps_again": "That's usually temporary, so it's worth running the screen again later.",
   "gaps_rule": "Not checked doesn't mean nothing there.",
   "gaps_list": "They include {list}.",
   "gaps_report": "The report lists every one, with the reason.",
@@ -82,7 +89,8 @@ The sentence patterns, as data. Code fills each slot from the record; a pattern 
   "close": [
     "This is a desk screen, not a survey.",
     "The full report, the maps and every source are at asktobler.com.",
-    "The findings were worded by AI. Every figure comes from the checks."
+    "Tobler measured every distance and count from published data.",
+    "AI wrote the short descriptions of each finding."
   ]
 }
 ```

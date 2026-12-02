@@ -2,6 +2,42 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 2 Dec 2026 (evening): the briefing after Rob's first look (Rob's notes, on a 24-inch screen)
+
+- **Rob's notes:** it opens and plays smoothly and "shows the absolute potential"; the closing line didn't read
+  naturally; "3.86 kilometres" is too exact to say; and a run with 17 checks not answered, because OpenStreetMap was
+  failing, said nothing to suggest an outage rather than a real gap.
+- **Rounded speech, true cards (Rob's ruling, which changes the afternoon's "the number said is the number shown").**
+  The card keeps the record's figure. The voice says it to two significant figures and says "about" when that changes
+  it: "3.86 km" is "about three point nine kilometres"; "231 m to 482 m" is "about two hundred and thirty metres to
+  about four hundred and eighty metres". Counts are never rounded. `speechFigure` and `sayRounded` in `js/units.js`.
+  Guards, all in code: a distance is said as shown if rounding would move it into another band of the distance ladder
+  (2.04 km isn't "about two"); metres that would round to a thousand stay as shown; two heights that would round to
+  the same figure are both said as shown. Rob's own example rounded 482 to 500; two significant figures gives 480,
+  which keeps the rule one rule.
+- **How it stays honest:** `js/briefingcheck.js` works out two significant figures with its own arithmetic and
+  accepts a spoken figure only if it is the card's figure with no "about", or that rounding with "about". It also
+  checks the band. Six new planted faults (the wrong way, harder than the rule, rounded without "about", "about" on an
+  exact figure, the wrong band, a service blamed for one failure) are caught, 33 in all.
+- **Outage or gap (Rob: "if the not checked is high… there may be a network issue"; only in one place, so the
+  briefing alone).** Each not-checked check already carries its reason in code: `failed` is a source that didn't
+  answer; `no_source`, `pending`, `licence` and `partly` are gaps in Tobler's data. When three or more failed
+  (`FAILED_HINT`), the not-checked scene says how many, names the source when they share one (OpenStreetMap is read
+  from the reason, as its checks carry no dataset), and adds "That's usually temporary, so it's worth running the
+  screen again later." The check counts `failed` from the record. Bloco 6: "Twelve of them because OpenStreetMap
+  didn't answer."
+- **The closing line, Rob's pick (a):** "Tobler measured every distance and count from published data. AI wrote the
+  short descriptions of each finding." The end card's small print matches.
+- **Seen while looking into the 17:** Newlands Hill replayed live twice the same afternoon (`try-requests`): 7 of 42
+  not checked both times, Tobler's OpenStreetMap copy answered every kind it holds, and only existing wind turbines
+  (not in the copy) went to Overpass and failed. The Bloco 6 fixture's twelve failures read "Tobler's copy of
+  OpenStreetMap couldn't be read (Load failed)", which is Safari's wording for a fetch the browser refused. Rob's 17
+  is most likely the copy not being read in his browser, not the servers. Not fixed; a lead (with known fault 19).
+- **Approximations, none of which changes an answer** (no check, run or record is touched): the threshold of three
+  is a judgement; a failure partly from one source and partly from another names none; "partly" checks aren't
+  counted as failed even when one of their sources failed.
+- **Checks:** `npm test` passes (`test/briefing.test.mjs`, 17); `browser-video` 91 of 91, desktop and phone.
+
 ## 2 Dec 2026 (afternoon): briefings, built in code (Rob asked; from the lab's `pushpingeo/tobler-video`)
 
 - **Asked:** bring the lab's narrated video briefing into Tobler: after a screen, watch a two-to-three-minute

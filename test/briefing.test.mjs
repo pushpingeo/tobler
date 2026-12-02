@@ -27,7 +27,7 @@ test("a number is said as it is written: whole numbers, decimals digit by digit,
   for (const junk of ["", "abc", "1.2.3", "12 km", null, "1e6"]) assert.equal(U.sayNumber(junk), "", `"${junk}" isn't a number and gets no words`);
 });
 
-test("the lab's five rounding cases: the voice says the card's figure, never a looser one", () => {
+test("the card's own figures: sayDist and friends say exactly what the card shows (speech rounds on top, by one rule)", () => {
   // 32.5 km was said as "about thirty", 1.59 km as "a kilometre and a half", 12.55 km as "twelve".
   assert.equal(U.sayDist(32.5, "metric"), "thirty-two point five kilometres");
   assert.equal(U.sayDist(1.59, "metric"), "one point five nine kilometres");
@@ -39,6 +39,23 @@ test("the lab's five rounding cases: the voice says the card's figure, never a l
   assert.equal(U.sayArea(56.714, "metric"), "fifty-six point seven square kilometres");
   assert.equal(U.sayHeight(528, "imperial"), "one thousand seven hundred and thirty-two feet");
   assert.equal(U.sayDist(null), "");
+});
+
+test("an outage: three or more checks whose source didn't answer get the split and a suggestion to run again", () => {
+  const rec = fixture("bloco-6"), b = brief(rec), gaps = b.scenes.find((s) => s.kind === "gaps").text;
+  assert.match(gaps, /Twelve of them because OpenStreetMap didn't answer\. That's usually temporary, so it's worth running the screen again later\./);
+  assert.deepEqual(checkBriefing(b, rec).problems, []);
+  // Every unanswered check failed, from two different services: "all of them", and no name.
+  const all = copy(rec);
+  all.tobler_run.checks = all.tobler_run.checks.filter((c) => c.state !== "not_checked" || c.reason === "failed");
+  all.tobler_run.checks.find((c) => c.reason === "failed").source = { publisher: "Another publisher" };
+  const a = brief(all);
+  assert.match(a.scenes.find((s) => s.kind === "gaps").text, /All of them because a data service didn't answer\./);
+  assert.deepEqual(checkBriefing(a, all).problems, []);
+  // Two failed: under the threshold, nothing said about services.
+  const two = copy(rec); let k = 0;
+  for (const c of two.tobler_run.checks) if (c.reason === "failed" && k++ >= 2) c.reason = "pending";
+  assert.ok(!/didn't answer/.test(brief(two).scenes.find((s) => s.kind === "gaps").text));
 });
 
 test("said and shown never part: read back from the words, every distance, area and height gives the card's figure and unit", () => {
@@ -133,7 +150,10 @@ test("the same record gives the same briefing; changing units changes figures, n
 test("Scoop Hill reads as the record does", () => {
   const b = brief(fixture("scoop-hill")), text = b.scenes.map((s) => s.text).join(" ");
   assert.match(text, /Tobler ran forty-one checks here\. It raised twelve flags: eight on the site or at its edge, and four further out\. Seven checks couldn't be answered/);
-  assert.match(text, /Special Areas of Conservation: the nearest, River Tweed, is one point five nine kilometres from the edge\./);
+  assert.match(text, /Special Areas of Conservation: the nearest, River Tweed, is about one point six kilometres from the edge\./);
+  assert.ok(b.scenes.flatMap((s) => s.cards).some((c) => /1\.59 km/.test(c.shown)), "the card keeps the true 1.59 km");
+  assert.match(text, /Tobler measured every distance and count from published data\. AI wrote the short descriptions of each finding\./);
+  assert.ok(!/didn't answer|again later/.test(text), "one failed check: no outage hint");
   assert.match(text, /Homes: the nearest is eighty-six metres from the edge\./);
   assert.match(text, /Not checked doesn't mean nothing there\./);
   assert.deepEqual(b.scenes.map((s) => s.kind), ["title", "site", "stats", "findings", "findings", "findings", "findings", "gaps", "end"]);
@@ -185,12 +205,39 @@ test("the analyst's words are used only when they hold no figure and place nothi
   assert.ok(!/clearance|next to/.test(text));
 });
 
+test("the voice rounds to two significant figures and says 'about' when that changes the figure; the card doesn't round", () => {
+  const cases = { "3.86 km": ["3.9 km", "about three point nine kilometres"], "482 m": ["480 m", "about four hundred and eighty metres"],
+    "231 m": ["230 m", "about two hundred and thirty metres"], "87 m": ["87 m", "eighty-seven metres"], "45 km": ["45 km", "forty-five kilometres"],
+    "996 m": ["996 m", "nine hundred and ninety-six metres"], "12.7 km": ["13 km", "about thirteen kilometres"], "2,350 ft": ["2,400 ft", "about two thousand four hundred feet"],
+    "0.46 mi": ["0.46 mi", "zero point four six miles"], "10.3 km²": ["10 km²", "about ten square kilometres"] };
+  for (const [shown, [text, said]] of Object.entries(cases)) {
+    assert.equal(U.speechFigure(shown).text, text, shown);
+    assert.equal(U.sayRounded(shown), said, shown);
+  }
+  // Never across a band of the distance ladder: 2.04 km would be "about two", which is the 1 to 2 km band.
+  const b = brief(tiny({ flags: [{ id: "F-1", theme: "heritage", what: "Listed buildings", relevance: { class: "in_range", distance_km: 2.04, label: "Listed buildings" }, evidence: [] }] }));
+  const text = b.scenes.map((s) => s.text).join(" ");
+  assert.match(text, /two point zero four kilometres from the edge/);
+  assert.ok(!/about two kilometres/.test(text));
+  // And the check catches it if a writer did: "about two" is the right two figures, but the wrong band.
+  const rec = tiny({ flags: [{ id: "F-1", theme: "heritage", what: "Listed buildings", relevance: { class: "in_range", distance_km: 2.04, label: "Listed buildings" }, evidence: [] }] });
+  assert.deepEqual(checkBriefing(b, rec).problems, []);
+  const x = b.scenes.flatMap((s) => s.sentences).find((y) => /two point zero four/.test(y.text));
+  x.text = x.text.replace("two point zero four", "about two");
+  assert.ok(checkBriefing(b, rec).problems.some((p) => /another distance band/.test(p)));
+});
+
 test("planted faults: the check catches every one", () => {
   const rec = fixture("scoop-hill"), good = brief(rec);
   assert.deepEqual(checkBriefing(good, rec).problems, []);
   const find = (b, re) => { for (const s of b.scenes) for (const x of s.sentences) if (re.test(x.text)) return [s, x]; throw new Error(`no sentence matches ${re}`); };
   const FAULTS = {
-    "a looser number": (b) => { const [, x] = find(b, /one point five nine kilometres/); x.text = x.text.replace("one point five nine", "one and a half"); },
+    "a looser number": (b) => { const [, x] = find(b, /about one point six kilometres/); x.text = x.text.replace("about one point six", "about one and a half"); },
+    "rounded the wrong way": (b) => { const [, x] = find(b, /about one point six kilometres/); x.text = x.text.replace("one point six", "one point five"); },
+    "rounded harder than the rule": (b) => { const [, x] = find(b, /about one point six kilometres/); x.text = x.text.replace("about one point six", "about two"); },
+    "rounded without saying about": (b) => { const [, x] = find(b, /about one point six kilometres/); x.text = x.text.replace("about one point six", "one point six"); },
+    "'about' on an exact figure": (b) => { const [, x] = find(b, /eighty-six metres/); x.text = x.text.replace("eighty-six", "about eighty-six"); },
+    "a service blamed for one failure": (b) => { const s = b.scenes.find((x) => x.kind === "gaps"); s.sentences.splice(1, 0, { text: "Five of them because OpenStreetMap didn't answer.", card: null, flag: null, shown: ["5"] }); },
     "a wrong number": (b) => { const [, x] = find(b, /eighty-six metres/); x.text = x.text.replace("eighty-six", "ninety-six"); },
     "the wrong unit": (b) => { const [, x] = find(b, /eighty-six metres/); x.text = x.text.replace("metres", "kilometres"); },
     "a figure in digits": (b) => { const [, x] = find(b, /eighty-six metres/); x.text = x.text.replace("eighty-six metres", "86 m"); },
@@ -234,7 +281,7 @@ test("the skill's lines hold no fact of their own", () => {
     if (k === "version") continue;
     assert.ok(!/\d/.test(line), `${k}: a figure in a pattern`);
   }
-  assert.equal(skillVersion(skill), "1.0-draft");
+  assert.equal(skillVersion(skill), "1.1-draft");
 });
 
 console.log(`${passed} briefing tests passed`);

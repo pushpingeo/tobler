@@ -202,8 +202,9 @@ The dated history and reasons are in `docs/decisions.md`; these shape daily work
 - **The replay gate** fails on a regression, a site that didn't run, or any must fact with a check not surfaced
   (Rob, 27 Nov). Gaps are reported apart and never fail it.
 - **Briefings are written by code** (2 Dec): `js/briefing.js` builds the scenes, cards and every sentence from the
-  record and the patterns in `skills/video-briefing/SKILL.md`; no model is called. The number said is the number
-  shown (`sayDist` in `js/units.js`); where a thing is comes from `placeParts`. `js/briefingcheck.js` reads it back
+  record and the patterns in `skills/video-briefing/SKILL.md`; no model is called. The card shows the record's
+  figure; the voice says it to two significant figures with "about" when that changes it, never across a distance
+  band (`speechFigure` in `js/units.js`; Rob, 2 Dec evening); where a thing is comes from `placeParts`. `js/briefingcheck.js` reads it back
   and the page won't play a briefing that fails. The briefing's map is a display, not an output (invariant 10).
 - **Scope:** three skills stay visible, an early one marked. Quality means trust in the process, not scoring Tobler's
   decisions against a consultant's. New ideas go on `claude/enhancements.md`, not into the plan.

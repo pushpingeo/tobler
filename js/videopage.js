@@ -168,7 +168,7 @@ async function main() {
     if (s.kind === "end") return `<div class="end"><div class="end-main"><div><img class="logo" src="img/tobler.svg" alt=""><h1>Desk screen, not a survey</h1>
       <p>“Not checked” never means “nothing there”. The full report, the maps and every source with its licence are at <b>asktobler.com</b>.</p></div>
       <figure class="qr"><img src="img/qr-asktobler.svg" alt=""><figcaption>asktobler.com</figcaption></figure></div>
-      <p class="small">Run ${esc(r.id)}${when ? ` · ${when}` : ""} · Findings worded by AI; figures and this script come from the checks, in code<br>
+      <p class="small">Run ${esc(r.id)}${when ? ` · ${when}` : ""} · Figures measured by Tobler from published data · Short descriptions written by AI<br>
       ${basemap ? `Basemap ${ATTRIBUTION} · ` : ""}Data sources and licences: in the report</p></div>`;
     return "";
   }

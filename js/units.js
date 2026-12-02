@@ -248,6 +248,20 @@ export function sayQuantity(shown) {
   return unit && n ? `${n} ${unit[m[1] === "1" ? 0 : 1]}` : "";
 }
 export const sayDist = (km, units = current) => sayQuantity(dist(km, units));
+// Speech only (Rob, 2 Dec, evening): a figure the way a person says it. Two significant figures, and "about" when
+// that changes it: "3.86 km" is said "about three point nine kilometres", "482 m" "about four hundred and eighty
+// metres". The card keeps the true figure. Metres that would round to a thousand or more stay as they are (a
+// distance changes unit at 1 km). js/briefingcheck.js works the rounding out again with its own arithmetic.
+export function speechFigure(shown) {
+  const m = String(shown ?? "").match(/^(-?[\d,]+(?:\.\d+)?)\s(.+)$/);
+  const v = m ? +m[1].replace(/,/g, "") : NaN;
+  if (!Number.isFinite(v) || v === 0) return { text: String(shown ?? ""), about: false, ratio: 1 };
+  const r = +v.toPrecision(2);
+  if (r === v || (m[2] === "m" && Math.abs(r) >= 1000)) return { text: String(shown), about: false, ratio: 1 };
+  return { text: `${Number.isInteger(r) ? group(r) : String(r)} ${m[2]}`, about: true, ratio: r / v };
+}
+export const sayRounded = (shown) => { const f = speechFigure(shown); const q = sayQuantity(f.text); return q && f.about ? `about ${q}` : q; };
+
 export const sayArea = (km2, units = current) => sayQuantity(area(km2, units));
 
 // A height above or below sea level, from metres: whole metres, or whole feet for imperial (a height is never given

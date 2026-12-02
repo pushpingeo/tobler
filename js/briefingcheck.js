@@ -6,7 +6,8 @@
 import { placeParts } from "./relevance.js";
 import { ON_WORDS, EDGE_WORDS, AROUND_WORDS, NEAR_WORDS } from "./placewords.js";
 import * as U from "./units.js";
-import { MAX_WORDS } from "./briefing.js";
+import { MAX_WORDS, FAILED_HINT } from "./briefing.js";
+import { ladderFor } from "./reach.js";
 
 // ---- Numbers, read from words (independent of js/units.js sayNumber) --------------------------------------------
 const SMALL = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13,
@@ -46,7 +47,7 @@ export function spokenNumbers(text) {
     if (square && unit) unit = SQUARE[unit] || unit;
     const counts = !unit && COUNTED.has(w[j]);
     if (!unit && !counts && j - i === 1 && w[i] === "one" && !frac) { i = j - 1; continue; }
-    out.push({ num, unit, text: frac ? `${Math.trunc(Math.abs(num))}.${frac}` : String(Math.abs(num)) });
+    out.push({ num, unit, about: w[i - 1] === "about" || (w[i - 1] === "minus" && w[i - 2] === "about"), text: frac ? `${Math.trunc(Math.abs(num))}.${frac}` : String(Math.abs(num)) });
     i = (unit ? k : j) - (unit ? 0 : 1);
   }
   return out;
@@ -60,6 +61,12 @@ const ABSENCE = /\b(?:none|nothing)\s+(?:was\s+|were\s+|is\s+)?(?:found|nearby|p
 const COORD = /-?\d{1,3}\.\d{3,}|\b\d{5,6}\s*,?\s*\d{5,7}\b|\b[A-Z]{2}\s?\d{3,5}\s?\d{3,5}\b|\b1\s?:\s?\d{3,}\b/;
 const PLACE = { on: /\bon the site\b/, edge: /\bat the site's edge\b/, search: /\bin the search area\b/, away: /\bfrom the edge\b/ };
 const words = (t) => String(t).split(/\s+/).filter(Boolean).length;
+// Two significant figures, by its own arithmetic (the writer uses toPrecision): the only rounding a voice may do.
+const twoFigures = (x) => { if (!x) return 0; const p = 10 ** (Math.floor(Math.log10(Math.abs(x))) - 1); return Math.round(x / p) * p; };
+const close = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+// A figure said for one shown: the same figure with no "about", or, with "about", the shown figure to two significant
+// figures where that differs from it.
+const saysShown = (n, v) => n.unit === v.unit && (n.about ? close(n.num, twoFigures(+v.text)) && !close(+v.text, twoFigures(+v.text)) : n.text === v.text);
 
 // { ok, problems: [..] }. Nothing is fixed here; a problem means the briefing isn't shown.
 export function checkBriefing(briefing, record) {
@@ -97,6 +104,12 @@ export function checkBriefing(briefing, record) {
     if ((g.cards || []).length + (g.more || 0) !== unanswered.length) bad(`the not-checked scene counts ${(g.cards || []).length + (g.more || 0)}, the record has ${unanswered.length}`);
     const ids = new Set(unanswered.map((c) => c.id));
     for (const c of g.cards || []) { if (!ids.has(c.gap)) bad(`the not-checked scene lists ${c.gap}, which the record answered`); if (!/^Not checked/.test(c.shown)) bad(`a not-checked card reads "${c.shown}"`); }
+    // Outage words: only for checks whose own reason is that the source didn't answer, counted from the record.
+    const failed = unanswered.filter((c) => c.reason === "failed").length;
+    for (const x of sentencesOf(g).filter((x) => /didn't answer/.test(x.text))) {
+      if (failed < FAILED_HINT) bad(`the not-checked scene blames a service for ${failed} failed checks`);
+      else if (/^All of them/.test(x.text) ? failed !== unanswered.length : !spokenNumbers(x.text).some((n) => n.num === failed)) bad(`the not-checked scene's failed count isn't the record's ${failed}`);
+    }
     if (unanswered.length && !spokenNumbers(g.text ?? sentencesOf(g).map((x) => x.text).join(" ")).some((n) => n.num === unanswered.length)) bad("the not-checked scene doesn't say how many");
   }
   const stats = scenes.find((s) => s.kind === "stats")?.stats;
@@ -120,7 +133,7 @@ export function checkBriefing(briefing, record) {
       // Numbers said: each is a figure this sentence's card shows, unit and all; a fact sentence says all of them.
       const said = spokenNumbers(x.text), shown = (x.shown || []).flatMap(shownNumbers), left = [...shown];
       for (const n of said) {
-        const k = left.findIndex((v) => v.text === n.text && v.unit === n.unit);
+        const k = left.findIndex((v) => saysShown(n, v));
         if (k < 0) bad(`${where}: says ${n.text}${n.unit ? ` ${n.unit}` : ""}, which its card doesn't show`); else left.splice(k, 1);
       }
       if (x.exact && left.length) bad(`${where}: doesn't say ${left.map((v) => `${v.text} ${v.unit}`.trim()).join(", ")}`);
@@ -135,6 +148,9 @@ export function checkBriefing(briefing, record) {
         if (kind === "away") {
           if (!(x.shown || []).includes(dist(km))) bad(`${where}: its figure isn't the record's ${dist(km)}`);
           if (!card?.shown.includes(dist(km))) bad(`${where}: its card doesn't show the record's ${dist(km)}`);
+          // A rounded distance stays in the record's band of the distance ladder.
+          const shownKm = shownNumbers(dist(km))[0], d = said.find((n) => n.about && shownKm && n.unit === shownKm.unit);
+          if (d) { const band = (v) => ladderFor(units).findIndex((e) => v <= e + 1e-9); if (band(km * d.num / +shownKm.text) !== band(km)) bad(`${where}: rounding moves ${dist(km)} into another distance band`); }
         }
       } else if (s.kind === "findings") {
         // A name or a concern places nothing.

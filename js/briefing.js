@@ -1,7 +1,8 @@
 // The video briefing, built in code from one screening record (skills/video-briefing/SKILL.md; plan of 2 Dec).
 // No model call: which scenes exist, which flags sit in which scene, what each card shows and every sentence of the
 // narration come from the record and the skill's sentence patterns. Each sentence that states a fact is built round
-// one value, and the number said is the number shown (js/units.js sayDist and friends), so the same record always
+// one value. The card shows the record's figure; the voice says it to two significant figures, with "about" when
+// that changes it (js/units.js speechFigure; Rob, 2 Dec, evening), and never across a distance band. The same record always
 // gives the same briefing and nothing can be said that the record doesn't hold (lesson 3). The lab demo had a model
 // write the script and code check it afterwards; a check after the fact proves the numbers, not the sentence.
 // No DOM, so the tests and the page share it. js/briefingcheck.js reads the result back, independently.
@@ -9,11 +10,20 @@ import { shortLabel, inSentence, isRelevanceRun, isDirect, placeParts, spokenPla
 import { placePhraseIn } from "./placewords.js";
 import { topicOf, topicInfo } from "./findings.js";
 import * as U from "./units.js";
+import { ladderFor } from "./reach.js";
 
 export const MAX_WORDS = 400;
 export const MAX_SECONDS = 180; // "two to three minutes"
 export const WORDS_PER_SECOND = 2.45; // about 150 words a minute, as the lab's voices measured
 const MIXED_SCENE = 3, CARDS_PER_SCENE = 4, GAPS_SAID = 3, GAP_CARDS = 4;
+export const FAILED_HINT = 3; // checks whose source didn't answer, before the briefing suggests running again
+
+// The one service behind every failed check, when there is one: a publisher or dataset they share, or OpenStreetMap
+// when each reason names it (its checks carry no dataset). Otherwise "" and the line says "a data service".
+function failedSource(failed) {
+  const names = new Set(failed.map((c) => c.source?.publisher || c.source?.dataset || (/OpenStreetMap/.test(c.why || "") ? "OpenStreetMap" : "")));
+  return names.size === 1 ? [...names][0] : "";
+}
 
 // How long each scene and sentence lasts, from the words: about 150 words a minute, a short pause after each sentence,
 // a breath before and after each scene. A voice's own clips will replace this (the lab measured them); until then the
@@ -118,7 +128,11 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
   if (!canBrief(record)) throw new Error("this run has no briefing: it isn't a constraints screen ordered by where its findings are");
   if (!lines) throw new Error("briefing: the skill's lines are missing");
   const r = record.tobler_run, L = lines;
-  const dist = (km) => U.dist(km, units), sayDist = (km) => U.sayDist(km, units);
+  const dist = (km) => U.dist(km, units);
+  // A distance is rounded for speech only when the rounded figure stays in the same band of the distance ladder
+  // ("within 1 km" never becomes "about one kilometre" said of 1.04 km); otherwise it's said as shown.
+  const band = (km) => ladderFor(units).findIndex((e) => km <= e + 1e-9);
+  const sayDist = (km) => { const f = U.speechFigure(dist(km)); return f.about && band(km * f.ratio) === band(km) ? U.sayRounded(dist(km)) : U.sayDist(km, units); };
   const scenes = [];
   const scene = (kind, title, extra = {}) => { const s = { id: String(scenes.length + 1).padStart(2, "0"), kind, title, chip: title, topics: [], flags: [], sentences: [], cards: [], ...extra }; scenes.push(s); return s; };
   const say = (s, text, more = {}) => { s.sentences.push({ text, card: null, flag: null, shown: [], ...more }); };
@@ -133,11 +147,14 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
 
   // 2. The site: size and height. (No nearest town: known fault 5.)
   const s2 = scene("site", "The site", { focus: "site" });
-  const area = U.area(r.site.area_km2, units), areaSaid = U.sayArea(r.site.area_km2, units);
+  const area = U.area(r.site.area_km2, units), areaSaid = U.sayRounded(area);
   if (area && areaSaid) { s2.cards.push({ label: "Area", shown: area, topic: null }); say(s2, fill(L.area, { area: areaSaid }), { card: 0, shown: [area], exact: true }); }
   const lo = r.elevation?.min_m, hi = r.elevation?.max_m;
   if (Number.isFinite(lo) && Number.isFinite(hi)) {
-    const h = (m) => U.height(Math.abs(m), units), sh = (m) => U.sayHeight(Math.abs(m), units);
+    // Each end rounded for speech, unless rounding would make the two ends the same figure.
+    const h = (m) => U.height(Math.abs(m), units);
+    const same = U.speechFigure(h(lo)).text === U.speechFigure(h(hi)).text;
+    const sh = (m) => (same ? U.sayHeight(Math.abs(m), units) : U.sayRounded(h(m)));
     const card = s2.cards.length;
     if (lo < 0 && hi >= 0) {
       s2.cards.push({ label: "Height", shown: `${h(lo)} below sea level to ${h(hi)} above`, topic: null });
@@ -195,6 +212,15 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
   if (!unanswered.length) say(gs, L.gaps_none);
   else {
     say(gs, fill(L.gaps_open, { unanswered: n(unanswered.length, "check", "checks") }), { shown: [String(unanswered.length)] });
+    // A service that didn't answer is usually a passing outage, not a gap in Tobler's data: when it's behind three or
+    // more of them, say so and suggest running again (Rob, 2 Dec, evening). The reason is the check's own, set in code.
+    const failed = unanswered.filter((c) => c.reason === "failed");
+    if (failed.length >= FAILED_HINT) {
+      const src = failedSource(failed);
+      const line = failed.length === unanswered.length ? (src ? L.gaps_failed_all_named : L.gaps_failed_all) : src ? L.gaps_failed_named : L.gaps_failed;
+      say(gs, fill(line, { failed: cap(U.sayCount(failed.length)), source: src }), { shown: [String(failed.length)], part: "failed" });
+      say(gs, L.gaps_again);
+    }
     say(gs, L.gaps_rule);
     const label = (c) => shortLabel(c.label || c.id || "");
     unanswered.slice(0, GAP_CARDS).forEach((c) => {
