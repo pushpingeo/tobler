@@ -31,8 +31,8 @@ Judgement calls made while building, newest first. Bigger product decisions live
 - **The pools now:** described places: the Oracle campus for a solar farm and for housing, Newlands Hill, The
   Droves. Coordinates: Scoop Hill in latitude and longitude, and the same place as a grid reference. "Refused" is
   out of the Scoop Hill wording until a screen surfaces what it was refused on.
-- Tested: `npm test`; `browser-welcome` (22 pass). No gate: nothing a screen reads changed. The exact strings in
-  the pool are the ones replayed, except none: all six were run as written.
+- Tested: `npm test`; `browser-welcome` (22 pass). No gate: nothing a screen reads changed. All six strings
+  in the pool were replayed exactly as written.
 
 ## 2 Dec 2026 (just after midnight): the slider dims the map beyond its distance; greyed flags say why
 - **Rob, after trying the one-slider filter:** stopping the slider anywhere should mask the map as the old
