@@ -156,7 +156,9 @@ export function showRun(record) {
     entry.km = km;
     slider.value = String(stepOf(km));
     paintReach(entry);
-    if (W.shownRun === r.id) { W.findingLimit = km; drawFindings(); paintMask(); }
+    // The slider always works on the map: a run that isn't the one shown is put there first (the scope buttons did).
+    if (W.shownRun !== r.id) showRunOnMap(record, { fit: false });
+    else { W.findingLimit = km; drawFindings(); paintMask(); }
   };
   slider.addEventListener("input", () => setKm(steps[+slider.value] ?? 0));
   // Screened inside the area only: say so. Otherwise the slider's first stop is the site itself (was two scope buttons).
@@ -668,7 +670,10 @@ function paintReach(entry) {
   stale.hidden = !differs || !!r.study; // a study is judged once from its checks; the slider only shows more or less of them
   if (differs) {
     const was = r.assessed_within_km === 0 && entry.area ? "inside the area only" : `findings up to ${U.dist(r.assessed_within_km)}`;
-    stale.querySelector("span").textContent = `The flags were written for ${was}.`;
+    // Greyed flags get their reason in words, not only a tooltip (Rob, 2 Dec: "greyed out for some reason").
+    const dim = card.querySelectorAll(".flag.beyond").length;
+    const greyed = dim ? ` ${dim === 1 ? "1 is" : `${dim} are`} greyed: ${dim === 1 ? "its" : "their"} evidence is all ${inside ? "outside the area" : `beyond ${U.dist(km)}`}.` : "";
+    stale.querySelector("span").textContent = `The flags were written for ${was}.${greyed}`;
     stale.querySelector("button").textContent = inside ? "Re-assess inside the area" : `Re-assess at ${U.dist(km)}`;
   }
 }

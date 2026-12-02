@@ -9,7 +9,7 @@ import { TOPICS, topicOf, topicInfo, colourExpression, themeFor, bandOf, BAND_OP
 import { evidenceOf, isArea } from "../ntrrun.js";
 import * as U from "../units.js";
 import { relationPart, whereWords } from "../relation.js";
-import { runRings, runFurthest, isLegacy } from "../reach.js";
+import { runRings, runFurthest, isLegacy, sliderSteps } from "../reach.js";
 import { placeRole, whereText, SEARCH_BAND } from "../siterole.js";
 import { W, $, C, store, ref, places, runs } from "./state.js";
 import { withExtras, drawStyles, setMode, focusPlace, onFinish, onSelect, onDeleted } from "./places.js";
@@ -565,10 +565,21 @@ export function paintMask() {
   const e = W.shownRun ? runs.get(W.shownRun) : null;
   const site = e?.record.features.find((f) => f.properties.role === "site");
   const on = !!(e && site && isArea(site) && e.km === 0);
-  map.getSource("mask")?.setData(on ? maskOutside(site) : turf.featureCollection([]));
+  // Short of the furthest reach, everything beyond the slider's distance is dimmed too (Rob, 2 Dec): the same
+  // buffer the rings are drawn from, so the dimming starts on a ring.
+  const r = e?.record.tobler_run;
+  const part = !!(e && site && !on && r.extent !== "inside" && !r.budget && e.km > 0 && e.km < (sliderSteps(r, true, U.getUnits()).at(-1) ?? 0) - 1e-9); // the slider's own last stop, so miles work too
+  map.getSource("mask")?.setData(on ? maskOutside(site) : part ? maskOutside(reachShape(r.id, site, e.km)) : turf.featureCollection([]));
   if (!e || !site) return;
   if (on || e.record.tobler_run.extent === "inside") { ringsAround = null; ringsArgs = null; map.getSource("rings")?.setData(turf.featureCollection([])); }
   else drawRings(site, ringsFor(e.record.tobler_run));
+}
+// The site grown by a distance, kept per run and distance so dragging the slider back and forth buffers each step once.
+const reachShapes = new Map();
+function reachShape(id, site, km) {
+  const key = `${id}:${km}`;
+  if (!reachShapes.has(key)) { if (reachShapes.size > 60) reachShapes.clear(); reachShapes.set(key, turf.buffer(site, km, { units: "kilometers", steps: 32 })); }
+  return reachShapes.get(key);
 }
 // The world with the site cut out. MapLibre tells holes from outer rings by winding, so holes go clockwise.
 function maskOutside(site) {

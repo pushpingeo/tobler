@@ -2,6 +2,24 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 2 Dec 2026 (just after midnight): the slider dims the map beyond its distance; greyed flags say why
+- **Rob, after trying the one-slider filter:** stopping the slider anywhere should mask the map as the old
+  inside/outside buttons did, and flags "just appeared greyed out for some reason".
+- **The map is dimmed beyond the slider's distance** at every stop short of the furthest (`paintMask` in
+  `js/ws/map.js`): the world with the site grown by that distance cut out, from the same buffer the rings use, so the
+  dimming starts on a ring. At the furthest stop nothing is dimmed, as before; at the first, everything outside the
+  site, as before. The rings stay. The furthest stop is the slider's own last step, so it holds in miles. Buffers are
+  kept per run and distance (`reachShape`), so dragging back and forth buffers each step once. Display only.
+- **The slider on a card whose run isn't the one on the map** now puts that run there first (the scope buttons did;
+  the slider used to do nothing to the map).
+- **Greyed flags were by design** (all of a flag's evidence is beyond the slider's distance) but the reason was only
+  a hover tooltip, which a phone doesn't have. The line over Re-assess now says it: "The flags were written for
+  findings up to 50 km. 2 are greyed: their evidence is all beyond 1 km."
+- **Left as is (Rob: "I guess that's logical"):** the flags themselves change only on Re-assess.
+- **Tested:** `npm test`; browser checks run-card (two new assertions), units, budget, study, search-area, sheet, ux,
+  cards and outofdate, desktop and phone; the 1 km screenshot looked at. **Not tested:** the other browser checks;
+  a real phone; a live run; a very detailed outline (each stop buffers it once, as the rings already do).
+
 ## 1 Dec 2026 (near midnight): the welcome card's ways to start (Rob: "I like A")
 
 - **What Rob asked:** fewer canned prompts on the landing panel, more room, and a way to show what else Tobler takes

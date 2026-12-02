@@ -202,6 +202,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     mask: window.__ws.map.getSource("mask")._data.features?.length ?? 0,
     rings: window.__ws.map.getSource("rings")._data.features?.length ?? 0,
     staleText: document.querySelector(".run .stale button").textContent,
+    staleLine: document.querySelector(".run .stale span").textContent,
     reply: [...document.querySelectorAll(".msg.analyst")].at(-1).textContent.slice(0, 120),
     decision: document.querySelector(".run .decision").hidden ? "" : document.querySelector(".run .decision").textContent,
     next: document.querySelector(".run .flag .next")?.textContent || "",
@@ -340,6 +341,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   s = await st();
   check(s.onMap === 2 && s.out === "1 km", `${label}: slider to 1 km leaves 1 finding and the wide area on the map (${s.onMap})`);
   check(s.stale && s.beyond === 1, `${label}: re-assess offered, wreck flag dimmed as beyond (${s.beyond})`);
+  check(s.mask === 1 && s.rings > 0, `${label}: short of the furthest reach the map is dimmed beyond the slider's distance, rings kept (mask ${s.mask}, rings ${s.rings})`);
+  check(/1 is greyed: its evidence is all beyond 1 km\./.test(s.staleLine), `${label}: the greyed flag's reason is in words (${s.staleLine})`);
   // One sentence and one slider (1 Dec, night): the count, how far, how many are on the site; the wide area isn't counted.
   check(/^1 finding within 1 km/.test(s.line) && s.onsite === "1 on site" && s.valuetext === "1 finding within 1 km", `${label}: the filter is one sentence: count, distance, how many on site (${s.line})`);
   check(s.noScope && !/Nearest|wide area/.test(s.line) && s.ends === "On site50 km", `${label}: no scope buttons and no small text; the slider runs from "On site" to the furthest reach (${s.ends})`);
