@@ -1,19 +1,22 @@
 // The welcome card's two examples (Rob, 1 Dec, night): one described place and one set of coordinates, each on the
 // row that says how a site can be given. They come from the industry profile (catalogue/industries/<id>.json,
 // "examples"), so each industry shows its own.
-// - local, regional, global: described places, one pool for the "Describe a place" row.
-//   - local: a site of a few hectares in places the atlas covers well (housing and warehouses are outside the
-//     profile, so they also show the general-screen caveat).
-//   - regional: wind and solar schemes that are proposed but not yet decided, so the screen is genuinely before
-//     consent and the map doesn't show them built. Newlands Hill (Scottish s36 inquiry) and The Droves (NSIP
-//     EN0110013) were both undecided on 22 Nov 2026. Swap them out once decided.
-//   - global: projects from the IFC evaluation set with high or medium location confidence, calm and well documented.
-// - coordinates: a site given by typed coordinates, for the "Paste coordinates" row. Scoop Hill is the one decided
-//   scheme (refused 5 Feb 2026; Rob relaxed "undecided only" for it, 1 Dec): never built, so the map doesn't show
-//   it, and its decision is public, so a visitor can hold the screen against it. The coordinates are the planning
-//   appeals record's (DPEA case WIN-170-2008).
+// - local, regional (and global, if a profile has any): described places, one pool for the "Describe a place" row.
+//   Each names something the analyst can find or build without asking (2 Dec, from the session logs and live
+//   replays): a named site with a mapped outline (the Oracle campus; Ravenscraig was tried and found one time in three), an area a published boundary
+//   answers (The Droves: the Planning Inspectorate's own outline), or a size and an offset from a town (Newlands
+//   Hill). "On the edge of" a town is out: the analyst asked which edge five times in six. No example outside the
+//   UK for now: screens there came back "insufficient evidence" with most checks unanswered (Costa Rica, Croatia,
+//   Portugal, the Netherlands, New South Wales and California, 2 Dec), which is honest but no place to start.
+//   Newlands Hill (Scottish s36 inquiry) and The Droves (NSIP EN0110013) were both undecided on 22 Nov 2026, so the
+//   screen is genuinely before consent and the map doesn't show them built. Swap them out once decided.
+// - coordinates: a site given by typed coordinates, for the "Paste coordinates" row: one in latitude and longitude,
+//   one as a British National Grid reference (the same place, so the datum conversion shows). Scoop Hill is the one
+//   decided scheme (refused 5 Feb 2026; Rob relaxed "undecided only" for it, 1 Dec): never built, so the map doesn't
+//   show it. The coordinates are the planning appeals record's (DPEA case WIN-170-2008). The example doesn't say
+//   "refused": the screen doesn't yet surface either ground of refusal (docs/decisions.md, 2 Dec).
 // No oil and gas, no mining. Screening examples say where and how big, so the analyst acts rather than asks.
-// Each should be tried through the live analyst before it goes in (docs/decisions.md).
+// Each is tried through the live analyst, as written, before it goes in (docs/decisions.md).
 
 const PLACE_KINDS = ["local", "regional", "global"];
 

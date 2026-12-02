@@ -130,7 +130,7 @@ await test("a country only clipped at an area's edge is 'touching', not 'across'
 await test("welcome examples: one described place and one by coordinates, never the place shown last, none about oil and gas", async () => {
   const { pickStarts } = await import("../js/examples.js");
   const EXAMPLES = JSON.parse(readFileSync(new URL("../catalogue/industries/energy.json", import.meta.url))).examples;
-  const places = [...EXAMPLES.local, ...EXAMPLES.regional, ...EXAMPLES.global];
+  const places = [...EXAMPLES.local, ...EXAMPLES.regional, ...(EXAMPLES.global || [])];
   const first = pickStarts(EXAMPLES, () => 0), last = pickStarts(EXAMPLES, () => 0.999);
   assert.deepEqual(first, { place: places[0], coordinates: EXAMPLES.coordinates[0] });
   assert.deepEqual(last, { place: places.at(-1), coordinates: EXAMPLES.coordinates.at(-1) });
@@ -138,10 +138,12 @@ await test("welcome examples: one described place and one by coordinates, never 
   for (const p of places) for (const r of [0, 0.5, 0.999]) assert.notEqual(pickStarts(EXAMPLES, () => r, p).place, p);
   assert.equal(pickStarts({ local: ["only"] }, () => 0, "only").place, "only"); // unless it is the only one
   assert.deepEqual(pickStarts({}), { place: null, coordinates: null });
-  // The coordinates example holds coordinates that code reads (js/coords.js), so the analyst is handed a position.
-  const { parseCoordinates } = await import("../js/coords.js");
-  for (const e of EXAMPLES.coordinates) assert.ok(/-?\d+\.\d+, -?\d+\.\d+/.test(e) && parseCoordinates(e.match(/-?\d+\.\d+, -?\d+\.\d+/)[0]), e);
+  // Each coordinates example holds coordinates that code reads (js/coords.js), so the analyst is handed a position.
+  const { coordinateNote } = await import("../js/coords.js");
+  for (const e of EXAMPLES.coordinates) assert.ok(coordinateNote(e), e);
   assert.ok(!Object.values(EXAMPLES).flat().some((e) => /oil|gas|platform|block \d|mine|pipeline/i.test(e)));
+  // None leaves the analyst asking where (2 Dec: "on the edge of" a town did, five times in six in the logs).
+  assert.ok(!places.some((e) => /on the edge of/i.test(e)));
 });
 
 console.log(`${passed} workspace tests passed`);

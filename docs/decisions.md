@@ -2,6 +2,38 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 2 Dec 2026 (small hours): the welcome card's examples, chosen from the logs and live replays (Rob asked)
+
+- **Asked:** a sensible set of example prompts: the Livingston warehouse left the analyst asking where, and should
+  Scoop Hill be the described place instead?
+- **From the logs** (68 sessions, 20 to 29 Nov): "on the edge of" a town made the analyst ask which edge in five of
+  six tries (Linlithgow housing, Livingston warehouse). A named site with a mapped outline ran straight through
+  nearly every time (the Oracle campus in Linlithgow, 12 ha, Rob's own test).
+- **Tried live** (`try-requests`, 2 Dec, 27 conversations, each with "Yes, go ahead"). Every one reached its plan
+  card in the first turn; none asked a question. What differed was what was found and how much could be checked:
+  - Oracle campus, solar (2 of 2: the mapped outline, 12 flags, 5 of 47 checks with no data); for housing (1 of 1).
+  - The Droves (2 of 2: the Planning Inspectorate's own boundary, 9.3 km², high confidence).
+  - Newlands Hill (2 of 2: a 10 km² square from the offset, medium confidence).
+  - Scoop Hill by coordinates, latitude and longitude (3 of 3) and grid reference NY 155 985 (2 of 2: converted
+    through the EPSG registry, a 57 km² square).
+  - **Scoop Hill by name** (2 tries): once the NatureScot proposals layer gave the real 55 km² outline; once the
+    search took 27 s, returned only an OpenStreetMap hill top, and the screen ran on a default search area.
+    `find_place` said nothing about a layer not answering. A fault for the plan; it is why Scoop Hill stays the
+    coordinates example and isn't the described one.
+  - Kirkton Energy Park by name (1 of 1: real outline; the World Heritage Site on the site is flagged, which is
+    what it was refused on). Held back from the pool: same layer, same risk, one run.
+  - Ravenscraig for housing (1 of 3 found the mapped outline; twice a low-confidence search area). Out.
+  - Whitelee (found, but "repowering" wasn't read as what's planned), Cockenzie and Rugeley ("power station" in the
+    name was read as a second thing planned). Out.
+  - Outside the UK (Évora, Reventazón, Rudine, Zuid-Beijerland, Dubbo, Lancaster in California): all placed and
+    screened, all "insufficient evidence", with 3 to 15 checks unanswered of 10 to 23. Out of the welcome card
+    until a country has its data. This drops the two IFC examples (Rob's 22 Nov rule was one per scale).
+- **The pools now:** described places: the Oracle campus for a solar farm and for housing, Newlands Hill, The
+  Droves. Coordinates: Scoop Hill in latitude and longitude, and the same place as a grid reference. "Refused" is
+  out of the Scoop Hill wording until a screen surfaces what it was refused on.
+- Tested: `npm test`; `browser-welcome` (22 pass). No gate: nothing a screen reads changed. The exact strings in
+  the pool are the ones replayed, except none: all six were run as written.
+
 ## 2 Dec 2026 (just after midnight): the slider dims the map beyond its distance; greyed flags say why
 - **Rob, after trying the one-slider filter:** stopping the slider anywhere should mask the map as the old
   inside/outside buttons did, and flags "just appeared greyed out for some reason".

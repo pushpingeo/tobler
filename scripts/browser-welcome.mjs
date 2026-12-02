@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const SHOTS = process.argv[3] || null;
 const EXAMPLES = JSON.parse(readFileSync(new URL("../catalogue/industries/energy.json", import.meta.url))).examples;
-const PLACES = [...EXAMPLES.local, ...EXAMPLES.regional, ...EXAMPLES.global];
+const PLACES = [...EXAMPLES.local, ...EXAMPLES.regional, ...(EXAMPLES.global || [])];
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 const results = [];
 const check = (ok, what) => results.push(`${ok ? "PASS" : "FAIL"} ${what}`);
@@ -70,7 +70,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const said = await page.evaluate(() => document.querySelector(".msg.user")?.textContent);
   const toModel = JSON.stringify(sent[0]?.messages?.at(-1)?.content || "");
   check(said === coords, `${label}: tapping the row sends its example, word for word (${said})`);
-  check(sent.length >= 1 && toModel.includes("55.2734") && toModel.length > JSON.stringify(coords).length + 40, `${label}: the analyst gets the example with the note that code read the coordinates`);
+  check(sent.length >= 1 && toModel.includes(coords.slice(-8)) && toModel.length > JSON.stringify(coords).length + 40, `${label}: the analyst gets the example with the note that code read the coordinates`);
   check(!errors.length, `${label}: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
   await page.close();
 }

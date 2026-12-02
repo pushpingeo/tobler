@@ -31,7 +31,7 @@ await test("every ready profile names a skill that exists, picks the asset table
     // The profile's themes are IFC framework data until frameworks are data (plan item 3c); each reads as a topic.
     for (const th of p.themes) assert.ok(TOPICS[topicOf(th.ifc || th.id)] && topicOf(th.ifc || th.id) !== "context" || th.id === "context", `${p.id}: theme ${th.id}`);
     assert.deepEqual(p.decisions, DECISIONS);
-    for (const k of ["local", "regional", "global"]) assert.ok(p.examples[k]?.length, `${p.id}: ${k} examples`);
+    for (const k of ["local", "regional", "coordinates"]) assert.ok(p.examples[k]?.length, `${p.id}: ${k} examples`);
     assert.ok(p.wording.screen_chip && p.other_requests);
   }
   for (const entry of index.industries.filter((i) => i.status !== "ready")) assert.ok(entry.label && entry.about);
