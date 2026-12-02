@@ -19,6 +19,7 @@ const PAGES = [
   { page: "report.html", entry: "js/reportpage.js", css: "css/report.css" },
   { page: "sheet.html", entry: "js/sheetpage.js", css: "css/sheet.css" },
   { page: "series.html", entry: "js/seriespage.js", css: "css/sheet.css" },
+  { page: "video.html", entry: "js/videopage.js", css: "css/video.css" },
 ];
 const FETCHED_DIRS = ["skills", "catalogue", "data/ref"];
 const FETCHED_EXT = /\.(json|md)$/;

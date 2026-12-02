@@ -122,12 +122,14 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   await page.goto(`http://localhost:8000/report.html?u=metric&p=p-test#${code}`);
   await page.waitForSelector("#series:not([hidden])", { timeout: 30000 });
   const bar = await page.evaluate(async () => {
-    const bs = ["series", "copy", "data", "print"].map((id) => document.getElementById(id));
-    const icons = [...document.querySelectorAll(".bar-actions .ic")];
+    // Watch briefing (2 Dec) joins the row on a screen's report; it's hidden on an area budget's.
+    const watch = !document.getElementById("watch").hidden;
+    const bs = ["series", ...(watch ? ["watch"] : []), "copy", "data", "print"].map((id) => document.getElementById(id));
+    const icons = [...document.querySelectorAll(".bar-actions button:not([hidden]) .ic")];
     const loaded = await Promise.all(icons.map((i) => { const m = getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage; const url = (m.match(/url\("?([^")]+)"?\)/) || [])[1];
       return url ? fetch(url).then((r) => r.ok && r.headers.get("content-type")?.includes("svg")).catch(() => false) : false; }));
     const tops = new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top)));
-    return { words: bs.map((b) => b.innerText.trim()), icons: icons.length, loaded: loaded.every(Boolean), oneRow: tops.size === 1,
+    return { watch, words: bs.filter((b) => b.id !== "watch").map((b) => b.innerText.trim()), icons: icons.length - (watch ? 1 : 0), loaded: loaded.every(Boolean), oneRow: tops.size === 1,
       inside: bs.every((b) => b.getBoundingClientRect().right <= innerWidth), named: document.getElementById("copy").querySelector(".label").textContent, copyWordsShown: document.getElementById("copy").querySelector(".label").getBoundingClientRect().width > 2 };
   });
   check(bar.icons === 4 && bar.loaded && bar.oneRow && bar.inside && bar.named === "Copy link" && (label === "phone" ? bar.words[0] === "Maps" && bar.words[2] === "Data" && bar.words[3] === "PDF" && !bar.copyWordsShown : bar.words.join("|") === "Map series|Copy link|Download data|Save as PDF" && bar.copyWordsShown),

@@ -109,4 +109,16 @@ await test("I10 one presentation CRS per run: chosen once, by js/presentation.js
   assert.match(src("js/reportpage.js"), /r\.presentation_crs/);
 });
 
+await test("I10 the briefing's map is a display, not an output: no coordinate, grid, tick or scale, and no projection of its own", () => {
+  // Rob's ruling, 2 Dec: a map in a narrated briefing isn't a map sheet, so it is drawn in Web Mercator like the
+  // workspace map. That holds only while it shows none of the things a presentation CRS exists for. If one is ever
+  // wanted, it goes through projectorFor like any other output, and this test changes with Rob's say-so.
+  const src = read("js/videopage.js").replace(/^\s*\/\/.*$/gm, "");
+  assert.ok(!/ScaleControl|NavigationControl|GeolocateControl|new\s+[\w.]*AttributionControl|addControl\s*\(|graticule|\bticks?\b|\bgrid\b/.test(src), "a scale, a grid or a map control on the briefing's map");
+  assert.ok(!/projectorFor|presentation_crs|proj4|["'`]\+proj=/.test(src), "the briefing's map projects nothing itself");
+  assert.ok(!/toFixed\(\s*[4-9]\s*\)|\blat(itude)?\b|\blon(gitude)?\b|\beasting\b|\bnorthing\b/i.test(src.replace(/\.lng\b|\.lat\b/g, "")), "a coordinate written out on the briefing page");
+  assert.match(src, /attributionControl:\s*false/);
+  for (const f of ["video.html", "css/video.css"]) assert.ok(!/maplibregl-ctrl-scale|scale-bar|graticule/.test(read(f)), `${f} styles a scale or a grid`);
+});
+
 console.log(`${passed} invariant tests passed`);

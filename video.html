@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Briefing · Tobler</title>
+<link rel="icon" href="img/tobler.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="js/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/video.css?v=a7121df4">
+<script src="js/vendor/maplibre-gl.js"></script>
+<script type="importmap">
+{
+ "imports": {
+  "./js/areabudget.js": "./js/areabudget.js?v=a8ec56a8",
+  "./js/atlasfeatures.js": "./js/atlasfeatures.js?v=aea7591d",
+  "./js/briefing.js": "./js/briefing.js?v=e1332b75",
+  "./js/briefingcheck.js": "./js/briefingcheck.js?v=f632d7e1",
+  "./js/config.js": "./js/config.js?v=dadf4b32",
+  "./js/datatools.js": "./js/datatools.js?v=1dd749c8",
+  "./js/developable.js": "./js/developable.js?v=1fdb97bd",
+  "./js/findings.js": "./js/findings.js?v=0ad6b1be",
+  "./js/gazetteer.js": "./js/gazetteer.js?v=8de7f9ff",
+  "./js/licence.js": "./js/licence.js?v=3385dd2d",
+  "./js/nearness.js": "./js/nearness.js?v=6807b2f9",
+  "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=92c7b92e",
+  "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
+  "./js/projectstore.js": "./js/projectstore.js?v=c0e11ae3",
+  "./js/reference.js": "./js/reference.js?v=c23a5252",
+  "./js/relation.js": "./js/relation.js?v=1dfb524a",
+  "./js/relevance.js": "./js/relevance.js?v=4f4d2731",
+  "./js/runsource.js": "./js/runsource.js?v=f2de2bfb",
+  "./js/share.js": "./js/share.js?v=4c49486f",
+  "./js/siterole.js": "./js/siterole.js?v=22510630",
+  "./js/units.js": "./js/units.js?v=cfc44e9e",
+  "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
+  "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
+  "./js/videopage.js": "./js/videopage.js?v=2a7c0143",
+  "@turf/turf": "./js/vendor/turf.js?v=555787c6",
+  "osmtogeojson": "./js/vendor/osmtogeojson.js?v=75ffea00"
+ }
+}
+</script>
+<script type="application/json" id="asset-versions">
+{
+ "skills/cartography/SKILL.md": "skills/cartography/SKILL.md?v=94084540",
+ "skills/contamination-desk-study/SKILL.md": "skills/contamination-desk-study/SKILL.md?v=bed4993b",
+ "skills/coordinate-reference/SKILL.md": "skills/coordinate-reference/SKILL.md?v=30f0b981",
+ "skills/coordinate-reference/datums.md": "skills/coordinate-reference/datums.md?v=d513687d",
+ "skills/coordinate-reference/operations.md": "skills/coordinate-reference/operations.md?v=c2d3f852",
+ "skills/developable-area/SKILL.md": "skills/developable-area/SKILL.md?v=b8026fef",
+ "skills/ntr-screening/SKILL.md": "skills/ntr-screening/SKILL.md?v=c829f74d",
+ "skills/ntr-screening/operations.md": "skills/ntr-screening/operations.md?v=224cb367",
+ "skills/place-finding/SKILL.md": "skills/place-finding/SKILL.md?v=4ad70e6b",
+ "skills/place-finding/operations.md": "skills/place-finding/operations.md?v=5603be0c",
+ "skills/video-briefing/SKILL.md": "skills/video-briefing/SKILL.md?v=7dfa9964",
+ "catalogue/anchors.json": "catalogue/anchors.json?v=4239096c",
+ "catalogue/assets.json": "catalogue/assets.json?v=2052da8d",
+ "catalogue/checks.json": "catalogue/checks.json?v=caf34958",
+ "catalogue/grids.json": "catalogue/grids.json?v=232a38cb",
+ "catalogue/industries/energy.json": "catalogue/industries/energy.json?v=adc47919",
+ "catalogue/industries/index.json": "catalogue/industries/index.json?v=3e703a5e",
+ "catalogue/osm-snapshot.json": "catalogue/osm-snapshot.json?v=c4fa12b6",
+ "catalogue/sssi_irz_codes.json": "catalogue/sssi_irz_codes.json?v=1790ecf5",
+ "catalogue/trusted.json": "catalogue/trusted.json?v=ba1feee4",
+ "data/ref/coastline.json": "data/ref/coastline.json?v=e913d7a4",
+ "data/ref/countries.json": "data/ref/countries.json?v=bd02bffd",
+ "data/ref/lakes.json": "data/ref/lakes.json?v=819467cc",
+ "data/ref/places.json": "data/ref/places.json?v=d095bb9f",
+ "data/ref/rivers.json": "data/ref/rivers.json?v=a6c03938",
+ "data/ref/uk-areas.json": "data/ref/uk-areas.json?v=8ee95b73"
+}
+</script>
+</head>
+<body>
+<div class="bar">
+  <a class="brand" href="./"><img src="img/tobler.svg" alt=""> Tobler</a>
+  <span class="bar-title" id="bar-title">Briefing</span>
+  <a id="to-report" class="bar-link" href="./" hidden>Open the report</a>
+</div>
+<main>
+  <p id="status" role="status">Making the briefing from the run…</p>
+  <div id="frame" hidden>
+    <div id="stage" aria-hidden="true">
+      <div id="map"></div>
+      <div id="labels"></div>
+      <div id="inset"></div>
+      <div id="credit"></div>
+      <div id="shade"></div>
+      <header id="brand"><img src="img/tobler.svg" alt=""><div><b>Tobler</b><span id="brand-sub"></span></div></header>
+      <aside id="panel"><div id="chip"></div><h2 id="scene-title"></h2><div id="cards"></div></aside>
+      <section id="full"></section>
+      <div id="caption"><span></span></div>
+      <footer id="chapters"></footer>
+    </div>
+    <button type="button" id="start" aria-label="Play the briefing"><span></span></button>
+  </div>
+  <div id="controls" hidden>
+    <button type="button" id="play" aria-label="Play">Play</button>
+    <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Position in the briefing">
+    <output id="clock">0:00</output>
+    <button type="button" id="again" aria-label="Start again">Start again</button>
+  </div>
+  <section id="below" hidden>
+    <h1 id="below-title"></h1>
+    <p id="below-caption" aria-live="off"></p>
+    <ul id="below-cards"></ul>
+    <p class="note" id="below-note"></p>
+  </section>
+</main>
+<script type="module" src="js/videopage.js?v=2a7c0143"></script>
+</body>
+</html>

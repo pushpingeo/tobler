@@ -207,3 +207,53 @@ export function unitsNote() {
   const name = current === "imperial" ? "feet and miles" : "nautical miles";
   return `The person reads distances in ${name}. Where this summary gives a distance in their units, quote it as written; never convert a number yourself. A figure given only in km stays in km.`;
 }
+
+// ---- Said aloud (the video briefing, 2 Dec) --------------------------------------------------------------------
+// What a voice or a caption says is the figure the card shows, in words: sayDist(1.59) is "one point five nine
+// kilometres" beside a card reading "1.59 km". Both come from dist() or area() above, so the spoken number can never
+// differ from the shown one and nothing is rounded a second time. No "about" or "nearly": those are judgements, and
+// the lab's hand-written script got three of them wrong before a check caught it.
+const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+function wholeWords(n) {
+  if (n < 20) return ONES[n];
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? `-${ONES[n % 10]}` : "");
+  if (n < 1000) return `${ONES[Math.floor(n / 100)]} hundred${n % 100 ? ` and ${wholeWords(n % 100)}` : ""}`;
+  if (n < 1e6) { const r = n % 1000; return `${wholeWords(Math.floor(n / 1000))} thousand${r ? (r < 100 ? ` and ${wholeWords(r)}` : ` ${wholeWords(r)}`) : ""}`; }
+  const r = n % 1e6;
+  return `${wholeWords(Math.floor(n / 1e6))} million${r ? (r < 100 ? ` and ${wholeWords(r)}` : ` ${wholeWords(r)}`) : ""}`;
+}
+// A number as it is written on a card ("1,000", "12.6", "0.05", "-426") in words. Decimals are read digit by digit.
+// Anything that isn't a plain number returns "", never a guess.
+export function sayNumber(written) {
+  const s = String(written ?? "").replace(/,/g, "").replace(/−/g, "-").trim();
+  if (!/^-?\d+(\.\d+)?$/.test(s) || s.replace(/\D/g, "").length > 12) return "";
+  const [whole, frac] = s.replace(/^-/, "").split(".");
+  if (+whole >= 1e9) return "";
+  const words = wholeWords(+whole) + (frac ? ` point ${[...frac].map((d) => ONES[+d]).join(" ")}` : "");
+  return s.startsWith("-") && +s !== 0 ? `minus ${words}` : words;
+}
+export const sayCount = (n) => (Number.isInteger(n) && n >= 0 ? sayNumber(String(n)) : "");
+
+const UNIT_WORDS = {
+  m: ["metre", "metres"], km: ["kilometre", "kilometres"], ft: ["foot", "feet"], mi: ["mile", "miles"], nm: ["nautical mile", "nautical miles"],
+  "m²": ["square metre", "square metres"], ha: ["hectare", "hectares"], "km²": ["square kilometre", "square kilometres"],
+  acre: ["acre", "acres"], acres: ["acre", "acres"], "sq mi": ["square mile", "square miles"], "sq nm": ["square nautical mile", "square nautical miles"],
+};
+// "1.59 km" → "one point five nine kilometres"; "1 mi" → "one mile". "" if the text isn't a number and a known unit.
+export function sayQuantity(shown) {
+  const m = String(shown ?? "").match(/^(-?[\d,]+(?:\.\d+)?)\s(.+)$/);
+  const unit = m && UNIT_WORDS[m[2]];
+  const n = m ? sayNumber(m[1]) : "";
+  return unit && n ? `${n} ${unit[m[1] === "1" ? 0 : 1]}` : "";
+}
+export const sayDist = (km, units = current) => sayQuantity(dist(km, units));
+export const sayArea = (km2, units = current) => sayQuantity(area(km2, units));
+
+// A height above or below sea level, from metres: whole metres, or whole feet for imperial (a height is never given
+// in miles, so dist() doesn't fit). Shown and said from the same rounded figure.
+export function height(m, units = current) {
+  if (m == null || !Number.isFinite(+m)) return "";
+  return units === "imperial" ? `${group(Math.round(+m / M_PER.ft))} ft` : `${group(Math.round(+m))} m`;
+}
+export const sayHeight = (m, units = current) => sayQuantity(height(m, units));

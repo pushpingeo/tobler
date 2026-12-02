@@ -191,6 +191,30 @@ export function placeWords(flag, dist = unitDist) {
   if (d === 0 || (rel.class === "at_edge" && d < 0.0005)) return many ? ", at least one at the site's edge" : "at the site's edge";
   return `, ${many ? "nearest " : ""}${dist(d)} from the edge`;
 }
+// The same answer as placeWords, in parts, for anything that says it aloud (the video briefing, 2 Dec). placeWords
+// writes a card's words, with a figure inside them; a voice needs the figure apart so it can be said in words. One
+// decision, two wordings: a test holds the two in step on every real-run fixture (lesson 7).
+//   { kind: "search" | "on" | "edge" | "away" | "", many, km }
+export function placeParts(flag) {
+  const rel = flag?.relevance;
+  if (!rel) return { kind: "", many: false, km: null };
+  const many = several(flag);
+  if (rel.class === "in_search_area") return { kind: "search", many, km: null };
+  if (rel.class === "on_site") return { kind: "on", many, km: null };
+  const d = rel.distance_km;
+  if (d == null) return { kind: "", many, km: null };
+  if (d === 0 || (rel.class === "at_edge" && d < 0.0005)) return { kind: "edge", many, km: null };
+  return { kind: "away", many, km: d };
+}
+// say: a distance in words (js/units.js sayDist). "" when nothing was measured.
+export function spokenPlace(flag, say) {
+  const { kind, many, km } = placeParts(flag);
+  if (kind === "search") return many ? "at least one in the search area" : "in the search area";
+  if (kind === "on") return many ? "at least one on the site" : "on the site";
+  if (kind === "edge") return many ? "at least one at the site's edge" : "at the site's edge";
+  if (kind === "away") { const d = say(km); return d ? `${many ? "nearest " : ""}${d} from the edge` : ""; }
+  return "";
+}
 export function riskLine(flag, dist = unitDist) {
   if (!flag) return "";
   if (!flag.what) return String(flag.risk || "");

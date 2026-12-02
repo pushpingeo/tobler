@@ -143,7 +143,7 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 
 - **Tests:** `npm test`, and `npm test` in `worker/`. In a fresh clone run `npm ci` first. Read the exit code: the
   tests are chained with `&&`, and a thrown assertion stops the chain without printing "fail".
-- **Browser checks** (`scripts/browser-*.mjs`, 20): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
+- **Browser checks** (`scripts/browser-*.mjs`, 21): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
   `https://` addresses, or it blocks Tobler's own files. A scripted check must queue exactly the model calls the page
@@ -201,6 +201,10 @@ The dated history and reasons are in `docs/decisions.md`; these shape daily work
 - **Map colours:** at most eight; red is the site's alone; colour never carries identity alone.
 - **The replay gate** fails on a regression, a site that didn't run, or any must fact with a check not surfaced
   (Rob, 27 Nov). Gaps are reported apart and never fail it.
+- **Briefings are written by code** (2 Dec): `js/briefing.js` builds the scenes, cards and every sentence from the
+  record and the patterns in `skills/video-briefing/SKILL.md`; no model is called. The number said is the number
+  shown (`sayDist` in `js/units.js`); where a thing is comes from `placeParts`. `js/briefingcheck.js` reads it back
+  and the page won't play a briefing that fails. The briefing's map is a display, not an output (invariant 10).
 - **Scope:** three skills stay visible, an early one marked. Quality means trust in the process, not scoring Tobler's
   decisions against a consultant's. New ideas go on `claude/enhancements.md`, not into the plan.
 

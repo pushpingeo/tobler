@@ -4,7 +4,8 @@ import { whereWords } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import * as U from "./units.js";
 import { topicOf, topicInfo, colourExpression } from "./findings.js";
-import { decodeRun, seriesLink } from "./share.js";
+import { decodeRun, seriesLink, videoLink } from "./share.js";
+import { canBrief } from "./briefing.js";
 import { runDistancesLine, runRings, changesLine } from "./reach.js";
 import { DISCLAIMER } from "./disclaimer.js";
 import { seaLines, seaMatters } from "./seavalues.js";
@@ -126,6 +127,12 @@ try {
   if (tr.presentation_crs?.code && tr.kind !== "budget") {
     $("series").hidden = false;
     $("series").addEventListener("click", () => { location.href = seriesLink(location.href); });
+  }
+  // The briefing (2 Dec): a two-to-three-minute walk through this screen, built in code from the record
+  // (js/briefing.js). For constraints screens ordered by where their findings are; not an area budget.
+  if (canBrief(record)) {
+    $("watch").hidden = false;
+    $("watch").addEventListener("click", () => { location.href = videoLink(location.href); });
   }
 } catch (e) {
   main.replaceChildren(el("p", e.message || String(e), "error"), Object.assign(el("a", "Go to Tobler"), { href: "./" }));

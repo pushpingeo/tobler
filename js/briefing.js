@@ -1,0 +1,223 @@
+// The video briefing, built in code from one screening record (skills/video-briefing/SKILL.md; plan of 2 Dec).
+// No model call: which scenes exist, which flags sit in which scene, what each card shows and every sentence of the
+// narration come from the record and the skill's sentence patterns. Each sentence that states a fact is built round
+// one value, and the number said is the number shown (js/units.js sayDist and friends), so the same record always
+// gives the same briefing and nothing can be said that the record doesn't hold (lesson 3). The lab demo had a model
+// write the script and code check it afterwards; a check after the fact proves the numbers, not the sentence.
+// No DOM, so the tests and the page share it. js/briefingcheck.js reads the result back, independently.
+import { shortLabel, inSentence, isRelevanceRun, isDirect, placeParts, spokenPlace, placeWords } from "./relevance.js";
+import { placePhraseIn } from "./placewords.js";
+import { topicOf, topicInfo } from "./findings.js";
+import * as U from "./units.js";
+
+export const MAX_WORDS = 400;
+export const MAX_SECONDS = 180; // "two to three minutes"
+export const WORDS_PER_SECOND = 2.45; // about 150 words a minute, as the lab's voices measured
+const MIXED_SCENE = 3, CARDS_PER_SCENE = 4, GAPS_SAID = 3, GAP_CARDS = 4;
+
+// How long each scene and sentence lasts, from the words: about 150 words a minute, a short pause after each sentence,
+// a breath before and after each scene. A voice's own clips will replace this (the lab measured them); until then the
+// page and the builder's length come from this one place.
+const LEAD = 0.6, TAIL = 0.9, OPEN_LEAD = 1.2, CLOSE_TAIL = 3.5, PAUSE = 0.25;
+export function timeline(briefing) {
+  let at = 0;
+  return briefing.scenes.map((s, i) => {
+    const lead = i === 0 ? OPEN_LEAD : LEAD, tail = i === briefing.scenes.length - 1 ? CLOSE_TAIL : TAIL;
+    let v = 0;
+    const sentStart = s.sentences.map((x) => { const st = v; v += words(x.text) / WORDS_PER_SECOND + PAUSE; return st; });
+    const sc = { ...s, i, start: at, lead, tail, voice: v, dur: lead + v + tail, sentStart };
+    at += sc.dur;
+    return sc;
+  });
+}
+const lengthOf = (scenes) => { const t = timeline({ scenes }); return t.length ? t.at(-1).start + t.at(-1).dur : 0; };
+
+// The sentence patterns: the JSON block under "## Lines" in the skill (data, as the developable area keeps its rules).
+export function briefingLines(skill) {
+  const m = String(skill?.body ?? skill ?? "").match(/## Lines[\s\S]*?```json\s*\n([\s\S]*?)\n```/);
+  if (!m) throw new Error("the video briefing skill has no Lines block");
+  return JSON.parse(m[1]);
+}
+export const skillVersion = (skill) => String(skill?.body ?? skill ?? "").match(/^version:\s*(\S+)/m)?.[1] || null;
+
+// A briefing is for a constraints screen ordered by relevance. Not an area budget, a study or a run from before 27 Nov.
+export const canBrief = (record) => { const r = record?.tobler_run; return !!r && isRelevanceRun(r) && !r.budget && r.kind !== "budget" && Array.isArray(r.flags) && !!r.site; };
+
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const fill = (pattern, slots) => cap(String(pattern).replace(/\{(\w+)\}/g, (_, k) => { if (slots[k] == null) throw new Error(`briefing: no value for {${k}}`); return slots[k]; }));
+const words = (t) => String(t).split(/\s+/).filter(Boolean).length;
+const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+const hasDigit = (t) => /\d/.test(String(t));
+const THE = /^(United Kingdom|United States|United States of America|Netherlands|Philippines|Bahamas|Gambia|United Arab Emirates|Czech Republic|Dominican Republic|Central African Republic|Democratic Republic of the Congo|Republic of the Congo|Maldives|Seychelles|Solomon Islands|Marshall Islands|Comoros)$/;
+const article = (noun) => (/^[aeiou]/i.test(noun) ? "an" : "a");
+
+// A record's name for a thing, as a person would say it. Scheduled monuments read "Laverhay Cottage, enclosure 480m
+// NNE of"; wild land areas "02. Talla- Hart fell".
+export const plainName = (n) => String(n || "").trim().replace(/^\d+\.\s*/, "").replace(/\s*-\s+/g, "–").replace(/\s+–\s*/g, "–")
+  .replace(/^(.+?), (.+?) \d+\s?m [NSEW]+ of.*$/, (_, place, what) => `${cap(what)} near ${place}`);
+// Is it a real name? Not a dataset's title ("Ancient Woodland Inventory, Scotland (NatureScot)"), not the kind of
+// thing it is ("Water body", "Gas pipeline", "Substation": one capital, then lower case), not a repeat of the flag's
+// own words.
+function realName(name, flag) {
+  const n = plainName(name);
+  if (!n || /[():]/.test(n) || /^unnamed/i.test(n) || /\b(Inventory|dataset|layer)\b/i.test(n)) return "";
+  if (/^[A-Z]?[a-z'’]+( [a-z'’]+)*$/.test(n)) return "";
+  const low = n.toLowerCase();
+  for (const own of [flag?.what, flag?.relevance?.label]) { const o = shortLabel(own || "").toLowerCase(); if (o && (o.startsWith(low) || low.startsWith(o))) return ""; }
+  return n;
+}
+// A name worth saying aloud: a real one, short, with no figure left in it (a road number, a voltage) and no word
+// that places a thing ("Enclosure near Laverhay Cottage" is near the cottage, not the site; the card shows it).
+export function saidName(name, flag) {
+  const n = realName(name, flag);
+  return n && !hasDigit(n) && !placePhraseIn(n) && words(n) <= 7 ? n : "";
+}
+// What the flag is, for a sentence: the analyst's "what" without its brackets; the check's own label when the
+// analyst's words carry a figure, place a thing, or run long.
+function whatOf(flag) {
+  const own = shortLabel(flag.what || String(flag.risk || "").split(": ")[0] || "");
+  const ok = (t) => t && !hasDigit(t) && !placePhraseIn(t) && words(t) <= 10;
+  if (ok(own)) return own;
+  const label = shortLabel(flag.relevance?.label || "");
+  if (ok(label)) return label;
+  return topicInfo(flag.theme).label;
+}
+// The concern, for a sentence: said whole or not at all. Its first clause when the analyst gave several (the line
+// then says "One concern"); nothing when that clause carries a figure, places a thing or runs long. Never cut short:
+// half a list reads as the whole of it.
+function concernOf(flag) {
+  const clauses = String(flag.concern || "").split(";").map((x) => x.replace(/[.\s]+$/, "").trim()).filter(Boolean);
+  const c = clauses[0] || "";
+  if (words(c) < 2 || words(c) > 16 || hasDigit(c) || placePhraseIn(c)) return null;
+  return { text: inSentence(c), first: clauses.length > 1 };
+}
+// The name a card shows: a real name, or a reference with a figure in it (a road number), never the kind of thing.
+const cardName = (name, flag) => { const n = realName(name, flag) || (hasDigit(plainName(name)) && !/[():]/.test(plainName(name)) ? plainName(name) : ""); return n.length > 60 ? `${n.slice(0, 59).replace(/[\s,;]+\S*$/, "")}…` : n; };
+// The card's words for where the flag is: placeWords, as the run card and the report show it.
+const shownPlace = (flag, units) => cap(placeWords(flag, (km) => U.dist(km, units)).replace(/^,\s*/, ""));
+
+// Which flags share a scene: a topic with two or more flags gets its own (split past four cards); single-flag topics
+// share one, three at most. Topics and flags keep the record's order.
+export function findingScenes(flags) {
+  const byTopic = new Map();
+  for (const f of flags) { const t = topicOf(f.theme); if (!byTopic.has(t)) byTopic.set(t, []); byTopic.get(t).push(f); }
+  const out = [];
+  let mixed = [];
+  const flush = () => { if (mixed.length) { out.push({ topics: [...new Set(mixed.map((f) => topicOf(f.theme)))], flags: mixed }); mixed = []; } };
+  for (const [topic, fs] of byTopic) {
+    if (fs.length === 1) { mixed.push(fs[0]); if (mixed.length === MIXED_SCENE) flush(); continue; }
+    for (let i = 0; i < fs.length; i += CARDS_PER_SCENE) out.push({ topics: [topic], flags: fs.slice(i, i + CARDS_PER_SCENE) });
+  }
+  flush();
+  return out;
+}
+
+// { run, skill_version, units, scenes: [{ id, kind, title, chip, topics, flags, sentences: [{ text, card, flag, shown }], cards: [...] }], words, seconds, trimmed }
+// A sentence's `shown` lists the card figures it may say; `card` is the card it brings in.
+export function buildBriefing(record, { lines, units = "metric", country = null, version = null } = {}) {
+  if (!canBrief(record)) throw new Error("this run has no briefing: it isn't a constraints screen ordered by where its findings are");
+  if (!lines) throw new Error("briefing: the skill's lines are missing");
+  const r = record.tobler_run, L = lines;
+  const dist = (km) => U.dist(km, units), sayDist = (km) => U.sayDist(km, units);
+  const scenes = [];
+  const scene = (kind, title, extra = {}) => { const s = { id: String(scenes.length + 1).padStart(2, "0"), kind, title, chip: title, topics: [], flags: [], sentences: [], cards: [], ...extra }; scenes.push(s); return s; };
+  const say = (s, text, more = {}) => { s.sentences.push({ text, card: null, flag: null, shown: [], ...more }); };
+
+  // 1. Title.
+  const asset = String(r.site.asset_label || "").trim();
+  const general = !asset || r.site.asset_type === "general";
+  const where = country ? ` in ${THE.test(country) ? "the " : ""}${country}` : "";
+  const t = scene("title", r.site.name, { chip: "Screening briefing" });
+  say(t, fill(general ? L.title_general : L.title, { site: r.site.name, asset: `${article(asset)} ${asset}`, where }));
+  say(t, L.source);
+
+  // 2. The site: size and height. (No nearest town: known fault 5.)
+  const s2 = scene("site", "The site", { focus: "site" });
+  const area = U.area(r.site.area_km2, units), areaSaid = U.sayArea(r.site.area_km2, units);
+  if (area && areaSaid) { s2.cards.push({ label: "Area", shown: area, topic: null }); say(s2, fill(L.area, { area: areaSaid }), { card: 0, shown: [area], exact: true }); }
+  const lo = r.elevation?.min_m, hi = r.elevation?.max_m;
+  if (Number.isFinite(lo) && Number.isFinite(hi)) {
+    const h = (m) => U.height(Math.abs(m), units), sh = (m) => U.sayHeight(Math.abs(m), units);
+    const card = s2.cards.length;
+    if (lo < 0 && hi >= 0) {
+      s2.cards.push({ label: "Height", shown: `${h(lo)} below sea level to ${h(hi)} above`, topic: null });
+      say(s2, fill(L.height_below, { low: sh(lo), high: sh(hi) }), { card, shown: [h(lo), h(hi)], exact: true });
+    } else if (lo >= 0 && h(lo) === h(hi)) {
+      s2.cards.push({ label: "Height", shown: `${h(lo)} above sea level`, topic: null });
+      say(s2, fill(L.height_flat, { low: sh(lo) }), { card, shown: [h(lo)], exact: true });
+    } else if (lo >= 0) {
+      s2.cards.push({ label: "Height", shown: `${h(lo)} to ${h(hi)} above sea level`, topic: null });
+      say(s2, fill(L.height_range, { low: sh(lo), high: sh(hi) }), { card, shown: [h(lo), h(hi)], exact: true });
+    }
+  }
+  if (!s2.sentences.length) scenes.pop();
+
+  // 3. At a glance. Counted here from the record's own lists, so the figures can't drift from the scenes below.
+  const flags = r.flags || [];
+  const direct = flags.filter((f) => isDirect(f.relevance?.class)).length, further = flags.length - direct;
+  const checks = r.checks || [];
+  const unanswered = checks.filter((c) => c.state === "not_checked").sort((a, b) => (b.must === true) - (a.must === true));
+  const n = (count, one, many) => `${U.sayCount(count)} ${count === 1 ? one : many}`;
+  const g = scene("stats", "At a glance", { stats: { checks: checks.length, flags: flags.length, direct, further, not_checked: unanswered.length } });
+  const dw = L.direct_where[flags.some((f) => f.relevance?.class === "in_search_area") ? "search" : "site"];
+  if (checks.length) say(g, fill(L.checks, { checks: n(checks.length, "check", "checks") }), { shown: [String(checks.length)] });
+  const fl = { flags: n(flags.length, "flag", "flags"), direct: U.sayCount(direct), further: U.sayCount(further), direct_where: dw };
+  const flagLine = !flags.length ? L.flags_none : flags.length === 1 ? (direct ? L.flags_one_direct : L.flags_one_further) : direct && further ? L.flags_both : direct ? L.flags_direct : L.flags_further;
+  say(g, fill(flagLine, fl), { shown: [flags.length, direct, further].map(String) });
+  if (checks.length) say(g, unanswered.length ? fill(L.unanswered, { unanswered: n(unanswered.length, "check", "checks") }) : L.unanswered_none, { shown: [String(unanswered.length)] });
+  if (r.decision?.value === "insufficient evidence") say(g, L.thin);
+
+  // 4. Findings.
+  for (const group of findingScenes(flags)) {
+    const names = group.topics.map((x) => topicInfo(x).label);
+    const title = names.length === 1 ? names[0] : cap(listOf(group.topics.map((x, i) => (i ? inSentence(topicInfo(x).short) : topicInfo(x).short))));
+    const s = scene("findings", title, { chip: names.length === 1 ? names[0] : "Findings", topics: group.topics, flags: group.flags.map((f) => f.id) });
+    if (names.length === 1 && group.flags.length > 1) say(s, fill(L.topic, { topic: names[0] }));
+    for (const f of group.flags) {
+      const what = whatOf(f), parts = placeParts(f), place = spokenPlace(f, sayDist);
+      const name = saidName(f.relevance?.nearest_name, f);
+      const card = s.cards.length;
+      s.cards.push({ flag: f.id, label: what, shown: [cardName(f.relevance?.nearest_name, f), shownPlace(f, units)].filter(Boolean).join(" · ") || "In the record", topic: topicOf(f.theme), place: parts.kind });
+      if (parts.kind === "away" && place) {
+        // One sentence carries the name and the distance, so "nearest" is said once.
+        say(s, fill(L[`away${parts.many ? "_many" : ""}${name ? "_named" : ""}`], { what, name, dist: sayDist(parts.km) }), { card, flag: f.id, shown: [dist(parts.km)], exact: true });
+      } else {
+        say(s, place ? fill(L.flag, { what, place }) : fill(L.flag_unplaced, { what }), { card, flag: f.id });
+        if (name) say(s, fill(L.nearest, { name }), { flag: f.id, part: "name" });
+      }
+      const concern = concernOf(f);
+      if (concern) say(s, fill(concern.first ? L.concern_first : L.concern, { concern: concern.text }), { flag: f.id, part: "concern" });
+    }
+  }
+
+  // 5. Not checked: always its own scene, never last, never softened.
+  const gs = scene("gaps", "Not checked", { not_checked: unanswered.length });
+  if (!unanswered.length) say(gs, L.gaps_none);
+  else {
+    say(gs, fill(L.gaps_open, { unanswered: n(unanswered.length, "check", "checks") }), { shown: [String(unanswered.length)] });
+    say(gs, L.gaps_rule);
+    const label = (c) => shortLabel(c.label || c.id || "");
+    unanswered.slice(0, GAP_CARDS).forEach((c) => {
+      const why = String(c.why || "").split(/(?<=\w{2}\.)\s+(?=[A-Z])/)[0].replace(/\s*\([^)]*\)\s*/g, " ").split(";")[0].replace(/[.\s]+$/, "").trim();
+      gs.cards.push({ gap: c.id, label: label(c), shown: `Not checked${c.must ? " (a must-check)" : ""}${why ? `: ${why.length > 90 ? `${why.slice(0, 89).replace(/[\s,;]+\S*$/, "")}…` : why}` : ""}`, topic: null });
+    });
+    const said = unanswered.map(label).filter((x) => x && !hasDigit(x)).slice(0, GAPS_SAID).map(inSentence);
+    if (said.length) say(gs, fill(L.gaps_list, { list: listOf(said) }), { card: 0, cards: gs.cards.map((_, i) => i) });
+    if (unanswered.length > gs.cards.length) gs.more = unanswered.length - gs.cards.length;
+    say(gs, L.gaps_report);
+  }
+
+  // 6. Close.
+  const e = scene("end", "Where the rest is", { chip: "Close" });
+  for (const line of L.close) say(e, line);
+
+  // Too long? Concerns come off from the last flag in the record's order backwards; what a thing is and where stay.
+  const count = () => scenes.reduce((a, s) => a + s.sentences.reduce((b, x) => b + words(x.text), 0), 0);
+  const order = new Map(flags.map((f, i) => [f.id, i]));
+  const concerns = scenes.flatMap((s) => s.sentences.filter((x) => x.part === "concern").map((x) => ({ s, x }))).sort((a, b) => order.get(b.x.flag) - order.get(a.x.flag));
+  let trimmed = 0;
+  for (const { s, x } of concerns) { if (lengthOf(scenes) <= MAX_SECONDS && count() <= MAX_WORDS) break; s.sentences.splice(s.sentences.indexOf(x), 1); trimmed++; }
+  for (const s of scenes) s.text = s.sentences.map((x) => x.text).join(" ");
+  const total = count();
+  return { run: r.id, site: r.site.name, skill_version: version, lines_version: L.version || null, units, scenes, words: total, seconds: Math.round(lengthOf(scenes)), trimmed };
+}

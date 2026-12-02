@@ -2,6 +2,49 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 2 Dec 2026 (afternoon): briefings, built in code (Rob asked; from the lab's `pushpingeo/tobler-video`)
+
+- **Asked:** bring the lab's narrated video briefing into Tobler: after a screen, watch a two-to-three-minute
+  walk-through from the report, and later ask for an MP4 by email. Rob's decisions that morning: watch in the page
+  first; Kokoro voices (Lily, Daniel) later; units follow the person; the email and the MP4 are held.
+- **Rob's ruling on invariant 10:** the briefing's map is a **display, not an output**. It is drawn in Web Mercator
+  like the workspace map and shows no coordinate, grid, tick or scale. If one is ever wanted it goes through
+  `projectorFor` like the map sheets. A test in `test/invariants.test.mjs` keeps `js/videopage.js` free of them
+  (added with his say-so).
+- **The change from the lab's design, agreed by Rob: code writes the script; no model call.** The lab had a model
+  write the scenes and code check them afterwards. A separate agent reviewed that cold: a check after the fact proves
+  the numbers, not the sentence ("nothing else within 1.6 km" passes a number check), the place words were the
+  model's, and every viewer of a shared link could spend a call and get a different script. Lesson 3 says the same.
+  So `js/briefing.js` builds everything from the record: which scenes, which flags in which scene, each card and
+  every sentence, from sentence patterns kept as data in `skills/video-briefing/SKILL.md` ("Lines"). The same record
+  gives the same briefing for everyone; nothing is stored, nothing travels in the link, the Worker isn't touched.
+  A model writing the joins between fact sentences is a later trial, to be compared blind by Rob; it ships only if
+  it wins.
+- **The number said is the number shown.** `sayDist`, `sayArea`, `sayHeight` in `js/units.js` turn the card's own
+  text into words ("1.59 km" is "one point five nine kilometres"), so there is no second rounding and no "about" or
+  "nearly". This is stricter than the plan of that morning, which kept those words with rules; the lab's three loose
+  roundings can't happen at all now.
+- **Where a flag is:** `placeParts` in `js/relevance.js` gives the same answer as `placeWords` in parts (on, edge,
+  search area, away with its distance), so a voice can say the figure in words. One decision, two wordings; a test
+  holds them in step on every flag of every real-run fixture.
+- **Left out on purpose:** the nearest town (known fault 5; it returns when the town list is fixed), the coast, how
+  the outline arrived (it names the person's file), and any rating. A name is said only when it's a real name; a
+  concern is said whole or not at all.
+- **The check** (`js/briefingcheck.js`) reads a briefing back against the record with its own reading of numbers
+  from words, and the page won't play one that fails. 28 planted faults (a looser number, a swapped distance, an
+  absence claimed, a softened not-checked card, a dropped flag…) are all caught (`test/briefing.test.mjs`).
+- **The page:** `video.html`, `js/videopage.js`, `css/video.css`, opened by Watch briefing on a screen's report
+  (`videoLink` in `js/share.js`). The stage is 1920 × 1080 and scaled to the window; on a phone the caption and the
+  cards are also under it as text. It pauses in a hidden tab. If the basemap doesn't load it plays on a plain
+  background and says so. The OpenFreeMap and OpenStreetMap credit is on the map and the end card.
+- **Approximations, none of which changes an answer** (no check, run or record is touched): scene lengths come from
+  the words at 150 a minute until a voice gives real timings; a name of one word ("Kinetica") is treated as a kind
+  of thing and not said (the card still shows it when it has a capital inside, not otherwise); the locator is
+  skipped for a country more than 70° wide and for a site whose centre is in no country; a run over three minutes
+  loses concerns from its last flags backwards.
+- **Not done:** voice and stings; the MP4 by email; a portrait layout for phones; the model trial.
+- **Checks:** `test/briefing.test.mjs` (15); `scripts/browser-video.mjs` (91 on the five fixtures, desktop and phone).
+
 ## 2 Dec 2026 (morning): a vague place moves the map there (`show_area`; Rob asked)
 
 - **Asked:** "im looking to located a housing development in north london" got two questions and a still map. Rob:

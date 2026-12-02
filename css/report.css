@@ -224,6 +224,7 @@ p.nc { font-size: 13px; }
 .ic-link { --ic: url("../js/vendor/icons/link.svg"); }
 .ic-download { --ic: url("../js/vendor/icons/download.svg"); }
 .ic-map { --ic: url("../js/vendor/icons/map-2.svg"); }
+.ic-play { --ic: url("../js/vendor/icons/player-play.svg"); }
 .ic-print { --ic: url("../js/vendor/icons/printer.svg"); }
 .bar-actions button { display: inline-flex; align-items: center; gap: 6px; }
 .bar-actions .short { display: none; }
@@ -231,6 +232,11 @@ p.nc { font-size: 13px; }
   .bar-actions .long { display: none; }
   .bar-actions .short { display: inline; }
   .bar-actions .icon-only .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Five buttons on a phone (Watch briefing joined them, 2 Dec): the brand keeps its mark and drops its word. */
+  .bar { gap: 8px; }
+  .bar .brand { font-size: 0; gap: 0; }
+  .bar-actions { gap: 6px; }
+  .bar-actions button { padding: 6px 8px; gap: 4px; }
 }
 
 /* The data pack's panel (step 2e). */
