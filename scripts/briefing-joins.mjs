@@ -28,7 +28,8 @@ const MAX_JOIN_WORDS = 6;
 const NEGATIVE = /\b(no|not|none|nothing|never|nor|without|neither|nobody|absent|lack|lacks|missing|isn't|aren't|wasn't|weren't|doesn't|don't|didn't|can't|couldn't|won't)\b/i;
 const PLACE = /\b(on|onto|near|nearer|nearest|nearby|next|beside|by|edge|edges|site|sites|inside|outside|within|beyond|close|closer|closest|far|farther|further|furthest|around|across|over|under|between|from|away|along|north|south|east|west|here|there|local|wider|distance|distances|metres|meters|kilometres|kilometers|miles|feet|yards|area|areas|boundary)\b/i;
 const NUMBER = /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|first|second|third|half|quarter|dozen|several|many|few|most|all|every|each|both|single|couple|some|more|less|fewer)\b/i;
-const RATING = /\b(risk|risks|risky|high|low|medium|major|minor|serious|significant|critical|severe|important|key|big|small|worrying|concerning|safe|fine|clear|reassuring|good|bad|worst|best)\b/i;
+// Words that weigh a finding ("worth knowing", "notably", "put simply") are a soft rating, and the record has none.
+const RATING = /\b(risk|risks|risky|high|low|medium|major|minor|serious|significant|critical|severe|important|key|big|small|worrying|concerning|safe|fine|clear|reassuring|good|bad|worst|best|worth|note|notably|notable|crucially|simply|especially|particularly|mainly|chiefly|still|however|but|though|although)\b/i;
 const OPENERS = new Set(["the", "it", "its", "this", "that", "these", "those", "in", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "every", "all", "bear", "why", "what", "now", "and", "they", "there", "tobler", "starting", "turning"]);
 
 // Words that carry the record's facts: names, labels, concerns, topics. A join may not echo one. Ordinary function
@@ -69,11 +70,12 @@ export function applyJoin(join, text) {
 // ---- the model -------------------------------------------------------------------------------------------------
 const SYSTEM = `You help a briefing script sound like a person talking. The script is a narrated walk-through of a desk screening of a site, written by code from a record. Every sentence is a checked fact and must stay exactly as written.
 
-You may add short spoken joins in front of sentences, so the script flows: "Alongside that", "Worth knowing", "Then", "Also", "Separately", "As for the gaps". Rules for a join:
+You may add short spoken joins in front of sentences, so the script flows: "Alongside that", "Then", "Also", "Separately", "As for the gaps". Rules for a join:
 - at most ${MAX_JOIN_WORDS} words; plain spoken British English; no exclamation marks
 - no numbers or quantities, no names, no negatives, no place or distance words (near, on, edge, site, from, here…), no judgement of how much something matters (risk, important, good, serious…)
 - no word that names a topic, a feature or a concern from the script
 - at most one join in any scene, and none before a scene's first sentence
+- none in the closing scene, and none before the sentences that say too little could be checked or that not checked doesn't mean nothing there: those are said exactly as they stand
 - fewer is better: add a join only where the script sounds abrupt without it. Leaving a scene alone is fine.
 
 Answer with JSON only: {"joins": [{"sentence": "<id>", "join": "<words>"}]}, ids as given.`;
@@ -109,13 +111,17 @@ export async function trial(slug, country, ask = askModel) {
   const listing = base.scenes.map((s, i) => `Scene "${s.title}":\n${s.sentences.map((x, k) => `  [s${i + 1}.${k + 1}] ${x.text}`).join("\n")}`).join("\n\n");
   const answer = await ask(listing);
   const facts = factWords(record, base);
+  // Said exactly as written: the closing scene (Rob's own lines) and the two honesty lines.
+  const flat = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+  const fixed = new Set([...flat(lines.thin), ...flat(lines.gaps_rule)]);
+  const isFixed = (si, x) => base.scenes[si]?.kind === "end" || fixed.has(x?.text);
   const joined = copy(base), log = [], used = new Set();
   for (const p of answer.joins) {
     const m = String(p.sentence || "").match(/^s(\d+)\.(\d+)$/);
     const entry = { sentence: p.sentence, join: p.join };
     if (!m) { log.push({ ...entry, dropped: "no such sentence" }); continue; }
     const [si, xi] = [+m[1] - 1, +m[2] - 1], scene = joined.scenes[si], x = scene?.sentences[xi];
-    const why = !x ? "no such sentence" : xi === 0 ? "a scene's first sentence" : used.has(si) ? "a second join in one scene" : judgeJoin(p.join, facts);
+    const why = !x ? "no such sentence" : isFixed(si, base.scenes[si]?.sentences[xi]) ? "a line said exactly as written" : xi === 0 ? "a scene's first sentence" : used.has(si) ? "a second join in one scene" : judgeJoin(p.join, facts);
     if (why) { log.push({ ...entry, dropped: why }); continue; }
     x.text = applyJoin(p.join, x.text); used.add(si); log.push({ ...entry, kept: x.text });
   }
