@@ -82,6 +82,9 @@ export function projectKind(names = []) {
 }
 const GENERIC_WORDS = /^(the|of|a|an|platform|platforms|field|fields|block|blocks|licen[cs]e|lease|mine|mines|farm|wind|solar|offshore|onshore|oil|gas|plant|power|station|project|site|terminal|port|harbour|harbor|tlp|spar|fpso|installation|facility|development|area|park|reserve)$/i;
 
+// Words in the person's message that ask for the map to move (show_area).
+const SEE_WORDS = /\b(zoom|show|go to|take me|move the map|pan|cent(?:re|er)|fly|let me see|can i see|look at|where is|where's)\b/i;
+
 const walkCoords = (g) => { const out = []; const w = (c) => (typeof c[0] === "number" ? out.push(c) : c.forEach(w)); w(g.coordinates); return out; };
 
 const round = (v, d = 3) => (v == null ? v : Math.round(v * 10 ** d) / 10 ** d);
@@ -280,6 +283,11 @@ export function placeToolDefs(skills) {
       name: "show_on_map",
       description: "Bring findings into view: fits the map to the given feature ids (from find_features_near or get_data), or to everything found so far, together with the place in focus. Findings already stay on the map; use this when the person asks to see them. clear: true removes all findings from the map.",
       input_schema: { type: "object", properties: { ids: { type: "array", items: { type: "string" }, description: "Feature ids; leave out for all findings" }, clear: { type: "boolean" } } },
+    },
+    {
+      name: "show_area",
+      description: "Move the map to a found candidate or a place, and nothing else: no place is made and nothing is added to the map or the project. For when the person names somewhere real that is too wide or too vague to be a site (part of a city, a borough, a district, 'near Leeds'): the map goes there, so they can draw the site or say where in it. Also when the person asks to see or go to somewhere. A town or an area is shown whole; a point with about 5 km round it. When places are already on the map and the person's message didn't ask to see or move to somewhere, the map is left where it is and the reply says so.",
+      input_schema: { type: "object", properties: { area: { type: "string", description: "Candidate id (e.g. C2) from find_place, or a place name" } }, required: ["area"] },
     },
   ];
 }
@@ -946,6 +954,28 @@ export function createPlaceTools(host) {
     if (clear) { host.clearFindings?.(); return { cleared: true }; }
     const r = host.showFindings ? host.showFindings(ids) : { shown: 0 };
     return r.shown ? { ...r, note: "The map now shows these with the place in focus." } : { shown: 0, note: "Nothing to show: no findings with those ids are on the map." };
+  };
+  // The view only: the map goes to a candidate or a place and nothing is made (Rob, 2 Dec: "north London" got two
+  // questions and a still map; with the map there the person can draw the site or say where in it). Whether to move
+  // is decided here, not by the analyst: straight away on a map with no places; with places on it, only when the
+  // person's own message asks, so nobody's view of their site is taken away unasked.
+  run.show_area = async ({ area }) => {
+    const a = resolve(area);
+    const asked = SEE_WORDS.test(host.lastPersonText?.() || "");
+    if (a.cand && host.places().length && !asked) {
+      return { map_moved: false, area: a.label, because: "places are already on the map and the person's message didn't ask to see or move to somewhere, so the view was left where it is" };
+    }
+    const c = a.cand;
+    const point = { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: a.lonlat } };
+    const target = !c ? a.feature
+      : c.outline ? { type: "Feature", properties: {}, geometry: c.outline }
+      : c.view ? turf.bboxPolygon(c.view)
+      : c.geometry.type !== "Point" ? a.feature
+      : turf.buffer(point, 5, { units: "kilometers", steps: 16 });
+    const [w, s, e, n] = turf.bbox(target);
+    const across = Math.max(turf.distance([w, (s + n) / 2], [e, (s + n) / 2]), turf.distance([(w + e) / 2, s], [(w + e) / 2, n]));
+    host.showArea?.(target);
+    return { map_moved: !!host.showArea, showing: a.label, about_km_across: across >= 10 ? Math.round(across) : round(across, 1), made: "nothing: no place was added" };
   };
   run.get_data = (i) => data.get_data(i);
   // Elevation for any skill (js/elevation.js): positive up, whatever sign the source uses; depth shown at sea.

@@ -248,6 +248,7 @@ export function traceLine(ev) {
   switch (ev.name) {
     case "load_skill": return `Loaded the ${i.name} skill`;
     case "find_place": return `Searched for “${i.query}”: ${o.candidates?.length || 0} found${o.candidates?.length ? ` (${o.candidates.slice(0, 3).map((c) => `${c.name}, ${c.source.split(" – ")[0]}`).join("; ")})` : ""}`;
+    case "show_area": return o.map_moved === false ? `Left the map where it is (${o.area}: places are already on it)` : `Moved the map to ${o.showing}, about ${o.about_km_across} km across; nothing was placed`;
     case "find_features_near": return `Looked for ${i.feature_type} within ${i.radius_km} km of ${o.anchor}: ${o.found} found${o.not_listed ? ` (nearest ${o.listed} listed)` : ""}`;
     case "make_place": return `Built ${o.place}${o.replaced ? ` (replacing the earlier proposal)` : ""}: ${o.how}`;
     case "edit_place": return `Changed ${o.place}: ${o.changed}`;

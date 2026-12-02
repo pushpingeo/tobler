@@ -7,7 +7,7 @@ import { CONFIG } from "../config.js";
 import { resolveLayer } from "../fileimport.js";
 import { loadCore, loadProfile, createCore, conversationSkillNames } from "../core.js";
 import { W, $, asset, store, ref, places } from "./state.js";
-import { viewBounds, scheduleRefresh, showCandidates, addFindings, clearFindings, showFindings, zoomTo } from "./map.js";
+import { viewBounds, scheduleRefresh, showCandidates, addFindings, clearFindings, showFindings, zoomTo, fitTo } from "./map.js";
 import { placeByName, renameTo, splitParts, newPlace, removePlace, applyGeometry, logEdit, addShape } from "./places.js";
 import { fileGeodesy, paintFileCard, usePicked, closeSiteFile } from "./sitefile.js";
 import { makeChoiceCard, paintStatus } from "./cards.js";
@@ -73,6 +73,8 @@ export function initHost() {
     onCandidates: showCandidates,
     addFindings,
     showFindings,
+    // show_area: the view only. A town or area whole; never closer than a neighbourhood.
+    showArea: (target) => fitTo(target, { maxZoom: 14 }),
     clearFindings,
     offerChoices: (o) => makeChoiceCard(o),
     pickedCandidate: () => W.lastPick,

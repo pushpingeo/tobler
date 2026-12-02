@@ -197,6 +197,10 @@ export async function searchNominatim(term, { near = null, country = null, fetch
     });
     if (poly && isArea) { c.outline = x.geojson; c.extra.outline_km2 = round(turf.area({ type: "Feature", properties: {}, geometry: x.geojson }) / 1e6, 1); }
     if (line) c.lonlat = [round(+x.lon, 5), round(+x.lat, 5)]; // Nominatim's own point on the line, not its first vertex
+    // Nominatim's own box for the result (south, north, west, east), kept as west, south, east, north. For moving the
+    // map only (show_area): a box never decides what a place is in or overlaps (invariant 2).
+    const bb = (x.boundingbox || []).map(Number);
+    if (bb.length === 4 && bb.every(Number.isFinite) && bb[2] < bb[3] && bb[0] < bb[1]) c.view = [bb[2], bb[0], bb[3], bb[1]];
     return c;
   });
 }

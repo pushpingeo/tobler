@@ -253,6 +253,50 @@ await test("show_on_map: fits to findings, or clears them", async () => {
   assert.ok(cleared);
 });
 
+await test("show_area: moves the map to a found area and makes nothing; with places on the map, only when asked", async () => {
+  const h = host();
+  const moved = [];
+  let said = "im looking to locate a housing development in north london";
+  h.showArea = (f) => moved.push(turf.bbox(f).map((v) => +v.toFixed(2)));
+  h.lastPersonText = () => said;
+  const nom = [
+    // An area with Nominatim's box and no outline: shown at the box (south, north, west, east as Nominatim gives it).
+    { osm_type: "node", osm_id: 1, category: "place", type: "suburb", name: "Northtown Test", display_name: "Northtown Test, London", lat: "51.60", lon: "-0.12", boundingbox: ["51.52", "51.69", "-0.30", "0.02"], address: { country: "United Kingdom" } },
+    // A point with no box: about 5 km round it.
+    { osm_type: "node", osm_id: 2, category: "amenity", type: "pub", name: "Northtown Arms", display_name: "Northtown Arms", lat: "51.60", lon: "-0.12", address: {} },
+  ];
+  h.fetchFn = async (url) => ({ ok: true, status: 200, json: async () => (/nominatim/.test(String(url)) ? nom : []) });
+  const t = createPlaceTools(h);
+  const found = await t.exec("find_place", { query: "Northtown Test" });
+  const [area, pub] = ["Northtown Test", "Northtown Arms"].map((n) => found.candidates.find((c) => c.name === n).id);
+  const r = await t.exec("show_area", { area });
+  assert.equal(r.map_moved, true);
+  assert.equal(r.showing, "Northtown Test");
+  assert.deepEqual(moved.at(-1), [-0.3, 51.52, 0.02, 51.69]);
+  assert.ok(r.about_km_across > 18 && r.about_km_across < 24, `about 22 km across: ${r.about_km_across}`);
+  assert.equal(h.list.length, 0, "nothing was placed");
+  const r2 = await t.exec("show_area", { area: pub });
+  assert.ok(r2.about_km_across > 9 && r2.about_km_across < 11, `5 km round a point: ${r2.about_km_across}`);
+  // The model sees no coordinates back (invariant 3).
+  assert.ok(!/\d+\.\d{3,}/.test(JSON.stringify(r) + JSON.stringify(r2)));
+  // A place on the map: the view is the person's, so a vague area doesn't move it unless their message asks.
+  h.list.push({ name: "Area 1", feature: G.squareAround(MARS, 100, 0), origin: { method: "drawn" }, status: "accepted", edits: [] });
+  const before = moved.length;
+  const held = await t.exec("show_area", { area });
+  assert.equal(held.map_moved, false);
+  assert.match(held.because, /already on the map/);
+  assert.equal(moved.length, before);
+  said = "zoom to Northtown Test";
+  assert.equal((await t.exec("show_area", { area })).map_moved, true);
+  // A place itself is always shown.
+  said = "anything";
+  assert.equal((await t.exec("show_area", { area: "Area 1" })).showing, "Area 1");
+  // Without a map (the gate, live replays) it says the map didn't move rather than pretending.
+  delete h.showArea;
+  h.list.length = 0;
+  assert.equal((await t.exec("show_area", { area })).map_moved, false);
+});
+
 await test("findings: themes from the analyst, the feature type or the atlas concept; bands; labels for the nearest and the near", async () => {
   const F = await import("../js/findings.js");
   assert.equal(F.themeFor({ theme: "heritage", featureType: "protected area" }), "heritage");

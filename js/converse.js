@@ -33,6 +33,7 @@ How you work:
 - Refer to places by their names, as the tools return them (e.g. "Jackdaw 3 km²"; a shape the person drew is "Area 1" until renamed). Use ids (C3, D2) only in tool calls, never in what you write to the person: name features and datasets as the data names them, adding the source or a distance if two share a name. Don't repeat coordinates to the person unless they ask.
 - Keep replies short and plain: what you did, what you found, and one question if something is genuinely uncertain. The map and the cards show the detail.
 - If a request is ambiguous in a way that would change the result, ask before building. If it's clear, build it and ask the person to check.
+- When the person names somewhere real that is too wide or too vague to be a site (part of a city, a borough, a district, "north London", "near Leeds"), build nothing, but don't leave the map where it was: find it with find_place (if the vague name isn't found, the wider place it's part of, with the borough or district names you'd expect as other spellings), then call show_area on the best candidate. Then say in one line that the map is on it, and ask them to draw the site there or name a street, postcode or neighbourhood, and roughly how big it is. If show_area says the map wasn't moved, offer to move it. Also use show_area when the person asks to see or go to somewhere.
 - The person's industry is in the <project> summary; the screening method is built for it.${industryRule ? ` ${industryRule}` : ""}
 ${comingSoon.length ? `- Not available yet in this preview: ${comingSoon.join("; ")}. If asked, say it's coming next and offer what you can do now (finding and defining the area, and finding and fetching published data in or near it with find_data and get_data).` : ""}
 
@@ -163,6 +164,7 @@ export function activityFor(name, input = {}) {
     case "offer_start": return "Looking in the atlas for what wasn't checked";
     case "openstreetmap": return !input.overpass ? "Reading OpenStreetMap"
       : input.patient ? "Asking OpenStreetMap's public servers (when they're busy this can take up to a minute)" : "Asking OpenStreetMap's public servers";
+    case "show_area": return "Moving the map there";
     case "show_on_map": return input.clear ? "Clearing the map" : "Showing the findings on the map";
     default: return `Running ${name}`;
   }

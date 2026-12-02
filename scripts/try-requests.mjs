@@ -69,6 +69,7 @@ for (const conv of convs) {
     nonCommercial: () => process.env.NON_COMMERCIAL === "yes",
     addFindings(l, g) { this.findings = (this.findings || 0) + l.length; },
     showFindings(ids) { return { shown: ids?.length || this.findings || 0 }; },
+    showArea() { /* no map here: stands in for the page's, so a replay reads as the page would */ },
     clearFindings() { this.findings = 0; },
     // As in the page, a pick from the asset buttons comes back as the person's next message (write it as the next turn).
     askAssetType(name) { console.log(`   [asset type buttons shown for ${name}]`); return { place: name }; },
