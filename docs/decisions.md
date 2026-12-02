@@ -20,6 +20,12 @@ Judgement calls made while building, newest first. Bigger product decisions live
   in front of findings (a soft rating). Both are now refused; the run was repeated over the same folder.
 - **Result (second run):** 3 to 5 joins kept per fixture, 1 to 3 seconds longer, every joined script passes; about
   10,000 tokens. Blind page at `eval/briefing-trial/2026-12-02/` with `key.json`. It ships only if Rob picks it.
+- **Rob's verdict (2 Dec, 19:59): he couldn't tell A from B.** The joins didn't win, so they don't ship: the briefing
+  stays written wholly by code, with no model call and no `worker/` change. The script and its Action stay for a later
+  trial if the script's shape changes (for example once the voice gives real timings).
+- **Seen on the way:** a mistyped address under a folder (`/eval/breifing-trial/`) gets GitHub Pages' 404, which is a
+  copy of the workspace with relative paths, so it draws unstyled with a large black circle. A plain "page not found"
+  with a link home would be better; on the enhancements list, not built.
 
 ## 2 Dec 2026 (night): nearest town from GeoNames (known fault 5); the briefing says it (Rob: "whole world")
 
