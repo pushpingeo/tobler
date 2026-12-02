@@ -1,0 +1,122 @@
+// The briefing's voice (2 Dec night): text to sounds in code (js/g2p.js, no eSpeak), Kokoro's input and output
+// (js/kokoro.js), timing from real clips (js/briefing.js timeline), and the plumbing that keeps a deploy together.
+// The model itself isn't run here (it lives on data.asktobler.com, which tests can't reach); the samples Action
+// (scripts/voice-samples.mjs) runs it on every fixture and listens back.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { createG2P, applyStress, letterRules } from "../js/g2p.js";
+import * as K from "../js/kokoro.js";
+import { buildBriefing, briefingLines, timeline, canBrief, MAX_SECONDS } from "../js/briefing.js";
+
+let passed = 0;
+const test = (name, fn) => { fn(); passed++; console.log(`ok ${name}`); };
+const ROOT = new URL("..", import.meta.url).pathname;
+const read = (p) => readFileSync(`${ROOT}${p}`, "utf8");
+const dict = JSON.parse(read("data/voice/en-gb.json")), lexicon = JSON.parse(read("catalogue/lexicon.json"));
+const { g2p, word } = createG2P(dict, lexicon);
+const lines = briefingLines(read("skills/video-briefing/SKILL.md"));
+const fixtures = readdirSync(`${ROOT}test/fixtures/runs`).filter((f) => f !== "index.json").map((f) => JSON.parse(read(`test/fixtures/runs/${f}`))).filter(canBrief);
+const briefings = fixtures.flatMap((r) => ["metric", "imperial", "nautical"].map((units) => buildBriefing(r, { lines, units, country: "United Kingdom" })));
+const sentences = [...new Set(briefings.flatMap((b) => b.scenes.flatMap((s) => s.sentences.map((x) => x.text))))];
+// Kokoro's British phonemes (misaki GB_VOCAB, plus ɐ) and the pauses it reads.
+const SPOKEN = new Set("AIQWYabdfhijklmnpstuvwzðŋɑɒɔəɛɜɡɪɹʃʊʌʒʤʧˈˌːθᵊɐ ;:,.!?—…");
+
+test("the dictionary is misaki's British lists, pinned, Apache 2.0, and big enough to matter", () => {
+  assert.equal(dict.source.repo, "hexgrad/misaki");
+  assert.match(dict.source.commit, /^[0-9a-f]{40}$/);
+  assert.equal(dict.source.licence, "Apache-2.0");
+  assert.ok(dict.count > 150000, `${dict.count} words`);
+});
+
+test("no GPL text-to-sound anywhere: nothing loads eSpeak, phonemizer or kokoro-js", () => {
+  const files = readdirSync(`${ROOT}js`, { recursive: true }).filter((f) => /\.m?js$/.test(f)).map((f) => `js/${f}`);
+  for (const f of files) assert.doesNotMatch(read(f), /from\s+["'](?:phonemizer|kokoro-js|espeak)|espeak-ng\.(?:js|wasm)/i, f);
+  assert.doesNotMatch(read("package.json"), /phonemizer|kokoro-js|espeak/i);
+});
+
+test("dictionary words, endings and the little words come out as Kokoro's British sounds", () => {
+  assert.equal(word("site").ps, "sˈIt");
+  assert.equal(word("about").ps, "əbˈWt");
+  assert.equal(word("checks").ps, "ʧˈɛks"); // check + s after k
+  assert.equal(word("Lochs").ps, "lˈɒks"); // the dictionary's "lˈɒkz" is fixed in the lexicon
+  assert.equal(word("flags").ps, "flˈaɡz");
+  assert.match(word("measured").ps, /ʒəd$/);
+  assert.equal(g2p("the edge").phonemes, "ði ˈɛʤ"); // "the" before a vowel
+  assert.equal(g2p("the site").phonemes, "ðə sˈIt");
+  assert.equal(g2p("a desk screen").phonemes.split(" ")[0], "ɐ");
+  assert.equal(g2p("close to the road").phonemes.split(" ")[0], "klˈQs"); // the adjective, not "to close"
+});
+
+test("Tobler's lexicon wins, a 'say' entry reads as words, capitals are spelt and road numbers said digit by digit", () => {
+  assert.equal(word("Tobler").ps, lexicon.words.Tobler);
+  assert.equal(word("Moffat").by, "lexicon");
+  assert.equal(g2p("asktobler.com").phonemes, g2p("ask Tobler dot com").phonemes);
+  assert.equal(word("HGV").by, "spelt");
+  assert.equal(g2p("the A836").phonemes, `ði ${word("A").ps === "ɐ" ? "ˈA" : ""} ˈAt θɹˈiː sˈɪks`.replace("  ", " "));
+  assert.equal(g2p("Bloco 6").phonemes, `${lexicon.words.Bloco} sˈɪks`);
+  assert.deepEqual(Object.keys(lexicon.words).filter((w) => typeof lexicon.words[w] === "string" && [...lexicon.words[w]].some((c) => !SPOKEN.has(c))), [], "every lexicon entry uses Kokoro's sounds");
+});
+
+test("a word nothing knows falls to the spelling rules, stressed, and is listed so it can be added and heard", () => {
+  const r = g2p("Near Quoyburray today.");
+  assert.deepEqual(r.unknown, ["Quoyburray"]);
+  assert.match(letterRules("Quoyburray"), /^ˈ?[^ˈ]*ˈ/u);
+  assert.ok(applyStress("sIt", 2).includes("ˈ"));
+  assert.equal(applyStress("sˈIt", -2), "sIt");
+});
+
+test("every sentence of every fixture briefing becomes sounds Kokoro has, with no word left to the spelling rules", () => {
+  assert.ok(sentences.length > 100, `${sentences.length} sentences`);
+  const unknown = new Set();
+  for (const s of sentences) {
+    const r = g2p(s);
+    for (const c of r.phonemes) assert.ok(SPOKEN.has(c), `"${c}" in "${s}" → ${r.phonemes}`);
+    assert.ok(r.phonemes.length > 0, s);
+    r.unknown.forEach((u) => unknown.add(u));
+  }
+  assert.deepEqual([...unknown], [], "add these to catalogue/lexicon.json and hear them");
+});
+
+test("Kokoro's input: one id per sound, cut at a pause under 510, and a playable WAV", () => {
+  const vocab = Object.fromEntries([..."abc ,."].map((c, i) => [c, i + 1]));
+  assert.deepEqual(K.tokenize("ab?c", vocab), [1, 2, 3]);
+  const long = Array.from({ length: 300 }, () => "abc,").join(" ");
+  const parts = K.pieces(long, vocab);
+  assert.ok(parts.length >= 2);
+  for (const p of parts) assert.ok(K.tokenize(p, vocab).length <= K.MAX_TOKENS);
+  assert.equal(parts.join(" ").replace(/\s+/g, " "), long.replace(/\s+/g, " "));
+  const w = K.wav(new Float32Array([0, 0.5, -0.5, 1]));
+  assert.equal(String.fromCharCode(...w.slice(0, 4)), "RIFF");
+  assert.equal(w.length, 44 + 8);
+});
+
+test("with the voice, a sentence lasts as long as its clip, and the first and last scenes make room for the stings", () => {
+  const b = briefings[0], first = b.scenes[0].sentences[0].text;
+  const est = timeline(b), real = timeline(b, { secondsOf: (t) => (t === first ? 10 : null), voiced: true });
+  assert.equal(real[0].sentLen[0], 10);
+  assert.equal(real[0].sentLen[1], est[0].sentLen[1]); // not made yet: still the estimate
+  assert.ok(real[0].lead > est[0].lead && real.at(-1).tail > est.at(-1).tail);
+});
+
+test("the three-minute cap on real seconds: a slow voice trims more concerns, never what a thing is or where", () => {
+  const r = fixtures.find((x) => x.tobler_run.flags.length >= 8);
+  const words = buildBriefing(r, { lines, units: "metric", country: "United Kingdom" });
+  const slow = buildBriefing(r, { lines, units: "metric", country: "United Kingdom", secondsOf: (t) => t.split(/\s+/).length / 1.6, voiced: true });
+  assert.equal(slow.timed, "voice");
+  assert.ok(slow.trimmed > words.trimmed, `${slow.trimmed} vs ${words.trimmed}`);
+  assert.ok(slow.seconds <= MAX_SECONDS || slow.scenes.every((s) => s.sentences.every((x) => x.part !== "concern")));
+  const flagsSaid = (b) => b.scenes.flatMap((s) => s.sentences.filter((x) => x.flag && x.part !== "concern").map((x) => x.flag));
+  assert.deepEqual([...new Set(flagsSaid(slow))], [...new Set(flagsSaid(words))]);
+});
+
+test("a deploy loads together: the worker and Kokoro are stamped in the pages that voice, and the runtime is a pinned folder", () => {
+  for (const page of ["video.html", "report.html"]) {
+    const html = read(page);
+    for (const f of ["voiceworker", "kokoro", "g2p", "voiceclient"]) assert.match(html, new RegExp(`"\\./js/${f}\\.js": "\\./js/${f}\\.js\\?v=`), `${page}: ${f}`);
+    assert.match(html, /"data\/voice\/en-gb\.json": "data\/voice\/en-gb\.json\?v=/);
+  }
+  assert.match(read("js/voiceclient.js"), /vendor\/ort-1\.31\.1\//);
+  assert.match(read("js/vendor/ort-1.31.1/LICENSE"), /MIT License/);
+});
+
+console.log(`${passed} voice tests passed`);

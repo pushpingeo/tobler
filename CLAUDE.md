@@ -206,6 +206,10 @@ The dated history and reasons are in `docs/decisions.md`; these shape daily work
   figure; the voice says it to two significant figures with "about" when that changes it, never across a distance
   band (`speechFigure` in `js/units.js`; Rob, 2 Dec evening); where a thing is comes from `placeParts`. `js/briefingcheck.js` reads it back
   and the page won't play a briefing that fails. The briefing's map is a display, not an output (invariant 10).
+- **The briefing's voice** (2 Dec night): Kokoro-82M in a worker, with Tobler's own text-to-sound step (`js/g2p.js`,
+  misaki's dictionaries and `catalogue/lexicon.json`); no eSpeak or other GPL code, ever (a test). A name said wrongly
+  is a lexicon line, heard in the `voice-samples` Action before it counts. Model files only from the atlas's voice
+  folder, checked against its manifest; no voice means silent with captions, said plainly.
 - **Scope:** three skills stay visible, an early one marked. Quality means trust in the process, not scoring Tobler's
   decisions against a consultant's. New ideas go on `claude/enhancements.md`, not into the plan.
 

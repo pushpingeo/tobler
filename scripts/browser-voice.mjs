@@ -1,0 +1,177 @@
+// The briefing's voice in a real browser: the model downloaded with progress and checked against its manifest, voiced
+// in a worker, kept in the browser, timed from the clips, played through Web Audio, waited for when it's behind, asked
+// for first on a phone, and refused when a file doesn't match its checksum.
+//
+// data.asktobler.com can't be reached from here, so its voice folder is served from a local stand-in: the same
+// Kokoro-82M weights in kokoro-onnx's 8-bit export (its input is named "tokens", not "input_ids"; js/kokoro.js reads
+// both), the two voices, and a manifest made the way the atlas makes it. Build it once:
+//   see the comment at the end of this file, or pass a folder that holds onnx/, voices/, config.json, manifest.json.
+// What this proves: the page and the plumbing. It can't prove how the voice sounds; that's the samples Action
+// (scripts/voice-samples.mjs) and Rob's ear.
+// Run: node --import ./scripts/route-local.mjs scripts/browser-voice.mjs [stand-in folder] [chrome path]
+import { chromium } from "playwright-core";
+import { readFileSync, existsSync, mkdirSync } from "node:fs";
+import { createServer } from "node:http";
+import { encodeRun, slimRun } from "../js/share.js";
+
+const STANDIN = process.argv.find((a, i) => i >= 2 && !a.endsWith("chrome")) || "/tmp/voice-standin";
+const CHROME = process.argv.find((a, i) => i >= 2 && a.endsWith("chrome")) || "/usr/bin/google-chrome";
+if (!existsSync(`${STANDIN}/manifest.json`)) { console.log(`SKIP: no voice stand-in at ${STANDIN} (see the top of this file)`); process.exit(2); }
+const ROOT = new URL("..", import.meta.url).pathname;
+const OUT = "/tmp/tobler-voice"; mkdirSync(OUT, { recursive: true });
+const BASE = "https://data.asktobler.com/voice/kokoro-82m-v1.0/";
+// The stand-in is served over plain HTTP from this script (a 92 MB file is too big to hand to the browser through a
+// route), and each context's js/config.js points voiceBase at it. /tampered/ serves the same files with one byte of
+// config.json changed. The page code is otherwise exactly what ships.
+const PORT = 8123, served = [];
+const server = createServer((req, res) => {
+  const u = new URL(req.url, `http://localhost:${PORT}`), tampered = u.pathname.startsWith("/tampered/");
+  const path = u.pathname.replace(/^\/(tampered|good)\//, "");
+  served.push(path);
+  const head = { "access-control-allow-origin": "*", "content-type": path.endsWith(".json") ? "application/json" : "application/octet-stream" };
+  if (!existsSync(`${STANDIN}/${path}`)) { res.writeHead(404, head); return res.end(); }
+  let body = readFileSync(`${STANDIN}/${path}`);
+  if (tampered && path === "config.json") { body = Buffer.from(body); body[body.length - 2] ^= 0xff; }
+  res.writeHead(200, { ...head, "content-length": body.length }); res.end(body);
+});
+await new Promise((ok) => server.listen(PORT, ok));
+const configJs = (base) => readFileSync(`${ROOT}js/config.js`, "utf8").replace(/voiceBase: "[^"]*"/, `voiceBase: "${base}"`);
+const BLANK = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#eef2f1" } }] };
+const SLUG = "bloco-6";
+const results = [];
+const check = (ok, what) => { results.push(`${ok ? "PASS" : "FAIL"} ${what}`); console.log(results.at(-1)); };
+const putProject = (page, project) => page.evaluate((p) => new Promise((res, rej) => { const rq = indexedDB.open("tobler", 1);
+  rq.onupgradeneeded = () => rq.result.createObjectStore("projects", { keyPath: "id" });
+  rq.onsuccess = () => { const t = rq.result.transaction("projects", "readwrite"); t.objectStore("projects").put(p); t.oncomplete = () => { rq.result.close(); res(); }; t.onerror = () => rej(t.error); };
+  rq.onerror = () => rej(rq.error); }), project);
+
+const record = JSON.parse(readFileSync(`${ROOT}test/fixtures/runs/${SLUG}.json`, "utf8"));
+const code = await encodeRun(slimRun(record));
+const pid = `p-fixture-${SLUG}`;
+const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests"] });
+
+// A context with the voice folder served from the stand-in; `tamper` changes one file's bytes.
+async function context({ phone = false, tamper = null } = {}) {
+  const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1400, height: 900 } });
+  served.length = 0;
+  const asked = served, errors = [];
+  await ctx.route(/^https:\/\//, (route) => {
+    const u = route.request().url();
+    if (u === "https://tiles.openfreemap.org/styles/positron") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(BLANK) });
+    errors.push(`asked outside: ${u}`); return route.abort();
+  });
+  await ctx.route(/\/js\/config\.js/, (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: configJs(`http://localhost:${PORT}/${tamper ? "tampered" : "good"}/`) }));
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("crash", () => console.log("page crashed"));
+  page.on("console", (m) => { if (process.env.VERBOSE) console.log("console:", m.type(), m.text()); });
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.goto("http://localhost:8000/report.html");
+  await putProject(page, { id: pid, name: SLUG, places: [], runs: [record] });
+  return { ctx, page, asked, errors };
+}
+const videoUrl = `http://localhost:8000/video.html?u=metric&p=${pid}#${code}`;
+const state = (page) => page.evaluate(() => ({ text: document.getElementById("voice-state")?.textContent || "", v: window.__video?.voice ? { clips: window.__video.voice.clips(), sentences: window.__video.voice.sentences(), holding: window.__video.voice.holding(), failed: window.__video.voice.failed(), status: window.__video.voice.status(), timed: window.__video.voice.timed } : null, t: window.__video?.time?.(), total: window.__video?.total, error: window.__video?.error }));
+
+// 1. A desktop report voices the briefing ahead; the briefing then plays at once, timed from its clips.
+{
+  const { ctx, page, asked, errors } = await context();
+  const t0 = Date.now();
+  await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}#${code}`);
+  await page.waitForFunction(() => window.__report?.ready, null, { timeout: 120000 });
+  let notes = new Set();
+  for (let i = 0; i < 600; i++) {
+    const n = await page.evaluate(() => ({ note: document.querySelector("#watch .voice-note")?.textContent || "", done: window.__report.voice, err: window.__report.voiceError }));
+    if (n.note) notes.add(n.note);
+    if (process.env.VERBOSE && i % 10 === 0) console.log(i, n.note);
+    if (n.done || n.err) { check(!!n.done, `report: the briefing was voiced ahead (${n.err || `${n.done.sentences} sentences in ${Math.round((Date.now() - t0) / 1000)} s; ${n.done.status.speed?.toFixed(2)}× real time to voice`})`); break; }
+    await page.waitForTimeout(1000);
+  }
+  check([...notes].some((x) => /^voice \d+%$/.test(x)) && notes.has("voice ready"), `report: the Watch button shows the voice's progress (${[...notes].slice(0, 3).join(", ")} … ${[...notes].at(-1)})`);
+  check(asked.includes("manifest.json") && asked.includes("onnx/model_quantized.onnx") && asked.includes("voices/bf_lily.bin") && asked.includes("voices/bm_daniel.bin"), `report: the model, config and voices came from the voice folder only (${[...new Set(asked)].join(", ")})`);
+
+  await page.click("#watch");
+  await page.waitForURL(/video\.html/);
+  await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
+  const s = await state(page);
+  check(!s.error && s.v.clips === s.v.sentences && s.v.timed === "voice" && /Voice ready: Lily/.test(s.text), `video: every sentence already voiced, the briefing timed from its clips (${s.v.clips} of ${s.v.sentences}; ${s.v.timed}; "${s.text}")`);
+  check(s.total <= 181, `video: with real seconds it still runs three minutes or less (${Math.round(s.total)} s)`);
+  const modelAsked = asked.filter((x) => /model_quantized/.test(x)).length;
+  await page.click("#start");
+  await page.waitForTimeout(4000);
+  const p = await page.evaluate(() => ({ t: window.__video.time(), holding: window.__video.voice.holding(), caption: document.querySelector("#caption span").textContent }));
+  check(p.t > 3 && !p.holding, `video: it plays straight away with the voice (${p.t.toFixed(1)} s in 4 s; caption "${p.caption.slice(0, 50)}")`);
+  check(asked.filter((x) => /model_quantized/.test(x)).length === modelAsked, "video: nothing downloaded again (the model came from the browser's cache)");
+  await page.click("#play"); // pause
+  check(!errors.length, `report and video: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
+  await page.screenshot({ path: `${OUT}/desktop-ready.png` });
+  await ctx.close();
+}
+
+// 2. Straight to the briefing on a desktop with nothing stored: it voices as it goes and waits when it's behind.
+{
+  const { ctx, page, errors } = await context();
+  await page.goto(videoUrl);
+  await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
+  await page.click("#start");
+  let held = false, texts = new Set();
+  for (let i = 0; i < 90; i++) {
+    const s = await state(page);
+    texts.add(s.text.replace(/\d+/g, "N"));
+    if (s.v.holding) held = true;
+    if (s.v.clips >= 4 && s.t > 8) break;
+    await page.waitForTimeout(1000);
+  }
+  const s = await state(page);
+  check(s.v.clips >= 4 && s.t > 3, `fresh desktop: it voices as it plays (${s.v.clips} clips, ${s.t.toFixed(1)} s in)`);
+  check(held && [...texts].some((x) => /Waiting for the voice|Downloading the voice|Starting the voice/.test(x)), `fresh desktop: it waited for the voice rather than run ahead silent, and said so (${[...texts].slice(0, 4).join(" / ")})`);
+  check(/Voicing runs at/.test(s.text), `fresh desktop: the speed on this machine is shown ("${s.text}")`);
+  check(!errors.length, `fresh desktop: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
+  await page.screenshot({ path: `${OUT}/desktop-voicing.png` });
+  await ctx.close();
+}
+
+// 3. A phone asks before 93 MB; nothing heavy is fetched until it's tapped.
+{
+  const { ctx, page, asked, errors } = await context({ phone: true });
+  await page.goto(videoUrl);
+  await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
+  const b = await page.evaluate(() => { const x = document.getElementById("voice-on"); return { hidden: x.hidden, text: x.textContent, h: x.getBoundingClientRect().height }; });
+  const s = await state(page);
+  check(!b.hidden && /Turn on voice \(93 MB, once\)/.test(b.text) && b.h >= 44 && /waits until you turn it on/.test(s.text), `phone: it asks first ("${b.text}", ${Math.round(b.h)} px; "${s.text}")`);
+  check(!asked.some((x) => /onnx|voices/.test(x)), `phone: nothing but the manifest fetched before the tap (${asked.join(", ")})`);
+  await page.screenshot({ path: `${OUT}/phone-ask.png` });
+  await page.click("#voice-on");
+  await page.waitForFunction(() => window.__video.voice.clips() >= 1, null, { timeout: 180000 });
+  check(asked.includes("onnx/model_quantized.onnx"), "phone: the tap starts the download, and the first clip is made");
+  check(!errors.length, `phone: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
+  await ctx.close();
+}
+
+// 4. A file that doesn't match its checksum is thrown away, and the briefing plays silent and says why.
+{
+  const { ctx, page } = await context({ tamper: "config.json" });
+  await page.goto(videoUrl);
+  await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__video.voice.failed(), null, { timeout: 180000 });
+  const s = await state(page);
+  check(/silent with captions/.test(s.text) && /checksum/.test(s.text), `checksum: a changed file isn't used; it plays silent and says why ("${s.text}")`);
+  await page.click("#start");
+  await page.waitForTimeout(2000);
+  check((await state(page)).t > 1.2, "checksum: and it still plays");
+  await ctx.close();
+}
+
+await browser.close();
+server.close();
+const failed = results.filter((r) => r.startsWith("FAIL")).length;
+console.log(`\n${results.length - failed} of ${results.length} passed`);
+process.exit(failed ? 1 : 0);
+
+// The stand-in, built from GitHub (kokoro-onnx's release; the weights are Kokoro-82M, Apache 2.0):
+//   mkdir -p /tmp/ko /tmp/voice-standin/onnx /tmp/voice-standin/voices
+//   curl -sL -o /tmp/voice-standin/onnx/model_quantized.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
+//   curl -sL -o /tmp/ko/voices.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+//   python3 -c "import numpy as n; z=n.load('/tmp/ko/voices.bin'); [z[v].astype('float32').tofile(f'/tmp/voice-standin/voices/{v}.bin') for v in ('bf_lily','bm_daniel')]"
+//   git clone --depth 1 https://github.com/thewh1teagle/kokoro-onnx /tmp/ko/src && cp /tmp/ko/src/src/kokoro_onnx/config.json /tmp/voice-standin/
+//   then a manifest.json of { files: [{ path, bytes, sha256 }], total_bytes } over those four files.

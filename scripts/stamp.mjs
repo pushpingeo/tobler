@@ -21,7 +21,7 @@ const PAGES = [
   { page: "series.html", entry: "js/seriespage.js", css: "css/sheet.css" },
   { page: "video.html", entry: "js/videopage.js", css: "css/video.css" },
 ];
-const FETCHED_DIRS = ["skills", "catalogue", "data/ref"];
+const FETCHED_DIRS = ["skills", "catalogue", "data/ref", "data/voice"];
 // The towns layer's 800 cells (scripts/build-towns.mjs) aren't listed: each holds its own country names, so a cell
 // cached for a few minutes past a rebuild still reads right, and listing them would add ~50 KB to every page.
 const UNSTAMPED = /^data\/ref\/towns\/(?!index\.json)/;
@@ -37,8 +37,10 @@ function moduleGraph(entry) {
     if (seen.has(rel)) return;
     seen.add(rel);
     const src = readFileSync(join(root, rel), "utf8");
-    for (const m of src.matchAll(/(?:import|export)\s[^"';]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
-      const spec = m[1] || m[2];
+    // import.meta.resolve("./x.js") too: a worker's file and the modules it loads (js/voiceclient.js) get stamped
+    // URLs from the import map that way, since a worker doesn't read the page's map.
+    for (const m of src.matchAll(/(?:import|export)\s[^"';]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|import\.meta\.resolve\(\s*["']([^"']+)["']\s*\)/g)) {
+      const spec = m[1] || m[2] || m[3];
       if (!spec.startsWith(".")) continue;
       const [path, query] = spec.split("?");
       const file = posix.normalize(posix.join(posix.dirname(rel), path));

@@ -9,11 +9,11 @@
 // The map here is a display, not an output (Rob, 2 Dec; docs/decisions.md): Web Mercator like the workspace map,
 // with no coordinates, grid, ticks or scale. If any of those is ever wanted, it goes through the run's presentation
 // CRS (invariant 10) like the map sheets. A test keeps this file free of them.
-import * as turf from "./vendor/turf.js";
 import { openRun } from "./runsource.js";
 import * as U from "./units.js";
-import { buildBriefing, briefingLines, skillVersion, canBrief, timeline } from "./briefing.js";
-import { checkBriefing } from "./briefingcheck.js";
+import { canBrief, timeline } from "./briefing.js";
+import { makeBriefing, sentencesOf } from "./briefingsource.js";
+import { createVoice, voiceOn, voiceSupported, asksFirst, VOICES, MODEL_MB } from "./voiceclient.js";
 import { topicInfo, colourExpression } from "./findings.js";
 
 const $ = (s) => document.querySelector(s);
@@ -54,21 +54,45 @@ async function main() {
   document.title = `Briefing · ${r.site?.name || "Tobler"}`;
   if (!canBrief(record)) throw new Error(r.budget || r.kind === "developable-area" ? "An area budget has no briefing yet: briefings are for constraints screens." : "This run has no briefing: it was made before screens were ordered by where their findings are. Run the screen again to get one.");
 
-  const site = record.features.find((f) => f.properties?.role === "site" && f.geometry);
+  const made = await makeBriefing(record, { get, units });
+  const { site, inCountry } = made;
   if (!site) throw new Error("This run's link doesn't hold the site's outline, so there is nothing to show on the map.");
-  const skill = await (await get("skills/video-briefing/SKILL.md")).text();
-  const countries = await get("data/ref/countries.json").then((x) => x.json()).catch(() => null);
-  const centre = turf.centroid(site);
-  const inCountry = countries?.features.find((c) => { try { return turf.booleanPointInPolygon(centre, c); } catch { return false; } }) || null;
-
-  const briefing = buildBriefing(record, { lines: briefingLines(skill), units, country: inCountry?.properties.name || null, version: skillVersion(skill) });
-  const checked = checkBriefing(briefing, record);
-  window.__video.briefing = briefing; window.__video.check = checked; window.__video.full = full;
+  let { briefing, check: checked } = made;
   // A briefing that doesn't pass its own check isn't shown (it is the one promise this page makes).
   if (!checked.ok) throw new Error(`The briefing for this run didn't pass its own check, so it isn't shown. First problem: ${checked.problems[0]}. The report has everything.`);
 
-  const scenes = timeline(briefing);
-  const TOTAL = scenes.at(-1).start + scenes.at(-1).dur;
+  // ---- The voice (Kokoro, in this browser; js/voiceclient.js) ----
+  // Lily unless the person picked Daniel or no voice. Clips already in this browser's store (voiced on the report page
+  // or an earlier visit) are read first; if every sentence has one, the three-minute cap is checked on their real
+  // seconds and the briefing rebuilt to fit.
+  const voiceKey = ["lily", "daniel", "off"].includes(P.get("voice") || store("voice")) ? P.get("voice") || store("voice") : "lily";
+  const voice = voiceKey !== "off" && voiceOn() && voiceSupported() ? createVoice({ get, onState: (st) => paintVoice(st) }) : null;
+  const clips = new Map(); // sentence text -> { audio, seconds, buffer }
+  let said = []; // every sentence in order with where it starts (retime, below)
+  let voiceFailed = !voice; // set when the voice can't be had, or on a phone until it's asked for
+  // Clips already stored play even offline; otherwise a host that doesn't answer means silent from the start.
+  if (voice) {
+    for (const text of sentencesOf(briefing)) { const c = await voice.peek(text, voiceKey).catch(() => null); if (c) clips.set(text, c); }
+    if (sentencesOf(briefing).every((x) => clips.has(x))) {
+      const again = made.build({ secondsOf: (x) => clips.get(x)?.seconds ?? null, voiced: true });
+      if (again.check.ok) ({ briefing, check: checked } = again);
+    }
+  }
+  if (voice && sentencesOf(briefing).some((x) => !clips.has(x)) && !(await voice.reachable())) voiceFailed = true;
+  window.__video.briefing = briefing; window.__video.check = checked; window.__video.full = full;
+  const secondsOf = (x) => clips.get(x)?.seconds ?? null;
+  // With the voice, the first and last scenes make room for the stings; silent, they don't (voiceFailed, below).
+  const voicedNow = () => !!voice && !voiceFailed;
+  const scenes = timeline(briefing, { secondsOf, voiced: voicedNow() });
+  let TOTAL = scenes.at(-1).start + scenes.at(-1).dur;
+  // Every sentence in order with where it starts; rebuilt when a clip arrives (its real length replaces the estimate).
+  const retime = () => {
+    timeline(briefing, { secondsOf, voiced: voicedNow() }).forEach((x, i) => Object.assign(scenes[i], { start: x.start, lead: x.lead, tail: x.tail, voice: x.voice, dur: x.dur, sentStart: x.sentStart, sentLen: x.sentLen, cardAt: undefined }));
+    TOTAL = scenes.at(-1).start + scenes.at(-1).dur;
+    said = scenes.flatMap((s) => s.sentences.map((x, k) => ({ text: x.text, at: s.start + s.lead + s.sentStart[k], len: s.sentLen[k] })));
+    document.querySelectorAll("#chapters > div").forEach((d, i) => d.style.setProperty("--w", scenes[i].dur.toFixed(2)));
+  };
+  retime();
   const flagById = new Map(r.flags.map((f) => [f.id, f]));
   const evidence = record.features.filter((f) => f.properties?.role === "evidence" && f.geometry).map((f, i) => ({ ...f, id: i + 1 }));
   const featByFid = new Map(evidence.map((f) => [f.properties.fid, f]));
@@ -189,11 +213,13 @@ async function main() {
     placements = new Map();
     chapters.querySelectorAll("div").forEach((d, i) => d.classList.toggle("now", i === s.i));
     // When each card comes in: with the sentence built from its fact; never before the card above it.
-    s.cardAt ??= s.cards.map((_, j) => { const k = s.sentences.findIndex((x) => x.card === j || x.cards?.includes(j)); return (k >= 0 ? s.sentStart[k] : s.voice * (j / Math.max(1, s.cards.length))) + (s.sentences[k]?.cards ? 0.5 * j : 0); })
-      .reduce((acc, t) => [...acc, Math.max(t, (acc.at(-1) ?? -1) + 0.4)], []);
     $("#below-title").textContent = s.title;
     $("#below-cards").innerHTML = s.cards.map((c) => `<li style="--c:${cardColour(c)}"><b>${esc(c.label)}</b>${esc(c.shown)}</li>`).join("") + (s.more ? `<li>and ${s.more} more, in the report</li>` : "");
   }
+  // When each card comes in: with the sentence built from its fact; never before the card above it. Worked out again
+  // after a clip changes the scene's timing (retime clears it).
+  const cardTimes = (s) => (s.cardAt ??= s.cards.map((_, j) => { const k = s.sentences.findIndex((x) => x.card === j || x.cards?.includes(j)); return (k >= 0 ? s.sentStart[k] : s.voice * (j / Math.max(1, s.cards.length))) + (s.sentences[k]?.cards ? 0.5 * j : 0); })
+    .reduce((acc, t) => [...acc, Math.max(t, (acc.at(-1) ?? -1) + 0.4)], []));
   const sentenceAt = (s, lt) => { const v = lt - s.lead; if (v < 0 || v > s.voice + 0.3) return -1; let k = 0; s.sentStart.forEach((st, i) => { if (v >= st) k = i; }); return k; };
 
   // ---- Labels with leader lines: placed once per scene at the cheapest free spot round the point ----
@@ -285,7 +311,8 @@ async function main() {
     setFocus(s, ramp(lt, 0.8, 1.2));
     $("#shade").style.opacity = lerp(SHADE[prev?.kind] ?? 0, SHADE[s.kind] ?? 0, ramp(lt, 0, 0.8));
     [...$("#cards").children].forEach((el, i) => {
-      const a = ramp(lt, s.lead + (s.cardAt[i] ?? s.cardAt.at(-1) + 0.5), 0.5);
+      const cardAt = cardTimes(s);
+      const a = ramp(lt, s.lead + (cardAt[i] ?? cardAt.at(-1) + 0.5), 0.5);
       el.style.opacity = a; el.style.transform = `translateX(${(1 - a) * 40}px)`;
     });
     $("#panel").style.transform = `translateX(${(1 - ramp(lt, 0, 0.6)) * (prev?.plan.wide ? PANEL : 0)}px)`;
@@ -306,19 +333,91 @@ async function main() {
   // For filming and the browser check: the frame at t, once the map has drawn it.
   const settle = (t) => new Promise((ok) => { render(t); const done = () => requestAnimationFrame(() => ok()); if (map.loaded() && !map.isMoving()) done(); else { const to = setTimeout(done, 4000); map.once("idle", () => { clearTimeout(to); done(); }); } });
 
+  // ---- Sound: the clips and the two stings, through Web Audio, scheduled a moment ahead of the playhead ----
+  // The page's clock follows the audio clock while the voice plays. When the next sentence has no clip yet, the
+  // briefing waits for it rather than running ahead silent; if the voice can't be had, it plays silent with captions.
+  let ac = null, gain = null, stings = {}, sources = [], scheduled = new Set(), holding = false;
+  const STING = { open: 0.2 };
+  const ensureAudio = async () => {
+    if (!voice || ac) { await ac?.resume(); return; }
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    gain = ac.createGain(); gain.gain.value = 1; gain.connect(ac.destination);
+    for (const k of ["open", "close"]) get(`audio/sting-${k}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).then((buf) => { stings[k] = buf; }).catch(() => {});
+    await ac.resume();
+  };
+  const bufferOf = (c) => { if (!c.buffer) { c.buffer = ac.createBuffer(1, c.audio.length, 24000); c.buffer.copyToChannel(c.audio, 0); } return c.buffer; };
+  const stopAudio = () => { for (const x of sources) { try { x.stop(); } catch { /* already ended */ } } sources = []; scheduled.clear(); };
+  const play = (buf, when, offset, level = 1) => { const src = ac.createBufferSource(), g = ac.createGain(); g.gain.value = level; src.buffer = buf; src.connect(g).connect(gain); src.start(ac.currentTime + Math.max(0, when), Math.max(0, offset)); sources.push(src); };
+  function feed(t) {
+    if (!ac || voiceFailed) return;
+    const AHEAD = 0.6;
+    said.forEach((x, j) => {
+      const c = clips.get(x.text);
+      if (!c || scheduled.has(j) || x.at - t > AHEAD || x.at + c.seconds <= t) return;
+      scheduled.add(j); play(bufferOf(c), x.at - t, t - x.at);
+    });
+    const endAt = said.length ? said.at(-1).at + said.at(-1).len + 0.5 : TOTAL - 3;
+    for (const [k, at] of [["open", STING.open], ["close", endAt]]) {
+      if (stings[k] && !scheduled.has(k) && at - t <= AHEAD && at + stings[k].duration > t) { scheduled.add(k); play(stings[k], at - t, t - at, 0.55); }
+    }
+  }
+  // The sentence the playhead is at or about to reach, if its clip isn't made yet.
+  const missing = (t) => (voiceFailed || !voice ? null : said.find((x) => x.at + x.len > t && x.at <= t + 0.05 && !clips.has(x.text)) || null);
+
+  // ---- Voicing: every sentence in order, kept in the store; started on Play, or at once on a desktop ----
+  let voicing = null, doneCount = 0;
+  const startVoicing = () => (voicing ??= (async () => {
+    try {
+      await voice.load();
+      for (const x of sentencesOf(briefing)) {
+        if (!clips.has(x)) { const c = await voice.say(x, voiceKey); clips.set(x, { audio: c.audio, seconds: c.seconds }); retime(); }
+        doneCount++; paintVoice(voice.status());
+        if (holding && !missing(t)) { holding = false; if (playing) { stopAudio(); resync(); } }
+      }
+    } catch (e) {
+      voiceFailed = true; retime(); paint(); paintVoice({ state: "failed", reason: e.message || String(e) });
+      if (holding) { holding = false; stopAudio(); resync(); }
+    }
+  })());
+  function paintVoice(st) {
+    const el = $("#voice-state"), n = said.length || 1;
+    if (!el) return;
+    const got = said.filter((x) => clips.has(x.text)).length;
+    if (!voice) { el.textContent = voiceKey === "off" ? "No voice: captions only." : voiceOn() ? "This browser can't run the voice: captions only." : "Captions only."; return; }
+    if (st.state === "failed") { el.textContent = `Playing silent with captions. ${st.reason}`; el.className = "warn"; return; }
+    el.className = "";
+    const speed = st.speed ? ` Voicing runs at ${st.speed < 1 ? `${(1 / st.speed).toFixed(1)}× faster than` : `${st.speed.toFixed(1)}× slower than`} real time on this device${st.threads > 1 ? ` (${st.threads} threads)` : ""}.` : "";
+    if (asksFirst() && !voiceAsked && got < n) { el.textContent = `Plays with captions. The voice is a ${MODEL_MB} MB download, so it waits until you turn it on.`; return; }
+    if (got >= n) { el.textContent = `Voice ready: ${VOICES[voiceKey].name}.${speed}`; return; }
+    if (st.state === "loading") { el.textContent = st.total && st.loaded < st.total ? `Downloading the voice: ${Math.round((100 * st.loaded) / st.total)}% of ${MODEL_MB} MB (once; kept in this browser).` : "Starting the voice…"; return; }
+    el.textContent = `${holding ? "Waiting for the voice: " : "Voicing: "}${got} of ${n} sentences ready.${speed}`;
+  }
+
   // ---- Playing ----
-  let t = Math.max(0, +(P.get("t") || 0)), playing = false, last = 0;
+  let t = Math.max(0, +(P.get("t") || 0)), playing = false, last = 0, a0 = 0, t0 = 0;
+  const resync = () => { if (ac && playing) { a0 = ac.currentTime; t0 = t; } };
   const clock = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
   const paint = () => { render(t); $("#seek").value = Math.round((t / TOTAL) * 1000); $("#clock").textContent = `${clock(t)} / ${clock(TOTAL)}`; };
   const setPlaying = (on) => {
     playing = on; last = performance.now();
+    if (!on) { stopAudio(); holding = false; }
+    else if (voice && (!voiceFailed || clips.size)) { ensureAudio().then(() => { stopAudio(); resync(); }); if (!voiceFailed) startVoicing(); }
     $("#play").textContent = on ? "Pause" : "Play"; $("#play").setAttribute("aria-label", on ? "Pause" : "Play");
     $("#start").hidden = on || t > 0;
     if (on) requestAnimationFrame(step);
   };
   function step(now) {
     if (!playing) return;
-    t += Math.min(0.25, (now - last) / 1000); last = now;
+    if (missing(t)) {
+      // Wait for the clip; the picture holds on this frame.
+      if (!holding) { holding = true; stopAudio(); paintVoice(voice.status()); }
+      last = now; requestAnimationFrame(step); return;
+    }
+    if (holding) { holding = false; resync(); paintVoice(voice.status()); }
+    if (ac && ac.state === "running" && !voiceFailed) t = t0 + (ac.currentTime - a0);
+    else t += Math.min(0.25, (now - last) / 1000);
+    last = now;
+    feed(t);
     if (t >= TOTAL) { t = TOTAL - 0.01; paint(); setPlaying(false); return; }
     paint();
     requestAnimationFrame(step);
@@ -326,9 +425,26 @@ async function main() {
   const toggle = () => { if (!playing && t >= TOTAL - 0.05) t = 0; setPlaying(!playing); };
   $("#start").addEventListener("click", toggle);
   $("#play").addEventListener("click", toggle);
-  $("#again").addEventListener("click", () => { t = 0; paint(); setPlaying(true); });
-  $("#seek").addEventListener("input", (e) => { t = (+e.target.value / 1000) * TOTAL; $("#start").hidden = true; paint(); });
-  chapters.addEventListener("click", (e) => { const d = e.target.closest("div[data-i]"); if (!d) return; t = scenes[+d.dataset.i].start + 0.01; $("#start").hidden = true; paint(); });
+  const jump = (to) => { t = to; stopAudio(); resync(); $("#start").hidden = true; paint(); };
+  $("#again").addEventListener("click", () => { jump(0); setPlaying(true); });
+  $("#seek").addEventListener("input", (e) => jump((+e.target.value / 1000) * TOTAL));
+  chapters.addEventListener("click", (e) => { const d = e.target.closest("div[data-i]"); if (!d) return; jump(scenes[+d.dataset.i].start + 0.01); });
+  // Which voice: Lily, Daniel or none, kept for next time. A change reloads, so the briefing is made once per voice.
+  const pickEl = $("#voice-pick");
+  if (pickEl) {
+    pickEl.value = voice ? voiceKey : "off";
+    pickEl.addEventListener("change", () => { try { localStorage.setItem("tobler.voice", pickEl.value); } catch { /* private mode */ } const u = new URL(location.href); u.searchParams.set("voice", pickEl.value); location.replace(u.href); });
+  }
+  // On a phone the voice is a 93 MB download, so it waits to be asked; on a desktop it starts at once.
+  let voiceAsked = false;
+  const askEl = $("#voice-on");
+  if (voice && !voiceFailed && asksFirst() && sentencesOf(briefing).some((x) => !clips.has(x))) {
+    askEl.hidden = false; askEl.textContent = `Turn on voice (${MODEL_MB} MB, once)`;
+    askEl.addEventListener("click", () => { voiceAsked = true; askEl.hidden = true; startVoicing(); paintVoice(voice.status()); });
+    voiceFailed = true; retime(); // until asked, plays silent
+    askEl.addEventListener("click", () => { voiceFailed = false; retime(); paint(); }, { once: true });
+  } else if (voice && !voiceFailed) startVoicing();
+  paintVoice(voice ? voice.status() : {});
   document.addEventListener("keydown", (e) => { if (e.key === " " && !/^(INPUT|BUTTON|A)$/.test(document.activeElement?.tagName || "")) { e.preventDefault(); toggle(); } });
   // A hidden tab stops drawing, so the briefing waits there and carries on from the same place.
   let wasPlaying = false;
@@ -338,7 +454,11 @@ async function main() {
   $("#below-note").textContent = `Made in code from run ${r.id}'s record; no figure here comes from a model. ${U.unitsLine(units)}${full ? "" : " From a shared link: the shapes behind the flags only."}`;
   status(basemap ? "" : "The basemap didn't load, so the briefing plays on a plain background.");
   paint();
-  Object.assign(window.__video, { render, settle, total: TOTAL, basemap, units, scenes: scenes.map(({ id, kind, title, start, dur, lead, sentStart, cardAt, plan }) => ({ id, kind, title, start, dur, lead, sentStart, labels: plan.labels.length })), play: () => setPlaying(true), pause: () => setPlaying(false), time: () => t });
+  Object.assign(window.__video, { render, settle, basemap, units, play: () => setPlaying(true), pause: () => setPlaying(false), time: () => t,
+    voice: { key: voice ? voiceKey : "off", clips: () => clips.size, sentences: () => said.length, holding: () => holding, failed: () => voiceFailed, status: () => voice?.status() || null, timed: briefing.timed } });
+  // Live, since a clip arriving (or the voice failing) retimes the scenes.
+  Object.defineProperty(window.__video, "total", { get: () => TOTAL, configurable: true });
+  Object.defineProperty(window.__video, "scenes", { get: () => scenes.map(({ id, kind, title, start, dur, lead, sentStart, plan }) => ({ id, kind, title, start, dur, lead, sentStart, labels: plan.labels.length })), configurable: true });
 }
 
 try { await main(); }

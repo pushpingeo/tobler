@@ -33,6 +33,12 @@ main { max-width: 1500px; margin: 0 auto; padding: 14px 16px 40px; }
 #controls #play { background: #fff; color: var(--ink); border-color: #fff; min-width: 84px; }
 #seek { flex: 1; min-width: 0; height: 44px; accent-color: #9fc3cf; }
 #clock { font-variant-numeric: tabular-nums; color: #b9cfd6; font-size: 15px; min-width: 86px; text-align: right; }
+#controls select { font: inherit; font-weight: 600; color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; min-height: 44px; padding: 0 10px; }
+#controls select option { color: var(--ink); }
+#voice-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+#voice-bar button { font: inherit; font-weight: 600; color: var(--ink); background: #fff; border: 0; border-radius: 8px; min-height: 44px; padding: 0 16px; cursor: pointer; }
+#voice-state { margin: 0; color: #8fa9b2; font-size: 13px; line-height: 1.4; }
+#voice-state.warn { color: #f0c36a; }
 @media (max-width: 640px) { #controls { flex-wrap: wrap; } #seek { order: -1; flex: 0 0 100%; } #clock { flex: 1; text-align: center; } .bar .brand { font-size: 0; gap: 0; } }
 
 /* Under the stage: what the scene says and shows, as text. On a phone the stage is small, so this is what's read. */

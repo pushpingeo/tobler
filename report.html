@@ -8,7 +8,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/report.css?v=874a790e">
+<link rel="stylesheet" href="css/report.css?v=c27a2f14">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -17,9 +17,11 @@
   "./js/atlasclient.js": "./js/atlasclient.js?v=6e6b994a",
   "./js/atlasfeatures.js": "./js/atlasfeatures.js?v=aea7591d",
   "./js/basemapwarp.js": "./js/basemapwarp.js?v=35099873",
-  "./js/briefing.js": "./js/briefing.js?v=a12b033f",
+  "./js/briefing.js": "./js/briefing.js?v=4d90c39f",
+  "./js/briefingcheck.js": "./js/briefingcheck.js?v=70d1293f",
+  "./js/briefingsource.js": "./js/briefingsource.js?v=197191fa",
   "./js/checks.js": "./js/checks.js?v=db04d429",
-  "./js/config.js": "./js/config.js?v=dadf4b32",
+  "./js/config.js": "./js/config.js?v=09b93b90",
   "./js/datapack.js": "./js/datapack.js?v=3f03188d",
   "./js/datatools.js": "./js/datatools.js?v=1dd749c8",
   "./js/developable.js": "./js/developable.js?v=1fdb97bd",
@@ -27,8 +29,10 @@
   "./js/elevation.js": "./js/elevation.js?v=5314c7b4",
   "./js/epsgtools.js": "./js/epsgtools.js?v=d240ec21",
   "./js/findings.js": "./js/findings.js?v=0ad6b1be",
+  "./js/g2p.js": "./js/g2p.js?v=37983e03",
   "./js/gaps.js": "./js/gaps.js?v=3f790332",
   "./js/gazetteer.js": "./js/gazetteer.js?v=8de7f9ff",
+  "./js/kokoro.js": "./js/kokoro.js?v=ff52bddf",
   "./js/licence.js": "./js/licence.js?v=3385dd2d",
   "./js/mapsheet.js": "./js/mapsheet.js?v=32f1cd76",
   "./js/nearness.js": "./js/nearness.js?v=6807b2f9",
@@ -41,7 +45,7 @@
   "./js/relation.js": "./js/relation.js?v=1dfb524a",
   "./js/relevance.js": "./js/relevance.js?v=4f4d2731",
   "./js/report.js": "./js/report.js?v=4f0801a2",
-  "./js/reportpage.js": "./js/reportpage.js?v=f11fbc93",
+  "./js/reportpage.js": "./js/reportpage.js?v=fa06c71f",
   "./js/runsource.js": "./js/runsource.js?v=f2de2bfb",
   "./js/seavalues.js": "./js/seavalues.js?v=fd697cba",
   "./js/share.js": "./js/share.js?v=4c49486f",
@@ -52,6 +56,8 @@
   "./js/vendor/fileread.js": "./js/vendor/fileread.js?v=c6e0d988",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
+  "./js/voiceclient.js": "./js/voiceclient.js?v=a2ad18a4",
+  "./js/voiceworker.js": "./js/voiceworker.js?v=270a0ba4",
   "@turf/turf": "./js/vendor/turf.js?v=555787c6",
   "osmtogeojson": "./js/vendor/osmtogeojson.js?v=75ffea00"
  }
@@ -76,6 +82,7 @@
  "catalogue/grids.json": "catalogue/grids.json?v=232a38cb",
  "catalogue/industries/energy.json": "catalogue/industries/energy.json?v=adc47919",
  "catalogue/industries/index.json": "catalogue/industries/index.json?v=3e703a5e",
+ "catalogue/lexicon.json": "catalogue/lexicon.json?v=d06f5182",
  "catalogue/osm-snapshot.json": "catalogue/osm-snapshot.json?v=a1db02d0",
  "catalogue/sssi_irz_codes.json": "catalogue/sssi_irz_codes.json?v=1790ecf5",
  "catalogue/trusted.json": "catalogue/trusted.json?v=ba1feee4",
@@ -85,7 +92,8 @@
  "data/ref/places.json": "data/ref/places.json?v=d095bb9f",
  "data/ref/rivers.json": "data/ref/rivers.json?v=a6c03938",
  "data/ref/towns/index.json": "data/ref/towns/index.json?v=9e8a629d",
- "data/ref/uk-areas.json": "data/ref/uk-areas.json?v=8ee95b73"
+ "data/ref/uk-areas.json": "data/ref/uk-areas.json?v=8ee95b73",
+ "data/voice/en-gb.json": "data/voice/en-gb.json?v=ccd83599"
 }
 </script>
 </head>
@@ -114,6 +122,6 @@
 <main id="report" aria-live="polite">
   <p class="loading">Opening the report…</p>
 </main>
-<script type="module" src="js/reportpage.js?v=f11fbc93"></script>
+<script type="module" src="js/reportpage.js?v=fa06c71f"></script>
 </body>
 </html>

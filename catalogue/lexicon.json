@@ -1,0 +1,32 @@
+{
+  "_about": "How the briefing's voice says words its dictionary lacks or gets wrong (js/g2p.js). Phonemes are Kokoro's British set (hexgrad/misaki EN_PHONES.md): A = ay, I = eye, Q = oh, W = ow, Y = oy, a = the vowel in ash, ː lengthens, ˈ primary stress, ˌ secondary. An entry of { \"say\": \"…\" } reads as other words. Every entry is checked by ear in the voice samples (eval/voice-samples/) before it counts as right; `_unheard` lists the ones not yet heard.",
+  "_unheard": ["Lochmaben", "Dornoch", "Oykel", "Cracail", "Beag", "Carnaig", "Dryfe", "Talla", "Bloco", "SpaMedica", "Matthias"],
+  "words": {
+    "Tobler": "tˈQblə",
+    "asktobler": { "say": "ask Tobler" },
+    "OpenStreetMap": "ˈQpən stɹˌiːt mˌap",
+    "GeoNames": "ʤˈiːQ nˌAmz",
+    "St": "sənt",
+    "Moffat": "mˈɒfət",
+    "Gretna": "ɡɹˈɛtnə",
+    "Lochmaben": "lɒkmˈAbən",
+    "Dornoch": "dˈɔːnək",
+    "Oykel": "ˈYkəl",
+    "Cracail": "kɹˈakəl",
+    "Beag": "bˈAk",
+    "Carnaig": "kˈɑːnəɡ",
+    "Dryfe": "dɹˈIf",
+    "Talla": "tˈalə",
+    "lochs": "lˈɒks",
+    "Ramsar": "ɹˈamsɑː",
+    "Newington": "njˈuːɪŋtən",
+    "Bloco": "blˈɒkuː",
+    "SpaMedica": "spˌɑːmˈɛdɪkə",
+    "Matthias": "məθˈIəs",
+    "Linlithgow": "lɪnlˈɪθɡQ",
+    "Almondvale": "ˈɑːmənd vˌAl",
+    "Eskdalemuir": "ˌɛskdAlmjˈʊə",
+    "NatureScot": "nˈAʧə skˌɒt",
+    "km": { "say": "kilometres" }
+  }
+}

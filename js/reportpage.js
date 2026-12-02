@@ -6,6 +6,8 @@ import * as U from "./units.js";
 import { topicOf, topicInfo, colourExpression } from "./findings.js";
 import { decodeRun, seriesLink, videoLink } from "./share.js";
 import { canBrief } from "./briefing.js";
+import { makeBriefing, sentencesOf } from "./briefingsource.js";
+import { createVoice, voiceOn, voiceSupported, asksFirst } from "./voiceclient.js";
 import { runDistancesLine, runRings, changesLine } from "./reach.js";
 import { DISCLAIMER } from "./disclaimer.js";
 import { seaLines, seaMatters } from "./seavalues.js";
@@ -31,7 +33,7 @@ const FRAME_P1 = { x: 0, y: 0, w: 180, h: 95 }; // the mock-up had 105; 10 mm le
 const FRAME_TOPIC = { x: 0, y: 0, w: 180, h: 110 };
 const store = (k) => { try { return localStorage.getItem(`tobler.${k}`); } catch { return null; } };
 // Units: the ones the link was made in (?u=, package C), else this browser's choice, else metric. The report says which.
-U.setUnits(new URLSearchParams(location.search).get("u") || store("units") || "metric");
+const UNITS = U.setUnits(new URLSearchParams(location.search).get("u") || store("units") || "metric");
 const SITE = /^#[0-9a-f]{6}$/i.test(store("shapeColour") || "") ? store("shapeColour") : "#d1352a";
 document.documentElement.style.setProperty("--site", SITE);
 const INK = "#15303c";
@@ -133,11 +135,41 @@ try {
   if (canBrief(record)) {
     $("watch").hidden = false;
     $("watch").addEventListener("click", () => { location.href = videoLink(location.href); });
+    voiceAhead(record);
   }
 } catch (e) {
   main.replaceChildren(el("p", e.message || String(e), "error"), Object.assign(el("a", "Go to Tobler"), { href: "./" }));
   window.__report.ready = true;
   window.__report.error = e.message;
+}
+
+// The briefing's voice, made ahead while the report is read (Rob, 2 Dec night): on a desktop only (a phone asks on
+// the briefing page first), in a background thread, sentence by sentence into this browser's store, so Watch
+// briefing plays at once. The button says how far it has got. Nothing here changes the report.
+async function voiceAhead(record) {
+  const key = store("voice") || "lily";
+  if (key === "off" || !voiceOn() || !voiceSupported() || asksFirst()) return;
+  await new Promise((ok) => setTimeout(ok, 1500));
+  const note = document.createElement("small");
+  note.className = "voice-note";
+  const say = (t, title) => { note.textContent = t; $("watch").title = title; if (!note.isConnected) $("watch").append(note); };
+  try {
+    const get = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r; });
+    const { briefing, check } = await makeBriefing(record, { get, units: UNITS });
+    if (!check.ok) return;
+    const voice = createVoice({ get, onState: (st) => { if (st.state === "loading" && st.total) say(`voice download ${Math.round((100 * st.loaded) / st.total)}%`, "Downloading the briefing's voice (once)"); } });
+    const all = sentencesOf(briefing);
+    let done = 0;
+    for (const x of all) {
+      await voice.say(x, key);
+      done++;
+      say(done < all.length ? `voice ${Math.round((100 * done) / all.length)}%` : "voice ready", done < all.length ? "Voicing the briefing in the background" : "The briefing's voice is ready");
+    }
+    window.__report.voice = { sentences: all.length, status: voice.status() };
+  } catch (e) {
+    window.__report.voiceError = e.message || String(e);
+    note.remove(); $("watch").title = "A two-to-three-minute walk through this screen (captions; the voice couldn't be made here)";
+  }
 }
 
 function render(record) {

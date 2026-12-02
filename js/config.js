@@ -16,4 +16,8 @@ export const CONFIG = {
   // Markets are tried in order; each manifest's outline says what it covers. nl published by the atlas 27 Nov.
   osmSnapshotBase: "https://data.asktobler.com/osm/",
   osmSnapshotMarkets: ["uk", "nl"],
+  // The briefing's voice (Kokoro-82M, 8-bit, Apache 2.0), hosted by the atlas on 2 Dec night: one folder per version,
+  // whose files never change, with a manifest of sizes and SHA-256. Empty: no voice, and briefings play silent.
+  voiceBase: "https://data.asktobler.com/voice/kokoro-82m-v1.0/",
+  voices: { lily: { id: "bf_lily", name: "Lily" }, daniel: { id: "bm_daniel", name: "Daniel" } },
 };

@@ -25,22 +25,26 @@ function failedSource(failed) {
   return names.size === 1 ? [...names][0] : "";
 }
 
-// How long each scene and sentence lasts, from the words: about 150 words a minute, a short pause after each sentence,
-// a breath before and after each scene. A voice's own clips will replace this (the lab measured them); until then the
-// page and the builder's length come from this one place.
-const LEAD = 0.6, TAIL = 0.9, OPEN_LEAD = 1.2, CLOSE_TAIL = 3.5, PAUSE = 0.25;
-export function timeline(briefing) {
+// How long each scene and sentence lasts. With the voice, each sentence lasts as long as its clip (`secondsOf(text)`,
+// seconds or null); without it, or before a clip is made, from the words at about 150 a minute. A short pause after
+// each sentence and a breath before and after each scene; with the voice, the first scene waits for the opening sting
+// and the last holds for the closing one (the lab's 2.2 s and 4.5 s).
+const LEAD = 0.6, TAIL = 0.9, OPEN_LEAD = 1.2, CLOSE_TAIL = 3.5, PAUSE = 0.25, STING_LEAD = 2.2, STING_TAIL = 4.5;
+export const estimateSeconds = (text) => words(text) / WORDS_PER_SECOND;
+export function timeline(briefing, { secondsOf = null, voiced = false } = {}) {
   let at = 0;
+  const last = briefing.scenes.length - 1;
   return briefing.scenes.map((s, i) => {
-    const lead = i === 0 ? OPEN_LEAD : LEAD, tail = i === briefing.scenes.length - 1 ? CLOSE_TAIL : TAIL;
+    const lead = i === 0 ? (voiced ? STING_LEAD : OPEN_LEAD) : LEAD, tail = i === last ? (voiced ? STING_TAIL : CLOSE_TAIL) : TAIL;
     let v = 0;
-    const sentStart = s.sentences.map((x) => { const st = v; v += words(x.text) / WORDS_PER_SECOND + PAUSE; return st; });
-    const sc = { ...s, i, start: at, lead, tail, voice: v, dur: lead + v + tail, sentStart };
+    const sentLen = s.sentences.map((x) => secondsOf?.(x.text) ?? estimateSeconds(x.text));
+    const sentStart = sentLen.map((len) => { const st = v; v += len + PAUSE; return st; });
+    const sc = { ...s, i, start: at, lead, tail, voice: v, dur: lead + v + tail, sentStart, sentLen };
     at += sc.dur;
     return sc;
   });
 }
-const lengthOf = (scenes) => { const t = timeline({ scenes }); return t.length ? t.at(-1).start + t.at(-1).dur : 0; };
+const lengthOf = (scenes, opts) => { const t = timeline({ scenes }, opts); return t.length ? t.at(-1).start + t.at(-1).dur : 0; };
 
 // The sentence patterns: the JSON block under "## Lines" in the skill (data, as the developable area keeps its rules).
 export function briefingLines(skill) {
@@ -141,7 +145,8 @@ export function findingScenes(flags) {
 // A sentence's `shown` lists the card figures it may say; `card` is the card it brings in.
 export const TOWN_MAX_KM = 30; // further than this, "the nearest town" tells a listener little
 
-export function buildBriefing(record, { lines, units = "metric", country = null, version = null } = {}) {
+// `secondsOf` and `voiced`: when the voice has made every clip, the three-minute cap is checked on their real seconds.
+export function buildBriefing(record, { lines, units = "metric", country = null, version = null, secondsOf = null, voiced = false } = {}) {
   if (!canBrief(record)) throw new Error("this run has no briefing: it isn't a constraints screen ordered by where its findings are");
   if (!lines) throw new Error("briefing: the skill's lines are missing");
   const r = record.tobler_run, L = lines, pick = wordings(L, `${r.id}|${r.site?.name || ""}`);
@@ -271,8 +276,8 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
   const order = new Map(flags.map((f, i) => [f.id, i]));
   const concerns = scenes.flatMap((s) => s.sentences.filter((x) => x.part === "concern").map((x) => ({ s, x }))).sort((a, b) => order.get(b.x.flag) - order.get(a.x.flag));
   let trimmed = 0;
-  for (const { s, x } of concerns) { if (lengthOf(scenes) <= MAX_SECONDS && count() <= MAX_WORDS) break; s.sentences.splice(s.sentences.indexOf(x), 1); trimmed++; }
+  for (const { s, x } of concerns) { if (lengthOf(scenes, { secondsOf, voiced }) <= MAX_SECONDS && count() <= MAX_WORDS) break; s.sentences.splice(s.sentences.indexOf(x), 1); trimmed++; }
   for (const s of scenes) s.text = s.sentences.map((x) => x.text).join(" ");
   const total = count();
-  return { run: r.id, site: r.site.name, skill_version: version, lines_version: L.version || null, units, scenes, words: total, seconds: Math.round(lengthOf(scenes)), trimmed };
+  return { run: r.id, site: r.site.name, skill_version: version, lines_version: L.version || null, units, scenes, words: total, seconds: Math.round(lengthOf(scenes, { secondsOf, voiced })), timed: secondsOf ? "voice" : "words", trimmed };
 }

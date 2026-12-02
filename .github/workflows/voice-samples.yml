@@ -1,0 +1,34 @@
+name: Voice samples
+# The briefing's voice on the real hosted model (data.asktobler.com/voice/), through the page's own code: two fixture
+# briefings (Lily, Daniel) and every lexicon name, transcribed back by Whisper. Commits a page with the audio to
+# eval/voice-samples/<date>/ for Rob's ear. By hand only. No API key, no cost beyond runner minutes.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: voice-samples
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Voice the samples
+        run: |
+          OUT="eval/voice-samples/$(date -u +%Y-%m-%d-%H%M)"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          node scripts/voice-samples.mjs "$OUT"
+      - name: Listen back and write the page
+        run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q faster-whisper num2words
+          python3 scripts/voice-listen.py "$OUT"
+      - name: Commit the page
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add eval/voice-samples
+          git diff --cached --quiet || git commit -m "Voice samples: the hosted model through the page's code, listened back"
+          git pull --rebase && git push

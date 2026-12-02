@@ -1,0 +1,67 @@
+// The briefing's voice, in a background thread (a Web Worker), so voicing never stalls the page or the map.
+// The page sends phonemes (js/g2p.js runs in the page) and gets audio back. Nothing here reaches anywhere but the
+// voice folder on data.asktobler.com and the browser's own cache.
+//
+// Messages in:  { type: "init", kokoro, ort, wasm, base }   URLs: js/kokoro.js and the vendored runtime, stamped by the page
+//               { type: "say", id, phonemes, voice }
+// Messages out: { type: "progress", loaded, total } while the model downloads (only the first time)
+//               { type: "ready", threads, cached }  { type: "clip", id, audio, seconds, took }  { type: "error", id?, message }
+//
+// The model is fetched once per version and kept in the Cache Storage named below; each file is checked against the
+// manifest's SHA-256 before it's kept, so a broken download is thrown away rather than played.
+const CACHE = "tobler-voice";
+let K, ort, session, vocab, voices = {}, base;
+
+async function cachedFile(file, onBytes) {
+  const url = new URL(file.path, base).href;
+  const cache = await caches.open(CACHE).catch(() => null);
+  const hit = cache && (await cache.match(url));
+  if (hit) { const buf = await hit.arrayBuffer(); onBytes(file.bytes); return { buf, cached: true }; }
+  const res = await fetch(url, { mode: "cors" });
+  if (!res.ok) throw new Error(`${file.path}: ${res.status}`);
+  const reader = res.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; onBytes(got); }
+  const buf = new Uint8Array(got);
+  let at = 0;
+  for (const p of parts) { buf.set(p, at); at += p.length; }
+  if (file.sha256 && (await K.sha256(buf)) !== file.sha256) throw new Error(`${file.path} didn't match its checksum, so it wasn't used`);
+  if (cache) await cache.put(url, new Response(buf, { headers: { "content-type": "application/octet-stream" } })).catch(() => {});
+  return { buf: buf.buffer, cached: false };
+}
+
+async function init(m) {
+  base = m.base;
+  K = await import(m.kokoro);
+  ort = await import(m.ort);
+  ort.env.wasm.wasmPaths = m.wasm;
+  // Threads need a cross-origin-isolated page, which GitHub Pages can't give; one thread otherwise.
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+  const manifest = await (await fetch(new URL("manifest.json", base), { cache: "no-cache" })).json();
+  const want = (p) => manifest.files.find((f) => f.path === p) || { path: p };
+  const files = [want("onnx/model_quantized.onnx"), want("config.json"), ...m.voices.map((v) => want(`voices/${v}.bin`))];
+  const total = files.reduce((a, f) => a + (f.bytes || 0), 0), done = new Map();
+  const tick = () => postMessage({ type: "progress", loaded: [...done.values()].reduce((a, b) => a + b, 0), total });
+  let allCached = true;
+  const got = [];
+  for (const f of files) { const r = await cachedFile(f, (n) => { done.set(f.path, n); tick(); }); allCached &&= r.cached; got.push(r.buf); }
+  const [model, config, ...vs] = got;
+  vocab = JSON.parse(new TextDecoder().decode(config)).vocab;
+  m.voices.forEach((v, i) => { voices[v] = new Float32Array(vs[i]); });
+  session = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ["wasm"] });
+  postMessage({ type: "ready", threads: ort.env.wasm.numThreads, cached: allCached });
+}
+
+let queue = Promise.resolve();
+self.onmessage = (e) => {
+  const m = e.data;
+  if (m.type === "init") { queue = queue.then(() => init(m)).catch((err) => postMessage({ type: "error", message: err.message || String(err) })); return; }
+  if (m.type === "say") {
+    queue = queue.then(async () => {
+      if (!session) throw new Error("the voice isn't loaded");
+      const t0 = performance.now();
+      const audio = await K.speak(ort, session, m.phonemes, { vocab, voice: voices[m.voice] });
+      postMessage({ type: "clip", id: m.id, audio, seconds: audio.length / K.SAMPLE_RATE, took: (performance.now() - t0) / 1000 }, [audio.buffer]);
+    }).catch((err) => postMessage({ type: "error", id: m.id, message: err.message || String(err) }));
+  }
+};

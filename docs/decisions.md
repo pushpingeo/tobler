@@ -2,6 +2,52 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 2 Dec 2026 (night, latest): the briefing's voice, with no GPL code (Rob: "go with your suggestion")
+
+- **Why not kokoro-js.** Its text-to-sound step is the `phonemizer` package: labelled Apache 2.0 on npm, but it is
+  eSpeak NG compiled to WebAssembly, and eSpeak NG is GPL 3.0 or later. Shipped to visitors' browsers in a
+  commercial product that brings GPL obligations, and enterprise buyers' legal reviews flag GPL in the supply chain.
+  Rob asked whether a separate repo would wrap it; it can, if the separation is real (own module, own thread, text in
+  and phonemes out), but it's an interpretation, so he took the GPL-free route.
+- **Text to sounds in code (`js/g2p.js`).** British English: Tobler's lexicon (`catalogue/lexicon.json`, names the
+  dictionary lacks or gets wrong) → misaki's British gold and silver dictionaries (`data/voice/en-gb.json`, built by
+  `scripts/build-voice-lexicon.mjs`, pinned to one commit, Apache 2.0; 197,000 words, 5.7 MB, 1.5 MB gzipped, fetched
+  only when voicing) → misaki's -s/-ed/-ing rules → a compound split (OpenStreetMap) → rough spelling rules, first
+  syllable stressed, every such word listed in `unknown` so it can be added and heard. Capitals are spelt (HGV), road
+  numbers said digit by digit (A836), digits as numbers. "the" and "to" take their vowel form from the next word's
+  own first sound. Homographs a briefing can say (close, live) are settled by rule; misaki uses spaCy for that.
+  Every sentence of every fixture briefing comes out with no word left to the spelling rules (a test).
+- **The model, in a worker (`js/voiceworker.js`, `js/kokoro.js`).** onnxruntime-web 1.31.1, WebAssembly only, MIT,
+  vendored in `js/vendor/ort-1.31.1/` (15 MB). Not 1.22, which kokoro-js pins: 1.31 voiced the same sentence 1.8×
+  faster here. Model and voices from `CONFIG.voiceBase` (the atlas's folder, 2 Dec night), each file checked against
+  the manifest's SHA-256 and kept in Cache Storage ("tobler-voice"); a file that doesn't match is thrown away. One
+  thread: GitHub Pages can't make a page cross-origin isolated. WebGPU isn't used: the hosted model is 8-bit, which
+  WebGPU runs poorly; the fp32/fp16 files would be 170 to 330 MB more (Rob's call, later).
+- **Speed, measured (2 Dec night).** The same 8-bit model through WebAssembly on this workspace's 2.3 GHz Xeon: 1.2×
+  slower than real time on one thread with 1.31 (2.2× with 1.22); headless Chrome voiced Bloco 6 (20 sentences) at
+  1.3×. A laptop core is faster; a phone slower. Not measured on a real laptop or phone: the page now says the speed
+  on the device it runs on.
+- **How it plays (`js/voiceclient.js`, `js/videopage.js`).** Clips are made per sentence (so a caption is exactly what
+  is said) and kept in IndexedDB by voice and phonemes. On a desktop the report page voices the briefing in the
+  background (`voiceAhead`), with the Watch button showing "voice N%"; Watch briefing then plays at once, and the
+  three-minute cap is checked on the clips' real seconds (the briefing is rebuilt with `secondsOf`, which can only
+  trim more concerns). Opened directly, the page voices as it plays and waits ("Waiting for the voice") when it's
+  behind, rather than running ahead silent. On a phone a button asks first ("Turn on voice (93 MB, once)"). If the
+  manifest doesn't answer within six seconds, the briefing plays silent with captions from the start and says why.
+  Lily by default; Lily, Daniel or no voice from a menu, remembered. The two stings from the lab (made in code, no
+  licence) play under the title and the end card, a little under the voice; with the voice the first scene waits
+  2.2 s and the last holds 4.5 s, as in the lab.
+- **Stamping a worker.** A module worker doesn't read the page's import map, so the page passes the worker stamped
+  URLs from `import.meta.resolve`, and `scripts/stamp.mjs` now follows `import.meta.resolve("./x.js")` into the graph.
+- **Checked by:** `test/voice.test.mjs` (10); `scripts/browser-voice.mjs` (18, with a local stand-in for the hosted
+  folder: kokoro-onnx's 8-bit export of the same weights, its input named `tokens`, which `js/kokoro.js` handles);
+  `browser-video` with the voice's host blocked (plays silent and says why). **Not checked:** the hosted files
+  themselves from a browser (this workspace can't reach data.asktobler.com); how it sounds. The `voice-samples`
+  Action runs the hosted model through the page's code on two briefings and every lexicon name, transcribes them back
+  with Whisper and commits a page for Rob's ear (`eval/voice-samples/<date>/`).
+- **Approximations (none changes an answer):** the spelling rules are rough; lexicon entries for Scottish names are
+  guesses until heard ("Loch" as k, since misaki maps eSpeak's x to k; the samples page has both); "St" is read as
+  "Saint". The words-a-minute estimate (150) is used until clips exist; the samples measure the real rate.
 ## 2 Dec 2026 (night): the CAP kinds in the OpenStreetMap copy's spec (version 2)
 
 - **Added** (agreed by Rob with the atlas, `claude/cap-data-reply-2026-12-02.md` in the project): `telecoms mast`

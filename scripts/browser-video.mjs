@@ -31,11 +31,13 @@ for (const run of runs) {
     const tag = `${run.slug} ${label}`;
     const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 });
     const page = await ctx.newPage();
-    const errors = [], outside = [];
+    const errors = [], outside = [], voiceAsked = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route(/^https:\/\//, (route) => {
       const u = route.request().url();
       if (u === "https://tiles.openfreemap.org/styles/positron") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(BLANK) });
+      // The voice's own host is blocked here (scripts/browser-voice.mjs serves a stand-in): the briefing must play silent.
+      if (u.startsWith("https://data.asktobler.com/voice/")) { voiceAsked.push(u); return route.abort(); }
       outside.push(u); return route.abort();
     });
     await page.goto("http://localhost:8000/report.html");
@@ -109,6 +111,9 @@ for (const run of runs) {
     await page.waitForTimeout(600);
     const t3 = await page.evaluate(() => ({ t: window.__video.time(), play: document.getElementById("play").textContent }));
     check(t1 > 0.8 && Math.abs(t3.t - t2) < 0.01 && t3.play === "Play", `${tag}: it plays (${t1.toFixed(1)} s in 1.5 s) and pauses`);
+    const vs = await page.evaluate(() => ({ text: document.getElementById("voice-state").textContent, failed: window.__video.voice?.failed() }));
+    check(vs.failed && /silent with captions/.test(vs.text) && /data\.asktobler\.com/.test(vs.text) && !voiceAsked.some((u) => /model_quantized/.test(u)),
+      `${tag}: with the voice's host blocked, it plays silent with captions from the start, says why, and never asks for the model (${vs.text})`);
     check(!errors.length && !outside.length, `${tag}: no page errors, and nothing asked of any outside address but the basemap${errors.length ? ` (${errors[0]})` : ""}${outside.length ? ` (${outside[0]})` : ""}`);
     await ctx.close();
   }
