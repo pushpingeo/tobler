@@ -6,14 +6,27 @@ to listen to first: a garbled word, a wrong number, a name said badly. Whisper i
 judge: names it has never heard come back spelt its own way, and Rob's ear decides.
     python3 scripts/voice-listen.py eval/voice-samples/<date>
 """
-import difflib, html, json, os, re, subprocess, sys
+import difflib, html, json, os, re, subprocess, sys, wave
 
-from faster_whisper import WhisperModel
+import numpy as np
 from num2words import num2words
 
 OUT = sys.argv[1]
 res = json.load(open(f"{OUT}/results.json"))
-model = WhisperModel("base.en", device="cpu", compute_type="int8")
+# Whisper is the second pair of ears; if it can't run, the page is still written, without the "heard" column.
+try:
+    from faster_whisper import WhisperModel
+    model = WhisperModel("base.en", device="cpu", compute_type="int8")
+except Exception as e:  # noqa: BLE001
+    print("Whisper didn't start:", e)
+    model = None
+
+def samples16k(path):
+    # The clip as 16 kHz floats, read here (faster-whisper's own decoder depends on a PyAV version).
+    with wave.open(path) as w:
+        rate, data = w.getframerate(), np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+    n = int(len(data) * 16000 / rate)
+    return np.interp(np.linspace(0, len(data) - 1, n), np.arange(len(data)), data).astype(np.float32)
 
 US = {"meters": "metres", "kilometers": "kilometres", "meter": "metre", "kilometer": "kilometre", "center": "centre", "neighbors": "neighbours", "color": "colour"}
 def norm(t):
@@ -25,8 +38,13 @@ def norm(t):
 
 for s in res["sets"]:
     for c in s["clips"]:
-        segs, _ = model.transcribe(f"{OUT}/{c['file']}", language="en", beam_size=5)
-        heard = " ".join(x.text.strip() for x in segs).strip()
+        heard = ""
+        if model:
+            try:
+                segs, _ = model.transcribe(samples16k(f"{OUT}/{c['file']}"), language="en", beam_size=5)
+                heard = " ".join(x.text.strip() for x in segs).strip()
+            except Exception as e:  # noqa: BLE001
+                print("Whisper failed on", c["file"], e)
         a, b = norm(c["text"]), norm(heard)
         c["heard"] = heard
         c["score"] = round(difflib.SequenceMatcher(None, a, b).ratio(), 3)
