@@ -1,0 +1,1053 @@
+{
+ "made": "2026-12-02T21:33:33.130Z",
+ "model": {
+  "base": "https://data.asktobler.com/voice/kokoro-82m-v1.0/",
+  "revision": "1939ad2a8e416c0acfeecc08a694d14ef25f2231"
+ },
+ "sets": [
+  {
+   "id": "scoop-hill",
+   "title": "Scoop Hill, the whole briefing (Lily)",
+   "voice": "bf_lily",
+   "clips": [
+    {
+     "text": "Scoop Hill: a desk screen for an onshore wind farm in the United Kingdom.",
+     "phonemes": "sk\u02c8u\u02d0p h\u02c8\u026al: \u0250 d\u02c8\u025bsk sk\u0279\u02c8i\u02d0n f\u0254\u02d0 \u0250n \u02c8\u0252n\u0283\u02cc\u0254\u02d0 w\u02c8\u026and f\u02c8\u0251\u02d0m \u026an \u00f0\u0259 ju\u02d0n\u02c8It\u026ad k\u02c8\u026a\u014bd\u0259m.",
+     "unknown": [],
+     "seconds": 4.7,
+     "took": 6.3,
+     "file": "clips/scoop-hill-01.mp3",
+     "heard": "Scoop Hill, a desk screen for an onshore wind farm in the United Kingdom.",
+     "score": 1.0
+    },
+    {
+     "text": "Everything in this briefing comes from the screening record.",
+     "phonemes": "\u02c8\u025bv\u0279\u026a\u03b8\u026a\u014b \u026an \u00f0\u026as b\u0279\u02c8i\u02d0f\u026a\u014b k\u02c8\u028cmz f\u0279\u0252m \u00f0\u0259 sk\u0279\u02c8i\u02d0n\u026a\u014b \u0279\u02c8\u025bk\u0254\u02d0d.",
+     "unknown": [],
+     "seconds": 3.83,
+     "took": 5.01,
+     "file": "clips/scoop-hill-02.mp3",
+     "heard": "Everything in this briefing comes from the screening record.",
+     "score": 1.0
+    },
+    {
+     "text": "It covers about fifty-seven square kilometres.",
+     "phonemes": "\u02cc\u026at k\u02c8\u028cv\u0259z \u0259b\u02c8Wt f\u02c8\u026afti s\u02c8\u025bv\u1d4an skw\u02c8\u025b\u02d0 k\u02c8\u026al\u0259m\u02cci\u02d0t\u0259z.",
+     "unknown": [],
+     "seconds": 3.52,
+     "took": 4.59,
+     "file": "clips/scoop-hill-03.mp3",
+     "heard": "It covers about 57 square kilometres.",
+     "score": 1.0
+    },
+    {
+     "text": "The ground runs from eighty-three metres to about five hundred and thirty metres above sea level.",
+     "phonemes": "\u00f0\u0259 \u0261\u0279\u02c8Wnd \u0279\u02c8\u028cnz f\u0279\u0252m \u02c8Ati \u03b8\u0279\u02c8i\u02d0 m\u02c8i\u02d0t\u0259z t\u028a \u0259b\u02c8Wt f\u02c8Iv h\u02c8\u028cnd\u0279\u0259d and \u03b8\u02c8\u025c\u02d0ti m\u02c8i\u02d0t\u0259z \u0259b\u02c8\u028cv s\u02c8i\u02d0 l\u02c8\u025bv\u1d4al.",
+     "unknown": [],
+     "seconds": 6.28,
+     "took": 8.26,
+     "file": "clips/scoop-hill-04.mp3",
+     "heard": "The ground runs from 83 metres to about 530 metres above sea level.",
+     "score": 1.0
+    },
+    {
+     "text": "In all, Tobler ran forty-one checks.",
+     "phonemes": "\u026an \u02c8\u0254\u02d0l, t\u02c8Qbl\u0259 \u0279\u02c8an f\u02c8\u0254\u02d0ti w\u02c8\u028cn \u02a7\u02c8\u025bks.",
+     "unknown": [],
+     "seconds": 2.95,
+     "took": 3.81,
+     "file": "clips/scoop-hill-05.mp3",
+     "heard": "In all, Tobler Ram 41 checks.",
+     "score": 0.857
+    },
+    {
+     "text": "It raised twelve flags: eight on the site or at its edge, and four further out.",
+     "phonemes": "\u02cc\u026at \u0279\u02c8Azd tw\u02c8\u025blv fl\u02c8a\u0261z: \u02c8At \u02cc\u0252n \u00f0\u0259 s\u02c8It \u0254\u02d0 at \u026ats \u02c8\u025b\u02a4, and f\u02c8\u0254\u02d0 f\u02c8\u025c\u02d0\u00f0\u0259 \u02c8Wt.",
+     "unknown": [],
+     "seconds": 4.88,
+     "took": 6.46,
+     "file": "clips/scoop-hill-06.mp3",
+     "heard": "It raised 12 flags, 8 on the site or at its edge and 4 further out.",
+     "score": 1.0
+    },
+    {
+     "text": "Seven checks couldn't be answered; more on those at the end.",
+     "phonemes": "s\u02c8\u025bv\u1d4an \u02a7\u02c8\u025bks k\u02cc\u028ad\u1d4ant bi\u02d0 \u02c8\u0251\u02d0ns\u0259d; m\u02c8\u0254\u02d0 \u02cc\u0252n \u00f0Qz at \u00f0i \u02c8\u025bnd.",
+     "unknown": [],
+     "seconds": 3.73,
+     "took": 4.85,
+     "file": "clips/scoop-hill-07.mp3",
+     "heard": "Seven checks couldn't be answered, more on those at the end.",
+     "score": 1.0
+    },
+    {
+     "text": "Starting with biodiversity.",
+     "phonemes": "st\u02c8\u0251\u02d0t\u026a\u014b w\u026a\u00f0 b\u02ccIQdIv\u02c8\u025c\u02d0s\u026ati.",
+     "unknown": [],
+     "seconds": 2.77,
+     "took": 3.55,
+     "file": "clips/scoop-hill-08.mp3",
+     "heard": "Starting with biodiversity.",
+     "score": 1.0
+    },
+    {
+     "text": "Sites of Special Scientific Interest: at least one on the site.",
+     "phonemes": "s\u02c8Its \u0252v sp\u02c8\u025b\u0283l s\u02ccI\u0259nt\u02c8\u026af\u026ak \u02c8\u026ant\u0279\u026ast: at l\u02c8i\u02d0st w\u02c8\u028cn \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 4.2,
+     "took": 5.41,
+     "file": "clips/scoop-hill-09.mp3",
+     "heard": "Sites of special scientific interest, at least one on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "The closest is Dryfe Water.",
+     "phonemes": "\u00f0\u0259 kl\u02c8Qs\u026ast \u026az d\u0279\u02c8If w\u02c8\u0254\u02d0t\u0259.",
+     "unknown": [],
+     "seconds": 2.73,
+     "took": 3.51,
+     "file": "clips/scoop-hill-10.mp3",
+     "heard": "The closest is dry water.",
+     "score": 0.8
+    },
+    {
+     "text": "One concern: habitat loss and drainage change.",
+     "phonemes": "w\u02c8\u028cn k\u0259ns\u02c8\u025c\u02d0n: h\u02c8ab\u026atat l\u02c8\u0252s and d\u0279\u02c8An\u026a\u02a4 \u02a7\u02c8An\u02a4.",
+     "unknown": [],
+     "seconds": 3.65,
+     "took": 4.73,
+     "file": "clips/scoop-hill-11.mp3",
+     "heard": "One concern, habitat loss and drainage change.",
+     "score": 1.0
+    },
+    {
+     "text": "Ancient Woodland Inventory: on the site.",
+     "phonemes": "\u02c8An\u0283\u1d4ant w\u02c8\u028adl\u0259nd \u02c8\u026anv\u1d4ant\u0259\u0279i: \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 3.1,
+     "took": 4,
+     "file": "clips/scoop-hill-12.mp3",
+     "heard": "Ancient woodland inventory on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "Among the concerns: loss of ancient woodland from tracks, turbines and clearance.",
+     "phonemes": "\u0259m\u02c8\u028c\u014b \u00f0\u0259 k\u0259ns\u02c8\u025c\u02d0nz: l\u02c8\u0252s \u0252v \u02c8An\u0283\u1d4ant w\u02c8\u028adl\u0259nd f\u0279\u0252m t\u0279\u02c8aks, t\u02c8\u025c\u02d0bInz and kl\u02c8\u026a\u0259\u0279\u0259ns.",
+     "unknown": [],
+     "seconds": 5.22,
+     "took": 6.84,
+     "file": "clips/scoop-hill-13.mp3",
+     "heard": "Among the concerns, loss of ancient woodland from tracks, turbines and clearance.",
+     "score": 1.0
+    },
+    {
+     "text": "Special Areas of Conservation: the nearest, River Tweed, is about one point six kilometres from the edge.",
+     "phonemes": "sp\u02c8\u025b\u0283l \u02c8\u025b\u02d0\u0279\u026a\u0259z \u0252v k\u02cc\u0252ns\u0259v\u02c8A\u0283\u1d4an: \u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast, \u0279\u02c8\u026av\u0259 tw\u02c8i\u02d0d, \u026az \u0259b\u02c8Wt w\u02c8\u028cn p\u02c8Ynt s\u02c8\u026aks k\u02c8\u026al\u0259m\u02cci\u02d0t\u0259z f\u0279\u0252m \u00f0i \u02c8\u025b\u02a4.",
+     "unknown": [],
+     "seconds": 7.05,
+     "took": 9.25,
+     "file": "clips/scoop-hill-14.mp3",
+     "heard": "Special areas of conservation, the nearest river tweed is about 1.6 kilometres from the edge.",
+     "score": 1.0
+    },
+    {
+     "text": "Special Protection Areas: the nearest, Castle Loch, Lochmaben, is about thirteen kilometres from the edge.",
+     "phonemes": "sp\u02c8\u025b\u0283l p\u0279\u0259t\u02c8\u025bk\u0283\u1d4an \u02c8\u025b\u02d0\u0279\u026a\u0259z: \u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast, k\u02c8\u0251\u02d0s\u1d4al l\u02c8\u0252k, l\u0252km\u02c8Ab\u0259n, \u026az \u0259b\u02c8Wt \u03b8\u02cc\u025c\u02d0t\u02c8i\u02d0n k\u02c8\u026al\u0259m\u02cci\u02d0t\u0259z f\u0279\u0252m \u00f0i \u02c8\u025b\u02a4.",
+     "unknown": [],
+     "seconds": 7.05,
+     "took": 9.24,
+     "file": "clips/scoop-hill-15.mp3",
+     "heard": "Special protection areas, the nearest Castle Lock Lock Maven is about 13 kilometres from the edge.",
+     "score": 0.839
+    },
+    {
+     "text": "Next, heritage, hazards and water.",
+     "phonemes": "n\u02c8\u025bkst, h\u02c8\u025b\u0279\u026at\u026a\u02a4, h\u02c8az\u0259dz and w\u02c8\u0254\u02d0t\u0259.",
+     "unknown": [],
+     "seconds": 2.98,
+     "took": 3.87,
+     "file": "clips/scoop-hill-16.mp3",
+     "heard": "Next, heritage hazards and water.",
+     "score": 1.0
+    },
+    {
+     "text": "Scheduled monuments and listed buildings: at least one on the site.",
+     "phonemes": "\u0283\u02c8\u025bdju\u02d0ld m\u02c8\u0252nj\u028am\u1d4ants and l\u02c8\u026ast\u026ad b\u02c8\u026ald\u026a\u014bz: at l\u02c8i\u02d0st w\u02c8\u028cn \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 4.35,
+     "took": 5.7,
+     "file": "clips/scoop-hill-17.mp3",
+     "heard": "Scheduled monuments and listed buildings, at least one on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "One thing to watch: damage to monuments and listed buildings from ground works.",
+     "phonemes": "w\u02c8\u028cn \u03b8\u02c8\u026a\u014b t\u0259 w\u02c8\u0252\u02a7: d\u02c8am\u026a\u02a4 t\u0259 m\u02c8\u0252nj\u028am\u1d4ants and l\u02c8\u026ast\u026ad b\u02c8\u026ald\u026a\u014bz f\u0279\u0252m \u0261\u0279\u02c8Wnd w\u02c8\u025c\u02d0ks.",
+     "unknown": [],
+     "seconds": 5.2,
+     "took": 6.7,
+     "file": "clips/scoop-hill-18.mp3",
+     "heard": "One thing to watch, damage to monuments and listed buildings from ground works.",
+     "score": 1.0
+    },
+    {
+     "text": "River flood zones: at least one on the site.",
+     "phonemes": "\u0279\u02c8\u026av\u0259 fl\u02c8\u028cd z\u02c8Qnz: at l\u02c8i\u02d0st w\u02c8\u028cn \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 3.38,
+     "took": 4.36,
+     "file": "clips/scoop-hill-19.mp3",
+     "heard": "River flood zones, at least one on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "One concern: flooding of turbine bases, tracks and substations.",
+     "phonemes": "w\u02c8\u028cn k\u0259ns\u02c8\u025c\u02d0n: fl\u02c8\u028cd\u026a\u014b \u0252v t\u02c8\u025c\u02d0bIn b\u02c8Asi\u02d0z, t\u0279\u02c8aks and s\u02c8\u028cbst\u02ccA\u0283\u1d4anz.",
+     "unknown": [],
+     "seconds": 4.67,
+     "took": 6.11,
+     "file": "clips/scoop-hill-20.mp3",
+     "heard": "One concern, flooding of turbine bases, tracks and substations.",
+     "score": 1.0
+    },
+    {
+     "text": "Rivers, streams, ditches and lakes: at least one on the site.",
+     "phonemes": "\u0279\u02c8\u026av\u0259z, st\u0279\u02c8i\u02d0mz, d\u02c8\u026a\u02a7\u026az and l\u02c8Aks: at l\u02c8i\u02d0st w\u02c8\u028cn \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 4.05,
+     "took": 5.3,
+     "file": "clips/scoop-hill-21.mp3",
+     "heard": "Rivers, streams, ditches and lakes, at least one on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "Among the concerns: sediment, pollution and changed flows from construction.",
+     "phonemes": "\u0259m\u02c8\u028c\u014b \u00f0\u0259 k\u0259ns\u02c8\u025c\u02d0nz: s\u02c8\u025bd\u026am\u1d4ant, p\u0259lj\u02c8u\u02d0\u0283\u1d4an and \u02a7\u02c8An\u02a4d fl\u02c8Qz f\u0279\u0252m k\u0259nst\u0279\u02c8\u028ck\u0283\u1d4an.",
+     "unknown": [],
+     "seconds": 5.03,
+     "took": 6.41,
+     "file": "clips/scoop-hill-22.mp3",
+     "heard": "Among the concerns, sediment pollution and changed flows from construction.",
+     "score": 1.0
+    },
+    {
+     "text": "Turning to material assets.",
+     "phonemes": "t\u02c8\u025c\u02d0n\u026a\u014b t\u0259 m\u0259t\u02c8\u026a\u0259\u0279\u026a\u0259l \u02c8as\u025bts.",
+     "unknown": [],
+     "seconds": 2.58,
+     "took": 3.31,
+     "file": "clips/scoop-hill-23.mp3",
+     "heard": "Turning to material assets.",
+     "score": 1.0
+    },
+    {
+     "text": "Overhead power lines and substations: at least one on the site.",
+     "phonemes": "\u02ccQv\u0259h\u02c8\u025bd p\u02c8W\u0259 l\u02c8Inz and s\u02c8\u028cbst\u02ccA\u0283\u1d4anz: at l\u02c8i\u02d0st w\u02c8\u028cn \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 4.35,
+     "took": 5.66,
+     "file": "clips/scoop-hill-24.mp3",
+     "heard": "Overhead power lines and substations, at least one on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "The nearest is SP Transmission Gretna-Moffat.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az \u02cc\u025bs p\u02c8i\u02d0 t\u0279\u0251\u02d0nzm\u02c8\u026a\u0283\u1d4an \u0261\u0279\u02c8\u025btn\u0259 m\u02c8\u0252f\u0259t.",
+     "unknown": [],
+     "seconds": 3.65,
+     "took": 4.79,
+     "file": "clips/scoop-hill-25.mp3",
+     "heard": "The nearest is SP transmission Grettner Moffat.",
+     "score": 0.857
+    },
+    {
+     "text": "Gas pipelines: at least one on the site.",
+     "phonemes": "\u0261\u02c8as p\u02c8IplInz: at l\u02c8i\u02d0st w\u02c8\u028cn \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 2.98,
+     "took": 3.85,
+     "file": "clips/scoop-hill-26.mp3",
+     "heard": "Gas pipelines at least one on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "Moving on to land use, community and landscape.",
+     "phonemes": "m\u02c8u\u02d0v\u026a\u014b \u02cc\u0252n t\u0259 l\u02c8and j\u02c8u\u02d0z, k\u0259mj\u02c8u\u02d0n\u026ati and l\u02c8andskAp.",
+     "unknown": [],
+     "seconds": 3.63,
+     "took": 4.77,
+     "file": "clips/scoop-hill-27.mp3",
+     "heard": "Moving on to land use, community and landscape.",
+     "score": 1.0
+    },
+    {
+     "text": "Land Capability for Agriculture: on the site.",
+     "phonemes": "l\u02c8and k\u02ccAp\u0259b\u02c8\u026al\u026ati f\u0254\u02d0 \u02c8a\u0261\u0279\u026ak\u02cc\u028cl\u02a7\u0259: \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 3.52,
+     "took": 4.58,
+     "file": "clips/scoop-hill-28.mp3",
+     "heard": "Land capability for agriculture on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "Homes: the nearest is eighty-six metres from the edge.",
+     "phonemes": "h\u02c8Qmz: \u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az \u02c8Ati s\u02c8\u026aks m\u02c8i\u02d0t\u0259z f\u0279\u0252m \u00f0i \u02c8\u025b\u02a4.",
+     "unknown": [],
+     "seconds": 3.83,
+     "took": 4.98,
+     "file": "clips/scoop-hill-29.mp3",
+     "heard": "Homes, the nearest, is 86 metres from the edge.",
+     "score": 1.0
+    },
+    {
+     "text": "National Landscapes, Wild Land Areas and visual effects: the nearest, Talla\u2013Hart fell, is about six point nine kilometres from the edge.",
+     "phonemes": "n\u02c8a\u0283\u0259n\u1d4al l\u02c8andskAps, w\u02c8Ild l\u02c8and \u02c8\u025b\u02d0\u0279\u026a\u0259z and v\u02c8\u026azj\u028a\u0259l \u026af\u02c8\u025bkts: \u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast, t\u02c8al\u0259 h\u02c8\u0251\u02d0t f\u02c8\u025bl, \u026az \u0259b\u02c8Wt s\u02c8\u026aks p\u02c8Ynt n\u02c8In k\u02c8\u026al\u0259m\u02cci\u02d0t\u0259z f\u0279\u0252m \u00f0i \u02c8\u025b\u02a4.",
+     "unknown": [],
+     "seconds": 8.82,
+     "took": 11.64,
+     "file": "clips/scoop-hill-30.mp3",
+     "heard": "National landscapes, wildland areas and visual effects. The nearest Tallahortfell is about 6.9 kilometres from the edge.",
+     "score": 0.821
+    },
+    {
+     "text": "Now the gaps: seven checks couldn't be answered.",
+     "phonemes": "n\u02c8W \u00f0\u0259 \u0261\u02c8aps: s\u02c8\u025bv\u1d4an \u02a7\u02c8\u025bks k\u02cc\u028ad\u1d4ant bi\u02d0 \u02c8\u0251\u02d0ns\u0259d.",
+     "unknown": [],
+     "seconds": 3.17,
+     "took": 4.14,
+     "file": "clips/scoop-hill-31.mp3",
+     "heard": "Now the gap seven checks couldn't be answered.",
+     "score": 0.875
+    },
+    {
+     "text": "Bear in mind: not checked doesn't mean nothing there.",
+     "phonemes": "b\u02c8\u025b\u02d0 \u026an m\u02c8Ind: n\u02cc\u0252t \u02a7\u02c8\u025bkt d\u02c8\u028cz\u1d4ant m\u02c8i\u02d0n n\u02c8\u028c\u03b8\u026a\u014b \u00f0\u025b\u02d0.",
+     "unknown": [],
+     "seconds": 3.27,
+     "took": 4.27,
+     "file": "clips/scoop-hill-32.mp3",
+     "heard": "Bear in mind, not checked doesn't mean nothing there.",
+     "score": 1.0
+    },
+    {
+     "text": "They include existing wind turbines, local and regional landscape designations and groundwater source protection zones.",
+     "phonemes": "\u00f0\u02ccA \u026ankl\u02c8u\u02d0d \u026a\u0261z\u02c8\u026ast\u026a\u014b w\u02c8\u026and t\u02c8\u025c\u02d0bInz, l\u02c8Qk\u1d4al and \u0279\u02c8i\u02d0\u02a4\u0259n\u1d4al l\u02c8andskAp d\u02cc\u025bz\u026a\u0261n\u02c8A\u0283\u1d4anz and \u0261\u0279\u02c8Wndw\u02cc\u0254\u02d0t\u0259 s\u02c8\u0254\u02d0s p\u0279\u0259t\u02c8\u025bk\u0283\u1d4an z\u02c8Qnz.",
+     "unknown": [],
+     "seconds": 7.83,
+     "took": 10.27,
+     "file": "clips/scoop-hill-33.mp3",
+     "heard": "They include existing wind turbines, local and regional landscape designations and groundwater source protection zones.",
+     "score": 1.0
+    },
+    {
+     "text": "Every one is in the report, with its reason.",
+     "phonemes": "\u02c8\u025bv\u0259\u0279i w\u02c8\u028cn \u026az \u026an \u00f0\u0259 \u0279\u026ap\u02c8\u0254\u02d0t, w\u026a\u00f0 \u026ats \u0279\u02c8i\u02d0z\u1d4an.",
+     "unknown": [],
+     "seconds": 3.15,
+     "took": 4.09,
+     "file": "clips/scoop-hill-34.mp3",
+     "heard": "Everyone is in the report with its reason.",
+     "score": 0.824
+    },
+    {
+     "text": "This is a desk screen, not a survey.",
+     "phonemes": "\u00f0\u02cc\u026as \u026az \u0250 d\u02c8\u025bsk sk\u0279\u02c8i\u02d0n, n\u02cc\u0252t \u0250 s\u02c8\u025c\u02d0vA.",
+     "unknown": [],
+     "seconds": 2.92,
+     "took": 3.79,
+     "file": "clips/scoop-hill-35.mp3",
+     "heard": "This is a desk screen not a survey.",
+     "score": 1.0
+    },
+    {
+     "text": "The full report, the maps and every source are at asktobler.com.",
+     "phonemes": "\u00f0\u0259 f\u02c8\u028al \u0279\u026ap\u02c8\u0254\u02d0t, \u00f0\u0259 m\u02c8aps and \u02c8\u025bv\u0259\u0279i s\u02c8\u0254\u02d0s \u0251\u02d0 at \u02c8\u0251\u02d0sk t\u02c8Qbl\u0259 d\u02c8\u0252t k\u02c8\u0252m.",
+     "unknown": [],
+     "seconds": 4.7,
+     "took": 6.09,
+     "file": "clips/scoop-hill-36.mp3",
+     "heard": "The full report, the maps and every source are at AskTobler.com.",
+     "score": 1.0
+    },
+    {
+     "text": "Tobler measured every distance and count from published data.",
+     "phonemes": "t\u02c8Qbl\u0259 m\u02c8\u025b\u0292\u0259d \u02c8\u025bv\u0259\u0279i d\u02c8\u026ast\u1d4ans and k\u02c8Wnt f\u0279\u0252m p\u02c8\u028cbl\u026a\u0283t d\u02c8At\u0259.",
+     "unknown": [],
+     "seconds": 4.33,
+     "took": 5.59,
+     "file": "clips/scoop-hill-37.mp3",
+     "heard": "Tobler measured every distance and count from published data.",
+     "score": 1.0
+    },
+    {
+     "text": "AI wrote the short descriptions of each finding.",
+     "phonemes": "\u02c8A\u02ccI \u0279\u02c8Qt \u00f0\u0259 \u0283\u02c8\u0254\u02d0t d\u026ask\u0279\u02c8\u026ap\u0283\u1d4anz \u0252v \u02c8i\u02d0\u02a7 f\u02c8Ind\u026a\u014b.",
+     "unknown": [],
+     "seconds": 3.48,
+     "took": 4.5,
+     "file": "clips/scoop-hill-38.mp3",
+     "heard": "AI wrote the short descriptions of each finding.",
+     "score": 1.0
+    }
+   ],
+   "file": "scoop-hill.mp3",
+   "seconds": 174.8
+  },
+  {
+   "id": "granary",
+   "title": "Granary Wind Farm, the whole briefing (Daniel)",
+   "voice": "bm_daniel",
+   "clips": [
+    {
+     "text": "Granary Wind Farm: a desk screen for an onshore wind farm in the United Kingdom.",
+     "phonemes": "\u0261\u0279\u02c8an\u0259\u0279i w\u02c8\u026and f\u02c8\u0251\u02d0m: \u0250 d\u02c8\u025bsk sk\u0279\u02c8i\u02d0n f\u0254\u02d0 \u0250n \u02c8\u0252n\u0283\u02cc\u0254\u02d0 w\u02c8\u026and f\u02c8\u0251\u02d0m \u026an \u00f0\u0259 ju\u02d0n\u02c8It\u026ad k\u02c8\u026a\u014bd\u0259m.",
+     "unknown": [],
+     "seconds": 5.4,
+     "took": 6.98,
+     "file": "clips/granary-01.mp3",
+     "heard": "Granary Wind Farm, a desk screen for an onshore wind farm in the United Kingdom.",
+     "score": 1.0
+    },
+    {
+     "text": "What follows comes straight from the screening record.",
+     "phonemes": "w\u02cc\u0252t f\u02c8\u0252lQz k\u02c8\u028cmz st\u0279\u02c8At f\u0279\u0252m \u00f0\u0259 sk\u0279\u02c8i\u02d0n\u026a\u014b \u0279\u02c8\u025bk\u0254\u02d0d.",
+     "unknown": [],
+     "seconds": 3.3,
+     "took": 4.28,
+     "file": "clips/granary-02.mp3",
+     "heard": "What follows comes straight from the screening record.",
+     "score": 1.0
+    },
+    {
+     "text": "The site covers about eighteen square kilometres.",
+     "phonemes": "\u00f0\u0259 s\u02c8It k\u02c8\u028cv\u0259z \u0259b\u02c8Wt \u02ccAt\u02c8i\u02d0n skw\u02c8\u025b\u02d0 k\u02c8\u026al\u0259m\u02cci\u02d0t\u0259z.",
+     "unknown": [],
+     "seconds": 3.5,
+     "took": 4.5,
+     "file": "clips/granary-03.mp3",
+     "heard": "The site covers about 18 square kilometres.",
+     "score": 1.0
+    },
+    {
+     "text": "The ground runs from about one hundred and sixty metres to three hundred and ten metres above sea level.",
+     "phonemes": "\u00f0\u0259 \u0261\u0279\u02c8Wnd \u0279\u02c8\u028cnz f\u0279\u0252m \u0259b\u02c8Wt w\u02c8\u028cn h\u02c8\u028cnd\u0279\u0259d and s\u02c8\u026aksti m\u02c8i\u02d0t\u0259z t\u0259 \u03b8\u0279\u02c8i\u02d0 h\u02c8\u028cnd\u0279\u0259d and t\u02c8\u025bn m\u02c8i\u02d0t\u0259z \u0259b\u02c8\u028cv s\u02c8i\u02d0 l\u02c8\u025bv\u1d4al.",
+     "unknown": [],
+     "seconds": 6.4,
+     "took": 8.25,
+     "file": "clips/granary-04.mp3",
+     "heard": "The ground runs from about 160 m to 310 m above sea level.",
+     "score": 0.882
+    },
+    {
+     "text": "In all, Tobler ran forty-two checks.",
+     "phonemes": "\u026an \u02c8\u0254\u02d0l, t\u02c8Qbl\u0259 \u0279\u02c8an f\u02c8\u0254\u02d0ti t\u02c8u\u02d0 \u02a7\u02c8\u025bks.",
+     "unknown": [],
+     "seconds": 2.95,
+     "took": 3.74,
+     "file": "clips/granary-05.mp3",
+     "heard": "In all, Tobler ran 42 checks.",
+     "score": 1.0
+    },
+    {
+     "text": "Those turned up twelve flags: five on the site or at its edge, and seven further out.",
+     "phonemes": "\u00f0\u02ccQz t\u02c8\u025c\u02d0nd \u02cc\u028cp tw\u02c8\u025blv fl\u02c8a\u0261z: f\u02c8Iv \u02cc\u0252n \u00f0\u0259 s\u02c8It \u0254\u02d0 at \u026ats \u02c8\u025b\u02a4, and s\u02c8\u025bv\u1d4an f\u02c8\u025c\u02d0\u00f0\u0259 \u02c8Wt.",
+     "unknown": [],
+     "seconds": 5.22,
+     "took": 6.76,
+     "file": "clips/granary-06.mp3",
+     "heard": "Those turned up 12 flags, 5 on the site or at its edge and 7 further out.",
+     "score": 1.0
+    },
+    {
+     "text": "Six checks couldn't be answered. They come up near the end.",
+     "phonemes": "s\u02c8\u026aks \u02a7\u02c8\u025bks k\u02cc\u028ad\u1d4ant bi\u02d0 \u02c8\u0251\u02d0ns\u0259d. \u00f0\u02ccA k\u02c8\u028cm \u02cc\u028cp n\u02cc\u026a\u0259 \u00f0i \u02c8\u025bnd.",
+     "unknown": [],
+     "seconds": 3.6,
+     "took": 4.59,
+     "file": "clips/granary-07.mp3",
+     "heard": "Six checks couldn't be answered. They come up near the end.",
+     "score": 1.0
+    },
+    {
+     "text": "Let's start with biodiversity.",
+     "phonemes": "l\u02c8\u025bts st\u02c8\u0251\u02d0t w\u026a\u00f0 b\u02ccIQdIv\u02c8\u025c\u02d0s\u026ati.",
+     "unknown": [],
+     "seconds": 2.73,
+     "took": 3.47,
+     "file": "clips/granary-08.mp3",
+     "heard": "Let's start with biodiversity.",
+     "score": 1.0
+    },
+    {
+     "text": "Special Protection Area: at least one on the site.",
+     "phonemes": "sp\u02c8\u025b\u0283l p\u0279\u0259t\u02c8\u025bk\u0283\u1d4an \u02c8\u025b\u02d0\u0279\u026a\u0259: at l\u02c8i\u02d0st w\u02c8\u028cn \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 3.55,
+     "took": 4.64,
+     "file": "clips/granary-09.mp3",
+     "heard": "Special protection area, at least one on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "The nearest is Strath Carnaig and Strath Fleet Moors.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az st\u0279\u02c8a\u03b8 k\u02c8\u0251\u02d0n\u0259\u0261 and st\u0279\u02c8a\u03b8 fl\u02c8i\u02d0t m\u02c8\u028a\u0259z.",
+     "unknown": [],
+     "seconds": 3.67,
+     "took": 4.82,
+     "file": "clips/granary-10.mp3",
+     "heard": "The nearest is Strathcanag and Strath fleet moors.",
+     "score": 0.8
+    },
+    {
+     "text": "The concern: collision with turbines, displacement and disturbance of birds, habitat loss, construction disturbance.",
+     "phonemes": "\u00f0\u0259 k\u0259ns\u02c8\u025c\u02d0n: k\u0259l\u02c8\u026a\u0292\u1d4an w\u026a\u00f0 t\u02c8\u025c\u02d0bInz, d\u026aspl\u02c8Asm\u1d4ant and d\u026ast\u02c8\u025c\u02d0b\u1d4ans \u0252v b\u02c8\u025c\u02d0dz, h\u02c8ab\u026atat l\u02c8\u0252s, k\u0259nst\u0279\u02c8\u028ck\u0283\u1d4an d\u026ast\u02c8\u025c\u02d0b\u1d4ans.",
+     "unknown": [],
+     "seconds": 7.28,
+     "took": 9.48,
+     "file": "clips/granary-11.mp3",
+     "heard": "The concern, collision with turbines, displacement and disturbance of birds, habitat loss, construction disturbance.",
+     "score": 1.0
+    },
+    {
+     "text": "Sites of Special Scientific Interest: at least one on the site.",
+     "phonemes": "s\u02c8Its \u0252v sp\u02c8\u025b\u0283l s\u02ccI\u0259nt\u02c8\u026af\u026ak \u02c8\u026ant\u0279\u026ast: at l\u02c8i\u02d0st w\u02c8\u028cn \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 4.13,
+     "took": 5.3,
+     "file": "clips/granary-12.mp3",
+     "heard": "Sites of special scientific interest, at least one on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "The closest is Strath Carnaig and Strath Fleet Moors.",
+     "phonemes": "\u00f0\u0259 kl\u02c8Qs\u026ast \u026az st\u0279\u02c8a\u03b8 k\u02c8\u0251\u02d0n\u0259\u0261 and st\u0279\u02c8a\u03b8 fl\u02c8i\u02d0t m\u02c8\u028a\u0259z.",
+     "unknown": [],
+     "seconds": 3.7,
+     "took": 4.79,
+     "file": "clips/granary-13.mp3",
+     "heard": "The closest is Strathconig and Strath Fleet Moors.",
+     "score": 0.8
+    },
+    {
+     "text": "Ancient woodland: the nearest is two hundred metres from the edge.",
+     "phonemes": "\u02c8An\u0283\u1d4ant w\u02c8\u028adl\u0259nd: \u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az t\u02c8u\u02d0 h\u02c8\u028cnd\u0279\u0259d m\u02c8i\u02d0t\u0259z f\u0279\u0252m \u00f0i \u02c8\u025b\u02a4.",
+     "unknown": [],
+     "seconds": 4.42,
+     "took": 5.75,
+     "file": "clips/granary-14.mp3",
+     "heard": "Ancient woodland, the nearest is 200 metres from the edge.",
+     "score": 1.0
+    },
+    {
+     "text": "Special Areas of Conservation and Ramsar wetland: the nearest, River Oykel, is about two point three kilometres from the edge.",
+     "phonemes": "sp\u02c8\u025b\u0283l \u02c8\u025b\u02d0\u0279\u026a\u0259z \u0252v k\u02cc\u0252ns\u0259v\u02c8A\u0283\u1d4an and \u0279\u02c8ams\u0251\u02d0 w\u02c8\u025btland: \u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast, \u0279\u02c8\u026av\u0259 \u02c8Yk\u0259l, \u026az \u0259b\u02c8Wt t\u02c8u\u02d0 p\u02c8Ynt \u03b8\u0279\u02c8i\u02d0 k\u02c8\u026al\u0259m\u02cci\u02d0t\u0259z f\u0279\u0252m \u00f0i \u02c8\u025b\u02a4.",
+     "unknown": [],
+     "seconds": 7.85,
+     "took": 10.26,
+     "file": "clips/granary-15.mp3",
+     "heard": "Special areas of conservation and Ramsar wetland, the nearest river Euikl is about 2.3 km from the edge.",
+     "score": 0.895
+    },
+    {
+     "text": "Next, water.",
+     "phonemes": "n\u02c8\u025bkst, w\u02c8\u0254\u02d0t\u0259.",
+     "unknown": [],
+     "seconds": 1.75,
+     "took": 2.21,
+     "file": "clips/granary-16.mp3",
+     "heard": "next water",
+     "score": 1.0
+    },
+    {
+     "text": "River and surface-water flood zones: on the site.",
+     "phonemes": "\u0279\u02c8\u026av\u0259 and s\u02c8\u025c\u02d0f\u026as w\u02c8\u0254\u02d0t\u0259 fl\u02c8\u028cd z\u02c8Qnz: \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 3.65,
+     "took": 4.7,
+     "file": "clips/granary-17.mp3",
+     "heard": "River and surface water flood zones on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "Lochs, ponds and watercourses: on the site.",
+     "phonemes": "l\u02c8\u0252ks, p\u02c8\u0252ndz and w\u02c8\u0254\u02d0t\u0259k\u0254\u02d0s\u026az: \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 3.25,
+     "took": 4.16,
+     "file": "clips/granary-18.mp3",
+     "heard": "Locks, ponds and water courses on the site.",
+     "score": 0.615
+    },
+    {
+     "text": "The nearest is Loch Cracail Beag.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az l\u02c8\u0252k k\u0279\u02c8ak\u0259l b\u02c8Ak.",
+     "unknown": [],
+     "seconds": 2.65,
+     "took": 3.38,
+     "file": "clips/granary-19.mp3",
+     "heard": "The nearest is Lock Crackle Bake.",
+     "score": 0.5
+    },
+    {
+     "text": "Turning to heritage.",
+     "phonemes": "t\u02c8\u025c\u02d0n\u026a\u014b t\u0259 h\u02c8\u025b\u0279\u026at\u026a\u02a4.",
+     "unknown": [],
+     "seconds": 2.1,
+     "took": 2.69,
+     "file": "clips/granary-20.mp3",
+     "heard": "turning to heritage.",
+     "score": 1.0
+    },
+    {
+     "text": "Listed buildings: the nearest is two hundred and ninety metres from the edge.",
+     "phonemes": "l\u02c8\u026ast\u026ad b\u02c8\u026ald\u026a\u014bz: \u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az t\u02c8u\u02d0 h\u02c8\u028cnd\u0279\u0259d and n\u02c8Inti m\u02c8i\u02d0t\u0259z f\u0279\u0252m \u00f0i \u02c8\u025b\u02a4.",
+     "unknown": [],
+     "seconds": 4.88,
+     "took": 6.38,
+     "file": "clips/granary-21.mp3",
+     "heard": "Listed buildings, the nearest is 290 metres from the edge.",
+     "score": 1.0
+    },
+    {
+     "text": "Scheduled monuments: the nearest is three hundred and sixty metres from the edge.",
+     "phonemes": "\u0283\u02c8\u025bdju\u02d0ld m\u02c8\u0252nj\u028am\u1d4ants: \u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az \u03b8\u0279\u02c8i\u02d0 h\u02c8\u028cnd\u0279\u0259d and s\u02c8\u026aksti m\u02c8i\u02d0t\u0259z f\u0279\u0252m \u00f0i \u02c8\u025b\u02a4.",
+     "unknown": [],
+     "seconds": 5.17,
+     "took": 6.73,
+     "file": "clips/granary-22.mp3",
+     "heard": "Scheduled monuments, the nearest is 360 meters from the edge.",
+     "score": 1.0
+    },
+    {
+     "text": "Moving on to landscape and visual.",
+     "phonemes": "m\u02c8u\u02d0v\u026a\u014b \u02cc\u0252n t\u0259 l\u02c8andskAp and v\u02c8\u026azj\u028a\u0259l.",
+     "unknown": [],
+     "seconds": 2.9,
+     "took": 3.72,
+     "file": "clips/granary-23.mp3",
+     "heard": "Moving on to landscape and visual.",
+     "score": 1.0
+    },
+    {
+     "text": "Existing wind turbines: the nearest is one point six kilometres from the edge.",
+     "phonemes": "\u026a\u0261z\u02c8\u026ast\u026a\u014b w\u02c8\u026and t\u02c8\u025c\u02d0bInz: \u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az w\u02c8\u028cn p\u02c8Ynt s\u02c8\u026aks k\u02c8\u026al\u0259m\u02cci\u02d0t\u0259z f\u0279\u0252m \u00f0i \u02c8\u025b\u02a4.",
+     "unknown": [],
+     "seconds": 5.08,
+     "took": 6.61,
+     "file": "clips/granary-24.mp3",
+     "heard": "Existing wind turbines, the nearest is 1.6 km from the edge.",
+     "score": 0.923
+    },
+    {
+     "text": "National Landscapes and Wild Land Areas: the nearest, Dornoch Firth, is about five point two kilometres from the edge.",
+     "phonemes": "n\u02c8a\u0283\u0259n\u1d4al l\u02c8andskAps and w\u02c8Ild l\u02c8and \u02c8\u025b\u02d0\u0279\u026a\u0259z: \u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast, d\u02c8\u0254\u02d0n\u0259k f\u02c8\u025c\u02d0\u03b8, \u026az \u0259b\u02c8Wt f\u02c8Iv p\u02c8Ynt t\u02c8u\u02d0 k\u02c8\u026al\u0259m\u02cci\u02d0t\u0259z f\u0279\u0252m \u00f0i \u02c8\u025b\u02a4.",
+     "unknown": [],
+     "seconds": 7.42,
+     "took": 9.75,
+     "file": "clips/granary-25.mp3",
+     "heard": "National landscapes and wildland areas, the nearest dawnic firth, is about 5.2 kilometres from the edge.",
+     "score": 0.857
+    },
+    {
+     "text": "Next, assets and community.",
+     "phonemes": "n\u02c8\u025bkst, \u02c8as\u025bts and k\u0259mj\u02c8u\u02d0n\u026ati.",
+     "unknown": [],
+     "seconds": 2.63,
+     "took": 3.39,
+     "file": "clips/granary-26.mp3",
+     "heard": "Next, Assets and Community.",
+     "score": 1.0
+    },
+    {
+     "text": "Overhead power lines, main roads and railway: at least one on the site.",
+     "phonemes": "\u02ccQv\u0259h\u02c8\u025bd p\u02c8W\u0259 l\u02c8Inz, m\u02c8An \u0279\u02c8Qdz and \u0279\u02c8AlwA: at l\u02c8i\u02d0st w\u02c8\u028cn \u02cc\u0252n \u00f0\u0259 s\u02c8It.",
+     "unknown": [],
+     "seconds": 4.5,
+     "took": 5.83,
+     "file": "clips/granary-27.mp3",
+     "heard": "Overhead power lines, main roads and railway, at least one on the site.",
+     "score": 1.0
+    },
+    {
+     "text": "Homes: the nearest is about one point nine kilometres from the edge.",
+     "phonemes": "h\u02c8Qmz: \u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az \u0259b\u02c8Wt w\u02c8\u028cn p\u02c8Ynt n\u02c8In k\u02c8\u026al\u0259m\u02cci\u02d0t\u0259z f\u0279\u0252m \u00f0i \u02c8\u025b\u02a4.",
+     "unknown": [],
+     "seconds": 4.5,
+     "took": 5.82,
+     "file": "clips/granary-28.mp3",
+     "heard": "Homes, the nearest, is about 1.9 km from the edge.",
+     "score": 0.917
+    },
+    {
+     "text": "Six checks couldn't be answered.",
+     "phonemes": "s\u02c8\u026aks \u02a7\u02c8\u025bks k\u02cc\u028ad\u1d4ant bi\u02d0 \u02c8\u0251\u02d0ns\u0259d.",
+     "unknown": [],
+     "seconds": 2.27,
+     "took": 2.91,
+     "file": "clips/granary-29.mp3",
+     "heard": "Six checks couldn't be answered",
+     "score": 1.0
+    },
+    {
+     "text": "Not checked doesn't mean nothing there.",
+     "phonemes": "n\u02cc\u0252t \u02a7\u02c8\u025bkt d\u02c8\u028cz\u1d4ant m\u02c8i\u02d0n n\u02c8\u028c\u03b8\u026a\u014b \u00f0\u025b\u02d0.",
+     "unknown": [],
+     "seconds": 2.58,
+     "took": 3.31,
+     "file": "clips/granary-30.mp3",
+     "heard": "Not checked doesn't mean nothing there.",
+     "score": 1.0
+    },
+    {
+     "text": "They include local and regional landscape designations, groundwater source protection zones and water pollution incidents.",
+     "phonemes": "\u00f0\u02ccA \u026ankl\u02c8u\u02d0d l\u02c8Qk\u1d4al and \u0279\u02c8i\u02d0\u02a4\u0259n\u1d4al l\u02c8andskAp d\u02cc\u025bz\u026a\u0261n\u02c8A\u0283\u1d4anz, \u0261\u0279\u02c8Wndw\u02cc\u0254\u02d0t\u0259 s\u02c8\u0254\u02d0s p\u0279\u0259t\u02c8\u025bk\u0283\u1d4an z\u02c8Qnz and w\u02c8\u0254\u02d0t\u0259 p\u0259lj\u02c8u\u02d0\u0283\u1d4an \u02c8\u026ans\u026ad\u1d4ants.",
+     "unknown": [],
+     "seconds": 7.63,
+     "took": 10.01,
+     "file": "clips/granary-31.mp3",
+     "heard": "They include local and regional landscape designations, groundwater source protection zones and water pollution incidents.",
+     "score": 1.0
+    },
+    {
+     "text": "The report lists every one, with the reason.",
+     "phonemes": "\u00f0\u0259 \u0279\u026ap\u02c8\u0254\u02d0t l\u02c8\u026asts \u02c8\u025bv\u0259\u0279i w\u02c8\u028cn, w\u026a\u00f0 \u00f0\u0259 \u0279\u02c8i\u02d0z\u1d4an.",
+     "unknown": [],
+     "seconds": 3.13,
+     "took": 4.02,
+     "file": "clips/granary-32.mp3",
+     "heard": "The report lists everyone with the reason.",
+     "score": 0.8
+    },
+    {
+     "text": "This is a desk screen, not a survey.",
+     "phonemes": "\u00f0\u02cc\u026as \u026az \u0250 d\u02c8\u025bsk sk\u0279\u02c8i\u02d0n, n\u02cc\u0252t \u0250 s\u02c8\u025c\u02d0vA.",
+     "unknown": [],
+     "seconds": 2.8,
+     "took": 3.58,
+     "file": "clips/granary-33.mp3",
+     "heard": "This is a desk screen not a survey.",
+     "score": 1.0
+    },
+    {
+     "text": "The full report, the maps and every source are at asktobler.com.",
+     "phonemes": "\u00f0\u0259 f\u02c8\u028al \u0279\u026ap\u02c8\u0254\u02d0t, \u00f0\u0259 m\u02c8aps and \u02c8\u025bv\u0259\u0279i s\u02c8\u0254\u02d0s \u0251\u02d0 at \u02c8\u0251\u02d0sk t\u02c8Qbl\u0259 d\u02c8\u0252t k\u02c8\u0252m.",
+     "unknown": [],
+     "seconds": 4.6,
+     "took": 5.9,
+     "file": "clips/granary-34.mp3",
+     "heard": "The full report, the maps and every source are at AskTobler.com",
+     "score": 1.0
+    },
+    {
+     "text": "Tobler measured every distance and count from published data.",
+     "phonemes": "t\u02c8Qbl\u0259 m\u02c8\u025b\u0292\u0259d \u02c8\u025bv\u0259\u0279i d\u02c8\u026ast\u1d4ans and k\u02c8Wnt f\u0279\u0252m p\u02c8\u028cbl\u026a\u0283t d\u02c8At\u0259.",
+     "unknown": [],
+     "seconds": 4.15,
+     "took": 5.38,
+     "file": "clips/granary-35.mp3",
+     "heard": "Tobler measured every distance and count from published data.",
+     "score": 1.0
+    },
+    {
+     "text": "AI wrote the short descriptions of each finding.",
+     "phonemes": "\u02c8A\u02ccI \u0279\u02c8Qt \u00f0\u0259 \u0283\u02c8\u0254\u02d0t d\u026ask\u0279\u02c8\u026ap\u0283\u1d4anz \u0252v \u02c8i\u02d0\u02a7 f\u02c8Ind\u026a\u014b.",
+     "unknown": [],
+     "seconds": 3.38,
+     "took": 4.39,
+     "file": "clips/granary-36.mp3",
+     "heard": "AI wrote the short descriptions of each finding.",
+     "score": 1.0
+    }
+   ],
+   "file": "granary.mp3",
+   "seconds": 161.3
+  },
+  {
+   "id": "names",
+   "title": "Names in Tobler's lexicon (Lily)",
+   "voice": "bf_lily",
+   "clips": [
+    {
+     "text": "The nearest is Tobler.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az t\u02c8Qbl\u0259.",
+     "unknown": [],
+     "seconds": 2.35,
+     "took": 2.99,
+     "file": "clips/names-01.mp3",
+     "heard": "The nearest is Tobla.",
+     "score": 0.75
+    },
+    {
+     "text": "The nearest is OpenStreetMap.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az \u02c8Qp\u0259n st\u0279\u02cci\u02d0t m\u02ccap.",
+     "unknown": [],
+     "seconds": 2.88,
+     "took": 3.7,
+     "file": "clips/names-02.mp3",
+     "heard": "The nearest is open street map.",
+     "score": 0.6
+    },
+    {
+     "text": "The nearest is GeoNames.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az \u02a4\u02c8i\u02d0Q n\u02ccAmz.",
+     "unknown": [],
+     "seconds": 2.67,
+     "took": 3.42,
+     "file": "clips/names-03.mp3",
+     "heard": "The nearest is GEO names.",
+     "score": 0.667
+    },
+    {
+     "text": "The nearest is St.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az s\u0259nt.",
+     "unknown": [],
+     "seconds": 2.15,
+     "took": 2.73,
+     "file": "clips/names-04.mp3",
+     "heard": "The nearest is sent.",
+     "score": 0.75
+    },
+    {
+     "text": "The nearest is Moffat.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az m\u02c8\u0252f\u0259t.",
+     "unknown": [],
+     "seconds": 2.35,
+     "took": 2.97,
+     "file": "clips/names-05.mp3",
+     "heard": "The nearest is Moffat.",
+     "score": 1.0
+    },
+    {
+     "text": "The nearest is Gretna.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az \u0261\u0279\u02c8\u025btn\u0259.",
+     "unknown": [],
+     "seconds": 2.35,
+     "took": 2.99,
+     "file": "clips/names-06.mp3",
+     "heard": "The nearest is Gretna.",
+     "score": 1.0
+    },
+    {
+     "text": "The nearest is Lochmaben.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az l\u0252km\u02c8Ab\u0259n.",
+     "unknown": [],
+     "seconds": 2.63,
+     "took": 3.39,
+     "file": "clips/names-07.mp3",
+     "heard": "The nearest is Lock-Maben.",
+     "score": 0.667
+    },
+    {
+     "text": "The nearest is Dornoch.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az d\u02c8\u0254\u02d0n\u0259k.",
+     "unknown": [],
+     "seconds": 2.38,
+     "took": 3.02,
+     "file": "clips/names-08.mp3",
+     "heard": "The nearest is Dornock.",
+     "score": 0.75
+    },
+    {
+     "text": "The nearest is Oykel.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az \u02c8Yk\u0259l.",
+     "unknown": [],
+     "seconds": 2.3,
+     "took": 2.9,
+     "file": "clips/names-09.mp3",
+     "heard": "The nearest is Euikal.",
+     "score": 0.75
+    },
+    {
+     "text": "The nearest is Cracail.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az k\u0279\u02c8ak\u0259l.",
+     "unknown": [],
+     "seconds": 2.35,
+     "took": 2.96,
+     "file": "clips/names-10.mp3",
+     "heard": "The nearest is crackle.",
+     "score": 0.75
+    },
+    {
+     "text": "The nearest is Beag.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az b\u02c8Ak.",
+     "unknown": [],
+     "seconds": 2.2,
+     "took": 2.76,
+     "file": "clips/names-11.mp3",
+     "heard": "The nearest is bake.",
+     "score": 0.75
+    },
+    {
+     "text": "The nearest is Carnaig.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az k\u02c8\u0251\u02d0n\u0259\u0261.",
+     "unknown": [],
+     "seconds": 2.35,
+     "took": 2.96,
+     "file": "clips/names-12.mp3",
+     "heard": "The nearest is Carnegie.",
+     "score": 0.75
+    },
+    {
+     "text": "The nearest is Dryfe.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az d\u0279\u02c8If.",
+     "unknown": [],
+     "seconds": 2.3,
+     "took": 2.89,
+     "file": "clips/names-13.mp3",
+     "heard": "The nearest is drive.",
+     "score": 0.75
+    },
+    {
+     "text": "The nearest is Talla.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az t\u02c8al\u0259.",
+     "unknown": [],
+     "seconds": 2.3,
+     "took": 2.88,
+     "file": "clips/names-14.mp3",
+     "heard": "The nearest is Tala.",
+     "score": 0.75
+    },
+    {
+     "text": "The nearest is lochs.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az l\u02c8\u0252ks.",
+     "unknown": [],
+     "seconds": 2.27,
+     "took": 2.85,
+     "file": "clips/names-15.mp3",
+     "heard": "The nearest is locks.",
+     "score": 0.75
+    },
+    {
+     "text": "The nearest is Ramsar.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az \u0279\u02c8ams\u0251\u02d0.",
+     "unknown": [],
+     "seconds": 2.6,
+     "took": 3.25,
+     "file": "clips/names-16.mp3",
+     "heard": "The nearest is Ramsar.",
+     "score": 1.0
+    },
+    {
+     "text": "The nearest is Newington.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az nj\u02c8u\u02d0\u026a\u014bt\u0259n.",
+     "unknown": [],
+     "seconds": 2.48,
+     "took": 3.15,
+     "file": "clips/names-17.mp3",
+     "heard": "The nearest is Newington.",
+     "score": 1.0
+    },
+    {
+     "text": "The nearest is Bloco.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az bl\u02c8\u0252ku\u02d0.",
+     "unknown": [],
+     "seconds": 2.4,
+     "took": 3.02,
+     "file": "clips/names-18.mp3",
+     "heard": "The nearest is Blocoo.",
+     "score": 0.75
+    },
+    {
+     "text": "The nearest is SpaMedica.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az sp\u02cc\u0251\u02d0m\u02c8\u025bd\u026ak\u0259.",
+     "unknown": [],
+     "seconds": 2.5,
+     "took": 3.2,
+     "file": "clips/names-19.mp3",
+     "heard": "The nearest is Spa Medica.",
+     "score": 0.667
+    },
+    {
+     "text": "The nearest is Matthias.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az m\u0259\u03b8\u02c8I\u0259s.",
+     "unknown": [],
+     "seconds": 2.45,
+     "took": 3.1,
+     "file": "clips/names-20.mp3",
+     "heard": "The nearest is Matthias.",
+     "score": 1.0
+    },
+    {
+     "text": "The nearest is Linlithgow.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az l\u026anl\u02c8\u026a\u03b8\u0261Q.",
+     "unknown": [],
+     "seconds": 2.52,
+     "took": 3.18,
+     "file": "clips/names-21.mp3",
+     "heard": "The nearest is Lynne Lithgow.",
+     "score": 0.667
+    },
+    {
+     "text": "The nearest is Almondvale.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az \u02c8\u0251\u02d0m\u0259nd v\u02ccAl.",
+     "unknown": [],
+     "seconds": 2.63,
+     "took": 3.34,
+     "file": "clips/names-22.mp3",
+     "heard": "The nearest is Armand Vale.",
+     "score": 0.667
+    },
+    {
+     "text": "The nearest is Eskdalemuir.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az \u02cc\u025bskdAlmj\u02c8\u028a\u0259.",
+     "unknown": [],
+     "seconds": 2.7,
+     "took": 3.4,
+     "file": "clips/names-23.mp3",
+     "heard": "The nearest is Eschdel Muir.",
+     "score": 0.667
+    },
+    {
+     "text": "The nearest is NatureScot.",
+     "phonemes": "\u00f0\u0259 n\u02c8\u026a\u0259\u0279\u026ast \u026az n\u02c8A\u02a7\u0259 sk\u02cc\u0252t.",
+     "unknown": [],
+     "seconds": 2.65,
+     "took": 3.35,
+     "file": "clips/names-24.mp3",
+     "heard": "The nearest is Nature Scott.",
+     "score": 0.667
+    }
+   ],
+   "file": "names.mp3",
+   "seconds": 67.2
+  },
+  {
+   "id": "loch",
+   "title": "Loch: k or the Scottish ch (Lily)",
+   "voice": "bf_lily",
+   "clips": [
+    {
+     "text": "Loch Ness, with k",
+     "phonemes": "l\u02c8\u0252k n\u02c8\u025bs.",
+     "unknown": [],
+     "seconds": 1.5,
+     "took": 1.88,
+     "file": "clips/loch-01.mp3",
+     "heard": "Loch Ness",
+     "score": 0.667
+    },
+    {
+     "text": "Loch Ness, with ch (x)",
+     "phonemes": "l\u02c8\u0252x n\u02c8\u025bs.",
+     "unknown": [],
+     "seconds": 1.6,
+     "took": 1.97,
+     "file": "clips/loch-02.mp3",
+     "heard": "Loch Ness",
+     "score": 0.571
+    }
+   ],
+   "file": "loch.mp3",
+   "seconds": 3.8
+  }
+ ],
+ "speed": {
+  "voiced_seconds": 372.1,
+  "took_seconds": 481.3,
+  "real_time_factor": 1.29,
+  "threads": 1,
+  "runner": "GitHub Actions ubuntu-latest, WebAssembly in Node"
+ },
+ "words_per_second": 2.36
+}
