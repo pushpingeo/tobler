@@ -1,0 +1,29 @@
+name: Build the towns layer
+# Downloads GeoNames' cities1000 and countryInfo (CC BY 4.0) and builds data/ref/towns with scripts/build-towns.mjs,
+# then re-stamps the pages and commits to the branch it ran on. By hand only: the source changes daily, and Tobler
+# needs it a few times a year at most. Build chats can't reach geonames.org, so this is how the layer is made.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: build-towns-${{ github.ref }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - name: Build from GeoNames
+        run: node scripts/build-towns.mjs /tmp/geonames
+      - name: Re-stamp and test
+        run: node scripts/stamp.mjs && node test/towns.test.mjs
+      - name: Commit the layer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/ref/towns ./*.html
+          git diff --cached --quiet || git commit -m "Towns layer from GeoNames (cities1000, CC BY 4.0)"
+          git pull --rebase && git push
