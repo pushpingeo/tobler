@@ -39,14 +39,15 @@ async function init(m) {
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
   const manifest = await (await fetch(new URL("manifest.json", base), { cache: "no-cache" })).json();
   const want = (p) => manifest.files.find((f) => f.path === p) || { path: p };
-  const files = [want("onnx/model_quantized.onnx"), want("config.json"), ...m.voices.map((v) => want(`voices/${v}.bin`))];
+  const files = [want("onnx/model_quantized.onnx"), want("tokenizer.json"), ...m.voices.map((v) => want(`voices/${v}.bin`))];
   const total = files.reduce((a, f) => a + (f.bytes || 0), 0), done = new Map();
   const tick = () => postMessage({ type: "progress", loaded: [...done.values()].reduce((a, b) => a + b, 0), total });
   let allCached = true;
   const got = [];
   for (const f of files) { const r = await cachedFile(f, (n) => { done.set(f.path, n); tick(); }); allCached &&= r.cached; got.push(r.buf); }
-  const [model, config, ...vs] = got;
-  vocab = JSON.parse(new TextDecoder().decode(config)).vocab;
+  const [model, tokenizer, ...vs] = got;
+  // The phoneme vocabulary is the tokenizer's (onnx-community's config.json is only the model type).
+  vocab = K.vocabOf(JSON.parse(new TextDecoder().decode(tokenizer)));
   m.voices.forEach((v, i) => { voices[v] = new Float32Array(vs[i]); });
   session = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ["wasm"] });
   postMessage({ type: "ready", threads: ort.env.wasm.numThreads, cached: allCached });

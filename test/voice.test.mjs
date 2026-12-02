@@ -85,6 +85,10 @@ test("Kokoro's input: one id per sound, cut at a pause under 510, and a playable
   assert.ok(parts.length >= 2);
   for (const p of parts) assert.ok(K.tokenize(p, vocab).length <= K.MAX_TOKENS);
   assert.equal(parts.join(" ").replace(/\s+/g, " "), long.replace(/\s+/g, " "));
+  // The hosted folder's shape: tokenizer.json holds the vocabulary under model.vocab; config.json doesn't.
+  const big = Object.fromEntries([..."$abcdefghijklmnopqrstuvwxyzAIOQWYðŋɑɒɔəɛɜɡɪɹʃʊʌʒʤʧˈˌːθᵊ"].map((c, i) => [c, i]));
+  assert.equal(K.vocabOf({ model: { vocab: big } }).a, 1);
+  assert.throws(() => K.vocabOf({ model_type: "style_text_to_speech_2" }), /no vocabulary/);
   const w = K.wav(new Float32Array([0, 0.5, -0.5, 1]));
   assert.equal(String.fromCharCode(...w.slice(0, 4)), "RIFF");
   assert.equal(w.length, 44 + 8);

@@ -28,8 +28,8 @@ const file = async (path) => {
   if (f?.sha256 && sum !== f.sha256) throw new Error(`${path}: checksum ${sum} isn't the manifest's ${f.sha256}`);
   return buf;
 };
-const [model, config, lily, daniel] = await Promise.all(["onnx/model_quantized.onnx", "config.json", "voices/bf_lily.bin", "voices/bm_daniel.bin"].map(file));
-const vocab = JSON.parse(new TextDecoder().decode(config)).vocab;
+const [model, tokenizer, lily, daniel] = await Promise.all(["onnx/model_quantized.onnx", "tokenizer.json", "voices/bf_lily.bin", "voices/bm_daniel.bin"].map(file));
+const vocab = K.vocabOf(JSON.parse(new TextDecoder().decode(tokenizer))); // tokenizer.json's model.vocab
 const f32 = (u8) => new Float32Array(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength));
 const voices = { bf_lily: f32(lily), bm_daniel: f32(daniel) };
 ort.env.wasm.numThreads = 1; // as on a page that isn't cross-origin isolated (GitHub Pages); threads also fail to load from disk in Node

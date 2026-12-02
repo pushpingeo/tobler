@@ -22,7 +22,7 @@ const OUT = "/tmp/tobler-voice"; mkdirSync(OUT, { recursive: true });
 const BASE = "https://data.asktobler.com/voice/kokoro-82m-v1.0/";
 // The stand-in is served over plain HTTP from this script (a 92 MB file is too big to hand to the browser through a
 // route), and each context's js/config.js points voiceBase at it. /tampered/ serves the same files with one byte of
-// config.json changed. The page code is otherwise exactly what ships.
+// tokenizer.json changed. The page code is otherwise exactly what ships.
 const PORT = 8123, served = [];
 const server = createServer((req, res) => {
   const u = new URL(req.url, `http://localhost:${PORT}`), tampered = u.pathname.startsWith("/tampered/");
@@ -31,7 +31,7 @@ const server = createServer((req, res) => {
   const head = { "access-control-allow-origin": "*", "content-type": path.endsWith(".json") ? "application/json" : "application/octet-stream" };
   if (!existsSync(`${STANDIN}/${path}`)) { res.writeHead(404, head); return res.end(); }
   let body = readFileSync(`${STANDIN}/${path}`);
-  if (tampered && path === "config.json") { body = Buffer.from(body); body[body.length - 2] ^= 0xff; }
+  if (tampered && path === "tokenizer.json") { body = Buffer.from(body); body[body.length - 2] ^= 0xff; }
   res.writeHead(200, { ...head, "content-length": body.length }); res.end(body);
 });
 await new Promise((ok) => server.listen(PORT, ok));
@@ -173,5 +173,5 @@ process.exit(failed ? 1 : 0);
 //   curl -sL -o /tmp/voice-standin/onnx/model_quantized.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
 //   curl -sL -o /tmp/ko/voices.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
 //   python3 -c "import numpy as n; z=n.load('/tmp/ko/voices.bin'); [z[v].astype('float32').tofile(f'/tmp/voice-standin/voices/{v}.bin') for v in ('bf_lily','bm_daniel')]"
-//   git clone --depth 1 https://github.com/thewh1teagle/kokoro-onnx /tmp/ko/src && cp /tmp/ko/src/src/kokoro_onnx/config.json /tmp/voice-standin/
+//   git clone --depth 1 https://github.com/thewh1teagle/kokoro-onnx /tmp/ko/src && then tokenizer.json as { model: { vocab } } from that config's vocab and a small config.json, as the hosted folder has
 //   then a manifest.json of { files: [{ path, bytes, sha256 }], total_bytes } over those four files.

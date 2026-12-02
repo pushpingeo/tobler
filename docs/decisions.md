@@ -45,6 +45,11 @@ Judgement calls made while building, newest first. Bigger product decisions live
   themselves from a browser (this workspace can't reach data.asktobler.com); how it sounds. The `voice-samples`
   Action runs the hosted model through the page's code on two briefings and every lexicon name, transcribes them back
   with Whisper and commits a page for Rob's ear (`eval/voice-samples/<date>/`).
+- **Found on the first samples run (fixed the same hour):** the hosted folder's `config.json` is 44 bytes (the model
+  type only); the phoneme vocabulary is `tokenizer.json`'s `model.vocab`. The browser check's stand-in had a
+  `config.json` with a vocabulary, so it hid this; the stand-in now has the hosted folder's shape, and
+  `vocabOf` in `js/kokoro.js` reads it (tested). The first push (`8e0cffa`) would have played silent with "the voice
+  didn't start" on the live site until this one.
 - **Approximations (none changes an answer):** the spelling rules are rough; lexicon entries for Scottish names are
   guesses until heard ("Loch" as k, since misaki maps eSpeak's x to k; the samples page has both); "St" is read as
   "Saint". The words-a-minute estimate (150) is used until clips exist; the samples measure the real rate.

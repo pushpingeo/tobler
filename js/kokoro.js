@@ -10,6 +10,15 @@ export const SAMPLE_RATE = 24000;
 export const STYLE_DIM = 256;
 export const MAX_TOKENS = 510;
 
+// The phoneme vocabulary from the model folder's tokenizer.json (Hugging Face's shape, model.vocab; "$" is the pad, 0).
+// The onnx-community folder's config.json holds only the model type (found 2 Dec night, when the first samples run
+// failed on it). A plain { vocab } is read too.
+export function vocabOf(json) {
+  const v = json?.model?.vocab || json?.vocab;
+  if (!v || typeof v !== "object" || Object.keys(v).length < 40) throw new Error("the voice's tokenizer has no vocabulary");
+  return v;
+}
+
 export const tokenize = (phonemes, vocab) => [...phonemes].map((c) => vocab[c]).filter((id) => id != null);
 
 // Pieces of at most MAX_TOKENS phonemes, cut after punctuation, else at a space, else anywhere.
