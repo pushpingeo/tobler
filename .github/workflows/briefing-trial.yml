@@ -1,0 +1,29 @@
+name: Briefing trial (model joins)
+# The video briefing's model trial: Haiku proposes short spoken joins between the code-written sentences of the four
+# screen fixtures; code keeps only joins that hold no fact (scripts/briefing-joins.mjs). Commits a blind A/B page to
+# eval/briefing-trial/<date>/ for Rob. By hand only. Costs a few cents. Nothing in the product changes.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: briefing-trial
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - name: Run the trial
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node scripts/briefing-joins.mjs
+      - name: Commit the page
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add eval/briefing-trial
+          git diff --cached --quiet || git commit -m "Briefing trial: model joins against the code-written script"
+          git pull --rebase && git push
