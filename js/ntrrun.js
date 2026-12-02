@@ -913,6 +913,9 @@ export async function settleRecord(run) {
         footprint: inside ? "inside the area only (the surroundings weren't screened)" : searchArea ? searchNote : fp.note || `screened on the ${/Line/.test(site.feature.geometry.type) ? "line" : "area"} itself`,
         role: searchArea ? "search_area" : role.role, role_why: role.why, ...(siteKm2 ? { area_km2: round(siteKm2, 3) } : {}),
         setting: offshore ? "offshore" : "onshore", summary: R.summaryLine(describe),
+        // The nearest town as data, only when it came from GeoNames (known fault 5): a record without it said its
+        // town from Natural Earth's thin list, and the briefing never says that one.
+        ...(describe.towns_source && describe.nearest_places?.[0] ? { nearest_town: { name: describe.nearest_places[0].name, country: describe.nearest_places[0].country, distance_km: describe.nearest_places[0].km, from: "centre", source: describe.towns_source } } : {}),
         asset_type: inputs.asset_type, asset_label: inputs.asset_label, asset_assumed: !!inputs.asset_assumed, ...(inputs.outside_profile ? { outside_profile: inputs.outside_profile } : {}),
         ...(inputs.asset_from ? { asset_from: inputs.asset_from } : {}),
         stage: study ? (inputs.stage || "") : inputs.stage || "greenfield (assumed)", capacity_mw: inputs.capacity_mw ?? null, tip_height_m: inputs.tip_height_m ?? null,

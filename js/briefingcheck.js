@@ -129,7 +129,9 @@ export function checkBriefing(briefing, record) {
       if (/\d/.test(x.text.split(String(r.site?.name || "\u0000")).join(""))) bad(`${where}: a figure in digits`);
       if (SEVERITY.test(x.text)) bad(`${where}: a rating`);
       if (ABSENCE.test(x.text)) bad(`${where}: says something is absent`);
-      if (/nearest town/i.test(x.text)) bad(`${where}: names a nearest town`);
+      // A nearest town only as the record holds it from GeoNames, by its own name (known fault 5).
+      const town = r.site?.nearest_town;
+      if (/nearest town/i.test(x.text) && !(town?.name && /GeoNames/.test(town.source || "") && x.text.includes(town.name))) bad(`${where}: names a nearest town the record doesn't hold from GeoNames`);
       // Numbers said: each is a figure this sentence's card shows, unit and all; a fact sentence says all of them.
       const said = spokenNumbers(x.text), shown = (x.shown || []).flatMap(shownNumbers), left = [...shown];
       for (const n of said) {

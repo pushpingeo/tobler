@@ -1,6 +1,6 @@
 ---
 name: video-briefing
-version: 1.2-draft
+version: 1.3-draft
 description: Turn one screening record into a short narrated briefing that a person can watch in two to three minutes - the site, what was flagged topic by topic, what couldn't be checked, and where the full report is. Use after a screen has run, when someone asks to watch, hear or be walked through the results.
 ---
 
@@ -39,7 +39,7 @@ Every flag appears once. Every check that couldn't be answered is counted in the
 - High, medium or low risk, or any other rating. The record has none.
 - "None found", "nothing nearby" or any other absence for a check that wasn't answered. It says not checked.
 - Where a thing is in any words but the record's own measurement: on the site, at the site's edge, in the search area, or a distance from the edge.
-- The nearest town. Tobler's town list is too thin to trust for this (known fault; to return when it's fixed).
+- A nearest town the record doesn't hold. It says one only when the record carries it as data from GeoNames (places of 1,000 people or more), in the site's own country and within 30 km, measured from the middle of the site, and it says that's where the distance is from. Older records named their town from a thin list and are never read for it.
 - A coordinate, a grid reference or a map scale. The map in the briefing is a display, not a map sheet.
 
 ## Lines
@@ -47,7 +47,7 @@ The sentence patterns, as data. Code fills each slot from the record; a pattern 
 
 ```json
 {
-  "version": "1.2",
+  "version": "1.3",
   "title": "{site}: a desk screen for {asset}{where}.",
   "title_general": "{site}: a general desk screen{where}.",
   "source": [
@@ -64,6 +64,10 @@ The sentence patterns, as data. Code fills each slot from the record; a pattern 
     "The ground runs from {low} to {high} above sea level.",
     "Ground levels run from {low} to {high} above sea level.",
     "The land sits between {low} and {high} above sea level."
+  ],
+  "town": [
+    "The nearest town is {town}, {dist} from the middle of the site.",
+    "{town} is the nearest town, {dist} from the middle of the site."
   ],
   "height_flat": "The ground is {low} above sea level.",
   "height_below": "The elevation data runs from {low} below sea level to {high} above it.",

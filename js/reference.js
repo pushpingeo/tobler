@@ -4,7 +4,7 @@
 import * as turf from "./vendor/turf.js";
 import { nearestKm } from "./nearness.js";
 
-export const REF_LAYERS = ["countries", "coastline", "places", "rivers", "lakes"];
+export const REF_LAYERS = ["countries", "coastline", "places", "rivers", "lakes"]; // and towns/, loaded by cell
 
 // Loads layers on first use. fetchJson(name) returns the parsed file; the page passes a fetch-based one.
 export function createReference(fetchJson) {
@@ -14,9 +14,11 @@ export function createReference(fetchJson) {
 }
 
 function prepare(name, j) {
-  if (name === "places") {
+  if (name === "towns/index") return j;
+  if (name === "places" || name.startsWith("towns/")) {
     const ix = Object.fromEntries(j.fields.map((f, i) => [f, i]));
-    return j.rows.map((r) => ({ lon: r[ix.lon], lat: r[ix.lat], name: r[ix.name], country: r[ix.country], region: r[ix.region], pop: r[ix.pop], rank: r[ix.rank] }));
+    const country = j.countries ? (r) => j.countries[r[ix.country]] : (r) => r[ix.country];
+    return j.rows.map((r) => ({ lon: r[ix.lon], lat: r[ix.lat], name: r[ix.name], country: country(r), region: r[ix.region], pop: r[ix.pop], rank: r[ix.rank] }));
   }
   for (const f of j.features) f.bbox = turf.bbox(f);
   return j;
@@ -166,6 +168,53 @@ export function nearestPlaces(places, lonlat, { n = 3, minPop = 0, maxKm = Infin
     .map((p) => ({ name: p.name, region: p.region, country: p.country, pop: p.pop, km: round(p.km, 1) }));
 }
 
+// Nearest towns from GeoNames (data/ref/towns, every place of 1,000 people or more, built by
+// scripts/build-towns.mjs), loading only the 5° cells that could hold them: the site's own cell first, then any
+// cell whose edge is closer than the nth town found so far (or, with none yet, out to two cells). Natural Earth's
+// populated places (57 in the UK) left Moffat and Livingston out, so a site 5 km from Moffat was "near Dumfries,
+// 26.8 km" (known fault 5). Returns null if the towns layer can't be loaded, so the caller can fall back.
+export async function nearestTowns(ref, lonlat, { n = 3, minPop = 0 } = {}) {
+  let index;
+  try { index = await ref.get("towns/index"); } catch { return null; }
+  const deg = index.cell_deg, [lon, lat] = lonlat;
+  const cx = Math.floor((Math.min(lon, 179.9999) + 180) / deg), cy = Math.floor((Math.min(lat, 89.9999) + 90) / deg);
+  const loaded = new Set(), found = [];
+  const load = async (x, y) => {
+    const key = `${((x % (360 / deg)) + 360 / deg) % (360 / deg)}_${y}`;
+    if (loaded.has(key) || y < 0 || y >= 180 / deg) return;
+    loaded.add(key);
+    if (!index.cells[key]) return;
+    for (const t of await ref.get(`towns/${key}`)) {
+      if (t.pop < minPop) continue;
+      found.push({ name: t.name, country: t.country, pop: t.pop, km: turf.distance(lonlat, [t.lon, t.lat]) });
+    }
+  };
+  // The least distance from the point to a cell, in km (a lower bound: a degree of longitude at the cell's
+  // nearest latitude, never less than the point's own).
+  const cellKm = (x, y) => {
+    const w = x * deg - 180, s = y * deg - 90;
+    const dLat = Math.max(s - lat, 0, lat - (s + deg)) * 110.57;
+    const nearLat = Math.max(s, Math.min(lat, s + deg));
+    const dLon = Math.max(w - lon, 0, lon - (w + deg));
+    return Math.hypot(dLat, Math.min(dLon, 360 - dLon) * 111.32 * Math.cos((Math.max(Math.abs(nearLat), 0) * Math.PI) / 180) * 0.99);
+  };
+  await load(cx, cy);
+  for (let ring = 1; ring <= 2; ring++) {
+    found.sort((a, b) => a.km - b.km);
+    const limit = found.length >= n ? found[n - 1].km : Infinity;
+    const want = [];
+    for (let x = cx - ring; x <= cx + ring; x++) for (let y = cy - ring; y <= cy + ring; y++) {
+      if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === ring && cellKm(x, y) < limit) want.push([x, y]);
+    }
+    if (!want.length) break;
+    await Promise.all(want.map(([x, y]) => load(x, y)));
+  }
+  found.sort((a, b) => a.km - b.km);
+  return found.slice(0, n).map((t) => ({ ...t, km: round(t.km, 1) }));
+}
+
+export const TOWNS_SOURCE = "GeoNames (geonames.org, CC BY 4.0), places of 1,000 people or more";
+
 // The largest places inside a polygon, and how many there are.
 export function placesInside(places, feature, n = 3) {
   const b = turf.bbox(feature);
@@ -184,6 +233,9 @@ export async function describe(ref, feature) {
   const at = countryAt(countries, anchor);
   // For a wide area, distances from its middle mean little: list the biggest places inside it instead.
   const wide = scale !== "local" && /Polygon/.test(feature.geometry.type);
+  const minPop = scale === "local" ? 0 : 100000;
+  const towns = wide ? null : await nearestTowns(ref, anchor, { n: 3, minPop });
+  const near = wide ? [] : towns || nearestPlaces(places, anchor, { n: 3, minPop });
   return {
     ...m,
     scale,
@@ -191,9 +243,10 @@ export async function describe(ref, feature) {
     ...(split.edge.length ? { touches_at_edge: split.edge } : {}),
     offshore: !at && split.main.length === 0,
     coast_km: wide ? null : coastDistanceKm(coastline, anchor),
-    nearest_places: wide ? [] : nearestPlaces(places, anchor, { n: 3, minPop: scale === "local" ? 0 : 100000 }),
+    nearest_places: near,
     places_inside: wide ? placesInside(places, feature, 3) : undefined,
-    source: "Natural Earth (public domain), 1:10m. Good to about a kilometre; site-scale work uses OpenStreetMap.",
+    ...(towns ? { towns_source: TOWNS_SOURCE } : {}),
+    source: `Natural Earth (public domain), 1:10m. Good to about a kilometre; site-scale work uses OpenStreetMap.${towns ? ` Towns: ${TOWNS_SOURCE}.` : ""}`,
   };
 }
 

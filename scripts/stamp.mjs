@@ -22,6 +22,9 @@ const PAGES = [
   { page: "video.html", entry: "js/videopage.js", css: "css/video.css" },
 ];
 const FETCHED_DIRS = ["skills", "catalogue", "data/ref"];
+// The towns layer's 800 cells (scripts/build-towns.mjs) aren't listed: each holds its own country names, so a cell
+// cached for a few minutes past a rebuild still reads right, and listing them would add ~50 KB to every page.
+const UNSTAMPED = /^data\/ref\/towns\/(?!index\.json)/;
 const FETCHED_EXT = /\.(json|md)$/;
 
 const hash = (rel) => createHash("sha1").update(readFileSync(join(root, rel))).digest("hex").slice(0, 8);
@@ -64,7 +67,7 @@ function build({ page: PAGE, entry: ENTRY, css: CSS }) {
     for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
       const rel = `${dir}/${e.name}`;
       if (e.isDirectory()) walk(rel);
-      else if (FETCHED_EXT.test(e.name) && !/README/i.test(e.name)) assets[rel] = `${rel}?v=${hash(rel)}`;
+      else if (FETCHED_EXT.test(e.name) && !/README/i.test(e.name) && !UNSTAMPED.test(rel)) assets[rel] = `${rel}?v=${hash(rel)}`;
     }
   };
   FETCHED_DIRS.forEach(walk);

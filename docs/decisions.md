@@ -2,6 +2,37 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 2 Dec 2026 (night): nearest town from GeoNames (known fault 5); the briefing says it (Rob: "whole world")
+
+- **The data.** GeoNames' cities1000 (CC BY 4.0, commercial use allowed, credit GeoNames), every populated place of
+  1,000 people or more, built by `scripts/build-towns.mjs` into `data/ref/towns/`: 5° cells (`<x>_<y>.json`, rows of
+  lon, lat, name, country, population; each cell names its own countries) and `index.json`. Left out: PPLX (sections
+  of a place, so Livingston and not its districts), and abandoned, destroyed, historical and religious places. Country
+  names are Natural Earth's spelling (through ISO alpha-3), so `summaryLine` doesn't add "(United Kingdom)". About
+  107,000 towns, 4.2 MB in 800 cells; the largest cell is 216 KB (89 KB gzipped); a UK site loads one or two cells.
+- **Built by an Action.** This workspace can't reach geonames.org, so `build-towns.yml` (by hand) downloads, builds,
+  re-stamps and commits to the branch it ran on. The layer was tried here on a 2022 copy of the same file (the
+  `all-the-cities` npm package, read as data) and not committed.
+- **The lookup.** `nearestTowns` in `js/reference.js` loads the site's own cell, then any neighbour whose edge is
+  closer than the third town found (two rings at most). Null if the layer can't load; `describe` then falls back to
+  Natural Earth as before. Measured from the site's centre (or the point), as before. `describe` adds
+  `towns_source`; the place card's source line credits GeoNames when it's used; README credits it.
+- **Results on the 2022 copy:** Almondvale Livingston 1.8 km (was Edinburgh, 19.9 km); Scoop Hill Moffat 6.5 km from
+  the centre (was Dumfries, 26.8 km); a point in Linlithgow, Linlithgow 400 m (was Edinburgh, 24 km); Granary
+  Scalloway 18 km; Bloco 6 Soio (Angola) 57.5 km; Dogger Bank Flamborough 157 km.
+- **Stamping.** `scripts/stamp.mjs` stamps `towns/index.json` only; 800 cells listed would add ~50 KB to every page.
+  A cell cached for ten minutes past a rebuild still reads right because it holds its own country names.
+- **The record.** A screen's `site` gains `nearest_town` (name, country, distance_km, from "centre", source) only
+  when the town came from GeoNames. The `summary` string the analyst reads changes too, so this goes through the gate.
+- **The briefing (lines 1.3, skill 1.3-draft).** The site scene says "The nearest town is Moffat, about six and a half
+  kilometres from the middle of the site." Only from a record whose `nearest_town` is from GeoNames, in the site's own
+  country, and within 30 km (`TOWN_MAX_KM`); the card shows "Moffat, 6.5 km". `briefingcheck.js` still fails any
+  "nearest town" sentence unless the record holds that town from GeoNames. Older records (all five fixtures) say no
+  town. The sentence adds about 14 words, which on the busiest runs may trim a concern at the three-minute cap.
+- **Approximations.** Distance from the centre, not the edge: for a 57 km² site the edge can be several kilometres
+  nearer, which the words say. GeoNames' populations vary in date and quality ("Barnsbury, 10,000"); a place just
+  under 1,000 people isn't a town here. Both can change which town is named, never a check or a flag.
+
 ## 2 Dec 2026 (late evening): warmth in the briefing, in code (Rob: "yes on warmth")
 
 - **Wordings.** A line in `skills/video-briefing/SKILL.md` may now be a list of wordings with the same slots (lines

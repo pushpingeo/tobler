@@ -230,7 +230,7 @@ export async function refreshCard(p) {
       d.nearest_places.length && ["Towns", d.nearest_places.map((x) => `${x.name} ${U.dist(x.km)}`).join(", ")],
       d.places_inside && ["Cities", d.places_inside.count ? `${d.places_inside.largest.map((x) => x.name).join(", ")}${d.places_inside.count > 3 ? ` and ${d.places_inside.count - 3} more` : ""}` : "None mapped at this scale"],
     ].filter(Boolean);
-    p.card.querySelector(".facts").replaceChildren(...rows.flatMap(([k, v]) => [el("dt", k), el("dd", v)]), el("dd", "Places, coast and borders from Natural Earth (1:10m), good to about a kilometre.", "src"));
+    p.card.querySelector(".facts").replaceChildren(...rows.flatMap(([k, v]) => [el("dt", k), el("dd", v)]), el("dd", d.towns_source ? "Coast and borders from Natural Earth (1:10m), good to about a kilometre. Towns from GeoNames (geonames.org), CC BY 4.0." : "Places, coast and borders from Natural Earth (1:10m), good to about a kilometre.", "src"));
     const input = p.card.querySelector(".resize input");
     if (input && document.activeElement !== input) input.value = p.kind === "Area" ? +U.toArea(d.area_km2).toPrecision(4) : +U.toDist(d.length_km).toPrecision(4);
     p.card.querySelector(".unit") && (p.card.querySelector(".unit").textContent = p.kind === "Area" ? U.areaUnit() : U.distUnit());

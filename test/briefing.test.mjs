@@ -231,6 +231,29 @@ test("the voice rounds to two significant figures and says 'about' when that cha
   assert.ok(checkBriefing(b, rec).problems.some((p) => /another distance band/.test(p)));
 });
 
+test("the nearest town: only from GeoNames, in the site's country, within 30 km, from the middle of the site", () => {
+  const town = (over = {}) => ({ name: "Moffat", country: "United Kingdom", distance_km: 6.5, from: "centre", source: "GeoNames (geonames.org, CC BY 4.0), places of 1,000 people or more", ...over });
+  const site = (t) => ({ name: "Field 12", area_km2: 0.4, asset_label: "solar farm", asset_type: "solar", nearest_town: t });
+  const said = (b) => b.scenes.flatMap((s) => s.sentences).find((x) => x.town);
+  let rec = tiny({ site: site(town()) }), b = brief(rec);
+  assert.deepEqual(checkBriefing(b, rec).problems, []);
+  assert.match(said(b).text, /^(?:The nearest town is Moffat|Moffat is the nearest town), six point five kilometres from the middle of the site\.$/);
+  assert.equal(b.scenes.find((s) => s.kind === "site").cards.at(-1).shown, "Moffat, 6.5 km");
+  rec = tiny({ site: site(town({ distance_km: 19.66 })) }); b = brief(rec);
+  assert.deepEqual(checkBriefing(b, rec).problems, []);
+  assert.match(said(b).text, /about twenty kilometres from the middle/);
+  for (const t of [town({ source: "Natural Earth" }), town({ country: "Ireland" }), town({ distance_km: 31 }), undefined]) {
+    assert.equal(said(brief(tiny({ site: site(t) }))), undefined, JSON.stringify(t));
+  }
+  // The check: a town the record doesn't hold, or holds from Natural Earth, is caught.
+  rec = tiny({ site: site(town()) }); b = copy(brief(rec));
+  said(b).text = said(b).text.replace("Moffat", "Dumfries");
+  for (const s of b.scenes) s.text = s.sentences.map((x) => x.text).join(" ");
+  assert.ok(!checkBriefing(b, rec).ok, "another town's name");
+  const old = tiny({ site: site(town({ source: "Natural Earth" })) }), ob = copy(brief(rec));
+  assert.ok(!checkBriefing(ob, old).ok, "a town from a record that holds it from Natural Earth");
+});
+
 test("planted faults: the check catches every one", () => {
   const rec = fixture("scoop-hill"), good = brief(rec);
   assert.deepEqual(checkBriefing(good, rec).problems, []);
@@ -299,7 +322,7 @@ test("the skill's lines hold no fact of their own", () => {
     if (k === "version") continue;
     assert.ok(!/\d/.test(line), `${k}: a figure in a pattern`);
   }
-  assert.equal(skillVersion(skill), "1.2-draft");
+  assert.equal(skillVersion(skill), "1.3-draft");
 });
 
 console.log(`${passed} briefing tests passed`);

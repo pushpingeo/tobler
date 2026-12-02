@@ -4,6 +4,18 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **2 Dec (night): a home for the briefing's voice model (Rob: host on data.asktobler.com).** The video briefing's
+  voice is Kokoro-82M run in the visitor's browser (kokoro-js, Apache 2.0). It needs the model and two voices served
+  from Tobler's own host (invariant 6: no CDN at run time). Asked:
+  1. Host `onnx-community/Kokoro-82M-v1.0-ONNX` (Apache 2.0) at a fixed, versioned path, e.g.
+     `data.asktobler.com/voice/kokoro-82m-v1.0/`: `onnx/model_quantized.onnx` (8-bit, about 92 MB), `config.json`,
+     `tokenizer.json`, `tokenizer_config.json`, and the voices `voices/bf_lily.bin` and `voices/bm_daniel.bin`. The
+     same file names as the Hugging Face repo, so the library loads it by setting its base URL.
+  2. CORS for `https://asktobler.com` and `https://pushpingeo.github.io` (GET and range requests), and long cache
+     headers (the path is versioned, so `Cache-Control: public, max-age=31536000, immutable`).
+  3. A manifest (`voice/kokoro-82m-v1.0/manifest.json`) with each file's size and SHA-256, the source repo and
+     revision, and the licence, so Tobler can show the download size before asking and check what it got.
+  Desktop fetches it in the background when a report opens; a phone asks first. Nothing in Tobler depends on it yet.
 - **2 Dec: the Eskdalemuir zones, and two questions on Scotland's Local Landscape Areas (Rob, after the Scoop Hill
   example).** Scoop Hill (60 turbines near Moffat) was refused on 5 Feb 2026 on landscape and visual effects and on
   the MOD's objection over the Eskdalemuir seismic array. A live screen of it surfaced neither: Tobler has no check

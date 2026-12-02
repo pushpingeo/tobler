@@ -139,6 +139,8 @@ export function findingScenes(flags) {
 
 // { run, skill_version, units, scenes: [{ id, kind, title, chip, topics, flags, sentences: [{ text, card, flag, shown }], cards: [...] }], words, seconds, trimmed }
 // A sentence's `shown` lists the card figures it may say; `card` is the card it brings in.
+export const TOWN_MAX_KM = 30; // further than this, "the nearest town" tells a listener little
+
 export function buildBriefing(record, { lines, units = "metric", country = null, version = null } = {}) {
   if (!canBrief(record)) throw new Error("this run has no briefing: it isn't a constraints screen ordered by where its findings are");
   if (!lines) throw new Error("briefing: the skill's lines are missing");
@@ -160,7 +162,9 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
   say(t, fill(general ? pick("title_general") : pick("title"), { site: r.site.name, asset: `${article(asset)} ${asset}`, where }));
   say(t, pick("source"));
 
-  // 2. The site: size and height. (No nearest town: known fault 5.)
+  // 2. The site: size, height and the nearest town. The town only from a record that holds it as data from GeoNames
+  // (known fault 5's fix; older records named theirs from Natural Earth's thin list), in the site's own country,
+  // and within TOWN_MAX_KM; measured from the middle of the site, and said so.
   const s2 = scene("site", "The site", { focus: "site" });
   const area = U.area(r.site.area_km2, units), areaSaid = U.sayRounded(area);
   if (area && areaSaid) { s2.cards.push({ label: "Area", shown: area, topic: null }); say(s2, fill(pick("area"), { area: areaSaid }), { card: 0, shown: [area], exact: true }); }
@@ -181,6 +185,12 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
       s2.cards.push({ label: "Height", shown: `${h(lo)} to ${h(hi)} above sea level`, topic: null });
       say(s2, fill(pick("height_range"), { low: sh(lo), high: sh(hi) }), { card, shown: [h(lo), h(hi)], exact: true });
     }
+  }
+  const town = r.site.nearest_town;
+  if (town?.name && /GeoNames/.test(town.source || "") && country && town.country === country && town.distance_km <= TOWN_MAX_KM) {
+    const shown = dist(town.distance_km);
+    s2.cards.push({ label: "Nearest town", shown: `${town.name}, ${shown}`, topic: null });
+    say(s2, fill(pick("town"), { town: town.name, dist: sayDist(town.distance_km) }), { card: s2.cards.length - 1, shown: [shown], exact: true, town: town.name });
   }
   if (!s2.sentences.length) scenes.pop();
 

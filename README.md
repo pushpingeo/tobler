@@ -55,7 +55,7 @@ Browser checks (headless Chrome, model and atlas scripted, no cost): serve the r
 
 ## Data and licences
 
-Every feature keeps its source's licence. OpenStreetMap data is © OpenStreetMap contributors (ODbL). Natural Earth is public domain. Atlas layers carry their publishers' terms, and Tobler leaves out Esri-licensed and non-commercial layers unless you've said they apply to you.
+Every feature keeps its source's licence. OpenStreetMap data is © OpenStreetMap contributors (ODbL). Natural Earth is public domain. Town names and populations are from GeoNames (geonames.org), CC BY 4.0. Atlas layers carry their publishers' terms, and Tobler leaves out Esri-licensed and non-commercial layers unless you've said they apply to you.
 
 Screening results are a desk-based first look. They don't replace a proper assessment.
 
