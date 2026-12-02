@@ -4,15 +4,15 @@
   "code": "A"
  },
  "granary-wind-farm": {
-  "joined": "A",
-  "code": "B"
+  "joined": "B",
+  "code": "A"
  },
  "hackney-warehouse": {
   "joined": "B",
   "code": "A"
  },
  "bloco-6": {
-  "joined": "B",
-  "code": "A"
+  "joined": "A",
+  "code": "B"
  }
 }
