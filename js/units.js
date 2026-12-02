@@ -211,8 +211,8 @@ export function unitsNote() {
 // ---- Said aloud (the video briefing, 2 Dec) --------------------------------------------------------------------
 // What a voice or a caption says is the figure the card shows, in words: sayDist(1.59) is "one point five nine
 // kilometres" beside a card reading "1.59 km". Both come from dist() or area() above, so the spoken number can never
-// differ from the shown one and nothing is rounded a second time. No "about" or "nearly": those are judgements, and
-// the lab's hand-written script got three of them wrong before a check caught it.
+// differ from the shown one. The briefing's voice rounds on top of this by one fixed rule (speechFigure, below), and
+// the check works that rule out again; nothing else rounds, and "nearly" or "just under" are never said.
 const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
 const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 function wholeWords(n) {
