@@ -2,6 +2,25 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 2 Dec 2026 (night, later): the briefing's model trial (plan order: town, trial, voice)
+
+- **What's tried.** Haiku proposes short spoken joins in front of code's sentences; code decides what survives
+  (`scripts/briefing-joins.mjs`). A join is at most six words and holds no number or quantity, name, negative,
+  place word, word that weighs a finding, or content word from the record (function words like "that" don't count);
+  at most one per scene, never on a scene's first sentence, the closing scene or the two honesty lines ("too little
+  could be checked", "not checked doesn't mean nothing there"). The joined script must pass `briefingcheck` and the
+  three-minute cap, or joins come off from the end. A join goes before an ordinary first word with a comma and a
+  lowered letter, and before a name with a colon, so captions never lower a name.
+- **Why joins and not a rewrite.** A model that rewrites a sentence can move a fact; one that only adds connectives
+  can't, and code can prove it. The alternative (the model writes the whole script, code checks it) puts the check on
+  the critical path for every number. This is the "polish layer" Rob asked for, kept to what a check can bound.
+- **Model settings.** Haiku 5.5, no thinking, max_tokens 1500 (the answer is a short JSON list), called directly from
+  the Action with the Actions key; nothing goes through the Worker and nothing in the product calls it.
+- **First run, read before Rob saw it:** joins landed on Rob's closing lines and "Worth knowing" / "Put simply" went
+  in front of findings (a soft rating). Both are now refused; the run was repeated over the same folder.
+- **Result (second run):** 3 to 5 joins kept per fixture, 1 to 3 seconds longer, every joined script passes; about
+  10,000 tokens. Blind page at `eval/briefing-trial/2026-12-02/` with `key.json`. It ships only if Rob picks it.
+
 ## 2 Dec 2026 (night): nearest town from GeoNames (known fault 5); the briefing says it (Rob: "whole world")
 
 - **The data.** GeoNames' cities1000 (CC BY 4.0, commercial use allowed, credit GeoNames), every populated place of
