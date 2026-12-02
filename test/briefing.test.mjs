@@ -149,13 +149,17 @@ test("the same record gives the same briefing; changing units changes figures, n
 
 test("Scoop Hill reads as the record does", () => {
   const b = brief(fixture("scoop-hill")), text = b.scenes.map((s) => s.text).join(" ");
-  assert.match(text, /Tobler ran forty-one checks here\. It raised twelve flags: eight on the site or at its edge, and four further out\. Seven checks couldn't be answered/);
+  // The facts, whatever the wording.
+  assert.match(text, /Tobler (ran|worked through) forty-one checks/);
+  assert.match(text, /twelve flags: eight on the site or at its edge, and four further out\. Seven checks couldn't be answered/);
   assert.match(text, /Special Areas of Conservation: the nearest, River Tweed, is about one point six kilometres from the edge\./);
   assert.ok(b.scenes.flatMap((s) => s.cards).some((c) => /1\.59 km/.test(c.shown)), "the card keeps the true 1.59 km");
   assert.match(text, /Tobler measured every distance and count from published data\. AI wrote the short descriptions of each finding\./);
   assert.ok(!/didn't answer|again later/.test(text), "one failed check: no outage hint");
   assert.match(text, /Homes: the nearest is eighty-six metres from the edge\./);
-  assert.match(text, /Not checked doesn't mean nothing there\./);
+  assert.match(text, /[Nn]ot checked doesn't mean nothing there\./);
+  // Each topic scene opens with a link that names only its topics.
+  assert.deepEqual(b.scenes.filter((s) => s.kind === "findings").map((s) => s.sentences[0].text), ["Starting with biodiversity.", "Next, heritage, hazards and water.", "Turning to material assets.", "Moving on to land use, community and landscape."]);
   assert.deepEqual(b.scenes.map((s) => s.kind), ["title", "site", "stats", "findings", "findings", "findings", "findings", "gaps", "end"]);
 });
 
@@ -175,8 +179,8 @@ test("edges: no flags, one flag, one check, all answered, a search area, no elev
   let rec = tiny(), b = brief(rec);
   assert.deepEqual(checkBriefing(b, rec).problems, []);
   const text = (x) => x.scenes.map((s) => s.text).join(" ");
-  assert.match(text(b), /Tobler ran one check here\. It raised no flags from the checks it could answer\. Every check was answered\./);
-  assert.match(text(b), /Every check was answered\. The report lists the topics Tobler has no check for\./);
+  assert.match(text(b), /Tobler (?:ran|worked through) one check(?: here)?\. It raised no flags from the checks it could answer\. Every check was answered\./);
+  assert.match(text(b), /Every check was answered\. .*Nothing went unanswered\. The report lists the topics Tobler has no check for\./);
   assert.ok(b.scenes.some((s) => s.kind === "gaps"), "the not-checked scene is there even with nothing unanswered");
   assert.match(text(b), /^Field 12: a desk screen for a solar farm in the United Kingdom\./);
 
@@ -184,8 +188,8 @@ test("edges: no flags, one flag, one check, all answered, a search area, no elev
   rec = tiny({ flags: [flag("F-01", "in_range", 0.3)], checks: [{ id: "a.one", label: "Listed buildings", state: "found" }, { id: "b.two", label: "Flood zones (rivers and sea)", state: "not_checked", must: true, why: "The service timed out." }] });
   b = brief(rec);
   assert.deepEqual(checkBriefing(b, rec).problems, []);
-  assert.match(text(b), /It raised one flag, beyond the site's edge\. One check couldn't be answered\./);
-  assert.match(text(b), /Listed buildings: three hundred metres from the edge\. The concern: change to their setting\./);
+  assert.match(text(b), /It raised one flag, beyond the site's edge\. One check couldn't be answered[.;]/);
+  assert.match(text(b), /Listed buildings: three hundred metres from the edge\. (The concern|Why it matters|What to watch for): change to their setting\./);
   assert.equal(b.scenes.find((s) => s.kind === "gaps").cards[0].shown, "Not checked (a must-check): The service timed out");
 
   rec = tiny({ flags: [flag("F-01", "in_search_area", 0), flag("F-02", "on_site", 0, { relation: "within" })], elevation: null, site: { name: "Somewhere", area_km2: 3, asset_label: "general (no asset type)", asset_type: "general" } });
@@ -276,12 +280,26 @@ test("planted faults: the check catches every one", () => {
   console.log(`   ${Object.keys(FAULTS).length} planted faults, all caught`);
 });
 
+test("wordings: the same record always gives the same script; another run picks other wordings; a repeated line changes wording; every wording has the same slots", () => {
+  const rec = fixture("scoop-hill");
+  assert.deepEqual(brief(rec).scenes.map((s) => s.text), brief(copy(rec)).scenes.map((s) => s.text));
+  const scripts = new Set(["R1", "R2", "R3", "R4", "R5", "R6"].map((id) => { const r = copy(rec); r.tobler_run.id = id; return brief(r).scenes.map((s) => s.text).join(" "); }));
+  assert.ok(scripts.size >= 4, `six run ids gave only ${scripts.size} different scripts`);
+  // Same facts every time: the check passes for each.
+  for (const id of ["R1", "R2", "R3"]) { const r = copy(rec); r.tobler_run.id = id; assert.deepEqual(checkBriefing(brief(r), r).problems, []); }
+  // Two concerns in a row never use the same wording.
+  const said = brief(rec).scenes.flatMap((s) => s.sentences).filter((x) => x.part === "concern").map((x) => x.text.split(":")[0]);
+  for (let i = 1; i < said.length; i++) assert.notEqual(said[i], said[i - 1], `concern ${i} repeats "${said[i]}"`);
+  const slots = (t) => [...String(t).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
+  for (const [k, v] of Object.entries(lines)) if (Array.isArray(v) && k !== "close") for (const w of v) assert.equal(slots(w), slots(v[0]), `${k}: "${w}" has other slots`);
+});
+
 test("the skill's lines hold no fact of their own", () => {
   for (const [k, v] of Object.entries(lines)) for (const line of [].concat(typeof v === "object" && !Array.isArray(v) ? Object.values(v) : v)) {
     if (k === "version") continue;
     assert.ok(!/\d/.test(line), `${k}: a figure in a pattern`);
   }
-  assert.equal(skillVersion(skill), "1.1-draft");
+  assert.equal(skillVersion(skill), "1.2-draft");
 });
 
 console.log(`${passed} briefing tests passed`);

@@ -1,6 +1,6 @@
 ---
 name: video-briefing
-version: 1.1-draft
+version: 1.2-draft
 description: Turn one screening record into a short narrated briefing that a person can watch in two to three minutes - the site, what was flagged topic by topic, what couldn't be checked, and where the full report is. Use after a screen has run, when someone asks to watch, hear or be walked through the results.
 ---
 
@@ -43,49 +43,100 @@ Every flag appears once. Every check that couldn't be answered is counted in the
 - A coordinate, a grid reference or a map scale. The map in the briefing is a display, not a map sheet.
 
 ## Lines
-The sentence patterns, as data. Code fills each slot from the record; a pattern holds no fact of its own.
+The sentence patterns, as data. Code fills each slot from the record; a pattern holds no fact of its own. A line given as a list is a set of wordings with the same slots; code picks one from the run's id and how often the line has been said, so a record always gives the same script and repeated lines change wording (`close` is the one list that is said in full, in order). Each topic scene opens with a link ("Turning to heritage.") that holds nothing but the topics in its title.
 
 ```json
 {
-  "version": "1.1",
+  "version": "1.2",
   "title": "{site}: a desk screen for {asset}{where}.",
   "title_general": "{site}: a general desk screen{where}.",
-  "source": "Everything in this briefing comes from the screening record.",
-  "area": "The site covers {area}.",
-  "height_range": "The ground runs from {low} to {high} above sea level.",
+  "source": [
+    "Everything in this briefing comes from the screening record.",
+    "What follows comes straight from the screening record.",
+    "Every point in this briefing comes from the screening record."
+  ],
+  "area": [
+    "The site covers {area}.",
+    "It covers {area}.",
+    "All told, the site covers {area}."
+  ],
+  "height_range": [
+    "The ground runs from {low} to {high} above sea level.",
+    "Ground levels run from {low} to {high} above sea level.",
+    "The land sits between {low} and {high} above sea level."
+  ],
   "height_flat": "The ground is {low} above sea level.",
   "height_below": "The elevation data runs from {low} below sea level to {high} above it.",
-  "checks": "Tobler ran {checks} here.",
-  "direct_where": { "site": "on the site or at its edge", "search": "in the search area or at its edge" },
-  "flags_both": "It raised {flags}: {direct} {direct_where}, and {further} further out.",
+  "checks": [
+    "Tobler ran {checks} here.",
+    "Tobler worked through {checks} here.",
+    "In all, Tobler ran {checks}."
+  ],
+  "direct_where": {"site": "on the site or at its edge", "search": "in the search area or at its edge"},
+  "flags_both": [
+    "It raised {flags}: {direct} {direct_where}, and {further} further out.",
+    "Those turned up {flags}: {direct} {direct_where}, and {further} further out."
+  ],
   "flags_direct": "It raised {flags}, all {direct_where}.",
   "flags_further": "It raised {flags}, all beyond the site's edge.",
   "flags_one_direct": "It raised one flag, {direct_where}.",
   "flags_one_further": "It raised one flag, beyond the site's edge.",
   "flags_none": "It raised no flags from the checks it could answer.",
-  "unanswered": "{unanswered} couldn't be answered. They come up near the end.",
+  "unanswered": [
+    "{unanswered} couldn't be answered. They come up near the end.",
+    "{unanswered} couldn't be answered; more on those at the end."
+  ],
   "unanswered_none": "Every check was answered.",
   "thin": "Too little could be checked to screen this site properly.",
-  "topic": "{topic}.",
+  "link_first": [
+    "Starting with {topic}.",
+    "First, {topic}.",
+    "Let's start with {topic}."
+  ],
+  "link_next": [
+    "Next, {topic}.",
+    "Turning to {topic}.",
+    "Moving on to {topic}."
+  ],
   "flag": "{what}: {place}.",
   "flag_unplaced": "{what}.",
-  "nearest": "The nearest is {name}.",
+  "nearest": [
+    "The nearest is {name}.",
+    "The closest is {name}."
+  ],
   "away": "{what}: {dist} from the edge.",
   "away_named": "{what}: {name} is {dist} from the edge.",
   "away_many": "{what}: the nearest is {dist} from the edge.",
   "away_many_named": "{what}: the nearest, {name}, is {dist} from the edge.",
-  "concern": "The concern: {concern}.",
-  "concern_first": "One concern: {concern}.",
-  "gaps_open": "{unanswered} couldn't be answered.",
+  "concern": [
+    "The concern: {concern}.",
+    "Why it matters: {concern}.",
+    "What to watch for: {concern}."
+  ],
+  "concern_first": [
+    "One concern: {concern}.",
+    "Among the concerns: {concern}.",
+    "One thing to watch: {concern}."
+  ],
+  "gaps_open": [
+    "{unanswered} couldn't be answered.",
+    "Now the gaps: {unanswered} couldn't be answered."
+  ],
   "gaps_failed": "{failed} of them because a data service didn't answer.",
   "gaps_failed_named": "{failed} of them because {source} didn't answer.",
   "gaps_failed_all": "All of them because a data service didn't answer.",
   "gaps_failed_all_named": "All of them because {source} didn't answer.",
   "gaps_again": "That's usually temporary, so it's worth running the screen again later.",
-  "gaps_rule": "Not checked doesn't mean nothing there.",
+  "gaps_rule": [
+    "Not checked doesn't mean nothing there.",
+    "Bear in mind: not checked doesn't mean nothing there."
+  ],
   "gaps_list": "They include {list}.",
-  "gaps_report": "The report lists every one, with the reason.",
-  "gaps_none": "Every check was answered. The report lists the topics Tobler has no check for.",
+  "gaps_report": [
+    "The report lists every one, with the reason.",
+    "Every one is in the report, with its reason."
+  ],
+  "gaps_none": "Nothing went unanswered. The report lists the topics Tobler has no check for.",
   "close": [
     "This is a desk screen, not a survey.",
     "The full report, the maps and every source are at asktobler.com.",

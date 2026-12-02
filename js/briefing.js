@@ -54,6 +54,21 @@ export const skillVersion = (skill) => String(skill?.body ?? skill ?? "").match(
 export const canBrief = (record) => { const r = record?.tobler_run; return !!r && isRelevanceRun(r) && !r.budget && r.kind !== "budget" && Array.isArray(r.flags) && !!r.site; };
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+// Wordings (Rob, 2 Dec, evening: "a bit of warmth"). A line in the skill may be a list of wordings with the same
+// slots. Which one is said comes from the run's id and how many times that line has been used so far, so the same
+// record always gives the same script, two runs rarely sound alike, and a line said twice in a row changes wording.
+// The facts are the slots, filled by code; a wording holds none (test: "the skill's lines hold no fact").
+const SEQUENCES = new Set(["close"]);
+const hash = (t) => { let h = 2166136261; for (const ch of String(t)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+function wordings(L, seed) {
+  const used = new Map();
+  return (key) => {
+    const v = L[key];
+    if (!Array.isArray(v) || SEQUENCES.has(key)) return v;
+    const k = used.get(key) || 0; used.set(key, k + 1);
+    return v[(hash(`${seed}|${key}`) + k) % v.length];
+  };
+}
 const fill = (pattern, slots) => cap(String(pattern).replace(/\{(\w+)\}/g, (_, k) => { if (slots[k] == null) throw new Error(`briefing: no value for {${k}}`); return slots[k]; }));
 const words = (t) => String(t).split(/\s+/).filter(Boolean).length;
 const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
@@ -127,7 +142,7 @@ export function findingScenes(flags) {
 export function buildBriefing(record, { lines, units = "metric", country = null, version = null } = {}) {
   if (!canBrief(record)) throw new Error("this run has no briefing: it isn't a constraints screen ordered by where its findings are");
   if (!lines) throw new Error("briefing: the skill's lines are missing");
-  const r = record.tobler_run, L = lines;
+  const r = record.tobler_run, L = lines, pick = wordings(L, `${r.id}|${r.site?.name || ""}`);
   const dist = (km) => U.dist(km, units);
   // A distance is rounded for speech only when the rounded figure stays in the same band of the distance ladder
   // ("within 1 km" never becomes "about one kilometre" said of 1.04 km); otherwise it's said as shown.
@@ -142,13 +157,13 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
   const general = !asset || r.site.asset_type === "general";
   const where = country ? ` in ${THE.test(country) ? "the " : ""}${country}` : "";
   const t = scene("title", r.site.name, { chip: "Screening briefing" });
-  say(t, fill(general ? L.title_general : L.title, { site: r.site.name, asset: `${article(asset)} ${asset}`, where }));
-  say(t, L.source);
+  say(t, fill(general ? pick("title_general") : pick("title"), { site: r.site.name, asset: `${article(asset)} ${asset}`, where }));
+  say(t, pick("source"));
 
   // 2. The site: size and height. (No nearest town: known fault 5.)
   const s2 = scene("site", "The site", { focus: "site" });
   const area = U.area(r.site.area_km2, units), areaSaid = U.sayRounded(area);
-  if (area && areaSaid) { s2.cards.push({ label: "Area", shown: area, topic: null }); say(s2, fill(L.area, { area: areaSaid }), { card: 0, shown: [area], exact: true }); }
+  if (area && areaSaid) { s2.cards.push({ label: "Area", shown: area, topic: null }); say(s2, fill(pick("area"), { area: areaSaid }), { card: 0, shown: [area], exact: true }); }
   const lo = r.elevation?.min_m, hi = r.elevation?.max_m;
   if (Number.isFinite(lo) && Number.isFinite(hi)) {
     // Each end rounded for speech, unless rounding would make the two ends the same figure.
@@ -158,13 +173,13 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
     const card = s2.cards.length;
     if (lo < 0 && hi >= 0) {
       s2.cards.push({ label: "Height", shown: `${h(lo)} below sea level to ${h(hi)} above`, topic: null });
-      say(s2, fill(L.height_below, { low: sh(lo), high: sh(hi) }), { card, shown: [h(lo), h(hi)], exact: true });
+      say(s2, fill(pick("height_below"), { low: sh(lo), high: sh(hi) }), { card, shown: [h(lo), h(hi)], exact: true });
     } else if (lo >= 0 && h(lo) === h(hi)) {
       s2.cards.push({ label: "Height", shown: `${h(lo)} above sea level`, topic: null });
-      say(s2, fill(L.height_flat, { low: sh(lo) }), { card, shown: [h(lo)], exact: true });
+      say(s2, fill(pick("height_flat"), { low: sh(lo) }), { card, shown: [h(lo)], exact: true });
     } else if (lo >= 0) {
       s2.cards.push({ label: "Height", shown: `${h(lo)} to ${h(hi)} above sea level`, topic: null });
-      say(s2, fill(L.height_range, { low: sh(lo), high: sh(hi) }), { card, shown: [h(lo), h(hi)], exact: true });
+      say(s2, fill(pick("height_range"), { low: sh(lo), high: sh(hi) }), { card, shown: [h(lo), h(hi)], exact: true });
     }
   }
   if (!s2.sentences.length) scenes.pop();
@@ -177,19 +192,23 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
   const n = (count, one, many) => `${U.sayCount(count)} ${count === 1 ? one : many}`;
   const g = scene("stats", "At a glance", { stats: { checks: checks.length, flags: flags.length, direct, further, not_checked: unanswered.length } });
   const dw = L.direct_where[flags.some((f) => f.relevance?.class === "in_search_area") ? "search" : "site"];
-  if (checks.length) say(g, fill(L.checks, { checks: n(checks.length, "check", "checks") }), { shown: [String(checks.length)] });
+  if (checks.length) say(g, fill(pick("checks"), { checks: n(checks.length, "check", "checks") }), { shown: [String(checks.length)] });
   const fl = { flags: n(flags.length, "flag", "flags"), direct: U.sayCount(direct), further: U.sayCount(further), direct_where: dw };
-  const flagLine = !flags.length ? L.flags_none : flags.length === 1 ? (direct ? L.flags_one_direct : L.flags_one_further) : direct && further ? L.flags_both : direct ? L.flags_direct : L.flags_further;
+  const flagLine = !flags.length ? pick("flags_none") : flags.length === 1 ? (direct ? pick("flags_one_direct") : pick("flags_one_further")) : direct && further ? pick("flags_both") : direct ? pick("flags_direct") : pick("flags_further");
   say(g, fill(flagLine, fl), { shown: [flags.length, direct, further].map(String) });
-  if (checks.length) say(g, unanswered.length ? fill(L.unanswered, { unanswered: n(unanswered.length, "check", "checks") }) : L.unanswered_none, { shown: [String(unanswered.length)] });
-  if (r.decision?.value === "insufficient evidence") say(g, L.thin);
+  if (checks.length) say(g, unanswered.length ? fill(pick("unanswered"), { unanswered: n(unanswered.length, "check", "checks") }) : pick("unanswered_none"), { shown: [String(unanswered.length)] });
+  if (r.decision?.value === "insufficient evidence") say(g, pick("thin"));
 
   // 4. Findings.
+  let firstFindings = true;
   for (const group of findingScenes(flags)) {
     const names = group.topics.map((x) => topicInfo(x).label);
     const title = names.length === 1 ? names[0] : cap(listOf(group.topics.map((x, i) => (i ? inSentence(topicInfo(x).short) : topicInfo(x).short))));
     const s = scene("findings", title, { chip: names.length === 1 ? names[0] : "Findings", topics: group.topics, flags: group.flags.map((f) => f.id) });
-    if (names.length === 1 && group.flags.length > 1) say(s, fill(L.topic, { topic: names[0] }));
+    // A link into each topic scene: no fact but the topics, which the scene's title already shows.
+    const topics = listOf(group.topics.map((x) => inSentence(names.length === 1 ? topicInfo(x).label : topicInfo(x).short)));
+    say(s, fill(pick(firstFindings ? "link_first" : "link_next"), { topic: topics }), { part: "link" });
+    firstFindings = false;
     for (const f of group.flags) {
       const what = whatOf(f), parts = placeParts(f), place = spokenPlace(f, sayDist);
       const name = saidName(f.relevance?.nearest_name, f);
@@ -197,40 +216,40 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
       s.cards.push({ flag: f.id, label: what, shown: [cardName(f.relevance?.nearest_name, f), shownPlace(f, units)].filter(Boolean).join(" · ") || "In the record", topic: topicOf(f.theme), place: parts.kind });
       if (parts.kind === "away" && place) {
         // One sentence carries the name and the distance, so "nearest" is said once.
-        say(s, fill(L[`away${parts.many ? "_many" : ""}${name ? "_named" : ""}`], { what, name, dist: sayDist(parts.km) }), { card, flag: f.id, shown: [dist(parts.km)], exact: true });
+        say(s, fill(pick(`away${parts.many ? "_many" : ""}${name ? "_named" : ""}`), { what, name, dist: sayDist(parts.km) }), { card, flag: f.id, shown: [dist(parts.km)], exact: true });
       } else {
-        say(s, place ? fill(L.flag, { what, place }) : fill(L.flag_unplaced, { what }), { card, flag: f.id });
-        if (name) say(s, fill(L.nearest, { name }), { flag: f.id, part: "name" });
+        say(s, place ? fill(pick("flag"), { what, place }) : fill(pick("flag_unplaced"), { what }), { card, flag: f.id });
+        if (name) say(s, fill(pick("nearest"), { name }), { flag: f.id, part: "name" });
       }
       const concern = concernOf(f);
-      if (concern) say(s, fill(concern.first ? L.concern_first : L.concern, { concern: concern.text }), { flag: f.id, part: "concern" });
+      if (concern) say(s, fill(concern.first ? pick("concern_first") : pick("concern"), { concern: concern.text }), { flag: f.id, part: "concern" });
     }
   }
 
   // 5. Not checked: always its own scene, never last, never softened.
   const gs = scene("gaps", "Not checked", { not_checked: unanswered.length });
-  if (!unanswered.length) say(gs, L.gaps_none);
+  if (!unanswered.length) say(gs, pick("gaps_none"));
   else {
-    say(gs, fill(L.gaps_open, { unanswered: n(unanswered.length, "check", "checks") }), { shown: [String(unanswered.length)] });
+    say(gs, fill(pick("gaps_open"), { unanswered: n(unanswered.length, "check", "checks") }), { shown: [String(unanswered.length)] });
     // A service that didn't answer is usually a passing outage, not a gap in Tobler's data: when it's behind three or
     // more of them, say so and suggest running again (Rob, 2 Dec, evening). The reason is the check's own, set in code.
     const failed = unanswered.filter((c) => c.reason === "failed");
     if (failed.length >= FAILED_HINT) {
       const src = failedSource(failed);
-      const line = failed.length === unanswered.length ? (src ? L.gaps_failed_all_named : L.gaps_failed_all) : src ? L.gaps_failed_named : L.gaps_failed;
+      const line = failed.length === unanswered.length ? (src ? pick("gaps_failed_all_named") : pick("gaps_failed_all")) : src ? pick("gaps_failed_named") : pick("gaps_failed");
       say(gs, fill(line, { failed: cap(U.sayCount(failed.length)), source: src }), { shown: [String(failed.length)], part: "failed" });
-      say(gs, L.gaps_again);
+      say(gs, pick("gaps_again"));
     }
-    say(gs, L.gaps_rule);
+    say(gs, pick("gaps_rule"));
     const label = (c) => shortLabel(c.label || c.id || "");
     unanswered.slice(0, GAP_CARDS).forEach((c) => {
       const why = String(c.why || "").split(/(?<=\w{2}\.)\s+(?=[A-Z])/)[0].replace(/\s*\([^)]*\)\s*/g, " ").split(";")[0].replace(/[.\s]+$/, "").trim();
       gs.cards.push({ gap: c.id, label: label(c), shown: `Not checked${c.must ? " (a must-check)" : ""}${why ? `: ${why.length > 90 ? `${why.slice(0, 89).replace(/[\s,;]+\S*$/, "")}…` : why}` : ""}`, topic: null });
     });
     const said = unanswered.map(label).filter((x) => x && !hasDigit(x)).slice(0, GAPS_SAID).map(inSentence);
-    if (said.length) say(gs, fill(L.gaps_list, { list: listOf(said) }), { card: 0, cards: gs.cards.map((_, i) => i) });
+    if (said.length) say(gs, fill(pick("gaps_list"), { list: listOf(said) }), { card: 0, cards: gs.cards.map((_, i) => i) });
     if (unanswered.length > gs.cards.length) gs.more = unanswered.length - gs.cards.length;
-    say(gs, L.gaps_report);
+    say(gs, pick("gaps_report"));
   }
 
   // 6. Close.

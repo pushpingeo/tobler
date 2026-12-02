@@ -2,6 +2,26 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 2 Dec 2026 (late evening): warmth in the briefing, in code (Rob: "yes on warmth")
+
+- **Wordings.** A line in `skills/video-briefing/SKILL.md` may now be a list of wordings with the same slots (lines
+  1.2, skill 1.2-draft). `wordings()` in `js/briefing.js` picks one from a hash of the run's id and site name plus how
+  many times that line has been said, so the same record always gives the same script, different runs sound
+  different (six run ids on Scoop Hill: at least four distinct scripts, tested), and a line said twice running
+  changes wording (two concerns in a row never open the same way, tested). The first wording of each is the old line.
+  Twelve lines have two or three wordings; `close` stays a fixed sequence, and Rob's closing lines are unchanged.
+- **Links between scenes.** Each topic scene opens with "Starting with …", "Next, …", "Turning to …" or "Moving on
+  to …", naming only the scene's topics (already its title). It replaces the old bare "{topic}." line.
+- **Facts untouched:** every wording holds the same slots (tested) and no figure (tested); the checker doesn't read
+  patterns, so it judges every wording the same way; 33 planted faults still caught.
+- **The cost, under the three-minute cap:** the links add about three words a scene, so long runs lose one or two
+  more concerns at the end (Scoop Hill 2 → 4, Granary 9 → 11, Hackney 0 → 2; Bloco 6 none). Wordings longer than the
+  old line were cut back to its length so the links are the only real cost.
+- **Also fixed:** a run with every check answered said "Every check was answered." twice in a row (stats, then the
+  not-checked scene); the second now reads "Nothing went unanswered."
+- **Checks:** `npm test` passes (`test/briefing.test.mjs`, 18); `browser-video` 91 of 91, desktop and phone.
+  No gate: nothing a screen reads, fetches or judges changed.
+
 ## 2 Dec 2026 (evening): the briefing after Rob's first look (Rob's notes, on a 24-inch screen)
 
 - **Rob's notes:** it opens and plays smoothly and "shows the absolute potential"; the closing line didn't read
