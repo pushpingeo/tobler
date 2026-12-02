@@ -1,0 +1,141 @@
+{
+ "model": "claude-haiku-5-5",
+ "skill": "1.3-draft",
+ "date": "2026-12-02",
+ "spend": {
+  "input": 5450,
+  "output": 4608
+ },
+ "fixtures": [
+  {
+   "slug": "scoop-hill",
+   "seconds": {
+    "code": 152,
+    "joined": 154
+   },
+   "check": [],
+   "joins": [
+    {
+     "sentence": "s4.7",
+     "join": "Separately",
+     "kept": "Separately: Special Areas of Conservation: the nearest, River Tweed, is about one point six kilometres from the edge."
+    },
+    {
+     "sentence": "s5.4",
+     "join": "Also",
+     "kept": "Also: River flood zones: at least one on the site."
+    },
+    {
+     "sentence": "s6.4",
+     "join": "Also",
+     "kept": "Also: Gas pipelines: at least one on the site."
+    },
+    {
+     "sentence": "s9.3",
+     "join": "Worth knowing",
+     "kept": "Worth knowing: Tobler measured every distance and count from published data."
+    }
+   ]
+  },
+  {
+   "slug": "granary-wind-farm",
+   "seconds": {
+    "code": 147,
+    "joined": 151
+   },
+   "check": [],
+   "joins": [
+    {
+     "sentence": "s3.3",
+     "join": "As for the gaps",
+     "kept": "As for the gaps, six checks couldn't be answered. They come up near the end."
+    },
+    {
+     "sentence": "s4.4",
+     "join": "Worth knowing",
+     "kept": "Worth knowing, the concern: collision with turbines, displacement and disturbance of birds, habitat loss, construction disturbance."
+    },
+    {
+     "sentence": "s5.3",
+     "join": "Alongside that",
+     "kept": "Alongside that: Lochs, ponds and watercourses: on the site."
+    },
+    {
+     "sentence": "s8.3",
+     "join": "Also",
+     "kept": "Also: Homes: the nearest is about one point nine kilometres from the edge."
+    },
+    {
+     "sentence": "s10.4",
+     "join": "Separately",
+     "kept": "Separately: AI wrote the short descriptions of each finding."
+    }
+   ]
+  },
+  {
+   "slug": "hackney-warehouse",
+   "seconds": {
+    "code": 154,
+    "joined": 156
+   },
+   "check": [],
+   "joins": [
+    {
+     "sentence": "s2.2",
+     "join": "Also",
+     "kept": "Also, the ground is twenty-three metres above sea level."
+    },
+    {
+     "sentence": "s3.3",
+     "join": "Separately",
+     "kept": "Separately, five checks couldn't be answered; more on those at the end."
+    },
+    {
+     "sentence": "s4.7",
+     "join": "Then",
+     "kept": "Then: Hospitals, clinics and care homes: the nearest, SpaMedica, is seven hundred and thirty metres from the edge."
+    },
+    {
+     "sentence": "s5.4",
+     "join": "Also",
+     "kept": "Also: Main roads: the nearest, Newington Green, is two hundred and ninety metres from the edge."
+    },
+    {
+     "sentence": "s6.4",
+     "join": "Separately",
+     "kept": "Separately: Existing wind turbines: the nearest is seven hundred and sixty metres from the edge."
+    }
+   ]
+  },
+  {
+   "slug": "bloco-6",
+   "seconds": {
+    "code": 75,
+    "joined": 78
+   },
+   "check": [],
+   "joins": [
+    {
+     "sentence": "s3.4",
+     "join": "Put simply",
+     "kept": "Put simply: Too little could be checked to screen this site properly."
+    },
+    {
+     "sentence": "s4.2",
+     "join": "Worth knowing",
+     "kept": "Worth knowing: Land below sea level: on the site."
+    },
+    {
+     "sentence": "s5.4",
+     "join": "Still",
+     "kept": "Still: Not checked doesn't mean nothing there."
+    },
+    {
+     "sentence": "s6.4",
+     "join": "Separately",
+     "kept": "Separately: AI wrote the short descriptions of each finding."
+    }
+   ]
+  }
+ ]
+}
