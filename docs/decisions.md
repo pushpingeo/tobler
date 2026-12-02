@@ -2,6 +2,34 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 2 Dec 2026 (morning): a vague place moves the map there (`show_area`; Rob asked)
+
+- **Asked:** "im looking to located a housing development in north london" got two questions and a still map. Rob:
+  the map should go there, so the person can see it and refine by eye. Zoom straight away, don't offer.
+- **Built:** a view-only tool, `show_area` (`js/placetools.js`): the map goes to a found candidate or a place and
+  nothing is made. The page's side is `host.showArea` (`js/ws/host.js`), which is `fitTo` with a closest zoom of 14.
+  One line in the conversation prompt (`js/converse.js`) says when: somewhere real but too wide or vague to be a
+  site. Places are still built only by `make_place`, which keeps its own strictness.
+- **The rule that must hold is in code (lesson 1):** on a map with no places it moves at once. With a place on the
+  map it moves only when the person's own message asks (`SEE_WORDS`: zoom, show, go to, take me…); otherwise it
+  returns `map_moved: false` and the analyst offers. Nobody's view of their site is taken unasked. A place by name
+  is always shown.
+- **How the view is sized:** the candidate's outline; else Nominatim's own box for the result (now kept on the
+  candidate as `view`, for display only: a box never decides membership, invariant 2); else its own shape; else a
+  circle round its centre, 15 km for a wide kind (region, county, district, borough, city), 5 km otherwise. The
+  result says which (`view_sized_by`), so the reply doesn't claim an extent the source never gave.
+- **Tried live** (`try-requests` on the branch, 5 conversations, once each): north London (twice), "near Leeds" and
+  "in the Fens" each found the place, moved the map, placed nothing and asked for a street, a postcode or a drawing.
+  "Screen a 5 ha housing site at Kingsfield Road, Linlithgow" still built the site and stopped at its plan card. A
+  second turn, "somewhere in Enfield, about 4 hectares off the A10", moved the map to the A10 in Enfield and asked
+  which stretch.
+- **Approximations, none of which changes an answer** (no place, check or run is touched): North London and The
+  Fens come from Wikidata as a centre only, so the view is a 30 km circle, not their extent (the Fens are about
+  100 km wide); `SEE_WORDS` is a word list and will miss some ways of asking; the wide-kind list is a word list too.
+- **Seen and not fixed:** the Fens reply said "Suomi-free East Anglia" (Nominatim's first hit for "Fens" was
+  Finland, and the analyst made a joke of it); the A10 search in Enfield took 35.7 s in `find_place` with `kind`.
+- **Checks:** `test/data.test.mjs` (the tool); `scripts/browser-showarea.mjs` (the page, desktop and phone).
+
 ## 2 Dec 2026 (small hours): the welcome card's examples, chosen from the logs and live replays (Rob asked)
 
 - **Asked:** a sensible set of example prompts: the Livingston warehouse left the analyst asking where, and should

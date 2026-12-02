@@ -85,6 +85,9 @@ const GENERIC_WORDS = /^(the|of|a|an|platform|platforms|field|fields|block|block
 // Words in the person's message that ask for the map to move (show_area).
 const SEE_WORDS = /\b(zoom|show|go to|take me|move the map|pan|cent(?:re|er)|fly|let me see|can i see|look at|where is|where's)\b/i;
 
+// Kinds of place that are wide: a centre-only result of one of these is shown with 15 km round it, not 5.
+const WIDE_KINDS = /region|county|district|borough|province|city|metropolitan|area\b/i;
+
 const walkCoords = (g) => { const out = []; const w = (c) => (typeof c[0] === "number" ? out.push(c) : c.forEach(w)); w(g.coordinates); return out; };
 
 const round = (v, d = 3) => (v == null ? v : Math.round(v * 10 ** d) / 10 ** d);
@@ -971,11 +974,15 @@ export function createPlaceTools(host) {
       : c.outline ? { type: "Feature", properties: {}, geometry: c.outline }
       : c.view ? turf.bboxPolygon(c.view)
       : c.geometry.type !== "Point" ? a.feature
-      : turf.buffer(point, 5, { units: "kilometers", steps: 16 });
+      : turf.buffer(point, WIDE_KINDS.test(c.type || "") ? 15 : 5, { units: "kilometers", steps: 16 });
+    // How the view was sized, so the reply doesn't claim an extent the source never gave (North London and The Fens
+    // come from Wikidata as a centre only, live replays 2 Dec).
+    const extent = !c ? "the place itself" : c.outline ? "its published outline" : c.view ? "the extent OpenStreetMap gives for it"
+      : c.geometry.type !== "Point" ? "its own shape" : "a circle round its centre: the source gives a centre only, so its real extent isn't known";
     const [w, s, e, n] = turf.bbox(target);
     const across = Math.max(turf.distance([w, (s + n) / 2], [e, (s + n) / 2]), turf.distance([(w + e) / 2, s], [(w + e) / 2, n]));
     host.showArea?.(target);
-    return { map_moved: !!host.showArea, showing: a.label, about_km_across: across >= 10 ? Math.round(across) : round(across, 1), made: "nothing: no place was added" };
+    return { map_moved: !!host.showArea, showing: a.label, about_km_across: across >= 10 ? Math.round(across) : round(across, 1), view_sized_by: extent, made: "nothing: no place was added" };
   };
   run.get_data = (i) => data.get_data(i);
   // Elevation for any skill (js/elevation.js): positive up, whatever sign the source uses; depth shown at sea.

@@ -277,6 +277,8 @@ await test("show_area: moves the map to a found area and makes nothing; with pla
   assert.equal(h.list.length, 0, "nothing was placed");
   const r2 = await t.exec("show_area", { area: pub });
   assert.ok(r2.about_km_across > 9 && r2.about_km_across < 11, `5 km round a point: ${r2.about_km_across}`);
+  assert.match(r2.view_sized_by, /centre only/);
+  assert.match(r.view_sized_by, /OpenStreetMap/);
   // The model sees no coordinates back (invariant 3).
   assert.ok(!/\d+\.\d{3,}/.test(JSON.stringify(r) + JSON.stringify(r2)));
   // A place on the map: the view is the person's, so a vague area doesn't move it unless their message asks.
