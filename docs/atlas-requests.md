@@ -4,6 +4,27 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **2 Dec: the Eskdalemuir zones, and two questions on Scotland's Local Landscape Areas (Rob, after the Scoop Hill
+  example).** Scoop Hill (60 turbines near Moffat) was refused on 5 Feb 2026 on landscape and visual effects and on
+  the MOD's objection over the Eskdalemuir seismic array. A live screen of it surfaced neither: Tobler has no check
+  for the array, and its Scottish local landscape check is still marked pending. Nothing here blocks a push.
+  1. **The Eskdalemuir seismic array's zones.** The 29 Nov handback said the MOD publishes no safeguarding maps as
+     data, and that stands for the general case. This one is different: it is a point with published radii, and it
+     decides onshore wind across the Southern Uplands and into England. As read on 2 Dec (from search results, not
+     the documents themselves): a 50 km consultation zone and a 10 km exclusion zone in use; a UK Government
+     consultation (DESNZ, published 20 Mar 2026, closed 12 Jun 2026) proposing a 15 km exclusion zone and a 50 km
+     "restricted zone" set in secondary legislation, with a zoning map as its Annex 2. Asked: (a) does any public
+     body publish the zones as data (DESNZ, MOD, the Scottish Government's Energy Consents Unit, the Spatial Hub,
+     Dumfries and Galloway, Scottish Borders, Cumbria's councils), with licence? (b) if not, the array's position
+     from an authoritative source, with its datum, and the radii with the document and date each comes from;
+     (c) what is in force today: has the consultation been answered, and is it 10 km or 15 km? A drawn or published
+     shape beats a buffer Tobler computes, so (a) first. If only (b) exists, Tobler would draw the circles itself
+     and say so, and that is Rob's call, not the atlas's.
+  2. **Scotland's Local Landscape Areas, `23e9f9f5e575b7f3`** (hosted 29 Nov, 26 of 32 councils). Tobler hasn't
+     wired it yet; that is Tobler's job, not a request. Two things it needs first: is Dumfries and Galloway among the
+     26, and do its Regional Scenic Areas (Moffat Hills among them) carry that name in the layer or a generic one?
+     And which fields hold the name and the designation type, so the check can show them.
+
 - **1 Dec (night): data for a CAP skill (communication, access, proximity), from the lab chat with Rob.** CAP is
   the next skill being scoped: what the signal is like on a site, how you get to it, and what it sits near. Most of
   access and proximity is already in the checks. These are the gaps. Nothing here blocks a push, and Tobler builds
