@@ -4,7 +4,7 @@
 // Not linked from the app yet: the map series (step 2c) adds the button.
 import * as turf from "./vendor/turf.js";
 import { openRun } from "./runsource.js";
-import { projectorFor } from "./presentation.js";
+import { projectorFor, gridUnits } from "./presentation.js";
 import { epsgViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, sheetSvg, frameBox, SHEET_KINDS } from "./mapsheet.js";
 import { drawBasemap } from "./basemapwarp.js";
@@ -31,6 +31,7 @@ try {
   window.__sheet.full = full;
   const pc = record.tobler_run.presentation_crs;
   if (!pc?.code) throw new Error("This run has no presentation coordinate system (it was made before 28 Nov). Run the screen again to get one.");
+  gridUnits(pc); // a run must record its grid's units before any label is drawn (invariant 11); throws with the reason
   fillPicker(record);
   status("Working out the sheet…");
   const grids = await asset("catalogue/grids.json");

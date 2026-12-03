@@ -17,7 +17,7 @@ import { attributionLines } from "./attribution.js";
 import { topicOf, topicInfo } from "./findings.js";
 import { checksView } from "./checks.js";
 import { runRings } from "./reach.js";
-import { presentationLine, crsDefinition } from "./presentation.js";
+import { presentationLine, crsDefinition, gridUnits } from "./presentation.js";
 import { CLASSES, inSentence, riskLine } from "./relevance.js";
 import { dist as unitDist } from "./units.js";
 // A finding's line as printed, in metres as the pack records: the place words are code's, the rest the analyst's.
@@ -295,9 +295,10 @@ export function buildPack(record, opts) {
   const pc = r.presentation_crs || null;
   const slug = slugOf(r.site?.name);
   const name = `tobler-${r.id}-${slug}-data`;
-  const gridCrs = projector && pc?.code ? crsFor(pc.code, grids) : null;
+  // The project's map units come from the run's recorded grid units (invariant 11), never assumed from the code.
+  const gridCrs = projector && pc?.code ? { ...crsFor(pc.code, grids), units: gridUnits(pc).qgis } : null;
   const grid = gridCrs ? { ...gridCrs, fwd: projector.forward } : null;
-  const data = crsFor(4326);
+  const data = { ...crsFor(4326), units: "degrees" };
   const view = gridCrs || data;
   const proj = (g) => g; // as stored
 
@@ -530,6 +531,7 @@ const WKB_TYPE = { point: "MultiPoint", line: "MultiLineString", polygon: "Multi
 const crsXmlOf = (c) => `<spatialrefsys><wkt>${xml(c.wkt || "")}</wkt>${c.proj4 ? `<proj4>${xml(c.proj4)}</proj4>` : ""}<authid>EPSG:${c.id}</authid><description>${xml(c.name)}</description></spatialrefsys>`;
 // srs: the project's (the run's presentation CRS); data: the GeoPackage's (WGS 84).
 export function qgisProject({ name, slug, srs, data = srs, layers, sources, grids = null, extent, title }) {
+  if (!srs?.units) throw new Error(`The QGIS project's map units weren't given for EPSG:${srs?.id}.`);
   const crsXml = crsXmlOf(srs), dataXml = crsXmlOf(data);
   const entries = [];
   layers.forEach((L, i) => {
@@ -572,7 +574,7 @@ ${e.tips ? `<previewExpression>"summary"</previewExpression><mapTip>[% "descript
 <title>${xml(title)}</title>
 <projectCrs>${crsXml}</projectCrs>
 <layer-tree-group>${tree}</layer-tree-group>
-<mapcanvas name="theMapCanvas"><units>${srs.id === 4326 ? "degrees" : "meters"}</units>${ext}<rotation>0</rotation><destinationsrs>${crsXml}</destinationsrs></mapcanvas>
+<mapcanvas name="theMapCanvas"><units>${srs.units}</units>${ext}<rotation>0</rotation><destinationsrs>${crsXml}</destinationsrs></mapcanvas>
 <projectlayers>
 ${maplayers}
 </projectlayers>

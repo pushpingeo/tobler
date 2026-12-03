@@ -2,6 +2,31 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 3 Dec 2026 (afternoon, later): invariant 11, grid labels follow the run's CRS (Rob: "make the change")
+
+Why: the first A3 sheet Rob saw (the 28 Nov mock-up, hand-built from R21 Culham) labelled UTM ticks in decimal
+kilometres ("5724.5"). The rule came from cartography skill drafts 0.1 and 0.2 (`25b1b71`, `6ca1b5b`: "labelled in
+kilometres") and was fixed in 0.4 (`37e2027`, "full metres"). The map engine (`7b0e0f9`) wrote whole metres from its
+first line, but nothing tested the drawn labels: the sheet test matched `/mE<\/text>/`, which `5724.5 mE` passes.
+
+- **Units recorded, not assumed.** `presentation_crs.axis_units`, read from the EPSG record's coordinate system
+  ("… UoM: m."); UTM is metres by definition. A grid the registry says isn't in metres, or doesn't say, falls back to
+  UTM with the reason, like any other registry mismatch. Checked live through the cloud browser (3 Dec): 27700, 2157,
+  28992 and 7855 all say "UoM: m." (the Worker passes the record through unchanged).
+- **One formatter.** `gridLabel` and `gridUnits` in `js/presentation.js` write tick labels, the "in metres"
+  statement and the QGIS project's map units. `groupMetres` moved there; `js/mapsheet.js` re-exports it.
+- **A checker written apart from the formatter** (`js/gridaudit.js`), so the outputs aren't marked by the code that
+  made them. The ticks group carries `data-epsg`, `data-units`, `data-interval` and `data-ground` so a drawn sheet can
+  be read back; the extent test is what catches whole kilometres ("5724 mN" is a thousand times outside the frame).
+- **Ungrouped whole metres pass** (Rob: "not ideal, … not completely wrong"). **Comma grouping fails:** "5,724" reads
+  as a decimal in Dutch and much of Europe.
+- **Old runs:** no shim (Rob: only test runs so far). A run without `axis_units` gets "Run the screen again" on the
+  sheet and series pages; the data pack refuses its grid project too.
+- **Not covered:** a grid in feet. `gridUnits` refuses it and the checker can't read it; adding one (a US State Plane
+  row) means adding its units to both files together.
+- No replay gate: nothing here changes a check, a reach or an answer, and the CRS chosen is the same for the registry's
+  real records.
+
 ## 3 Dec 2026 (afternoon): the guide, after Rob's read
 
 - "The pencil beside the box" was wrong: the button is a shape. Now "the shape button to the left of the box".

@@ -60,7 +60,8 @@ template makes by the rules written here; a person can override them.
 - **Coordinate ticks** outside the map frame, in the map CRS's eastings and northings: ticks only, no lines across
   the map. The interval is the first of 100, 200, 250, 500 m, 1, 2, 5, 10 km that puts ticks at least 30 mm apart
   (1 km at 1:25,000). Labels in full metres, grouped in threes ("622 000"), on the left and bottom edges; the corner
-  labels carry the units ("mE", "mN").
+  labels carry the units ("mE", "mN"). Enforced in code, not only here: invariant 11 (CLAUDE.md), with labels
+  written by `gridLabel` in `js/presentation.js` from the run's recorded units.
 - **Coordinate statement:** the CRS by name and EPSG code, and the tick interval.
 - **Locator:** a small map placing the site in its country, filling the panel's width.
 - **Everything found draws; findings stand out** (Rob, 28 Nov): every feature the run found is drawn in its topic's

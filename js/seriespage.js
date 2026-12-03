@@ -5,7 +5,7 @@
 // a sheet per page.
 import * as turf from "./vendor/turf.js";
 import { openRun } from "./runsource.js";
-import { projectorFor } from "./presentation.js";
+import { projectorFor, gridUnits } from "./presentation.js";
 import { epsgViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, sheetSvg, frameBox, seriesSheets } from "./mapsheet.js";
 import { drawBasemap } from "./basemapwarp.js";
@@ -26,6 +26,7 @@ try {
   window.__series.full = full;
   const pc = record.tobler_run.presentation_crs;
   if (!pc?.code) throw new Error("This run has no presentation coordinate system (it was made before 28 Nov). Run the screen again to get one.");
+  gridUnits(pc); // a run must record its grid's units before any label is drawn (invariant 11); throws with the reason
   status("Working out the sheets…");
   const grids = await asset("catalogue/grids.json");
   const projector = await projectorFor(pc, { grids, epsg: epsgViaWorker });

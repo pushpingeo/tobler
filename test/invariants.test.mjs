@@ -121,4 +121,19 @@ await test("I10 the briefing's map is a display, not an output: no coordinate, g
   for (const f of ["video.html", "css/video.css"]) assert.ok(!/maplibregl-ctrl-scale|scale-bar|graticule/.test(read(f)), `${f} styles a scale or a grid`);
 });
 
+await test("I11 grid labels follow the run's CRS: written only by js/presentation.js, never with units of an output's own", () => {
+  // The labels themselves, on drawn outputs, are checked against the record by test/gridlabels.test.mjs
+  // (js/gridaudit.js). This part keeps the formatting in one place, so there's only one thing for that test to prove.
+  const code = (f) => read(f).replace(/^\s*\/\/.*$/gm, "").replace(/\/\/ .*$/gm, "");
+  const writers = pageCode.filter((f) => /\b(groupMetres|gridLabel|gridUnits|axisUnitsOf)\s*(=|\()\s*(\(|[\w{])/.test(code(f)) && /(const|function)\s+(groupMetres|gridLabel|gridUnits|axisUnitsOf)\b/.test(code(f)));
+  assert.deepEqual(writers, ["js/presentation.js"], "grid labels formatted outside js/presentation.js");
+  const own = (f) => /["'`]\s?m[EN]\b|in metres\.|<units>(meters|metres|feet)<\/units>/.test(code(f));
+  assert.deepEqual(pageCode.filter((f) => !["js/presentation.js", "js/gridaudit.js"].includes(f) && own(f)), [], "an output writes grid units itself");
+  assert.match(code("js/mapsheet.js"), /gridLabel\(t\.v, "e", plan\.pc/);
+  assert.match(code("js/mapsheet.js"), /gridLabel\(t\.v, "n", plan\.pc/);
+  assert.match(code("js/datapack.js"), /<units>\$\{srs\.units\}<\/units>/);
+  // The checker is written on its own: it must not call the formatter it checks.
+  assert.ok(!/from "\.\/presentation\.js"/.test(code("js/gridaudit.js")), "js/gridaudit.js imports the formatter it checks");
+});
+
 console.log(`${passed} invariant tests passed`);

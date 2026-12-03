@@ -153,7 +153,7 @@ async function choose({ feature, ref, grids, epsg }) {
     let registry = null;
     if (geo) { try { const d = await geo.describe(u.code); registry = { name: d.name, deprecated: d.deprecated }; } catch { registry = null; } }
     return { ...base, kind: "utm", code: u.code, epsg: `EPSG:${u.code}`, name: registry?.name || u.name, zone: u.zone, hemisphere: u.hemisphere, zone_share: u.zone_share,
-      base: u.base, region: null,
+      base: u.base, region: null, axis_units: "metre",
       operation: { kind: "conversion", name: "Universal Transverse Mercator", note: "A conversion on one datum (WGS 84): nothing to choose and no accuracy lost." },
       accuracy_m: 0, registry_checked: !!registry, why, ...extra };
   };
@@ -169,6 +169,8 @@ async function choose({ feature, ref, grids, epsg }) {
   const d = r.crs;
   if (d.kind !== "projected" || d.deprecated) return fallback(`EPSG:${crs.code} is ${d.deprecated ? "deprecated" : `not a projected CRS (${d.kind})`} in the registry.`);
   if (d.base?.code !== crs.base) return fallback(`EPSG:${crs.code}'s base CRS in the registry is EPSG:${d.base?.code}, not EPSG:${crs.base} as the grid table says.`);
+  const units = axisUnitsOf(d.axes);
+  if (units !== "metre") return fallback(units ? `EPSG:${crs.code}'s axes are in ${units}, and Tobler labels grids in metres only so far.` : `The EPSG registry didn't say what units EPSG:${crs.code}'s axes are in.`);
   if (!inArea(anchor, d.area_of_use?.bbox)) return fallback(`The site is outside EPSG:${crs.code}'s area of use (${d.area_of_use?.name}).`);
   if (r.kind === "none") return fallback(`No transformation from WGS 84 could be applied here: ${r.why}`);
   const op = r.kind === "conversion"
@@ -177,9 +179,42 @@ async function choose({ feature, ref, grids, epsg }) {
       area_of_use: r.operation.area_of_use, epsg_version: r.operation.epsg_version, applied_in: "Tobler (js/transform.js), from the EPSG record's parameters" };
   return { ...base, kind: "national grid", code: crs.code, epsg: `EPSG:${crs.code}`, name: d.name, region: grid.region, share: choice.share,
     ...(crs.zone ? { zone: crs.zone, zone_share: crs.zone_share } : {}),
-    base: { code: d.base.code, name: d.base.name }, operation: op,
+    base: { code: d.base.code, name: d.base.name }, axis_units: units, operation: op,
     accuracy_m: op.kind === "conversion" ? 0 : op.accuracy_m ?? null, registry_checked: true,
     area_of_use: d.area_of_use?.name || null, why: choice.why };
+}
+
+// ---- grid labels (invariant 11, CLAUDE.md) ------------------------------------------------------------------------
+// Every coordinate label an output shows is written here, from the run's presentation_crs, so its units are the
+// CRS's and nothing else's. The units come from the EPSG registry's coordinate system ("… UoM: m.") when the CRS is
+// chosen; UTM is metres by definition. js/gridaudit.js reads the outputs back against the same record.
+
+const UOM = { m: "metre", km: "kilometre", ft: "foot", ftUS: "US survey foot", ftCla: "Clarke's foot", ftGC: "Gold Coast foot", ydInd: "Indian yard", ydSe: "British yard (Sears 1922)", chSe: "British chain (Sears 1922)", lkCla: "Clarke's link" };
+// The axes' unit from an EPSG coordinate system name ("Cartesian 2D CS. Axes: easting, northing (E,N). … UoM: m."),
+// or null when the name doesn't say.
+export function axisUnitsOf(csName) {
+  const m = /\bUoM:\s*([^.\s]+)/.exec(csName || "");
+  return m ? UOM[m[1]] || m[1] : null;
+}
+
+// Whole metres, grouped in threes with spaces: 622000 → "622 000".
+export const groupMetres = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+// The units a run's grid labels are in, or a thrown error that says why there are none. Outputs call this before
+// drawing a coordinate, so a run without recorded units (made before 3 Dec) or in units Tobler can't label shows none.
+export function gridUnits(pc) {
+  if (!pc?.code) throw new Error("This run has no presentation coordinate system, so no coordinates can be shown.");
+  if (!pc.axis_units) throw new Error("This run doesn't record its grid's units (it was made before 3 Dec). Run the screen again.");
+  if (pc.axis_units !== "metre") throw new Error(`This run's grid is in ${pc.axis_units}; Tobler labels grids in metres only so far.`);
+  return { name: "metre", plural: "metres", qgis: "meters", suffix: { e: "mE", n: "mN" } };
+}
+
+// One grid label: gridLabel(5724000, "n", pc) → "5 724 000"; with { unit: true }, "5 724 000 mN" (the first label on
+// each edge carries the unit, as the cartography skill says).
+export function gridLabel(value, axis, pc, { unit = false } = {}) {
+  const u = gridUnits(pc);
+  if (axis !== "e" && axis !== "n") throw new Error(`A grid label's axis is "e" or "n", not ${JSON.stringify(axis)}.`);
+  return `${groupMetres(value)}${unit ? ` ${u.suffix[axis]}` : ""}`;
 }
 
 // One line for a page: "British National Grid (EPSG:27700), from WGS 84 by OSGB36 to WGS 84 (6) (EPSG:1314), about 2 m".

@@ -7,7 +7,7 @@
 //   sheetInputs(record, { kind, topic }) → the inputs for planSheet from a run record (full or from a share link).
 import * as turf from "./vendor/turf.js";
 import { topicOf, topicInfo } from "./findings.js";
-import { presentationLine } from "./presentation.js";
+import { presentationLine, gridLabel, gridUnits, groupMetres } from "./presentation.js";
 import { riskLine } from "./relevance.js";
 
 // ---- the sheet (millimetres) ----------------------------------------------------------------------------------------
@@ -43,7 +43,7 @@ export function scaleFor(widthM, heightM, frame) {
 export const tickInterval = (scale) => TICK_INTERVALS_M.find((i) => i * 1000 / scale >= TICK_MIN_MM) ?? TICK_INTERVALS_M.at(-1);
 
 // Full metres, grouped in threes: "622 000".
-export const groupMetres = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+export { groupMetres }; // written in js/presentation.js with every other grid label (invariant 11)
 
 // The longest round length (1, 2 or 5 × 10ⁿ m) that fits the bar.
 export function scaleBarLength(scale, maxMm = SCALE_BAR_MAX_MM) {
@@ -463,16 +463,19 @@ export function sheetSvg(plan, { basemap = null } = {}) {
   out.push(faceSvg(plan, basemap));
 
   // Ticks outside the frame: left, bottom and top; labels in full metres on the left and bottom, units at the corner.
+  // Every label is written by js/presentation.js from the run's presentation CRS (invariant 11); the group says which
+  // CRS, units, interval and ground extent it was drawn for, so js/gridaudit.js can read the sheet back.
+  const units = gridUnits(plan.pc), G = plan.ground;
   const T = [], tk = 1.8;
   plan.ticks.e.forEach((t, i) => {
     T.push(`<line x1="${f2(t.x)}" y1="${f2(F.y + F.h)}" x2="${f2(t.x)}" y2="${f2(F.y + F.h + tk)}"/><line x1="${f2(t.x)}" y1="${F.y}" x2="${f2(t.x)}" y2="${f2(F.y - tk)}"/>`);
-    T.push(`<text x="${f2(t.x)}" y="${f2(F.y + F.h + tk + 3)}" font-size="2.3" text-anchor="middle" stroke="none" fill="${INK}">${groupMetres(t.v)}${i === 0 ? " mE" : ""}</text>`);
+    T.push(`<text class="tick-e" x="${f2(t.x)}" y="${f2(F.y + F.h + tk + 3)}" font-size="2.3" text-anchor="middle" stroke="none" fill="${INK}">${gridLabel(t.v, "e", plan.pc, { unit: i === 0 })}</text>`);
   });
   plan.ticks.n.forEach((t, i) => {
     T.push(`<line x1="${F.x}" y1="${f2(t.y)}" x2="${f2(F.x - tk)}" y2="${f2(t.y)}"/>`);
-    T.push(`<text x="${f2(F.x - tk - 0.8)}" y="${f2(t.y + 0.8)}" font-size="2.3" text-anchor="end" stroke="none" fill="${INK}">${groupMetres(t.v)}${i === 0 ? " mN" : ""}</text>`);
+    T.push(`<text class="tick-n" x="${f2(F.x - tk - 0.8)}" y="${f2(t.y + 0.8)}" font-size="2.3" text-anchor="end" stroke="none" fill="${INK}">${gridLabel(t.v, "n", plan.pc, { unit: i === 0 })}</text>`);
   });
-  out.push(`<g class="ticks" stroke="${INK}" stroke-width="0.25">${T.join("")}</g>`);
+  out.push(`<g class="ticks" data-epsg="${plan.pc.code}" data-units="${units.name}" data-interval="${plan.ticks.interval}" data-ground="${[G.e0, G.n0, G.e1, G.n1].map((v) => v.toFixed(1)).join(",")}" stroke="${INK}" stroke-width="0.25">${T.join("")}</g>`);
 
   // The panel, flush with the map: one outer border round both. Laid out from both ends (Rob, 28 Nov): title, legend,
   // locator and sources from the top; scale, coordinates, disclaimer and small print pinned to the bottom edge.
@@ -485,7 +488,7 @@ export function sheetSvg(plan, { basemap = null } = {}) {
   // The bottom block, measured first so it can sit on the bottom edge: sources in short (each layer, its licence and
   // date are in the report's appendix; Rob, 28 Nov), scale and coordinates, the disclaimer, the small print.
   const B = { coord: 2.5, note: 2.3, small: 2.3, lead: 1.32 };
-  const coord = wrap(`${plan.pc ? presentationLine(plan.pc) : "Coordinate system not recorded."} Ticks every ${lengthText(plan.ticks.interval)}, in metres.`, inner, B.coord);
+  const coord = wrap(`${presentationLine(plan.pc)} Ticks every ${lengthText(plan.ticks.interval)}, in ${units.plural}.`, inner, B.coord);
   const notes = plan.notes.flatMap((n) => wrap(n, inner, B.note));
   const disc = wrap(SHEET_DISCLAIMER, inner, B.small);
   const small = plan.small.flatMap((s) => wrap(s, inner, B.small));

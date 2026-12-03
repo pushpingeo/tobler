@@ -7,7 +7,7 @@ import * as R from "../js/reference.js";
 import { chooseRegion, presentationCrs, projectorFor, presentationLine, utmZone, samplePoints, ellipsoidalOf } from "../js/presentation.js";
 import { crossCheck, nativeDefinition, servicePairs } from "../js/crosscheck.js";
 import { gridRefToEN, osgbToLatLon } from "../js/coords.js";
-import { fakeEpsg, box } from "./fake-epsg.mjs";
+import { fakeEpsg, box, CS_EN_M } from "./fake-epsg.mjs";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
@@ -46,15 +46,18 @@ const TR = {
   990003: tr(990003, "GDA2020 to WGS 84 (test)", 3, 7844, 4177, t3(0, 0, 0)),
 };
 const PAIRS = { "4173,4326": [990001], "4289,4326": [990002], "4326,7844": [990003] };
-function testEpsg({ baseOf = {} } = {}) {
+// RD New's coordinate system (CS 4499), as EPSG names it: same units, different axis abbreviations.
+const CS_XY_M = { Code: 4499, Name: "Cartesian 2D CS. Axes: easting, northing (X,Y). Orientations: east, north. UoM: m." };
+// coordSys: { code: a CoordSys record, or null for none } to stand in for what the registry says of a grid's axes.
+function testEpsg({ baseOf = {}, coordSys = {} } = {}) {
   const calls = [];
   const f = async ({ path, query }) => {
     calls.push(path);
     let m;
     if ((m = path.match(/^CoordRefSystem\/(\d+)$/))) {
       const c = +m[1];
-      if (PROJ[c]) return { Code: c, Kind: "projected", Name: PROJ[c][0], Usage: [{ Extent: { Code: PROJ[c][3] } }] };
-      if ((c > 32600 && c <= 32660) || (c > 32700 && c <= 32760)) return { Code: c, Kind: "projected", Name: `WGS 84 / UTM zone ${c % 100}${c > 32700 ? "S" : "N"}`, Usage: [{ Extent: { Code: 1262 } }] };
+      if (PROJ[c]) return { Code: c, Kind: "projected", Name: PROJ[c][0], Usage: [{ Extent: { Code: PROJ[c][3] } }], ...(c in coordSys ? (coordSys[c] ? { CoordSys: coordSys[c] } : {}) : { CoordSys: c === 28992 ? CS_XY_M : CS_EN_M }) };
+      if ((c > 32600 && c <= 32660) || (c > 32700 && c <= 32760)) return { Code: c, Kind: "projected", Name: `WGS 84 / UTM zone ${c % 100}${c > 32700 ? "S" : "N"}`, Usage: [{ Extent: { Code: 1262 } }], CoordSys: CS_EN_M };
       if (GEOG[c]) return { Code: c, Kind: "geographic 2D", Name: GEOG[c][1] };
     }
     if ((m = path.match(/^ProjectedCoordRefSystem\/(\d+)$/))) {

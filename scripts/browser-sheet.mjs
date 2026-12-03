@@ -13,6 +13,7 @@ import * as R from "../js/reference.js";
 import { presentationCrs, projectorFor } from "../js/presentation.js";
 import { encodeRun, slimRun } from "../js/share.js";
 import { fakeEpsg } from "../test/fake-epsg.mjs";
+import { auditSheet, auditReport, auditPack, auditOutputs } from "../js/gridaudit.js";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -168,6 +169,9 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   check(!st.error && !st.warp?.error && st.svg, `${label}: the sheet drew with a warped basemap (${st.error || st.warp?.error || st.status}); ${tiles} synthetic tiles`);
   check(/EPSG:27700/.test(st.text) && /1:\d[\d,]* at A3/.test(st.text) && /mE/.test(st.text), `${label}: the sheet names EPSG:27700, its scale and the tick units`);
   check(/Basemap © OpenFreeMap/.test(st.text) && /Sources and licences appendix/.test(st.text), `${label}: sources in short, with the basemap's attribution and a pointer to the report`);
+  // Invariant 11: the drawn sheet's labels, read back from the page, against the run's CRS.
+  const sheetFaults = auditSheet(await page.evaluate(() => document.querySelector("#sheet svg")?.outerHTML || ""), pc, "sheet");
+  check(!sheetFaults.length, `${label}: every grid label on the drawn sheet is whole metres in EPSG:${pc.code}, on the interval and inside the frame (${sheetFaults.join("; ") || "no faults"})`);
 
   if (st.ground && st.warp?.widthPx) {
     // Where each dot should be in the warped picture, from the projector (node side).
@@ -251,6 +255,8 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     `${label}: the series draws five sheets, each with its warped basemap, and leaves no MapLibre behind (${ser.error || ser.sheets.map((x) => `${x.kind}${x.topic ? `:${x.topic}` : ""} 1:${x.scale}`).join(", ")})`);
   check(ser.contents.join("|") === "On the site|Around the site|Water|Community and health|Material assets" && /5 sheets, ready/.test(ser.status) && !ser.wide,
     `${label}: its contents line names the sheets in the card's order, and the page isn't wider than the screen (${ser.contents.join(" | ")})`);
+  const seriesFaults = auditOutputs({ record, sheets: await page.evaluate(() => [...document.querySelectorAll("#sheets .page svg")].map((svg, i) => ({ name: `series sheet ${i + 1}`, svg: svg.outerHTML }))) });
+  check(!seriesFaults.length, `${label}: every sheet in the series labels its grid in the run's CRS and units (${seriesFaults.join("; ") || "no faults"})`);
   await page.click("#contents a:nth-child(3)");
   check(await page.evaluate(() => location.hash.startsWith("#v1.")), `${label}: jumping to a sheet keeps the run in the address`);
   await page.screenshot({ path: `${OUT}/series-${label}.png`, fullPage: false });
@@ -285,6 +291,9 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   const z2 = (await import("fflate")).unzipSync(new Uint8Array(readFileSync(await dl2.path())));
   const gj2 = JSON.parse((await import("fflate")).strFromU8(z2[Object.keys(z2).find((n) => n.endsWith("run.json"))]));
   const pk2 = await page.evaluate(() => window.__report.pack);
+  const packText = Object.fromEntries(Object.entries(z2).filter(([n]) => /\.(qgs|txt|json)$/.test(n)).map(([n, b]) => [n, Buffer.from(b).toString("utf8")]));
+  const packFaults = [...auditPack(packText, pc), ...auditReport(await page.evaluate(() => document.querySelector("main")?.outerHTML || ""), pc)];
+  check(!packFaults.length, `${label}: the downloaded data pack's QGIS project and the report name the run's CRS and units (${packFaults.join("; ") || "no faults"})`);
   await page.keyboard.press("Escape");
   // Rob, 29 Nov: no browser header or footer in print (no page margin), Tobler's own footer on every page instead.
   const pf = await page.evaluate(() => ({ foot: document.querySelector(".print-foot")?.textContent || "", page: [...document.styleSheets].flatMap((ss) => { try { return [...ss.cssRules]; } catch { return []; } }).filter((r) => r.type === CSSRule.PAGE_RULE).map((r) => r.style.margin).join("|") }));

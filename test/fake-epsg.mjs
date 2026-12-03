@@ -23,16 +23,18 @@ export const TF = {
   1197: tf(1197, "OSGB36 to WGS 84 (3)", 21, 2397, { method: 9603 }),
   7710: tf(7710, "OSGB36 to WGS 84 (9)", 1, 4390, { method: 9615, grid: true }),
 };
+// Projected CRSs' coordinate system as EPSG names it (CS 4400); its "UoM" is where Tobler reads the grid's units.
+export const CS_EN_M = { Code: 4400, Name: "Cartesian 2D CS. Axes: easting, northing (E,N). Orientations: east, north. UoM: m." };
 const CRS = {
-  27700: { Kind: "projected", Name: "OSGB36 / British National Grid" },
+  27700: { Kind: "projected", Name: "OSGB36 / British National Grid", CoordSys: CS_EN_M },
   4277: { Kind: "geographic 2D", Name: "OSGB36", Usage: [{ Extent: { Code: 1264 } }], CoordSys: { Name: "Ellipsoidal 2D CS. Axes: latitude, longitude." } },
   4326: { Kind: "geographic 2D", Name: "WGS 84", Usage: [{ Extent: { Code: 4390 } }] },
   4230: { Kind: "geographic 2D", Name: "ED50", Usage: [{ Extent: { Code: 4390 } }] },
   4258: { Kind: "geographic 2D", Name: "ETRS89", Deprecations: [] },
   // Projected CRSs for site files (js/fileimport.js): their bases are in PROJECTED below.
-  23031: { Kind: "projected", Name: "ED50 / UTM zone 31N" },
-  32630: { Kind: "projected", Name: "WGS 84 / UTM zone 30N" },
-  25831: { Kind: "projected", Name: "ETRS89 / UTM zone 31N" },
+  23031: { Kind: "projected", Name: "ED50 / UTM zone 31N", CoordSys: CS_EN_M },
+  32630: { Kind: "projected", Name: "WGS 84 / UTM zone 30N", CoordSys: CS_EN_M },
+  25831: { Kind: "projected", Name: "ETRS89 / UTM zone 31N", CoordSys: CS_EN_M },
   4135: { Kind: "geographic 2D", Name: "Old Hawaiian", Deprecations: [{ Reason: "test", Replacement: { Code: 4136, Name: "New" } }] },
 };
 const PROJECTED = { 27700: [4277, "OSGB36", "British National Grid"], 23031: [4230, "ED50", "UTM zone 31N"], 32630: [4326, "WGS 84", "UTM zone 30N"], 25831: [4258, "ETRS89", "UTM zone 31N"] };

@@ -92,6 +92,13 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    from a data table; WGS 84 / UTM elsewhere), recorded in the run record with the operation that reaches it, and read
    by every output: report maps, map series, coordinates in tables, the data pack's map files. No output picks its
    own, and none shows coordinates in any other system. Getting there obeys invariant 1.
+11. **Grid labels follow the run's CRS** (Rob, 3 Dec; *tested*: `test/gridlabels.test.mjs` reads drawn sheets, report
+   maps and data packs back through `js/gridaudit.js`; `invariants.test.mjs` I11 keeps the formatting in one place).
+   The run records its grid's axis units (`presentation_crs.axis_units`, from the EPSG registry's "UoM"; UTM is
+   metres). Every coordinate label is written by `gridLabel` in `js/presentation.js`: whole metres, grouped in threes
+   or not, never decimals or kilometres; units words and QGIS map units come from `gridUnits`. Every output declares the
+   record's system and no other. A run without recorded units, or in units other than metres, shows no labels and says
+   why. The 28 Nov mock-up's "5724.5" (kilometres, from cartography skill drafts 0.1 and 0.2) is the case this exists for.
 
 ## Geodetic integrity
 
