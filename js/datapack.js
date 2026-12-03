@@ -13,6 +13,7 @@
 // and the bands are the person's and Tobler's own, always copied.
 import * as turf from "./vendor/turf.js";
 import { classifyLicence } from "./licence.js";
+import { attributionLines } from "./attribution.js";
 import { topicOf, topicInfo } from "./findings.js";
 import { checksView } from "./checks.js";
 import { runRings } from "./reach.js";
@@ -245,7 +246,7 @@ const CHECK_FIELDS = [["check_id", "TEXT"], ["topic", "TEXT"], ["check", "TEXT"]
   ["why_not_checked", "TEXT"], ["source", "TEXT"]];
 const FINDING_FIELDS = [["finding", "TEXT"], ["topic", "TEXT"], ["class", "TEXT"], ["line", "TEXT"], ["what_the_analyst_wrote", "TEXT"], ["closest", "TEXT"],
   ["closest_m", "INTEGER"], ["cites", "TEXT"]];
-const SOURCE_FIELDS = [["layer", "TEXT"], ["publisher", "TEXT"], ["licence", "TEXT"], ["licence_class", "TEXT"], ["features_copied", "TEXT"],
+const SOURCE_FIELDS = [["layer", "TEXT"], ["publisher", "TEXT"], ["licence", "TEXT"], ["licence_class", "TEXT"], ["attribution", "TEXT"], ["features_copied", "TEXT"],
   ["why_not_copied", "TEXT"], ["service_url", "TEXT"], ["service_type", "TEXT"], ["service_layer", "TEXT"], ["catalogue_page", "TEXT"],
   ["service_crs", "TEXT"], ["atlas_id", "TEXT"], ["queried", "TEXT"], ["used_by_checks", "TEXT"], ["service_lookup", "TEXT"]];
 const ABOUT_FIELDS = [["key", "TEXT"], ["value", "TEXT"]];
@@ -275,7 +276,7 @@ export async function lookUpServices(sources, atlas, { n = 6, timeoutMs = 15000 
       const id = ids[i++];
       try {
         const d = await Promise.race([atlas("get_dataset", { id }), new Promise((_, no) => setTimeout(() => no(new Error("the atlas didn't answer in time")), timeoutMs))]);
-        out.set(id, serviceOf(d) || { error: "the atlas lists no feature service for this layer" });
+        out.set(id, { ...(serviceOf(d) || { error: "the atlas lists no feature service for this layer" }), ...(d?.attribution ? { attribution: String(d.attribution).trim() } : {}) });
       } catch (e) { out.set(id, { error: `the atlas couldn't be asked (${String(e.message || e).slice(0, 120)})` }); }
     }
   };
@@ -385,7 +386,7 @@ export function buildPack(record, opts) {
     const lr = rule.get(s.dataset);
     const svc = s.atlas_id ? services.get(s.atlas_id) : null;
     const osm = /^OpenStreetMap\b/i.test(s.dataset);
-    return { layer: s.dataset, publisher: s.publisher, licence: s.licence || "not stated", licence_class: lr.class,
+    return { layer: s.dataset, publisher: s.publisher, licence: s.licence || "not stated", licence_class: lr.class, attribution: svc?.attribution || "",
       features_copied: lr.copy ? "yes" : "no", why_not_copied: lr.copy ? "" : lr.why,
       service_url: svc?.url || (osm ? "https://www.openstreetmap.org" : ""), service_type: svc?.protocol ? SERVICE_WORDS[svc.protocol] || svc.protocol : osm ? "Tobler's copy of OpenStreetMap (no live service)" : "",
       service_layer: svc?.layer ?? "", catalogue_page: svc?.catalogue_page || "", atlas_id: s.atlas_id, queried: s.queried,
@@ -616,6 +617,13 @@ function readmeText({ r, name, slug, layers, sourceRows, copied, notCopied, left
   }
   L.push("- Tobler doesn't license any of this data. Each layer stays under its publisher's licence, and your use of it is on those terms. Attribute the publishers as their licences ask; OpenStreetMap data is © OpenStreetMap contributors, ODbL 1.0.");
   L.push("");
+  // The statements to carry with the data (3 Dec): the publishers' own where the atlas gave one, else the licence's.
+  const attrib = attributionLines(sourceRows.map((x) => ({ dataset: x.layer, publisher: x.publisher, licence: x.licence === "not stated" ? "" : x.licence, attribution: x.attribution })));
+  if (attrib.length) {
+    L.push("Attribution (keep these with the data and with anything made from it)");
+    for (const a of attrib) L.push(`- ${a.text}`);
+    L.push("");
+  }
   const failed = sourceRows.filter((s) => s.service_lookup && s.atlas_id);
   const unwired = sourceRows.filter((s) => s.service_url && s.atlas_id && !s.service_crs).length;
   if (failed.length || unwired) {

@@ -31,6 +31,7 @@ How you work:
 - For things of a kind near somewhere ("schools near 7 High Street", "substations within 10 km of Area 1"): find the place once, then one find_features_near call. Don't search for a kind of thing by name.
 - If a data service fails, don't keep retrying it with different settings: try once more at most, then tell the person what failed and offer to try again later.
 - Refer to places by their names, as the tools return them (e.g. "Jackdaw 3 km²"; a shape the person drew is "Area 1" until renamed). Use ids (C3, D2) only in tool calls, never in what you write to the person: name features and datasets as the data names them, adding the source or a distance if two share a name. Don't repeat coordinates to the person unless they ask.
+- When the person asks how to use Tobler, where a tool or button is, or what they can do here, call show_guide and answer from its text in a line or two; the card shows the rest.
 - Keep replies short and plain: what you did, what you found, and one question if something is genuinely uncertain. The map and the cards show the detail.
 - If a request is ambiguous in a way that would change the result, ask before building. If it's clear, build it and ask the person to check.
 - When the person names somewhere real that is too wide or too vague to be a site (part of a city, a borough, a district, "north London", "near Leeds"), build nothing, but don't leave the map where it was: find it with find_place (if the vague name isn't found, the wider place it's part of, with the borough or district names you'd expect as other spellings), then call show_area on the best candidate. Then say in one line that the map is on it, and ask them to draw the site there or name a street, postcode or neighbourhood, and roughly how big it is. If show_area says the map wasn't moved, offer to move it. Also use show_area when the person asks to see or go to somewhere.
@@ -73,6 +74,8 @@ export function buildMessages({ recent = [], summary, userText }) {
 // cut to 200 characters, and the analyst worked from a skill's first lines on the turn it loaded it (found 20 Nov).
 export function resultFor(name, out) {
   if (name === "load_skill" && typeof out?.method === "string") return `Skill ${out.skill}. Follow this method:\n\n${out.method.replace(/^---[\s\S]*?---\n/, "")}`;
+  // The guide whole (3 Dec): tool results clip long strings, and the analyst must answer from these words, not memory.
+  if (name === "show_guide" && typeof out?.guide === "string") return `${out.card_shown ? "The guide card is on screen." : "The guide card couldn't be shown here."} Answer the person's question from this text only, in a line or two:\n\n${out.guide}`;
   return toolResultText(out);
 }
 
@@ -165,6 +168,7 @@ export function activityFor(name, input = {}) {
     case "openstreetmap": return !input.overpass ? "Reading OpenStreetMap"
       : input.patient ? "Asking OpenStreetMap's public servers (when they're busy this can take up to a minute)" : "Asking OpenStreetMap's public servers";
     case "show_area": return "Moving the map there";
+    case "show_guide": return "Opening the guide";
     case "show_on_map": return input.clear ? "Clearing the map" : "Showing the findings on the map";
     default: return `Running ${name}`;
   }

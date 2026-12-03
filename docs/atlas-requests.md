@@ -4,6 +4,31 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **3 Dec: planning applications near a site (a user's request, via Rob).** A user asked: "Can we fetch current
+  planning authority data so that we can see if anything is going on in the vicinity?" It fits the cumulative
+  schemes reach already in Tobler's research (about 5 km for housing, the "EIA projects" band for solar). Nothing in
+  Tobler depends on it yet; this is to find out what exists and on what terms before anything is built. Leads, from
+  a quick search on 3 Dec (not read in full):
+  1. **England, planning.data.gov.uk `planning-application`.** OGL v3.0, attribution "© Crown copyright and database
+     right 2026". Its own page says it is incomplete and not ready for use: about 100,000 applications from 6
+     providers, collector last run September 2025. Asked: how many councils it covers now, whether it has boundaries
+     or points, and whether the atlas can carry the coverage (which councils) so Tobler can say "checked in these
+     councils only".
+  2. **Scotland, the Spatial Hub's "Planning Applications: Official" (open version), Improvement Service.** OGL,
+     daily, points and polygons, WFS. There is also a "Premium" (restricted) version; only the open one is wanted.
+     Rob's Spatial Hub key is for downloads only, never live requests, so: does the open version's WFS answer without
+     a key? If not, is a hosted daily copy allowed under the Spatial Hub's terms? Which councils have boundaries rather
+     than points?
+  3. **Councils' own services** (e.g. Northumberland's "Major Planning Applications" feature server, Bradford's
+     application boundaries on ArcGIS Hub). Already crawled? Worth a concept tag (`planning-application`) so
+     `find_datasets` finds them near a site, with each one's coverage and date.
+  4. **NSIPs:** `03cc52745432ee74` (already hosted) covers nationally significant projects in England and Wales.
+  5. **Wales and Northern Ireland:** anything national?
+  **Not wanted:** aggregators that scrape council portals; their licence isn't clear, and the user's other point was
+  that licences must be honoured. Council portal pages (Idox Public Access) are not open data either.
+  What Tobler would need per record: application reference, description, status, decision date where decided, a link
+  to the council's own page, point or boundary, and the date of the copy.
+
 - **2 Dec (night): a home for the briefing's voice model (Rob: host on data.asktobler.com).** The video briefing's
   voice is Kokoro-82M run in the visitor's browser (kokoro-js, Apache 2.0). It needs the model and two voices served
   from Tobler's own host (invariant 6: no CDN at run time). Asked:

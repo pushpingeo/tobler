@@ -22,6 +22,7 @@ import { projectorFor } from "./presentation.js";
 import { epsgViaWorker, atlasViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
 import { drawBasemap } from "./basemapwarp.js";
+import { attributionLines, lookUpAttributions, BASEMAP_LINE } from "./attribution.js";
 
 const $ = (id) => document.getElementById(id);
 const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
@@ -116,6 +117,19 @@ $("pack-go").addEventListener("click", async () => {
     status(`The pack couldn't be made: ${e.message || e}`);
   } finally { $("pack-go").disabled = false; }
 });
+
+function paintAttribution(box, sources, attributions = null) {
+  const lines = attributionLines(sources, { attributions });
+  box.replaceChildren(...(lines.length ? lines.map((l) => el("p", l.text)) : [el("p", "No layers were read for this run.")]));
+  window.__report.attribution = lines.map((l) => l.text);
+}
+// The publishers' statements by dataset, from the atlas; the run's sources with their atlas ids come from the pack's list.
+async function attributionFor(record) {
+  const D = await import("./datapack.js");
+  const m = await lookUpAttributions(D.sourcesOfRun(record), atlasViaWorker);
+  window.__report.attributionLookedUp = m.size;
+  return m;
+}
 
 try {
   if (!location.hash) throw new Error("This page shows a screening report from a link. Open a run card in Tobler and choose Report.");
@@ -325,7 +339,14 @@ function render(record) {
     ul.append(li);
   }
   src.append(ul);
-  src.append(el("p", "Basemap © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL).", "made"));
+  // Attribution (3 Dec): the statements the licences ask for, said once each. The licence's own wording first; the
+  // publishers' own statements replace it when the atlas answers (paintAttribution, after the page is drawn).
+  src.append(el("h3", "Attribution"));
+  const attrib = el("div", null, "attribution");
+  src.append(attrib);
+  paintAttribution(attrib, sourcesOf(record));
+  attributionFor(record).then((m) => { if (m.size) paintAttribution(attrib, sourcesOf(record), m); }).catch(() => {});
+  src.append(el("p", BASEMAP_LINE, "made"));
 
   const foot = el("footer");
   foot.append(el("p", r.disclaimer || DISCLAIMER, "disclaimer"), el("p", `Made with Tobler (asktobler.com) from run ${r.id}, ${when(r.finished_at)}.`, "made"));

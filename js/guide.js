@@ -1,0 +1,66 @@
+// The guide: where things are in Tobler, in a few lines each (3 Dec 2026; a user asked for "a short guide where to
+// find which tool"). Words only, no model: the page shows it as a fixed card (js/ws/guide.js), from the ? in the
+// header, the link under the ways to start, or when the analyst calls show_guide. Keep every line true to the page:
+// a control renamed or moved is a line changed here (test/guide.test.mjs checks the names against index.html).
+export const GUIDE_VERSION = "1.0";
+
+export const GUIDE = [
+  {
+    id: "site", title: "Give me a site",
+    lines: [
+      "Type it in the box at the bottom: a place, an address, coordinates or a grid reference. Roughly is fine.",
+      "Or draw it: the pencil beside the box opens the tools (a point, a line, an area, a rectangle or a circle).",
+      "Or bring a file: the file button in the same tools takes a shapefile, zip or GeoJSON. You can also paste an ArcGIS service address in the box.",
+    ],
+  },
+  {
+    id: "adjust", title: "Change a site",
+    lines: [
+      "Each site has a card in the conversation. Adjust moves, rotates or resizes it; the bin deletes it.",
+      "Or say it, for example \"make it 20 hectares\".",
+    ],
+  },
+  {
+    id: "screen", title: "Screen it",
+    lines: [
+      "Press \"Screen for environmental constraints\" above the box, or ask (\"screen it for a solar farm\").",
+      "A plan card comes first: what's planned, what will be checked and how far out. Press its button to run, or change it.",
+      "You can also ask for the net developable area, or a contamination desk study (early version).",
+    ],
+  },
+  {
+    id: "results", title: "Read the results",
+    lines: [
+      "The run card shows the headline, then findings you can open, then what was checked and what wasn't.",
+      "The slider sets how far out findings are shown, from on the site to the furthest check.",
+      "Findings are drawn on the map by topic; the key on the map turns topics on and off.",
+    ],
+  },
+  {
+    id: "outputs", title: "Reports, data and sharing",
+    lines: [
+      "Open report on the run card: the full report, with Save as PDF, Map series, Download data (a GeoPackage, CSVs and a QGIS project) and Watch briefing.",
+      "The link button on the run card copies a link anyone can open.",
+      "Every report lists its sources, their licences and the attribution statements they ask for.",
+    ],
+  },
+  {
+    id: "more", title: "Other things to ask",
+    lines: [
+      "\"What's within 5 km?\", \"show substations near the site\", \"how far is the nearest SSSI?\", \"how high is it?\"",
+      "\"Find data on flood zones here\": I'll look in the atlas of public map services and say what I found and on what licence.",
+    ],
+  },
+  {
+    id: "settings", title: "Your work and settings",
+    lines: [
+      "Sites and screens, under the header, lists everything in this project. It's saved in this browser only.",
+      "The gear opens Settings: units, the site's colour, your own API key and whether conversations are saved.",
+    ],
+  },
+];
+
+// The guide as plain text, for the analyst (show_guide's result) and tests.
+export function guideText(sections = GUIDE) {
+  return sections.map((s) => `${s.title}\n${s.lines.map((l) => `- ${l}`).join("\n")}`).join("\n\n");
+}

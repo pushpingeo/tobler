@@ -250,7 +250,7 @@ export function createDataTools(host) {
       found.forEach((c) => { c._fromCentre = turf.distance(centre, c.lonlat); });
       found.sort((x, y) => x.distance_km - y.distance_km || x._fromCentre - y._fromCentre);
       const kept = found.map((c) => ({ ...c, id: host.keep(c) }));
-      if (kept.length) host.onCandidates?.(kept, { theme: themeFor({ theme: theme || d.service?.theme, concepts: d.concepts }), dataset: d.title, publisher: d.publisher, place: p.feature });
+      if (kept.length) host.onCandidates?.(kept, { theme: themeFor({ theme: theme || d.service?.theme, concepts: d.concepts }), dataset: d.title, publisher: d.publisher, licence: d.licence || "", place: p.feature });
       if (typeof collect === "function") collect(kept, { dataset: d.title, publisher: d.publisher, licence: lic.short, checked_at: checkedAt });
       const inside = kept.filter((c) => c.distance_km === 0 && !c.around_site).length;
       const onSite = kept.filter((c) => !c.around_site && c.relation && isOnSite(c)).length;

@@ -20,6 +20,7 @@ import { paintTree, paintRun } from "./runcard.js";
 import { refreshCard } from "./cards.js";
 import { el, note, activity } from "./chat.js";
 import { setSheet } from "./sheet.js";
+import { mapCredits } from "../attribution.js";
 export const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
 
 // ---- map ---------------------------------------------------------------------------
@@ -62,9 +63,19 @@ export const viewBounds = () => map.getBounds().toArray().flat();
 // sheet covers the bottom of the map, so the credits go to the top and zooming is by pinch. Placed again when the
 // window crosses between the two.
 let creditsCtl, zoomCtl;
+// The data's credits (3 Dec): who published what's drawn and the statements their licences ask for (js/attribution.js),
+// beside the basemap's own. Follows what's on the map: set from the findings each time they're drawn.
+let dataCredits = "";
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function setCredits(text) {
+  if (text === dataCredits) return;
+  dataCredits = text;
+  if (map) placeControls();
+}
+export const creditsText = () => dataCredits;
 function placeControls() {
   for (const c of [creditsCtl, scaleCtl, zoomCtl]) { if (c && map.hasControl(c)) map.removeControl(c); }
-  creditsCtl = new maplibregl.AttributionControl({ compact: true });
+  creditsCtl = new maplibregl.AttributionControl({ compact: true, ...(dataCredits ? { customAttribution: esc(dataCredits) } : {}) });
   map.addControl(creditsCtl, phone ? "top-right" : "bottom-right");
   map.addControl(scaleCtl, "bottom-right");
   if (!phone) { zoomCtl = zoomCtl || new maplibregl.NavigationControl({ showCompass: false }); map.addControl(zoomCtl, "bottom-right"); }
@@ -278,6 +289,8 @@ export function drawFindings() {
   const feats = [...findings.values()].filter((f) => !hiddenThemes.has(f.properties.theme) && !(f.properties.run && f.properties.distance_km > W.findingLimit + 1e-9));
   chooseLabels(feats);
   map.getSource("findings")?.setData(turf.featureCollection(feats));
+  setCredits(mapCredits([...new Map(feats.map((f) => [f.properties.dataset || f.properties.publisher, f.properties])).values()]
+    .map((p) => ({ dataset: p.dataset, publisher: p.publisher, licence: p.licence }))));
   drawKey();
 }
 export function addFindings(list, meta = {}) {
@@ -286,6 +299,7 @@ export function addFindings(list, meta = {}) {
     findings.set(c.id, { type: "Feature", geometry: c.geometry, properties: {
       id: c.id, label: c.name || c.type || "", theme, band: bandOf(c.distance_km), distance_km: c.distance_km ?? null, ...(c.around_site ? {} : relationPart(c)),
       area_km2: c.area_km2 ?? null, dataset: meta.dataset || "", publisher: meta.publisher || c.source?.publisher || "",
+      licence: meta.licence || c.source?.licence || "",
     } });
   }
   // No distance rings for a search: rings are a run's bands, drawn from its card (Rob, 25 Nov: a search for the solar
@@ -537,7 +551,7 @@ export function showRunOnMap(record, { fit = true, instant = false } = {}) {
     const band = p.band === "on site" || p.band === SEARCH_BAND || !(p.distance_km > 0) ? "near" : bandOf(p.distance_km);
     findings.set(`${r.id}:${p.fid}`, { type: "Feature", geometry: f.geometry, properties: {
       id: `${r.id}:${p.fid}`, run: r.id, label: p.name, theme: topicOf(p.theme), band: p.surrounds ? "wider" : band, ...(p.surrounds ? { surrounds: true } : {}),
-      ...(p.in_search_area ? { in_search_area: true, ...(p.coverage != null ? { coverage: p.coverage } : {}), ...(p.side ? { side: p.side } : {}) } : {}), distance_km: p.distance_km, area_km2: p.area_km2 ?? null, dataset: p.dataset, publisher: p.publisher,
+      ...(p.in_search_area ? { in_search_area: true, ...(p.coverage != null ? { coverage: p.coverage } : {}), ...(p.side ? { side: p.side } : {}) } : {}), distance_km: p.distance_km, area_km2: p.area_km2 ?? null, dataset: p.dataset, publisher: p.publisher, licence: p.licence || "",
       ...(p.role === "added" ? { added: true } : {}), ...(p.surrounds || p.in_search_area ? {} : relationPart(p)),
     } });
   }

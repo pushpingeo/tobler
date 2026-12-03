@@ -1,6 +1,7 @@
 // Tools the conversation agent uses to find places and build areas from words.
 // The model works with ids (C3 for a found candidate, "Area 1" for a place); geometry stays here.
 // A host object supplies the project's places and reference data, so the same code runs in the page and in the evaluation.
+import { GUIDE, guideText } from "./guide.js";
 import { bringIn } from "./bringin.js";
 import { placeRole, notASite } from "./siterole.js";
 import { placesFromFile, fileSummary, fileOriginText, builtinToWgs84 } from "./fileimport.js";
@@ -286,6 +287,11 @@ export function placeToolDefs(skills) {
       name: "show_on_map",
       description: "Bring findings into view: fits the map to the given feature ids (from find_features_near or get_data), or to everything found so far, together with the place in focus. Findings already stay on the map; use this when the person asks to see them. clear: true removes all findings from the map.",
       input_schema: { type: "object", properties: { ids: { type: "array", items: { type: "string" }, description: "Feature ids; leave out for all findings" }, clear: { type: "boolean" } } },
+    },
+    {
+      name: "show_guide",
+      description: "Show the person Tobler's guide card: where things are in the page (giving a site, drawing, the plan card, the run card, the report, Download data, sharing, settings). Use it when the person asks how to use Tobler, where a tool or button is, or what they can do. The card is shown in code; the result also gives you the guide's text, so answer their specific question from it in a line or two. Never describe a button or place in the page that the guide doesn't name.",
+      input_schema: { type: "object", properties: { topic: { type: "string", enum: GUIDE.map((s) => s.id), description: "The section to open first" } } },
     },
     {
       name: "show_area",
@@ -671,7 +677,7 @@ export function createPlaceTools(host) {
       // while the place is still being found is the analyst's working and stays off the map and its key (Rob's
       // Wirral log, 28 Nov: 25 M53 and green-space features drew before any site existed).
       const drawn = !a.cand || askedForType(feature_type, host.personMessages?.()?.at(-1) ?? host.personSaid?.() ?? "");
-      if (list.length && drawn) (host.addFindings ? host.addFindings(list, { theme: themeFor({ theme, featureType: feature_type }), dataset: feature_type, place: a.feature }) : host.onCandidates?.(list));
+      if (list.length && drawn) (host.addFindings ? host.addFindings(list, { theme: themeFor({ theme, featureType: feature_type }), dataset: feature_type, place: a.feature, ...(r.sources?.some((x) => /^OpenStreetMap/.test(x.source) && x.found) && !r.sources.some((x) => !/^OpenStreetMap/.test(x.source) && x.found) ? { publisher: "OpenStreetMap", licence: "ODbL" } : {}) }) : host.onCandidates?.(list));
       return {
         anchor: a.label, feature_type, radius_km, measured_from: shaped ? `the edge of ${a.label} (0 = inside or touching)` : `the point ${a.label}`,
         found: total, listed: list.length, ...(list.length && !drawn ? { on_map: "not drawn: searched round a candidate while the place is still being found. Make the place first if the person wants to see them." } : {}), ...(total > list.length ? { not_listed: `${total - list.length} more found but not listed (nearest ${list.length} shown). Say "${total} found", not ${list.length}.` } : {}),
@@ -962,6 +968,11 @@ export function createPlaceTools(host) {
   // questions and a still map; with the map there the person can draw the site or say where in it). Whether to move
   // is decided here, not by the analyst: straight away on a map with no places; with places on it, only when the
   // person's own message asks, so nobody's view of their site is taken away unasked.
+  // The guide (3 Dec): a fixed card in code; the text comes back so the analyst answers from it, not from memory.
+  run.show_guide = async ({ topic } = {}) => {
+    const shown = host.showGuide ? host.showGuide(topic || null) : null;
+    return { card_shown: !!shown, guide: guideText() };
+  };
   run.show_area = async ({ area }) => {
     const a = resolve(area);
     const asked = SEE_WORDS.test(host.lastPersonText?.() || "");

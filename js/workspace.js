@@ -11,6 +11,7 @@ import { initSiteFile } from "./ws/sitefile.js";
 import { initServicePanel } from "./ws/servicepanel.js";
 import { initChat } from "./ws/chat.js";
 import { initSheet } from "./ws/sheet.js";
+import { initGuide } from "./ws/guide.js";
 
 initSettings();
 initReference();
@@ -23,3 +24,4 @@ initSiteFile();
 initServicePanel();
 initChat();
 initSheet();
+initGuide();

@@ -2,6 +2,45 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 3 Dec 2026: attribution, a guide, and a planning-applications request (a user's feedback; Rob: "do these now")
+
+A user testing Tobler asked three things: current planning applications near a site; a short guide to where each
+tool is; and copyright statements, since Tobler uses Open Government Licence data.
+
+- **Attribution (`js/attribution.js`).** Per source, in order: the publisher's own statement, verbatim, where the
+  atlas records one (`get_dataset`'s `attribution`; the OGL asks for the provider's statement when it gives one);
+  "© OpenStreetMap contributors (ODbL)"; the OGL's own wording ("Contains public sector information licensed under
+  the Open Government Licence v3.0."), once, naming the publishers; anything else credits the layer and publisher
+  with its licence as stated, "licence not stated" included. Canada's OGL isn't read as the UK's.
+  - **The map:** the credits control now says who published what's on screen, the OGL wording if any of it is OGL,
+    OpenStreetMap if any, and that each report has the sources and licences. It follows the findings drawn (cleared
+    findings take their credits with them). Findings now carry `licence` for this; display only.
+  - **The report:** an Attribution part under Sources and licences. It shows the licences' wording at once, then the
+    publishers' own statements when the atlas answers (8 s per lookup, six at a time; a failure leaves the licence's
+    wording). `window.__report.attribution` holds the lines.
+  - **The data pack:** README.txt gains "Attribution (keep these with the data…)", and sources.csv an `attribution`
+    column, from the same lookup the pack already makes.
+  - **Not changed:** which data is used (`js/licence.js`), the sheets' one-line summary (it already says the OGL
+    wording and points to the report), the run, the gate.
+- **The guide (`js/guide.js`, `js/ws/guide.js`).** Seven short sections (give a site, change it, screen it, read the
+  results, reports and sharing, other things to ask, your work and settings), as a fixed card with no model call.
+  Opened by a ? beside the gear, a "How to use Tobler" link under the ways to start, or the analyst's new
+  `show_guide` tool when someone asks how or where (one prompt line). The tool's result gives the analyst the guide's
+  text whole (tool results clip long strings, so it has its own `resultFor` case, as `load_skill` does), and its
+  description says never to describe a control the guide doesn't name. One guide card at a time. A test checks that
+  every label the guide quotes is on the pages. Why not a help page or a manual: the user asked where things are, and
+  a card in the conversation is where they're already looking; the analyst answering "how do I…" makes the guide
+  part of the product rather than a document beside it. This is option B's "What can you do?" card from 1 Dec, in
+  a different place.
+- **Planning applications:** asked of the atlas (`docs/atlas-requests.md`, 3 Dec). Nothing built.
+- **Checked by:** `test/attribution.test.mjs` (6), `test/guide.test.mjs` (3), a new case in `test/datapack.test.mjs`;
+  `scripts/browser-guide.mjs` (desktop and phone: the ?, the link, a scripted "where do I download the data?", the
+  map's credits added and cleared); `browser-welcome`, `browser-ux`, `browser-run-card`, `browser-fixtures` (report).
+  **Not checked:** the atlas's real statements in a live report (this workspace can't reach the atlas); a real phone.
+- **Approximations (none changes an answer):** the map's credits name publishers of features on screen, not of
+  checks that found nothing; the map gives the OGL's own wording, not each publisher's statement (those are in the
+  report and the pack).
+
 ## 2 Dec 2026 (night, latest): the briefing's voice, with no GPL code (Rob: "go with your suggestion")
 
 - **Why not kokoro-js.** Its text-to-sound step is the `phonemizer` package: labelled Apache 2.0 on npm, but it is

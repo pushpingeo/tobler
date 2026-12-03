@@ -154,6 +154,15 @@ await test("layers not copied keep their properties in run.json, with no geometr
   assert.match(more.files[`${more.name}/README.txt`], /You asked for layers whose licence isn't confirmed/);
 });
 
+await test("3 Dec: the README carries the attribution statements, the publisher's own where the atlas gave one", () => {
+  const withStmt = new Map([...services].map(([k, v], i) => [k, i === 0 ? { ...v, attribution: "© A publisher's own statement." } : v]));
+  const pack = buildPack(record(), { full: true, SQL, projector: P, grids, services: withStmt, now: "2026-11-29T13:00:00.000Z" });
+  const readme = pack.files[`${pack.name}/README.txt`];
+  assert.match(readme, /Attribution \(keep these with the data/);
+  if (services.size) assert.match(readme, /- © A publisher's own statement\./);
+  assert.match(pack.files[`${pack.name}/sources.csv`].split(/\r?\n/)[0], /attribution/);
+});
+
 await test("from a link alone the pack says it's partial, in the README, the about table and run.json", () => {
   const p = buildPack(record(), { full: false, SQL, projector: P, grids, services, now: "2026-11-29T13:00:00.000Z" });
   assert.match(p.files[`${p.name}/README.txt`], /^PARTIAL\. From a shared link/m);

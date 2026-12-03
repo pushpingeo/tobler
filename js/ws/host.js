@@ -1,4 +1,5 @@
 // The page's environment for the core (js/core.js createCore): what the analyst's tools can see and do here.
+import { showGuide } from "./guide.js";
 import { createPlaceTools } from "../placetools.js";
 import { activityFor } from "../converse.js";
 import { callClaude } from "../claude.js";
@@ -75,6 +76,7 @@ export function initHost() {
     showFindings,
     // show_area: the view only. A town or area whole; never closer than a neighbourhood.
     showArea: (target) => fitTo(target, { maxZoom: 14 }),
+    showGuide: (topic) => showGuide(topic),
     clearFindings,
     offerChoices: (o) => makeChoiceCard(o),
     pickedCandidate: () => W.lastPick,
