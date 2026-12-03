@@ -54,6 +54,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const done = { m: await measures(), l: await labels() };
   check(done.m.filter((f) => f.kind === "shape").length === 0 && done.l.length === 1 && /\n[\d,.]+ (ha|m²) · perimeter/.test(done.l[0]), `${label}: finished, the size moves under the place's name (${JSON.stringify(done.l)})`);
   await page.screenshot({ path: `${SHOTS}/measure-${label}-done.png` });
+  // A place's name hangs on one point of its own, inside the area (3 Dec, night: a polygon label repeats per map tile,
+  // so a big site showed its name twice after a zoom).
+  const spots = await page.evaluate(() => {
+    const ws = window.__ws, pts = ws.map.getSource("aoi-labels")?._data?.features || [], area = ws.map.getSource("aoi")._data.features[0];
+    return { n: pts.length, point: pts[0]?.geometry.type, label: pts[0]?.properties.label, inside: !!(pts[0] && area && window.__ws.turf?.booleanPointInPolygon ? window.__ws.turf.booleanPointInPolygon(pts[0].geometry.coordinates, area) : null), at: pts[0]?.geometry.coordinates, ring: area?.geometry.coordinates[0] };
+  });
+  const inRing = (pt, ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  check(spots.n === 1 && spots.point === "Point" && spots.label === done.l[0] && spots.at && inRing(spots.at, spots.ring), `${label}: the place's name sits on one point of its own, inside the area (${spots.n} point, ${spots.point})`);
   // The same numbers as the card, which comes from js/reference.js.
   const card = await page.evaluate(() => { const dts = [...document.querySelectorAll(".shape .facts dt")]; const v = (k) => dts.find((d) => d.textContent === k)?.nextElementSibling?.textContent; return { area: v("Area"), perimeter: v("Perimeter") }; });
   check(!!card.area && !!card.perimeter && done.l[0].includes(card.area), `${label}: the card has the area and the perimeter, and the map's area matches it (${JSON.stringify(card)})`);

@@ -101,6 +101,10 @@ function start() {
 
   // Your places, drawn as ranging-pole bands. Terra Draw's own layers sit above these, for handles.
   map.addSource("aoi", { type: "geojson", data: turf.featureCollection([]) });
+  // A place's name hangs on one point of its own (3 Dec, night). Labelled as a polygon, MapLibre places a label in
+  // each map tile the shape crosses, so a big site straddling a tile edge after a zoom showed its name twice (Rob, in
+  // Safari, after Run the screen).
+  map.addSource("aoi-labels", { type: "geojson", data: turf.featureCollection([]) });
   const proposed = ["==", ["get", "status"], "proposed"];
   // A search area (a stand-in for an outline nobody found) is drawn lighter: a thin dashed line, no ranging pole.
   const search = ["==", ["get", "role"], "search_area"];
@@ -191,7 +195,7 @@ function start() {
     map.addLayer({ id: "rings-label", type: "symbol", source: "rings", layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 10, "text-font": ["Noto Sans Bold"] }, paint: { "text-color": C.ink, "text-opacity": 0.6, "text-halo-color": C.white, "text-halo-width": 1.4 } });
     map.addLayer({ id: "sitefile-label", type: "symbol", source: "sitefile", layout: { ...text, "text-field": ["get", "label"], "text-size": 11.5 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
     map.addLayer({ id: "cands-label", type: "symbol", source: "cands", layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.sea, "text-halo-color": C.white, "text-halo-width": 1.4 } });
-    map.addLayer({ id: "aoi-label", type: "symbol", source: "aoi", layout: { ...text, "text-field": ["get", "label"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    map.addLayer({ id: "aoi-label", type: "symbol", source: "aoi-labels", layout: { ...text, "text-field": ["get", "label"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
   }
 
   const st = drawStyles();
@@ -351,8 +355,19 @@ export function scheduleRefresh() {
       return { type: "Feature", geometry: g, properties: { pid: p.id, label: `${p.name}${role === "search_area" ? " · search area" : ""}${p.status === "proposed" ? " (proposed)" : ""}${size ? `\n${size}` : ""}`, status: p.status || "", role } };
     });
     map.getSource("aoi")?.setData(turf.featureCollection(feats));
+    map.getSource("aoi-labels")?.setData(turf.featureCollection(feats.map(nameAt).filter(Boolean)));
     paintTree();
   });
+}
+// Where a place's name goes: its own point, a line's middle, an area's inside (labelAt). Kept per geometry object, so
+// a refresh doesn't search a big outline again unless it changed.
+const nameSpots = new WeakMap();
+function nameAt(f) {
+  const g = f.geometry;
+  if (!g) return null;
+  let at = g.type === "Point" ? g.coordinates : nameSpots.get(g);
+  if (!at) { at = labelAt(g) || turf.centroid(f).geometry.coordinates; nameSpots.set(g, at); }
+  return { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: f.properties };
 }
 const isGuide = (f) => ["selectionPoint", "midPoint", "closingPoint", "snappingPoint", "coordinatePoint"].some((k) => f.properties?.[k]);
 

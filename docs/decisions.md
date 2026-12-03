@@ -2,6 +2,25 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 3 Dec 2026 (night): a site's name drawn twice
+
+Rob, in Safari, after Run the screen on the Scoop Hill grid-reference square (57 km²): the site's name showed twice,
+one above the other, and he thought a second box was drawn. Place names are made unique (`uniqueName`), and both
+labels were identical, so it was one place labelled twice. A symbol layer on a polygon places a label in each map
+tile the polygon crosses; after the run's zoom the square straddled a tile edge. Not Safari's fault as such; any
+browser can show it at the right zoom.
+
+- Each place's name now hangs on one point of its own: a new `aoi-labels` source, filled in `scheduleRefresh` by
+  `nameAt` (the place's own point, a line's middle, an area's inside, from `labelAt` in `js/measures.js`; kept per
+  geometry object so a big outline isn't searched again on every refresh). `aoi-label` reads it.
+- `browser-measure` checks one label point per place, inside the area. Labels can't be drawn here (no basemap glyphs),
+  so the double label itself wasn't reproduced; Rob's Safari is the test.
+- The "second box" wasn't found: nothing else draws a site's outline during a run. Left for Rob to say whether it
+  goes with the double name.
+- Same pattern, not changed: the candidates' and site files' labels (`cands-label`, `sitefile-label`) still hang on
+  polygons.
+- `browser-search-area` fails at line 94 (a null `textContent`) on main before this change too. Not looked into.
+
 ## 3 Dec 2026 (evening): measures, after Rob's first try
 
 Rob: drawing a line was very laggy, and the length should sit halfway along the line, not at its end.
