@@ -32,7 +32,7 @@ tool is; and copyright statements, since Tobler uses Open Government Licence dat
   a card in the conversation is where they're already looking; the analyst answering "how do I…" makes the guide
   part of the product rather than a document beside it. This is option B's "What can you do?" card from 1 Dec, in
   a different place.
-- **Planning applications:** asked of the atlas (`docs/atlas-requests.md`, 3 Dec). Nothing built.
+- **Planning applications:** asked of the atlas (`docs/atlas-requests.md`, 3 Dec), alongside the atlas chat's own scan the same hour (`claude/planning-and-permits-scan-2026-12-03.md`). Nothing built.
 - **Checked by:** `test/attribution.test.mjs` (6), `test/guide.test.mjs` (3), a new case in `test/datapack.test.mjs`;
   `scripts/browser-guide.mjs` (desktop and phone: the ?, the link, a scripted "where do I download the data?", the
   map's credits added and cleared); `browser-welcome`, `browser-ux`, `browser-run-card`, `browser-fixtures` (report).
