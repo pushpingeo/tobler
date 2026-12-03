@@ -2,6 +2,23 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 3 Dec 2026 (evening): measures, after Rob's first try
+
+Rob: drawing a line was very laggy, and the length should sit halfway along the line, not at its end.
+
+- **The words are page elements now, not a map layer.** MapLibre lays out a symbol layer's labels in its worker, so a
+  label that moves with the pointer trails it by a frame or two; on a line the label sat at the pointer, where that
+  shows most. Each label is now a MapLibre marker (`.measure-tag`, `paintTags` in `js/ws/map.js`), reused and only
+  touched when its words or position change. It moves in the same frame and needs none of the basemap's fonts, so the
+  browser checks can see it for the first time. The dimension line and its ends stay a map layer; its words are a dark
+  marker above the line's middle.
+- **Not reproduced here:** headless, lines and areas cost the same per pointer move before and after the measures
+  change (about 90 ms each, all of it the software renderer), so the trailing label is the likely cause, not a proven
+  one. Rob's machine is the test.
+- **Halfway along:** `labelAt` puts a line's words halfway along its length (geodesic, the longest part of a
+  multi-part line), as a dimension is labelled. The browser check measures it: 0 px from the middle, desktop and phone.
+- The size under a place's name at rest is still on the place's own label (it doesn't move, so no trailing).
+
 ## 3 Dec 2026 (late afternoon): measures, without a measure tool (a user asked; Rob: "let's do 1 and 2")
 
 A user asked for a measure tool for distance and area. Rob didn't want classic-GIS clutter. Of three options put to

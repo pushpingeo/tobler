@@ -778,3 +778,13 @@ button > .ic { margin-right: 6px; }
 .guide-card li { margin: 3px 0; }
 .guide-card .guide-foot { margin: 8px 0 0; color: var(--ink-2); font-size: 0.92em; }
 @media (max-width: 720px) { .guide-card summary { min-height: 44px; } }
+
+/* Measures on the map (3 Dec): the size of the shape in hand, and the analyst's dimension line. Page elements pinned
+   to the map, so they move with the pointer in the same frame. Never in the way of a click. */
+.measure-tag {
+  pointer-events: none; white-space: nowrap;
+  font: 700 12px/1.2 "Public Sans", system-ui, sans-serif; color: #15303c;
+  background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(21, 48, 60, 0.18); border-radius: 6px;
+  padding: 3px 7px; box-shadow: 0 1px 3px rgba(21, 48, 60, 0.18);
+}
+.measure-tag.tool { background: #15303c; color: #fff; border-color: #15303c; }

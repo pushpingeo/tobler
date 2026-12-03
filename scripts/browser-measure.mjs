@@ -24,11 +24,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // Linlithgow, where Web Mercator would make an area look over three times its size.
   await page.evaluate(() => window.__ws.map.jumpTo({ center: [-3.6, 55.975], zoom: 15 }));
   await page.waitForTimeout(800);
-  const measures = () => page.evaluate(() => (window.__ws.map.getSource("measure")?._data?.features || []).map((f) => ({ kind: f.properties.kind, label: f.properties.label || "" })));
+  // The words are page elements pinned to the map (.measure-tag); the dimension line and its ends are a map source.
+  const measures = () => page.evaluate(() => [
+    ...[...document.querySelectorAll(".measure-tag")].map((e) => ({ kind: e.classList.contains("tool") ? "dim" : "shape", label: e.textContent })),
+    ...(window.__ws.map.getSource("measure")?._data?.features || []).map((f) => ({ kind: f.properties.kind === "dim" ? "dimline" : f.properties.kind, label: "" })),
+  ]);
   const labels = () => page.evaluate(() => window.__ws.map.getSource("aoi")._data.features.map((f) => f.properties.label));
-  // Labels need the basemap's glyphs, which this workspace can't reach: with them the label layers must be there too.
-  const layers = await page.evaluate(() => ({ glyphs: !!window.__ws.map.getStyle().glyphs, on: ["measure-line", "measure-end", "measure-shape", "measure-dim-label"].map((l) => !!window.__ws.map.getLayer(l)) }));
-  check(layers.on[0] && layers.on[1] && (!layers.glyphs || (layers.on[2] && layers.on[3])), `${label}: the measure layers are on the map (${JSON.stringify(layers)})`);
+  const layers = await page.evaluate(() => ["measure-line", "measure-end"].map((l) => !!window.__ws.map.getLayer(l)));
+  check(layers.every(Boolean), `${label}: the dimension line's layers are on the map (${layers})`);
 
   // Where on the screen to draw: the map's visible part (on a phone the sheet covers the bottom).
   // Desktop: right of the conversation panel, which sits over the map's left side.
@@ -49,7 +52,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => window.__ws.places.size === 1, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(800);
   const done = { m: await measures(), l: await labels() };
-  check(done.m.length === 0 && done.l.length === 1 && /\n[\d,.]+ (ha|m²) · perimeter/.test(done.l[0]), `${label}: finished, the size moves under the place's name (${JSON.stringify(done.l)})`);
+  check(done.m.filter((f) => f.kind === "shape").length === 0 && done.l.length === 1 && /\n[\d,.]+ (ha|m²) · perimeter/.test(done.l[0]), `${label}: finished, the size moves under the place's name (${JSON.stringify(done.l)})`);
   await page.screenshot({ path: `${SHOTS}/measure-${label}-done.png` });
   // The same numbers as the card, which comes from js/reference.js.
   const card = await page.evaluate(() => { const dts = [...document.querySelectorAll(".shape .facts dt")]; const v = (k) => dts.find((d) => d.textContent === k)?.nextElementSibling?.textContent; return { area: v("Area"), perimeter: v("Perimeter") }; });
@@ -75,6 +78,17 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(300);
   const line = (await measures()).find((f) => f.kind === "shape");
   check(!!line && /^[\d,.]+ (m|km)$/.test(line.label), `${label}: while drawing a line, its length follows the pointer ("${line?.label}")`);
+  // Halfway along the line (Rob, 3 Dec: it sat at one end), and nowhere near the pointer.
+  const half = await page.evaluate(() => {
+    const ws = window.__ws, ln = ws.draw.getSnapshot().find((f) => f.geometry.type === "LineString")?.geometry.coordinates;
+    const tag = document.querySelector(".measure-tag.live")?.getBoundingClientRect(), r = ws.map.getCanvas().getBoundingClientRect();
+    if (!ln || !tag) return null;
+    const px = (c) => { const q = ws.map.project(c); return [q.x + r.left, q.y + r.top]; };
+    const [a, b] = [px(ln[0]), px(ln.at(-1))], c = [tag.left + tag.width / 2, tag.top + tag.height / 2];
+    return { fromMid: Math.hypot(c[0] - (a[0] + b[0]) / 2, c[1] - (a[1] + b[1]) / 2), fromEnd: Math.hypot(c[0] - b[0], c[1] - b[1]), fromStart: Math.hypot(c[0] - a[0], c[1] - a[1]) };
+  });
+  check(half && half.fromMid < 4 && half.fromEnd > 30 && half.fromStart > 30, `${label}: the line's length sits halfway along it (${JSON.stringify(half && Object.fromEntries(Object.entries(half).map(([k, v]) => [k, Math.round(v)])))} px)`);
+  await page.screenshot({ path: `${SHOTS}/measure-${label}-drawline.png` });
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
 
@@ -82,7 +96,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const shown = await page.evaluate(() => window.__ws.host.showMeasureLine([[-3.601, 55.975], [-3.596, 55.977]], "370 m"));
   await page.waitForTimeout(400);
   const dim = await measures();
-  check(shown && dim.filter((f) => f.kind === "dim").length === 1 && dim.filter((f) => f.kind === "end").length === 2 && dim.find((f) => f.kind === "dim").label === "370 m", `${label}: the measure tool's line is drawn with its ends and labelled (${JSON.stringify(dim)})`);
+  check(shown && dim.filter((f) => f.kind === "dimline").length === 1 && dim.filter((f) => f.kind === "end").length === 2 && dim.find((f) => f.kind === "dim")?.label === "370 m", `${label}: the measure tool's line is drawn with its ends and labelled (${JSON.stringify(dim)})`);
   await page.screenshot({ path: `${SHOTS}/measure-${label}-line.png` });
   await page.mouse.click(empty.x, empty.y);
   await page.waitForTimeout(400);

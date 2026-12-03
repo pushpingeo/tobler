@@ -57,7 +57,18 @@ test("words follow the person's units", () => {
 test("labels sit on an area and at a line's last corner", () => {
   const at = labelAt(field);
   assert.ok(turf.booleanPointInPolygon(at, { type: "Feature", geometry: field }));
-  assert.deepEqual(labelAt({ type: "LineString", coordinates: [[0, 0], [1, 1], [2, 1]] }), [2, 1]);
+  // A line: halfway along its length, not at either end (Rob, 3 Dec).
+  const l = { type: "LineString", coordinates: [[-3.6, 55.97], [-3.6, 55.98], [-3.58, 55.98]] };
+  const mid = labelAt(l);
+  const half = shapeMeasure(l).length_km / 2;
+  near(turf.distance(l.coordinates[0], l.coordinates[1]) + turf.distance(l.coordinates[1], mid), half, 1e-6);
+  near(mid[1], 55.98, 1e-4);
+  // Two corners: the middle of the segment.
+  const two = labelAt({ type: "LineString", coordinates: [[-3.6, 55.97], [-3.6, 55.98]] });
+  near(two[1], 55.975, 1e-4);
+  // In parts: halfway along the longest.
+  const mp = labelAt({ type: "MultiLineString", coordinates: [[[0, 0], [0, 0.001]], [[1, 0], [1, 0.1]]] });
+  near(mp[0], 1, 1e-9); near(mp[1], 0.05, 1e-4);
   assert.equal(labelAt(pt([0, 0])), null);
 });
 test("the nearest pair: its ends lie on each shape and its length is the nearest distance", () => {

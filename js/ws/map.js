@@ -192,10 +192,6 @@ function start() {
     map.addLayer({ id: "sitefile-label", type: "symbol", source: "sitefile", layout: { ...text, "text-field": ["get", "label"], "text-size": 11.5 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
     map.addLayer({ id: "cands-label", type: "symbol", source: "cands", layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.sea, "text-halo-color": C.white, "text-halo-width": 1.4 } });
     map.addLayer({ id: "aoi-label", type: "symbol", source: "aoi", layout: { ...text, "text-field": ["get", "label"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
-    // Always drawn (they're what the person is looking at), so never dropped for colliding with a place's name.
-    const always = { "text-allow-overlap": true, "text-ignore-placement": true, "text-font": ["Noto Sans Bold"], "text-size": 12.5 };
-    map.addLayer({ id: "measure-shape", type: "symbol", source: "measure", filter: ["==", ["get", "kind"], "shape"], layout: { ...always, "text-field": ["get", "label"], "text-anchor": "bottom", "text-offset": [0, -0.8] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 2.2 } });
-    map.addLayer({ id: "measure-dim-label", type: "symbol", source: "measure", filter: ["==", ["get", "kind"], "dim"], layout: { ...always, "symbol-placement": "line-center", "text-field": ["get", "label"], "text-offset": [0, -0.9], "text-keep-upright": true }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 2.2 } });
   }
 
   const st = drawStyles();
@@ -244,7 +240,7 @@ function start() {
     if ((W.draw && W.draw.getMode() !== "select") || Date.now() < heldUntil) return;
     const layers = ["aoi-fill", "aoi-red", "aoi-search", "aoi-pt"].filter((l) => map.getLayer(l));
     const pid = map.queryRenderedFeatures(e.point, { layers })[0]?.properties?.pid || null;
-    measured.tool = [];
+    clearLine();
     setMeasured(pid);
   });
   document.addEventListener("keydown", (e) => {
@@ -269,19 +265,40 @@ function paintLive(snapshot) {
   // Its size as it grows, and the size of a place being adjusted as it changes: one shape each, so cheap per frame.
   const circle = W.draw?.getMode() === "circle";
   const adjusting = W.adjustingId && snapshot.find((f) => f.id === W.adjustingId);
-  measured.live = [...feats.map((f) => sizeLabel(f.geometry, { circle })), adjusting && sizeLabel(adjusting.geometry)].filter(Boolean);
-  paintMeasures();
+  paintTags("live", [...feats.map((f) => sizeTag(f.geometry, { circle })), adjusting && sizeTag(adjusting.geometry)].filter(Boolean));
 }
 
 // ---- measures (3 Dec) ----------------------------------------------------------------
 // live: the shape being drawn or adjusted; tool: the analyst's dimension line. A place at rest shows its size under
 // its name (scheduleRefresh) while it's W.measureId: the one just drawn, or last clicked on the map.
-const measured = { live: [], tool: [] };
-function sizeLabel(geometry, opt) {
+// The words are page elements pinned to the map (MapLibre markers), not a symbol layer (3 Dec, evening): a layer's
+// labels are laid out in MapLibre's worker and trail the pointer by a frame or two, which on a line, with the label at
+// the pointer, read as lag (Rob). A marker moves in the same frame, and needs none of the basemap's fonts.
+const tags = { live: [], tool: [] };
+function sizeTag(geometry, opt) {
   const m = shapeMeasure(geometry, opt), at = m && labelAt(geometry);
-  return at ? { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { kind: "shape", label: measureText(m) } } : null;
+  return at ? { at, text: measureText(m) } : null;
 }
-function paintMeasures() { map?.getSource("measure")?.setData(turf.featureCollection([...measured.live, ...measured.tool])); }
+// Reuses the markers already on the map; only what changed is touched.
+function paintTags(kind, list) {
+  if (!map) return;
+  const have = tags[kind];
+  while (have.length > list.length) have.pop().remove();
+  list.forEach((t, i) => {
+    let mk = have[i];
+    if (!mk) {
+      const el = document.createElement("div");
+      el.className = `measure-tag ${kind}`;
+      mk = have[i] = new maplibregl.Marker({ element: el, anchor: kind === "tool" ? "bottom" : "center", offset: kind === "tool" ? [0, -6] : [0, 0] }).setLngLat(t.at).addTo(map);
+    }
+    if (mk.getElement().textContent !== t.text) mk.getElement().textContent = t.text;
+    const p = mk.getLngLat();
+    if (p.lng !== t.at[0] || p.lat !== t.at[1]) mk.setLngLat(t.at);
+  });
+}
+const lineFeats = { list: [] };
+function paintMeasures() { map?.getSource("measure")?.setData(turf.featureCollection(lineFeats.list)); }
+function clearLine() { lineFeats.list = []; paintTags("tool", []); paintMeasures(); }
 // Which place shows its size at rest (null: none).
 // hold: set as a shape is finished; the same click reaches the map a moment later and mustn't clear it.
 let heldUntil = 0;
@@ -289,19 +306,21 @@ export function setMeasured(id, { hold = false } = {}) {
   if (hold) heldUntil = Date.now() + 400;
   const was = W.measureId;
   W.measureId = id && places.has(id) ? id : null;
-  paintMeasures();
   if (W.measureId !== was) scheduleRefresh();
 }
-export function clearMeasures() { measured.tool = []; setMeasured(null); }
+export function clearMeasures() { clearLine(); setMeasured(null); }
 // The analyst's measure (js/placetools.js measure): a line between the two nearest points, labelled with its length.
 // Replaces any earlier one; gone with the next click on the map. ends: [[lon, lat], [lon, lat]].
 export function showMeasureLine(ends, label) {
   if (!map) return false;
-  measured.tool = !ends ? [] : [
-    { type: "Feature", geometry: { type: "LineString", coordinates: ends }, properties: { kind: "dim", label } },
+  if (!ends) { clearLine(); return true; }
+  const line = { type: "LineString", coordinates: ends };
+  lineFeats.list = [
+    { type: "Feature", geometry: line, properties: { kind: "dim" } },
     ...ends.map((c) => ({ type: "Feature", geometry: { type: "Point", coordinates: c }, properties: { kind: "end" } })),
   ];
   paintMeasures();
+  paintTags("tool", [{ at: labelAt(line), text: label }]);
   return true;
 }
 function scheduleLive() {
