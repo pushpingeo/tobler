@@ -2,6 +2,16 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 3 Dec 2026 (afternoon): the guide, after Rob's read
+
+- "The pencil beside the box" was wrong: the button is a shape. Now "the shape button to the left of the box".
+- **A new section, "How your work is kept"** (Rob asked for the idea of cards and runs, in plainer words): a project
+  holds sites, a site holds screens; each piece of work arrives as a card; a results card is a complete record of that
+  screen and is marked out of date rather than changed; cards fold and reopen, and Sites and screens brings a screen
+  back to the map. It uses the page's own words (project, site, screen, card); "run" isn't said, though run ids
+  (R1…) still show in Sites and screens. Renaming anything on the page was not done: that's Rob's call.
+- "Your work and settings" became "Projects and settings", since the list moved to the new section.
+
 ## 3 Dec 2026: attribution, a guide, and a planning-applications request (a user's feedback; Rob: "do these now")
 
 A user testing Tobler asked three things: current planning applications near a site; a short guide to where each

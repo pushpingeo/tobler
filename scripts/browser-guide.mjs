@@ -42,7 +42,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(helpBox.visible, `${label}: the ? is in the header (${helpBox.w} px)`);
   await page.click("#help");
   let c = await card();
-  check(c.n === 1 && c.sections === 7 && c.open.join() === "site", `${label}: the ? drops the guide, seven sections, the first open (${c.n}, ${c.sections}, ${c.open})`);
+  check(c.n === 1 && c.sections === 8 && c.open.join() === "site", `${label}: the ? drops the guide, eight sections, the first open (${c.n}, ${c.sections}, ${c.open})`);
   check(sent.length === 0, `${label}: no model call for the guide`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/guide-${label}.png` });
   await page.click("[data-open-guide]");
@@ -58,7 +58,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(c.n === 1 && c.open.join() === "outputs", `${label}: "where do I download the data?" shows the guide at Reports, data and sharing (${c.open})`);
   const toolResult = sent[1]?.messages?.at(-1)?.content?.find?.((x) => x.type === "tool_result");
   const resultText = typeof toolResult?.content === "string" ? toolResult.content : JSON.stringify(toolResult?.content || "");
-  check(/Download data/.test(resultText) && /Your work and settings/.test(resultText) && /guide card is on screen/.test(resultText), "the analyst is given the guide's text with the card");
+  check(/Download data/.test(resultText) && /How your work is kept/.test(resultText) && /guide card is on screen/.test(resultText), "the analyst is given the guide's text with the card");
   await page.waitForTimeout(900);
   const seen = await page.evaluate(() => { const d = document.querySelector('.guide-card details[open]').getBoundingClientRect(), v = document.getElementById("conversation").getBoundingClientRect(); return d.top < v.bottom && d.bottom > v.top; });
   check(seen, `${label}: the opened section is in view in the conversation`);

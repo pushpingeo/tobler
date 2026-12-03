@@ -9,8 +9,17 @@ export const GUIDE = [
     id: "site", title: "Give me a site",
     lines: [
       "Type it in the box at the bottom: a place, an address, coordinates or a grid reference. Roughly is fine.",
-      "Or draw it: the pencil beside the box opens the tools (a point, a line, an area, a rectangle or a circle).",
+      "Or draw it: the shape button to the left of the box opens the drawing tools (a point, a line, an area, a rectangle or a circle).",
       "Or bring a file: the file button in the same tools takes a shapefile, zip or GeoJSON. You can also paste an ArcGIS service address in the box.",
+    ],
+  },
+  {
+    id: "work", title: "How your work is kept",
+    lines: [
+      "A project holds your sites, and each site holds the screens you've run on it. Sites and screens, under the header, lists them.",
+      "Each piece of work arrives as a card in the conversation: one for each site, a plan before each screen, and a results card once it has run.",
+      "A results card is a complete record of that screen: the site as it was, what was checked, how far out, what was found and where each fact came from. Running another screen or editing the site doesn't change it; it's marked out of date instead.",
+      "Tap a card's header to fold it away or open it again. Older cards fold themselves when a new screen arrives. Pick a screen in Sites and screens to see it on the map again.",
     ],
   },
   {
@@ -52,9 +61,9 @@ export const GUIDE = [
     ],
   },
   {
-    id: "settings", title: "Your work and settings",
+    id: "settings", title: "Projects and settings",
     lines: [
-      "Sites and screens, under the header, lists everything in this project. It's saved in this browser only.",
+      "Your projects are saved in this browser only. \"Start a new project\" is in Sites and screens; earlier projects stay listed there.",
       "The gear opens Settings: units, the site's colour, your own API key and whether conversations are saved.",
     ],
   },
