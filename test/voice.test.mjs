@@ -154,8 +154,8 @@ test("isolation: register and reload once, never loop, and the switch removes it
 test("the service worker touches only the report and briefing pages and the voice's own workers", () => {
   const sw = read("coi-sw.js");
   const pages = new RegExp(sw.match(/const PAGES = \/(.+)\/;/)[1]), workers = new RegExp(sw.match(/const WORKERS = \/(.+)\/;/)[1]);
-  for (const p of ["/report.html", "/tobler/video.html"]) assert.ok(pages.test(p), p);
-  for (const p of ["/", "/index.html", "/workspace.html", "/sheet.html", "/series.html", "/oauth.html"]) assert.ok(!pages.test(p), p);
+  for (const p of ["/report.html", "/tobler/video.html", "/video", "/report"]) assert.ok(pages.test(p), p); // asktobler.com drops ".html"
+  for (const p of ["/", "/index.html", "/workspace.html", "/sheet.html", "/series.html", "/series", "/oauth.html", "/videos.html", "/reporting"]) assert.ok(!pages.test(p), p);
   assert.ok(workers.test("/js/voiceworker.js") && workers.test("/js/vendor/ort-1.31.1/ort-wasm-simd-threaded.mjs"));
   assert.ok(!workers.test("/js/vendor/duckdb/duckdb-browser-eh.worker.js") && !workers.test("/js/vendor/maplibre-gl.js"));
   assert.match(sw, /u\.origin !== self\.location\.origin\) return/); // nothing cross-origin is ever answered by it

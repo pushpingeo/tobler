@@ -7,7 +7,7 @@
 //   - the voice's own worker scripts (COEP, which Firefox needs on a worker inside an isolated page).
 // Every other request is left alone: the service worker doesn't answer it, so it goes to the network as before.
 // js/isolate.js registers this, and unregisters it when CONFIG.isolate is false.
-const PAGES = /\/(report|video)\.html$/;
+const PAGES = /\/(report|video)(\.html)?$/; // asktobler.com drops ".html" from the address (Rob's Chrome, 3 Dec night)
 const WORKERS = /\/js\/(voiceworker\.js|vendor\/ort-[\d.]+\/ort-wasm-simd-threaded\.mjs)$/;
 
 self.addEventListener("install", () => self.skipWaiting());

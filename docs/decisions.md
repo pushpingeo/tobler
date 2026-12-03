@@ -4125,3 +4125,9 @@ waits for them forever instead of failing.
 - Tested: `npm test` (a new test of the browser rule); `browser-voice-speed` 20 of 20, including a threaded start
   made to hang (the test server patches the worker), which restarted on one thread and voiced all 20 sentences;
   `browser-voice` 18, `browser-video` 99. Not tested: Safari itself, and a single thread that hangs.
+
+## 3 Dec, night (later): threads never ran on asktobler.com
+Rob's Chrome showed the briefing at `asktobler.com/video?…`: the host drops ".html", and `coi-sw.js` only matched
+`report.html` and `video.html`, so the live pages were never isolated and the voice stayed on one thread (no
+"(N threads)" on the line; 9.3× slower than real time on his Mac, 8.4× in Safari). It now matches both forms.
+`browser-voice-speed` serves the pages without ".html" too and checks the briefing is isolated there (21 of 21).

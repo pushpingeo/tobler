@@ -30,6 +30,7 @@ const voiceServer = createServer((req, res) => {
 // The site, exactly as it ships, except js/config.js points the voice at the stand-in.
 const siteServer = createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
+  if (/^\/(report|video|sheet|series)$/.test(p)) p += ".html"; // as asktobler.com serves them, without ".html"
   if (!existsSync(ROOT + p.slice(1))) { res.writeHead(404); return res.end(); }
   let body = readFileSync(ROOT + p.slice(1));
   if (p === "/js/config.js") body = Buffer.from(String(body).replace(/voiceBase: "[^"]*"/, `voiceBase: "http://localhost:${VOICE}/"`).replace("isolate: true,", `isolate: true, voiceStartSeconds: ${HANG.on ? 8 : 60},`));
@@ -127,6 +128,10 @@ let threaded;
   const v = await page.evaluate(() => ({ coi: crossOriginIsolated, text: document.getElementById("voice-state")?.textContent, clips: window.__video.voice.clips(), n: window.__video.voice.sentences() }));
   check(v.coi && v.clips === v.n && /Voice ready/.test(v.text), `video: isolated, and every sentence already voiced ("${v.text}")`);
   check(!errors.length, `video: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
+  // The address as asktobler.com shows it, without ".html" (Rob's Chrome, 3 Dec night: no threads there).
+  await page.goto(`${SITEURL}/video?u=metric#${code}`);
+  await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
+  check(await page.evaluate(() => crossOriginIsolated), "video without .html: isolated too");
 }
 
 // 3. The same briefing on one thread (?isolate=0, as before 3 Dec), for the comparison; the tab in the background,
