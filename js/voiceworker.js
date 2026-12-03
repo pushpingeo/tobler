@@ -8,6 +8,7 @@
 //                 workspace's prefetch, 3 Dec); no model is started
 //               { type: "say", id, phonemes, voice }
 // Messages out: { type: "progress", loaded, total } while the model downloads (only the first time)
+//               { type: "downloaded" } once the files are in hand (the page starts its watchdog)
 //               { type: "ready", threads, cached }  { type: "fetched", cached }
 //               { type: "clip", id, audio, seconds, took }  { type: "error", id?, message }
 //
@@ -52,6 +53,7 @@ async function files(m) {
 
 async function init(m) {
   const { got, allCached } = await files(m);
+  postMessage({ type: "downloaded" }); // the page times the model's start from here
   ort = await import(m.ort);
   ort.env.wasm.wasmPaths = m.wasm;
   // Threads need a cross-origin-isolated page (js/isolate.js); the page says how many, and one is always safe.

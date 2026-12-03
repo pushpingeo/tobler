@@ -17,7 +17,7 @@ const CHROME = process.argv.find((a, i) => i >= 2 && a.endsWith("chrome")) || "/
 if (!existsSync(`${STANDIN}/manifest.json`)) { console.log(`SKIP: no voice stand-in at ${STANDIN} (see the end of scripts/browser-voice.mjs)`); process.exit(2); }
 const ROOT = new URL("..", import.meta.url).pathname;
 const OUT = "/tmp/tobler-voice-speed"; mkdirSync(OUT, { recursive: true });
-const VOICE = 8123, SITE = 8124, served = [];
+const VOICE = 8123, SITE = 8124, served = [], HANG = { on: false };
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm", ".md": "text/markdown" };
 const voiceServer = createServer((req, res) => {
   const path = new URL(req.url, "http://x").pathname.replace(/^\//, "");
@@ -32,7 +32,9 @@ const siteServer = createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
   if (!existsSync(ROOT + p.slice(1))) { res.writeHead(404); return res.end(); }
   let body = readFileSync(ROOT + p.slice(1));
-  if (p === "/js/config.js") body = Buffer.from(String(body).replace(/voiceBase: "[^"]*"/, `voiceBase: "http://localhost:${VOICE}/"`));
+  if (p === "/js/config.js") body = Buffer.from(String(body).replace(/voiceBase: "[^"]*"/, `voiceBase: "http://localhost:${VOICE}/"`).replace("isolate: true,", `isolate: true, voiceStartSeconds: ${HANG.on ? 8 : 60},`));
+  // HANG.on: a threaded start that never answers, as Safari's did on Rob's Mac (3 Dec night).
+  if (p === "/js/voiceworker.js" && HANG.on) body = Buffer.from(String(body).replace('postMessage({ type: "downloaded" });', 'postMessage({ type: "downloaded" }); if (m.threads > 1) return;'));
   res.writeHead(200, { "content-type": TYPES[extname(p)] || "application/octet-stream", "cache-control": "no-store" }); res.end(body);
 });
 await new Promise((ok) => voiceServer.listen(VOICE, ok));
@@ -145,7 +147,21 @@ let threaded;
   await ctx.close();
 }
 
-// 4. A phone doesn't prefetch: nothing heavy before it's asked.
+// 4. A threaded start that hangs (Safari, 3 Dec night): after the watchdog, it starts again on one thread and voices.
+{
+  HANG.on = true;
+  const { ctx, page, errors } = await context();
+  await page.goto(`${SITEURL}/index.html?prefetchAfter=300`);
+  await page.waitForFunction(() => window.__voicePrefetch?.state === "done", null, { timeout: 240000 });
+  const r = await voiceReport(page);
+  const st = r.done?.status || {};
+  check(r.iso?.coi && !!r.done && st.threads === 1, `hung threads: the watchdog restarted it on one thread and it voiced (${r.err || `${r.done.sentences} sentences in ${Math.round(r.secs)} s, ${st.threads} thread`})`);
+  check(!errors.length, `hung threads: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
+  HANG.on = false;
+  await ctx.close();
+}
+
+// 5. A phone doesn't prefetch: nothing heavy before it's asked.
 {
   const { ctx, page, errors } = await context({ phone: true });
   const before = modelFetches();

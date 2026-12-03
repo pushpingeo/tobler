@@ -21,7 +21,18 @@ export const voiceSupported = () => typeof Worker !== "undefined" && typeof WebA
 export const asksFirst = () => !!globalThis.matchMedia?.("(pointer: coarse)").matches;
 export const MODEL_MB = 93;
 // Threads for the voice: up to four, only on a cross-origin-isolated page (one otherwise, as GitHub Pages gives).
-export const threadsWanted = () => (globalThis.crossOriginIsolated ? Math.max(1, Math.min(4, globalThis.navigator?.hardwareConcurrency || 1)) : 1);
+// Safari (and every iOS browser, which is Safari underneath) gets one thread: on Rob's Mac (3 Dec night) the threaded
+// start hung there without an error. Threads stay where they've been seen to work.
+export const isWebKit = (ua = globalThis.navigator?.userAgent || "") => /iPad|iPhone|iPod/.test(ua) || (/Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|Android/.test(ua));
+export const threadsWanted = () => (globalThis.crossOriginIsolated && !isWebKit() ? Math.max(1, Math.min(4, globalThis.navigator?.hardwareConcurrency || 1)) : 1);
+// How long the voice may take before it's taken as stuck (3 Dec night). A WebAssembly runtime whose threads can't
+// start waits for them forever rather than failing, so a hang is caught by time: the model's start after its files are
+// in hand, and the first sentence after that. A stuck threaded start tries once more on one thread; a stuck single
+// thread gives up, and the briefing plays silent with captions and says so.
+export const START_SECONDS = () => CONFIG.voiceStartSeconds ?? 60;
+export const FIRST_CLIP_SECONDS = () => CONFIG.voiceFirstClipSeconds ?? 120;
+const STUCK = "The voice stopped responding in this browser";
+const timeout = (sec, what) => { let t; const p = new Promise((_, no) => { t = setTimeout(() => no(new Error(`${STUCK} (${what} took over ${sec} s).`)), sec * 1000); }); p.cancel = () => clearTimeout(t); return p; };
 
 // ---- How long is left ----
 // The voice speaks about 2.36 words a second (measured in the voice-samples Action, 2 Dec). `speed` is seconds of work
@@ -103,6 +114,7 @@ export function createVoice({ get, onState = () => {} } = {}) {
   // Start the voice: words, then the model (from the cache, or downloaded with progress). Safe to call twice.
   // Several threads when the page is cross-origin isolated (js/isolate.js); if the threaded start fails, once more
   // on one thread, which is how it ran before 3 Dec.
+  let forced = null; // 1 once a threaded voice has hung: the rest of this page's life uses one thread
   function load() {
     if (ready) return ready;
     if (!voiceOn()) { set({ state: "failed", reason: "The voice is switched off." }); return (ready = Promise.reject(new Error(st.reason))); }
@@ -110,16 +122,16 @@ export function createVoice({ get, onState = () => {} } = {}) {
     set({ state: "loading" });
     ready = (async () => {
       await words();
-      const want = threadsWanted();
+      const want = forced ?? threadsWanted();
       try { await start(want); } catch (e) {
         if (want <= 1 || /checksum|fetch|network|load failed|NetworkError|CORS|\d{3}$/i.test(String(e.message || e))) throw e;
-        worker?.terminate(); worker = null;
+        worker?.terminate(); worker = null; forced = 1;
         await start(1);
       }
     })().catch((e) => {
       const msg = String(e.message || e);
       // A blocked or offline host shows as a failed fetch; say it the way a person would meet it.
-      const reason = /fetch|network|load failed|NetworkError|CORS/i.test(msg) ? "The voice couldn't be downloaded from data.asktobler.com (offline, or blocked on this network)." : `The voice didn't start: ${msg}`;
+      const reason = msg.startsWith(STUCK) ? msg : /fetch|network|load failed|NetworkError|CORS/i.test(msg) ? "The voice couldn't be downloaded from data.asktobler.com (offline, or blocked on this network)." : `The voice didn't start: ${msg}`;
       set({ state: "failed", reason });
       worker?.terminate(); worker = null;
       throw new Error(reason);
@@ -128,15 +140,18 @@ export function createVoice({ get, onState = () => {} } = {}) {
   }
   function start(threads) {
     worker = new Worker(WORKER, { type: "module" });
+    let watch = null;
     return new Promise((ok, no) => {
       worker.onmessage = (e) => {
         const m = e.data;
         if (m.type === "progress") set({ loaded: m.loaded, total: m.total });
-        else if (m.type === "ready") { set({ state: "ready", threads: m.threads, cached: m.cached }); ok(); }
+        // The files are in hand; from here the model's start is timed.
+        else if (m.type === "downloaded") { watch = timeout(START_SECONDS(), "starting the model"); watch.catch(no); }
+        else if (m.type === "ready") { watch?.cancel(); set({ state: "ready", threads: m.threads, cached: m.cached, firstClip: false }); ok(); }
         else if (m.type === "clip") { const w = waiting.get(m.id); waiting.delete(m.id); w?.ok(m); }
-        else if (m.type === "error") { if (m.id != null) { const w = waiting.get(m.id); waiting.delete(m.id); w?.no(new Error(m.message)); } else no(new Error(m.message)); }
+        else if (m.type === "error") { if (m.id != null) { const w = waiting.get(m.id); waiting.delete(m.id); w?.no(new Error(m.message)); } else { watch?.cancel(); no(new Error(m.message)); } }
       };
-      worker.onerror = (e) => no(new Error(e.message || "the voice worker didn't start"));
+      worker.onerror = (e) => { watch?.cancel(); no(new Error(e.message || "the voice worker didn't start")); };
       worker.postMessage({ type: "init", kokoro: KOKORO, ort: ORT, wasm: WASM, base: CONFIG.voiceBase, voices: Object.values(VOICES).map((v) => v.id), threads });
     });
   }
@@ -163,7 +178,22 @@ export function createVoice({ get, onState = () => {} } = {}) {
     if (hit?.audio) return { ...hit, phonemes: ps, unknown, cached: true };
     await load();
     const id = ++n;
-    const m = await new Promise((ok, no) => { waiting.set(id, { ok, no }); worker.postMessage({ type: "say", id, phonemes: ps, voice }); });
+    const asked = new Promise((ok, no) => { waiting.set(id, { ok, no }); worker.postMessage({ type: "say", id, phonemes: ps, voice }); });
+    let m;
+    if (st.firstClip) m = await asked;
+    else {
+      // The first sentence after a start is timed too: a threaded runtime can start and then never answer.
+      const watch = timeout(FIRST_CLIP_SECONDS(), "the first sentence");
+      try { m = await Promise.race([asked, watch]); } catch (e) {
+        if (!String(e.message).startsWith(STUCK)) throw e;
+        waiting.delete(id);
+        worker?.terminate(); worker = null; ready = null;
+        if ((st.threads || 1) > 1) { forced = 1; set({ state: "loading", threads: 1 }); return say(text, voiceKey); }
+        set({ state: "failed", reason: e.message });
+        throw e;
+      } finally { watch.cancel(); }
+      set({ firstClip: true });
+    }
     st.timed[0] += m.took; st.timed[1] += m.seconds;
     set({ speed: st.timed[0] / st.timed[1] });
     const clip = { audio: m.audio, seconds: m.seconds };

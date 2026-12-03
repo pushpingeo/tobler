@@ -4111,3 +4111,17 @@ made. Three changes, all in the page, no `worker/` change and no new dependency.
   writing to it (it may reload once). `browser-voice` answers tobler-api's attribution lookup with 503 rather than
   counting it as an error (it failed on main for that). New `scripts/browser-voice-speed.mjs` serves the repo over a
   real local server, which a service worker needs.
+
+## 3 Dec, night: Safari hung on the threaded voice
+Rob, in Safari: the report's button reached "voice download 100%" and stayed there; the briefing played two seconds
+and then waited for sentences that never came. No error, so the one-thread fallback never ran. The likely cause, not
+reproduced (WebKit can't be installed in this workspace): a WebAssembly runtime whose helper threads can't start
+waits for them forever instead of failing.
+- **A watchdog** (`js/voiceclient.js`): the worker says "downloaded" once the files are in hand; the model must start
+  within 60 s of that (`CONFIG.voiceStartSeconds`), and the first sentence within 120 s (`voiceFirstClipSeconds`). A
+  threaded voice that misses either starts again on one thread for the rest of the page; a single thread that misses
+  either gives up, and the briefing plays silent with captions and says the voice stopped responding.
+- **Safari and every iOS browser use one thread** (`isWebKit`), until threads have been seen working there.
+- Tested: `npm test` (a new test of the browser rule); `browser-voice-speed` 20 of 20, including a threaded start
+  made to hang (the test server patches the worker), which restarted on one thread and voiced all 20 sentences;
+  `browser-voice` 18, `browser-video` 99. Not tested: Safari itself, and a single thread that hangs.

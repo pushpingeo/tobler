@@ -172,4 +172,19 @@ test("time left: from the measured speed, rounded as a person would say it, noth
   assert.equal(VC.leftWords(400), "about 7 min left");
 });
 
+test("Safari and every iOS browser get one thread; Chrome, Edge and Firefox don't", () => {
+  const ua = {
+    safari: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
+    ios: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1",
+    chrome: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    edge: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+    firefox: "Mozilla/5.0 (Macintosh; Intel Mac OS X 14.1; rv:133.0) Gecko/20100101 Firefox/133.0",
+    android: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  };
+  assert.ok(VC.isWebKit(ua.safari) && VC.isWebKit(ua.ios));
+  for (const k of ["chrome", "edge", "firefox", "android"]) assert.ok(!VC.isWebKit(ua[k]), k);
+  assert.equal(VC.START_SECONDS(), 60);
+  assert.equal(VC.FIRST_CLIP_SECONDS(), 120);
+});
+
 console.log(`${passed} voice tests passed`);
