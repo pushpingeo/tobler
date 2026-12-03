@@ -3997,3 +3997,21 @@ wide; facts now wrap (`minmax(0, 1fr)`, `overflow-wrap: anywhere`), the workspac
 fit one A4 page on four of five real runs: Bloco 6 276 mm, Hackney 270, Granary 381, Scoop Hill 388, against 267.
 The made-up busy run in `browser-sheet` passes, so it isn't realistic enough. How to cut page 1 changes what it says,
 so it's Rob's call; the fixtures check fails until then.
+
+## 3 Dec, afternoon: KML and KMZ site files (a user's request)
+- **Read by Tobler's own code (`js/kml.js`), not a library.** A site file needs placemarks only, and a new dependency
+  needs Rob's go. About 150 lines: a small XML reader (no DOMParser, so the Node tests run the page's code) and the
+  KML geometry rules. KMZ is unzipped with the fflate Tobler already ships.
+- **Coordinates: WGS 84 by the KML standard** (OGC 07-147r2), like GeoJSON without a `crs`: not a guess, and with the
+  registry it goes through the same EPSG:4326 plan ("already on WGS 84"). Heights are dropped, as for every site file.
+- **What comes in:** Point, LineString, LinearRing, Polygon (holes kept, then filled by `placesFromFile` as for other
+  files), MultiGeometry, gx:Track and gx:MultiTrack (as lines). A placemark mixing kinds is split into one feature per
+  kind, areas first, named "Name (area)", "Name (line)", and that's said. Properties: name, description (HTML
+  balloons as plain text, 500 characters), ExtendedData Data and SimpleData, and the folder path as `folder`.
+- **What doesn't, and is said on the card:** image overlays, 3D models, placemarks with no shape, and network links.
+  Links are never followed: that would be Tobler fetching an address from the person's file.
+- **One layer per KML file**, not one per folder; the folder goes into each feature's properties. Folders as layers is
+  easy to add if real files want it.
+- Tested: `test/fileimport.test.mjs` (4 new tests, fixtures `sites.kml`, `prefixed.kml`, `redline.kmz`) and
+  `scripts/browser-sitefile.mjs` (KML dropped, KMZ picked; desktop and phone). Not tested: real Google Earth or My Maps
+  exports beyond the hand-written fixtures.

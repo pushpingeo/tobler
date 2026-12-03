@@ -1,12 +1,13 @@
 // Site boundaries from the person's own files (Rob, 23 Nov): a shapefile (dropped as a folder, as its files together or
-// as a .zip) or GeoJSON, read in the browser and never uploaded. The file isn't kept as a layer: the features the person
+// as a .zip), GeoJSON, or KML/KMZ (3 Dec; js/kml.js), read in the browser and never uploaded. The file isn't kept as a layer: the features the person
 // picks are copied into places, and the file is forgotten. Points and lines need a width to become a site.
 // No DOM: js/workspace.js does the dropping and the card; this reads, converts and builds.
 import * as turf from "./vendor/turf.js";
 import * as G from "./geometry.js";
 import { ellipsoid, applyTransformation } from "./transform.js";
+import { readKml } from "./kml.js";
 
-export const ACCEPT = ".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json";
+export const ACCEPT = ".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz";
 export const MAX_BYTES = 100e6; // per drop; bigger than any red-line boundary needs
 export const LIST_MAX = 200; // features offered for picking; more than this are named in words
 export const MAX_VERTICES = 5000; // a place's outline is simplified beyond this, and the shift said
@@ -195,10 +196,18 @@ export async function readFiles(files, { geodesy = null } = {}) {
   const all = [], skipped = [], notes = [];
   for (const f of files) {
     if (/(^|[\\/])(__MACOSX|\.)/.test(f.name)) continue;
-    if (ext(f.name) === "zip") {
+    const x = ext(f.name);
+    if (x === "zip" || x === "kmz") {
       let entries;
-      try { entries = unzipSync(f.bytes); } catch { skipped.push(`${base(f.name)}: couldn't be opened as a zip`); continue; }
-      for (const [n, b] of Object.entries(entries)) if (!/(^|\/)(__MACOSX|\.)/.test(n) && !n.endsWith("/")) all.push({ name: n, bytes: b, from: base(f.name) });
+      try { entries = unzipSync(f.bytes); } catch { skipped.push(`${base(f.name)}: couldn't be opened as a ${x === "kmz" ? "KMZ (a zipped KML)" : "zip"}`); continue; }
+      let list = Object.entries(entries).filter(([n]) => !/(^|\/)(__MACOSX|\.)/.test(n) && !n.endsWith("/"));
+      if (x === "kmz") {
+        // A KMZ carries its KML (usually doc.kml) with icons and images; only the KML is read, named after the KMZ.
+        list = list.filter(([n]) => ext(n) === "kml");
+        if (!list.length) { skipped.push(`${base(f.name)}: no KML inside it`); continue; }
+        if (list.length === 1) list = [[`${stem(base(f.name))}.kml`, list[0][1]]];
+      }
+      for (const [n, b] of list) all.push({ name: n, bytes: b, from: base(f.name) });
     } else all.push(f);
   }
   const groups = new Map();
@@ -244,10 +253,19 @@ export async function readFiles(files, { geodesy = null } = {}) {
           conv = converterFor(proj4, d.def, d);
           crsText = d.def; code = +named; codeHow = "named in the GeoJSON";
         }
+      } else if (P.kml) {
+        kindName = "KML";
+        let read;
+        try { read = readKml(text(P.kml)); } catch { skipped.push(`${g.name}.kml: couldn't be read as KML`); continue; }
+        rows = read.rows;
+        notes.push(...read.notes.map((t) => `${g.name}: ${t}`));
+        // KML is WGS 84 longitude and latitude by its standard; there's nothing to read or guess.
+        conv = { ...converterFor(proj4, EPSG[4326], { name: "WGS 84" }), how: "WGS 84, the KML standard" };
+        crsText = EPSG[4326]; code = 4326; codeHow = "the KML standard";
       } else {
         const has = Object.keys(P).filter((e) => !["shx", "cpg", "prj", "qmd", "xml", "sbn", "sbx", "qix", "fix", "aih", "ain", "atx", "lock"].includes(e));
         if (P.dbf && !P.shp) skipped.push(`${g.name}.dbf: no matching .shp, so there are no shapes. Drop the .shp with it, or the whole folder`);
-        else if (has.length) skipped.push(`${g.name}.${has[0]}: not a file type Tobler reads (shapefiles, zips and GeoJSON for now)`);
+        else if (has.length) skipped.push(`${g.name}.${has[0]}: not a file type Tobler reads (shapefiles, zips, GeoJSON and KML or KMZ for now)`);
         else if (P.prj || P.shx) skipped.push(`${g.name}: only its ${P.prj ? ".prj" : ".shx"} arrived. Drop the .shp and .dbf with it, or the whole folder`);
         continue;
       }
@@ -309,7 +327,7 @@ export async function readFiles(files, { geodesy = null } = {}) {
     if (bad) notes.push(`${g.name}: ${bad} feature${bad > 1 ? "s" : ""} landed off the Earth after conversion and ${bad > 1 ? "were" : "was"} left out (wrong coordinate system?)`);
     if (layer.count) layers.push(layer);
   }
-  const name = files.length === 1 ? base(files[0].name) : layers.length === 1 ? `${layers[0].name}${layers[0].type === "shapefile" ? ".shp" : ".geojson"}` : `${files.length} files`;
+  const name = files.length === 1 ? base(files[0].name) : layers.length === 1 ? `${layers[0].name}${{ shapefile: ".shp", KML: ".kml" }[layers[0].type] || ".geojson"}` : `${files.length} files`;
   return { name, layers, features, notes, skipped };
 }
 

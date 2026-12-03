@@ -1,4 +1,4 @@
-// Site files: a shapefile or GeoJSON read in the browser, shown on the map, and the site picked from it.
+// Site files: a shapefile, GeoJSON or KML/KMZ read in the browser, shown on the map, and the site picked from it.
 import * as turf from "../vendor/turf.js";
 import * as SV from "../servicesite.js";
 import { epsgViaWorker } from "../atlasclient.js";
@@ -15,7 +15,7 @@ import { expandSheet } from "./sheet.js";
 // coordinates (js/epsgtools.js). Only a real judgement goes to the analyst and the coordinate-reference skill.
 // Registry lookups are counted and timed per drop and shown on the card (Rob, 23 Nov: is a local copy worth it?).
 // ---- site files (Rob, 23 Nov) ------------------------------------------------------------------------------
-// A shapefile or GeoJSON dropped anywhere on the page (or picked from the drawing tray) is read in the browser,
+// A shapefile, GeoJSON or KML dropped anywhere on the page (or picked from the drawing tray) is read in the browser,
 // shown on the map, and the person picks the site from it. The picked features are copied into places; the file is
 // then forgotten. One polygon is the site straight away. Points and lines need a width.
 let fileLookups = 0;

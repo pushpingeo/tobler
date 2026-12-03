@@ -10,7 +10,7 @@ export const GUIDE = [
     lines: [
       "Type it in the box at the bottom: a place, an address, coordinates or a grid reference. Roughly is fine.",
       "Or draw it: the shape button to the left of the box opens the drawing tools (a point, a line, an area, a rectangle or a circle).",
-      "Or bring a file: the file button in the same tools takes a shapefile, zip or GeoJSON. You can also paste an ArcGIS service address in the box.",
+      "Or bring a file: the file button in the same tools takes a shapefile, zip, GeoJSON or KML (from Google Earth, say). You can also paste an ArcGIS service address in the box.",
     ],
   },
   {

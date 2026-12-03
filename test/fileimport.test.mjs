@@ -283,4 +283,70 @@ await test("a state plane .prj in US survey feet converts exactly (package C: th
   assert.ok(metres(asIntl, ll) > 0.3);
 });
 
+// ---- KML and KMZ (3 Dec) ----
+await test("KML: placemarks in folders come in as WGS 84 by the KML standard, coordinates unchanged, heights dropped", async () => {
+  for (const opts of [{}, { geodesy }]) {
+    const k = await readFiles([file("sites.kml")], opts);
+    assert.equal(k.name, "sites.kml");
+    assert.equal(k.layers.length, 1);
+    assert.equal(k.layers[0].type, "KML");
+    const crs = k.layers[0].crs;
+    assert.ok(!crs.guessed && !crs.pending, JSON.stringify(crs));
+    assert.match(crs.how, /KML standard/);
+    assert.equal(crs.epsg, 4326);
+    const by = Object.fromEntries(k.features.map((f) => [f.label, f]));
+    assert.deepEqual(Object.keys(by), ["Red line & yard", "Access track", "T1", "T2", "Compound (area)", "Compound (point)", "Walkover"]);
+    const red = by["Red line & yard"];
+    assert.equal(red.kind, "polygon");
+    assert.deepEqual(red.geometry.coordinates[0][0], [-3.6, 55.97]); // exactly as written: no shift, no height
+    assert.equal(red.geometry.coordinates.length, 2); // the hole is kept; placesFromFile fills it and says so
+    assert.equal(red.geometry.coordinates[1].length, 5); // an open ring is closed
+    assert.equal(red.props.ref, "LL-01");
+    assert.equal(red.props.status, "proposed");
+    assert.equal(red.props.folder, "Proposed");
+    assert.equal(red.props.description, "Drawn in Google Earth. Owner: test");
+    assert.deepEqual(by["Access track"].geometry.coordinates, [[-3.605, 55.969], [-3.6, 55.97]]); // spaces after commas
+    assert.equal(by.T1.props.folder, "Proposed / Turbines");
+    assert.equal(by.Walkover.kind, "line");
+    assert.deepEqual(by.Walkover.geometry.coordinates[1], [-3.602, 55.969]);
+  }
+});
+
+await test("KML: what isn't a shape is said, never silently dropped or fetched", async () => {
+  const k = await readFiles([file("sites.kml")]);
+  const notes = k.notes.join(" | ");
+  assert.match(notes, /1 placemark mixing points, lines and areas was split/);
+  assert.match(notes, /1 placemark had no shape/);
+  assert.match(notes, /1 image overlay left out/);
+  assert.match(notes, /1 network link not followed/);
+  assert.equal(k.skipped.length, 0);
+});
+
+await test("KML: namespace prefixes and character references; a KMZ reads its doc.kml, named after the KMZ, and ignores its icons", async () => {
+  const p = await readFiles([file("prefixed.kml")]);
+  assert.equal(p.features[0].label, "Plot – north");
+  assert.equal(p.features[0].kind, "polygon");
+  const z = await readFiles([file("redline.kmz")]);
+  assert.equal(z.skipped.length, 0, z.skipped.join());
+  assert.equal(z.name, "redline.kmz");
+  assert.equal(z.layers[0].name, "redline");
+  assert.equal(z.features[0].label, "Zipped plot");
+  const bad = await readFiles([{ name: "broken.kmz", bytes: new Uint8Array([1, 2, 3]) }]);
+  assert.match(bad.skipped[0], /couldn't be opened as a KMZ/);
+  const notKml = await readFiles([{ name: "page.kml", bytes: new TextEncoder().encode("<html><body>hi</body></html>") }]);
+  assert.match(notKml.skipped[0], /couldn't be read as KML/);
+});
+
+await test("KML: a site built from it records the file, the KML standard and the filled hole", async () => {
+  const k = await readFiles([file("sites.kml")]);
+  const [place] = placesFromFile(k, { fids: [k.features[0].fid] });
+  assert.equal(place.origin.method, "file");
+  assert.equal(place.origin.file, "sites.kml");
+  assert.match(place.origin.crs.how, /KML standard/);
+  assert.ok(place.origin.steps.some((t) => /1 hole filled/.test(t)), place.origin.steps.join());
+  assert.match(fileOriginText(place.origin), /from your file sites\.kml \("Red line & yard"\)/);
+  const [route] = placesFromFile(k, { fids: [k.features[1].fid], buffer_m: 30 });
+  assert.equal(route.origin.buffer_m, 30);
+});
+
 console.log(`${passed} fileimport tests passed`);

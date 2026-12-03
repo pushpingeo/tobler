@@ -40,3 +40,7 @@ write("wgs_utm30", shapefile.POLYGON, [[sq(400000, 6200000, 1000)]], [("NAME", "
 write("etrs_utm31", shapefile.POLYGON, [[sq(500000, 6200000, 1000)]], [("NAME", "C", 40)], [["ETRS block"]], ETRS)
 write("odd_grid", shapefile.POLYGON, [[sq(500000, 6200000, 1000)]], [("NAME", "C", 40)], [["Odd block"]], ODD)
 print("fixtures written")
+# KML fixtures (3 Dec): sites.kml and prefixed.kml are written by hand; the KMZ wraps prefixed.kml with an icon.
+with zipfile.ZipFile("redline.kmz", "w", zipfile.ZIP_DEFLATED) as z:
+    z.writestr("doc.kml", open("prefixed.kml").read().replace("Plot &#8211; north", "Zipped plot"))
+    z.writestr("files/icon.png", b"\x89PNG fake")

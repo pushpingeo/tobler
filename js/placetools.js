@@ -197,7 +197,7 @@ export function placeToolDefs(skills) {
     },
     {
       name: "use_file_features",
-      description: "Make the site from a file the person dropped on the map (a shapefile, zip or GeoJSON; read in their browser, never uploaded). Only when the project summary says a file is loaded, and the person has said in words which features to use (they can also pick on the card themselves). The features are copied into places and the file is then forgotten. Polygons become the site's outline. Points and lines need width_m (metres either side: 1 m for the line itself, 30 m for a cable corridor); if the person hasn't said, ask them, don't choose. Several features: combine 'parts' makes one site in pieces (a wind farm's separate areas), 'separate' makes one place each; if they haven't said which, ask.",
+      description: "Make the site from a file the person dropped on the map (a shapefile, zip, GeoJSON, KML or KMZ; read in their browser, never uploaded). Only when the project summary says a file is loaded, and the person has said in words which features to use (they can also pick on the card themselves). The features are copied into places and the file is then forgotten. Polygons become the site's outline. Points and lines need width_m (metres either side: 1 m for the line itself, 30 m for a cable corridor); if the person hasn't said, ask them, don't choose. Several features: combine 'parts' makes one site in pieces (a wind farm's separate areas), 'separate' makes one place each; if they haven't said which, ask.",
       input_schema: {
         type: "object",
         properties: {
@@ -845,7 +845,7 @@ export function createPlaceTools(host) {
 
     async use_file_features({ features, combine, width_m, name }) {
       const file = host.loadedFile?.();
-      if (!file) throw new Error("No file is waiting. Ask the person to drop the site's file on the map (a shapefile folder or zip, or GeoJSON).");
+      if (!file) throw new Error("No file is waiting. Ask the person to drop the site's file on the map (a shapefile folder or zip, GeoJSON, or KML/KMZ).");
       const fids = !features?.length || features.some((f) => String(f).toLowerCase() === "all") ? "all" : features;
       let built;
       try { built = placesFromFile(file, { fids, combine: combine || "parts", buffer_m: width_m ?? null, name: name || null }); }

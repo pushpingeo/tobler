@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Site-file fixture (KML): Google Earth style, near Linlithgow. Built by hand; see make.py. -->
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+<Document>
+  <name>Linlithgow sites</name>
+  <Style id="red"><LineStyle><color>ff0000ff</color></LineStyle></Style>
+  <Folder>
+    <name>Proposed</name>
+    <Placemark>
+      <name>Red line &amp; yard</name>
+      <description><![CDATA[<p>Drawn in <b>Google Earth</b>.<br/>Owner: test</p>]]></description>
+      <styleUrl>#red</styleUrl>
+      <ExtendedData>
+        <Data name="ref"><value>LL-01</value></Data>
+        <SchemaData schemaUrl="#s"><SimpleData name="status">proposed</SimpleData></SchemaData>
+      </ExtendedData>
+      <Polygon>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs><LinearRing><coordinates>
+          -3.6000,55.9700,0 -3.5960,55.9700,0 -3.5960,55.9720,0 -3.6000,55.9720,0 -3.6000,55.9700,0
+        </coordinates></LinearRing></outerBoundaryIs>
+        <innerBoundaryIs><LinearRing><coordinates>-3.5990,55.9705 -3.5980,55.9705 -3.5980,55.9710 -3.5990,55.9710</coordinates></LinearRing></innerBoundaryIs>
+      </Polygon>
+    </Placemark>
+    <Placemark>
+      <name>Access track</name>
+      <LineString><tessellate>1</tessellate><coordinates>-3.6050, 55.9690, 12.5
+        -3.6000, 55.9700, 13</coordinates></LineString>
+    </Placemark>
+    <Folder>
+      <name>Turbines</name>
+      <Placemark><name>T1</name><Point><coordinates>-3.5900,55.9750,0</coordinates></Point></Placemark>
+      <Placemark><name>T2</name><Point><coordinates>-3.5880,55.9750,0</coordinates></Point></Placemark>
+    </Folder>
+  </Folder>
+  <Placemark>
+    <name>Compound</name>
+    <MultiGeometry>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>-3.5850,55.9700 -3.5840,55.9700 -3.5840,55.9705 -3.5850,55.9705 -3.5850,55.9700</coordinates></LinearRing></outerBoundaryIs></Polygon>
+      <Point><coordinates>-3.5845,55.9702</coordinates></Point>
+    </MultiGeometry>
+  </Placemark>
+  <Placemark>
+    <name>Walkover</name>
+    <gx:Track><when>2026-12-01T10:00:00Z</when><when>2026-12-01T10:05:00Z</when>
+      <gx:coord>-3.6010 55.9695 20</gx:coord><gx:coord>-3.6020 55.9690 21</gx:coord></gx:Track>
+  </Placemark>
+  <Placemark><name>Just a label</name></Placemark>
+  <GroundOverlay><name>Old map</name><Icon><href>map.png</href></Icon></GroundOverlay>
+  <NetworkLink><name>Live layer</name><Link><href>https://example.com/layer.kml</href></Link></NetworkLink>
+</Document>
+</kml>

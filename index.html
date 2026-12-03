@@ -40,20 +40,21 @@
   "./js/feedback.js": "./js/feedback.js?v=f09b2bc7",
   "./js/fence.js": "./js/fence.js?v=eee6e5f0",
   "./js/filedrop.js": "./js/filedrop.js?v=57c4c487",
-  "./js/fileimport.js": "./js/fileimport.js?v=cadef8d5",
+  "./js/fileimport.js": "./js/fileimport.js?v=84284a0d",
   "./js/findings.js": "./js/findings.js?v=0ad6b1be",
   "./js/gaps.js": "./js/gaps.js?v=3f790332",
   "./js/gazetteer.js": "./js/gazetteer.js?v=8de7f9ff",
   "./js/geometry.js": "./js/geometry.js?v=6bc3cd92",
-  "./js/guide.js": "./js/guide.js?v=c13113d6",
+  "./js/guide.js": "./js/guide.js?v=63920cb5",
   "./js/industry.js": "./js/industry.js?v=cc1bdc2f",
+  "./js/kml.js": "./js/kml.js?v=fbef3dd9",
   "./js/licence.js": "./js/licence.js?v=3385dd2d",
   "./js/nearness.js": "./js/nearness.js?v=6807b2f9",
   "./js/ntrrun.js": "./js/ntrrun.js?v=d9b2aa63",
   "./js/osmchecks.js": "./js/osmchecks.js?v=aaacd0b5",
   "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=92c7b92e",
   "./js/outofdate.js": "./js/outofdate.js?v=769e802b",
-  "./js/placetools.js": "./js/placetools.js?v=cb7a6955",
+  "./js/placetools.js": "./js/placetools.js?v=a131b5cd",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
   "./js/presentation.js": "./js/presentation.js?v=f9a779b1",
   "./js/projectstore.js": "./js/projectstore.js?v=c0e11ae3",
@@ -90,7 +91,7 @@
   "./js/ws/runcard.js": "./js/ws/runcard.js?v=de99b1a5",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=4a426567",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=55555625",
-  "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=258c7cdc",
+  "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=5d7bc598",
   "./js/ws/state.js": "./js/ws/state.js?v=5638e5ff",
   "@turf/turf": "./js/vendor/turf.js?v=555787c6",
   "osmtogeojson": "./js/vendor/osmtogeojson.js?v=75ffea00"
@@ -165,7 +166,7 @@
         <li><button type="button" class="start" data-start="example"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="start-text"><b>Describe a place</b><span class="start-eg" data-example="place">Screen a 10 km² area between Swaffham and Castle Acre, Norfolk, for the proposed Droves solar farm</span></span></button></li>
         <li><button type="button" class="start" data-start="example"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg><span class="start-text"><b>Paste coordinates</b><span class="start-eg" data-example="coordinates">Screen the Scoop Hill wind farm site: about 57 km² centred on 55.2734, -3.3316</span></span></button></li>
         <li><button type="button" class="start" data-start="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7l8-3 7 6-3 9-11-2z"/><circle cx="5" cy="7" r="1.6"/><circle cx="13" cy="4" r="1.6"/><circle cx="20" cy="10" r="1.6"/></svg><span class="start-text"><b>Draw it on the map</b><span class="start-how">A point, a route or a boundary</span></span></button></li>
-        <li><button type="button" class="start" data-start="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg><span class="start-text"><b>Use a site file</b><span class="start-how">A shapefile, zip or GeoJSON. Or paste an ArcGIS service address in the box below</span></span></button></li>
+        <li><button type="button" class="start" data-start="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg><span class="start-text"><b>Use a site file</b><span class="start-how">A shapefile, zip, GeoJSON or KML. Or paste an ArcGIS service address in the box below</span></span></button></li>
       </ul>
       <p class="guide-link"><button type="button" class="inline-link" data-open-guide>How to use Tobler: where everything is</button></p>
       <p class="note">Tobler is being tested. Conversations are saved so we can improve it. You can turn this off in <button type="button" class="inline-link" data-open-settings>settings</button>.</p>
@@ -189,9 +190,9 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12"/></svg><span class="sr">Draw a rectangle</span></button>
       <button type="button" data-mode="circle" aria-pressed="false" title="Draw a circle">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.2"/></svg><span class="sr">Draw a circle</span></button>
-      <button type="button" data-action="file" title="Use a site file (shapefile, zip or GeoJSON)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg><span class="sr">Use a site file (shapefile, zip or GeoJSON)</span></button>
-      <input type="file" id="site-file" multiple hidden accept=".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json">
+      <button type="button" data-action="file" title="Use a site file (shapefile, zip, GeoJSON or KML)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg><span class="sr">Use a site file (shapefile, zip, GeoJSON or KML)</span></button>
+      <input type="file" id="site-file" multiple hidden accept=".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz">
       <span class="tools-gap"></span>
       <button type="button" data-action="done" class="tools-done" title="Stop drawing and close the tools">Done</button>
       <button type="button" data-action="delete" title="Delete the selected shape" disabled>
@@ -303,7 +304,7 @@
   </article>
 </template>
 
-<div class="drop-overlay" id="drop-overlay" aria-hidden="true"><p><strong>Drop the site's file</strong>A shapefile folder or zip, or GeoJSON. It's read here in your browser, not uploaded.</p></div>
+<div class="drop-overlay" id="drop-overlay" aria-hidden="true"><p><strong>Drop the site's file</strong>A shapefile folder or zip, GeoJSON, or KML/KMZ. It's read here in your browser, not uploaded.</p></div>
 
 <!-- A site from a map or feature service (26 Nov; claude/site-from-service-spec.md): a floating panel over the map. -->
 <section class="svc-panel" id="svc-panel" hidden aria-label="Pick your site from a service">

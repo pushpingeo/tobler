@@ -1,4 +1,4 @@
-// Headless browser check of site files (Rob, 23 Nov): a shapefile zip or loose files picked or dropped on the page are
+// Headless browser check of site files (Rob, 23 Nov; KML and KMZ 3 Dec): a shapefile zip, loose files, KML or KMZ picked or dropped on the page are
 // read in the browser, shown on the map, picked from a card (or in words), and copied into places. The model is
 // scripted, so this checks the page and tools, not the model. Desktop and phone. Folder drops (a real person dragging
 // a folder from their file manager) can't be simulated headless; a drop of loose files can.
@@ -140,6 +140,23 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   ps = await places(page);
   const oddCrs = await page.evaluate(() => window.__ws.host.places().at(-1).origin.crs);
   check(ps[4].name === "Odd block" && /no datum shift/.test(oddCrs.warning || "") && oddCrs.chosen_by === "the person", `${label}: settled in words, made the site, and flagged (${JSON.stringify(oddCrs).slice(0, 120)})`);
+
+  // 5b. KML from Google Earth (3 Dec): dropped, listed with what was left out, an outline picked; then a KMZ is the site at once.
+  const before = (await places(page)).length, cards = await page.evaluate(() => document.querySelectorAll(".filecard").length);
+  await drop(page, ["sites.kml"]);
+  await page.waitForFunction((n) => document.querySelectorAll(".filecard").length === n + 1, cards, { timeout: 15000 });
+  card = await lastCard(page);
+  check(/sites\.kml: 2 polygons, 2 lines, 3 points\. Which is the site\?/.test(card.text) && /WGS 84 \(EPSG:4326\), the KML standard: already on WGS 84/.test(card.text), `${label}: a KML is listed and read as WGS 84 by its standard (${card.text.slice(0, 200)})`);
+  check(/network link not followed/.test(card.text) && /image overlay left out/.test(card.text), `${label}: the card says what in the KML wasn't used`);
+  if (label === "phone") await page.screenshot({ path: `/tmp/sitefile-${label}-kml.png` });
+  await page.evaluate(() => { const c = [...document.querySelectorAll(".filecard")].at(-1); c.querySelectorAll(".feats input")[0].click(); c.querySelector('[data-op="parts"]').click(); });
+  ps = await places(page);
+  const kmlOrigin = await page.evaluate(() => window.__ws.host.places().at(-1).origin);
+  check(ps.length === before + 1 && ps.at(-1).name === "Red line & yard" && ps.at(-1).role === "footprint" && kmlOrigin.file === "sites.kml" && kmlOrigin.steps.some((t) => /hole filled/.test(t)), `${label}: the KML outline is the site, its hole filled and said (${JSON.stringify(ps.at(-1))})`);
+  await page.setInputFiles("#site-file", FIX + "redline.kmz");
+  await page.waitForFunction((n) => window.__ws.host.places().length === n + 2, before, { timeout: 15000 });
+  ps = await places(page);
+  check(ps.at(-1).name === "Zipped plot" && ps.at(-1).method === "file", `${label}: a KMZ picked with the file button is the site straight away`);
 
   // 6. Something unusable is explained.
   await drop(page, ["areas.dbf"]);
