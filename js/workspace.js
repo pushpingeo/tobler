@@ -12,6 +12,7 @@ import { initServicePanel } from "./ws/servicepanel.js";
 import { initChat } from "./ws/chat.js";
 import { initSheet } from "./ws/sheet.js";
 import { initGuide } from "./ws/guide.js";
+import { initVoicePrefetch } from "./ws/voiceprefetch.js";
 
 initSettings();
 initReference();
@@ -25,3 +26,4 @@ initServicePanel();
 initChat();
 initSheet();
 initGuide();
+initVoicePrefetch();

@@ -216,7 +216,9 @@ The dated history and reasons are in `docs/decisions.md`; these shape daily work
 - **The briefing's voice** (2 Dec night): Kokoro-82M in a worker, with Tobler's own text-to-sound step (`js/g2p.js`,
   misaki's dictionaries and `catalogue/lexicon.json`); no eSpeak or other GPL code, ever (a test). A name said wrongly
   is a lexicon line, heard in the `voice-samples` Action before it counts. Model files only from the atlas's voice
-  folder, checked against its manifest; no voice means silent with captions, said plainly.
+  folder, checked against its manifest; no voice means silent with captions, said plainly. The model is fetched ahead from the
+  workspace on a desktop; report.html and video.html are cross-origin isolated by `coi-sw.js` (one reload, first visit
+  only) so the voice can use threads (3 Dec). Anything cross-origin those two pages load must allow CORS.
 - **Scope:** three skills stay visible, an early one marked. Quality means trust in the process, not scoring Tobler's
   decisions against a consultant's. New ideas go on `claude/enhancements.md`, not into the plan.
 

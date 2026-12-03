@@ -123,4 +123,53 @@ test("a deploy loads together: the worker and Kokoro are stamped in the pages th
   assert.match(read("js/vendor/ort-1.31.1/LICENSE"), /MIT License/);
 });
 
+// ---- Faster first briefing (3 Dec): prefetch, threads, time left ----
+const VC = await import("../js/voiceclient.js");
+const ISO = await import("../js/isolate.js");
+
+test("the workspace prefetches the voice only on a desktop, with the voice on and no data saver", () => {
+  const base = { on: true, supported: true, coarse: false, saveData: false, voice: null, connection: "4g" };
+  assert.equal(VC.prefetchPlan(base), "go");
+  assert.equal(VC.prefetchPlan({ ...base, coarse: true }), "phone");
+  assert.equal(VC.prefetchPlan({ ...base, saveData: true }), "saving data");
+  assert.equal(VC.prefetchPlan({ ...base, connection: "slow-2g" }), "saving data");
+  assert.equal(VC.prefetchPlan({ ...base, voice: "off" }), "voice off");
+  assert.equal(VC.prefetchPlan({ ...base, on: false }), "off");
+  assert.equal(VC.prefetchPlan({ ...base, supported: false }), "unsupported");
+});
+
+test("isolation: register and reload once, never loop, and the switch removes it", () => {
+  const base = { isolateOn: true, voiceOn: true, sw: true, secure: true, isolated: false, skip: false, tried: false };
+  assert.equal(ISO.isolationPlan(base), "register-reload");
+  assert.equal(ISO.isolationPlan({ ...base, tried: true }), "none"); // reloaded once already and still not isolated
+  assert.equal(ISO.isolationPlan({ ...base, isolated: true }), "keep");
+  assert.equal(ISO.isolationPlan({ ...base, skip: true }), "none");
+  assert.equal(ISO.isolationPlan({ ...base, voiceOn: false }), "none");
+  assert.equal(ISO.isolationPlan({ ...base, isolateOn: false, isolated: true }), "unregister");
+  assert.equal(ISO.isolationPlan({ ...base, sw: false }), "none");
+  assert.equal(ISO.isolationPlan({ ...base, secure: false }), "none");
+  assert.equal(ISO.isolation.isolated, false); // in Node: nothing to isolate, and no throw
+});
+
+test("the service worker touches only the report and briefing pages and the voice's own workers", () => {
+  const sw = read("coi-sw.js");
+  const pages = new RegExp(sw.match(/const PAGES = \/(.+)\/;/)[1]), workers = new RegExp(sw.match(/const WORKERS = \/(.+)\/;/)[1]);
+  for (const p of ["/report.html", "/tobler/video.html"]) assert.ok(pages.test(p), p);
+  for (const p of ["/", "/index.html", "/workspace.html", "/sheet.html", "/series.html", "/oauth.html"]) assert.ok(!pages.test(p), p);
+  assert.ok(workers.test("/js/voiceworker.js") && workers.test("/js/vendor/ort-1.31.1/ort-wasm-simd-threaded.mjs"));
+  assert.ok(!workers.test("/js/vendor/duckdb/duckdb-browser-eh.worker.js") && !workers.test("/js/vendor/maplibre-gl.js"));
+  assert.match(sw, /u\.origin !== self\.location\.origin\) return/); // nothing cross-origin is ever answered by it
+  assert.match(read("js/voiceworker.js"), /self\.crossOriginIsolated \? Math\.max\(1, Math\.min\(4, m\.threads/);
+});
+
+test("time left: from the measured speed, rounded as a person would say it, nothing before a measure", () => {
+  assert.equal(VC.secondsLeft(["a b c"], {}), null);
+  assert.equal(VC.leftWords(null), "");
+  const s = VC.secondsLeft(["one two three four five six seven eight nine ten"], { speed: 2 }); // 10 words / 2.36 × 2
+  assert.ok(Math.abs(s - 8.47) < 0.01, String(s));
+  assert.equal(VC.leftWords(30), "under a minute left");
+  assert.equal(VC.leftWords(80), "about a minute left");
+  assert.equal(VC.leftWords(400), "about 7 min left");
+});
+
 console.log(`${passed} voice tests passed`);

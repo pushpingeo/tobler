@@ -20,4 +20,10 @@ export const CONFIG = {
   // whose files never change, with a manifest of sizes and SHA-256. Empty: no voice, and briefings play silent.
   voiceBase: "https://data.asktobler.com/voice/kokoro-82m-v1.0/",
   voices: { lily: { id: "bf_lily", name: "Lily" }, daniel: { id: "bm_daniel", name: "Daniel" } },
+  // Several threads for the voice (3 Dec): the report and briefing pages are made cross-origin isolated by a small
+  // service worker (coi-sw.js, js/isolate.js). false: the service worker is removed and the voice uses one thread.
+  isolate: true,
+  // Fetch the voice model in the background once the workspace has settled (3 Dec), on a desktop, so the first
+  // briefing doesn't wait for 93 MB. false: it downloads on the report page, as before.
+  prefetchVoice: true,
 };

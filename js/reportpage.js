@@ -1,5 +1,6 @@
 // The report page (report.html): reads a run from the link's # part (js/share.js) and draws the report. On screen it's
 // a web page with live maps; printed or saved as PDF it's an A4 report, with the maps as pictures (labels drawn in).
+import { isolation } from "./isolate.js"; // first: may reload the page once so the voice can use several threads (3 Dec)
 import { whereWords } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import * as U from "./units.js";
@@ -7,7 +8,7 @@ import { topicOf, topicInfo, colourExpression } from "./findings.js";
 import { decodeRun, seriesLink, videoLink } from "./share.js";
 import { canBrief } from "./briefing.js";
 import { makeBriefing, sentencesOf } from "./briefingsource.js";
-import { createVoice, voiceOn, voiceSupported, asksFirst } from "./voiceclient.js";
+import { createVoice, voiceOn, voiceSupported, asksFirst, secondsLeft, leftWords } from "./voiceclient.js";
 import { runDistancesLine, runRings, changesLine } from "./reach.js";
 import { DISCLAIMER } from "./disclaimer.js";
 import { seaLines, seaMatters } from "./seavalues.js";
@@ -47,7 +48,7 @@ const when = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? "" : 
 
 const main = $("report");
 const pending = [];
-window.__report = { ready: false, maps: [] };
+window.__report = { ready: false, maps: [], isolation };
 
 // Maps in a hidden tab don't draw until it's shown, so any picture still missing is taken just before printing.
 const captures = [];
@@ -159,31 +160,56 @@ try {
 
 // The briefing's voice, made ahead while the report is read (Rob, 2 Dec night): on a desktop only (a phone asks on
 // the briefing page first), in a background thread, sentence by sentence into this browser's store, so Watch
-// briefing plays at once. The button says how far it has got. Nothing here changes the report.
+// briefing plays at once. The button says how far it has got and, once a few clips have been timed, about how long is
+// left (3 Dec). If the tab is in the background, its title says the same, and "✓ Briefing ready" when it's done.
+// Every clip is kept as it's made, so closing the tab loses nothing. Nothing here changes the report.
 async function voiceAhead(record) {
   const key = store("voice") || "lily";
   if (key === "off" || !voiceOn() || !voiceSupported() || asksFirst()) return;
   await new Promise((ok) => setTimeout(ok, 1500));
   const note = document.createElement("small");
   note.className = "voice-note";
+  const KEPT = " Each sentence is kept as it's made: close this tab and it carries on from there next time.";
   const say = (t, title) => { note.textContent = t; $("watch").title = title; if (!note.isConnected) $("watch").append(note); };
+  const tab = tabTitle();
   try {
     const get = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r; });
     const { briefing, check } = await makeBriefing(record, { get, units: UNITS });
     if (!check.ok) return;
-    const voice = createVoice({ get, onState: (st) => { if (st.state === "loading" && st.total) say(`voice download ${Math.round((100 * st.loaded) / st.total)}%`, "Downloading the briefing's voice (once)"); } });
+    const voice = createVoice({ get, onState: (st) => { if (st.state === "loading" && st.total) { const pc = Math.round((100 * st.loaded) / st.total); say(`voice download ${pc}%`, `Downloading the briefing's voice (93 MB, once; kept in this browser).${KEPT}`); tab.show(`Voice download ${pc}%`); } } });
     const all = sentencesOf(briefing);
-    let done = 0;
+    let done = 0, made = 0;
     for (const x of all) {
-      await voice.say(x, key);
-      done++;
-      say(done < all.length ? `voice ${Math.round((100 * done) / all.length)}%` : "voice ready", done < all.length ? "Voicing the briefing in the background" : "The briefing's voice is ready");
+      const c = await voice.say(x, key);
+      done++; if (!c.cached) made++;
+      // The estimate waits for three timed clips; one clip's speed includes the model warming up.
+      const left = done < all.length && made >= 3 ? leftWords(secondsLeft(all.slice(done), voice.status())) : "";
+      const pc = Math.round((100 * done) / all.length);
+      if (done < all.length) {
+        say(`voice ${pc}%${left ? `, ${left.replace(" left", "")}` : ""}`, `Voicing the briefing in the background${left ? ` (${left})` : ""}.${KEPT}`);
+        tab.show(`Voicing ${pc}%`);
+      } else { say("voice ready", "The briefing's voice is ready"); tab.ready(); }
     }
     window.__report.voice = { sentences: all.length, status: voice.status() };
   } catch (e) {
     window.__report.voiceError = e.message || String(e);
+    tab.reset();
     note.remove(); $("watch").title = "A two-to-three-minute walk through this screen (captions; the voice couldn't be made here)";
   }
+}
+
+// The tab's title while the voice is made: progress only while the tab is in the background, "✓ Briefing ready" when
+// it finishes there, and the report's own title back once the person returns.
+function tabTitle() {
+  let base = null, finished = false;
+  const own = () => (base ??= document.title);
+  const back = () => { if (base != null && !document.hidden) document.title = base; };
+  addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(back, finished ? 4000 : 0); });
+  return {
+    show(t) { const b = own(); if (document.hidden) document.title = `${t} · ${b}`; },
+    ready() { finished = true; const b = own(); if (document.hidden) document.title = `✓ Briefing ready · ${b}`; },
+    reset() { if (base != null) document.title = base; },
+  };
 }
 
 function render(record) {

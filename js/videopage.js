@@ -9,11 +9,12 @@
 // The map here is a display, not an output (Rob, 2 Dec; docs/decisions.md): Web Mercator like the workspace map,
 // with no coordinates, grid, ticks or scale. If any of those is ever wanted, it goes through the run's presentation
 // CRS (invariant 10) like the map sheets. A test keeps this file free of them.
+import { isolation } from "./isolate.js"; // first: may reload the page once so the voice can use several threads (3 Dec)
 import { openRun } from "./runsource.js";
 import * as U from "./units.js";
 import { canBrief, timeline } from "./briefing.js";
 import { makeBriefing, sentencesOf } from "./briefingsource.js";
-import { createVoice, voiceOn, voiceSupported, asksFirst, VOICES, MODEL_MB } from "./voiceclient.js";
+import { createVoice, voiceOn, voiceSupported, asksFirst, VOICES, MODEL_MB, secondsLeft, leftWords } from "./voiceclient.js";
 import { topicInfo, colourExpression } from "./findings.js";
 
 const $ = (s) => document.querySelector(s);
@@ -31,7 +32,7 @@ const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const ramp = (t, start, len) => ease(clamp((t - start) / len));
 const lerp = (a, b, k) => a + (b - a) * k;
 const W = 1920, H = 1080, PANEL = 700;
-window.__video = { ready: false };
+window.__video = { ready: false, isolation };
 
 // ---- Geometry for display only (the record is WGS 84; nothing here is measured) ----
 const coordsOf = (g) => (!g ? [] : g.type === "Point" ? [g.coordinates] : g.type === "MultiPoint" || g.type === "LineString" ? g.coordinates
@@ -365,12 +366,12 @@ async function main() {
   const missing = (t) => (voiceFailed || !voice ? null : said.find((x) => x.at + x.len > t && x.at <= t + 0.05 && !clips.has(x.text)) || null);
 
   // ---- Voicing: every sentence in order, kept in the store; started on Play, or at once on a desktop ----
-  let voicing = null, doneCount = 0;
+  let voicing = null, doneCount = 0, madeCount = 0;
   const startVoicing = () => (voicing ??= (async () => {
     try {
       await voice.load();
       for (const x of sentencesOf(briefing)) {
-        if (!clips.has(x)) { const c = await voice.say(x, voiceKey); clips.set(x, { audio: c.audio, seconds: c.seconds }); retime(); }
+        if (!clips.has(x)) { const c = await voice.say(x, voiceKey); clips.set(x, { audio: c.audio, seconds: c.seconds }); if (!c.cached) madeCount++; retime(); }
         doneCount++; paintVoice(voice.status());
         if (holding && !missing(t)) { holding = false; if (playing) { stopAudio(); resync(); } }
       }
@@ -390,7 +391,9 @@ async function main() {
     if (asksFirst() && !voiceAsked && got < n) { el.textContent = `Plays with captions. The voice is a ${MODEL_MB} MB download, so it waits until you turn it on.`; return; }
     if (got >= n) { el.textContent = `Voice ready: ${VOICES[voiceKey].name}.${speed}`; return; }
     if (st.state === "loading") { el.textContent = st.total && st.loaded < st.total ? `Downloading the voice: ${Math.round((100 * st.loaded) / st.total)}% of ${MODEL_MB} MB (once; kept in this browser).` : "Starting the voice…"; return; }
-    el.textContent = `${holding ? "Waiting for the voice: " : "Voicing: "}${got} of ${n} sentences ready.${speed}`;
+    // About how long is left, once three clips have been timed here (3 Dec); the made ones are kept, so a reload resumes.
+    const left = madeCount >= 3 ? leftWords(secondsLeft(said.filter((x) => !clips.has(x.text)).map((x) => x.text), st)) : "";
+    el.textContent = `${holding ? "Waiting for the voice: " : "Voicing: "}${got} of ${n} sentences ready${left ? `, ${left}` : ""}.${speed}${left ? " Each sentence is kept as it's made, so you can leave and come back." : ""}`;
   }
 
   // ---- Playing ----

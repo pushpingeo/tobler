@@ -2,10 +2,14 @@
 // The page sends phonemes (js/g2p.js runs in the page) and gets audio back. Nothing here reaches anywhere but the
 // voice folder on data.asktobler.com and the browser's own cache.
 //
-// Messages in:  { type: "init", kokoro, ort, wasm, base }   URLs: js/kokoro.js and the vendored runtime, stamped by the page
+// Messages in:  { type: "init", kokoro, ort, wasm, base, voices, threads }   URLs: js/kokoro.js and the vendored runtime,
+//                 stamped by the page; threads: how many the page wants (1 unless it's cross-origin isolated)
+//               { type: "fetch", kokoro, base, voices }   download and check the files into the cache only (the
+//                 workspace's prefetch, 3 Dec); no model is started
 //               { type: "say", id, phonemes, voice }
 // Messages out: { type: "progress", loaded, total } while the model downloads (only the first time)
-//               { type: "ready", threads, cached }  { type: "clip", id, audio, seconds, took }  { type: "error", id?, message }
+//               { type: "ready", threads, cached }  { type: "fetched", cached }
+//               { type: "clip", id, audio, seconds, took }  { type: "error", id?, message }
 //
 // The model is fetched once per version and kept in the Cache Storage named below; each file is checked against the
 // manifest's SHA-256 before it's kept, so a broken download is thrown away rather than played.
@@ -30,21 +34,28 @@ async function cachedFile(file, onBytes) {
   return { buf: buf.buffer, cached: false };
 }
 
-async function init(m) {
+// The files, from the cache or downloaded with progress and checked. Returns [model, tokenizer, ...voices] and
+// whether every one was already cached.
+async function files(m) {
   base = m.base;
-  K = await import(m.kokoro);
-  ort = await import(m.ort);
-  ort.env.wasm.wasmPaths = m.wasm;
-  // Threads need a cross-origin-isolated page, which GitHub Pages can't give; one thread otherwise.
-  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+  K ??= await import(m.kokoro);
   const manifest = await (await fetch(new URL("manifest.json", base), { cache: "no-cache" })).json();
   const want = (p) => manifest.files.find((f) => f.path === p) || { path: p };
-  const files = [want("onnx/model_quantized.onnx"), want("tokenizer.json"), ...m.voices.map((v) => want(`voices/${v}.bin`))];
-  const total = files.reduce((a, f) => a + (f.bytes || 0), 0), done = new Map();
+  const list = [want("onnx/model_quantized.onnx"), want("tokenizer.json"), ...m.voices.map((v) => want(`voices/${v}.bin`))];
+  const total = list.reduce((a, f) => a + (f.bytes || 0), 0), done = new Map();
   const tick = () => postMessage({ type: "progress", loaded: [...done.values()].reduce((a, b) => a + b, 0), total });
   let allCached = true;
   const got = [];
-  for (const f of files) { const r = await cachedFile(f, (n) => { done.set(f.path, n); tick(); }); allCached &&= r.cached; got.push(r.buf); }
+  for (const f of list) { const r = await cachedFile(f, (n) => { done.set(f.path, n); tick(); }); allCached &&= r.cached; got.push(r.buf); }
+  return { got, allCached };
+}
+
+async function init(m) {
+  const { got, allCached } = await files(m);
+  ort = await import(m.ort);
+  ort.env.wasm.wasmPaths = m.wasm;
+  // Threads need a cross-origin-isolated page (js/isolate.js); the page says how many, and one is always safe.
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, m.threads || 1)) : 1;
   const [model, tokenizer, ...vs] = got;
   // The phoneme vocabulary is the tokenizer's (onnx-community's config.json is only the model type).
   vocab = K.vocabOf(JSON.parse(new TextDecoder().decode(tokenizer)));
@@ -57,6 +68,7 @@ let queue = Promise.resolve();
 self.onmessage = (e) => {
   const m = e.data;
   if (m.type === "init") { queue = queue.then(() => init(m)).catch((err) => postMessage({ type: "error", message: err.message || String(err) })); return; }
+  if (m.type === "fetch") { queue = queue.then(() => files(m)).then((r) => postMessage({ type: "fetched", cached: r.allCached })).catch((err) => postMessage({ type: "error", message: err.message || String(err) })); return; }
   if (m.type === "say") {
     queue = queue.then(async () => {
       if (!session) throw new Error("the voice isn't loaded");

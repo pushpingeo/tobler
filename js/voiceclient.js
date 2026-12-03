@@ -20,6 +20,59 @@ export const voiceSupported = () => typeof Worker !== "undefined" && typeof WebA
 // A phone or tablet asks before a 93 MB download; a desktop fetches it in the background (Rob, 2 Dec night).
 export const asksFirst = () => !!globalThis.matchMedia?.("(pointer: coarse)").matches;
 export const MODEL_MB = 93;
+// Threads for the voice: up to four, only on a cross-origin-isolated page (one otherwise, as GitHub Pages gives).
+export const threadsWanted = () => (globalThis.crossOriginIsolated ? Math.max(1, Math.min(4, globalThis.navigator?.hardwareConcurrency || 1)) : 1);
+
+// ---- How long is left ----
+// The voice speaks about 2.36 words a second (measured in the voice-samples Action, 2 Dec). `speed` is seconds of work
+// per second of speech on this device (from the clips made so far). Seconds of work left, or null before there's a
+// measure.
+export const WORDS_PER_SECOND = 2.36;
+export function secondsLeft(sentences, { speed } = {}) {
+  if (!speed || !Number.isFinite(speed)) return null;
+  const words = sentences.reduce((a, x) => a + String(x).split(/\s+/).filter(Boolean).length, 0);
+  return (words / WORDS_PER_SECOND) * speed;
+}
+// Words for it, rounded the way a person would say them; never more precise than a measure from a few clips.
+export function leftWords(sec) {
+  if (sec == null) return "";
+  if (sec < 45) return "under a minute left";
+  const min = Math.round(sec / 60);
+  return min <= 1 ? "about a minute left" : `about ${min} min left`;
+}
+
+// ---- The workspace's prefetch (3 Dec) ----
+// Download and check the model into the browser's cache, with no model started, so a later report or briefing finds it
+// there. A desktop only (a phone asks first, as before), not when the browser asks to save data or the voice is off.
+// Resolves to { fetched, cached } or { skipped: why }.
+export function prefetchPlan({ on, supported, coarse, saveData, voice, connection }) {
+  if (!on) return "off";
+  if (!supported) return "unsupported";
+  if (voice === "off") return "voice off";
+  if (coarse) return "phone";
+  if (saveData || /(^|-)2g$/.test(connection || "")) return "saving data";
+  return "go";
+}
+export function prefetchVoice({ onState = () => {} } = {}) {
+  const plan = prefetchPlan({ on: voiceOn() && CONFIG.prefetchVoice !== false, supported: voiceSupported(), coarse: asksFirst(), saveData: !!globalThis.navigator?.connection?.saveData, voice: (() => { try { return localStorage.getItem("tobler.voice"); } catch { return null; } })(), connection: globalThis.navigator?.connection?.effectiveType });
+  if (plan !== "go") return Promise.resolve({ skipped: plan });
+  return modelCached().then((hit) => (hit ? { skipped: "already cached" } : fetchAll(onState)));
+}
+// Whether the model file is already in the worker's cache (the same Cache Storage, read from the page).
+const modelCached = () => (globalThis.caches ? caches.open("tobler-voice").then((c) => c.match(new URL("onnx/model_quantized.onnx", CONFIG.voiceBase).href)).then((r) => !!r).catch(() => false) : Promise.resolve(false));
+function fetchAll(onState) {
+  const w = new Worker(WORKER, { type: "module" });
+  return new Promise((ok) => {
+    w.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === "progress") onState({ loaded: m.loaded, total: m.total });
+      else if (m.type === "fetched") { w.terminate(); ok({ fetched: true, cached: m.cached }); }
+      else if (m.type === "error") { w.terminate(); ok({ skipped: "failed", reason: m.message }); }
+    };
+    w.onerror = (e) => { w.terminate(); ok({ skipped: "failed", reason: e.message || "the voice worker didn't start" }); };
+    w.postMessage({ type: "fetch", kokoro: KOKORO, base: CONFIG.voiceBase, voices: Object.values(VOICES).map((v) => v.id) });
+  });
+}
 
 // ---- The clip store ----
 let dbp = null;
@@ -48,6 +101,8 @@ export function createVoice({ get, onState = () => {} } = {}) {
     return (g2p = createG2P(dict, lex));
   }
   // Start the voice: words, then the model (from the cache, or downloaded with progress). Safe to call twice.
+  // Several threads when the page is cross-origin isolated (js/isolate.js); if the threaded start fails, once more
+  // on one thread, which is how it ran before 3 Dec.
   function load() {
     if (ready) return ready;
     if (!voiceOn()) { set({ state: "failed", reason: "The voice is switched off." }); return (ready = Promise.reject(new Error(st.reason))); }
@@ -55,18 +110,12 @@ export function createVoice({ get, onState = () => {} } = {}) {
     set({ state: "loading" });
     ready = (async () => {
       await words();
-      worker = new Worker(WORKER, { type: "module" });
-      await new Promise((ok, no) => {
-        worker.onmessage = (e) => {
-          const m = e.data;
-          if (m.type === "progress") set({ loaded: m.loaded, total: m.total });
-          else if (m.type === "ready") { set({ state: "ready", threads: m.threads, cached: m.cached }); ok(); }
-          else if (m.type === "clip") { const w = waiting.get(m.id); waiting.delete(m.id); w?.ok(m); }
-          else if (m.type === "error") { if (m.id != null) { const w = waiting.get(m.id); waiting.delete(m.id); w?.no(new Error(m.message)); } else no(new Error(m.message)); }
-        };
-        worker.onerror = (e) => no(new Error(e.message || "the voice worker didn't start"));
-        worker.postMessage({ type: "init", kokoro: KOKORO, ort: ORT, wasm: WASM, base: CONFIG.voiceBase, voices: Object.values(VOICES).map((v) => v.id) });
-      });
+      const want = threadsWanted();
+      try { await start(want); } catch (e) {
+        if (want <= 1 || /checksum|fetch|network|load failed|NetworkError|CORS|\d{3}$/i.test(String(e.message || e))) throw e;
+        worker?.terminate(); worker = null;
+        await start(1);
+      }
     })().catch((e) => {
       const msg = String(e.message || e);
       // A blocked or offline host shows as a failed fetch; say it the way a person would meet it.
@@ -76,6 +125,20 @@ export function createVoice({ get, onState = () => {} } = {}) {
       throw new Error(reason);
     });
     return ready;
+  }
+  function start(threads) {
+    worker = new Worker(WORKER, { type: "module" });
+    return new Promise((ok, no) => {
+      worker.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === "progress") set({ loaded: m.loaded, total: m.total });
+        else if (m.type === "ready") { set({ state: "ready", threads: m.threads, cached: m.cached }); ok(); }
+        else if (m.type === "clip") { const w = waiting.get(m.id); waiting.delete(m.id); w?.ok(m); }
+        else if (m.type === "error") { if (m.id != null) { const w = waiting.get(m.id); waiting.delete(m.id); w?.no(new Error(m.message)); } else no(new Error(m.message)); }
+      };
+      worker.onerror = (e) => no(new Error(e.message || "the voice worker didn't start"));
+      worker.postMessage({ type: "init", kokoro: KOKORO, ort: ORT, wasm: WASM, base: CONFIG.voiceBase, voices: Object.values(VOICES).map((v) => v.id), threads });
+    });
   }
   // Whether the voice's folder answers at all: its small manifest, within a few seconds. A blocked or offline host is
   // known before anything plays, so the briefing starts silent rather than changing its timing mid-way.

@@ -4061,3 +4061,34 @@ so it's Rob's call; the fixtures check fails until then.
 - Tested: `test/fileimport.test.mjs` (4 new tests, fixtures `sites.kml`, `prefixed.kml`, `redline.kmz`) and
   `scripts/browser-sitefile.mjs` (KML dropped, KMZ picked; desktop and phone). Not tested: real Google Earth or My Maps
   exports beyond the hand-written fixtures.
+
+## 3 Dec, evening: the first briefing, faster (Rob: "yes please proceed")
+Rob's first live briefing: about 5 minutes to download the 92 MB model, then about 15 minutes to voice it; fine once
+made. Three changes, all in the page, no `worker/` change and no new dependency.
+- **The workspace fetches the model ahead** (`js/ws/voiceprefetch.js`, `prefetchVoice` in `js/voiceclient.js`): 15 s
+  after load, when the browser is idle, a worker downloads and checks the files into the same Cache Storage, with no
+  model started. A desktop only, not with data saver or a 2g connection, not with the voice off, not when already
+  cached. `CONFIG.prefetchVoice` switches it off. A 93 MB download for a visitor who never watches a briefing is the
+  cost; Rob chose that over waiting on the report page.
+- **Several threads** (`coi-sw.js`, `js/isolate.js`): onnxruntime needs SharedArrayBuffer for threads, which needs a
+  cross-origin-isolated page (COOP same-origin + COEP require-corp). GitHub Pages can't send headers, so a small
+  service worker of Tobler's own (not the coi-serviceworker package) adds them to report.html and video.html
+  navigations and to the voice's two worker scripts, and answers nothing else. First visit: register, reload once;
+  after that no reload. A loop is impossible (one try per page per session). If the threaded start fails, the voice
+  starts again on one thread. `?isolate=0` skips it for a visit; `CONFIG.isolate = false` unregisters it everywhere.
+  The workspace isn't isolated (its many cross-origin loads stay as they are). Up to four threads.
+  Measured here (2 cores, stand-in model): one thread 1.14× real time, two threads 0.73×, 1.56–1.68× faster. A
+  four-core laptop should do better; not measured.
+- **Saying how long, and that leaving loses nothing:** after three timed clips the report's button reads
+  "voice 40%, about 4 min" and the briefing page "…, about 4 min left" (`secondsLeft`, `leftWords`: words left at the
+  measured 2.36 words a second × this device's speed, rounded as a person would say it). The tooltip and the briefing
+  page say each sentence is kept as it's made. With the report tab in the background its title reads
+  "Voicing 40% · …", then "✓ Briefing ready · …", and goes back when the person returns. No browser notification
+  (it needs a permission prompt); held until the new speed is seen.
+- **Not known yet:** why Rob's run was so slow (about 9× real time against 1.1× here). Most likely the tab was in the
+  background (browsers lower a background tab's priority, laptops on battery more so) or the report and briefing
+  pages were voicing at once. The status line on the briefing page says the speed; worth reading next time.
+- **Test harness:** `browser-voice`, `browser-video` and `browser-fixtures` wait for the report page to settle before
+  writing to it (it may reload once). `browser-voice` answers tobler-api's attribution lookup with 503 rather than
+  counting it as an error (it failed on main for that). New `scripts/browser-voice-speed.mjs` serves the repo over a
+  real local server, which a service worker needs.

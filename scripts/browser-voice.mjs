@@ -58,6 +58,8 @@ async function context({ phone = false, tamper = null } = {}) {
   await ctx.route(/^https:\/\//, (route) => {
     const u = route.request().url();
     if (u === "https://tiles.openfreemap.org/styles/positron") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(BLANK) });
+    // The report looks up attributions through tobler-api; here it's simply unavailable, as when the Worker is down.
+    if (u.startsWith("https://tobler-api.robdunfey.workers.dev/")) return route.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" }, body: "" });
     errors.push(`asked outside: ${u}`); return route.abort();
   });
   await ctx.route(/\/js\/config\.js/, (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: configJs(`http://localhost:${PORT}/${tamper ? "tampered" : "good"}/`) }));
@@ -67,6 +69,8 @@ async function context({ phone = false, tamper = null } = {}) {
   page.on("console", (m) => { if (process.env.VERBOSE) console.log("console:", m.type(), m.text()); });
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.goto("http://localhost:8000/report.html");
+  // The report page may reload itself once to become cross-origin isolated (js/isolate.js, 3 Dec); wait for it.
+  await page.waitForFunction(() => window.__report && window.__report.ready, null, { timeout: 60000 });
   await putProject(page, { id: pid, name: SLUG, places: [], runs: [record] });
   return { ctx, page, asked, errors };
 }
