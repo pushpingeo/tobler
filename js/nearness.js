@@ -144,6 +144,14 @@ function site(g) {
 // Shortest distance in km between two geometries (0 if they touch or overlap), or null if it can't be measured here
 // (the caller then uses its own measure). Geodesic between the nearest pair found in the plane.
 export function nearestKm(a, b) {
+  const r = nearestPair(a, b);
+  return r ? r.km : null;
+}
+
+// The same measure with where it was taken: { km, from: [lon, lat] on a, to: [lon, lat] on b }, or { km: 0 } when the
+// shapes touch, cross or one is inside the other (no single pair), or null if it can't be measured here. For drawing a
+// dimension line (the measure tool, 3 Dec).
+export function nearestPair(a, b) {
   if (!a?.coordinates || !b?.coordinates) return null;
   const A = site(a);
   if (!A) return null;
@@ -152,16 +160,16 @@ export function nearestKm(a, b) {
   // Edges that cross or touch.
   if (A.tree && B.tree) {
     const [few, many] = B.segs.length <= A.segs.length ? [B.segs, A.tree] : [A.segs, B.tree];
-    for (const s of few) if (anyCross(many, s)) return 0;
+    for (const s of few) if (anyCross(many, s)) return { km: 0 };
   }
   // One wholly inside the other (no edges cross, so one vertex per part decides it).
-  if (A.areal && B.firsts.some((p) => inside(A, p))) return 0;
-  if (B.areal && A.firsts.some((p) => inside(B, p))) return 0;
+  if (A.areal && B.firsts.some((p) => inside(A, p))) return { km: 0 };
+  if (B.areal && A.firsts.some((p) => inside(B, p))) return { km: 0 };
   // Nearest pair: each vertex of B to A, then A's vertices that could be nearer, to B.
   let best = null;
   for (const v of B.verts) {
     const c = closest(A, v[0], v[1]);
-    if (c && (!best || c[0] < best.d)) best = { d: c[0], p: [v[2], v[3]], q: [c[1], c[2]] };
+    if (c && (!best || c[0] < best.d)) best = { d: c[0], p: [v[2], v[3]], q: [c[1], c[2]] }; // p on b, q on a
   }
   if (!best) return null;
   let near;
@@ -172,8 +180,8 @@ export function nearestKm(a, b) {
   } else near = A.pts;
   for (const v of near) {
     const c = closest(B, v[0], v[1]);
-    if (c && c[0] < best.d) best = { d: c[0], p: [v[2], v[3]], q: [c[1], c[2]] };
+    if (c && c[0] < best.d) best = { d: c[0], p: [c[1], c[2]], q: [v[2], v[3]] }; // p on b, q on a
   }
   // Under a millimetre is touching (a vertex on the other shape's edge, give or take rounding).
-  return best.d < 1e-6 ? 0 : turf.distance(best.p, best.q, { units: "kilometers" });
+  return best.d < 1e-6 ? { km: 0 } : { km: turf.distance(best.p, best.q, { units: "kilometers" }), from: best.q, to: best.p };
 }

@@ -13,6 +13,7 @@ export const W = {
   draw: undefined, // the drawing tools, once the map has started; only ws/map.js and ws/places.js call them (places)
   selectedId: null, // the place selected on the map, if any (places)
   focusName: null, // the place the conversation is about (places)
+  measureId: null, // the place whose size shows on the map at rest: last drawn or clicked there (map)
   adjustingId: null, // the place whose drag handles are out (Adjust) (places)
   findingLimit: Infinity, // how far out findings are shown: the run card's slider, in km (map)
   focusOwner: null, // the list whose "Show these on the map" is on (map)

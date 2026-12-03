@@ -5,7 +5,7 @@ import * as G from "../geometry.js";
 import * as R from "../reference.js";
 import { settlementNear } from "../gazetteer.js";
 import { W, $, C, store, applyColourCss, places, counts } from "./state.js";
-import { viewBounds, scheduleRefresh, paintPlaceColour } from "./map.js";
+import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured } from "./map.js";
 import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
@@ -211,6 +211,7 @@ export function onFinish(id, ctx) {
     const p = newPlace(id, feature);
     setMode("select");
     focusPlace(p);
+    setMeasured(p.id, { hold: true }); // its size shows under its name until the next click on the map
     nameFromSettlement(p);
     return;
   }
@@ -220,6 +221,7 @@ export function onFinish(id, ctx) {
   const change = G.describeChange(p.feature, feature);
   p.feature = feature;
   if (change) logEdit(p, `${change} (on the map)`);
+  setMeasured(p.id, { hold: true });
   refreshCard(p);
   checkRuns();
 }

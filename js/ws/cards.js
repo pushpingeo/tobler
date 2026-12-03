@@ -223,6 +223,7 @@ export async function refreshCard(p) {
       role.role === "search_area" && ["What it is", `A search area (${role.why}), standing in for an outline that wasn't found. A screen of it says how much of it each finding covers, not "on site". If you have the real outline, draw it.`],
       [p.kind === "Point" ? "Location" : "Centre", `${lat.toFixed(4)}, ${lon.toFixed(4)}`],
       d.area_km2 != null && ["Area", U.area(d.area_km2)],
+      d.perimeter_km != null && ["Perimeter", U.dist(d.perimeter_km)],
       d.length_km != null && ["Length", U.dist(d.length_km)],
       d.extent_km != null && ["Across", U.dist(d.extent_km)],
       ["Country", d.offshore ? "None (offshore)" : d.countries.join(", ")],

@@ -2,6 +2,35 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 3 Dec 2026 (late afternoon): measures, without a measure tool (a user asked; Rob: "let's do 1 and 2")
+
+A user asked for a measure tool for distance and area. Rob didn't want classic-GIS clutter. Of three options put to
+him (sizes shown on what you draw or click; ask the analyst; a discreet ruler), he picked the first two and will ask
+the user what they were trying to measure before anything like the third.
+
+- **Sizes on the map, no switch.** The shape being drawn shows its area and perimeter (a line, its length; a circle,
+  its radius) next to it as the pointer moves; a place being adjusted the same. Once finished, the size sits under the
+  place's name. **Hiding is a click:** a click on the map shows the size of the place under it and hides it
+  everywhere else; Escape hides it too. Only one place shows its size at a time (`W.measureId`), so nothing builds up.
+  Rob asked whether people would want to hide the measures: this answers it without a control.
+- **The card** gains a Perimeter row (from `R.measure`, which already worked it out).
+- **The analyst's `measure` tool** (`js/placetools.js`): one thing's size, or the shortest distance between two
+  (edge to edge, 0 when they touch, cross or one holds the other), each one's size, and a bearing between two points.
+  Inputs are place names, candidate or feature ids, or typed coordinates, through the same `resolve` as every other
+  tool; the analyst sees words in both unit sets and no coordinates (invariant 3; a test). The page draws a labelled
+  dimension line between the two nearest points (`showMeasureLine` in `js/ws/map.js`), gone with the next click or
+  Escape. One prompt line: distances and areas come from `measure`, never worked out by the analyst.
+  - One tool with an optional `to`, not `distance` and `area` tools: fewer choices for the model, one thing to test.
+- **Numbers:** `js/measures.js` (new, no DOM): areas with turf on the WGS84 shape, unrounded below a square metre
+  (`R.measure` rounds to 1,000 m², too coarse for a garden); the nearest pair from `nearestPair` in `js/nearness.js`
+  (new export; `nearestKm` now calls it), measured geodesically. Never Web Mercator.
+- **The guide** says where sizes show and that the analyst can measure.
+- **Not built:** a ruler for arbitrary points (Rob waits for the user's answer); measures in the report; the measure as
+  an MCP tool (it's a natural one for the MCP-first plan: same function, same words).
+- **Approximations:** turf's area is on a sphere (as everywhere in Tobler); against the ellipsoid that's a fraction of
+  a percent. A live size while drawing is the shape so far, closed back to the first corner. Neither changes an answer.
+- No replay gate: nothing here touches a check, a reach, a skill or the run.
+
 ## 3 Dec 2026 (afternoon, later): invariant 11, grid labels follow the run's CRS (Rob: "make the change")
 
 Why: the first A3 sheet Rob saw (the 28 Nov mock-up, hand-built from R21 Culham) labelled UTM ticks in decimal

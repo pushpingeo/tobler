@@ -370,4 +370,39 @@ await test("topics: names match the checks catalogue; old themes and PS codes re
   assert.ok(!Object.values(F.TOPICS).some((t) => /^#(e3|eb|d9)[0-9a-f]{4}$/i.test(t.colour)));
 });
 
+await test("measure: a place's size, and the distance between two things, in code, drawn as a line", async () => {
+  const h = host();
+  const lines = [];
+  h.showMeasureLine = (ends, label) => { lines.push({ ends, label }); return true; };
+  const field = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-3.601, 55.969], [-3.599, 55.969], [-3.599, 55.971], [-3.601, 55.971], [-3.601, 55.969]]] } };
+  h.list.push({ name: "Field", feature: field, origin: { method: "drawn" }, status: "accepted", edits: [] });
+  h.list.push({ name: "School", feature: turf.point([-3.58, 55.97]), origin: { method: "drawn" }, status: "accepted", edits: [] });
+  const t = createPlaceTools(h);
+  const size = await t.exec("measure", { from: "Field" });
+  assert.match(size.area, /ha$/);
+  assert.match(size.perimeter, /m$/);
+  assert.equal(lines.length, 0, "a size alone draws nothing");
+  const d = await t.exec("measure", { from: "Field", to: "School" });
+  assert.equal(d.drawn_on_map, true);
+  assert.equal(d.edge_to_edge, true);
+  // About 1.2 km from the field's east edge to the school.
+  assert.match(d.distance, /^1\.[12]\d? km$/);
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].label, d.distance);
+  assert.equal(lines[0].ends.length, 2);
+  // Two points: the bearing too. The model sees no coordinates back (invariant 3).
+  h.list.push({ name: "Gate", feature: turf.point([-3.58, 55.96]), origin: { method: "drawn" }, status: "accepted", edits: [] });
+  const p = await t.exec("measure", { from: "Gate", to: "School" });
+  assert.equal(p.bearing_deg, 0);
+  assert.ok(!/\d+\.\d{3,}/.test(JSON.stringify(size) + JSON.stringify(d) + JSON.stringify(p)));
+  // Touching: no line.
+  h.list.push({ name: "Corner", feature: turf.point([-3.6, 55.97]), origin: { method: "drawn" }, status: "accepted", edits: [] });
+  const z = await t.exec("measure", { from: "Field", to: "Corner" });
+  assert.match(z.distance, /^0: they touch/);
+  assert.equal(z.drawn_on_map, false);
+  // Without a map (the gate, live replays) it still measures and says nothing was drawn.
+  delete h.showMeasureLine;
+  assert.equal((await t.exec("measure", { from: "Field", to: "School" })).drawn_on_map, false);
+});
+
 console.log(`${passed} data tests passed`);

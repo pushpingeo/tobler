@@ -21,6 +21,7 @@ import { refreshCard } from "./cards.js";
 import { el, note, activity } from "./chat.js";
 import { setSheet } from "./sheet.js";
 import { mapCredits } from "../attribution.js";
+import { shapeMeasure, measureText, labelAt } from "../measures.js";
 export const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
 
 // ---- map ---------------------------------------------------------------------------
@@ -176,6 +177,12 @@ function start() {
   map.addSource("hl", { type: "geojson", data: turf.featureCollection([]) });
   map.addLayer({ id: "hl-line", type: "line", source: "hl", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": C.ink, "line-width": 5, "line-opacity": 0.55 } }, "find-line");
   map.addLayer({ id: "hl-pt", type: "circle", source: "hl", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 11, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": C.ink, "circle-stroke-width": 2.5 } });
+  // Measures (3 Dec): the shape in hand's size as it's drawn or adjusted, and the analyst's dimension line. Gone with
+  // the next click on the map; a shape at rest shows its size under its name only while it's the one last clicked.
+  map.addSource("measure", { type: "geojson", data: turf.featureCollection([]) });
+  map.addLayer({ id: "measure-halo", type: "line", source: "measure", filter: ["==", ["get", "kind"], "dim"], paint: { "line-color": C.white, "line-width": 5, "line-opacity": 0.9 } });
+  map.addLayer({ id: "measure-line", type: "line", source: "measure", filter: ["==", ["get", "kind"], "dim"], paint: { "line-color": C.ink, "line-width": 2 } });
+  map.addLayer({ id: "measure-end", type: "circle", source: "measure", filter: ["==", ["get", "kind"], "end"], paint: { "circle-radius": 4, "circle-color": C.ink, "circle-stroke-color": C.white, "circle-stroke-width": 2 } });
   // Tap a point or an outline to see what it is (not a big area's inside: that would get in the way of the site).
   for (const id of ["find-pt", "find-line"]) map.on("click", id, (e) => findingPopup(e));
   if (map.getStyle().glyphs) {
@@ -185,6 +192,10 @@ function start() {
     map.addLayer({ id: "sitefile-label", type: "symbol", source: "sitefile", layout: { ...text, "text-field": ["get", "label"], "text-size": 11.5 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
     map.addLayer({ id: "cands-label", type: "symbol", source: "cands", layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.sea, "text-halo-color": C.white, "text-halo-width": 1.4 } });
     map.addLayer({ id: "aoi-label", type: "symbol", source: "aoi", layout: { ...text, "text-field": ["get", "label"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    // Always drawn (they're what the person is looking at), so never dropped for colliding with a place's name.
+    const always = { "text-allow-overlap": true, "text-ignore-placement": true, "text-font": ["Noto Sans Bold"], "text-size": 12.5 };
+    map.addLayer({ id: "measure-shape", type: "symbol", source: "measure", filter: ["==", ["get", "kind"], "shape"], layout: { ...always, "text-field": ["get", "label"], "text-anchor": "bottom", "text-offset": [0, -0.8] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 2.2 } });
+    map.addLayer({ id: "measure-dim-label", type: "symbol", source: "measure", filter: ["==", ["get", "kind"], "dim"], layout: { ...always, "symbol-placement": "line-center", "text-field": ["get", "label"], "text-offset": [0, -0.9], "text-keep-upright": true }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 2.2 } });
   }
 
   const st = drawStyles();
@@ -227,6 +238,20 @@ function start() {
   const lift = () => { pointerDown = false; if (liveEdit) { liveEdit = null; scheduleRefresh(); } };
   window.addEventListener("pointerup", lift);
   window.addEventListener("pointercancel", lift);
+  // A click on the map (not while drawing): the place under it shows its size, anywhere else none does, and the
+  // analyst's dimension line goes. This is the only "hide": nothing to switch on or off (Rob, 3 Dec).
+  map.on("click", (e) => {
+    if ((W.draw && W.draw.getMode() !== "select") || Date.now() < heldUntil) return;
+    const layers = ["aoi-fill", "aoi-red", "aoi-search", "aoi-pt"].filter((l) => map.getLayer(l));
+    const pid = map.queryRenderedFeatures(e.point, { layers })[0]?.properties?.pid || null;
+    measured.tool = [];
+    setMeasured(pid);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "") || e.target?.isContentEditable) return;
+    if (W.draw && W.draw.getMode() !== "select") return;
+    clearMeasures();
+  });
   W.draw.on("select", onSelect);
   W.draw.on("deselect", () => onSelect(null));
   setMode("select");
@@ -241,6 +266,43 @@ let liveQueued = false, heldFor = null; // heldFor: the place whose drag the pla
 function paintLive(snapshot) {
   const feats = snapshot.filter((f) => !places.has(f.id) && !isGuide(f)).map((f) => ({ type: "Feature", geometry: f.geometry, properties: {} }));
   map.getSource("aoi-live")?.setData(turf.featureCollection(feats));
+  // Its size as it grows, and the size of a place being adjusted as it changes: one shape each, so cheap per frame.
+  const circle = W.draw?.getMode() === "circle";
+  const adjusting = W.adjustingId && snapshot.find((f) => f.id === W.adjustingId);
+  measured.live = [...feats.map((f) => sizeLabel(f.geometry, { circle })), adjusting && sizeLabel(adjusting.geometry)].filter(Boolean);
+  paintMeasures();
+}
+
+// ---- measures (3 Dec) ----------------------------------------------------------------
+// live: the shape being drawn or adjusted; tool: the analyst's dimension line. A place at rest shows its size under
+// its name (scheduleRefresh) while it's W.measureId: the one just drawn, or last clicked on the map.
+const measured = { live: [], tool: [] };
+function sizeLabel(geometry, opt) {
+  const m = shapeMeasure(geometry, opt), at = m && labelAt(geometry);
+  return at ? { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { kind: "shape", label: measureText(m) } } : null;
+}
+function paintMeasures() { map?.getSource("measure")?.setData(turf.featureCollection([...measured.live, ...measured.tool])); }
+// Which place shows its size at rest (null: none).
+// hold: set as a shape is finished; the same click reaches the map a moment later and mustn't clear it.
+let heldUntil = 0;
+export function setMeasured(id, { hold = false } = {}) {
+  if (hold) heldUntil = Date.now() + 400;
+  const was = W.measureId;
+  W.measureId = id && places.has(id) ? id : null;
+  paintMeasures();
+  if (W.measureId !== was) scheduleRefresh();
+}
+export function clearMeasures() { measured.tool = []; setMeasured(null); }
+// The analyst's measure (js/placetools.js measure): a line between the two nearest points, labelled with its length.
+// Replaces any earlier one; gone with the next click on the map. ends: [[lon, lat], [lon, lat]].
+export function showMeasureLine(ends, label) {
+  if (!map) return false;
+  measured.tool = !ends ? [] : [
+    { type: "Feature", geometry: { type: "LineString", coordinates: ends }, properties: { kind: "dim", label } },
+    ...ends.map((c) => ({ type: "Feature", geometry: { type: "Point", coordinates: c }, properties: { kind: "end" } })),
+  ];
+  paintMeasures();
+  return true;
 }
 function scheduleLive() {
   if (liveQueued || refreshQueued || !W.draw) return;
@@ -265,7 +327,9 @@ export function scheduleRefresh() {
     const feats = [...places.values()].filter((p) => p.id !== liveEdit).map((p) => {
       const g = inTool.has(p.id) ? withExtras(p, inTool.get(p.id).geometry) : p.feature.geometry;
       const role = placeRole(p.origin || {}, p.feature?.geometry || g).role;
-      return { type: "Feature", geometry: g, properties: { pid: p.id, label: `${p.name}${role === "search_area" ? " · search area" : ""}${p.status === "proposed" ? " (proposed)" : ""}`, status: p.status || "", role } };
+      // The place last drawn or clicked shows its size under its name (not while adjusted: the live label has it).
+      const size = p.id === W.measureId && p.id !== W.adjustingId ? measureText(shapeMeasure(p.feature.geometry)) : "";
+      return { type: "Feature", geometry: g, properties: { pid: p.id, label: `${p.name}${role === "search_area" ? " · search area" : ""}${p.status === "proposed" ? " (proposed)" : ""}${size ? `\n${size}` : ""}`, status: p.status || "", role } };
     });
     map.getSource("aoi")?.setData(turf.featureCollection(feats));
     paintTree();
@@ -620,6 +684,8 @@ export function applyUnits(u) {
   scaleCtl.setUnit(U.UNIT_SETS[U.getUnits()].scale);
   places.forEach((p) => refreshCard(p));
   runs.forEach((e) => paintRun(e));
+  scheduleRefresh(); // sizes on the map are words in the units
+  if (W.draw) paintLive(W.draw.getSnapshot());
   // Rings sit on the reader's ladder: a run's rings are worked out again; others keep their distances.
   if (W.shownRun && runs.get(W.shownRun)) { ringsAround = null; paintMask(); }
   else if (ringsArgs) { ringsAround = null; drawRings(...ringsArgs); }

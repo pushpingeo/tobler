@@ -27,6 +27,7 @@ export const GUIDE = [
     lines: [
       "Each site has a card in the conversation. Adjust moves, rotates or resizes it; the bin deletes it.",
       "Or say it, for example \"make it 20 hectares\".",
+      "Sizes show on the map as you draw or adjust. Click a site to see its area and perimeter under its name; click anywhere else to hide them.",
     ],
   },
   {
@@ -57,6 +58,7 @@ export const GUIDE = [
     id: "more", title: "Other things to ask",
     lines: [
       "\"What's within 5 km?\", \"show substations near the site\", \"how far is the nearest SSSI?\", \"how high is it?\"",
+      "\"How far is the school from the site?\", \"how big is that field?\": measured in code and drawn on the map as a line, until you next click the map.",
       "\"Find data on flood zones here\": I'll look in the atlas of public map services and say what I found and on what licence.",
     ],
   },

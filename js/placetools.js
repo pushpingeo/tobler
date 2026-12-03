@@ -20,6 +20,7 @@ import { ASSET_TYPES } from "./reach.js";
 import { readAsset, settleAsset } from "./assetwords.js";
 import { searchAnchors, searchNominatim, searchNaturalEarth, searchWikidata, findFeaturesNear, featureOutline, FEATURE_TYPES, candidate, settlementNear } from "./gazetteer.js";
 import { parseCoordinates, formatLatLon } from "./coords.js";
+import { shapeMeasure, between, lineText } from "./measures.js";
 
 // Candidates of one name within this distance are one place, not a choice.
 export const SAME_PLACE_KM = 0.3;
@@ -292,6 +293,11 @@ export function placeToolDefs(skills) {
       name: "show_guide",
       description: "Show the person Tobler's guide card: where things are in the page (giving a site, drawing, the plan card, the run card, the report, Download data, sharing, settings). Use it when the person asks how to use Tobler, where a tool or button is, or what they can do. The card is shown in code; the result also gives you the guide's text, so answer their specific question from it in a line or two. Never describe a button or place in the page that the guide doesn't name.",
       input_schema: { type: "object", properties: { topic: { type: "string", enum: GUIDE.map((s) => s.id), description: "The section to open first" } } },
+    },
+    {
+      name: "measure",
+      description: "Measure in code, never in your head. With `from` alone: that thing's own size (area and perimeter for an area, length for a line). With `to` as well: the shortest distance between the two, edge to edge (0 when they touch, cross or one holds the other), each one's size, and for two points the bearing from the first to the second. Each is a place name, a candidate or feature id (C1…), or coordinates the person typed. The distance is drawn on the map as a dimension line, labelled, until the person next clicks the map. For \"how far is the school from Area 1\", \"how big is that field\", \"how long is the boundary\". A screen's findings already carry their distances (get_run); don't re-measure those. Quote the figures as given.",
+      input_schema: { type: "object", properties: { from: { type: "string", description: "Place name, candidate or feature id, or typed coordinates" }, to: { type: "string", description: "Optional: the second thing, measured to from the first" } }, required: ["from"] },
     },
     {
       name: "show_area",
@@ -994,6 +1000,32 @@ export function createPlaceTools(host) {
     const across = Math.max(turf.distance([w, (s + n) / 2], [e, (s + n) / 2]), turf.distance([(w + e) / 2, s], [(w + e) / 2, n]));
     host.showArea?.(target);
     return { map_moved: !!host.showArea, showing: a.label, about_km_across: across >= 10 ? Math.round(across) : round(across, 1), view_sized_by: extent, made: "nothing: no place was added" };
+  };
+  // Measures (3 Dec; a user asked for a measure tool). Code measures (js/measures.js) and words it in both unit sets,
+  // so the analyst quotes and never converts; the line is drawn by the page. Nothing is made or kept.
+  run.measure = async ({ from, to }) => {
+    const f = U.forModel();
+    const sizeOf = (r) => {
+      const m = shapeMeasure(r.feature.geometry);
+      if (!m) return { name: r.label, kind: r.feature.geometry.type === "Point" ? "a point" : "no size" };
+      return { name: r.label, ...(m.area_km2 != null ? { area: f.area(m.area_km2), perimeter: f.dist(m.perimeter_km) } : { length: f.dist(m.length_km) }) };
+    };
+    const a = resolve(from);
+    if (!to) return { ...sizeOf(a), method: "area on the ellipsoid's sphere (turf), lengths geodesic, from the WGS84 shape; not Web Mercator" };
+    const b = resolve(to);
+    const ga = a.feature.geometry, gb = b.feature.geometry;
+    const m = between(ga, gb);
+    const km = m ? m.distance_km : geometryDistanceKm(ga, gb);
+    if (km == null) throw new Error(`Couldn't measure between ${a.label} and ${b.label} here.`);
+    const drawn = !!(m?.line && host.showMeasureLine?.(m.line, lineText(m)));
+    return {
+      from: sizeOf(a), to: sizeOf(b),
+      distance: km > 0 ? f.dist(km) : "0: they touch, cross or one holds the other",
+      edge_to_edge: ga.type !== "Point" || gb.type !== "Point",
+      ...(m?.bearing_deg != null ? { bearing_deg: m.bearing_deg } : {}),
+      drawn_on_map: drawn,
+      method: "shortest distance between the two shapes, measured geodesically on WGS84; not Web Mercator",
+    };
   };
   run.get_data = (i) => data.get_data(i);
   // Elevation for any skill (js/elevation.js): positive up, whatever sign the source uses; depth shown at sea.
