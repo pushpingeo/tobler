@@ -4348,7 +4348,7 @@ on the card. Two unnamed OpenStreetMap ponds, 87 m and 106 m from the edge, abou
   move from "in range" to "pathway" (its badge and order). Replay gate: gate-2026-12-04-unnamed-apart.
 - **Gate (`gate-2026-12-04-unnamed-apart`):** 60 of 60 must facts with a check, no regressions. 13 counts moved on the
   eight sites (R1's twelve other moves are its last run's Overpass outage, answered this time): water bodies up on
-  seven (R17 4 → 43, R11 9 → 24), substations on five (R11 13 → 30), wind turbines on three (R11 340 → 1,395).
+  six (R17 4 → 43, R11 9 → 24), substations on four (R11 13 → 30), wind turbines on three (R11 340 → 1,395).
   Re-fetched from Tobler's copy, R17's water bodies (43) and R11's water bodies and substations show no feature
   mapped twice (no pair overlapping 80% or more). Wind turbines aren't in the copy and Overpass can't be reached from
   here, so those weren't re-checked for doubles.
