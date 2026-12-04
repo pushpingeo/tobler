@@ -9,7 +9,7 @@
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
 <link rel="stylesheet" href="css/base.css?v=6e0b3ae4">
-<link rel="stylesheet" href="css/video.css?v=836bc2fc">
+<link rel="stylesheet" href="css/video.css?v=9b9ef2ac">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -54,7 +54,7 @@
   "./js/vendor/fileread.js": "./js/vendor/fileread.js?v=c6e0d988",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
-  "./js/videopage.js": "./js/videopage.js?v=eb601a1e",
+  "./js/videopage.js": "./js/videopage.js?v=080e7e32",
   "./js/voiceclient.js": "./js/voiceclient.js?v=83732dd5",
   "./js/voiceworker.js": "./js/voiceworker.js?v=94e45fab",
   "@turf/turf": "./js/vendor/turf.js?v=555787c6",
@@ -123,6 +123,7 @@
       <footer id="chapters"></footer>
     </div>
     <button type="button" id="start" aria-label="Play the briefing"><span></span></button>
+    <button type="button" id="fs-exit" class="fs-exit" hidden>Exit full screen</button>
   </div>
   <div class="sheet" id="sheet" hidden>
   <div id="controls" hidden>
@@ -130,6 +131,7 @@
     <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Position in the briefing">
     <output id="clock">0:00</output>
     <button type="button" id="again" aria-label="Start again">Start again</button>
+    <button type="button" id="fullscreen" title="Full screen (Esc to leave)" hidden>Full screen</button>
   </div>
   <div id="voice-bar">
     <label class="voice-pick">Voice <select id="voice-pick"><option value="lily">Lily</option><option value="daniel">Daniel</option><option value="off">No voice</option></select></label>
@@ -146,6 +148,6 @@
   </section>
   </div>
 </main>
-<script type="module" src="js/videopage.js?v=eb601a1e"></script>
+<script type="module" src="js/videopage.js?v=080e7e32"></script>
 </body>
 </html>

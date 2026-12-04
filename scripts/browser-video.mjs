@@ -136,6 +136,34 @@ for (const run of runs) {
     await page.waitForTimeout(600);
     const t3 = await page.evaluate(() => ({ t: window.__video.time(), play: document.getElementById("play").textContent }));
     check(t1 > 0.8 && Math.abs(t3.t - t2) < 0.01 && t3.play === "Play", `${tag}: it plays (${t1.toFixed(1)} s in 1.5 s) and pauses`);
+    if (label === "desktop") {
+      // Full screen (Rob, 4 Dec): the button puts the film on the whole screen, letterboxed and centred; a press on the
+      // film plays and pauses; the button on the film comes back out, and the page is as it was.
+      const before = await page.evaluate(() => document.getElementById("frame").getBoundingClientRect().width);
+      const shown = await page.evaluate(() => !document.getElementById("fullscreen").hidden);
+      await page.click("#fullscreen");
+      await page.waitForFunction(() => document.fullscreenElement?.id === "frame", null, { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      const fs = await page.evaluate(() => { const r = document.getElementById("stage").getBoundingClientRect();
+        return { on: document.fullscreenElement?.id === "frame", w: r.width, h: r.height, l: r.left, t: r.top, vw: innerWidth, vh: innerHeight, exit: !document.getElementById("fs-exit").hidden, label: document.getElementById("fullscreen").textContent }; });
+      const fills = Math.abs(fs.w - fs.vw) < 2 || Math.abs(fs.h - fs.vh) < 2;
+      const centred = Math.abs(fs.l - (fs.vw - fs.w) / 2) < 2 && Math.abs(fs.t - (fs.vh - fs.h) / 2) < 2;
+      await page.screenshot({ path: `${OUT}/${run.slug}-fullscreen.png` });
+      const p0 = await page.evaluate(() => document.getElementById("play").textContent);
+      await page.mouse.click(fs.vw * 0.3, fs.vh * 0.5);
+      const p1 = await page.evaluate(() => document.getElementById("play").textContent);
+      await page.mouse.click(fs.vw * 0.3, fs.vh * 0.5);
+      const p2 = await page.evaluate(() => document.getElementById("play").textContent);
+      await page.click("#fs-exit");
+      await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      const after = await page.evaluate(() => ({ on: !!document.fullscreenElement, w: document.getElementById("frame").getBoundingClientRect().width, label: document.getElementById("fullscreen").textContent }));
+      if (p2 !== p0) await page.click("#play");
+      check(shown && fs.on && fills && centred && fs.exit && fs.label === "Exit full screen",
+        `${tag}: Full screen fills the screen, centred (stage ${Math.round(fs.w)} × ${Math.round(fs.h)} in ${fs.vw} × ${fs.vh}), with a way out on the film`);
+      check(p1 !== p0 && p2 === p0, `${tag}: in full screen a press on the film plays and pauses (${p0} → ${p1} → ${p2})`);
+      check(!after.on && Math.abs(after.w - before) < 2 && after.label === "Full screen", `${tag}: leaving full screen puts the page back (stage ${Math.round(after.w)} px, was ${Math.round(before)})`);
+    }
     const vs = await page.evaluate(() => ({ text: document.getElementById("voice-state").textContent, failed: window.__video.voice?.failed() }));
     check(vs.failed && /silent with captions/.test(vs.text) && /data\.asktobler\.com/.test(vs.text) && !voiceAsked.some((u) => /model_quantized/.test(u)),
       `${tag}: with the voice's host blocked, it plays silent with captions from the start, says why, and never asks for the model (${vs.text})`);

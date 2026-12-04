@@ -2,6 +2,17 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (evening, late): full screen on the briefing (Rob)
+
+- **What:** a "Full screen" button beside "Start again". The frame itself goes full screen, so the 1920 × 1080 stage is
+  only rescaled and centred (black bars where the screen isn't 16:9); the map is never resized. In full screen a press
+  on the film plays and pauses (the chapter bar still jumps), and an "Exit full screen" button sits on the film,
+  fading after 2.5 s without the pointer moving. Esc is the browser's own way out.
+- **Where it can't:** the button stays hidden unless the browser allows full screen for an element. iPhone Safari
+  allows it only for `<video>`, so iPhones won't get it; iPad and older desktop Safari get the `webkit` names.
+- **Checked:** `browser-video` (three new desktop checks per fixture: fills and centres, press plays and pauses, the
+  page is back as it was after). Not on a real Mac, iPad or phone.
+
 ## 4 Dec 2026 (evening, later): report maps thinned to what paper can show
 
 - **Rob, on R4 (Area 5, near Loch Lomond):** the report opened from the run card sat frozen for about a minute: text

@@ -137,11 +137,25 @@ async function main() {
     if (res.ok) { style = await res.json(); basemap = true; }
   } catch { /* plays without the basemap, and says so */ }
   const frame = $("#frame");
+  // Full screen (Rob, 4 Dec): the frame itself goes full screen, so the film fills the screen and the map never
+  // resizes (the stage stays 1920 × 1080 and is only scaled). Safari before 16.4 has only the webkit names; an iPhone
+  // allows full screen for <video> alone, so there the button stays hidden.
+  const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const fsAllowed = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(frame.requestFullscreen || frame.webkitRequestFullscreen);
+  const isFull = () => fsElement() === frame;
   const fit = () => {
+    const stage = $("#stage");
+    if (isFull()) {
+      const w = Math.min(window.innerWidth, (window.innerHeight * W) / H);
+      stage.style.left = `${(window.innerWidth - w) / 2}px`; stage.style.top = `${(window.innerHeight - (w * H) / W) / 2}px`;
+      stage.style.transform = `scale(${w / W})`;
+      return;
+    }
+    stage.style.left = stage.style.top = "";
     const cs = getComputedStyle(frame.parentElement), room = frame.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const w = Math.min(room, Math.max(280, (window.innerHeight - 190) * (W / H)));
     frame.style.width = `${w}px`; frame.style.height = `${(w * H) / W}px`;
-    $("#stage").style.transform = `scale(${w / W})`;
+    stage.style.transform = `scale(${w / W})`;
   };
   frame.hidden = false; fit();
   window.addEventListener("resize", fit);
@@ -520,6 +534,28 @@ async function main() {
   barLive = true;
   paintVoice(voice ? voice.status() : {});
   document.addEventListener("keydown", (e) => { if (e.key === " " && !/^(INPUT|BUTTON|A)$/.test(document.activeElement?.tagName || "")) { e.preventDefault(); toggle(); } });
+  // Full screen: the button in the controls goes in, Esc or the button on the film comes out; a press on the film
+  // plays and pauses, as on any video player. Leaving by Esc is the browser's own and always works.
+  const fsBtn = $("#fullscreen"), fsExit = $("#fs-exit");
+  if (fsAllowed) {
+    fsBtn.hidden = false;
+    let idle = 0;
+    const wake = () => { frame.classList.remove("idle"); clearTimeout(idle); if (isFull()) idle = setTimeout(() => frame.classList.add("idle"), 2500); };
+    const onChange = () => {
+      const on = isFull();
+      frame.classList.toggle("fs", on); fsExit.hidden = !on;
+      fsBtn.textContent = on ? "Exit full screen" : "Full screen";
+      fit(); wake();
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    frame.addEventListener("pointermove", wake);
+    const enter = () => { const p = frame.requestFullscreen ? frame.requestFullscreen() : frame.webkitRequestFullscreen(); if (p?.catch) p.catch(() => {}); };
+    const leave = () => { const p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen?.(); if (p?.catch) p.catch(() => {}); };
+    fsBtn.addEventListener("click", () => (isFull() ? leave() : enter()));
+    fsExit.addEventListener("click", leave);
+    $("#stage").addEventListener("click", (e) => { if (isFull() && !e.target.closest("#chapters")) toggle(); });
+  }
   // A hidden tab stops drawing, so the briefing waits there and carries on from the same place.
   let wasPlaying = false;
   document.addEventListener("visibilitychange", () => { if (document.hidden) { wasPlaying = playing; if (playing) setPlaying(false); } else if (wasPlaying) setPlaying(true); });
