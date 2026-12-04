@@ -4,6 +4,30 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **4 Dec (night): ease the load on publishers (Rob said yes, 4 Dec 21:51).** The spike's logs
+  (`claude/cloudflare-costs-2026-12-04.md`, "Requests per publisher") show that a screen makes 32 to 53 atlas calls,
+  most of them `fetch_features`, and that the atlas Worker sends each one on to the publisher itself. So almost all of
+  Tobler's traffic to publishers already leaves from Cloudflare's addresses, shared by every visitor, and some
+  publishers throttle or block such ranges. It's fine at showcase volumes. As Tobler grows, and once MCP runs screens
+  on a server, the same few addresses will send most of the load. Two asks, neither changing the contract's fields:
+  1. **A contact address in the atlas Worker's User-Agent.** Today it is `AI-Living-World-Atlas-MCP/0.1` with no way to
+     reach anyone. Something like `AI-Living-World-Atlas-MCP/0.1 (+https://asktobler.com; contact: <Rob's address>)`,
+     on every outbound request (`fetch_features`, service descriptions, health checks). A publisher who sees heavy
+     traffic can then write rather than block. Tobler will do the same on its own direct calls.
+  2. **Cache `fetch_features` answers for a few hours.** Service descriptions are cached for 24 hours; feature queries
+     aren't cached at all. Proposed: Cloudflare's cache (the Cache API or `cf.cacheTtlByStatus`, good answers only, as
+     the file route already does), keyed on the record id, a search box rounded outward to a fixed grid (so nearby
+     sites share an entry and nothing in reach is lost), `limit` and `text`. A TTL of a few hours to a day, set per
+     record from how often it changes if the atlas knows that. National layers come up again and again across users
+     and sites, so this should cut what publishers see by a large factor.
+     **What Tobler needs kept true:** a cached answer must not read as fresh: please add the time it was fetched to
+     the result (e.g. `fetched_at`) and note it in `mcp-tools.md` first. A failure or a timeout is never cached, so a
+     check stays "not checked", never "none". A rounded box may return features slightly outside the asked area;
+     Tobler measures every feature itself, so that's fine, but `returned` and any cap must still describe what was
+     sent.
+  Nothing in Tobler depends on either yet. Tobler's own side (not for the atlas): a contact in its User-Agents, and
+  why R2 makes 36 EMODnet calls a screen.
+
 - **3 Dec: planning applications near a site (a user's request, via Rob).** A user asked: "Can we fetch current
   planning authority data so that we can see if anything is going on in the vicinity?" It fits the cumulative
   schemes reach already in Tobler's research (about 5 km for housing). **The atlas chat has already scanned this**
