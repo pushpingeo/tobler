@@ -2,6 +2,22 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (late night): B1, faults 45 and 46 (Claude, gated)
+
+- **45, Turf's missing functions.** `along`, `coordAll`, `simplify` and `booleanValid` added to
+  `scripts/vendor/turf.mjs`; only `js/vendor/turf.js` rebuilt (the old bundle rebuilds byte for byte with the same
+  toolchain, so nothing else moved). Line sites get a presentation CRS and grid labels again; big files simplify;
+  `safeValid` really checks. Guard: `test/vendor.test.mjs` fails if any `turf.<fn>` the code calls isn't bundled
+  (it lists all four on the old bundle), plus a line-site test in `test/presentation.test.mjs`.
+- **46, `covers`.** The box is inside the outline when its corners are inside and no outline edge (outer or hole)
+  reaches it (`segmentReaches`, Liang–Barsky). Same answer as `turf.difference` on 1,408 boxes over the real UK and
+  NL outlines, at the gate sites and near the edges (`scripts/covers-compare.mjs`; 0 disagree); 193 ms to 0.6 ms a
+  box. Approximation: a box that only touches an outline edge now goes to Overpass (the old test could call it
+  covered); none of the 1,408 did. Guard: a 40,000-vertex test the old code fails (76 s).
+- **Gate:** `gate-b1-45-46`, 60 of 60 with a check, no regressions. Browser checks: `osmcopy`, `sitefile`, `sheet`,
+  `fixtures` pass; `run-card` fails two "no page errors" lines on a real EEA bathymetry request blocked by CORS here,
+  and fails the same way on main, so it's the check letting a request out, not this change.
+
 ## 4 Dec 2026 (late, 22:17): parked, kept and the order (Rob)
 
 - **Parked:** the Eskdalemuir check and the office row in `catalogue/assets.json`. Neither is needed for the move or
