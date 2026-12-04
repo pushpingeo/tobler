@@ -17,6 +17,8 @@
 const CACHE = "tobler-voice";
 let K, ort, session, vocab, voices = {}, base;
 
+let cacheError = null; // the first reason a file couldn't be kept in the cache, if any
+const storageNote = async () => { try { const e = await navigator.storage?.estimate?.(); return e ? { usage: e.usage, quota: e.quota } : null; } catch { return null; } };
 async function cachedFile(file, onBytes) {
   const url = new URL(file.path, base).href;
   const cache = await caches.open(CACHE).catch(() => null);
@@ -31,7 +33,10 @@ async function cachedFile(file, onBytes) {
   let at = 0;
   for (const p of parts) { buf.set(p, at); at += p.length; }
   if (file.sha256 && (await K.sha256(buf)) !== file.sha256) throw new Error(`${file.path} didn't match its checksum, so it wasn't used`);
-  if (cache) await cache.put(url, new Response(buf, { headers: { "content-type": "application/octet-stream" } })).catch(() => {});
+  // A refused put used to be silent; WebKit downloads the model again on every page (enhancements 20, 4 Dec), so what
+  // went wrong is kept and reported with the result, with the storage the browser says it allows.
+  if (!cache) cacheError ??= "no Cache Storage here";
+  else await cache.put(url, new Response(buf, { headers: { "content-type": "application/octet-stream" } })).catch((e) => { cacheError ??= `${file.path}: ${e.name || ""} ${e.message || e}`.trim(); });
   return { buf: buf.buffer, cached: false };
 }
 
@@ -63,14 +68,14 @@ async function init(m) {
   vocab = K.vocabOf(JSON.parse(new TextDecoder().decode(tokenizer)));
   m.voices.forEach((v, i) => { voices[v] = new Float32Array(vs[i]); });
   session = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ["wasm"] });
-  postMessage({ type: "ready", threads: ort.env.wasm.numThreads, cached: allCached });
+  postMessage({ type: "ready", threads: ort.env.wasm.numThreads, cached: allCached, cacheError, storage: await storageNote() });
 }
 
 let queue = Promise.resolve();
 self.onmessage = (e) => {
   const m = e.data;
   if (m.type === "init") { queue = queue.then(() => init(m)).catch((err) => postMessage({ type: "error", message: err.message || String(err) })); return; }
-  if (m.type === "fetch") { queue = queue.then(() => files(m)).then((r) => postMessage({ type: "fetched", cached: r.allCached })).catch((err) => postMessage({ type: "error", message: err.message || String(err) })); return; }
+  if (m.type === "fetch") { queue = queue.then(() => files(m)).then(async (r) => postMessage({ type: "fetched", cached: r.allCached, cacheError, storage: await storageNote() })).catch((err) => postMessage({ type: "error", message: err.message || String(err) })); return; }
   if (m.type === "say") {
     queue = queue.then(async () => {
       if (!session) throw new Error("the voice isn't loaded");

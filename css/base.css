@@ -33,15 +33,33 @@ button:focus-visible, a.button:focus-visible, select:focus-visible, input:focus-
 .ic-map { --ic: url("../js/vendor/icons/map-2.svg"); }
 .ic-play { --ic: url("../js/vendor/icons/player-play.svg"); }
 .ic-print { --ic: url("../js/vendor/icons/printer.svg"); }
+.ic-map-pin { --ic: url("../js/vendor/icons/map-pin.svg"); }
+/* hidden wins over the bar's display rules (known fault 38: a developable-area report showed Map series). */
+.bar [hidden], .views-note[hidden] { display: none !important; }
+
+/* The views of one run (Rob, 4 Dec): Map · Report · Briefing, in the same place on each page; the one you're on
+   is filled. Links, so they can be opened in a new tab too (js/runnav.js). */
+.views { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); flex: none; }
+.views .view { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 9px; font-size: 14px; color: var(--ink); text-decoration: none; }
+.views .view:hover { background: #fff; }
+.views .view[aria-current="page"] { background: var(--ink); color: #fff; }
+.views .view:focus-visible { outline: 2px solid var(--sea); outline-offset: 1px; }
+.views .short { display: none; }
+.views-note { margin: 0; padding: 8px 18px; background: #fff8e6; border-bottom: 1px solid var(--rule); font-size: 14px; }
 .bar-actions button, .bar-actions a.button { display: inline-flex; align-items: center; gap: 6px; }
 .bar-actions .short { display: none; }
 @media (max-width: 720px) {
   .bar { padding: 8px 12px; }
   .bar-actions button, .bar-actions a.button { padding: 6px 10px; font-size: 13px; }
+  .views .view { padding: 5px 9px; font-size: 13px; }
 }
 @media (max-width: 560px) {
-  .bar-actions .long { display: none; }
-  .bar-actions .short { display: inline; }
+  .bar-actions .long, .views .long { display: none; }
+  .bar-actions .short, .views .short { display: inline; }
+  /* With the views beside them, the actions are icons on a phone; their names stay for screen readers. */
+  .bar-actions button .short { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .views .view { padding: 5px 8px; gap: 0; }
+  .views .view .ic { display: none; }
   .bar-actions .icon-only .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* Five buttons on a phone (Watch briefing joined them, 2 Dec): the brand keeps its mark and drops its word. */
   .bar { gap: 8px; }

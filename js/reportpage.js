@@ -5,7 +5,8 @@ import { whereWords } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import * as U from "./units.js";
 import { topicOf, topicInfo, colourExpression } from "./findings.js";
-import { decodeRun, seriesLink, videoLink } from "./share.js";
+import { decodeRun, seriesLink } from "./share.js";
+import { paintViews } from "./runnav.js";
 import { canBrief } from "./briefing.js";
 import { makeBriefing, sentencesOf } from "./briefingsource.js";
 import { createVoice, voiceOn, voiceSupported, asksFirst, secondsLeft, leftWords } from "./voiceclient.js";
@@ -33,6 +34,7 @@ const asset = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Er
 // Report maps (plan step 2d): the map face alone, in millimetres, sized for A4's text width (182 mm at 14 mm margins).
 const FRAME_P1 = { x: 0, y: 0, w: 180, h: 95 }; // the mock-up had 105; 10 mm less leaves room for busy runs on page 1
 const FRAME_TOPIC = { x: 0, y: 0, w: 180, h: 110 };
+const P1_LABEL_MM = 3.3; // page 1's finding numbers, about 9.5 pt (Rob, 4 Dec: readable on the summary page); sheets keep 8 pt
 const store = (k) => { try { return localStorage.getItem(`tobler.${k}`); } catch { return null; } };
 // Units: the ones the link was made in (?u=, package C), else this browser's choice, else metric. The report says which.
 const UNITS = U.setUnits(new URLSearchParams(location.search).get("u") || store("units") || "metric");
@@ -147,12 +149,11 @@ try {
   }
   // The briefing (2 Dec): a two-to-three-minute walk through this screen, built in code from the record
   // (js/briefing.js). For constraints screens ordered by where their findings are; not an area budget.
-  if (canBrief(record)) {
-    $("watch").hidden = false;
-    $("watch").addEventListener("click", () => { location.href = videoLink(location.href); });
-    voiceAhead(record);
-  }
+  // Map · Report · Briefing (Rob, 4 Dec), replacing Watch briefing: the briefing's tab only where the run has one.
+  paintViews($("views"), { current: "report", briefing: canBrief(record), note: $("views-note") });
+  if (canBrief(record)) voiceAhead(record);
 } catch (e) {
+  try { paintViews($("views"), { current: "report", briefing: false, note: $("views-note") }); } catch { /* the bar is optional here */ }
   main.replaceChildren(el("p", e.message || String(e), "error"), Object.assign(el("a", "Go to Tobler"), { href: "./" }));
   window.__report.ready = true;
   window.__report.error = e.message;
@@ -170,7 +171,9 @@ async function voiceAhead(record) {
   const note = document.createElement("small");
   note.className = "voice-note";
   const KEPT = " Each sentence is kept as it's made: close this tab and it carries on from there next time.";
-  const say = (t, title) => { note.textContent = t; $("watch").title = title; if (!note.isConnected) $("watch").append(note); };
+  const watch = document.querySelector('#views [data-view="briefing"]');
+  if (!watch) return;
+  const say = (t, title) => { note.textContent = t; watch.title = title; if (!note.isConnected) watch.append(note); };
   const tab = tabTitle();
   try {
     const get = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r; });
@@ -194,7 +197,7 @@ async function voiceAhead(record) {
   } catch (e) {
     window.__report.voiceError = e.message || String(e);
     tab.reset();
-    note.remove(); $("watch").title = "A two-to-three-minute walk through this screen (captions; the voice couldn't be made here)";
+    note.remove(); watch.title = "A two-to-three-minute walk through this screen (captions; the voice couldn't be made here)";
   }
 }
 
@@ -394,7 +397,7 @@ function render(record) {
   // not checked); then a page per topic with findings, each with its map; then the other topics checked; then the
   // back pages. Every line on page 1 is written in code from the checks.
   const p1 = pageOne(r, { km: (v) => U.dist(v), units: U.getUnits() });
-  const p1Map = reportFigure("map-p1", `${searchArea ? "The search area" : "The site"} and what was found around it. Dashed rings are the reporting bands. Numbers are the findings: listed by topic below, with a page each after this one.`);
+  const p1Map = reportFigure("map-p1", `${searchArea ? "The search area" : "The site"} and what was found around it. Dashed rings are the reporting bands. Numbers are the findings: listed after the summary, with a page per topic after that.`);
   // Page 1's lay-out follows the mock-up Rob reviewed (28 Nov): a masthead, the headline, the map, then two compact
   // columns: on the site and not checked on the left, around the site by band on the right. Lists, not tables.
   const bullets = (items, cls = "") => {
@@ -443,13 +446,16 @@ function render(record) {
     if (hl.near) decision.append(document.createTextNode(` ${U.localise(hl.near)}`));
     if (r.decision?.why) decision.append(document.createTextNode(` ${cap(r.decision.value)}: ${r.decision.why}`));
   }
-  const pageOneSec = el("section", null, "page-one");
-  pageOneSec.append(rh, ...(oldNote ? [oldNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : []), p1Map.fig, cols);
-
-  // The analyst's summary, kept and marked as the analyst's (it isn't Tobler's own wording).
+  // Page 1 (Rob, 4 Dec): the masthead, the headline, the map, then the summary, with the note on how it was written
+  // at its foot rather than up front. The lists (on the site, around it, not checked) follow the summary, so they
+  // start on page 2 unless the summary is short; a long summary spilling over is accepted.
   const said = summary.querySelectorAll("p, ul").length ? summary : null;
   // Said plainly (Rob, 29 Nov): which parts are measured and which are written by the AI.
-  if (said) { said.classList.add("new-page"); said.querySelector("h2").textContent = "Summary from the AI analyst"; said.insertBefore(el("p", "How this report is made: what was found, where and how far away is measured by Tobler from the published data, and page 1, the maps and the tables show those measurements as they are. This summary, and the words describing each finding, are written by Tobler's AI analyst from the same measurements. If the two ever disagree, go by the measured figures.", "made"), said.children[1]); }
+  if (said) said.append(el("p", "This summary, and the words describing each finding, are written by Tobler's AI analyst from Tobler's measurements. What was found, where and how far away is measured by Tobler from the published data, and the maps and tables show those measurements as they are. If the two ever disagree, go by the measured figures.", "made ai-note"));
+  const pageOneSec = el("section", null, "page-one");
+  pageOneSec.append(rh, ...(oldNote ? [oldNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : []), p1Map.fig, ...(said ? [said] : []));
+  const listsSec = el("section", null, "page-one p1-lists");
+  listsSec.append(cols);
 
   const tp = topicPages(r, U.getUnits());
   const topicSecs = tp.pages.map((t) => {
@@ -498,7 +504,7 @@ function render(record) {
   const pfl = el("span"); pfl.append(el("b", "Tobler"), document.createTextNode(" · screen a site of your own at asktobler.com"));
   pf.append(pfl, el("span", [s.name, kindLabel.toLowerCase(), `screened ${when(r.finished_at)}`].filter(Boolean).join(" · ")));
   document.body.append(pf);
-  main.replaceChildren(pageOneSec, ...(said ? [said] : []), ...topicSecs.map((x) => x.sec), ...(restSec ? [restSec] : []), siteSec, ...(gapSec.childElementCount ? [gapSec] : []), meth, src, foot);
+  main.replaceChildren(pageOneSec, listsSec, ...topicSecs.map((x) => x.sec), ...(restSec ? [restSec] : []), siteSec, ...(gapSec.childElementCount ? [gapSec] : []), meth, src, foot);
   const done = reportMaps(record, p1Map, topicSecs, { site, evid, searchArea });
   pending.push(done);
   done.finally(() => { window.__report.ready = true; });
@@ -635,7 +641,7 @@ async function reportMaps(record, p1, topics, { site, evid, searchArea }) {
     return;
   }
   const printed = new Date().toISOString();
-  const list = [{ fig: p1, plan: planSheet({ ...sheetInputs(record, { kind: "around", printed }), frame: FRAME_P1 }, projector) },
+  const list = [{ fig: p1, plan: planSheet({ ...sheetInputs(record, { kind: "around", printed }), frame: FRAME_P1, label_mm: P1_LABEL_MM }, projector) },
     ...topics.map((t) => ({ fig: t.fig, plan: planSheet({ ...sheetInputs(record, { kind: "topic", topic: t.topic, printed }), frame: FRAME_TOPIC }, projector) }))];
   list.forEach((m, i) => { m.fig.box.innerHTML = reportMapSvg(m.plan, { id: `m${i}` }); keyFrom(m.plan, m.fig.key, i === 0 ? { run: r } : {}); });
   window.__report.engine = "engine";
@@ -774,7 +780,10 @@ function capture(map, img, labels) {
     const ctx = c.getContext("2d");
     ctx.drawImage(gl, 0, 0);
     const dpr = gl.width / gl.clientWidth || 1;
-    ctx.font = `600 ${11 * dpr}px "Public Sans", system-ui, sans-serif`;
+    // Finding labels sized for paper (Rob, 4 Dec: readable on page 1): about 9 pt at the A4 map's width, whatever the
+    // screen's width was. `k` scales the label box with the type.
+    const px = Math.max(11, gl.clientWidth * 0.0175), k = px / 11;
+    ctx.font = `700 ${px * dpr}px "Public Sans", system-ui, sans-serif`;
     ctx.textBaseline = "middle";
     // Labels that would overlap are stacked upwards, so each number stays readable.
     const drawn = [];
@@ -782,14 +791,14 @@ function capture(map, img, labels) {
     for (const l of labels?.features || []) {
       const p = map.project(l.geometry.coordinates);
       const text = l.properties.label;
-      const w = ctx.measureText(text).width + 12 * dpr, h = 18 * dpr;
+      const w = ctx.measureText(text).width + 12 * k * dpr, h = 18 * k * dpr;
       const x = p.x * dpr - w / 2;
       let y = p.y * dpr - 6 * dpr - h;
-      for (let k = 0; k < 6 && hits({ x, y, w, h }); k++) y -= h + 3 * dpr;
+      for (let n = 0; n < 6 && hits({ x, y, w, h }); n++) y -= h + 3 * dpr;
       drawn.push({ x, y, w, h });
-      ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * dpr;
-      ctx.beginPath(); ctx.roundRect(x, y, w, h, 9 * dpr); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = INK; ctx.fillText(text, x + 6 * dpr, y + h / 2);
+      ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * k * dpr;
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 9 * k * dpr); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK; ctx.fillText(text, x + 6 * k * dpr, y + h / 2);
     }
     img.src = c.toDataURL("image/png");
   } catch { /* a tainted or lost canvas: the print falls back to no picture */ }

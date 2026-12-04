@@ -8,8 +8,8 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/base.css?v=6a26f4bc">
-<link rel="stylesheet" href="css/report.css?v=cbe9a2ff">
+<link rel="stylesheet" href="css/base.css?v=e8a45b35">
+<link rel="stylesheet" href="css/report.css?v=58c14371">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -23,7 +23,7 @@
   "./js/briefingcheck.js": "./js/briefingcheck.js?v=70d1293f",
   "./js/briefingsource.js": "./js/briefingsource.js?v=197191fa",
   "./js/checks.js": "./js/checks.js?v=db04d429",
-  "./js/config.js": "./js/config.js?v=cfa00b8d",
+  "./js/config.js": "./js/config.js?v=67ee51ea",
   "./js/datapack.js": "./js/datapack.js?v=6b81072a",
   "./js/datatools.js": "./js/datatools.js?v=420ddfdd",
   "./js/developable.js": "./js/developable.js?v=1fdb97bd",
@@ -37,7 +37,7 @@
   "./js/isolate.js": "./js/isolate.js?v=cf5a524a",
   "./js/kokoro.js": "./js/kokoro.js?v=c9c308f1",
   "./js/licence.js": "./js/licence.js?v=3385dd2d",
-  "./js/mapsheet.js": "./js/mapsheet.js?v=7927073e",
+  "./js/mapsheet.js": "./js/mapsheet.js?v=64d77bdd",
   "./js/nearness.js": "./js/nearness.js?v=f6f1de78",
   "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=92c7b92e",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
@@ -48,7 +48,8 @@
   "./js/relation.js": "./js/relation.js?v=1dfb524a",
   "./js/relevance.js": "./js/relevance.js?v=4f4d2731",
   "./js/report.js": "./js/report.js?v=4f0801a2",
-  "./js/reportpage.js": "./js/reportpage.js?v=6e40ec5d",
+  "./js/reportpage.js": "./js/reportpage.js?v=89add036",
+  "./js/runnav.js": "./js/runnav.js?v=1d5fe0b0",
   "./js/runsource.js": "./js/runsource.js?v=f2de2bfb",
   "./js/seavalues.js": "./js/seavalues.js?v=fd697cba",
   "./js/share.js": "./js/share.js?v=4c49486f",
@@ -59,8 +60,8 @@
   "./js/vendor/fileread.js": "./js/vendor/fileread.js?v=c6e0d988",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
-  "./js/voiceclient.js": "./js/voiceclient.js?v=aae74456",
-  "./js/voiceworker.js": "./js/voiceworker.js?v=857ca6ad",
+  "./js/voiceclient.js": "./js/voiceclient.js?v=83732dd5",
+  "./js/voiceworker.js": "./js/voiceworker.js?v=94e45fab",
   "@turf/turf": "./js/vendor/turf.js?v=555787c6",
   "osmtogeojson": "./js/vendor/osmtogeojson.js?v=75ffea00"
  }
@@ -103,14 +104,15 @@
 <body>
 <div class="bar screen-only">
   <a class="brand" href="./"><img src="img/tobler.svg" alt=""> Tobler</a>
+  <nav id="views" class="views" aria-label="This run" hidden></nav>
   <span class="bar-actions">
     <button type="button" id="series" hidden><span class="ic ic-map" aria-hidden="true"></span><span class="long">Map series</span><span class="short">Maps</span></button>
-    <button type="button" id="watch" hidden title="A two-to-three-minute walk through this screen"><span class="ic ic-play" aria-hidden="true"></span><span class="long">Watch briefing</span><span class="short">Watch</span></button>
     <button type="button" id="copy" class="icon-only" title="Copy link"><span class="ic ic-link" aria-hidden="true"></span><span class="label">Copy link</span></button>
     <button type="button" id="data" title="Download this run's data: GeoPackage, CSVs and a QGIS project"><span class="ic ic-download" aria-hidden="true"></span><span class="long">Download data</span><span class="short">Data</span></button>
     <button type="button" id="print" class="primary"><span class="ic ic-print" aria-hidden="true"></span><span class="long">Save as PDF</span><span class="short">PDF</span></button>
   </span>
 </div>
+<p id="views-note" class="views-note screen-only" role="status" hidden></p>
 <dialog id="pack" class="pack screen-only" aria-labelledby="pack-title">
   <form method="dialog">
     <h2 id="pack-title">Download data</h2>
@@ -125,6 +127,6 @@
 <main id="report" aria-live="polite">
   <p class="loading">Opening the report…</p>
 </main>
-<script type="module" src="js/reportpage.js?v=6e40ec5d"></script>
+<script type="module" src="js/reportpage.js?v=89add036"></script>
 </body>
 </html>

@@ -123,14 +123,15 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   await page.goto(`http://localhost:8000/report.html?u=metric&p=p-test#${code}`);
   await page.waitForSelector("#series:not([hidden])", { timeout: 30000 });
   const bar = await page.evaluate(async () => {
-    // Watch briefing (2 Dec) joins the row on a screen's report; it's hidden on an area budget's.
-    const watch = !document.getElementById("watch").hidden;
-    const bs = ["series", ...(watch ? ["watch"] : []), "copy", "data", "print"].map((id) => document.getElementById(id));
+    // The briefing moved to the views (Map · Report · Briefing, 4 Dec), which share the row.
+    const watch = false;
+    const bs = ["series", "copy", "data", "print"].map((id) => document.getElementById(id)).concat([...document.querySelectorAll("#views .view")]);
     const icons = [...document.querySelectorAll(".bar-actions button:not([hidden]) .ic")];
     const loaded = await Promise.all(icons.map((i) => { const m = getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage; const url = (m.match(/url\("?([^")]+)"?\)/) || [])[1];
       return url ? fetch(url).then((r) => r.ok && r.headers.get("content-type")?.includes("svg")).catch(() => false) : false; }));
-    const tops = new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top)));
-    return { watch, words: bs.filter((b) => b.id !== "watch").map((b) => b.innerText.trim()), icons: icons.length - (watch ? 1 : 0), loaded: loaded.every(Boolean), oneRow: tops.size === 1,
+    const mids = bs.map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
+    const tops = { size: Math.max(...mids) - Math.min(...mids) < 8 ? 1 : 2 }; // centres: the views sit in their own frame
+    return { watch, words: bs.filter((b) => b.tagName === "BUTTON").map((b) => b.innerText.trim()), icons: icons.length - (watch ? 1 : 0), loaded: loaded.every(Boolean), oneRow: tops.size === 1,
       inside: bs.every((b) => b.getBoundingClientRect().right <= innerWidth), named: document.getElementById("copy").querySelector(".label").textContent, copyWordsShown: document.getElementById("copy").querySelector(".label").getBoundingClientRect().width > 2 };
   });
   check(bar.icons === 4 && bar.loaded && bar.oneRow && bar.inside && bar.named === "Copy link" && (label === "phone" ? bar.words[0] === "Maps" && bar.words[2] === "Data" && bar.words[3] === "PDF" && !bar.copyWordsShown : bar.words.join("|") === "Map series|Copy link|Download data|Save as PDF" && bar.copyWordsShown),
@@ -307,7 +308,11 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   const fits = async () => {
     await page.emulateMedia({ media: "print" });
     await page.setViewportSize({ width: Math.round(182 / 25.4 * 96), height: 1100 });
-    const h = await page.evaluate(() => { const e = document.querySelector(".page-one"); return { h: e.getBoundingClientRect().height, mm: e.getBoundingClientRect().height / 96 * 25.4, cols: Number(getComputedStyle(e.querySelector(".cols")).columnCount), logo: !!e.querySelector(".rh .logo") }; });
+    // Page 1 since 4 Dec (Rob): masthead, headline, map, then the summary; the lists follow in two columns. The
+    // masthead to the map must fit one page; the summary may run over (reported, accepted).
+    const h = await page.evaluate(() => { const e = document.querySelector(".page-one"), top = e.getBoundingClientRect().top, mm = (y) => (y - top) / 96 * 25.4; const cols = document.querySelector(".p1-lists .cols");
+      return { mm: mm(e.querySelector("figure").getBoundingClientRect().bottom), all: mm(e.getBoundingClientRect().bottom), cols: cols ? Number(getComputedStyle(cols).columnCount) : 0, logo: !!e.querySelector(".rh .logo"),
+        summaryOnP1: !!e.querySelector(".summary"), aiNoteLast: e.querySelector(".summary")?.lastElementChild?.classList.contains("ai-note") ?? null }; });
     await page.emulateMedia({ media: null }); await page.setViewportSize(viewport);
     return h;
   };
@@ -319,12 +324,12 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     await page.emulateMedia({ media: null });
     const qrScreen = await page.evaluate(() => getComputedStyle(document.querySelector(".page-one .qr")).display);
     check(qr.loaded && Math.abs(qr.mm - 12) < 0.5 && qrScreen === "none", `${label}: a 12 mm QR code to asktobler.com in the printed masthead, hidden on screen (${qr.mm.toFixed(1)} mm, ${qrScreen} on screen)`);
-    check(p1.cols === 2 && p1.logo && p1.mm <= 267, `${label}: page 1 printed is the masthead, headline, map and two columns, ${p1.mm.toFixed(0)} mm tall (one A4 page holds 267 mm)`);
+    check(p1.cols === 2 && p1.logo && p1.mm <= 267 && (!p1.summaryOnP1 || p1.aiNoteLast), `${label}: page 1 printed is the masthead, headline and map (${p1.mm.toFixed(0)} mm of 267), then the summary with its AI note at the foot (${p1.all.toFixed(0)} mm with it), then the lists in two columns (${JSON.stringify(p1)})`);
     await page.goto(`http://localhost:8000/report.html?u=metric#${busyCode}`);
     await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
     const busy = await fits();
-    const lines = await page.evaluate(() => document.querySelectorAll(".page-one ul.tight li").length);
-    check(busy.mm <= 267, `${label}: a busy run's page 1 (R21's checks, ${lines} lines) still prints on one A4 page (${busy.mm.toFixed(0)} mm of 267)`);
+    const lines = await page.evaluate(() => document.querySelectorAll(".p1-lists ul.tight li").length);
+    check(busy.mm <= 267, `${label}: a busy run's page 1 (R21's checks, ${lines} lines after it) still fits its masthead, headline and map on one A4 page (${busy.mm.toFixed(0)} mm of 267; ${busy.all.toFixed(0)} mm with the summary)`);
     await page.pdf({ path: `${OUT}/report-busy.pdf`, preferCSSPageSize: true, printBackground: true });
     await page.goto(`http://localhost:8000/report.html?u=metric&p=p-test#${slimCode}`);
     await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });

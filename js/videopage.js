@@ -14,8 +14,9 @@ import { openRun } from "./runsource.js";
 import * as U from "./units.js";
 import { canBrief, timeline } from "./briefing.js";
 import { makeBriefing, sentencesOf } from "./briefingsource.js";
-import { createVoice, voiceOn, voiceSupported, asksFirst, VOICES, MODEL_MB, secondsLeft, leftWords } from "./voiceclient.js";
+import { createVoice, voiceOn, voiceSupported, asksFirst, modelCached, VOICES, MODEL_MB, secondsLeft, leftWords } from "./voiceclient.js";
 import { topicInfo, colourExpression } from "./findings.js";
+import { paintViews } from "./runnav.js";
 
 const $ = (s) => document.querySelector(s);
 const P = new URLSearchParams(location.search);
@@ -45,12 +46,11 @@ function bboxOf(geoms) {
 const grow = (b, k, min = 0.004) => { const dx = Math.max((b[2] - b[0]) * k, min), dy = Math.max((b[3] - b[1]) * k, min); return [b[0] - dx, Math.max(-85, b[1] - dy), b[2] + dx, Math.min(85, b[3] + dy)]; };
 
 async function main() {
-  if (!location.hash) throw new Error("This page plays a briefing of a screen, from a run link. Open a report in Tobler and choose Watch briefing.");
+  if (!location.hash) throw new Error("This page plays a briefing of a screen, from a run link. Open a report in Tobler and choose Briefing.");
   const { record, full } = await openRun(location.hash, P.get("p"));
   const r = record.tobler_run;
   const units = U.setUnits(P.get("u") || store("units") || "metric");
-  const report = new URL(location.href); report.pathname = report.pathname.replace(/video(\.html)?$/, "report.html");
-  Object.assign($("#to-report"), { href: report.href, hidden: false });
+  paintViews($("#views"), { current: "briefing", note: $("#views-note") }); // Map · Report · Briefing (Rob, 4 Dec)
   $("#bar-title").textContent = `Briefing · ${r.site?.name || ""}`;
   document.title = `Briefing · ${r.site?.name || "Tobler"}`;
   if (!canBrief(record)) throw new Error(r.budget || r.kind === "developable-area" ? "An area budget has no briefing yet: briefings are for constraints screens." : "This run has no briefing: it was made before screens were ordered by where their findings are. Run the screen again to get one.");
@@ -388,7 +388,7 @@ async function main() {
     if (st.state === "failed") { el.textContent = `Playing silent with captions. ${st.reason}`; el.className = "warn"; return; }
     el.className = "";
     const speed = st.speed ? ` Voicing runs at ${st.speed < 1 ? `${(1 / st.speed).toFixed(1)}× faster than` : `${st.speed.toFixed(1)}× slower than`} real time on this device${st.threads > 1 ? ` (${st.threads} threads)` : ""}.` : "";
-    if (asksFirst() && !voiceAsked && got < n) { el.textContent = `Plays with captions. The voice is a ${MODEL_MB} MB download, so it waits until you turn it on.`; return; }
+    if (asksFirst() && !voiceAsked && got < n) { el.textContent = "Plays silent with captions. Play with presenter makes the spoken version here in your browser: it can take a few minutes, and each sentence is kept for next time."; return; }
     if (got >= n) { el.textContent = `Voice ready: ${VOICES[voiceKey].name}.${speed}`; return; }
     if (st.state === "loading") { el.textContent = st.total && st.loaded < st.total ? `Downloading the voice: ${Math.round((100 * st.loaded) / st.total)}% of ${MODEL_MB} MB (once; kept in this browser).` : "Starting the voice…"; return; }
     // About how long is left, once three clips have been timed here (3 Dec); the made ones are kept, so a reload resumes.
@@ -438,14 +438,19 @@ async function main() {
     pickEl.value = voice ? voiceKey : "off";
     pickEl.addEventListener("change", () => { try { localStorage.setItem("tobler.voice", pickEl.value); } catch { /* private mode */ } const u = new URL(location.href); u.searchParams.set("voice", pickEl.value); location.replace(u.href); });
   }
-  // On a phone the voice is a 93 MB download, so it waits to be asked; on a desktop it starts at once.
+  // The voice by choice (Rob, 4 Dec; before, on a phone only): the briefing plays silent with captions, and Play with
+  // presenter starts the voice (a 93 MB download the first time), then plays from the start, waiting for each
+  // sentence as it's made. A briefing already voiced in this browser plays with its voice at once.
   let voiceAsked = false;
   const askEl = $("#voice-on");
   if (voice && !voiceFailed && asksFirst() && sentencesOf(briefing).some((x) => !clips.has(x))) {
-    askEl.hidden = false; askEl.textContent = `Turn on voice (${MODEL_MB} MB, once)`;
-    askEl.addEventListener("click", () => { voiceAsked = true; askEl.hidden = true; startVoicing(); paintVoice(voice.status()); });
+    askEl.hidden = false; askEl.textContent = "Play with presenter";
+    modelCached().then((hit) => { if (!hit && !voiceAsked) askEl.textContent = `Play with presenter (${MODEL_MB} MB download, once)`; });
     voiceFailed = true; retime(); // until asked, plays silent
-    askEl.addEventListener("click", () => { voiceFailed = false; retime(); paint(); }, { once: true });
+    askEl.addEventListener("click", () => {
+      voiceAsked = true; askEl.hidden = true; voiceFailed = false; retime();
+      startVoicing(); jump(0); setPlaying(true); paintVoice(voice.status());
+    }, { once: true });
   } else if (voice && !voiceFailed) startVoicing();
   paintVoice(voice ? voice.status() : {});
   document.addEventListener("keydown", (e) => { if (e.key === " " && !/^(INPUT|BUTTON|A)$/.test(document.activeElement?.tagName || "")) { e.preventDefault(); toggle(); } });
@@ -465,5 +470,8 @@ async function main() {
 }
 
 try { await main(); }
-catch (e) { status(e.message || String(e), true); window.__video.error = e.message || String(e); }
+catch (e) {
+  status(e.message || String(e), true); window.__video.error = e.message || String(e);
+  try { if ($("#views").hidden) paintViews($("#views"), { current: "briefing", note: $("#views-note") }); } catch { /* the bar is optional here */ }
+}
 finally { window.__video.ready = true; }

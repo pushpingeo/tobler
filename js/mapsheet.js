@@ -170,7 +170,7 @@ const MAX_LABELS = 30;
 const PER_FLAG = 4;
 const anchorXY = (a) => (a.kind === "line" ? a.pts[Math.floor(a.pts.length / 2)] : [a.x, a.y]);
 const near = (a, b) => { const [ax, ay] = anchorXY(a), [bx, by] = anchorXY(b); return Math.hypot(ax - bx, ay - by) < 8; };
-const textW = (t) => t.length * LABEL_MM * 0.56;
+const textW = (t, mm = LABEL_MM) => t.length * mm * 0.56;
 const boxesHit = (a, list) => list.some((b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
 const clean = (t) => String(t || "").trim();
 
@@ -178,7 +178,7 @@ const clean = (t) => String(t || "").trim();
 // panel's key says what each number is, in the card's order (Rob, 28 Nov: "just put F1 on the map … like a key").
 // Placed in the card's order, so F-01 wins a crowded spot. Kept inside the frame and clear of each other and of the
 // north arrow; a label that can't be placed clear is left off, never overlapped. Unflagged features aren't labelled.
-export function placeLabels(layers, frame, obstacles = []) {
+export function placeLabels(layers, frame, obstacles = [], mm = LABEL_MM) {
   const inner = { x: frame.x + 2, y: frame.y + 2, w: frame.w - 4, h: frame.h - 4 };
   const best = [], perFlag = new Map();
   const order = (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9);
@@ -194,7 +194,7 @@ export function placeLabels(layers, frame, obstacles = []) {
   const placed = [], taken = [...obstacles];
   for (const { text, a } of best) {
     if (placed.length >= MAX_LABELS) break;
-    const w = textW(text), h = LABEL_MM * 1.15;
+    const w = textW(text, mm), h = mm * 1.15;
     const tries = a.kind === "line" ? lineTries(a, w, h) : a.kind === "area" && a.room.w > w + 2 && a.room.h > h + 1 ? [{ x: a.x, y: a.y + h * 0.35, anchor: "middle" }] : [];
     if (a.kind === "area") {
       // Too small to hold its name: beside the shape, not over it.
@@ -359,7 +359,7 @@ export function planSheet(inputs, projector) {
   const arrow = arrowCorner(frame, { site: siteMm, drawn });
 
   const bar = inputs.frame ? barCorner(frame, { site: siteMm, drawn, arrow: arrow.corner }) : null;
-  const labels = placeLabels(layers.filter((l) => l.draws).map((l) => ({ ...l, layerName: names[l.dataset] || plainName(l.dataset) })), frame, [arrow.box, ...(bar ? [bar.box] : [])]);
+  const labels = placeLabels(layers.filter((l) => l.draws).map((l) => ({ ...l, layerName: names[l.dataset] || plainName(l.dataset) })), frame, [arrow.box, ...(bar ? [bar.box] : [])], inputs.label_mm || LABEL_MM);
 
   const interval = tickInterval(scale);
   const ticks = {
@@ -382,7 +382,7 @@ export function planSheet(inputs, projector) {
   // "not found".
   const drawnFlags = new Set(layers.filter((l) => l.draws && l.flag).map((l) => l.flag));
   const findings = (inputs.flags || []).filter((f) => drawnFlags.has(f.id) || f.on_sheet !== false).map((f) => ({ ...f, drawn: drawnFlags.has(f.id) }));
-  return { paper, frame, scale, ground, site: siteMm, rings, layers, legend, arrow, bar, ticks, locator, labels, findings,
+  return { paper, frame, scale, ground, site: siteMm, rings, layers, legend, arrow, bar, ticks, locator, labels, findings, label_mm: inputs.label_mm || LABEL_MM,
     dashed_site: !!inputs.dashed_site, scale_bar_m: bar ? scaleBarLength(scale, REPORT_BAR.w - 6) : scaleBarLength(scale), title: inputs.title || "", subtitle: inputs.subtitle || "", pc: inputs.pc || null,
     sources: [...src.values()].sort((a, b) => a.dataset.localeCompare(b.dataset)), small: inputs.small || [], wide_scale: WIDE_SCALES.includes(scale), notes: inputs.notes || [] };
 }
@@ -589,7 +589,7 @@ function faceSvg(plan, basemap, clip = "frame") {
   for (const [x, y] of plan.site.points) out.push(`<circle cx="${f2(x)}" cy="${f2(y)}" r="1.6" fill="${SITE_COLOUR}" stroke="#fff" stroke-width="0.6"/>`);
   // Feature labels: the findings' own names, dark with a white halo, each once (Rob, 28 Nov; skill section 6).
   for (const L of plan.labels) {
-    out.push(`<text x="${f2(L.x)}" y="${f2(L.y)}" font-size="${LABEL_MM}" font-weight="700" text-anchor="${L.anchor}"${L.angle ? ` transform="rotate(${f2(L.angle)} ${f2(L.x)} ${f2(L.y)})"` : ""} fill="${INK}" stroke="#fff" stroke-width="0.7" stroke-linejoin="round" paint-order="stroke">${esc(L.text)}</text>`);
+    out.push(`<text x="${f2(L.x)}" y="${f2(L.y)}" font-size="${plan.label_mm || LABEL_MM}" font-weight="700" text-anchor="${L.anchor}"${L.angle ? ` transform="rotate(${f2(L.angle)} ${f2(L.x)} ${f2(L.y)})"` : ""} fill="${INK}" stroke="#fff" stroke-width="0.7" stroke-linejoin="round" paint-order="stroke">${esc(L.text)}</text>`);
   }
   // Band labels, at the top of each ring that draws.
   for (const r of plan.rings.filter((x) => x.draws)) {

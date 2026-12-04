@@ -18,7 +18,12 @@ export const voiceOn = () => !!CONFIG.voiceBase;
 // Whether this browser can run the voice at all (not whether the model can be reached).
 export const voiceSupported = () => typeof Worker !== "undefined" && typeof WebAssembly !== "undefined" && !!globalThis.crypto?.subtle && typeof indexedDB !== "undefined";
 // A phone or tablet asks before a 93 MB download; a desktop fetches it in the background (Rob, 2 Dec night).
-export const asksFirst = () => !!globalThis.matchMedia?.("(pointer: coarse)").matches;
+const coarse = () => !!globalThis.matchMedia?.("(pointer: coarse)").matches;
+const autoVoice = () => { try { return localStorage.getItem("tobler.voice-auto") === "1"; } catch { return false; } };
+// The voice waits to be asked (Rob, 4 Dec: everywhere, CONFIG.voiceByChoice; before, on a phone only).
+export const byChoice = () => CONFIG.voiceByChoice !== false && !autoVoice();
+export const asksFirst = () => byChoice() || coarse();
+export { modelCachedHere as modelCached };
 export const MODEL_MB = 93;
 // Threads for the voice: up to four, only on a cross-origin-isolated page (one otherwise, as GitHub Pages gives).
 // Safari (and every iOS browser, which is Safari underneath) gets one thread: on Rob's Mac (3 Dec night) the threaded
@@ -56,20 +61,22 @@ export function leftWords(sec) {
 // Download and check the model into the browser's cache, with no model started, so a later report or briefing finds it
 // there. A desktop only (a phone asks first, as before), not when the browser asks to save data or the voice is off.
 // Resolves to { fetched, cached } or { skipped: why }.
-export function prefetchPlan({ on, supported, coarse, saveData, voice, connection }) {
+export function prefetchPlan({ on, supported, coarse, saveData, voice, connection, choice = false }) {
   if (!on) return "off";
   if (!supported) return "unsupported";
   if (voice === "off") return "voice off";
+  if (choice) return "by choice";
   if (coarse) return "phone";
   if (saveData || /(^|-)2g$/.test(connection || "")) return "saving data";
   return "go";
 }
 export function prefetchVoice({ onState = () => {} } = {}) {
-  const plan = prefetchPlan({ on: voiceOn() && CONFIG.prefetchVoice !== false, supported: voiceSupported(), coarse: asksFirst(), saveData: !!globalThis.navigator?.connection?.saveData, voice: (() => { try { return localStorage.getItem("tobler.voice"); } catch { return null; } })(), connection: globalThis.navigator?.connection?.effectiveType });
+  const plan = prefetchPlan({ on: voiceOn() && CONFIG.prefetchVoice !== false, supported: voiceSupported(), coarse: coarse(), choice: byChoice(), saveData: !!globalThis.navigator?.connection?.saveData, voice: (() => { try { return localStorage.getItem("tobler.voice"); } catch { return null; } })(), connection: globalThis.navigator?.connection?.effectiveType });
   if (plan !== "go") return Promise.resolve({ skipped: plan });
   return modelCached().then((hit) => (hit ? { skipped: "already cached" } : fetchAll(onState)));
 }
 // Whether the model file is already in the worker's cache (the same Cache Storage, read from the page).
+const modelCachedHere = () => modelCached();
 const modelCached = () => (globalThis.caches ? caches.open("tobler-voice").then((c) => c.match(new URL("onnx/model_quantized.onnx", CONFIG.voiceBase).href)).then((r) => !!r).catch(() => false) : Promise.resolve(false));
 function fetchAll(onState) {
   const w = new Worker(WORKER, { type: "module" });
@@ -77,7 +84,7 @@ function fetchAll(onState) {
     w.onmessage = (e) => {
       const m = e.data;
       if (m.type === "progress") onState({ loaded: m.loaded, total: m.total });
-      else if (m.type === "fetched") { w.terminate(); ok({ fetched: true, cached: m.cached }); }
+      else if (m.type === "fetched") { w.terminate(); ok({ fetched: true, cached: m.cached, ...(m.cacheError ? { cacheError: m.cacheError } : {}), ...(m.storage ? { storage: m.storage } : {}) }); }
       else if (m.type === "error") { w.terminate(); ok({ skipped: "failed", reason: m.message }); }
     };
     w.onerror = (e) => { w.terminate(); ok({ skipped: "failed", reason: e.message || "the voice worker didn't start" }); };
@@ -147,7 +154,7 @@ export function createVoice({ get, onState = () => {} } = {}) {
         if (m.type === "progress") set({ loaded: m.loaded, total: m.total });
         // The files are in hand; from here the model's start is timed.
         else if (m.type === "downloaded") { watch = timeout(START_SECONDS(), "starting the model"); watch.catch(no); }
-        else if (m.type === "ready") { watch?.cancel(); set({ state: "ready", threads: m.threads, cached: m.cached, firstClip: false }); ok(); }
+        else if (m.type === "ready") { watch?.cancel(); set({ state: "ready", threads: m.threads, cached: m.cached, firstClip: false, ...(m.cacheError ? { cacheError: m.cacheError } : {}), ...(m.storage ? { storage: m.storage } : {}) }); ok(); }
         else if (m.type === "clip") { const w = waiting.get(m.id); waiting.delete(m.id); w?.ok(m); }
         else if (m.type === "error") { if (m.id != null) { const w = waiting.get(m.id); waiting.delete(m.id); w?.no(new Error(m.message)); } else { watch?.cancel(); no(new Error(m.message)); } }
       };

@@ -47,18 +47,22 @@ for (const run of runs) {
     // From the report: the button is there for a screen and not for an area budget.
     await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}#${code}`);
     await page.waitForFunction(() => window.__report?.ready, null, { timeout: 300000 });
-    const btn = await page.evaluate((vw) => { const b = document.getElementById("watch"); const r = b.getBoundingClientRect(); const bar = [...document.querySelectorAll(".bar-actions button")].filter((x) => !x.hidden);
-      return { hidden: b.hidden, words: b.innerText.trim(), h: r.height, inside: bar.every((x) => x.getBoundingClientRect().right <= vw + 1), rows: new Set(bar.map((x) => Math.round(x.getBoundingClientRect().top))).size }; }, viewport.width);
+    // Map · Report · Briefing (Rob, 4 Dec): the views of the run, on one row with the actions, inside the screen.
+    const btn = await page.evaluate((vw) => { const b = document.querySelector('#views [data-view="briefing"]'); const bar = [...document.querySelectorAll("#views .view, .bar-actions button")].filter((x) => x.getClientRects().length);
+      const hiddenShown = [...document.querySelectorAll(".bar [hidden]")].filter((x) => x.getClientRects().length).map((x) => x.id);
+      return { hidden: !b, words: b ? b.innerText.trim() : "", views: [...document.querySelectorAll("#views .view")].map((x) => `${x.dataset.view}${x.getAttribute("aria-current") ? "*" : ""}`).join(" "),
+        inside: bar.every((x) => x.getBoundingClientRect().right <= vw + 1), rows: (() => { const c = bar.map((x) => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; }); return Math.max(...c) - Math.min(...c) < 8 ? 1 : 2; })(), hiddenShown }; }, viewport.width);
+    check(btn.hiddenShown.length === 0, `${tag}: no hidden button shows in the bar (${btn.hiddenShown.join(", ") || "none"})`);
     if (run.kind !== "ntr-screen") {
-      check(btn.hidden, `${tag}: an area budget's report has no Watch briefing button`);
+      check(btn.hidden && btn.views === "map report*", `${tag}: an area budget's report has Map and Report but no Briefing (${btn.views})`);
       await page.goto(`http://localhost:8000/video.html?u=metric&p=${pid}#${code}`);
       await page.waitForFunction(() => window.__video?.ready, null, { timeout: 60000 });
       const msg = await page.evaluate(() => ({ error: window.__video.error, shown: document.getElementById("status").textContent, frame: document.getElementById("frame").hidden }));
       check(/area budget has no briefing/.test(msg.error || "") && msg.shown === msg.error && msg.frame, `${tag}: opened directly, the page says why there's no briefing (${msg.shown})`);
       await ctx.close(); continue;
     }
-    check(!btn.hidden && btn.words === (label === "phone" ? "Watch" : "Watch briefing") && btn.inside && btn.rows === 1, `${tag}: the report shows Watch briefing on its one row of buttons (${btn.words}; rows ${btn.rows}; inside ${btn.inside})`);
-    await page.click("#watch");
+    check(btn.views === "map report* briefing" && btn.words === (label === "phone" ? "Brief" : "Briefing") && btn.inside && btn.rows === 1, `${tag}: the report shows Map, Report and Briefing on its one row (${btn.views}; ${btn.words}; rows ${btn.rows}; inside ${btn.inside})`);
+    await page.click('#views [data-view="briefing"]');
     await page.waitForURL(/video\.html/);
     outside.length = 0; // what the report asked for is the report's business
     await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
@@ -99,7 +103,7 @@ for (const run of runs) {
 
     // The page itself: fits the screen, text under the stage on a phone, controls big enough, plays and pauses.
     const pg = await page.evaluate((vw) => ({ wide: document.documentElement.scrollWidth > vw + 1, below: getComputedStyle(document.getElementById("below-caption")).display !== "none" && document.getElementById("below-caption").textContent.length > 10,
-      belowCards: getComputedStyle(document.getElementById("below-cards")).display !== "none", h: [...document.querySelectorAll("#controls button, #to-report")].map((b) => Math.round(b.getBoundingClientRect().height)),
+      belowCards: getComputedStyle(document.getElementById("below-cards")).display !== "none", h: [...document.querySelectorAll("#controls button, #views .view")].map((b) => Math.round(b.getBoundingClientRect().height)),
       frame: document.getElementById("frame").getBoundingClientRect().width }), viewport.width);
     // Finger-sized on a phone; on a desktop the report's own button size (Rob, 4 Dec: the page matches the report).
     const tall = touch ? 44 : 32;
@@ -118,6 +122,24 @@ for (const run of runs) {
     check(vs.failed && /silent with captions/.test(vs.text) && /data\.asktobler\.com/.test(vs.text) && !voiceAsked.some((u) => /model_quantized/.test(u)),
       `${tag}: with the voice's host blocked, it plays silent with captions from the start, says why, and never asks for the model (${vs.text})`);
     check(!errors.length && !outside.length, `${tag}: no page errors, and nothing asked of any outside address but the basemap${errors.length ? ` (${errors[0]})` : ""}${outside.length ? ` (${outside[0]})` : ""}`);
+    if (label === "desktop") {
+      // Map · Report · Briefing (Rob, 4 Dec). Report keeps the run; Map, with no workspace open, opens the workspace
+      // in this tab on the run's project; with the workspace open (the report opened from it), it closes this tab.
+      const views = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#views .view")].map((a) => [a.dataset.view, { href: a.href, current: a.getAttribute("aria-current") }])));
+      check(/\/report\.html\?u=metric&p=.+#/.test(views.report?.href || "") && views.briefing?.current === "page" && /^http:\/\/localhost:8000\/$/.test(views.map?.href || ""), `${tag}: the briefing's views keep the run (report ${views.report?.href?.slice(22, 60)}…; map ${views.map?.href})`);
+      await page.click('#views [data-view="map"]');
+      await page.waitForURL((u) => (u.pathname === "/" || u.pathname === "/index.html") && !u.searchParams.has("open"), { timeout: 20000 });
+      await page.waitForFunction(() => window.__ws?.host && document.readyState === "complete", null, { timeout: 60000 });
+      await page.waitForTimeout(2500);
+      const ws = await page.evaluate(() => ({ project: localStorage.getItem("tobler.project"), resume: !!document.querySelector(".msg.resume"), runs: window.__ws.runs?.size ?? null }));
+      check(ws.project === pid && !ws.resume, `${tag}: Map with no workspace open opens the workspace on the run's project, without asking (project ${ws.project === pid ? "kept" : ws.project}; resume card ${ws.resume})`);
+      const [pop] = await Promise.all([page.waitForEvent("popup"), page.evaluate((u) => { window.open(u, "_blank"); }, `http://localhost:8000/report.html?u=metric&p=${pid}#${code}`)]);
+      await pop.waitForFunction(() => window.__report?.ready, null, { timeout: 120000 });
+      await pop.waitForTimeout(500);
+      const closed = pop.waitForEvent("close", { timeout: 5000 }).then(() => true, () => false);
+      await pop.click('#views [data-view="map"]');
+      check(await closed, `${tag}: Map on a report opened from the workspace closes the report's tab, back to the workspace`);
+    }
     await ctx.close();
   }
 }

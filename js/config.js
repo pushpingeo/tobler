@@ -26,4 +26,8 @@ export const CONFIG = {
   // Fetch the voice model in the background once the workspace has settled (3 Dec), on a desktop, so the first
   // briefing doesn't wait for 93 MB. false: it downloads on the report page, as before.
   prefetchVoice: true,
+  // The voice by choice (Rob, 4 Dec): briefings play silent with captions, and the spoken version is made only when the
+  // person presses Play with presenter, since it's a slow start. No prefetch, no voicing behind the report. false: the
+  // 3 Dec behaviour (a desktop fetches and voices ahead). A browser check can ask for that with tobler.voice-auto = 1.
+  voiceByChoice: true,
 };

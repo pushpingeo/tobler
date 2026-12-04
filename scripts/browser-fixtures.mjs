@@ -72,9 +72,13 @@ for (const run of runs) {
       if (run.kind === "ntr-screen") {
         await page.emulateMedia({ media: "print" });
         await page.setViewportSize({ width: Math.round(182 / 25.4 * 96), height: 1100 });
-        const mm = await page.evaluate(() => { const e = document.querySelector(".page-one"); return e ? e.getBoundingClientRect().height / 96 * 25.4 : null; });
+        // Page 1 (Rob, 4 Dec): the masthead, headline and map must fit one A4 page; the summary follows them and may
+        // run over ("if it spills to two pages, we live with it"), so its length is reported, not failed.
+        const p1 = await page.evaluate(() => { const e = document.querySelector(".page-one"); if (!e) return null; const top = e.getBoundingClientRect().top, mm = (y) => (y - top) / 96 * 25.4;
+          const sum = e.querySelector(".summary"); return { head: mm(e.querySelector("figure").getBoundingClientRect().bottom), all: mm(e.getBoundingClientRect().bottom), summary: !!sum }; });
         await page.emulateMedia({ media: null }); await page.setViewportSize(viewport);
-        check(mm != null && mm <= 267, `${tag}: page 1 prints on one A4 page (${mm == null ? "no page 1" : `${mm.toFixed(0)} mm of 267`})`);
+        check(p1 != null && p1.head <= 267, `${tag}: page 1's masthead, headline and map print on one A4 page (${p1 == null ? "no page 1" : `${p1.head.toFixed(0)} mm of 267`})`);
+        console.log(`     page 1 with the summary: ${p1 ? `${p1.all.toFixed(0)} mm of 267${p1.all > 267 ? " (the summary runs onto page 2; accepted)" : ""}` : "none"}`);
       }
       await page.pdf({ path: `${OUT}/${run.slug}-report.pdf`, preferCSSPageSize: true, printBackground: true });
       const pdf = readFileSync(`${OUT}/${run.slug}-report.pdf`);

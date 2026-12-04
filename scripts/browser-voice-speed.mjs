@@ -33,11 +33,17 @@ const siteServer = createServer((req, res) => {
   if (/^\/(report|video|sheet|series)$/.test(p)) p += ".html"; // as asktobler.com serves them, without ".html"
   if (!existsSync(ROOT + p.slice(1))) { res.writeHead(404); return res.end(); }
   let body = readFileSync(ROOT + p.slice(1));
-  if (p === "/js/config.js") body = Buffer.from(String(body).replace(/voiceBase: "[^"]*"/, `voiceBase: "http://localhost:${VOICE}/"`).replace("isolate: true,", `isolate: true, voiceStartSeconds: ${HANG.on ? 8 : 60},`));
+  if (p === "/js/config.js") body = Buffer.from(String(body).replace(/voiceBase: "[^"]*"/, `voiceBase: "http://localhost:${VOICE}/"`).replace("isolate: true,", `isolate: true, voiceStartSeconds: ${HANG.on ? 8 : 60},`).replace(/proxyUrl: "[^"]*"/, `proxyUrl: "http://localhost:${WORKER}"`));
   // HANG.on: a threaded start that never answers, as Safari's did on Rob's Mac (3 Dec night).
   if (p === "/js/voiceworker.js" && HANG.on) body = Buffer.from(String(body).replace('postMessage({ type: "downloaded" });', 'postMessage({ type: "downloaded" }); if (m.threads > 1) return;'));
   res.writeHead(200, { "content-type": TYPES[extname(p)] || "application/octet-stream", "cache-control": "no-store" }); res.end(body);
 });
+// Tobler's Worker, as a local stand-in that's simply unavailable. Playwright's WebKit doesn't route requests from a
+// page a service worker controls, so the real Worker answered them and refused this origin with a 403 (enhancements
+// 21, 4 Dec): the check's own environment, not the page. Pointing the page here keeps both browsers off the network.
+const WORKER = 8125;
+const workerServer = createServer((req, res) => { res.writeHead(req.method === "OPTIONS" ? 204 : 503, { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET, POST, OPTIONS" }); res.end(); });
+await new Promise((ok) => workerServer.listen(WORKER, ok));
 await new Promise((ok) => voiceServer.listen(VOICE, ok));
 await new Promise((ok) => siteServer.listen(SITE, ok));
 const SITEURL = `http://localhost:${SITE}`;
@@ -61,6 +67,9 @@ async function context({ phone = false, hidden = false } = {}) {
   });
   // The tab "in the background": what document.hidden says, for the title test.
   if (hidden) await ctx.addInitScript(() => Object.defineProperty(document, "hidden", { get: () => true }));
+  // This check times the 3 Dec automatic path (prefetch, voicing behind the report), kept behind CONFIG.voiceByChoice
+  // since 4 Dec; scripts/browser-voice.mjs checks the default, by choice.
+  await ctx.addInitScript(() => { try { localStorage.setItem("tobler.voice-auto", "1"); } catch { /* opaque origin */ } });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); if (/Cross-Origin-Embedder-Policy|ERR_BLOCKED_BY_RESPONSE/i.test(m.text())) errors.push(m.text()); });
@@ -75,7 +84,7 @@ async function voiceReport(page, q = "") {
   const notes = new Set(), titles = new Set();
   const t0 = Date.now();
   for (let i = 0; i < 900; i++) {
-    const n = await page.evaluate(() => ({ note: document.querySelector("#watch .voice-note")?.textContent || "", tip: document.getElementById("watch").title, title: document.title, done: window.__report.voice, err: window.__report.voiceError }));
+    const n = await page.evaluate(() => ({ note: document.querySelector('#views [data-view="briefing"] .voice-note')?.textContent || "", tip: document.querySelector('#views [data-view="briefing"]')?.title, title: document.title, done: window.__report.voice, err: window.__report.voiceError }));
     if (n.note) notes.add(`${n.note} | ${n.tip}`);
     titles.add(n.title);
     if (n.done || n.err) return { ...n, notes: [...notes], titles: [...titles], secs: (Date.now() - t0) / 1000, iso: await page.evaluate(() => ({ coi: crossOriginIsolated, plan: window.__report.isolation?.plan })) };
@@ -99,7 +108,10 @@ const desk = await context();
   await page.goto(`${SITEURL}/index.html?prefetchAfter=500`);
   await page.waitForFunction(() => window.__voicePrefetch?.state === "done", null, { timeout: 60000 });
   const r2 = await page.evaluate(() => window.__voicePrefetch);
-  check(r2.skipped === "already cached" && modelFetches() === before + 1, `workspace: a second visit doesn't fetch it again (${JSON.stringify(r2)})`);
+  // What the cache holds on the second visit, and the storage the browser allows (enhancements 20: WebKit refetched).
+  const seen2 = await page.evaluate(async () => ({ keys: await caches.open("tobler-voice").then((c) => c.keys()).then((k) => k.length), hit: await caches.open("tobler-voice").then((c) => c.keys()).then(async (k) => { const m = k.find((x) => /model_quantized/.test(x.url)); if (!m) return "no key"; const a = await caches.open("tobler-voice").then((c) => c.match(m)); const b = await caches.open("tobler-voice").then((c) => c.match(m.url)); return `by request ${!!a}, by url ${!!b}${a ? `, ${(await a.blob()).size} bytes` : ""}`; }),
+    est: await navigator.storage?.estimate?.().then((e) => `${Math.round(e.usage / 1e6)} of ${Math.round(e.quota / 1e6)} MB`).catch(() => "no estimate") }));
+  check(r2.skipped === "already cached" && modelFetches() === before + 1, `workspace: a second visit doesn't fetch it again (${JSON.stringify(r2)}; first visit ${JSON.stringify({ cacheError: r.cacheError, storage: r.storage })}; cache now ${JSON.stringify(seen2)})`);
   check(!errors.length, `workspace: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
 }
 
@@ -122,7 +134,7 @@ let threaded;
   check(!errors.length, `report: no page errors and nothing blocked by the headers${errors.length ? ` (${errors[0]})` : ""}`);
   await page.screenshot({ path: `${OUT}/report-isolated.png` });
   // The briefing page, opened from the report: isolated too, plays at once from the stored clips.
-  await page.click("#watch");
+  await page.click('#views [data-view="briefing"]');
   await page.waitForURL(/video\.html/);
   await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
   const v = await page.evaluate(() => ({ coi: crossOriginIsolated, text: document.getElementById("voice-state")?.textContent, clips: window.__video.voice.clips(), n: window.__video.voice.sentences() }));
@@ -181,7 +193,7 @@ let threaded;
 
 await desk.ctx.close();
 await browser.close();
-voiceServer.close(); siteServer.close();
+voiceServer.close(); siteServer.close(); workerServer.close();
 const failed = results.filter((r) => r.startsWith("FAIL")).length;
 console.log(`\n${results.length - failed} of ${results.length} passed`);
 process.exit(failed ? 1 : 0);

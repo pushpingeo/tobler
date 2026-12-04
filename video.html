@@ -8,8 +8,8 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/base.css?v=6a26f4bc">
-<link rel="stylesheet" href="css/video.css?v=27510e70">
+<link rel="stylesheet" href="css/base.css?v=e8a45b35">
+<link rel="stylesheet" href="css/video.css?v=613a20d0">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -19,7 +19,7 @@
   "./js/briefing.js": "./js/briefing.js?v=4d90c39f",
   "./js/briefingcheck.js": "./js/briefingcheck.js?v=70d1293f",
   "./js/briefingsource.js": "./js/briefingsource.js?v=197191fa",
-  "./js/config.js": "./js/config.js?v=cfa00b8d",
+  "./js/config.js": "./js/config.js?v=67ee51ea",
   "./js/datatools.js": "./js/datatools.js?v=420ddfdd",
   "./js/developable.js": "./js/developable.js?v=1fdb97bd",
   "./js/findings.js": "./js/findings.js?v=0ad6b1be",
@@ -36,15 +36,16 @@
   "./js/reference.js": "./js/reference.js?v=323ee044",
   "./js/relation.js": "./js/relation.js?v=1dfb524a",
   "./js/relevance.js": "./js/relevance.js?v=4f4d2731",
+  "./js/runnav.js": "./js/runnav.js?v=1d5fe0b0",
   "./js/runsource.js": "./js/runsource.js?v=f2de2bfb",
   "./js/share.js": "./js/share.js?v=4c49486f",
   "./js/siterole.js": "./js/siterole.js?v=22510630",
   "./js/units.js": "./js/units.js?v=340bfef4",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
-  "./js/videopage.js": "./js/videopage.js?v=df570be9",
-  "./js/voiceclient.js": "./js/voiceclient.js?v=aae74456",
-  "./js/voiceworker.js": "./js/voiceworker.js?v=857ca6ad",
+  "./js/videopage.js": "./js/videopage.js?v=7582c7d7",
+  "./js/voiceclient.js": "./js/voiceclient.js?v=83732dd5",
+  "./js/voiceworker.js": "./js/voiceworker.js?v=94e45fab",
   "@turf/turf": "./js/vendor/turf.js?v=555787c6",
   "osmtogeojson": "./js/vendor/osmtogeojson.js?v=75ffea00"
  }
@@ -88,8 +89,9 @@
 <div class="bar">
   <a class="brand" href="./"><img src="img/tobler.svg" alt=""> Tobler</a>
   <span class="bar-title" id="bar-title">Briefing</span>
-  <span class="bar-actions"><a id="to-report" class="button bar-link" href="./" hidden><span class="ic ic-report" aria-hidden="true"></span><span class="long">Open the report</span><span class="short">Report</span></a></span>
+  <nav id="views" class="views" aria-label="This run" hidden></nav>
 </div>
+<p id="views-note" class="views-note" role="status" hidden></p>
 <main>
   <p id="status" role="status">Making the briefing from the run…</p>
   <div id="frame" hidden>
@@ -124,6 +126,6 @@
   </section>
   </div>
 </main>
-<script type="module" src="js/videopage.js?v=df570be9"></script>
+<script type="module" src="js/videopage.js?v=7582c7d7"></script>
 </body>
 </html>

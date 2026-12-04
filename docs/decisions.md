@@ -2,6 +2,54 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (late morning): Rob's six calls; page 1; Map · Report · Briefing; the voice by choice; WebKit
+
+- **Fault 19 closed as the network (Rob tested at work):** `data.asktobler.com/osm/uk.json` doesn't open on his
+  employer's network, which blocks newly registered domains, asktobler.com included. Nothing to fix in the bucket;
+  github.io stays the address for testing at work. A second address for the copy outside asktobler.com (through
+  `tobler-api`, a `worker/` change) is the only route if the copy must work there; not asked for.
+- **Page 1 (Rob):** masthead, headline, map, then the summary, headed "Summary", with the note on how it was written
+  moved from the top to its foot (`.ai-note`). The lists (on the site, around it, not checked) follow the summary,
+  so they start on page 2 unless the summary is short. A long summary running onto page 2 is accepted ("we live with
+  it"). Page 1's finding numbers are 3.3 mm (about 9.5 pt) instead of 2.8 mm (`P1_LABEL_MM`, a `label_mm` input to
+  `planSheet`); the topic maps and the series keep 8 pt. Bigger labels need more room, so a crowded page 1 may place
+  fewer numbers (a label that can't be placed clear is left off, as before). The screen's own maps
+  (MapLibre fallback) scale their labels to about 9 pt printed. `browser-fixtures` and `browser-sheet` now fail only
+  if the masthead, headline and map overrun A4, and report the summary's length: on the fixtures, Bloco 6 278 mm and
+  Granary 314 mm with the summary (over), Hackney 223, Scoop Hill within.
+- **An old run's data pack (Rob: avoid carrying debt):** kept as it is. A run from before 3 Dec has no grid units,
+  and the pack says "Run the screen again". Only test runs are affected.
+- **The bar (Rob: "you can't get from the report to the map"):** the report and the briefing share Map · Report ·
+  Briefing (`js/runnav.js`, `.views` in `css/base.css`), the current one filled, Briefing only where the run has one.
+  Watch briefing and "Open the report" are gone into it. Map goes back to the workspace: the pages ask over a
+  BroadcastChannel (`tobler-views`; the workspace answers in `js/ws/projects.js`) and, if a workspace holds the run's
+  project, the tab closes and the browser shows the one it came from. Otherwise this tab opens the workspace with
+  `?open=<project>`, restored at once, without the resume question. The address carries it because sessionStorage
+  doesn't survive leaving an isolated page (found in `browser-video`). The report and briefing pages are isolated,
+  which cuts `window.opener`, so the channel is the only way they can see the workspace. The hidden buttons (fault 38,
+  enhancements 19) are fixed by `.bar [hidden] { display: none !important }`. On a phone the actions are icons and
+  the views short words. `browser-video` checks the views, that no hidden button shows, Map with and without a
+  workspace open; `browser-sheet` the row.
+- **The voice by choice (Rob; "ok" to Play with presenter):** `CONFIG.voiceByChoice`. Briefings play silent with
+  captions everywhere; "Play with presenter" (with "93 MB download, once" until the model is cached) starts the voice
+  and plays from the start, waiting for each sentence. No prefetch from the workspace, no voicing behind the report.
+  The 3 Dec path stays behind the switch; a browser check asks for it with `tobler.voice-auto = 1`
+  (`browser-voice-speed` throughout, `browser-voice` parts 1, 2 and 4). `browser-voice` part 3 checks the default on
+  a desktop and a phone. **The real download** (a video file with the presenter) is on the enhancements list: there's
+  no video export yet.
+- **WebKit's blocked requests (enhancements 21), diagnosed:** the check's environment, not the page. Playwright's
+  WebKit doesn't route requests from a page a service worker controls, so they reached the real `tobler-api`, which
+  refuses a localhost origin with a 403. Real Safari on asktobler.com is an allowed origin. `browser-voice-speed` now
+  points the page's Worker at a local stand-in (port 8125), so neither browser leaves the machine. `browser-video` in
+  WebKit can still see it; noted in `scripts/as-webkit.mjs`.
+- **WebKit's cache miss (enhancements 20), instrumented, not yet explained:** in WebKit the model is in the cache
+  after the first visit (its keys are listed), but the next page fetches it again. A refused `cache.put` used to be
+  silent; the worker now reports the first refusal and the storage estimate (`cacheError`, `storage`), and
+  `browser-voice-speed` prints what the cache holds on the second visit, matched by request and by address. The next
+  WebKit run says which. With the voice by choice, it only costs someone who presses Play with presenter.
+- Tested: `npm test`; in Chrome, `browser-video` 121/121, `browser-voice` 24/24, `browser-fixtures`, `browser-sheet`,
+  then every browser check (see the push note). Not tested: real Safari, a real phone, the hosted voice model.
+
 ## 4 Dec 2026 (morning): the briefing page looks like the report; three browser checks; WebKit
 
 - **The briefing page (video.html) matches the report (Rob picked layout A of three mocked in the chat).** The parts

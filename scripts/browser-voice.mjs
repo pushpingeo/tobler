@@ -51,7 +51,7 @@ const pid = `p-fixture-${SLUG}`;
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests"] });
 
 // A context with the voice folder served from the stand-in; `tamper` changes one file's bytes.
-async function context({ phone = false, tamper = null } = {}) {
+async function context({ phone = false, tamper = null, auto = false } = {}) {
   const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1400, height: 900 } });
   served.length = 0;
   const asked = served, errors = [];
@@ -63,6 +63,8 @@ async function context({ phone = false, tamper = null } = {}) {
     errors.push(`asked outside: ${u}`); return route.abort();
   });
   await ctx.route(/\/js\/config\.js/, (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: configJs(`http://localhost:${PORT}/${tamper ? "tampered" : "good"}/`) }));
+  // The voice is by choice since 4 Dec (CONFIG.voiceByChoice); `auto` tests the 3 Dec path, still behind the switch.
+  if (auto) await ctx.addInitScript(() => { try { localStorage.setItem("tobler.voice-auto", "1"); } catch { /* opaque origin */ } });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("crash", () => console.log("page crashed"));
@@ -77,24 +79,25 @@ async function context({ phone = false, tamper = null } = {}) {
 const videoUrl = `http://localhost:8000/video.html?u=metric&p=${pid}#${code}`;
 const state = (page) => page.evaluate(() => ({ text: document.getElementById("voice-state")?.textContent || "", v: window.__video?.voice ? { clips: window.__video.voice.clips(), sentences: window.__video.voice.sentences(), holding: window.__video.voice.holding(), failed: window.__video.voice.failed(), status: window.__video.voice.status(), timed: window.__video.voice.timed } : null, t: window.__video?.time?.(), total: window.__video?.total, error: window.__video?.error }));
 
-// 1. A desktop report voices the briefing ahead; the briefing then plays at once, timed from its clips.
+// 1. With the voice switched to automatic (the 3 Dec path), a desktop report voices the briefing ahead; the briefing
+// then plays at once, timed from its clips.
 {
-  const { ctx, page, asked, errors } = await context();
+  const { ctx, page, asked, errors } = await context({ auto: true });
   const t0 = Date.now();
   await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}#${code}`);
   await page.waitForFunction(() => window.__report?.ready, null, { timeout: 120000 });
   let notes = new Set();
   for (let i = 0; i < 600; i++) {
-    const n = await page.evaluate(() => ({ note: document.querySelector("#watch .voice-note")?.textContent || "", done: window.__report.voice, err: window.__report.voiceError }));
+    const n = await page.evaluate(() => ({ note: document.querySelector('#views [data-view="briefing"] .voice-note')?.textContent || "", done: window.__report.voice, err: window.__report.voiceError }));
     if (n.note) notes.add(n.note);
     if (process.env.VERBOSE && i % 10 === 0) console.log(i, n.note);
     if (n.done || n.err) { check(!!n.done, `report: the briefing was voiced ahead (${n.err || `${n.done.sentences} sentences in ${Math.round((Date.now() - t0) / 1000)} s; ${n.done.status.speed?.toFixed(2)}× real time to voice`})`); break; }
     await page.waitForTimeout(1000);
   }
-  check([...notes].some((x) => /^voice \d+%$/.test(x)) && notes.has("voice ready"), `report: the Watch button shows the voice's progress (${[...notes].slice(0, 3).join(", ")} … ${[...notes].at(-1)})`);
+  check([...notes].some((x) => /^voice \d+%$/.test(x)) && notes.has("voice ready"), `report: the Briefing tab shows the voice's progress (${[...notes].slice(0, 3).join(", ")} … ${[...notes].at(-1)})`);
   check(asked.includes("manifest.json") && asked.includes("onnx/model_quantized.onnx") && asked.includes("voices/bf_lily.bin") && asked.includes("voices/bm_daniel.bin"), `report: the model, config and voices came from the voice folder only (${[...new Set(asked)].join(", ")})`);
 
-  await page.click("#watch");
+  await page.click('#views [data-view="briefing"]');
   await page.waitForURL(/video\.html/);
   await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
   const s = await state(page);
@@ -112,9 +115,9 @@ const state = (page) => page.evaluate(() => ({ text: document.getElementById("vo
   await ctx.close();
 }
 
-// 2. Straight to the briefing on a desktop with nothing stored: it voices as it goes and waits when it's behind.
+// 2. Automatic, straight to the briefing on a desktop with nothing stored: it voices as it goes and waits when behind.
 {
-  const { ctx, page, errors } = await context();
+  const { ctx, page, errors } = await context({ auto: true });
   await page.goto(videoUrl);
   await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
   await page.click("#start");
@@ -135,26 +138,35 @@ const state = (page) => page.evaluate(() => ({ text: document.getElementById("vo
   await ctx.close();
 }
 
-// 3. A phone asks before 93 MB; nothing heavy is fetched until it's tapped.
-{
-  const { ctx, page, asked, errors } = await context({ phone: true });
+// 3. By choice (Rob, 4 Dec), on a desktop and a phone: the report voices nothing, the briefing plays silent with
+// captions, nothing heavy is fetched until Play with presenter is pressed, and pressing it plays from the start.
+for (const phone of [false, true]) {
+  const tag = phone ? "phone" : "desktop";
+  const { ctx, page, asked, errors } = await context({ phone });
+  await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}#${code}`);
+  await page.waitForFunction(() => window.__report?.ready, null, { timeout: 120000 });
+  await page.waitForTimeout(3000);
+  const rep = await page.evaluate(() => ({ note: document.querySelector("#views .voice-note")?.textContent || "", voice: window.__report.voice || null }));
+  check(!rep.note && !rep.voice && !asked.some((x) => /onnx|voices/.test(x)), `${tag} by choice: the report voices nothing (${rep.note || "no note"}; ${asked.join(", ") || "nothing fetched"})`);
   await page.goto(videoUrl);
   await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
+  await page.waitForTimeout(500);
   const b = await page.evaluate(() => { const x = document.getElementById("voice-on"); return { hidden: x.hidden, text: x.textContent, h: x.getBoundingClientRect().height }; });
   const s = await state(page);
-  check(!b.hidden && /Turn on voice \(93 MB, once\)/.test(b.text) && b.h >= 44 && /waits until you turn it on/.test(s.text), `phone: it asks first ("${b.text}", ${Math.round(b.h)} px; "${s.text}")`);
-  check(!asked.some((x) => /onnx|voices/.test(x)), `phone: nothing but the manifest fetched before the tap (${asked.join(", ")})`);
-  await page.screenshot({ path: `${OUT}/phone-ask.png` });
+  check(!b.hidden && /^Play with presenter \(93 MB download, once\)$/.test(b.text) && b.h >= (phone ? 44 : 30) && /Plays silent with captions/.test(s.text) && s.v.failed, `${tag} by choice: it offers the presenter and plays silent until asked ("${b.text}", ${Math.round(b.h)} px; "${s.text}")`);
+  check(!asked.some((x) => /onnx|voices/.test(x)), `${tag} by choice: nothing but the manifest fetched before the press (${asked.join(", ")})`);
+  await page.screenshot({ path: `${OUT}/${tag}-ask.png` });
   await page.click("#voice-on");
   await page.waitForFunction(() => window.__video.voice.clips() >= 1, null, { timeout: 180000 });
-  check(asked.includes("onnx/model_quantized.onnx"), "phone: the tap starts the download, and the first clip is made");
-  check(!errors.length, `phone: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
+  const after = await page.evaluate(() => ({ playing: document.getElementById("play").textContent === "Pause", t: window.__video.time(), hidden: document.getElementById("voice-on").hidden }));
+  check(asked.includes("onnx/model_quantized.onnx") && after.playing && after.hidden && after.t < 30, `${tag} by choice: the press starts the download, makes the first clip and plays from the start (${after.t.toFixed(1)} s in)`);
+  check(!errors.length, `${tag} by choice: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
   await ctx.close();
 }
 
 // 4. A file that doesn't match its checksum is thrown away, and the briefing plays silent and says why.
 {
-  const { ctx, page } = await context({ tamper: "config.json" });
+  const { ctx, page } = await context({ tamper: "config.json", auto: true });
   await page.goto(videoUrl);
   await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
   await page.waitForFunction(() => window.__video.voice.failed(), null, { timeout: 180000 });

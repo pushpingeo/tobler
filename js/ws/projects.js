@@ -8,6 +8,7 @@ import { paintTree, showRun, checkRuns } from "./runcard.js";
 import { paintStatus, refreshCard } from "./cards.js";
 import { el, note } from "./chat.js";
 import { expandSheet } from "./sheet.js";
+import { CHANNEL } from "../runnav.js";
 
 // ---- projects kept in this browser (js/projectstore.js) ---------------------------------------------------------
 // The places and screens are saved as they change and put back on reload. Nothing leaves the browser. A new project
@@ -40,7 +41,7 @@ export async function restoreProject() {
   // empty, with one line offering the last project back.
   let chosen = null;
   try { chosen = sessionStorage.getItem("tobler-open-project"); sessionStorage.removeItem("tobler-open-project"); } catch { /* no session storage */ }
-  if (chosen === project.id) { applyRestore(saved); return; }
+  if (chosen === project.id || project.openNow) { applyRestore(saved); return; }
   offerResume(saved);
   paintTree();
 }
@@ -119,6 +120,23 @@ export function openProject(id) {
   location.reload();
 }
 
+// The report and briefing pages ask, over a BroadcastChannel, whether a workspace holds their run's project, so
+// their Map tab can go back to this tab rather than open a second workspace (js/runnav.js; Rob, 4 Dec).
+function answerViews() {
+  try {
+    const ch = new BroadcastChannel(CHANNEL);
+    ch.onmessage = (e) => { const m = e.data; if (m?.ask === "map" && m.id && (!m.project || m.project === project.id)) ch.postMessage({ mapFor: m.id }); };
+  } catch { /* no BroadcastChannel: the Map tab opens the workspace instead */ }
+}
+
 export function initProjects() {
+  answerViews();
   project = { id: store.get("project") || null, created_at: null, restoring: false, earlier: [] };
+  // ?open=<project>: the Map tab of a report or briefing (js/runnav.js) asks for its run's project back, at once. The
+  // address is put back without it, so a reload doesn't ask again.
+  const open = new URLSearchParams(location.search).get("open");
+  if (open && /^[\w-]{1,80}$/.test(open)) {
+    project.id = open; project.openNow = true; store.set("project", open);
+    const u = new URL(location.href); u.searchParams.delete("open"); history.replaceState(history.state, "", u.href);
+  }
 }

@@ -55,7 +55,7 @@ main { margin: 0 auto; padding: 18px 18px 60px; }
   #controls { flex-wrap: wrap; }
   #seek { order: -1; flex: 0 0 100%; }
   #clock { flex: 1; text-align: center; }
-  #controls button, #controls select, #voice-bar button, .bar-actions a.button { min-height: 44px; }
+  #controls button, #controls select, #voice-bar button, .views .view { min-height: 44px; }
 }
 
 /* ---- The stage (stage pixels) ---- */

@@ -49,7 +49,8 @@ export const GUIDE = [
   {
     id: "outputs", title: "Reports, data and sharing",
     lines: [
-      "Open report on the run card: the full report, with Save as PDF, Map series, Download data (a GeoPackage, CSVs and a QGIS project) and Watch briefing.",
+      "Open report on the run card: the full report, with Save as PDF, Map series and Download data (a GeoPackage, CSVs and a QGIS project).",
+      "Map, Report and Briefing at the top of the report move between the map, the report and a short briefing of the screen.",
       "The link button on the run card copies a link anyone can open.",
       "Every report lists its sources, their licences and the attribution statements they ask for.",
     ],
