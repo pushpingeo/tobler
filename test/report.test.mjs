@@ -89,6 +89,9 @@ await test("the report: numbered labels on the features, one row per finding, fa
   assert.deepEqual(decisionText({ decision: { value: "insufficient evidence", why: "Nothing found.", changed: "from progress: no biodiversity source could be checked" } }),
     { head: "Insufficient evidence.", why: "Nothing found. Set by Tobler's rules, from progress: no biodiversity source could be checked." }, "a decision changed by the rules says so in the report");
   assert.deepEqual(summaryBlocks(rec.tobler_run.summary), [{ text: "Decision: progress." }, { list: true, items: ["Wreck at 1.2 km", "Cable on site"] }, { text: "More text." }]);
+  // The lead-in to the analyst's JSON isn't part of the write-up (4 Dec).
+  for (const tail of ["**JSON block**", "## JSON", "JSON block:", "Here is the JSON block:", "```json", "Structured result"]) assert.deepEqual(summaryBlocks(`Text one.\n\n${tail}`), [{ text: "Text one." }], tail);
+  assert.deepEqual(summaryBlocks("The JSON block shows the flags in detail."), [{ text: "The JSON block shows the flags in detail." }]);
   assert.deepEqual(changeLog(rec.tobler_run), [{ at: "2026-11-20 10:05", within_km: 10, flags: 3, decision: "major issue" }]);
 });
 

@@ -8,20 +8,26 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/base.css?v=e8a45b35">
-<link rel="stylesheet" href="css/video.css?v=613a20d0">
+<link rel="stylesheet" href="css/base.css?v=b8eb2fd6">
+<link rel="stylesheet" href="css/video.css?v=cf75b443">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
  "imports": {
   "./js/areabudget.js": "./js/areabudget.js?v=a8ec56a8",
+  "./js/atlasclient.js": "./js/atlasclient.js?v=6e6b994a",
   "./js/atlasfeatures.js": "./js/atlasfeatures.js?v=aea7591d",
+  "./js/attribution.js": "./js/attribution.js?v=9f99ebec",
   "./js/briefing.js": "./js/briefing.js?v=4d90c39f",
   "./js/briefingcheck.js": "./js/briefingcheck.js?v=70d1293f",
   "./js/briefingsource.js": "./js/briefingsource.js?v=197191fa",
+  "./js/checks.js": "./js/checks.js?v=db04d429",
   "./js/config.js": "./js/config.js?v=67ee51ea",
+  "./js/datapack.js": "./js/datapack.js?v=6b81072a",
   "./js/datatools.js": "./js/datatools.js?v=420ddfdd",
   "./js/developable.js": "./js/developable.js?v=1fdb97bd",
+  "./js/disclaimer.js": "./js/disclaimer.js?v=8cfa6424",
+  "./js/epsgtools.js": "./js/epsgtools.js?v=d240ec21",
   "./js/findings.js": "./js/findings.js?v=0ad6b1be",
   "./js/g2p.js": "./js/g2p.js?v=37983e03",
   "./js/gazetteer.js": "./js/gazetteer.js?v=8de7f9ff",
@@ -31,19 +37,24 @@
   "./js/nearness.js": "./js/nearness.js?v=f6f1de78",
   "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=92c7b92e",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
+  "./js/presentation.js": "./js/presentation.js?v=f9a779b1",
   "./js/projectstore.js": "./js/projectstore.js?v=c0e11ae3",
   "./js/reach.js": "./js/reach.js?v=33d06100",
   "./js/reference.js": "./js/reference.js?v=323ee044",
   "./js/relation.js": "./js/relation.js?v=1dfb524a",
   "./js/relevance.js": "./js/relevance.js?v=4f4d2731",
-  "./js/runnav.js": "./js/runnav.js?v=1d5fe0b0",
+  "./js/runbar.js": "./js/runbar.js?v=ecd635de",
+  "./js/runnav.js": "./js/runnav.js?v=28104b64",
   "./js/runsource.js": "./js/runsource.js?v=f2de2bfb",
-  "./js/share.js": "./js/share.js?v=4c49486f",
+  "./js/share.js": "./js/share.js?v=f29288f7",
   "./js/siterole.js": "./js/siterole.js?v=22510630",
+  "./js/transform.js": "./js/transform.js?v=007b7bff",
   "./js/units.js": "./js/units.js?v=340bfef4",
+  "./js/vendor/datapack.js": "./js/vendor/datapack.js?v=d5a2989f",
+  "./js/vendor/fileread.js": "./js/vendor/fileread.js?v=c6e0d988",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
-  "./js/videopage.js": "./js/videopage.js?v=7582c7d7",
+  "./js/videopage.js": "./js/videopage.js?v=db86d54d",
   "./js/voiceclient.js": "./js/voiceclient.js?v=83732dd5",
   "./js/voiceworker.js": "./js/voiceworker.js?v=94e45fab",
   "@turf/turf": "./js/vendor/turf.js?v=555787c6",
@@ -88,8 +99,12 @@
 <body>
 <div class="bar">
   <a class="brand" href="./"><img src="img/tobler.svg" alt=""> Tobler</a>
-  <span class="bar-title" id="bar-title">Briefing</span>
-  <nav id="views" class="views" aria-label="This run" hidden></nav>
+  <nav id="views" class="views" aria-label="This run"></nav>
+  <span class="bar-actions">
+    <button type="button" id="series" class="pending" title="One map sheet per topic, in the run's grid"><span class="ic ic-map" aria-hidden="true"></span><span class="long">Map series</span><span class="short">Maps</span></button>
+    <button type="button" id="copy" class="icon-only" title="Copy link"><span class="ic ic-link" aria-hidden="true"></span><span class="label">Copy link</span></button>
+    <button type="button" id="data" title="Download this run's data: GeoPackage, CSVs and a QGIS project"><span class="ic ic-download" aria-hidden="true"></span><span class="long">Download data</span><span class="short">Data</span></button>
+  </span>
 </div>
 <p id="views-note" class="views-note" role="status" hidden></p>
 <main>
@@ -126,6 +141,6 @@
   </section>
   </div>
 </main>
-<script type="module" src="js/videopage.js?v=7582c7d7"></script>
+<script type="module" src="js/videopage.js?v=db86d54d"></script>
 </body>
 </html>

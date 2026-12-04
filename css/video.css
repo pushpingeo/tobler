@@ -6,7 +6,6 @@
 :root { --site: #d1352a; --muted: #5f6b73; --gap: #c98500; }
 [hidden] { display: none !important; }
 
-.bar-title { flex: 1; min-width: 0; color: var(--ink-2); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 main { margin: 0 auto; padding: 18px 18px 60px; }
 #status { max-width: 860px; margin: 4px auto 14px; color: var(--ink-2); font-size: 15px; line-height: 1.45; text-align: center; }

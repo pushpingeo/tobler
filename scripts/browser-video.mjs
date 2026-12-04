@@ -62,10 +62,16 @@ for (const run of runs) {
       await ctx.close(); continue;
     }
     check(btn.views === "map report* briefing" && btn.words === (label === "phone" ? "Brief" : "Briefing") && btn.inside && btn.rows === 1, `${tag}: the report shows Map, Report and Briefing on its one row (${btn.views}; ${btn.words}; rows ${btn.rows}; inside ${btn.inside})`);
+    // The run bar (Rob, 4 Dec: "the buttons jump around"): where each shared control sits, to compare on the briefing.
+    const where = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#views .view, #series, #copy, #data")].filter((x) => x.getClientRects().length).map((x) => [x.dataset.view || x.id, Math.round(x.getBoundingClientRect().left)])));
+    const onReport = await where();
     await page.click('#views [data-view="briefing"]');
     await page.waitForURL(/video\.html/);
     outside.length = 0; // what the report asked for is the report's business
     await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
+    const onBriefing = await where();
+    const moved = Object.keys(onReport).filter((k) => onBriefing[k] !== onReport[k]);
+    check(Object.keys(onReport).length >= 6 && !moved.length && Object.keys(onBriefing).length === Object.keys(onReport).length, `${tag}: the bar's Map, Report, Briefing, Map series, Copy link and Download data stay put between the report and the briefing (${moved.length ? `moved: ${moved.map((k) => `${k} ${onReport[k]}→${onBriefing[k]}`).join(", ")}` : Object.entries(onReport).map(([k, x]) => `${k} ${x}`).join(", ")})`);
     const v = await page.evaluate(() => ({ error: window.__video.error || null, ok: window.__video.check?.ok, problems: window.__video.check?.problems, full: window.__video.full, total: window.__video.total,
       scenes: window.__video.scenes, words: window.__video.briefing?.words, url: location.href, credit: document.getElementById("credit").textContent, basemap: window.__video.basemap }));
     check(!v.error && v.ok === true && v.full === true && /[?&]p=/.test(v.url) && /[?&]u=metric/.test(v.url), `${tag}: the briefing is made from the whole run and passes its own check (${v.error || `${v.scenes?.length} scenes, ${v.words} words, ${Math.round(v.total)} s`})`);

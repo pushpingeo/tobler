@@ -16,7 +16,7 @@ import { canBrief, timeline } from "./briefing.js";
 import { makeBriefing, sentencesOf } from "./briefingsource.js";
 import { createVoice, voiceOn, voiceSupported, asksFirst, modelCached, VOICES, MODEL_MB, secondsLeft, leftWords } from "./voiceclient.js";
 import { topicInfo, colourExpression } from "./findings.js";
-import { paintViews } from "./runnav.js";
+import { wireActions, paintRunBar } from "./runbar.js";
 
 const $ = (s) => document.querySelector(s);
 const P = new URLSearchParams(location.search);
@@ -34,6 +34,8 @@ const ramp = (t, start, len) => ease(clamp((t - start) / len));
 const lerp = (a, b, k) => a + (b - a) * k;
 const W = 1920, H = 1080, PANEL = 700;
 window.__video = { ready: false, isolation };
+// Copy link, Download data and the views, before the run is read (js/runbar.js; the same bar as the report, 4 Dec).
+wireActions({ asset: (p) => get(p).then((r) => r.json()), page: window.__video, current: "briefing" });
 
 // ---- Geometry for display only (the record is WGS 84; nothing here is measured) ----
 const coordsOf = (g) => (!g ? [] : g.type === "Point" ? [g.coordinates] : g.type === "MultiPoint" || g.type === "LineString" ? g.coordinates
@@ -50,8 +52,7 @@ async function main() {
   const { record, full } = await openRun(location.hash, P.get("p"));
   const r = record.tobler_run;
   const units = U.setUnits(P.get("u") || store("units") || "metric");
-  paintViews($("#views"), { current: "briefing", note: $("#views-note") }); // Map · Report · Briefing (Rob, 4 Dec)
-  $("#bar-title").textContent = `Briefing · ${r.site?.name || ""}`;
+  paintRunBar({ current: "briefing", record }); // the run bar, as on the report (Rob, 4 Dec)
   document.title = `Briefing · ${r.site?.name || "Tobler"}`;
   if (!canBrief(record)) throw new Error(r.budget || r.kind === "developable-area" ? "An area budget has no briefing yet: briefings are for constraints screens." : "This run has no briefing: it was made before screens were ordered by where their findings are. Run the screen again to get one.");
 
@@ -472,6 +473,6 @@ async function main() {
 try { await main(); }
 catch (e) {
   status(e.message || String(e), true); window.__video.error = e.message || String(e);
-  try { if ($("#views").hidden) paintViews($("#views"), { current: "briefing", note: $("#views-note") }); } catch { /* the bar is optional here */ }
+  try { paintRunBar({ current: "briefing", record: null, briefing: true }); } catch { /* the bar is optional here */ }
 }
 finally { window.__video.ready = true; }

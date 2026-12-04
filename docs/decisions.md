@@ -2,6 +2,26 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (midday): one run bar; "Findings and distances"; the JSON lead-in
+
+- **One run bar on the report and the briefing (Rob: "the buttons jump around").** Both pages now have the same bar,
+  laid from the left: the logo, Map · Report · Briefing, Map series, Copy link, Download data; the report adds Save as
+  PDF at the far right. Nothing the two share moves between them (`browser-video` measures each control's position on
+  both pages, desktop and phone). The views are drawn before the run is read, with Briefing and Map series holding
+  their place unseen until it is, so the bar doesn't shuffle on load either. Copy link and Download data moved from
+  `js/reportpage.js` into `js/runbar.js`, which also makes the data pack's dialog (one copy, for both pages; its CSS
+  moved to `css/base.css`). On the briefing, Copy link copies the briefing's own link; Map series opens the series
+  (`seriesLink` now takes video.html). The briefing's "Briefing · site" title in the bar is gone (the site's name is
+  on the stage).
+- **"Findings and distances"** heads the lists after the summary on the report (Rob), with a rule above it.
+- **"JSON block" under a summary (Rob saw it on a real run):** the analyst ends its write-up with a lead-in to the
+  JSON it hands to code ("**JSON block**", "## JSON", a stray fence). `summaryBlocks` (`js/report.js`) now drops such
+  a line from the end, at display time, so runs already saved read right too. A sentence that only mentions JSON is
+  kept (tested in `test/report.test.mjs`).
+- Tested: `npm test`; `browser-video` 129/129, `browser-sheet`, `browser-fixtures`, `browser-voice`, `browser-guide`,
+  `browser-voice-speed`; desktop and phone bars looked at. Not run again: the other browser checks, which don't open
+  the report or the briefing.
+
 ## 4 Dec 2026 (late morning): Rob's six calls; page 1; Map · Report · Briefing; the voice by choice; WebKit
 
 - **Fault 19 closed as the network (Rob tested at work):** `data.asktobler.com/osm/uk.json` doesn't open on his

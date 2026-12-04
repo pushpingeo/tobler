@@ -133,8 +133,13 @@ export function summaryBlocks(text) {
     else if (last && !last.list && last.text) last.text += ` ${line}`;
     else blocks.push({ text: line });
   }
-  return blocks.filter(Boolean);
+  // The analyst's lead-in to its JSON ("JSON block:", "## JSON", a stray fence) is how it hands the result to code,
+  // not part of the write-up (Rob, 4 Dec: "JSON block" under a report's summary). Dropped from the end.
+  const out = blocks.filter(Boolean);
+  while (out.length && !out.at(-1).list && HANDOFF.test(out.at(-1).text)) out.pop();
+  return out;
 }
+const HANDOFF = /^(`{3}\s*(json)?|((here is|here's|below is|then) )?(the )?(structured )?(json|result)( block| result| output)?( follows| below)?\s*[:.]?)$/i;
 
 // The change log: earlier versions of this run's flags (re-assessments at other distances).
 export function changeLog(run) {

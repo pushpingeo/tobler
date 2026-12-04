@@ -105,6 +105,7 @@ table.checks .src-inline { display: none; }
 .page-one .cols .bandlab { break-after: avoid; }
 .page-one .cols > section:first-child h2 { margin-top: 0; }
 .page-one h2 { font-size: 15px; margin: 8px 0 4px; }
+.p1-lists .lists-head { font-size: 18px; margin: 18px 0 2px; padding-top: 10px; border-top: 2px solid var(--ink); }
 ul.tight { margin: 0 0 6px; padding-left: 16px; font-size: 13.5px; }
 ul.tight li { margin: 2px 0; }
 ul.tight.warn li { color: #7a4b00; }
@@ -170,6 +171,7 @@ table.evidence td.cls { white-space: nowrap; font-size: 12.5px; }
   .page-one .report-map .key li { margin: 0; }
   .page-one .cols { column-gap: 6mm; margin-top: 2mm; }
   .page-one h2 { font-size: 10pt; margin: 2.5mm 0 1mm; }
+  .p1-lists .lists-head { font-size: 12.5pt; margin: 4mm 0 1mm; padding-top: 2mm; border-top: .5mm solid var(--ink); break-after: avoid; }
   ul.tight { font-size: 8pt; line-height: 1.22; padding-left: 3.5mm; margin-bottom: 1mm; }
   ul.tight li { margin: .25mm 0; }
   .bandlab { font-size: 7.5pt; margin-top: 1.5mm; }
@@ -196,17 +198,6 @@ p.nc { font-size: 13px; }
 @media (max-width: 600px) { table.budget td.why, table.budget th.why { display: none; } }
 
 /* The data pack's panel (step 2e). */
-.pack { max-width: 460px; width: calc(100% - 32px); border: 1px solid var(--rule); border-radius: 14px; padding: 20px 22px; color: var(--ink); }
-.pack::backdrop { background: rgba(21,48,60,.25); }
-.pack h2 { margin: 0 0 8px; font-size: 18px; }
-.pack p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
-.pack .pack-note { color: var(--alert); }
-.pack .pack-more { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.45; margin: 4px 0 6px; }
-.pack .pack-more input { margin-top: 3px; }
-.pack .pack-small { font-size: 12.5px; color: var(--ink-2); }
-.pack .pack-status { min-height: 1.4em; color: var(--ink-2); }
-.pack .pack-buttons { display: flex; justify-content: flex-end; gap: 8px; }
-.pack .pack-buttons button { display: inline-flex; align-items: center; gap: 6px; }
 /* The briefing's voice, made ahead on a desktop (js/reportpage.js voiceAhead): a quiet note in the Watch button. */
 .bar-actions .voice-note, .views .voice-note { font-size: 11px; font-weight: 500; opacity: .75; }
 @media print { .voice-note { display: none; } }

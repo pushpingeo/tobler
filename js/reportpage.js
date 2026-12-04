@@ -5,8 +5,8 @@ import { whereWords } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import * as U from "./units.js";
 import { topicOf, topicInfo, colourExpression } from "./findings.js";
-import { decodeRun, seriesLink } from "./share.js";
-import { paintViews } from "./runnav.js";
+import { decodeRun } from "./share.js";
+import { wireActions, paintRunBar } from "./runbar.js";
 import { canBrief } from "./briefing.js";
 import { makeBriefing, sentencesOf } from "./briefingsource.js";
 import { createVoice, voiceOn, voiceSupported, asksFirst, secondsLeft, leftWords } from "./voiceclient.js";
@@ -57,69 +57,8 @@ const captures = [];
 const captureMissing = () => captures.forEach((c) => { if (!c.img.src && c.map.loaded()) capture(c.map, c.img, c.labels); });
 $("print").addEventListener("click", async () => { await Promise.allSettled(pending); captureMissing(); await new Promise((ok) => setTimeout(ok, 150)); window.print(); });
 addEventListener("beforeprint", captureMissing);
-$("copy").addEventListener("click", async () => {
-  let ok = false;
-  // The shared link is the run itself; ?p (this browser's project) means nothing to anyone else, so it's left off.
-  const u = new URL(location.href); u.searchParams.delete("p");
-  const link = u.href;
-  try { await navigator.clipboard.writeText(link); ok = true; } catch { /* refused: try the older way */ }
-  if (!ok) {
-    const box = Object.assign(document.createElement("textarea"), { value: link, readOnly: true });
-    box.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-    document.body.append(box); box.select();
-    try { ok = document.execCommand("copy"); } catch { ok = false; }
-    box.remove();
-  }
-  const label = $("copy").querySelector(".label");
-  label.textContent = ok ? "Link copied" : "Copy from the address bar";
-  $("copy").classList.remove("icon-only"); // the result shows in words, even on a phone
-  setTimeout(() => { label.textContent = "Copy link"; $("copy").classList.add("icon-only"); }, 2500);
-});
-
-// Download data (step 2e): the data pack, built here in the browser (js/datapack.js) and saved as one zip. Opened from
-// Tobler (?p) it's the whole run from this browser's project; from a shared link alone, only what the findings cite,
-// and the pack says so. The publishers' service addresses come from the atlas (get_dataset); the QGIS project's
-// coordinate system is the run's presentation CRS, through its own projector.
-$("data").addEventListener("click", async () => {
-  try {
-    const { full } = await openRun(location.hash, new URLSearchParams(location.search).get("p"));
-    $("pack-partial").hidden = full;
-  } catch { /* the panel still opens; the build says what went wrong */ }
-  $("pack-status").textContent = "";
-  $("pack").showModal();
-});
-$("pack-go").addEventListener("click", async () => {
-  const status = (t) => { $("pack-status").textContent = t; };
-  $("pack-go").disabled = true;
-  try {
-    status("Reading the run…");
-    const { record, full } = await openRun(location.hash, new URLSearchParams(location.search).get("p"));
-    const r = record.tobler_run;
-    const [{ initSqlJs, zipSync, strToU8 }, D, grids] = await Promise.all([import("./vendor/datapack.js"), import("./datapack.js"), asset("catalogue/grids.json")]);
-    status("Looking up the publishers' services…");
-    const services = await D.lookUpServices(D.sourcesOfRun(record), atlasViaWorker);
-    let projector = null, why = "";
-    if (r.presentation_crs?.code) {
-      const late = new Promise((_, no) => setTimeout(() => no(new Error("the coordinate registry didn't answer in time")), 15000));
-      try { projector = await Promise.race([projectorFor(r.presentation_crs, { grids, epsg: epsgViaWorker }), late]); } catch (e) { why = e.message || String(e); }
-    } else why = "this run was made before runs recorded a coordinate system";
-    status("Writing the GeoPackage…");
-    const SQL = await initSqlJs({ locateFile: () => new URL("./vendor/sql-wasm.wasm", import.meta.url).href });
-    const pack = D.buildPack(record, { full, SQL, projector, why_no_projector: why, grids, services, more: $("pack-more").checked });
-    const zip = zipSync(Object.fromEntries(Object.entries(pack.files).map(([k, v]) => [k, typeof v === "string" ? strToU8(v) : v])), { level: 6 });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
-    a.download = `${pack.name}.zip`;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    window.__report.pack = { ...pack.summary, bytes: zip.length, name: a.download };
-    const kb = Math.max(1, Math.round(zip.length / 1024));
-    status(`Saved ${a.download} (${kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`}): ${pack.summary.copied} feature${pack.summary.copied === 1 ? "" : "s"} copied${pack.summary.notCopied ? `, ${pack.summary.notCopied} as links only` : ""}.${full ? "" : " Partial: from a shared link."}`);
-  } catch (e) {
-    window.__report.packError = e.message || String(e);
-    status(`The pack couldn't be made: ${e.message || e}`);
-  } finally { $("pack-go").disabled = false; }
-});
+// Copy link and Download data are the run bar's (js/runbar.js), the same on the report and the briefing (4 Dec).
+wireActions({ asset, page: window.__report, current: "report" });
 
 function paintAttribution(box, sources, attributions = null) {
   const lines = attributionLines(sources, { attributions });
@@ -142,18 +81,12 @@ try {
   render(record);
   // The map series (step 2c) opens from here, not the run card (Rob, 29 Nov): for screens that recorded a presentation
   // CRS, not an area budget. ?p travels with it, so the series draws the whole run from this browser's project.
-  const tr = record.tobler_run;
-  if (tr.presentation_crs?.code && tr.kind !== "budget") {
-    $("series").hidden = false;
-    $("series").addEventListener("click", () => { location.href = seriesLink(location.href); });
-  }
-  // The briefing (2 Dec): a two-to-three-minute walk through this screen, built in code from the record
-  // (js/briefing.js). For constraints screens ordered by where their findings are; not an area budget.
-  // Map · Report · Briefing (Rob, 4 Dec), replacing Watch briefing: the briefing's tab only where the run has one.
-  paintViews($("views"), { current: "report", briefing: canBrief(record), note: $("views-note") });
+  // The run bar (Rob, 4 Dec): Map · Report · Briefing, then Map series, Copy link, Download data, the same on the
+  // report and the briefing so nothing moves between them; Save as PDF is the report's own, last.
+  paintRunBar({ current: "report", record });
   if (canBrief(record)) voiceAhead(record);
 } catch (e) {
-  try { paintViews($("views"), { current: "report", briefing: false, note: $("views-note") }); } catch { /* the bar is optional here */ }
+  try { paintRunBar({ current: "report", record: null }); } catch { /* the bar is optional here */ }
   main.replaceChildren(el("p", e.message || String(e), "error"), Object.assign(el("a", "Go to Tobler"), { href: "./" }));
   window.__report.ready = true;
   window.__report.error = e.message;
@@ -455,7 +388,9 @@ function render(record) {
   const pageOneSec = el("section", null, "page-one");
   pageOneSec.append(rh, ...(oldNote ? [oldNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : []), p1Map.fig, ...(said ? [said] : []));
   const listsSec = el("section", null, "page-one p1-lists");
-  listsSec.append(cols);
+  // A heading for the lists now they follow the summary (Rob, 4 Dec): what's on the site, around it by distance, and
+  // what wasn't checked.
+  listsSec.append(el("h2", "Findings and distances", "lists-head"), cols);
 
   const tp = topicPages(r, U.getUnits());
   const topicSecs = tp.pages.map((t) => {

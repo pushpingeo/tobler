@@ -56,7 +56,8 @@ export function paintViews(nav, { current, briefing = true, note } = {}) {
     location.href = L.project ? `${L.map}?open=${encodeURIComponent(L.project)}` : L.map;
   });
   const items = [map, tab("report", "Report", "Report", "ic-report", L.report)];
-  if (briefing || current === "briefing") items.push(tab("briefing", "Briefing", "Brief", "ic-play", L.briefing));
+  // "pending": the run isn't read yet, so the tab holds its place unseen and nothing moves when it's settled.
+  if (briefing || current === "briefing") { const b = tab("briefing", "Briefing", "Brief", "ic-play", L.briefing); if (briefing === "pending" && current !== "briefing") b.classList.add("pending"); items.push(b); }
   nav.replaceChildren(...items);
   nav.hidden = false;
 }
