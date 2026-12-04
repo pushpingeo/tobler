@@ -36,8 +36,11 @@ export const inSentence = (l = "") => (/\s[A-Z]/.test(l) || /^[A-Z]{2}/.test(l) 
 export const shortLabel = (l = "") => String(l).replace(/\s*\([^)]*\)\s*/g, " ").replace(/^Nearest homes$/i, "Homes").replace(/\s+/g, " ").trim();
 
 // One evidence item (as traceResult resolves it). ctx: { byCheck: Map id → check result, fidCheck: Map fid → check id }.
-export function classifyEvidence(e, { byCheck = new Map(), fidCheck = new Map() } = {}) {
-  const cid = e.check || fidCheck.get(String(e.fid || e.ref || "").toUpperCase()) || null;
+export function classifyEvidence(e, { byCheck = new Map(), fidCheck = new Map(), dsCheck = new Map() } = {}) {
+  // A feature the check didn't list (beyond its reach, or one it took for another) still belongs to the check that read
+  // its dataset, so it's classed the same way: otherwise it fell to "in range" and beat a nearer "pathway" one of the
+  // same kind (Shieldhill, 4 Dec: the card said 110 m, the map 90 m).
+  const cid = e.check || fidCheck.get(String(e.fid || e.ref || "").toUpperCase()) || dsCheck.get(e.dataset) || null;
   const c = cid ? byCheck.get(cid) : null;
   const d = e.distance_km ?? null;
   const near = e.check && c?.nearest?.name ? c.nearest : null;
@@ -74,7 +77,11 @@ export function checkMaps(checks = []) {
   const byCheck = new Map(checks.map((c) => [c.id, c]));
   const fidCheck = new Map();
   for (const c of checks) for (const f of c.features || []) if (f?.fid) fidCheck.set(String(f.fid).toUpperCase(), c.id);
-  return { byCheck, fidCheck };
+  // Dataset → check, only where one check alone read that dataset.
+  const dsAll = new Map();
+  for (const c of checks) for (const ds of new Set([c.source, ...(c.sources || [])].map((x) => x?.dataset).filter(Boolean))) dsAll.set(ds, [...(dsAll.get(ds) || []), c.id]);
+  const dsCheck = new Map([...dsAll].filter(([, ids]) => ids.length === 1).map(([ds, [id]]) => [ds, id]));
+  return { byCheck, fidCheck, dsCheck };
 }
 
 // The order a card lists flags in (Rob, 27 Nov): class, then nearest first, then must-checks, then the fixed topic

@@ -4330,3 +4330,19 @@ Rob's Chrome showed the briefing at `asktobler.com/video?…`: the host drops ".
 `report.html` and `video.html`, so the live pages were never isolated and the voice stayed on one thread (no
 "(N threads)" on the line; 9.3× slower than real time on his Mac, 8.4× in Safari). It now matches both forms.
 `browser-voice-speed` serves the pages without ".html" too and checks the briefing is isolated there (21 of 21).
+
+## 4 Dec: one reservoir on the map, another on the card
+Rob's briefing of a screen near Shieldhill showed "Lakes, ponds and reservoirs" at 90 m on the map and "nearest 110 m"
+on the card. Two unnamed OpenStreetMap ponds, 87 m and 106 m from the edge, about 11 m apart. Three faults, all fixed:
+- **The count merged them.** `fromSources` counts a feature once when the same name turns up within 500 m. Unnamed
+  OpenStreetMap features carry a stock name ("Reservoir", "Wind turbine"), so the two ponds counted as one, and so did
+  two turbines 170 m apart (2 within 2 km, not 3). `js/osmchecks.js` now marks a feature with no name, name:en or ref
+  `unnamed`, and a stock name never matches. Line and by-name kinds still join their pieces in `osmchecks.js` as before.
+- **The card picked the further pond.** The merged pond wasn't on the check's list, so `classifyEvidence` couldn't
+  tie it to the check: it fell to "in range" and beat the nearer pond, classed "pathway" (by water). Evidence not on a
+  check's list is now classed by the check that read its dataset, where only one check did (`checkMaps().dsCheck`).
+- **Map and card used different figures.** Evidence distances were kept to 10 m, the checks' to 1 m. Evidence is now
+  kept to 1 m (`js/ntrrun.js`, the match keys with it; brought-in layers too), and the briefing labels the feature the
+  card names, at the card's distance (`js/videopage.js`). Old links: label and card now agree, at the old choice.
+- Can change answers: counts of unnamed OpenStreetMap features go up where two lay within 500 m; a flag's class can
+  move from "in range" to "pathway" (its badge and order). Replay gate: gate-2026-12-04-unnamed-apart.

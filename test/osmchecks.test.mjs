@@ -38,6 +38,10 @@ await test("answers per kind: within each kind's own reach, nearest first, the r
   assert.deepEqual(got.get("health care").features.map((f) => f.name), ["Stamford Hospital"], "a relation by its centre");
   assert.match(road.meta.dataset, /^OpenStreetMap: main roads \(completeness varies\)$/);
   assert.match(road.meta.licence, /ODbL/);
+  // A stock name is marked, so the checks never count two unnamed things as one; a ref is a name (4 Dec).
+  assert.equal(got.get("power line").features[0].unnamed, true);
+  assert.equal(road.features[0].unnamed, undefined);
+  assert.equal(got.get("school").features[0].unnamed, undefined);
 });
 await test("Overpass not answering: every kind is not checked, with the reason", async () => {
   const got = await osmAnswers({ wants: new Map([["school", 1], ["railway", 1]]), site, query: async () => { throw new Error("OpenStreetMap's Overpass service isn't answering right now"); } });

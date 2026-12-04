@@ -51,6 +51,17 @@ test("off the site, a check reached only by water is pathway-dependent; on the s
   assert.match(relevanceLine(off, m), /Pathway-dependent: by water\./);
   assert.equal(classifyEvidence(ev({ fid: "E3", relation: "within", distance_km: 0 }), ctx).class, "on_site");
 });
+test("a feature its check didn't list is classed by the check that read its dataset, so the nearest one leads", () => {
+  // Shieldhill, 4 Dec: E58 wasn't on the water-bodies check's list, fell to in range and beat the nearer E57 (pathway).
+  const wc = [{ id: "water.water-bodies", label: "Lakes, ponds and reservoirs", reach_km: 0.25, reached_by: ["water"], state: "found", features: [{ fid: "E57" }],
+    sources: [{ dataset: "OSM water bodies" }] }];
+  const rel = relevanceOf([ev({ fid: "E57", dataset: "OSM water bodies", relation: "outside", distance_km: 0.087 }),
+    ev({ fid: "E58", dataset: "OSM water bodies", relation: "outside", distance_km: 0.106 })], checkMaps(wc));
+  assert.equal(rel.ref, "E57"); assert.equal(rel.class, "pathway"); assert.equal(rel.distance_km, 0.087);
+  // A dataset two checks read says nothing about which.
+  assert.equal(checkMaps([...wc, { ...wc[0], id: "other" }]).dsCheck.size, 0);
+});
+
 test("search-area evidence is its own direct class and never reads as on the site", () => {
   const r = classifyEvidence(ev({ fid: "E1", in_search_area: true, coverage: 0.2, distance_km: 0 }), ctx);
   assert.equal(r.class, "in_search_area");

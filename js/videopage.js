@@ -113,12 +113,14 @@ async function main() {
     const flags = (s.flags || []).map((id) => flagById.get(id)).filter(Boolean);
     const fids = new Set(flags.flatMap((f) => f.fids || []).filter((id) => featByFid.has(id)));
     const labels = flags.map((f) => {
-      const near = (f.fids || []).map((id) => featByFid.get(id)).filter(Boolean).sort((a, b) => (a.properties.distance_km ?? 1e9) - (b.properties.distance_km ?? 1e9))[0];
+      // The feature the card's words are about (its relevance), so the label and the card name one thing at one
+      // distance (Shieldhill, 4 Dec: the card said 110 m, the label 90 m); the nearest shape when there's none.
+      const near = featByFid.get(f.relevance?.ref) || (f.fids || []).map((id) => featByFid.get(id)).filter(Boolean).sort((a, b) => (a.properties.distance_km ?? 1e9) - (b.properties.distance_km ?? 1e9))[0];
       const card = s.cards.findIndex((c) => c.flag === f.id);
       if (!near || card < 0) return null;
       const sentence = s.sentences.findIndex((x) => x.card === card);
       const [name, where] = s.cards[card].shown.includes(" · ") ? s.cards[card].shown.split(" · ") : [s.cards[card].label, s.cards[card].shown];
-      const sub = s.cards[card].place === "away" ? U.dist(near.properties.distance_km ?? f.relevance?.distance_km, units) : (where || "").toLowerCase().replace(/^at least one /, "");
+      const sub = s.cards[card].place === "away" ? U.dist(f.relevance?.distance_km ?? near.properties.distance_km, units) : (where || "").toLowerCase().replace(/^at least one /, "");
       return { fid: near.properties.fid, feature: near, name: name.length > 34 ? `${name.slice(0, 33).replace(/[\s,;]+\S*$/, "")}…` : name, sub, c: topicInfo(f.theme).colour, sentence };
     }).filter(Boolean);
     const wide = ["title", "stats", "end"].includes(s.kind);

@@ -184,7 +184,7 @@ export async function offerFor(record, { atlas, catalogue = {}, allow = {}, trus
       let dk;
       try { dk = geometryDistanceKm(site.geometry, f.geometry); } catch { continue; }
       if (dk == null || dk > km + 1e-9) continue;
-      near.push({ name: tidyName(pickName(f.properties || {}) || d.title), distance_km: Math.round(dk * 100) / 100, ...relationFields(site.geometry, f.geometry, dk) });
+      near.push({ name: tidyName(pickName(f.properties || {}) || d.title), distance_km: Math.round(dk * 1000) / 1000, ...relationFields(site.geometry, f.geometry, dk) });
     }
     near.sort((a, b) => a.distance_km - b.distance_km);
     return { near, capped: (got?.returned ?? (got?.features || []).length) >= PREVIEW_LIMIT };

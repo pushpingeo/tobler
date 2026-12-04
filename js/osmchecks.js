@@ -160,7 +160,8 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
       if (d == null || d > within + 1e-9) continue;
       const name = t.name || t["name:en"] || def.name(t);
       const extra = Object.fromEntries(["voltage", "operator", "ref", "highway", "substance", "amenity", "usage"].filter((f) => t[f]).map((f) => [f, t[f]]));
-      features.push({ name, distance_km: Math.round(d * 1000) / 1000, around_site: false, extra, geometry, coverage: null,
+      // A stock name ("Reservoir", "Wind turbine") says what it is, not which one: never a reason to count two as one.
+      features.push({ name, ...(t.name || t["name:en"] || t.ref ? {} : { unnamed: true }), distance_km: Math.round(d * 1000) / 1000, around_site: false, extra, geometry, coverage: null,
         osm: `${el.type}/${el.id}` });
     }
     features.sort((a, b) => a.distance_km - b.distance_km);

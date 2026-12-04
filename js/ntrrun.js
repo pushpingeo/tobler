@@ -388,7 +388,7 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
       rawFound.get(ds).push(c);
       const around = c.around_site ? c.area_km2 : aroundSiteKm2(siteKm2, c.geometry, c.distance_km);
       const dataset = c.source?.title || meta.dataset || "";
-      const key = `${norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 2)}`;
+      const key = `${norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}`;
       // The analyst cites evidence by this id (E1, E2…), from its tool output and the checks: code fills in the rest.
       if (seen.has(key)) continue;
       const fid = `E${evidence.length + 1}`;
@@ -402,7 +402,7 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
       evidence.push({ type: "Feature", geometry: c.geometry, properties: {
         role: "evidence", fid, run: runId, name: c.name || c.type || "Unnamed feature", type: c.type || "", theme: meta.theme || "context",
         // A feature that only touches the edge from outside is next to the site, in the first band, not "on site".
-        distance_km: round(c.distance_km, 2), band: around ? AROUND : where ? SEARCH_BAND : ladderBand(c.relation === "adjacent" ? Math.max(c.distance_km, 1e-9) : c.distance_km, run.reach || MAX_KM),
+        distance_km: round(c.distance_km, 3), band: around ? AROUND : where ? SEARCH_BAND : ladderBand(c.relation === "adjacent" ? Math.max(c.distance_km, 1e-9) : c.distance_km, run.reach || MAX_KM),
         ...(around ? {} : relationPart(c)), area_km2: c.area_km2 ?? (around ? Math.round(around) : null),
         ...(where ? { in_search_area: true, ...(where.coverage != null ? { coverage: Math.round(where.coverage * 1000) / 1000 } : {}), ...(where.side ? { side: where.side } : {}) } : {}),
         ...(around ? { surrounds: true } : {}),
@@ -757,11 +757,11 @@ export function traceChecks(run) {
     for (const b of r.bands || []) if (b.label === "on site") b.label = SEARCH_BAND;
   }
   // Each check's features as map ids, nearest first, so the card can list them and drive the map (24 Nov).
-  const fidOf = new Map(evidence.map((f) => [`${norm(f.properties.dataset)}|${norm(f.properties.name)}|${round(f.properties.distance_km, 2)}`, f.properties]));
+  const fidOf = new Map(evidence.map((f) => [`${norm(f.properties.dataset)}|${norm(f.properties.name)}|${round(f.properties.distance_km, 3)}`, f.properties]));
   for (const r of checkResults) {
     if (r.members) {
       r.features = r.members.map((m) => {
-        const p = fidOf.get(`${norm(m.dataset)}|${norm(m.name)}|${round(m.distance_km, 2)}`);
+        const p = fidOf.get(`${norm(m.dataset)}|${norm(m.name)}|${round(m.distance_km, 3)}`);
         return { ...(p ? { fid: p.fid } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
           ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}) };
       });

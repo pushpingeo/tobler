@@ -206,6 +206,12 @@ await test("several sources: filtered, counted once by code or name, partly chec
   const both = K.fromSources(plan("bio.marine-protected", "global"), [{ source: mpJncc, features: [site("Sponge Belt", 20, { SITE_CODE: "X1", SITE_STATU: "NCMPA" })], meta: meta("JNCC") },
     { source: wdpa, features: [site("Sponge Belt", 20.2)], meta: meta("WDPA") }], LADDER);
   assert.equal(both.count, 1);
+  // Unless the name is a stock one for an unnamed feature: two unnamed reservoirs 11 m apart are two (Shieldhill, 4 Dec).
+  const wb = plan("water.water-bodies");
+  const pond = (km) => ({ name: "Reservoir", unnamed: true, distance_km: km, extra: {} });
+  const ponds = K.fromSources(wb, [{ source: wb.check.sources[0], features: [pond(0.087), pond(0.106)], meta: meta("OSM water") }], LADDER);
+  assert.equal(ponds.count, 2);
+  assert.equal(ponds.members.length, 2);
   // The card and report list every source.
   assert.equal(K.checksView({ checks: [r], topic_labels: { biodiversity: "Biodiversity" } }).groups[0].items[0].source, "NE SAC (p); NS SAC (p); JNCC (p)");
 });
