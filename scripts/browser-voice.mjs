@@ -139,7 +139,7 @@ const state = (page) => page.evaluate(() => ({ text: document.getElementById("vo
 }
 
 // 3. By choice (Rob, 4 Dec), on a desktop and a phone: the report voices nothing, the briefing plays silent with
-// captions, nothing heavy is fetched until Play with presenter is pressed, and pressing it plays from the start.
+// captions, nothing heavy is fetched until the presenter is asked for, and the narration is made beside the player.
 for (const phone of [false, true]) {
   const tag = phone ? "phone" : "desktop";
   const { ctx, page, asked, errors } = await context({ phone });
@@ -153,19 +153,39 @@ for (const phone of [false, true]) {
   await page.waitForTimeout(500);
   const b = await page.evaluate(() => { const x = document.getElementById("voice-on"); return { hidden: x.hidden, text: x.textContent, h: x.getBoundingClientRect().height }; });
   const s = await state(page);
-  check(!b.hidden && /^Play with presenter \(93 MB download, once\)$/.test(b.text) && b.h >= (phone ? 44 : 30) && /Plays silent with captions/.test(s.text) && s.v.failed, `${tag} by choice: it offers the presenter and plays silent until asked ("${b.text}", ${Math.round(b.h)} px; "${s.text}")`);
+  check(!b.hidden && b.text === "Add the presenter's voice" && b.h >= (phone ? 44 : 30) && /93 MB download, once/.test(s.text) && s.v.failed, `${tag} by choice: it offers the presenter and plays silent until asked ("${b.text}", ${Math.round(b.h)} px; "${s.text}")`);
   check(!asked.some((x) => /onnx|voices/.test(x)), `${tag} by choice: nothing but the manifest fetched before the press (${asked.join(", ")})`);
   await page.screenshot({ path: `${OUT}/${tag}-ask.png` });
+  // Since 4 Dec afternoon (Rob and a design review): the narration is made beside the player, which never locks.
+  const bar = () => page.evaluate(() => ({ prep: window.__video.voice.prep(), button: document.getElementById("voice-on").hidden ? "" : document.getElementById("voice-on").textContent, progress: !document.getElementById("voice-progress").hidden, playOn: !document.getElementById("play").disabled && !document.getElementById("again").disabled && !document.getElementById("start").disabled, playing: document.getElementById("play").textContent === "Pause", text: document.getElementById("voice-state").textContent, t: window.__video.time(), failed: window.__video.voice.failed() }));
   await page.click("#voice-on");
-  // Since 4 Dec (Rob, after Safari): the press holds at the start with a message, and plays by itself once the voice is
-  // made every sentence.
-  await page.waitForTimeout(300);
-  const prep = await page.evaluate(() => ({ preparing: window.__video.voice.preparing(), playing: document.getElementById("play").textContent === "Pause", playOff: document.getElementById("play").disabled && document.getElementById("again").disabled, start: !document.getElementById("start").hidden && document.getElementById("start").disabled, text: document.getElementById("voice-state").textContent, t: window.__video.time() }));
-  check(prep.preparing && !prep.playing && prep.playOff && prep.start && /once every sentence is ready/.test(prep.text) && prep.t === 0, `${tag} by choice: the press holds at the start and says it will start by itself ("${prep.text}")`);
+  await page.waitForTimeout(400);
+  let v = await bar();
+  check(v.prep === "running" && v.button === "Stop" && v.progress && v.playOn && !v.playing && !/sentence/i.test(v.text), `${tag} by choice: the press starts the narration beside the player: Stop, a progress bar, Play still works, no talk of sentences ("${v.text}")`);
   await page.screenshot({ path: `${OUT}/${tag}-preparing.png` });
-  await page.waitForFunction(() => !window.__video.voice.preparing(), null, { timeout: 300000 });
+  if (!phone) {
+    await page.click("#voice-on");
+    await page.waitForTimeout(300);
+    v = await bar();
+    check(v.prep === "stopped" && v.button === "Carry on" && !v.progress, `desktop by choice: Stop stops it and offers to carry on ("${v.text}")`);
+    await page.click("#voice-on");
+    await page.waitForTimeout(300);
+    v = await bar();
+    check(v.prep === "running" && v.button === "Stop", "desktop by choice: Carry on starts it again");
+  }
+  // Watch silent meanwhile: it plays and doesn't wait for the voice.
+  await page.click("#play");
+  await page.waitForTimeout(2500);
+  v = await bar();
+  check(v.playing && v.t > 1.5 && v.failed, `${tag} by choice: Play meanwhile plays silent with captions (${v.t.toFixed(1)} s in)`);
+  await page.waitForFunction(() => window.__video.voice.prep() === "ready", null, { timeout: 400000 });
+  v = await bar();
+  check(v.button === "Play from the start with presenter" && v.failed && v.t > 1.5, `${tag} by choice: ready while it played silent: offered from the start, not switched under it (${v.playing ? "still playing" : "ended"}, ${v.t.toFixed(0)} s; "${v.text}")`);
+  await page.screenshot({ path: `${OUT}/${tag}-ready.png` });
+  await page.click("#voice-on");
+  await page.waitForTimeout(300);
   const after = await page.evaluate(() => ({ playing: document.getElementById("play").textContent === "Pause", t: window.__video.time(), hidden: document.getElementById("voice-on").hidden, clips: window.__video.voice.clips(), n: window.__video.voice.sentences(), failed: window.__video.voice.failed() }));
-  check(asked.includes("onnx/model_quantized.onnx") && after.playing && after.hidden && !after.failed && after.clips === after.n && after.t < 2, `${tag} by choice: then it plays from the start with the voice (${after.clips} of ${after.n} sentences made at the start, ${after.t.toFixed(1)} s in)`);
+  check(asked.includes("onnx/model_quantized.onnx") && after.playing && after.hidden && !after.failed && after.clips === after.n && after.t < 2, `${tag} by choice: then it plays from the start with the voice (${after.clips} of ${after.n} sentences, ${after.t.toFixed(1)} s in)`);
   // Watched to the end: it never stops to wait for a sentence.
   let held = 0, looks = 0, end = { t: 0, total: 1 };
   for (const t0 = Date.now(); Date.now() - t0 < 300000; looks++) {

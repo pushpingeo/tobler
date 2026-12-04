@@ -18,26 +18,22 @@ main { margin: 0 auto; padding: 18px 18px 60px; }
 #start span { width: 88px; height: 88px; border-radius: 50%; background: #fff; position: relative; box-shadow: 0 4px 24px rgba(0,0,0,.4); }
 #start span::after { content: ""; position: absolute; left: 36px; top: 26px; border-left: 28px solid var(--ink); border-top: 18px solid transparent; border-bottom: 18px solid transparent; }
 #start:focus-visible { outline: 0; }
-#start:disabled { cursor: progress; gap: 14px; align-content: center; }
-#start:disabled span { width: 56px; height: 56px; background: none; border: 5px solid rgba(255,255,255,.35); border-top-color: #fff; box-shadow: none; animation: spin 1.1s linear infinite; }
-#start:disabled span::after { display: none; }
-#start:disabled::after { content: "Getting the presenter ready…"; color: #fff; font-size: 15px; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
-#controls button:disabled { opacity: .45; cursor: not-allowed; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { #start:disabled span { animation: none; } }
 #start:focus-visible span { outline: 4px solid #9fc3cf; outline-offset: 4px; }
 
 /* The card under the player: the report's card (main in css/report.css), the report's width. */
 .sheet { max-width: 860px; margin: 18px auto 0; padding: 20px 28px 22px; background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(21,48,60,.08); }
 #controls { display: flex; align-items: center; gap: 10px; }
-#controls button, #controls select { min-height: 40px; white-space: nowrap; }
+#controls button, #controls select, #voice-bar select { min-height: 40px; white-space: nowrap; }
 #controls #play { min-width: 84px; font-weight: 600; }
-#controls select { font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 0 10px; cursor: pointer; }
+#controls select, #voice-bar select { font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 0 10px; cursor: pointer; }
 #seek { flex: 1; min-width: 0; height: 40px; accent-color: var(--sea); }
 #clock { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 14px; min-width: 86px; text-align: right; }
 #voice-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
-#voice-bar:not(:has(#voice-state:not(:empty), #voice-on:not([hidden]))) { display: none; }
-#voice-bar button { min-height: 40px; font-weight: 600; }
+#voice-bar .voice-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2); }
+#voice-progress { flex: 0 1 180px; height: 8px; accent-color: var(--ink); }
+#voice-state { margin: 0; flex: 1 1 260px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#voice-bar button { min-height: 40px; }
 #voice-state { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.4; }
 #voice-state.warn { color: var(--warn); }
 
@@ -61,7 +57,7 @@ main { margin: 0 auto; padding: 18px 18px 60px; }
   #controls { flex-wrap: wrap; }
   #seek { order: -1; flex: 0 0 100%; }
   #clock { flex: 1; text-align: center; }
-  #controls button, #controls select, #voice-bar button, .views .view { min-height: 44px; }
+  #controls button, #controls select, #voice-bar button, #voice-bar select, .views .view { min-height: 44px; }
 }
 
 /* ---- The stage (stage pixels) ---- */
@@ -138,3 +134,4 @@ main { margin: 0 auto; padding: 18px 18px 60px; }
 #inset:empty { display: none; }
 #inset svg { display: block; background: rgba(255,255,255,.94); border-radius: 12px 12px 0 0; padding: 12px 12px 4px; box-sizing: content-box; box-shadow: 0 2px 14px rgba(21,48,60,.12); }
 #inset span { display: block; background: rgba(255,255,255,.94); border-radius: 0 0 12px 12px; padding: 4px 16px 12px; font-size: 18px; font-weight: 600; color: var(--muted); }
+@media (max-width: 600px) { #voice-progress { flex: 1 1 100%; order: 3; } #voice-state { order: 4; flex-basis: 100%; } }

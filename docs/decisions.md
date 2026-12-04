@@ -2,6 +2,31 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (afternoon, late): the narration is made beside the player
+
+- **Rob, after trying the "hold at the start" build:** "you click it and then you're stuck with this loading thing and
+  you can't get out of it." He asked for a cold design review rather than guess; a separate agent, given the problem,
+  constraints and screenshots but not the plan, recommended making the narration beside the player, never instead of
+  it. Rob added that people don't need to hear about sentences being made. Built as reviewed (Rob: "please build").
+- **What it does:** "Add the presenter's voice" (a secondary button, in a voice bar under the controls, with the
+  Lily / Daniel / No voice picker moved there from the control row) starts the download and then the narration. The
+  button becomes Stop; a progress bar shows the download ("Downloading the voice: 41 of 93 MB."), then "Getting the
+  narration ready, about 3 min to go." (and "It's slower while the briefing plays." while it does). Stop → "Carry on";
+  what's made is kept. Play, seek, Start again and the stage button work throughout, silent with captions. When it's
+  ready: "Presenter ready: Lily."; if nothing has played yet, Play uses the voice; if it was playing silent, it isn't
+  switched under it (the voiced timings differ): "Play from the start with presenter" is offered, and Start again or
+  Play after the end use the voice. Nothing auto-plays. A briefing narrated on an earlier visit shows "Presenter: Lily.
+  Made in this browser earlier." Part made earlier: "Finish the narration". Failure: "Couldn't make the narration:
+  [reason]. The briefing plays silent with captions." with Try again.
+- **Gone:** the stage spinner, the locked controls, the speed line ("1.7× slower than real time"). `#voice-state` is no
+  longer `aria-live`; a hidden `#voice-say` announces only changes of state and halfway / nearly there.
+- **Not done from the review:** a note when the picker changes mid-narration (it reloads, and made sentences are kept).
+- **Found by `browser-video`:** the voice reports its state while it loads, before the page has set up the bar, which
+  threw on pages where the voice can't be reached; the bar now ignores reports until it's set up (`barLive`).
+- Tested: `npm test`; `browser-voice` (by choice on desktop and phone: Stop and Carry on, silent play meanwhile, ready
+  while playing silent, then from the start with the voice to the end with no stops); `browser-video` 137/137. Not
+  tested: real Safari, a real phone.
+
 ## 4 Dec 2026 (afternoon, later): a designation's own name isn't a rating
 
 - **Rob's briefing refused itself:** "scene 07 "Coal Development High Risk Area: on the site.": a rating". The check

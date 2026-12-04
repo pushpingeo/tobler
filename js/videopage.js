@@ -68,7 +68,9 @@ async function main() {
   // or an earlier visit) are read first; if every sentence has one, the three-minute cap is checked on their real
   // seconds and the briefing rebuilt to fit.
   const voiceKey = ["lily", "daniel", "off"].includes(P.get("voice") || store("voice")) ? P.get("voice") || store("voice") : "lily";
-  const voice = voiceKey !== "off" && voiceOn() && voiceSupported() ? createVoice({ get, onState: (st) => paintVoice(st) }) : null;
+  // The voice reports its state as it loads, which can be before the page below is set up: the bar ignores it until then.
+  let barLive = false;
+  const voice = voiceKey !== "off" && voiceOn() && voiceSupported() ? createVoice({ get, onState: (st) => { if (barLive) paintVoice(st); } }) : null;
   const clips = new Map(); // sentence text -> { audio, seconds, buffer }
   let said = []; // every sentence in order with where it starts (retime, below)
   let voiceFailed = !voice; // set when the voice can't be had, or on a phone until it's asked for
@@ -366,44 +368,83 @@ async function main() {
   // The sentence the playhead is at or about to reach, if its clip isn't made yet.
   const missing = (t) => (voiceFailed || !voice ? null : said.find((x) => x.at + x.len > t && x.at <= t + 0.05 && !clips.has(x.text)) || null);
 
-  // ---- Voicing: every sentence in order, kept in the store; started on Play, or at once on a desktop ----
-  let voicing = null, doneCount = 0, madeCount = 0;
-  const startVoicing = () => (voicing ??= (async () => {
+  // ---- Voicing: every sentence in order, kept in the store ----
+  // By choice (the default since 4 Dec), it runs beside the player and never locks it (Rob and a design review, 4 Dec
+  // afternoon): the briefing plays silent with captions until the whole narration is made, so it never stops to wait.
+  // Starting early on a measured speed stalled (playing the map slows the voice), and so did holding the page while it
+  // was made: the person lost Play. `prep` is the voice bar's state: idle, running, stopped, ready or failed.
+  // `gen` lets Stop drop a run that is still awaiting (a download can't be cancelled from here): its results are ignored.
+  let voicing = null, doneCount = 0, madeCount = 0, prep = "idle", gen = 0, lastSaid = "", modelHere = false, failReason = "";
+  const byChoiceHere = !!voice && asksFirst();
+  const allMade = () => said.every((x) => clips.has(x.text));
+  const startVoicing = () => (voicing ??= (async (my) => {
     try {
       await voice.load();
+      if (my !== gen) return;
       for (const x of sentencesOf(briefing)) {
-        if (!clips.has(x)) { const c = await voice.say(x, voiceKey); clips.set(x, { audio: c.audio, seconds: c.seconds }); if (!c.cached) madeCount++; retime(); }
+        if (!clips.has(x)) { const c = await voice.say(x, voiceKey); if (my !== gen) return; clips.set(x, { audio: c.audio, seconds: c.seconds }); if (!c.cached) madeCount++; if (!voiceFailed) retime(); }
         doneCount++; paintVoice(voice.status());
         if (holding && !missing(t)) { holding = false; if (playing) { stopAudio(); resync(); } }
-        if (preparing) startWhenReady();
       }
-      if (preparing) startWhenReady();
+      if (byChoiceHere && prep === "running") narrationReady();
     } catch (e) {
-      voiceFailed = true; retime(); paint(); paintVoice({ state: "failed", reason: e.message || String(e) });
+      if (my !== gen) return;
+      voicing = null;
+      const wasVoiced = !voiceFailed;
+      voiceFailed = true; if (wasVoiced) { retime(); paint(); }
+      if (byChoiceHere) prep = "failed";
+      paintVoice({ state: "failed", reason: e.message || String(e) });
       if (holding) { holding = false; stopAudio(); resync(); }
-      if (preparing) startWhenReady();
     }
-  })());
+  })(++gen));
+  // Only screen-reader news worth hearing: a change of state and each quarter of the way (not every percent).
+  const announce = (text) => { const el = $("#voice-say"); if (el && text !== lastSaid) { lastSaid = text; el.textContent = text; } };
+  const minutesLeft = (st) => (madeCount >= 2 ? leftWords(secondsLeft(said.filter((x) => !clips.has(x.text)).map((x) => x.text), st)).replace(/^under a minute left$/, "less than a minute left") : "");
   function paintVoice(st) {
-    const el = $("#voice-state"), n = said.length || 1;
+    const el = $("#voice-state"), bar = $("#voice-progress"), btn = $("#voice-on"), n = said.length || 1;
     if (!el) return;
     const got = said.filter((x) => clips.has(x.text)).length;
-    if (!voice) { el.textContent = voiceKey === "off" ? "No voice: captions only." : voiceOn() ? "This browser can't run the voice: captions only." : "Captions only."; return; }
-    if (st.state === "failed") { el.textContent = `Playing silent with captions. ${st.reason}`; el.className = "warn"; return; }
-    el.className = "";
-    const speed = st.speed ? ` Voicing runs at ${st.speed < 1 ? `${(1 / st.speed).toFixed(1)}× faster than` : `${st.speed.toFixed(1)}× slower than`} real time on this device${st.threads > 1 ? ` (${st.threads} threads)` : ""}.` : "";
-    if (asksFirst() && !voiceAsked && got < n) { el.textContent = "Plays silent with captions. Play with presenter makes the spoken version here in your browser: it can take a few minutes, and each sentence is kept for next time."; return; }
-    if (got >= n) { el.textContent = `Voice ready: ${VOICES[voiceKey].name}.${speed}`; return; }
-    const after = preparing ? " It plays from the start once every sentence is ready, so it won't stop to wait." : "";
-    if (st.state === "loading") { el.textContent = (st.total && st.loaded < st.total ? `Downloading the presenter's voice: ${Math.round((100 * st.loaded) / st.total)}% of ${MODEL_MB} MB (once; kept in this browser).` : "Starting the voice…") + after; return; }
-    if (preparing) {
-      const left = madeCount >= 2 ? leftWords(secondsLeft(said.filter((x) => !clips.has(x.text)).map((x) => x.text), st)) : "";
-      el.textContent = `Getting the presenter ready: ${got} of ${n} sentences made${left ? `, ${left.replace(" left", " to go")}` : ""}.${after}${speed}`;
+    const show = (text, { button = null, progress = undefined, warn = false } = {}) => {
+      el.textContent = text; el.className = warn ? "warn" : "";
+      if (btn) { btn.hidden = !button; if (button) btn.textContent = button; }
+      if (bar) { bar.hidden = progress === undefined; if (progress === null) bar.removeAttribute("value"); else if (progress !== undefined) bar.value = progress; }
+    };
+    if (!voice) { show(voiceKey === "off" ? "No voice: captions only." : voiceOn() ? "This browser can't run the voice: captions only." : "Captions only."); return; }
+    if (!byChoiceHere) {
+      // The 3 Dec automatic path (checks only, `tobler.voice-auto`): voiced as it plays, waiting when it must.
+      if (st.state === "failed") { show(`Playing silent with captions. ${st.reason}`, { warn: true }); return; }
+      const speed = st.speed ? ` Voicing runs at ${st.speed < 1 ? `${(1 / st.speed).toFixed(1)}× faster than` : `${st.speed.toFixed(1)}× slower than`} real time on this device${st.threads > 1 ? ` (${st.threads} threads)` : ""}.` : "";
+      if (got >= n) { show(`Voice ready: ${VOICES[voiceKey].name}.${speed}`); return; }
+      if (st.state === "loading") { show(st.total && st.loaded < st.total ? `Downloading the presenter's voice: ${Math.round((100 * st.loaded) / st.total)}% of ${MODEL_MB} MB (once; kept in this browser).` : "Starting the voice…"); return; }
+      const left = madeCount >= 3 ? leftWords(secondsLeft(said.filter((x) => !clips.has(x.text)).map((x) => x.text), st)) : "";
+      show(`${holding ? "Waiting for the voice: " : "Voicing: "}${got} of ${n} sentences ready${left ? `, ${left}` : ""}.${speed}${left ? " Each sentence is kept as it's made, so you can leave and come back." : ""}`);
       return;
     }
-    // About how long is left, once three clips have been timed here (3 Dec); the made ones are kept, so a reload resumes.
-    const left = madeCount >= 3 ? leftWords(secondsLeft(said.filter((x) => !clips.has(x.text)).map((x) => x.text), st)) : "";
-    el.textContent = `${holding ? "Waiting for the voice: " : "Voicing: "}${got} of ${n} sentences ready${left ? `, ${left}` : ""}.${speed}${left ? " Each sentence is kept as it's made, so you can leave and come back." : ""}`;
+    const name = VOICES[voiceKey].name;
+    if (prep === "failed" || st.state === "failed") {
+      show(`Couldn't make the narration: ${String(st.reason || voice.status().reason || failReason || "the voice stopped").replace(/\.$/, "")}. The briefing plays silent with captions.`, { button: "Try again", warn: true });
+      announce("Couldn't make the narration"); return;
+    }
+    if (prep === "ready" || (prep === "idle" && got >= n)) {
+      if (prep === "ready" && voiceFailed) { show("Presenter ready.", { button: "Play from the start with presenter" }); announce("Presenter ready"); return; }
+      show(prep === "ready" ? `Presenter ready: ${name}.` : `Presenter: ${name}. Made in this browser earlier.`);
+      if (prep === "ready") announce("Presenter ready");
+      return;
+    }
+    if (prep === "stopped") { show("Stopped. What's made so far is kept.", { button: "Carry on" }); announce("Stopped"); return; }
+    if (prep === "running") {
+      if (st.state === "loading" && st.total && st.loaded < st.total) {
+        show(`Downloading the voice: ${Math.round(st.loaded / 1e6)} of ${Math.round(st.total / 1e6)} MB.`, { button: "Stop", progress: st.loaded / st.total });
+        announce(`Downloading the voice${st.loaded / st.total >= 0.5 ? ", half done" : ""}`); return;
+      }
+      const left = minutesLeft(st);
+      show(`Getting the narration ready${left ? `, ${left.replace(/ left$/, " to go")}` : ""}.${playing ? " It's slower while the briefing plays." : ""}`, { button: "Stop", progress: got ? got / n : null });
+      announce(`Getting the narration ready${got / n >= 0.75 ? ", nearly there" : got / n >= 0.5 ? ", half done" : ""}`);
+      return;
+    }
+    // Idle: not asked for yet. Part made on an earlier visit, or nothing yet (with the download said once).
+    if (got > 0) { show("Part of the narration was made earlier and is kept.", { button: "Finish the narration" }); return; }
+    show(modelHere ? "The narration is made in your browser. It can take a few minutes." : `${MODEL_MB} MB download, once. The narration is made in your browser, which can take several minutes on a phone.`, { button: "Add the presenter's voice" });
   }
 
   // ---- Playing ----
@@ -435,11 +476,13 @@ async function main() {
     paint();
     requestAnimationFrame(step);
   }
-  const toggle = () => { if (preparing) return; if (!playing && t >= TOTAL - 0.05) t = 0; setPlaying(!playing); };
+  // A fresh start (from the beginning, or again after the end) uses the narration once it is ready.
+  const fresh = () => { if (prep === "ready" && voiceFailed) { voiceFailed = false; retime(); paintVoice(voice.status()); } };
+  const toggle = () => { if (!playing && (t >= TOTAL - 0.05 || t === 0)) { t = 0; fresh(); } setPlaying(!playing); };
   $("#start").addEventListener("click", toggle);
   $("#play").addEventListener("click", toggle);
   const jump = (to) => { t = to; stopAudio(); resync(); $("#start").hidden = true; paint(); };
-  $("#again").addEventListener("click", () => { if (preparing) return; jump(0); setPlaying(true); });
+  $("#again").addEventListener("click", () => { fresh(); jump(0); setPlaying(true); });
   $("#seek").addEventListener("input", (e) => jump((+e.target.value / 1000) * TOTAL));
   chapters.addEventListener("click", (e) => { const d = e.target.closest("div[data-i]"); if (!d) return; jump(scenes[+d.dataset.i].start + 0.01); });
   // Which voice: Lily, Daniel or none, kept for next time. A change reloads, so the briefing is made once per voice.
@@ -448,30 +491,26 @@ async function main() {
     pickEl.value = voice ? voiceKey : "off";
     pickEl.addEventListener("change", () => { try { localStorage.setItem("tobler.voice", pickEl.value); } catch { /* private mode */ } const u = new URL(location.href); u.searchParams.set("voice", pickEl.value); location.replace(u.href); });
   }
-  // The voice by choice (Rob, 4 Dec; before, on a phone only): the briefing plays silent with captions, and Play with
-  // presenter starts the voice (a 93 MB download the first time), then plays from the start, waiting for each
-  // sentence as it's made. A briefing already voiced in this browser plays with its voice at once.
-  // Since 4 Dec (Rob, after Safari): the press doesn't play at once. The briefing holds at the start while the voice
-  // downloads and makes every sentence, then starts by itself and never stops to wait. Starting early on a measured
-  // speed was tried and still stalled: the speed is measured with the page idle, and playing the map slows the voice
-  // (browser-voice, 4 Dec). If the voice fails, it plays silent with captions.
-  let voiceAsked = false, preparing = false;
-  const lock = (on) => { for (const id of ["#play", "#start", "#again"]) $(id).disabled = on; if (on) $("#start").hidden = false; $("#voice-bar").classList.toggle("preparing", on); };
-  function startWhenReady() {
-    if (!preparing) return;
-    if (!voiceFailed && !said.every((x) => clips.has(x.text))) return;
-    preparing = false; lock(false); jump(0); setPlaying(true); paintVoice(voiceFailed ? { state: "failed", reason: voice.status().reason || "" } : voice.status());
-  }
+  // The voice by choice (Rob, 4 Dec): the briefing plays silent with captions; "Add the presenter's voice" makes the
+  // narration beside the player (above); when it's ready, a fresh start plays with it. Nothing auto-plays, and a
+  // narration that finishes while the briefing plays silent doesn't interrupt it.
   const askEl = $("#voice-on");
-  if (voice && !voiceFailed && asksFirst() && sentencesOf(briefing).some((x) => !clips.has(x))) {
-    askEl.hidden = false; askEl.textContent = "Play with presenter";
-    modelCached().then((hit) => { if (!hit && !voiceAsked) askEl.textContent = `Play with presenter (${MODEL_MB} MB download, once)`; });
-    voiceFailed = true; retime(); // until asked, plays silent
+  function narrationReady() {
+    prep = "ready";
+    if (!playing && t === 0) { voiceFailed = false; retime(); paint(); }
+    paintVoice(voice.status());
+  }
+  if (byChoiceHere && !voiceFailed && !sentencesOf(briefing).every((x) => clips.has(x))) {
+    modelCached().then((hit) => { modelHere = !!hit; paintVoice(voice.status()); });
+    voiceFailed = true; retime(); // until the narration is made, plays silent
     askEl.addEventListener("click", () => {
-      voiceAsked = true; askEl.hidden = true; voiceFailed = false; retime();
-      preparing = true; jump(0); lock(true); paintVoice(voice.status()); startVoicing();
-    }, { once: true });
-  } else if (voice && !voiceFailed) startVoicing();
+      if (prep === "running") { gen++; voicing = null; voice.stop(); prep = "stopped"; paintVoice(voice.status()); return; }
+      if (prep === "ready") { voiceFailed = false; retime(); jump(0); setPlaying(true); paintVoice(voice.status()); return; }
+      prep = "running"; paintVoice(voice.status()); startVoicing();
+    });
+  } else if (byChoiceHere && voiceFailed) { prep = "failed"; failReason = "the voice's files couldn't be reached"; }
+  else if (voice && !voiceFailed) startVoicing();
+  barLive = true;
   paintVoice(voice ? voice.status() : {});
   document.addEventListener("keydown", (e) => { if (e.key === " " && !/^(INPUT|BUTTON|A)$/.test(document.activeElement?.tagName || "")) { e.preventDefault(); toggle(); } });
   // A hidden tab stops drawing, so the briefing waits there and carries on from the same place.
@@ -483,7 +522,7 @@ async function main() {
   status(basemap ? "" : "The basemap didn't load, so the briefing plays on a plain background.");
   paint();
   Object.assign(window.__video, { render, settle, basemap, units, play: () => setPlaying(true), pause: () => setPlaying(false), time: () => t,
-    voice: { preparing: () => preparing, key: voice ? voiceKey : "off", clips: () => clips.size, sentences: () => said.length, holding: () => holding, failed: () => voiceFailed, status: () => voice?.status() || null, timed: briefing.timed } });
+    voice: { prep: () => prep, key: voice ? voiceKey : "off", clips: () => clips.size, sentences: () => said.length, holding: () => holding, failed: () => voiceFailed, status: () => voice?.status() || null, timed: briefing.timed } });
   // Live, since a clip arriving (or the voice failing) retimes the scenes.
   Object.defineProperty(window.__video, "total", { get: () => TOTAL, configurable: true });
   Object.defineProperty(window.__video, "scenes", { get: () => scenes.map(({ id, kind, title, start, dur, lead, sentStart, plan }) => ({ id, kind, title, start, dur, lead, sentStart, labels: plan.labels.length })), configurable: true });

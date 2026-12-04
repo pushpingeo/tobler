@@ -9,7 +9,7 @@
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
 <link rel="stylesheet" href="css/base.css?v=6e0b3ae4">
-<link rel="stylesheet" href="css/video.css?v=86f9db89">
+<link rel="stylesheet" href="css/video.css?v=836bc2fc">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -22,7 +22,7 @@
   "./js/briefingcheck.js": "./js/briefingcheck.js?v=b1110885",
   "./js/briefingsource.js": "./js/briefingsource.js?v=197191fa",
   "./js/checks.js": "./js/checks.js?v=db04d429",
-  "./js/config.js": "./js/config.js?v=67ee51ea",
+  "./js/config.js": "./js/config.js?v=e352c740",
   "./js/datapack.js": "./js/datapack.js?v=6b81072a",
   "./js/datatools.js": "./js/datatools.js?v=420ddfdd",
   "./js/developable.js": "./js/developable.js?v=1fdb97bd",
@@ -54,7 +54,7 @@
   "./js/vendor/fileread.js": "./js/vendor/fileread.js?v=c6e0d988",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
-  "./js/videopage.js": "./js/videopage.js?v=538235a7",
+  "./js/videopage.js": "./js/videopage.js?v=cf7be88e",
   "./js/voiceclient.js": "./js/voiceclient.js?v=83732dd5",
   "./js/voiceworker.js": "./js/voiceworker.js?v=94e45fab",
   "@turf/turf": "./js/vendor/turf.js?v=555787c6",
@@ -130,9 +130,14 @@
     <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Position in the briefing">
     <output id="clock">0:00</output>
     <button type="button" id="again" aria-label="Start again">Start again</button>
-    <select id="voice-pick" aria-label="Voice"><option value="lily">Lily</option><option value="daniel">Daniel</option><option value="off">No voice</option></select>
   </div>
-  <div id="voice-bar"><button type="button" id="voice-on" class="primary" hidden></button><p id="voice-state" aria-live="polite"></p></div>
+  <div id="voice-bar">
+    <label class="voice-pick">Voice <select id="voice-pick"><option value="lily">Lily</option><option value="daniel">Daniel</option><option value="off">No voice</option></select></label>
+    <button type="button" id="voice-on" hidden></button>
+    <progress id="voice-progress" max="1" aria-label="Narration progress" hidden></progress>
+    <p id="voice-state" aria-live="off"></p>
+    <p id="voice-say" class="sr-only" aria-live="polite"></p>
+  </div>
   <section id="below" hidden>
     <h1 id="below-title"></h1>
     <p id="below-caption" aria-live="off"></p>
@@ -141,6 +146,6 @@
   </section>
   </div>
 </main>
-<script type="module" src="js/videopage.js?v=538235a7"></script>
+<script type="module" src="js/videopage.js?v=cf7be88e"></script>
 </body>
 </html>
