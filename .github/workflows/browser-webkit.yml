@@ -50,6 +50,7 @@ jobs:
           EOF
       - name: Run the checks
         run: |
+          set +e  # Actions runs bash with -e: one failing check would end the loop (4 Dec)
           mkdir -p logs
           for c in ${{ inputs.checks }}; do
             echo "::group::browser-$c"
