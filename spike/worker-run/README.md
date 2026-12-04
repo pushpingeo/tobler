@@ -8,3 +8,4 @@ claude.ai project.
   (`./prep.sh` copies catalogue, skills, data/ref and the sites' boundaries, never `expected.json`); model faked.
 - `measure.mjs`: the same run in Node, for CPU time and peak heap (a Worker can't time its own CPU).
 - `.github/workflows/spike-worker-run.yml`: both, with the network and the atlas on, on a push to this branch.
+

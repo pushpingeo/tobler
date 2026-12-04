@@ -21,7 +21,16 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci || npm install
+      - name: R1 memory detail
+        run: |
+          set +e
+          cd spike/worker-run
+          for cap in 0 192 160 128; do
+            if [ $cap = 0 ]; then out=$(timeout 600 node measure.mjs --site=R1 2>&1); else out=$(timeout 600 node --max-old-space-size=$cap measure.mjs --site=R1 2>&1); fi
+            echo "SPIKE-R1 cap=$cap exit=$? $(echo "$out" | grep -E '^\{|heap|memory|FATAL' | tail -3 | cut -c1-500)"
+          done
       - name: Part 1 - Node, 128 MB heap
+        if: false
         run: |
           set +e
           cd spike/worker-run
@@ -29,6 +38,7 @@ jobs:
             echo "SPIKE-NODE $(timeout 600 node --max-old-space-size=128 measure.mjs --site=$s 2>/dev/null | tail -1 || echo "{\"site\":\"$s\",\"error\":\"exit $?\"}")"
           done
       - name: Part 2 - workerd (wrangler dev, nothing deployed)
+        if: false
         run: |
           set +e
           cd spike/worker-run
