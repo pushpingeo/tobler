@@ -45,8 +45,11 @@ Judgement calls made while building, newest first. Bigger product decisions live
 - **WebKit's cache miss (enhancements 20), instrumented, not yet explained:** in WebKit the model is in the cache
   after the first visit (its keys are listed), but the next page fetches it again. A refused `cache.put` used to be
   silent; the worker now reports the first refusal and the storage estimate (`cacheError`, `storage`), and
-  `browser-voice-speed` prints what the cache holds on the second visit, matched by request and by address. The next
-  WebKit run says which. With the voice by choice, it only costs someone who presses Play with presenter.
+  `browser-voice-speed` prints what the cache holds on the second visit, matched by request and by address. **The
+  WebKit run (47316277143, macOS and Linux):** no refusal; 93 MB counted as used of a 1 GB quota; on the next page the
+  cache has no keys at all. Playwright's WebKit runs an ephemeral session, so it may be the test browser rather than
+  Safari: Rob's Safari try, or a persistent WebKit context in the check, would tell. With the voice by choice, it only
+  costs someone who presses Play with presenter.
 - Tested: `npm test`; in Chrome, `browser-video` 121/121, `browser-voice` 24/24, `browser-fixtures`, `browser-sheet`,
   then every browser check (see the push note). Not tested: real Safari, a real phone, the hosted voice model.
 
