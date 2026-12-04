@@ -2,6 +2,24 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (late night): B0 guardrails, Workers Logs in config, costs (Rob)
+
+- **A new Cloudflare token, not an edited one.** The token list held four user tokens, none clearly Tobler's, and one
+  belongs to the atlas. Widening a shared token widens what the other project can do, so Rob made `tobler-deploy`
+  (the Workers template plus DNS Edit and Workers Routes Edit on asktobler.com) and replaced `CLOUDFLARE_API_TOKEN`.
+  The old tokens are left alone. It expires 4 Dec 2027.
+- **Workers Logs live in `worker/wrangler.toml`** (`[observability] enabled = true`, `6644c44`, Rob's go). Turned on in
+  the dashboard only, a deploy from the config file could switch them off again. The Worker's secrets already come
+  from GitHub on every deploy, so a new key goes into GitHub, never Cloudflare's dashboard.
+- **The secrets check tests the `tobler-skills` read token** (`50627b1`): a chat can't list repo secrets (the proxy
+  refuses that path), so the check runs `git ls-remote` with it and prints only "readable" or not.
+- **Costs and publisher load:** `claude/cloudflare-costs-2026-12-04.md` (project doc). The model is most of any bill;
+  containers about $0.001 a screen; a showcase about $50 to $100 a month. Most check traffic already reaches publishers
+  from Cloudflare through the atlas Worker, so two atlas requests were written (`docs/atlas-requests.md`). Rob kept
+  `TOTAL_DAILY` at 5,000.
+- **Checked:** `worker/` tests 18/18, a dry-run deploy, the deploy's live checks (a Claude call answered with the new
+  key), the secrets check, root `npm test`. Not checked: a screen on asktobler.com with the new key (Rob).
+
 ## 4 Dec 2026 (evening, late): full screen on the briefing (Rob)
 
 - **What:** a "Full screen" button beside "Start again". The frame itself goes full screen, so the 1920 × 1080 stage is
