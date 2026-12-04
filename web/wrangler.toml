@@ -2,7 +2,10 @@ name = "tobler-web"
 main = "worker.js"
 compatibility_date = "2026-08-01"
 workers_dev = true
-# No route on asktobler.com yet: the cutover has its own go from Rob (plan, B2).
+# asktobler.com (Rob's go, 4 Dec 23:27): a route on the proxied apex, so the DNS records are untouched and undoing it
+# is removing this route and deploying. www redirects to the apex at Cloudflare; data.asktobler.com (the atlas's R2)
+# doesn't match this pattern.
+routes = [{ pattern = "asktobler.com/*", zone_name = "asktobler.com" }]
 
 [assets]
 directory = "./dist"

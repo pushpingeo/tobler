@@ -1,7 +1,7 @@
 name: Web deploy
 # Builds and deploys tobler-web (web/): the site served from Cloudflare (B2, 5 Dec). Runs on every push to main that
 # can change a served file, or by hand. Then checks the live address with scripts/browser-web.mjs in Chrome.
-# No route on asktobler.com: the cutover has its own go from Rob.
+# Routed on asktobler.com since 4 Dec 23:27 (Rob's go); both addresses are checked.
 on:
   workflow_dispatch:
   push:
@@ -32,8 +32,9 @@ jobs:
       - name: Check it live
         run: |
           sleep 15
-          U=https://tobler-web.robdunfey.workers.dev
-          for p in / /report /video /js/voiceworker.js /hosted/osm/uk.json; do
-            echo "--- $p"; curl -s -o /dev/null -D - "$U$p" | grep -i '^HTTP\|cross-origin\|x-robots' || true
+          for U in https://tobler-web.robdunfey.workers.dev https://asktobler.com; do
+            for p in / /report /video /js/voiceworker.js /hosted/osm/uk.json; do
+              echo "--- $U$p"; curl -s -o /dev/null -D - "$U$p" | grep -i '^HTTP\|cross-origin\|x-robots' || true
+            done
+            node scripts/browser-web.mjs "$U" /usr/bin/google-chrome
           done
-          node scripts/browser-web.mjs "$U" /usr/bin/google-chrome
