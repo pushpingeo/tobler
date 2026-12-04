@@ -1,0 +1,44 @@
+name: Spike - screen in a Worker
+# Spike only (4 Dec 2026), on the spike/worker-run branch: measures one sealed screen per dev-set site, with the
+# network and the atlas on and the model faked (no model cost). Part 1: CPU and memory in Node under a 128 MB heap
+# (a Worker's limit). Part 2: the same core inside workerd (wrangler dev, local to the runner), with real network.
+# Nothing is deployed. Results are in the log.
+on:
+  push:
+    branches: [spike/worker-run]
+    paths: ["spike/worker-run/**", ".github/workflows/spike-worker-run.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ATLAS_MCP_KEY: ${{ secrets.ATLAS_MCP_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci || npm install
+      - name: Part 1 - Node, 128 MB heap
+        run: |
+          set +e
+          cd spike/worker-run
+          for s in R1 R2 R5 R6 R11 R17 R19 R21; do
+            echo "SPIKE-NODE $(timeout 600 node --max-old-space-size=128 measure.mjs --site=$s 2>/dev/null | tail -1 || echo "{\"site\":\"$s\",\"error\":\"exit $?\"}")"
+          done
+      - name: Part 2 - workerd (wrangler dev, nothing deployed)
+        run: |
+          set +e
+          cd spike/worker-run
+          ./prep.sh
+          npm install --no-audit --no-fund >/dev/null 2>&1
+          printf 'ATLAS_MCP_KEY=%s\n' "$ATLAS_MCP_KEY" > .dev.vars
+          (npx wrangler dev --port 8787 --ip 127.0.0.1 > /tmp/wd.log 2>&1 &)
+          for i in $(seq 1 60); do sleep 2; curl -s -o /dev/null http://127.0.0.1:8787/ && break; done
+          for s in R1 R2 R5 R6 R11 R17 R19 R21; do
+            echo "SPIKE-WORKERD $(curl -s --max-time 600 -X POST http://127.0.0.1:8787/screen -d "{\"site\":\"$s\"}")"
+          done
+          rm -f .dev.vars
+          grep -iE "error|exceed|limit" /tmp/wd.log | head -20

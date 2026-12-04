@@ -1,0 +1,7 @@
+// Spike only (4 Dec 2026): never deployed without Rob's go. Local: npx wrangler dev.
+{
+  "name": "tobler-worker-spike",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" }
+}
