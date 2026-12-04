@@ -35,7 +35,7 @@ const server = createServer((req, res) => {
   res.writeHead(200, { ...head, "content-length": body.length }); res.end(body);
 });
 await new Promise((ok) => server.listen(PORT, ok));
-const configJs = (base) => readFileSync(`${ROOT}js/config.js`, "utf8").replace(/voiceBase: "[^"]*"/, `voiceBase: "${base}"`);
+const configJs = (base) => readFileSync(`${ROOT}js/config.js`, "utf8").replace(/voiceBase: [`"][^`"]*[`"]/, `voiceBase: "${base}"`);
 const BLANK = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#eef2f1" } }] };
 const SLUG = "bloco-6";
 const results = [];

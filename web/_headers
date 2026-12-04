@@ -1,0 +1,27 @@
+# Headers for tobler-web (Cloudflare Workers static assets). Copied into dist/ by build.mjs.
+# Remove the X-Robots-Tag line at launch.
+/*
+  X-Robots-Tag: noindex, nofollow
+
+# The report and briefing pages are cross-origin isolated by real headers here, so the voice can use threads without
+# the service worker (coi-sw.js), which GitHub Pages still needs until the cutover.
+/report
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+/report.html
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+/video
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+/video.html
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+# The voice's worker scripts, inside an isolated page (Firefox wants COEP on the worker too).
+/js/voiceworker.js
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+/js/vendor/:ort/ort-wasm-simd-threaded.mjs
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin

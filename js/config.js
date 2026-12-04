@@ -1,4 +1,15 @@
 // Settings for the agent page.
+
+// The atlas's hosted files (the OpenStreetMap copy, the voice model). On a host served by tobler-web (web/, 5 Dec) they
+// come through the site's own /hosted/ path: no CORS rule to keep in step, and it opens where data.asktobler.com is
+// blocked (fault 19). Everywhere else (GitHub Pages, the gate in Node) they come straight from data.asktobler.com.
+// Add asktobler.com here at the cutover.
+export const WEB_HOSTS = ["tobler-web.robdunfey.workers.dev"];
+export function hostedBase(loc = globalThis.location) {
+  return loc && WEB_HOSTS.includes(loc.hostname) ? `${loc.origin}/hosted/` : "https://data.asktobler.com/";
+}
+const HOSTED = hostedBase();
+
 export const CONFIG = {
   // Tobler's own Cloudflare Worker (worker/): holds the keys, pins the model, limits use per visitor.
   // To switch back to demo 1's Worker: "https://north-sea-geo-demo.robdunfey.workers.dev".
@@ -14,11 +25,11 @@ export const CONFIG = {
   // The hosted copy of OpenStreetMap (js/osmsnapshot.js; built by the atlas since 25 Nov, Tobler's own workflow retired): the folder
   // holding <market>.json manifests, ending in /. Empty: off, and every OpenStreetMap check goes to Overpass.
   // Markets are tried in order; each manifest's outline says what it covers. nl published by the atlas 27 Nov.
-  osmSnapshotBase: "https://data.asktobler.com/osm/",
+  osmSnapshotBase: `${HOSTED}osm/`,
   osmSnapshotMarkets: ["uk", "nl"],
   // The briefing's voice (Kokoro-82M, 8-bit, Apache 2.0), hosted by the atlas on 2 Dec night: one folder per version,
   // whose files never change, with a manifest of sizes and SHA-256. Empty: no voice, and briefings play silent.
-  voiceBase: "https://data.asktobler.com/voice/kokoro-82m-v1.0/",
+  voiceBase: `${HOSTED}voice/kokoro-82m-v1.0/`,
   voices: { lily: { id: "bf_lily", name: "Lily" }, daniel: { id: "bm_daniel", name: "Daniel" } },
   // Several threads for the voice (3 Dec): the report and briefing pages are made cross-origin isolated by a small
   // service worker (coi-sw.js, js/isolate.js). false: the service worker is removed and the voice uses one thread.

@@ -33,7 +33,7 @@ const siteServer = createServer((req, res) => {
   if (/^\/(report|video|sheet|series)$/.test(p)) p += ".html"; // as asktobler.com serves them, without ".html"
   if (!existsSync(ROOT + p.slice(1))) { res.writeHead(404); return res.end(); }
   let body = readFileSync(ROOT + p.slice(1));
-  if (p === "/js/config.js") body = Buffer.from(String(body).replace(/voiceBase: "[^"]*"/, `voiceBase: "http://localhost:${VOICE}/"`).replace("isolate: true,", `isolate: true, voiceStartSeconds: ${HANG.on ? 8 : 60},`).replace(/proxyUrl: "[^"]*"/, `proxyUrl: "http://localhost:${WORKER}"`));
+  if (p === "/js/config.js") body = Buffer.from(String(body).replace(/voiceBase: [`"][^`"]*[`"]/, `voiceBase: "http://localhost:${VOICE}/"`).replace("isolate: true,", `isolate: true, voiceStartSeconds: ${HANG.on ? 8 : 60},`).replace(/proxyUrl: "[^"]*"/, `proxyUrl: "http://localhost:${WORKER}"`));
   // HANG.on: a threaded start that never answers, as Safari's did on Rob's Mac (3 Dec night).
   if (p === "/js/voiceworker.js" && HANG.on) body = Buffer.from(String(body).replace('postMessage({ type: "downloaded" });', 'postMessage({ type: "downloaded" }); if (m.threads > 1) return;'));
   res.writeHead(200, { "content-type": TYPES[extname(p)] || "application/octet-stream", "cache-control": "no-store" }); res.end(body);

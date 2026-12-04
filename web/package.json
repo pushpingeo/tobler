@@ -1,0 +1,13 @@
+{
+  "name": "tobler-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs",
+    "dev": "node build.mjs && wrangler dev --port 8787"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

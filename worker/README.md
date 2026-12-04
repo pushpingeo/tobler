@@ -8,7 +8,7 @@ Address: `https://tobler-api.robdunfey.workers.dev`. The page uses it through `p
 - `POST /logs`: one finished turn's log from the page, trimmed in the page (`js/sharelog.js`), while "Share my sessions" is on (on by default; the welcome card says so). Stored in a Durable Object (`LogStore`, SQLite), one per day, with a hash of the IP as the visitor (no IP stored); each day is deleted 90 days after its first log (`LOG_RETENTION_DAYS`). 300 per visitor a day (`LOGS_PER_VISITOR_DAILY`). `LOGS_ENABLED = "no"` stops storing at once.
 - `GET /logs?day=YYYY-MM-DD[&after=id&limit=n]`: reads a day's logs back for the weekly digest (`scripts/log-digest.mjs`). No origin needed; needs `Authorization: Bearer <read key>`, where the read key is the hex SHA-256 of `tobler-logs:` + `ATLAS_MCP_KEY`, so no new repo secret is needed (the proxy here can't set one).
 - `GET /health`: liveness, no counters.
-- Serves only `ALLOWED_ORIGINS` (asktobler.com, www.asktobler.com, pushpingeo.github.io, localhost:8000). No Origin header means refused.
+- Serves only `ALLOWED_ORIGINS` (asktobler.com, www.asktobler.com, asktobler.ai, pushpingeo.github.io, tobler-web.robdunfey.workers.dev, localhost:8000). No Origin header means refused.
 
 ## Limits
 Set as vars in `wrangler.toml`: 200 Claude calls per visitor a day, 5,000 in total a day, 2,000 atlas calls per visitor a day. A call is counted before it goes upstream, so failed calls count too.

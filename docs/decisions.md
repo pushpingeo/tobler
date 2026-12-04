@@ -2,6 +2,42 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (late, 22:17): parked, kept and the order (Rob)
+
+- **Parked:** the Eskdalemuir check and the office row in `catalogue/assets.json`. Neither is needed for the move or
+  MCP; they come back after the programme.
+- **The voice in Safari is good for now.** No spike on a smaller model or WebGPU.
+- **Testers:** the suggested 5 testers, 10 screens a day, £5 a day in all is fine for now.
+- **Memory: plan on a container for MCP's screens now** (Rob asked why not; no good reason). The run's memory is still
+  cut later, as a nice-to-have: phones gain, and it may let the container go one day.
+- **Faults 45 and 46 are fixed in this chat** (B1), each gated on a branch.
+- **Order:** B2 (the site to Cloudflare), then 45 and 46, then B3, B5 and B6 (MCP on a container).
+
+## 4 Dec 2026 (late night): B2, the site served by tobler-web on workers.dev (Claude, standing go)
+
+- **`tobler-web` (`web/`)** serves the site as Workers static assets at `tobler-web.robdunfey.workers.dev`. No route
+  on asktobler.com: the cutover has its own go. GitHub Pages keeps serving both addresses as before.
+- **What's served** is what git tracks, less `eval/`, `scripts/`, `test/`, `worker/`, `web/`, `docs/`, dotfiles,
+  `CLAUDE.md`, `README.md`, `package*.json` and `data/eval_set.csv` (`web/build.mjs`; tested). The answer sheets are
+  never served.
+- **Real headers** (`web/_headers`): COOP and COEP on `/report`, `/report.html`, `/video`, `/video.html`, and COEP plus
+  CORP on the voice's two worker scripts; `noindex` everywhere. The pages are isolated on the first visit with no
+  reload. `coi-sw.js` stays in the repo because GitHub Pages still needs it; on tobler-web it's registered but adds
+  nothing. It goes at the cutover.
+- **`/hosted/` (the one path that runs Worker code):** a same-origin door to `data.asktobler.com/osm/` and `/voice/`
+  only, GET and HEAD, range headers passed, no cookies or tokens either way. Why: the atlas bucket's CORS lists
+  asktobler.com only, so the copy and the voice would fail on a new origin; and same-origin reaches them where
+  data.asktobler.com is blocked (fault 19), since the fetch happens inside Cloudflare. `js/config.js` picks `/hosted/`
+  only on hosts in `WEB_HOSTS` (tobler-web today; add asktobler.com at the cutover); Node and GitHub Pages are
+  unchanged. Alternative not taken: ask the atlas to add the new origin to its bucket's CORS (one more thing to keep
+  in step, and no help on Rob's work network).
+- **Caching:** assets come with `max-age=0, must-revalidate` and an ETag, so a deploy shows at once (no 10-minute Pages
+  lag). `/report.html` redirects to `/report` with its query and hash kept (tested).
+- **`tobler-api` accepts the new origin** (`ALLOWED_ORIGINS`), so screens work from tobler-web.
+- **Not yet working on tobler-web:** ArcGIS sign-in (the app's redirect list has no workers.dev address; Rob's to add
+  in his own org if wanted).
+- **Cost:** none added. Static assets are free; `/hosted/` requests count against Workers Paid's included 10 million.
+
 ## 4 Dec 2026 (late night, 22:03): a standing go for the Cloudflare programme (Rob)
 
 - **Given:** for B1 to B7, Claude may deploy new Workers once their tests pass, and deploy changes to `tobler-api`
