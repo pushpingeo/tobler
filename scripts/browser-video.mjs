@@ -101,7 +101,9 @@ for (const run of runs) {
     const pg = await page.evaluate((vw) => ({ wide: document.documentElement.scrollWidth > vw + 1, below: getComputedStyle(document.getElementById("below-caption")).display !== "none" && document.getElementById("below-caption").textContent.length > 10,
       belowCards: getComputedStyle(document.getElementById("below-cards")).display !== "none", h: [...document.querySelectorAll("#controls button, #to-report")].map((b) => Math.round(b.getBoundingClientRect().height)),
       frame: document.getElementById("frame").getBoundingClientRect().width }), viewport.width);
-    check(!pg.wide && pg.h.every((h) => h >= 44), `${tag}: the page fits the screen (stage ${Math.round(pg.frame)} px wide) and its buttons are at least 44 px tall (${pg.h.join(", ")})`);
+    // Finger-sized on a phone; on a desktop the report's own button size (Rob, 4 Dec: the page matches the report).
+    const tall = touch ? 44 : 32;
+    check(!pg.wide && pg.h.every((h) => h >= tall), `${tag}: the page fits the screen (stage ${Math.round(pg.frame)} px wide) and its buttons are at least ${tall} px tall (${pg.h.join(", ")})`);
     if (label === "phone") check(pg.below && pg.belowCards, `${tag}: the caption and cards are also under the stage as text`);
     await page.evaluate(() => window.__video.settle(0));
     await page.click("#again");

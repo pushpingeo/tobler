@@ -453,7 +453,7 @@ async function main() {
   let wasPlaying = false;
   document.addEventListener("visibilitychange", () => { if (document.hidden) { wasPlaying = playing; if (playing) setPlaying(false); } else if (wasPlaying) setPlaying(true); });
 
-  $("#controls").hidden = false; $("#below").hidden = false;
+  $("#sheet").hidden = false; $("#controls").hidden = false; $("#below").hidden = false;
   $("#below-note").textContent = `Made in code from run ${r.id}'s record; no figure here comes from a model. ${U.unitsLine(units)}${full ? "" : " From a shared link: the shapes behind the flags only."}`;
   status(basemap ? "" : "The basemap didn't load, so the briefing plays on a plain background.");
   paint();

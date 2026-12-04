@@ -1,0 +1,82 @@
+name: Browser checks in WebKit
+# The browser checks that matter most in Safari, run in Playwright's WebKit instead of Chrome (scripts/as-webkit.mjs).
+# macOS is the nearer to Safari; Linux shows whether a failure is WebKit's or the Mac's. The workspace can't download
+# WebKit, so this is where they run. Results are in the log (a line per check, then each check's own lines) and the
+# screenshots are an artifact. Playwright's WebKit is not Safari: a pass here is not a pass on an iPhone. No model is
+# called (the checks fake it) and nothing is committed. By hand only.
+on:
+  workflow_dispatch:
+    inputs:
+      checks:
+        description: 'Space-separated check names (browser-<name>.mjs)'
+        required: false
+        default: 'measure voice-speed voice video draw ux sheet'
+jobs:
+  webkit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Install WebKit
+        run: npx playwright-core install --with-deps webkit
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: The voice stand-in (as in the comment at the end of scripts/browser-voice.mjs)
+        run: |
+          pip install numpy
+          mkdir -p /tmp/ko /tmp/voice-standin/onnx /tmp/voice-standin/voices
+          curl -sSL -o /tmp/voice-standin/onnx/model_quantized.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
+          curl -sSL -o /tmp/ko/voices.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+          git clone -q --depth 1 https://github.com/thewh1teagle/kokoro-onnx /tmp/ko/src
+          python3 - <<'EOF'
+          import json, hashlib, numpy as n
+          z = n.load('/tmp/ko/voices.bin')
+          for v in ('bf_lily', 'bm_daniel'): z[v].astype('float32').tofile(f'/tmp/voice-standin/voices/{v}.bin')
+          vocab = json.load(open('/tmp/ko/src/src/kokoro_onnx/config.json'))['vocab']
+          json.dump({"model": {"vocab": vocab}}, open('/tmp/voice-standin/tokenizer.json', 'w'))
+          json.dump({"model_type": "style_text_to_speech_2"}, open('/tmp/voice-standin/config.json', 'w'))
+          files = []
+          for p in ['onnx/model_quantized.onnx', 'tokenizer.json', 'config.json', 'voices/bf_lily.bin', 'voices/bm_daniel.bin']:
+              b = open('/tmp/voice-standin/' + p, 'rb').read()
+              files.append({"path": p, "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()})
+          json.dump({"files": files, "total_bytes": sum(f['bytes'] for f in files)}, open('/tmp/voice-standin/manifest.json', 'w'))
+          EOF
+      - name: Run the checks
+        run: |
+          mkdir -p logs
+          for c in ${{ inputs.checks }}; do
+            echo "::group::browser-$c"
+            # browser-voice-speed serves the repo itself (a real origin for the service worker), so no route-local.
+            if [ "$c" = "voice-speed" ]; then
+              perl -e 'alarm shift; exec @ARGV' 1500 node --import ./scripts/as-webkit.mjs scripts/browser-$c.mjs 2>&1 | tee logs/$c.log
+            else
+              perl -e 'alarm shift; exec @ARGV' 1500 node --import ./scripts/as-webkit.mjs --import ./scripts/route-local.mjs scripts/browser-$c.mjs 2>&1 | tee logs/$c.log
+            fi
+            code=${PIPESTATUS[0]}
+            echo "::endgroup::"
+            echo "$c $code" >> logs/exit.txt
+          done
+          echo "## WebKit on ${{ matrix.os }}"
+          while read c code; do
+            n=$(grep -c '^PASS' logs/$c.log || true); f=$(grep -c '^FAIL' logs/$c.log || true)
+            echo "browser-$c: exit $code, $n passed, $f failed"
+            grep '^FAIL' logs/$c.log | head -20 | sed 's/^/    /'
+            [ "$code" != 0 ] && [ "$f" = 0 ] && tail -5 logs/$c.log | sed 's/^/    | /'
+          done < logs/exit.txt
+          true
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit-${{ matrix.os }}
+          path: |
+            logs/
+            /tmp/tobler-*/
+          if-no-files-found: ignore

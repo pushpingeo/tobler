@@ -91,6 +91,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   });
   check(map.role === "search_area" && / · search area/.test(map.label || ""), `${label}: the map knows it's a search area and labels it (${map.label})`);
   check(/search_area/.test(map.solidFilter || "") && map.dashed === "[2.5,2]", `${label}: drawn thin and dashed, not as a ranging pole`);
+  // The card fills once the place is measured; since the nearest town comes from GeoNames (2 Dec) that's later than
+  // the 400 ms above, so wait for it rather than guess (4 Dec: the check failed here, the page was right).
+  await page.waitForSelector(".shape .facts dd", { timeout: 15000 });
   const what = await page.evaluate(() => { const c = document.querySelector(".shape .facts"); const dts = [...c.querySelectorAll("dt")].map((e) => e.textContent); return { first: dts[0], text: c.querySelector("dd").textContent }; });
   check(what.first === "What it is" && /^A search area \(built from clues round Bellochantuy\), standing in for an outline that wasn't found/.test(what.text), `${label}: the place card says what it is`);
   await page.fill("#say", "Screen Cnoc Buidhe for environmental constraints, for a wind farm");

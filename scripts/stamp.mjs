@@ -13,13 +13,13 @@ import { join, dirname, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-// Each page with its entry module and stylesheet (the report page since 20 Nov).
+// Each page with its entry module and stylesheets (the report page since 20 Nov; base.css shared by two, 4 Dec).
 const PAGES = [
   { page: "index.html", entry: "js/workspace.js", css: "css/workspace.css" },
-  { page: "report.html", entry: "js/reportpage.js", css: "css/report.css" },
+  { page: "report.html", entry: "js/reportpage.js", css: ["css/base.css", "css/report.css"] },
   { page: "sheet.html", entry: "js/sheetpage.js", css: "css/sheet.css" },
   { page: "series.html", entry: "js/seriespage.js", css: "css/sheet.css" },
-  { page: "video.html", entry: "js/videopage.js", css: "css/video.css" },
+  { page: "video.html", entry: "js/videopage.js", css: ["css/base.css", "css/video.css"] },
 ];
 const FETCHED_DIRS = ["skills", "catalogue", "data/ref", "data/voice"];
 // The towns layer's 800 cells (scripts/build-towns.mjs) aren't listed: each holds its own country names, so a cell
@@ -80,8 +80,8 @@ function build({ page: PAGE, entry: ENTRY, css: CSS }) {
     .replace(/<script type="application\/json" id="asset-versions">[\s\S]*?<\/script>\n?/, "")
     .replace(/(<script type="importmap">[\s\S]*?<\/script>\n)/,
       `$1<script type="application/json" id="asset-versions">\n${JSON.stringify(assets, null, 1)}\n</script>\n`)
-    .replace(new RegExp(`href="${CSS.replace(/[./]/g, "\\$&")}(\\?v=[^"]*)?"`), `href="${stamped(CSS).slice(2)}"`)
     .replace(new RegExp(`src="${ENTRY.replace(/[./]/g, "\\$&")}(\\?v=[^"]*)?"`), `src="${stamped(ENTRY).slice(2)}"`);
+  for (const css of [].concat(CSS)) out = out.replace(new RegExp(`href="${css.replace(/[./]/g, "\\$&")}(\\?v=[^"]*)?"`), `href="${stamped(css).slice(2)}"`);
   return { html, out };
 }
 

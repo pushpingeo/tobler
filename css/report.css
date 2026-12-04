@@ -1,25 +1,6 @@
 /* The screening report (report.html): a web page on screen, an A4 report when printed or saved as PDF.
-   Same ink, paper and type as the workspace. Colour never carries meaning alone: severity and confidence are words. */
-@font-face { font-family: "Public Sans"; src: url(../fonts/public-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Public Sans"; src: url(../fonts/public-sans-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-
-:root {
-  --ink: #15303c; --ink-2: #536a75; --paper: #f3f6f6; --rule: #d6dfe0; --sea: #2b6a80; --alert: #b8321f;
-  --font: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme: light;
-}
-* { box-sizing: border-box; }
-body { margin: 0; font: 15px/1.5 var(--font); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
-a { color: var(--sea); }
-
-.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 18px; background: #fff; border-bottom: 1px solid var(--rule); }
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); text-decoration: none; }
-.brand img { width: 26px; height: 26px; }
-.bar-actions { display: flex; gap: 8px; }
-button { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 10px; border: 1px solid var(--rule); background: #fff; color: var(--ink); cursor: pointer; }
-button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
-button:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
+   Same ink, paper and type as the workspace. Colour never carries meaning alone: severity and confidence are words.
+   Type, ink and paper, the bar, buttons and icons are in css/base.css, which loads first (shared with video.html). */
 
 main { max-width: 860px; margin: 22px auto 60px; padding: 34px 40px; background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(21,48,60,.08); }
 .loading, .error { color: var(--ink-2); }
@@ -97,8 +78,6 @@ table.checks .src-inline { display: none; }
   main { margin: 0; padding: 20px 16px 40px; border-radius: 0; }
   h1 { font-size: 22px; }
   .map { height: 280px; }
-  .bar { padding: 8px 12px; }
-  .bar-actions button { padding: 6px 10px; font-size: 13px; }
   .findings thead { display: none; }
   .findings tr { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--rule); }
   .findings td { border: 0; padding: 0; }
@@ -215,29 +194,6 @@ table.budget tr.soft td:first-child { padding-left: 18px; }
 table.budget .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 p.nc { font-size: 13px; }
 @media (max-width: 600px) { table.budget td.why, table.budget th.why { display: none; } }
-
-/* Icons (Tabler, MIT, vendored in js/vendor/icons; Rob, 29 Nov). Masked so they take the text colour. */
-.ic { display: inline-block; width: 16px; height: 16px; flex: none; vertical-align: -3px; background-color: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
-.ic-focus { --ic: url("../js/vendor/icons/focus-2.svg"); }
-.ic-report { --ic: url("../js/vendor/icons/file-text.svg"); }
-.ic-dots { --ic: url("../js/vendor/icons/dots.svg"); }
-.ic-link { --ic: url("../js/vendor/icons/link.svg"); }
-.ic-download { --ic: url("../js/vendor/icons/download.svg"); }
-.ic-map { --ic: url("../js/vendor/icons/map-2.svg"); }
-.ic-play { --ic: url("../js/vendor/icons/player-play.svg"); }
-.ic-print { --ic: url("../js/vendor/icons/printer.svg"); }
-.bar-actions button { display: inline-flex; align-items: center; gap: 6px; }
-.bar-actions .short { display: none; }
-@media (max-width: 560px) {
-  .bar-actions .long { display: none; }
-  .bar-actions .short { display: inline; }
-  .bar-actions .icon-only .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  /* Five buttons on a phone (Watch briefing joined them, 2 Dec): the brand keeps its mark and drops its word. */
-  .bar { gap: 8px; }
-  .bar .brand { font-size: 0; gap: 0; }
-  .bar-actions { gap: 6px; }
-  .bar-actions button { padding: 6px 8px; gap: 4px; }
-}
 
 /* The data pack's panel (step 2e). */
 .pack { max-width: 460px; width: calc(100% - 32px); border: 1px solid var(--rule); border-radius: 14px; padding: 20px 22px; color: var(--ink); }

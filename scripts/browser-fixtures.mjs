@@ -8,7 +8,8 @@
 import { chromium } from "playwright-core";
 import { readFileSync, mkdirSync } from "node:fs";
 import { encodeRun, slimRun } from "../js/share.js";
-import { fakeEpsg } from "../test/fake-epsg.mjs";
+import { fakeEpsg, CS_EN_M } from "../test/fake-epsg.mjs";
+import { axisUnitsOf } from "../js/presentation.js";
 
 const ONLY = process.argv[2] && !process.argv[2].startsWith("/") ? process.argv[2] : null;
 const CHROME = process.argv.find((a, i) => i >= 2 && a.startsWith("/")) || "/usr/bin/google-chrome";
@@ -22,7 +23,14 @@ const check = (ok, what) => { results.push(`${ok ? "PASS" : "FAIL"} ${what}`); c
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 for (const run of runs) {
-  const record = JSON.parse(readFileSync(ROOT + `test/fixtures/runs/${run.slug}.json`, "utf8"));
+  const stored = JSON.parse(readFileSync(ROOT + `test/fixtures/runs/${run.slug}.json`, "utf8"));
+  // The fixtures were made on 30 Nov, before runs recorded their grid's units (invariant 11, 3 Dec), and outputs
+  // refuse a run without them. So each is given its units as a run made today records them: from the registry's
+  // coordinate system for British National Grid (the stand-in's record, "UoM: m."), metres by definition for UTM,
+  // as js/presentation.js does. The files on disk stay as they were made (4 Dec).
+  const pc = stored.tobler_run.presentation_crs;
+  const units = pc?.code === 27700 ? axisUnitsOf(CS_EN_M.Name) : /^32[67]\d\d$/.test(String(pc?.code)) ? "metre" : null;
+  const record = units && pc && !pc.axis_units ? { ...stored, tobler_run: { ...stored.tobler_run, presentation_crs: { ...pc, axis_units: units } } } : stored;
   const code = await encodeRun(slimRun(record));
   const pid = `p-fixture-${run.slug}`;
   for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }, false], ["phone", { width: 390, height: 844 }, true]]) {

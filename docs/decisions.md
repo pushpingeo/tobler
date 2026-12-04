@@ -2,6 +2,36 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (morning): the briefing page looks like the report; three browser checks; WebKit
+
+- **The briefing page (video.html) matches the report (Rob picked layout A of three mocked in the chat).** The parts
+  both pages share (Public Sans, ink and paper, the white bar, buttons, icons) moved out of `css/report.css` into
+  `css/base.css`, which both pages load first; `scripts/stamp.mjs` now stamps a list of stylesheets per page. Nothing
+  was copied. The player sits centred on the grey paper, as large as the window allows; under it, a white card the
+  report's width (860 px) holds the controls, the voice line and the scene's text. "Open the report" is a report-style
+  button in the bar. The stage itself stays dark (it's a film; Rob: "the dark background also works for a video") and
+  keeps its own type sizes (`#stage` resets font size and line height to what it had before base.css).
+  `browser-video` now asks 44 px buttons on a phone and the report's own size (32 px or more) on a desktop.
+  Tested: `browser-video` 99/99, `browser-voice` 18/18, `browser-voice-speed` 21/21, `browser-guide`, `browser-sheet`,
+  `browser-fixtures` (report bar unchanged in its screenshots), desktop and phone screenshots looked at.
+- **Found, not fixed (Rob's call):** on the report, `.bar-actions button { display: inline-flex }` beats the `hidden`
+  attribute, so a developable-area report shows "Map series" and "Watch briefing" although the page hides them. It
+  was so before today (seen in the fixtures' screenshots).
+- **`browser-search-area` (line 94):** the page was right; the check read the place card 400 ms after adding the
+  place, and since the nearest town comes from GeoNames (2 Dec) the card fills later. It now waits for the card.
+- **`browser-osmcopy`:** the page was right; since NL (30 Nov) a site outside the copy reads one manifest per market
+  before Overpass. The check now expects one per market (from `CONFIG.osmSnapshotMarkets`).
+- **`browser-fixtures`:** the fixtures (30 Nov) don't record their grid's units, so since invariant 11 every output
+  refuses them and the pack check timed out. The check now gives each record its units as a run made today records
+  them (British National Grid from the registry stand-in's "UoM: m.", UTM metres by definition); the files on disk
+  are unchanged. Packs, report maps and series build again on real geometry (43 of 47). The four left are page 1 over
+  A4 (Bloco 6 276 mm, Hackney 270, Granary 381, Scoop Hill 388, against 267): what page 1 drops is Rob's call.
+  Also Rob's call: an old run's whole pack fails ("Run the screen again"), where 3 Dec's note reads as only its grid
+  project refusing.
+- **WebKit:** Playwright can't download WebKit here (its hosts are blocked), so `browser-webkit.yml` runs chosen
+  checks in WebKit on macOS and Linux (`scripts/as-webkit.mjs` swaps Chrome for WebKit under an unchanged check, as
+  `route-local.mjs` does for the server). Playwright's WebKit is not Safari.
+
 ## 3 Dec 2026 (night): a site's name drawn twice
 
 Rob, in Safari, after Run the screen on the Scoop Hill grid-reference square (57 km²): the site's name showed twice,

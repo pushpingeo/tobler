@@ -74,7 +74,9 @@ for (const [label, viewport, site, inside] of [["desktop", { width: 1280, height
     check(/Tobler's copy, data as of 2026-11-24/.test(rec) && /"via":"copy"/.test(rec) && !/"via":"overpass"/.test(rec), `${label}: the run's OpenStreetMap lines say via copy, "Tobler's copy, data as of 2026-11-24" (${rec.slice(0, 160)})`);
   } else {
     check(overpass === 1, `${label}: outside the copy, one Overpass query (${overpass})`);
-    check(copy.requests === 1 && copy.ranges === 0, `${label}: only the manifest read (${copy.requests}, ${copy.ranges})`);
+    // One manifest per market the page reads (uk, nl since 30 Nov, tried in order), and no file read from either.
+    const markets = await page.evaluate(async () => (await import("./js/config.js")).CONFIG.osmSnapshotMarkets.length);
+    check(copy.requests === markets && copy.ranges === 0, `${label}: only the manifests read, one per market (${copy.requests} of ${markets}, ${copy.ranges} ranges)`);
     check(/"via":"overpass"/.test(rec) && !/"via":"copy"/.test(rec), `${label}: the run's OpenStreetMap lines say via overpass (${rec.slice(0, 120)})`);
   }
   check(errors.length === 0, `${label}: no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);

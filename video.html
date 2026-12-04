@@ -8,7 +8,8 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/video.css?v=fcb109bd">
+<link rel="stylesheet" href="css/base.css?v=6a26f4bc">
+<link rel="stylesheet" href="css/video.css?v=27510e70">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -41,7 +42,7 @@
   "./js/units.js": "./js/units.js?v=340bfef4",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
-  "./js/videopage.js": "./js/videopage.js?v=f16f2ad4",
+  "./js/videopage.js": "./js/videopage.js?v=df570be9",
   "./js/voiceclient.js": "./js/voiceclient.js?v=aae74456",
   "./js/voiceworker.js": "./js/voiceworker.js?v=857ca6ad",
   "@turf/turf": "./js/vendor/turf.js?v=555787c6",
@@ -87,7 +88,7 @@
 <div class="bar">
   <a class="brand" href="./"><img src="img/tobler.svg" alt=""> Tobler</a>
   <span class="bar-title" id="bar-title">Briefing</span>
-  <a id="to-report" class="bar-link" href="./" hidden>Open the report</a>
+  <span class="bar-actions"><a id="to-report" class="button bar-link" href="./" hidden><span class="ic ic-report" aria-hidden="true"></span><span class="long">Open the report</span><span class="short">Report</span></a></span>
 </div>
 <main>
   <p id="status" role="status">Making the briefing from the run…</p>
@@ -106,21 +107,23 @@
     </div>
     <button type="button" id="start" aria-label="Play the briefing"><span></span></button>
   </div>
+  <div class="sheet" id="sheet" hidden>
   <div id="controls" hidden>
-    <button type="button" id="play" aria-label="Play">Play</button>
+    <button type="button" id="play" class="primary" aria-label="Play">Play</button>
     <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Position in the briefing">
     <output id="clock">0:00</output>
     <button type="button" id="again" aria-label="Start again">Start again</button>
     <select id="voice-pick" aria-label="Voice"><option value="lily">Lily</option><option value="daniel">Daniel</option><option value="off">No voice</option></select>
   </div>
-  <div id="voice-bar"><button type="button" id="voice-on" hidden></button><p id="voice-state" aria-live="polite"></p></div>
+  <div id="voice-bar"><button type="button" id="voice-on" class="primary" hidden></button><p id="voice-state" aria-live="polite"></p></div>
   <section id="below" hidden>
     <h1 id="below-title"></h1>
     <p id="below-caption" aria-live="off"></p>
     <ul id="below-cards"></ul>
     <p class="note" id="below-note"></p>
   </section>
+  </div>
 </main>
-<script type="module" src="js/videopage.js?v=f16f2ad4"></script>
+<script type="module" src="js/videopage.js?v=df570be9"></script>
 </body>
 </html>
