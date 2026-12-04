@@ -2,6 +2,21 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (23:27 onwards): asktobler.com moved onto tobler-web (Rob's go)
+
+- **How:** a Workers route `asktobler.com/*` on `tobler-web` (`web/wrangler.toml`). The apex was already proxied by
+  Cloudflare, so no DNS record was touched; undoing it is deleting the route line and deploying (GitHub Pages still
+  has the site and answers again at once). www redirects to the apex at Cloudflare as before; data.asktobler.com
+  doesn't match the pattern.
+- **In two pushes, so the page never asked Pages for `/hosted/`:** the route first (`10341b1`; live checks 21/21 on
+  asktobler.com, 23/23 on workers.dev), then `asktobler.com` and `www.asktobler.com` in `WEB_HOSTS`.
+- **Rob's try before the go (23:26):** tobler-web works; Play with voice on Safari on his old Mac estimated about
+  10 minutes: one thread by design, a slower machine and a fresh 93 MB download on a new origin. Not a fault.
+- **Not done yet, on purpose:** `coi-sw.js` stays (github.io still needs it), and the github.io redirect waits. Rob's
+  work network blocks newly registered domains, so a redirect to asktobler.com would cut github.io off at work;
+  `tobler-web.robdunfey.workers.dev` opens there. Asked: redirect github.io to the workers.dev address instead, or
+  keep github.io as it is for now?
+
 ## 4 Dec 2026 (late night): B1, faults 45 and 46 (Claude, gated)
 
 - **45, Turf's missing functions.** `along`, `coordAll`, `simplify` and `booleanValid` added to

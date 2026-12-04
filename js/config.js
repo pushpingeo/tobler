@@ -2,9 +2,9 @@
 
 // The atlas's hosted files (the OpenStreetMap copy, the voice model). On a host served by tobler-web (web/, 5 Dec) they
 // come through the site's own /hosted/ path: no CORS rule to keep in step, and it opens where data.asktobler.com is
-// blocked (fault 19). Everywhere else (GitHub Pages, the gate in Node) they come straight from data.asktobler.com.
-// Add asktobler.com here at the cutover.
-export const WEB_HOSTS = ["tobler-web.robdunfey.workers.dev"];
+// blocked (fault 19). Everywhere else (github.io, the gate in Node) they come straight from data.asktobler.com.
+// asktobler.com moved onto tobler-web on 4 Dec, 23:27 (Rob's go).
+export const WEB_HOSTS = ["tobler-web.robdunfey.workers.dev", "asktobler.com", "www.asktobler.com"];
 export function hostedBase(loc = globalThis.location) {
   return loc && WEB_HOSTS.includes(loc.hostname) ? `${loc.origin}/hosted/` : "https://data.asktobler.com/";
 }
