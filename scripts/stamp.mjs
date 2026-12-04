@@ -18,7 +18,7 @@ const PAGES = [
   { page: "index.html", entry: "js/workspace.js", css: "css/workspace.css" },
   { page: "report.html", entry: "js/reportpage.js", css: ["css/base.css", "css/report.css"] },
   { page: "sheet.html", entry: "js/sheetpage.js", css: "css/sheet.css" },
-  { page: "series.html", entry: "js/seriespage.js", css: "css/sheet.css" },
+  { page: "series.html", entry: "js/seriespage.js", css: ["css/base.css", "css/sheet.css"] }, // the run bar (4 Dec)
   { page: "video.html", entry: "js/videopage.js", css: ["css/base.css", "css/video.css"] },
 ];
 const FETCHED_DIRS = ["skills", "catalogue", "data/ref", "data/voice"];

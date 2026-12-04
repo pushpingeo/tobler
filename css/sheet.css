@@ -7,14 +7,15 @@
   --font: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.5 var(--font); color: var(--ink); background: var(--paper); }
-.bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+/* The series has the run bar from css/base.css (4 Dec), as the report and the briefing; the single sheet keeps this one. */
+body:not(.series) .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--rule); }
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); text-decoration: none; }
-.brand img { width: 26px; height: 26px; }
-.bar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-select, button { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--rule); background: #fff; color: var(--ink); }
-button { cursor: pointer; }
-button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+body:not(.series) .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); text-decoration: none; }
+body:not(.series) .brand img { width: 26px; height: 26px; }
+body:not(.series) .bar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+body:not(.series) select, body:not(.series) button { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--rule); background: #fff; color: var(--ink); }
+body:not(.series) button { cursor: pointer; }
+body:not(.series) button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
 button:disabled { opacity: .5; cursor: default; }
 #status { margin: 10px 16px 0; color: var(--ink-2); font-size: 14px; }
 #status.error { color: var(--alert); }

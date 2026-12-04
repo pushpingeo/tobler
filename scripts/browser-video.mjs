@@ -70,6 +70,18 @@ for (const run of runs) {
     outside.length = 0; // what the report asked for is the report's business
     await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
     const onBriefing = await where();
+    // And the map series (Rob, 4 Dec: "the map series should share the same header"): opened from the briefing's bar.
+    const back = page.url();
+    await page.click("#series");
+    await page.waitForURL(/series(\.html)?\?/);
+    await page.waitForFunction(() => window.__series?.ready, null, { timeout: 180000 });
+    const onSeries = await where();
+    const seriesHere = await page.evaluate(() => document.getElementById("series").getAttribute("aria-current") === "page" && !document.querySelector("#views [aria-current]"));
+    const seriesErr = await page.evaluate(() => window.__series.error || null);
+    const movedS = Object.keys(onReport).filter((k) => onSeries[k] !== onReport[k]);
+    check(!movedS.length && seriesHere, `${tag}: the map series has the same bar, nothing moved, Map series marked as the page you're on (${seriesErr ? `series: ${seriesErr}; ` : ""}${movedS.length ? `moved: ${movedS.map((k) => `${k} ${onReport[k]}→${onSeries[k]}`).join(", ")}` : "same places"})`);
+    await page.goto(back);
+    await page.waitForFunction(() => window.__video?.ready, null, { timeout: 120000 });
     const moved = Object.keys(onReport).filter((k) => onBriefing[k] !== onReport[k]);
     check(Object.keys(onReport).length >= 6 && !moved.length && Object.keys(onBriefing).length === Object.keys(onReport).length, `${tag}: the bar's Map, Report, Briefing, Map series, Copy link and Download data stay put between the report and the briefing (${moved.length ? `moved: ${moved.map((k) => `${k} ${onReport[k]}→${onBriefing[k]}`).join(", ")}` : Object.entries(onReport).map(([k, x]) => `${k} ${x}`).join(", ")})`);
     const v = await page.evaluate(() => ({ error: window.__video.error || null, ok: window.__video.check?.ok, problems: window.__video.check?.problems, full: window.__video.full, total: window.__video.total,

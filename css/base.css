@@ -21,6 +21,7 @@ a { color: var(--sea); }
 .bar-actions { display: flex; gap: 8px; flex: 1; min-width: 0; }
 .bar-actions #print { margin-left: auto; }
 .bar .pending { visibility: hidden; }
+.bar-actions button[aria-current="page"] { background: var(--ink); color: #fff; border-color: var(--ink); opacity: 1; cursor: default; }
 /* A link that does a button's job (the briefing's "Open the report") looks like one. */
 button, a.button { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 10px; border: 1px solid var(--rule); background: #fff; color: var(--ink); cursor: pointer; }
 a.button { text-decoration: none; }

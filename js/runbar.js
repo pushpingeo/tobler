@@ -96,13 +96,18 @@ export function wireActions({ asset, page = {}, current }) {
   });
 }
 
-// The views and Map series, once the run is read. Map series only for screens that recorded a presentation CRS (not an
+// The views and Map series, once the run is read. On the series page (4 Dec) Map series is shown as the page you're on. Map series only for screens that recorded a presentation CRS (not an
 // area budget); Briefing only where the run has one. record: null when the run couldn't be read.
+let painted = false;
 export function paintRunBar({ current, record, briefing }) {
+  // A later error on the page doesn't undo a bar already painted from the run (the series' catch, 4 Dec).
+  if (!record && painted) return;
+  if (record) painted = true;
   const tr = record?.tobler_run;
   paintViews($("views"), { current, briefing: briefing ?? (tr ? canBrief(record) : false), note: $("views-note") });
   const series = $("series");
   series.classList.remove("pending");
+  if (current === "series") { series.hidden = false; series.setAttribute("aria-current", "page"); series.disabled = true; return; } // the page you're on
   if (tr?.presentation_crs?.code && tr.kind !== "budget") {
     if (!series.dataset.wired) { series.dataset.wired = "1"; series.addEventListener("click", () => { location.href = seriesLink(location.href); }); }
     series.hidden = false;

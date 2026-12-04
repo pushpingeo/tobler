@@ -8,7 +8,8 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/sheet.css?v=a285553e">
+<link rel="stylesheet" href="css/base.css?v=6e0b3ae4">
+<link rel="stylesheet" href="css/sheet.css?v=fb58000d">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -16,10 +17,15 @@
   "./js/areabudget.js": "./js/areabudget.js?v=a8ec56a8",
   "./js/atlasclient.js": "./js/atlasclient.js?v=6e6b994a",
   "./js/atlasfeatures.js": "./js/atlasfeatures.js?v=aea7591d",
+  "./js/attribution.js": "./js/attribution.js?v=9f99ebec",
   "./js/basemapwarp.js": "./js/basemapwarp.js?v=35099873",
+  "./js/briefing.js": "./js/briefing.js?v=4d90c39f",
+  "./js/checks.js": "./js/checks.js?v=db04d429",
   "./js/config.js": "./js/config.js?v=67ee51ea",
+  "./js/datapack.js": "./js/datapack.js?v=6b81072a",
   "./js/datatools.js": "./js/datatools.js?v=420ddfdd",
   "./js/developable.js": "./js/developable.js?v=1fdb97bd",
+  "./js/disclaimer.js": "./js/disclaimer.js?v=8cfa6424",
   "./js/epsgtools.js": "./js/epsgtools.js?v=d240ec21",
   "./js/findings.js": "./js/findings.js?v=0ad6b1be",
   "./js/gazetteer.js": "./js/gazetteer.js?v=8de7f9ff",
@@ -30,15 +36,19 @@
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
   "./js/presentation.js": "./js/presentation.js?v=f9a779b1",
   "./js/projectstore.js": "./js/projectstore.js?v=c0e11ae3",
+  "./js/reach.js": "./js/reach.js?v=33d06100",
   "./js/reference.js": "./js/reference.js?v=323ee044",
   "./js/relation.js": "./js/relation.js?v=1dfb524a",
   "./js/relevance.js": "./js/relevance.js?v=4f4d2731",
+  "./js/runbar.js": "./js/runbar.js?v=c7221239",
+  "./js/runnav.js": "./js/runnav.js?v=28104b64",
   "./js/runsource.js": "./js/runsource.js?v=f2de2bfb",
-  "./js/seriespage.js": "./js/seriespage.js?v=c84dfe98",
+  "./js/seriespage.js": "./js/seriespage.js?v=ad16b2e8",
   "./js/share.js": "./js/share.js?v=f29288f7",
   "./js/siterole.js": "./js/siterole.js?v=22510630",
   "./js/transform.js": "./js/transform.js?v=007b7bff",
   "./js/units.js": "./js/units.js?v=340bfef4",
+  "./js/vendor/datapack.js": "./js/vendor/datapack.js?v=d5a2989f",
   "./js/vendor/fileread.js": "./js/vendor/fileread.js?v=c6e0d988",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=555787c6",
@@ -84,13 +94,18 @@
 <body class="series">
 <div class="bar screen-only">
   <a class="brand" href="./"><img src="img/tobler.svg" alt=""> Tobler</a>
+  <nav id="views" class="views" aria-label="This run"></nav>
   <span class="bar-actions">
-    <button type="button" id="print" class="primary" disabled>Save as PDF</button>
+    <button type="button" id="series" class="pending" title="One map sheet per topic, in the run's grid"><span class="ic ic-map" aria-hidden="true"></span><span class="long">Map series</span><span class="short">Maps</span></button>
+    <button type="button" id="copy" class="icon-only" title="Copy link"><span class="ic ic-link" aria-hidden="true"></span><span class="label">Copy link</span></button>
+    <button type="button" id="data" title="Download this run's data: GeoPackage, CSVs and a QGIS project"><span class="ic ic-download" aria-hidden="true"></span><span class="long">Download data</span><span class="short">Data</span></button>
+    <button type="button" id="print" class="primary" disabled><span class="ic ic-print" aria-hidden="true"></span><span class="long">Save as PDF</span><span class="short">PDF</span></button>
   </span>
 </div>
+<p id="views-note" class="views-note screen-only" role="status" hidden></p>
 <p id="status" aria-live="polite">Opening the map series…</p>
 <nav id="contents" class="screen-only" aria-label="Sheets" hidden></nav>
 <div id="sheets"></div>
-<script type="module" src="js/seriespage.js?v=c84dfe98"></script>
+<script type="module" src="js/seriespage.js?v=ad16b2e8"></script>
 </body>
 </html>

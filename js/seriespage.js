@@ -5,6 +5,7 @@
 // a sheet per page.
 import * as turf from "./vendor/turf.js";
 import { openRun } from "./runsource.js";
+import { wireActions, paintRunBar } from "./runbar.js";
 import { projectorFor, gridUnits } from "./presentation.js";
 import { epsgViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, sheetSvg, frameBox, seriesSheets } from "./mapsheet.js";
@@ -19,11 +20,14 @@ const status = (t, error = false) => { const s = $("status"); s.textContent = t;
 window.__series = { ready: false, sheets: [] };
 
 $("print").addEventListener("click", () => window.print());
+// The run bar, as on the report and the briefing (Rob, 4 Dec): the same buttons in the same places.
+wireActions({ asset, page: window.__series, current: "series" });
 
 try {
   if (!location.hash) throw new Error("This page draws a run's map series from a run link. Open a run card in Tobler and choose Map series.");
   const { record, full } = await openRun(location.hash, new URLSearchParams(location.search).get("p"));
   window.__series.full = full;
+  paintRunBar({ current: "series", record });
   const pc = record.tobler_run.presentation_crs;
   if (!pc?.code) throw new Error("This run has no presentation coordinate system (it was made before 28 Nov). Run the screen again to get one.");
   gridUnits(pc); // a run must record its grid's units before any label is drawn (invariant 11); throws with the reason
@@ -69,6 +73,7 @@ try {
 } catch (e) {
   status(e.message || String(e), true);
   window.__series.error = e.message || String(e);
+  try { paintRunBar({ current: "series", record: null }); } catch { /* the bar is optional here */ }
 } finally {
   window.__series.ready = true;
 }

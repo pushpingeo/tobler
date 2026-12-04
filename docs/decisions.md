@@ -22,6 +22,13 @@ Judgement calls made while building, newest first. Bigger product decisions live
   `browser-voice-speed`; desktop and phone bars looked at. Not run again: the other browser checks, which don't open
   the report or the briefing.
 
+- **The map series has the run bar too (Rob, later that midday).** series.html now carries the same bar as the report
+  (it loads `css/base.css` before `css/sheet.css`, whose own bar and buttons now apply only to the single sheet page),
+  with Map series filled as the page you're on and Save as PDF at the far right (A3, as before). `browser-video`
+  follows Map series from the briefing and checks nothing moved. A page error after the bar was painted (the series
+  refusing an old run) no longer wipes Briefing and Map series from it (`paintRunBar` ignores a later repaint without
+  the run). The single map sheet (sheet.html) keeps its own bar; it isn't linked from the app.
+
 ## 4 Dec 2026 (late morning): Rob's six calls; page 1; Map · Report · Briefing; the voice by choice; WebKit
 
 - **Fault 19 closed as the network (Rob tested at work):** `data.asktobler.com/osm/uk.json` doesn't open on his
