@@ -326,3 +326,16 @@ test("the skill's lines hold no fact of their own", () => {
 });
 
 console.log(`${passed} briefing tests passed`);
+
+// A designation's own name may hold rating words; saying it isn't a rating (4 Dec, Rob's briefing refused itself).
+{
+  const B = await import("../js/briefing.js");
+  const r = { checks: [{ id: "hazards.coal-mining", label: "Coal mining: development high risk area", source: { dataset: "Coal Development High Risk Area, Great Britain (Mining Remediation Authority)" } }], flags: [] };
+  const names = B.publishedNames(r);
+  assert.equal(B.saysRating("Coal Development High Risk Area: on the site.", names), false, "the dataset's own name");
+  assert.equal(B.saysRating("The development high risk area: at the site's edge.", names), false, "the check's own label");
+  assert.equal(B.saysRating("A high-risk constraint on the site.", names), true, "a rating of its own is still caught");
+  assert.equal(B.saysRating("Coal Development High Risk Area: a high risk for the scheme.", names), true, "a rating said beside the name is still caught");
+  assert.equal(B.saysRating("Coal Development High Risk Area: on the site.", []), true, "without the record's names, it's caught");
+  console.log("ok - briefing: published names with rating words aren't ratings");
+}

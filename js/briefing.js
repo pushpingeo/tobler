@@ -101,11 +101,31 @@ export function saidName(name, flag) {
   const n = realName(name, flag);
   return n && !hasDigit(n) && !placePhraseIn(n) && words(n) <= 7 ? n : "";
 }
+// Rating words a briefing never says as its own (the model's severity rating is gone; invariant of the plan, step 2).
+export const RATING = /\b(?:high|medium|moderate|low|major|minor|severe|significant)[- ]risk\b|\bseverity\b|\brisk (?:rating|level|score)\b/i;
+// Names that come from the catalogue and the data, not the model: check labels (and the part after "Topic: "), dataset
+// titles (and the part before ", Region"), and each flag's label and nearest feature's name. A designation's published
+// name can hold rating words ("Coal Development High Risk Area", the Mining Remediation Authority's own), and saying
+// it isn't a rating (4 Dec: such a briefing failed its own check).
+export function publishedNames(r = {}) {
+  const out = new Set();
+  const add = (t) => { const s = shortLabel(String(t || "")).trim(); if (s.length < 4) return; out.add(s); const a = s.split(/:\s+/).slice(1).join(": "); if (a.length >= 4) out.add(a); const b = s.split(/,\s+/)[0]; if (b.length >= 4) out.add(b); };
+  for (const c of r.checks || []) { add(c.label); add(c.source?.dataset); for (const x of c.sources || []) add(x.dataset); }
+  for (const f of r.flags || []) { add(f.relevance?.label); add(f.relevance?.nearest_name); }
+  return [...out].sort((a, b) => b.length - a.length);
+}
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Whether text gives a rating of its own once published names are taken out.
+export function saysRating(text, names = []) {
+  let t = String(text || "");
+  for (const n of names) t = t.replace(new RegExp(escapeRe(n), "gi"), " ");
+  return RATING.test(t);
+}
 // What the flag is, for a sentence: the analyst's "what" without its brackets; the check's own label when the
-// analyst's words carry a figure, place a thing, or run long.
-function whatOf(flag) {
+// analyst's words carry a figure, place a thing, run long or give a rating of their own.
+function whatOf(flag, names = []) {
   const own = shortLabel(flag.what || String(flag.risk || "").split(": ")[0] || "");
-  const ok = (t) => t && !hasDigit(t) && !placePhraseIn(t) && words(t) <= 10;
+  const ok = (t) => t && !hasDigit(t) && !placePhraseIn(t) && words(t) <= 10 && !saysRating(t, names);
   if (ok(own)) return own;
   const label = shortLabel(flag.relevance?.label || "");
   if (ok(label)) return label;
@@ -150,6 +170,7 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
   if (!canBrief(record)) throw new Error("this run has no briefing: it isn't a constraints screen ordered by where its findings are");
   if (!lines) throw new Error("briefing: the skill's lines are missing");
   const r = record.tobler_run, L = lines, pick = wordings(L, `${r.id}|${r.site?.name || ""}`);
+  const names = publishedNames(r);
   const dist = (km) => U.dist(km, units);
   // A distance is rounded for speech only when the rounded figure stays in the same band of the distance ladder
   // ("within 1 km" never becomes "about one kilometre" said of 1.04 km); otherwise it's said as shown.
@@ -225,7 +246,7 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
     say(s, fill(pick(firstFindings ? "link_first" : "link_next"), { topic: topics }), { part: "link" });
     firstFindings = false;
     for (const f of group.flags) {
-      const what = whatOf(f), parts = placeParts(f), place = spokenPlace(f, sayDist);
+      const what = whatOf(f, names), parts = placeParts(f), place = spokenPlace(f, sayDist);
       const name = saidName(f.relevance?.nearest_name, f);
       const card = s.cards.length;
       s.cards.push({ flag: f.id, label: what, shown: [cardName(f.relevance?.nearest_name, f), shownPlace(f, units)].filter(Boolean).join(" · ") || "In the record", topic: topicOf(f.theme), place: parts.kind });

@@ -216,11 +216,13 @@ await test("when Overpass is down, schools come from Nominatim, nearest first, a
       { name: "Near School", category: "amenity", type: "school", lat: "55.955", lon: "-3.19", osm_type: "way", osm_id: 2 },
       { name: "A Cafe", category: "amenity", type: "cafe", lat: "55.954", lon: "-3.19", osm_type: "node", osm_id: 3 }] };
   };
-  const r = await findFeaturesNear([-3.19, 55.953], "school", 3, { fetchFn: f });
+  // No OpenStreetMap copy here: the test is about Overpass, and the copy is real network (reachable from this
+  // workspace since 4 Dec, which made it answer for substations).
+  const r = await findFeaturesNear([-3.19, 55.953], "school", 3, { fetchFn: f, osmCopy: null });
   assert.deepEqual(r.candidates.map((c) => c.name), ["Near School", "Far School"]);
   assert.match(r.note, /Overpass was busy/);
   const t0 = Date.now();
-  await assert.rejects(() => findFeaturesNear([-3.19, 55.953], "substation", 3, { fetchFn: f }), /isn't answering right now/);
+  await assert.rejects(() => findFeaturesNear([-3.19, 55.953], "substation", 3, { fetchFn: f, osmCopy: null }), /isn't answering right now/);
   assert.ok(Date.now() - t0 < 1000, "failed fast");
 });
 

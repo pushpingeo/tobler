@@ -6,7 +6,7 @@
 import { placeParts } from "./relevance.js";
 import { ON_WORDS, EDGE_WORDS, AROUND_WORDS, NEAR_WORDS } from "./placewords.js";
 import * as U from "./units.js";
-import { MAX_WORDS, FAILED_HINT } from "./briefing.js";
+import { MAX_WORDS, FAILED_HINT, publishedNames, saysRating } from "./briefing.js";
 import { ladderFor } from "./reach.js";
 
 // ---- Numbers, read from words (independent of js/units.js sayNumber) --------------------------------------------
@@ -56,7 +56,6 @@ export function spokenNumbers(text) {
 const SHOWN = /(-?\d[\d,]*(?:\.\d+)?)(?:\s(km²|m²|sq mi|sq nm|km|ha|acres?|mi|nm|ft|m)(?![\w²]))?/g;
 export const shownNumbers = (text) => [...String(text).matchAll(SHOWN)].map((m) => ({ text: m[1].replace(/,/g, "").replace(/^-/, ""), unit: (m[2] || "").replace(/^acre$/, "acres") }));
 
-const SEVERITY = /\b(?:high|medium|moderate|low|major|minor|severe|significant)[- ]risk\b|\bseverity\b|\brisk (?:rating|level|score)\b/i;
 const ABSENCE = /\b(?:none|nothing)\s+(?:was\s+|were\s+|is\s+)?(?:found|nearby|present|recorded)\b|\bno\s+(?:\w+\s+){1,3}(?:nearby|found|present|recorded|within|in range)\b|\bfree of\b|\bclear of\b/i;
 const COORD = /-?\d{1,3}\.\d{3,}|\b\d{5,6}\s*,?\s*\d{5,7}\b|\b[A-Z]{2}\s?\d{3,5}\s?\d{3,5}\b|\b1\s?:\s?\d{3,}\b/;
 const PLACE = { on: /\bon the site\b/, edge: /\bat the site's edge\b/, search: /\bin the search area\b/, away: /\bfrom the edge\b/ };
@@ -120,6 +119,7 @@ export function checkBriefing(briefing, record) {
   } else bad("no at-a-glance scene");
 
   // Sentence by sentence.
+  const names = publishedNames(r);
   let total = 0;
   for (const s of scenes) {
     for (const x of sentencesOf(s)) {
@@ -127,7 +127,7 @@ export function checkBriefing(briefing, record) {
       total += words(x.text);
       // The site's name is the person's own and may hold a figure ("Bloco 6"); nothing else may.
       if (/\d/.test(x.text.split(String(r.site?.name || "\u0000")).join(""))) bad(`${where}: a figure in digits`);
-      if (SEVERITY.test(x.text)) bad(`${where}: a rating`);
+      if (saysRating(x.text, names)) bad(`${where}: a rating`);
       if (ABSENCE.test(x.text)) bad(`${where}: says something is absent`);
       // A nearest town only as the record holds it from GeoNames, by its own name (known fault 5).
       const town = r.site?.nearest_town;

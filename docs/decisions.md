@@ -2,6 +2,28 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (afternoon, later): a designation's own name isn't a rating
+
+- **Rob's briefing refused itself:** "scene 07 "Coal Development High Risk Area: on the site.": a rating". The check
+  bans rating words ("high risk", "severity"…) in anything the voice says, because the model's severity rating is
+  gone; but "Development High Risk Area" is the Mining Remediation Authority's own name for the designation, in the
+  dataset's title and the check's label. Of 260 saved runs rebuilt with today's code, 34 failed the check, 32 of them
+  on this layer.
+- **Fix:** `publishedNames(r)` in `js/briefing.js` collects names that come from the catalogue and the data (each
+  check's label and the part after "Topic: ", each dataset title and the part before ", Region", each flag's label and
+  nearest feature's name); `saysRating` takes them out before looking for rating words. The check and the writer use
+  the same two functions. The writer also falls back from the analyst's words to the check's label when the analyst's
+  words give a rating of their own (an analyst's "Coal mining high risk area" now reads as the check's label). A rating
+  said next to the name is still caught (tests in `test/briefing.test.mjs`).
+- **After:** the same 260 runs: 258 pass; the 2 that fail are old R2 runs (gate-2026-11-30-office-loop, gate-r-step5)
+  whose briefings run over 400 words, not this. The latest R2 passes.
+- **A test reached the network:** `places.test.mjs`'s "Overpass is down" test passed earlier today and failed now,
+  on the same commit: this workspace can now reach `data.asktobler.com` (it couldn't before), so Tobler's real
+  OpenStreetMap copy answered for substations. The test now passes `osmCopy: null`. The plan's note that the
+  workspace can't reach data.asktobler.com is out of date.
+- Tested: `npm test`; `browser-video` 137/137; the 260 saved runs rebuilt and checked. Not tested: Rob's own run (its
+  link wasn't to hand), a real device.
+
 ## 4 Dec 2026 (afternoon): Play with presenter waits until it's ready; service addresses never logged; Rob's answers
 
 - **Play with presenter (Rob, after Safari: "it plays and then halfway through it stops and waits for it to catch
