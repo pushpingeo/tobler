@@ -328,4 +328,33 @@ await test("warpPixels: a synthetic Mercator picture of known dots comes out whe
   }
 });
 
+await test("paper thinning: points under 0.05 mm go, ends stay, tiny holes and anything off the frame go", () => {
+  const f = { x: 0, y: 0, w: 100, h: 100 };
+  const line = [[10, 10], [10.01, 10], [10.02, 10], [20, 10], [20.01, 10]];
+  const t = S.paperThin({ points: [[1, 1]], lines: [line], polys: [] }, S.PAPER_MM, f);
+  assert.deepEqual(t.lines[0], [[10, 10], [20, 10], [20.01, 10]]);
+  const outer = [[5, 5], [95, 5], [95, 95], [5, 95], [5, 5]];
+  const speck = [[50, 50], [50.01, 50], [50.01, 50.01], [50, 50.01], [50, 50]];
+  const hole = [[40, 40], [45, 40], [45, 45], [40, 45], [40, 40]];
+  const offHole = [[300, 300], [305, 300], [305, 305], [300, 305], [300, 300]];
+  const offPoly = [[[400, 400], [410, 400], [410, 410], [400, 400]]];
+  const round = [[-50, -50], [150, -50], [150, 150], [-50, 150], [-50, -50]]; // round the frame: kept
+  const p = S.paperThin({ points: [], lines: [], polys: [[outer, speck, hole, offHole], offPoly, [round]] }, S.PAPER_MM, f);
+  assert.equal(p.polys.length, 2);
+  assert.deepEqual(p.polys[0], [outer, hole]);
+  assert.deepEqual(p.polys[1], [round]);
+});
+
+await test("a huge outline with thousands of holes (SEPA's river flooding, 4 Dec) plans in seconds, not a minute", () => {
+  // About 260,000 points (Rob's run had 253,000): an outer ring of 200,000 and 2,000 holes of 30, spread over 30 km round the site.
+  const c = [-1.232, 51.6535], ring = (cx, cy, r, n) => { const out = []; for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n; out.push([cx + r * 1.6 * Math.cos(a), cy + r * Math.sin(a)]); } out.push(out[0]); return out; };
+  const holes = []; for (let i = 0; i < 2000; i++) holes.push(ring(c[0] + 0.25 * Math.cos(i) * (i % 97) / 97, c[1] + 0.25 * Math.sin(i) * (i % 89) / 89, 0.0004, 30).reverse());
+  const flood = ev({ type: "Polygon", coordinates: [ring(c[0], c[1], 0.3, 200000), ...holes] }, { name: "River flooding", theme: "water", dataset: "River flooding", publisher: "SEPA", licence: "OGL v3.0", distance_km: 0 });
+  const t0 = performance.now();
+  const plan = S.planSheet(S.sheetInputs(record([flood, heritage]), { kind: "around", printed: "2026-12-04T15:00:00Z" }), PGB);
+  const ms = performance.now() - t0;
+  console.log(`  (${Math.round(ms)} ms)`); assert.ok(ms < 4000, `took ${Math.round(ms)} ms`);
+  assert.ok(plan.legend.some((l) => /River flooding/.test(l.label)));
+});
+
 console.log(`${passed} map sheet tests passed`);

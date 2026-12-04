@@ -117,17 +117,6 @@ export function drawsIn(s, b) {
   return false;
 }
 
-// Is a point (mm) drawn on? Inside a filled polygon, or within reach of a line, ring or point marker.
-function drawnAt(p, s, { fill = true, lineMm = 0.8, pointMm = 1.6 } = {}) {
-  if (s.points.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= pointMm)) return true;
-  if (s.lines.some((l) => lineDist(p, l) <= lineMm)) return true;
-  for (const poly of s.polys) {
-    if (fill && inPoly(p, poly)) return true;
-    if (poly.some((r) => lineDist(p, r) <= lineMm)) return true;
-  }
-  return false;
-}
-
 // ---- the north arrow's corner ---------------------------------------------------------------------------------------
 
 export const ARROW = { w: 12, h: 22, inset: 5 };
@@ -138,13 +127,36 @@ export function cornerBox(frame, corner) {
   return { x, y, w: ARROW.w, h: ARROW.h };
 }
 // How busy a box on the map is: does the site touch it, and what share of a 16 × 16 grid of points in it is drawn on.
+// Only edges that reach the box's band of y matter to it (Rob, 4 Dec: every edge in Scotland was tested 256 times a
+// corner): nearer than the reach in y, for the distance tests; spanning a y in the box, for inside-or-out (a ray along
+// x crosses only those). Each ring becomes its kept edges as two-point lines, plus the edges for the ray test.
+function inBand(s, b, reach) {
+  const y0 = b.y - reach, y1 = b.y + b.h + reach;
+  const keep = (r) => { const out = []; for (let i = 1; i < r.length; i++) { const a = r[i - 1], c = r[i]; if (Math.max(a[1], c[1]) >= y0 && Math.min(a[1], c[1]) <= y1) out.push([a, c]); } return out; };
+  return { points: s.points.filter((p) => p[1] >= y0 && p[1] <= y1), lines: s.lines.flatMap(keep), polys: s.polys.map((p) => p.map(keep)) };
+}
+// The same tests as drawnAt, on a band's edges: a ray from the point along +x crosses an edge an odd number of times
+// when the point is inside (the ring's closing edge is in the ring already: rings are closed).
+function drawnAtBand(p, s, { fill = true, lineMm = 0.8, pointMm = 1.6 } = {}) {
+  if (s.points.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= pointMm)) return true;
+  const near = (edges) => edges.some(([a, c]) => segDist(p, a, c) <= lineMm);
+  if (s.lines.some((e) => segDist(p, e[0], e[1]) <= lineMm)) return true;
+  const crosses = (edges) => { let n = 0; for (const [[xi, yi], [xj, yj]] of edges) if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) n++; return n % 2 === 1; };
+  for (const poly of s.polys) {
+    if (fill && crosses(poly[0]) && !poly.slice(1).some(crosses)) return true;
+    if (poly.some(near)) return true;
+  }
+  return false;
+}
 function busyness(b, { site, drawn }) {
-  const N = 16;
+  const N = 16, REACH = 1.6;
+  const bandOf = drawn.map((s) => ({ mm: inBand(s.mm, b, REACH), fill: s.fill })), siteBand = inBand(site, b, REACH);
   let hits = 0, siteHit = drawsIn(site, b);
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const p = [b.x + (i + 0.5) * b.w / N, b.y + (j + 0.5) * b.h / N];
-    if (drawnAt(p, site)) siteHit = true;
-    if (drawnAt(p, site) || drawn.some((s) => drawnAt(p, s.mm, { fill: s.fill }))) hits++;
+    const onSite = drawnAtBand(p, siteBand);
+    if (onSite) siteHit = true;
+    if (onSite || bandOf.some((s) => drawnAtBand(p, s.mm, { fill: s.fill }))) hits++;
   }
   return { siteHit, share: hits / (N * N) };
 }
@@ -304,12 +316,13 @@ export function planSheet(inputs, projector) {
   const halfW = frame.w * scale / 2000, halfH = frame.h * scale / 2000;
   const ground = { e0: cx - halfW, e1: cx + halfW, n0: cy - halfH, n1: cy + halfH };
   const toMm = ([e, n]) => [frame.x + (e - ground.e0) * 1000 / scale, frame.y + (ground.n1 - n) * 1000 / scale];
-  const mmOf = (g) => {
+  const mmOf = (g, { exact = false } = {}) => {
     const s = projectGeometry(g, fwd);
-    return { points: s.points.map(toMm), lines: s.lines.map((l) => l.map(toMm)), polys: s.polys.map((p) => p.map((r) => r.map(toMm))) };
+    const out = { points: s.points.map(toMm), lines: s.lines.map((l) => l.map(toMm)), polys: s.polys.map((p) => p.map((r) => r.map(toMm))) };
+    return exact ? out : paperThin(out, PAPER_MM, frame);
   };
 
-  const siteMm = mmOf(site.geometry);
+  const siteMm = mmOf(site.geometry, { exact: true });
   const rings = rings_km.filter((v) => v > 0).map((km) => ({ km, mm: mmOf(turf.buffer(site, km, { units: "kilometers", steps: 96 }).geometry) }))
     .map((r) => ({ ...r, draws: drawsIn(r.mm, frame) }));
   // Rings closer than 3 mm on paper (to the next ring out, or to the site for the innermost) read as one thick line
@@ -660,6 +673,38 @@ export function sourcesSummary(sources, basemap = null) {
   if (odd) parts.push("Some layers' licences aren't standard open licences or aren't stated.");
   parts.push("Each layer, its licence and the date it was queried: the report's Sources and licences appendix.");
   return parts.join(" ");
+}
+
+// Shapes as they can be drawn on paper (Rob, 4 Dec: a report took a minute to open on SEPA's river flooding, two
+// polygons of 126,000 points and 2,000 holes each, nearly all closer together than a printed line is wide). Points
+// under PAPER_MM from the last kept one are dropped, holes that shrink below a few points go (they can't be seen), and
+// an outer ring or line keeps its ends. Display only: what a check found was measured on the full shapes before this.
+export const PAPER_MM = 0.05;
+function thinPath(r, tol, keepEnd) {
+  if (r.length < 3) return r;
+  const out = [r[0]];
+  for (let i = 1; i < r.length - 1; i++) { const q = out[out.length - 1]; if (Math.hypot(r[i][0] - q[0], r[i][1] - q[1]) >= tol) out.push(r[i]); }
+  if (keepEnd || out.length > 1) out.push(r[r.length - 1]);
+  return out;
+}
+// A ring or line wholly outside the frame (grown by a margin) can't be seen there, so it goes: a hole out there, or a
+// whole polygon whose outer ring is. An outer ring round the frame is never outside it, so a site in a park keeps it.
+const FRAME_MARGIN_MM = 5;
+const outside = (r, f) => {
+  if (!f) return false;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of r) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const m = FRAME_MARGIN_MM;
+  return x1 < f.x - m || x0 > f.x + f.w + m || y1 < f.y - m || y0 > f.y + f.h + m;
+};
+export function paperThin(s, tol = PAPER_MM, frame = null) {
+  return {
+    points: s.points,
+    lines: s.lines.filter((l) => !outside(l, frame)).map((l) => thinPath(l, tol, true)),
+    polys: s.polys.filter((p) => !outside(p[0], frame))
+      .map((p) => p.map((r, i) => (i === 0 ? (() => { const t = thinPath(r, tol, true); return t.length >= 4 ? t : r; })() : outside(r, frame) ? [] : thinPath(r, tol, false)))
+        .filter((r, i) => i === 0 || r.length >= 4)),
+  };
 }
 
 // Drops points closer than tol mm to the last kept one (the locator only).

@@ -2,6 +2,25 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (evening, later): report maps thinned to what paper can show
+
+- **Rob, on R4 (Area 5, near Loch Lomond):** the report opened from the run card sat frozen for about a minute: text
+  drawn, map grey, buttons dead. The run download is 13.8 MB; two SEPA river-flooding polygons hold 253,000 of its
+  257,000 points (about 2,000 holes each). Opened with `?p`, the report draws the whole run from the browser.
+- **Cause:** choosing quiet corners for the north arrow and scale bar (`busyness` in `js/mapsheet.js`) tested a
+  16 × 16 grid in each corner against every edge of every shape: 17 to 19 s a map, five maps.
+- **Fix, display only:** shapes are thinned once, as they're projected to the sheet (`paperThin`): points under
+  0.05 mm (`PAPER_MM`) from the last kept one go, holes that shrink to nothing go, and rings or lines wholly outside
+  the frame (plus 5 mm) go; an outer ring round the frame stays; the site is never thinned. The corner test reads only
+  the edges in the corner's band of y (`inBand`, `drawnAtBand`), the same answer by the same ray rule. Findings were
+  measured on the full shapes before this and nothing here touches them.
+- **Proved on R4's own run:** all eight sheets (around and seven topics) plan to the same scale, arrow corner, busy
+  share, bar corner, label positions and legend as before; each plan 17–19 s → about 1 s; the report opened with `?p`
+  in Chrome 45 s → 10 s (the rest is five basemaps drawn without a GPU here), buttons answering at once.
+- Tested: `npm test` (two new map sheet tests: the thinning rules, and a 260,000-point outline with 2,000 holes under
+  4 s, which the old code takes 4.5 s over); `browser-sheet`, `browser-fixtures`, `browser-video` (see the commit).
+  Not tested: Safari (Rob's browser for this), a real phone.
+
 ## 4 Dec 2026 (evening): one "Play with voice" button
 
 - **Rob, on a briefing he'd never opened:** it offered "Part of the narration was made earlier and is kept" and
