@@ -30,7 +30,22 @@ Judgement calls made while building, newest first. Bigger product decisions live
   project refusing.
 - **WebKit:** Playwright can't download WebKit here (its hosts are blocked), so `browser-webkit.yml` runs chosen
   checks in WebKit on macOS and Linux (`scripts/as-webkit.mjs` swaps Chrome for WebKit under an unchanged check, as
-  `route-local.mjs` does for the server). Playwright's WebKit is not Safari.
+  `route-local.mjs` does for the server). Playwright's WebKit is not Safari. First runs (47289731652, 47291387917),
+  macOS and Linux:
+  - **Pass in WebKit on both:** `browser-measure` 26/26, `browser-draw` 15/15, `browser-ux` 40/40; `browser-voice`
+    18/18 and `browser-video` 99/99 on Linux.
+  - **The voice model isn't reused from the cache in WebKit** (both OSes in `browser-voice-speed`; macOS in
+    `browser-voice`): the workspace's prefetch puts the model in Cache Storage and a later page downloads it again.
+    In Safari that would be 93 MB per visit. Not diagnosed; not fixed (Rob first).
+  - **"Origin http://localhost:8124 is not allowed by Access-Control-Allow-Origin. Status code: 403"** on the isolated
+    report and video pages in `browser-voice-speed` (both OSes). Neither of the check's servers answers 403, so it may
+    be how WebKit reports a block under the isolation headers. Not diagnosed.
+  - **macOS, `browser-video`:** on 2 of 10 page loads a request to the Worker's `/atlas` was blocked "due to access
+    control checks". Chrome makes no such request there. Not diagnosed.
+  - **Expected, not faults:** WebKit voices on one thread (by design, `threadsWanted`), so the thread checks fail. One
+    thread voiced at 0.78× real time on Linux and 2.7× on macOS (a 3-core runner). `browser-sheet` can't run:
+    Playwright makes PDFs only in Chromium.
+  - Actions run bash with `-e`, so the loop got `set +e` after the first run stopped at the first failing check.
 
 ## 3 Dec 2026 (night): a site's name drawn twice
 
