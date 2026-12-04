@@ -80,6 +80,19 @@ function testEpsg({ baseOf = {}, coordSys = {} } = {}) {
   return f;
 }
 
+// ---- a line site (fault 45, 4 Dec night: turf.along wasn't bundled, so a line got no presentation CRS) ----------
+await test("grids: a line site is sampled along its length and gets its region's grid", () => {
+  const cable = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[-3.6, 55.9], [-3.4, 55.95], [-3.2, 55.97]] } };
+  const pts = samplePoints(cable);
+  assert.equal(pts.length, 31);
+  assert.deepEqual(pts[0], [-3.6, 55.9]);
+  assert.ok(Math.abs(pts.at(-1)[0] + 3.2) < 1e-9 && Math.abs(pts.at(-1)[1] - 55.97) < 1e-9);
+  assert.match(region(cable), /27700/);
+  // A diagonal sliver is too thin for the 30 × 30 grid: it stands as its vertices and its centre (turf.coordAll).
+  const sliver = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-3.6, 55.9], [-3.2, 55.97], [-3.2, 55.9701], [-3.6, 55.9]]] } };
+  assert.equal(samplePoints(sliver).length, 5);
+});
+
 // ---- which grid, on real outlines -------------------------------------------------------------------------------
 await test("grids: a site gets its region's standard grid, on real outlines", () => {
   const culham = json("eval/replay/R21/site.geojson").features[0];

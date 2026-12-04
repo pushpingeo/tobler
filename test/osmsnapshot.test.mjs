@@ -86,6 +86,25 @@ await test("the outline test uses the real outline: a box over its edge isn't co
   assert.equal(covers(null, [0, 0, 1, 1]), false);
 });
 
+await test("the outline test: holes and islands count, and a busy outline is quick (fault 46, 4 Dec night)", () => {
+  const holed = turf.polygon([[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], [[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6], [0.4, 0.4]]]).geometry;
+  assert.equal(covers(holed, [0.3, 0.3, 0.7, 0.7]), false, "a hole inside the box");
+  assert.equal(covers(holed, [0.45, 0.45, 0.55, 0.55]), false, "the box in the hole");
+  assert.equal(covers(holed, [0.1, 0.1, 0.3, 0.3]), true, "beside the hole");
+  const islands = { type: "MultiPolygon", coordinates: [turf.bboxPolygon([0, 0, 1, 1]).geometry.coordinates, turf.bboxPolygon([2, 0, 3, 1]).geometry.coordinates] };
+  assert.equal(covers(islands, [2.2, 0.2, 2.4, 0.4]), true, "inside the second island");
+  assert.equal(covers(islands, [0.8, 0.2, 2.2, 0.4]), false, "across the sea between them");
+  // A 40,000-vertex outline and 100 boxes: about 2 s a box with turf.difference, so the old code fails this.
+  const ring = Array.from({ length: 40000 }, (_, i) => { const a = (2 * Math.PI * i) / 40000, r = 5 + 0.05 * Math.sin(a * 997); return [r * Math.cos(a), r * Math.sin(a)]; });
+  ring.push(ring[0]);
+  const busy = { type: "Polygon", coordinates: [ring] };
+  const t = performance.now();
+  for (let i = 0; i < 100; i++) assert.equal(covers(busy, [-1 + i * 0.01, -1, i * 0.01, 0]), true);
+  assert.equal(covers(busy, [4, -0.1, 6, 0.1]), false);
+  const ms = performance.now() - t;
+  assert.ok(ms < 3000, `101 boxes on a 40,000-vertex outline took ${ms.toFixed(0)} ms`);
+});
+
 await test("inside the copy: answers come from it, measured as before, with the railway once and the lake whole", async () => {
   forgetManifests(); served.requests = 0; served.bytes = 0;
   const wants = new Map([["railway", 0.5], ["building", 0.5], ["school", 1], ["water body", 3], ["aerodrome", 5], ["wind turbine", 1]]);

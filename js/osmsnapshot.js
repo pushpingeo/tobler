@@ -34,11 +34,36 @@ const overlaps = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] 
 
 // Is the whole box inside the copy's outline? The real outline, not its box (invariant 2): a box only picks the
 // files. The outline was shrunk when it was made (scripts/osm-extract/publish.py), so "inside" errs towards Overpass.
+// The box is inside when its four corners are inside the outline and no edge of the outline (outer ring or hole)
+// reaches the box. Fault 46 (4 Dec night): this was turf.difference of the box and the whole outline, about 5 s of
+// CPU a screen on R1; walking the edges once, with a box test first, gives the same answer in milliseconds
+// (scripts/covers-compare.mjs). An edge that only touches the box counts as reaching it, so a touch goes to Overpass.
 export function covers(outline, box) {
   if (!outline) return false;
   try {
-    return turf.difference(turf.featureCollection([boxPoly(box), { type: "Feature", properties: {}, geometry: outline }])) === null;
+    const polys = outline.type === "Polygon" ? [outline.coordinates] : outline.type === "MultiPolygon" ? outline.coordinates : null;
+    if (!polys) return false;
+    const [w, s, e, n] = box;
+    const f = { type: "Feature", properties: {}, geometry: outline };
+    for (const c of [[w, s], [e, s], [e, n], [w, n]]) if (!turf.booleanPointInPolygon(c, f)) return false;
+    for (const rings of polys) for (const ring of rings) {
+      for (let i = 1; i < ring.length; i++) if (segmentReaches(ring[i - 1], ring[i], w, s, e, n)) return false;
+    }
+    return true;
   } catch { return false; }
+}
+
+// Does the segment a–b reach the closed box? Liang–Barsky clipping, after a quick test on the segment's own box.
+function segmentReaches([x0, y0], [x1, y1], w, s, e, n) {
+  if (Math.max(x0, x1) < w || Math.min(x0, x1) > e || Math.max(y0, y1) < s || Math.min(y0, y1) > n) return false;
+  const dx = x1 - x0, dy = y1 - y0;
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [[-dx, x0 - w], [dx, e - x0], [-dy, y0 - s], [dy, n - y0]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return t0 <= t1;
 }
 
 // One feature from a file, as an Overpass element with its geometry (osmchecks' elementGeometry uses `geojson`).
