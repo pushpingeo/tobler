@@ -2,6 +2,15 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (late night, 22:03): a standing go for the Cloudflare programme (Rob)
+
+- **Given:** for B1 to B7, Claude may deploy new Workers once their tests pass, and deploy changes to `tobler-api`
+  (the live site's backend) once `worker/` tests, `npm test` and the touched browser checks pass, then tell Rob.
+- **Still asked first:** moving asktobler.com or any live domain; anything that adds cost; secrets; deleting anything.
+- **Why both levels were named:** `tobler-api` is on a `workers.dev` address but every live screen goes through it, so
+  "workers.dev only" wasn't a safe line by itself. A bad `tobler-api` deploy is rolled back first, then reported.
+- Written into `CLAUDE.md` ("Ask Rob first"). The project instructions' `worker/` line is Rob's to update.
+
 ## 4 Dec 2026 (late night): B0 guardrails, Workers Logs in config, costs (Rob)
 
 - **A new Cloudflare token, not an edited one.** The token list held four user tokens, none clearly Tobler's, and one

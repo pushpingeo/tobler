@@ -124,7 +124,12 @@ How Tobler keeps positions right with a model in the loop (Rob, 28 Nov). The inv
 ## Ask Rob first
 
 - Anything that bends an invariant.
-- Changes under `worker/`: a push deploys the Worker.
+- Changes under `worker/`: a push deploys the Worker. **Standing go for the Cloudflare programme (B1 to B7; Rob, 4 Dec
+  2026):** new Workers (e.g. `tobler-web`, test Workers) may be deployed once their tests pass, and changes to
+  `tobler-api` may be deployed once `worker/` tests, `npm test` and the browser checks the change touches pass; tell
+  Rob what was deployed and tested. Still ask first for: moving asktobler.com (or any live domain), anything that adds
+  cost (new R2 buckets, containers, paid features), secrets, and deleting anything. If a `tobler-api` deploy breaks
+  the live site, roll it back first, then say so.
 - A new dependency, external service or data source, or a change to licence handling.
 - Deleting files or features, rewriting history, or force-pushing. Never delete branches.
 
