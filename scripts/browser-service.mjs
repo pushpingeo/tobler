@@ -77,6 +77,19 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(modelCalls === 0, `${label}: pasting the address makes no model call (${modelCalls})`);
   const logText = await page.evaluate(() => JSON.stringify(window.toblerLog));
   check(!/example-council/.test(logText) && /\[a service address\]/.test(logText), `${label}: the address isn't in the session log`);
+  // Two addresses in one message (4 Dec): neither is kept in the log.
+  await page.click('[data-op="svc-close"]').catch(() => {});
+  await page.fill("#say", `Compare ${BASE}/0 with ${SECURE}/1 please`);
+  await page.click("#ask button[type=submit]");
+  await page.waitForTimeout(800);
+  const twoText = await page.evaluate(() => JSON.stringify(window.toblerLog.at(-1)));
+  check(!/rest\/services|example-council|corp\.example/.test(twoText) && (twoText.match(/\[a service address\]/g) || []).length === 2, `${label}: two addresses in one message: both kept out of the log (${twoText.slice(0, 140)})`);
+  check(!/rest\/services/.test(logs.join("\n")), `${label}: no service address in anything sent to the Worker's log`);
+  await page.click('[data-op="svc-close"]').catch(() => {});
+  await page.fill("#say", `Here's our site: ${BASE}/0`);
+  await page.click("#ask button[type=submit]");
+  await page.waitForSelector("#svc-panel:not([hidden])", { timeout: 10000 });
+  await page.waitForFunction(() => /Click a feature/.test(document.querySelector(".svc-status")?.textContent || ""), null, { timeout: 15000 });
   check(serviceCalls.every((c) => c.url.startsWith("https://gis.example-council.gov.uk/")), `${label}: requests go straight to the service`);
   const box = await page.locator("#svc-map").boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

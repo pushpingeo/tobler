@@ -25,7 +25,9 @@ export function findServiceUrl(text) {
 }
 
 // What the person's message becomes in the log and the conversation: the address isn't kept (it may be private).
-export const redactService = (text) => String(text || "").replace(REST, "[a service address]");
+// Every address in the text, not just the first (4 Dec: two pasted together left the second in the log).
+const REST_ALL = new RegExp(REST.source, "gi");
+export const redactService = (text) => String(text || "").replace(REST_ALL, "[a service address]");
 
 const TOKEN_ERRORS = new Set([498, 499, 401, 403]);
 export class ServiceError extends Error {

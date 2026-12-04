@@ -157,9 +157,24 @@ for (const phone of [false, true]) {
   check(!asked.some((x) => /onnx|voices/.test(x)), `${tag} by choice: nothing but the manifest fetched before the press (${asked.join(", ")})`);
   await page.screenshot({ path: `${OUT}/${tag}-ask.png` });
   await page.click("#voice-on");
-  await page.waitForFunction(() => window.__video.voice.clips() >= 1, null, { timeout: 180000 });
-  const after = await page.evaluate(() => ({ playing: document.getElementById("play").textContent === "Pause", t: window.__video.time(), hidden: document.getElementById("voice-on").hidden }));
-  check(asked.includes("onnx/model_quantized.onnx") && after.playing && after.hidden && after.t < 30, `${tag} by choice: the press starts the download, makes the first clip and plays from the start (${after.t.toFixed(1)} s in)`);
+  // Since 4 Dec (Rob, after Safari): the press holds at the start with a message, and plays by itself once the voice is
+  // made every sentence.
+  await page.waitForTimeout(300);
+  const prep = await page.evaluate(() => ({ preparing: window.__video.voice.preparing(), playing: document.getElementById("play").textContent === "Pause", playOff: document.getElementById("play").disabled && document.getElementById("again").disabled, start: !document.getElementById("start").hidden && document.getElementById("start").disabled, text: document.getElementById("voice-state").textContent, t: window.__video.time() }));
+  check(prep.preparing && !prep.playing && prep.playOff && prep.start && /once every sentence is ready/.test(prep.text) && prep.t === 0, `${tag} by choice: the press holds at the start and says it will start by itself ("${prep.text}")`);
+  await page.screenshot({ path: `${OUT}/${tag}-preparing.png` });
+  await page.waitForFunction(() => !window.__video.voice.preparing(), null, { timeout: 300000 });
+  const after = await page.evaluate(() => ({ playing: document.getElementById("play").textContent === "Pause", t: window.__video.time(), hidden: document.getElementById("voice-on").hidden, clips: window.__video.voice.clips(), n: window.__video.voice.sentences(), failed: window.__video.voice.failed() }));
+  check(asked.includes("onnx/model_quantized.onnx") && after.playing && after.hidden && !after.failed && after.clips === after.n && after.t < 2, `${tag} by choice: then it plays from the start with the voice (${after.clips} of ${after.n} sentences made at the start, ${after.t.toFixed(1)} s in)`);
+  // Watched to the end: it never stops to wait for a sentence.
+  let held = 0, looks = 0, end = { t: 0, total: 1 };
+  for (const t0 = Date.now(); Date.now() - t0 < 300000; looks++) {
+    await page.waitForTimeout(500);
+    end = await page.evaluate(() => ({ t: window.__video.time(), total: window.__video.total, holding: window.__video.voice.holding(), playing: document.getElementById("play").textContent === "Pause" }));
+    if (end.holding) held++;
+    if (!end.playing) break;
+  }
+  check(!held && end.t > end.total - 1, `${tag} by choice: and it plays to the end without stopping to wait for the voice (${end.t.toFixed(0)} of ${end.total.toFixed(0)} s; held in ${held} of ${looks} looks)`);
   check(!errors.length, `${tag} by choice: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
   await ctx.close();
 }

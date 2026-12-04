@@ -93,3 +93,14 @@ assert.deepEqual(feedbackEntry({ on: "run", rating: "down", note: "  Missed   th
 assert.deepEqual(feedbackEntry({ on: "nonsense", rating: "maybe", at: "t" }), { at: "t", feedback: { on: "reply" } });
 assert.equal(feedbackEntry({ on: "reply", note: "x".repeat(5000), at: "t" }).feedback.note.length, 1000);
 console.log("log digest tests passed");
+
+// No shared turn carries an ArcGIS REST address, however it got into the turn (4 Dec).
+{
+  const { trimLog } = await import("../js/sharelog.js");
+  const SV = await import("../js/servicesite.js");
+  const a = "https://gis.corp.example/server/rest/services/Wells/FeatureServer/1?token=TOK", b = "https://x.gov/arcgis/rest/services/P/MapServer";
+  assert.equal(SV.redactService(`${a} and ${b}`), "[a service address] and [a service address]", "both addresses in one message");
+  const out = JSON.stringify(trimLog({ user: `look at ${a}`, events: [{ note: `from ${b}/0` }], reply: "ok" }));
+  assert.ok(!/rest\/services|corp\.example|TOK/.test(out), out);
+  console.log("ok - sharelog: service addresses never shared");
+}

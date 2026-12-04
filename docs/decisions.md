@@ -2,6 +2,35 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (afternoon): Play with presenter waits until it's ready; service addresses never logged; Rob's answers
+
+- **Play with presenter (Rob, after Safari: "it plays and then halfway through it stops and waits for it to catch
+  up, which is useless").** The press no longer plays at once. The briefing holds at the start, the big play button
+  turns into a spinner with "Getting the presenter ready…", Play is disabled, and the line under the player says the
+  download's progress, then "N of M sentences made, about N min to go. It plays from the start once every sentence is
+  ready, so it won't stop to wait." When the last sentence is made it plays from the start by itself; if the voice
+  fails it plays silent with captions, as before. Sentences are kept, so a second play is instant.
+- **Tried first and dropped: starting early on a measured speed.** A wait worked out from this device's voicing speed
+  (start once every sentence would be made before the playhead reached it, with a 25% margin) started with 2 of 20
+  sentences made and still stalled 10 to 26 times in a briefing (`browser-voice`, watched to the end). The speed is
+  measured with the page idle; playing the map takes the same processor and slows the voice. Waiting for all of it is
+  the only start that's sure, and it's what Rob asked for.
+- **Service addresses in logs (Rob: check it end to end).** Two gaps found and closed: `redactService` replaced only
+  the first ArcGIS REST address in a message (two pasted together left the second in the downloadable log), and the
+  shared session log (`js/sharelog.js`, POST /logs) never applied it at all: it relied on a pasted address never
+  reaching a shared turn. It now redacts every string it sends. `browser-service` pastes two addresses (one public,
+  one secured) in one message and checks neither is in the log or anything sent to the Worker; unit tests in
+  `test/sharelog.test.mjs`.
+- **Rob's answers (4 Dec, cards):** the plan card, the card pass and the developable area's "What was checked" list:
+  good. Drawing lag gone; the microphone fine now. Eskdalemuir: a Tobler constant, 50 and 10 km in force and 15 km
+  shown as proposed (changes answers: gate it). The two LLA `mcp-ask` lines: yes, to the atlas chat. Planning
+  applications: a separate "what's going on nearby" step, not a check. Examples outside the UK: one per country as
+  its data arrives. "Ready to show" condition 1 no longer needs the developable area compared with real applications.
+  An office row in `catalogue/assets.json`: yes (changes answers: gate it). Centre-point lochs and the net "at most":
+  undecided.
+- Tested: `npm test`; `browser-voice` (by choice, desktop and phone, the voice model really run, each briefing watched
+  to the end); `browser-service` 66/66. Not tested: real Safari, a real phone.
+
 ## 4 Dec 2026 (midday): one run bar; "Findings and distances"; the JSON lead-in
 
 - **One run bar on the report and the briefing (Rob: "the buttons jump around").** Both pages now have the same bar,

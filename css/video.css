@@ -18,6 +18,13 @@ main { margin: 0 auto; padding: 18px 18px 60px; }
 #start span { width: 88px; height: 88px; border-radius: 50%; background: #fff; position: relative; box-shadow: 0 4px 24px rgba(0,0,0,.4); }
 #start span::after { content: ""; position: absolute; left: 36px; top: 26px; border-left: 28px solid var(--ink); border-top: 18px solid transparent; border-bottom: 18px solid transparent; }
 #start:focus-visible { outline: 0; }
+#start:disabled { cursor: progress; gap: 14px; align-content: center; }
+#start:disabled span { width: 56px; height: 56px; background: none; border: 5px solid rgba(255,255,255,.35); border-top-color: #fff; box-shadow: none; animation: spin 1.1s linear infinite; }
+#start:disabled span::after { display: none; }
+#start:disabled::after { content: "Getting the presenter ready…"; color: #fff; font-size: 15px; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+#controls button:disabled { opacity: .45; cursor: not-allowed; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #start:disabled span { animation: none; } }
 #start:focus-visible span { outline: 4px solid #9fc3cf; outline-offset: 4px; }
 
 /* The card under the player: the report's card (main in css/report.css), the report's width. */

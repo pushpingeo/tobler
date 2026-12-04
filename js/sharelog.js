@@ -3,6 +3,9 @@
 // long lists are cut, and anything that looks like an API key is removed. The full log stays in the page for
 // "Download the log". Sending never blocks or breaks the page: failures are ignored.
 
+// An ArcGIS REST address may be private, so no shared log carries one, whichever path wrote the turn (4 Dec).
+import { redactService } from "./servicesite.js";
+
 const MAX_TEXT = 4000;      // the person's words and the analyst's reply
 const MAX_STRING = 600;     // any other string
 const MAX_LIST = 40;        // items kept from a long list
@@ -25,7 +28,7 @@ function geometrySummary(g) {
 
 function trim(v, key = "") {
   if (typeof v === "string") {
-    const s = v.replace(KEY, "[key removed]");
+    const s = redactService(v.replace(KEY, "[key removed]"));
     const max = key === "user" || key === "sent" || key === "reply" ? MAX_TEXT : MAX_STRING;
     return s.length > max ? `${s.slice(0, max - 1)}…` : s;
   }
