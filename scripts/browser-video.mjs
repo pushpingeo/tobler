@@ -121,7 +121,7 @@ for (const run of runs) {
 
     // The page itself: fits the screen, text under the stage on a phone, controls big enough, plays and pauses.
     const pg = await page.evaluate((vw) => ({ wide: document.documentElement.scrollWidth > vw + 1, below: getComputedStyle(document.getElementById("below-caption")).display !== "none" && document.getElementById("below-caption").textContent.length > 10,
-      belowCards: getComputedStyle(document.getElementById("below-cards")).display !== "none", h: [...document.querySelectorAll("#controls button, #views .view")].map((b) => Math.round(b.getBoundingClientRect().height)),
+      belowCards: getComputedStyle(document.getElementById("below-cards")).display !== "none", h: [...document.querySelectorAll("#controls button:not([hidden]), #views .view")].map((b) => Math.round(b.getBoundingClientRect().height)),
       frame: document.getElementById("frame").getBoundingClientRect().width }), viewport.width);
     // Finger-sized on a phone; on a desktop the report's own button size (Rob, 4 Dec: the page matches the report).
     const tall = touch ? 44 : 32;
