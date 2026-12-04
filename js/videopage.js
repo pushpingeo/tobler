@@ -376,7 +376,7 @@ async function main() {
   // Starting early on a measured speed stalled (playing the map slows the voice), and so did holding the page while it
   // was made: the person lost Play. `prep` is the voice bar's state: idle, running, stopped, ready or failed.
   // `gen` lets Stop drop a run that is still awaiting (a download can't be cancelled from here): its results are ignored.
-  let voicing = null, doneCount = 0, madeCount = 0, prep = "idle", gen = 0, lastSaid = "", modelHere = false, failReason = "";
+  let voicing = null, doneCount = 0, madeCount = 0, prep = "idle", autoStart = false, gen = 0, lastSaid = "", modelHere = false, failReason = "";
   const byChoiceHere = !!voice && asksFirst();
   const allMade = () => said.every((x) => clips.has(x.text));
   const startVoicing = () => (voicing ??= (async (my) => {
@@ -424,29 +424,28 @@ async function main() {
     }
     const name = VOICES[voiceKey].name;
     if (prep === "failed" || st.state === "failed") {
-      show(`Couldn't make the narration: ${String(st.reason || voice.status().reason || failReason || "the voice stopped").replace(/\.$/, "")}. The briefing plays silent with captions.`, { button: "Try again", warn: true });
-      announce("Couldn't make the narration"); return;
+      show(`Couldn't make the voice: ${String(st.reason || voice.status().reason || failReason || "the voice stopped").replace(/\.$/, "")}. The briefing plays silent with captions.`, { button: "Try again", warn: true });
+      announce("Couldn't make the voice"); return;
     }
     if (prep === "ready" || (prep === "idle" && got >= n)) {
-      if (prep === "ready" && voiceFailed) { show("Presenter ready.", { button: "Play from the start with presenter" }); announce("Presenter ready"); return; }
-      show(prep === "ready" ? `Presenter ready: ${name}.` : `Presenter: ${name}. Made in this browser earlier.`);
-      if (prep === "ready") announce("Presenter ready");
+      if (prep === "ready" && voiceFailed) { show("The voice is ready.", { button: "Play from the start with voice" }); announce("Voice ready"); return; }
+      show(`Voice: ${name}.`);
+      if (prep === "ready") announce("Playing with voice");
       return;
     }
-    if (prep === "stopped") { show("Stopped. What's made so far is kept.", { button: "Carry on" }); announce("Stopped"); return; }
     if (prep === "running") {
       if (st.state === "loading" && st.total && st.loaded < st.total) {
-        show(`Downloading the voice: ${Math.round(st.loaded / 1e6)} of ${Math.round(st.total / 1e6)} MB.`, { button: "Stop", progress: st.loaded / st.total });
+        show(`Downloading the voice: ${Math.round(st.loaded / 1e6)} of ${Math.round(st.total / 1e6)} MB (once). It plays by itself when it's ready.`, { button: "Cancel", progress: st.loaded / st.total });
         announce(`Downloading the voice${st.loaded / st.total >= 0.5 ? ", half done" : ""}`); return;
       }
       const left = minutesLeft(st);
-      show(`Getting the narration ready${left ? `, ${left.replace(/ left$/, " to go")}` : ""}.${playing ? " It's slower while the briefing plays." : ""}`, { button: "Stop", progress: got ? got / n : null });
-      announce(`Getting the narration ready${got / n >= 0.75 ? ", nearly there" : got / n >= 0.5 ? ", half done" : ""}`);
+      show(`Getting the voice ready${left ? `, ${left.replace(/ left$/, " to go")}` : "…"}${playing ? " It's slower while the briefing plays, and you can start again with the voice when it's ready." : " It plays by itself when it's ready."}`, { button: "Cancel", progress: got ? got / n : null });
+      announce(`Getting the voice ready${got / n >= 0.75 ? ", nearly there" : got / n >= 0.5 ? ", half done" : ""}`);
       return;
     }
-    // Idle: not asked for yet. Part made on an earlier visit, or nothing yet (with the download said once).
-    if (got > 0) { show("Part of the narration was made earlier and is kept.", { button: "Finish the narration" }); return; }
-    show(modelHere ? "The narration is made in your browser. It can take a few minutes." : `${MODEL_MB} MB download, once. The narration is made in your browser, which can take several minutes on a phone.`, { button: "Add the presenter's voice" });
+    // Idle or cancelled: not asked for (yet). One button whatever is already kept: sentences shared with other briefings
+    // are often in the store already, and the visitor needn't know (Rob, 4 Dec: a first visit offered to "finish" it).
+    show(modelHere ? "The voice is made in your browser, which takes a few minutes." : `The voice is a ${MODEL_MB} MB download, once, then made in your browser, which takes a few minutes (longer on a phone).`, { button: "Play with voice" });
   }
 
   // ---- Playing ----
@@ -456,6 +455,7 @@ async function main() {
   const paint = () => { render(t); $("#seek").value = Math.round((t / TOTAL) * 1000); $("#clock").textContent = `${clock(t)} / ${clock(TOTAL)}`; };
   const setPlaying = (on) => {
     playing = on; last = performance.now();
+    if (on && prep === "running") autoStart = false; // chose to watch silent meanwhile: offer the voice, don't spring it
     if (!on) { stopAudio(); holding = false; }
     else if (voice && (!voiceFailed || clips.size)) { ensureAudio().then(() => { stopAudio(); resync(); }); if (!voiceFailed) startVoicing(); }
     $("#play").textContent = on ? "Pause" : "Play"; $("#play").setAttribute("aria-label", on ? "Pause" : "Play");
@@ -493,21 +493,26 @@ async function main() {
     pickEl.value = voice ? voiceKey : "off";
     pickEl.addEventListener("change", () => { try { localStorage.setItem("tobler.voice", pickEl.value); } catch { /* private mode */ } const u = new URL(location.href); u.searchParams.set("voice", pickEl.value); location.replace(u.href); });
   }
-  // The voice by choice (Rob, 4 Dec): the briefing plays silent with captions; "Add the presenter's voice" makes the
-  // narration beside the player (above); when it's ready, a fresh start plays with it. Nothing auto-plays, and a
-  // narration that finishes while the briefing plays silent doesn't interrupt it.
+  // The voice by choice (Rob, 4 Dec): Play plays silent with captions; "Play with voice" makes whatever isn't kept yet
+  // beside the player (above) and then plays from the start with it, with no second press. A voice that finishes while
+  // the briefing plays silent doesn't interrupt it: it offers to start again with the voice.
   const askEl = $("#voice-on");
+  // Asked for and not watching silent meanwhile: it plays with the voice by itself, from the start (Rob, 4 Dec).
   function narrationReady() {
     prep = "ready";
-    if (!playing && t === 0) { voiceFailed = false; retime(); paint(); }
+    const go = autoStart && !playing; autoStart = false;
+    if (go) { voiceFailed = false; retime(); jump(0); setPlaying(true); }
+    else if (!playing && t === 0) { voiceFailed = false; retime(); paint(); }
     paintVoice(voice.status());
   }
   if (byChoiceHere && !voiceFailed && !sentencesOf(briefing).every((x) => clips.has(x))) {
     modelCached().then((hit) => { modelHere = !!hit; paintVoice(voice.status()); });
     voiceFailed = true; retime(); // until the narration is made, plays silent
     askEl.addEventListener("click", () => {
-      if (prep === "running") { gen++; voicing = null; voice.stop(); prep = "stopped"; paintVoice(voice.status()); return; }
+      if (prep === "running") { gen++; voicing = null; voice.stop(); prep = "stopped"; autoStart = false; paintVoice(voice.status()); return; }
       if (prep === "ready") { voiceFailed = false; retime(); jump(0); setPlaying(true); paintVoice(voice.status()); return; }
+      // Open the sound now, inside the press: Safari won't start it later without one.
+      autoStart = !playing; ensureAudio().catch(() => {});
       prep = "running"; paintVoice(voice.status()); startVoicing();
     });
   } else if (byChoiceHere && voiceFailed) { prep = "failed"; failReason = "the voice's files couldn't be reached"; }

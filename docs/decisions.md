@@ -2,6 +2,23 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 4 Dec 2026 (evening): one "Play with voice" button
+
+- **Rob, on a briefing he'd never opened:** it offered "Part of the narration was made earlier and is kept" and
+  "Finish the narration", which nobody would press for something they didn't start. Why: clips are kept by sentence
+  text, not by briefing, so the stock lines voiced for other briefings were already in the store. Reuse stays; the
+  message goes.
+- **What it does now:** one button, "Play with voice", whatever is kept already. It makes what's missing beside the
+  player ("Getting the voice ready, about 2 min to go. It plays by itself when it's ready.", with Cancel), then plays
+  from the start with the voice, with no second press. Cancel goes back to "Play with voice"; what's made is kept. If
+  the visitor plays silent meanwhile, it isn't switched under them: "Play from the start with voice" is offered. The
+  sound is opened inside the press, as Safari won't start it later without one.
+- Found by `browser-voice`: a visitor who pressed Play to watch silent meanwhile got the voice sprung on them when
+  it finished; playing silent now cancels the automatic start.
+- Tested: `npm test`; `browser-voice` 30/30 (desktop: Cancel, then Play with voice, then it plays by itself; phone:
+  silent meanwhile, offered from the start, voiced to the end with no stops); `browser-video` 137/137. Not tested:
+  real Safari (the sound opened in the press is for it), a real phone, the hosted voice model.
+
 ## 4 Dec 2026 (afternoon, late): the narration is made beside the player
 
 - **Rob, after trying the "hold at the start" build:** "you click it and then you're stuck with this loading thing and

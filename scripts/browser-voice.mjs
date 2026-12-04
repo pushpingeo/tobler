@@ -153,7 +153,7 @@ for (const phone of [false, true]) {
   await page.waitForTimeout(500);
   const b = await page.evaluate(() => { const x = document.getElementById("voice-on"); return { hidden: x.hidden, text: x.textContent, h: x.getBoundingClientRect().height }; });
   const s = await state(page);
-  check(!b.hidden && b.text === "Add the presenter's voice" && b.h >= (phone ? 44 : 30) && /93 MB download, once/.test(s.text) && s.v.failed, `${tag} by choice: it offers the presenter and plays silent until asked ("${b.text}", ${Math.round(b.h)} px; "${s.text}")`);
+  check(!b.hidden && b.text === "Play with voice" && b.h >= (phone ? 44 : 30) && /93 MB download, once/.test(s.text) && s.v.failed, `${tag} by choice: it offers Play with voice and plays silent until asked ("${b.text}", ${Math.round(b.h)} px; "${s.text}")`);
   check(!asked.some((x) => /onnx|voices/.test(x)), `${tag} by choice: nothing but the manifest fetched before the press (${asked.join(", ")})`);
   await page.screenshot({ path: `${OUT}/${tag}-ask.png` });
   // Since 4 Dec afternoon (Rob and a design review): the narration is made beside the player, which never locks.
@@ -161,17 +161,25 @@ for (const phone of [false, true]) {
   await page.click("#voice-on");
   await page.waitForTimeout(400);
   let v = await bar();
-  check(v.prep === "running" && v.button === "Stop" && v.progress && v.playOn && !v.playing && !/sentence/i.test(v.text), `${tag} by choice: the press starts the narration beside the player: Stop, a progress bar, Play still works, no talk of sentences ("${v.text}")`);
+  check(v.prep === "running" && v.button === "Cancel" && v.progress && v.playOn && !v.playing && !/sentence/i.test(v.text), `${tag} by choice: the press starts the voice beside the player: Cancel, a progress bar, Play still works, no talk of sentences ("${v.text}")`);
   await page.screenshot({ path: `${OUT}/${tag}-preparing.png` });
   if (!phone) {
     await page.click("#voice-on");
     await page.waitForTimeout(300);
     v = await bar();
-    check(v.prep === "stopped" && v.button === "Carry on" && !v.progress, `desktop by choice: Stop stops it and offers to carry on ("${v.text}")`);
+    check(v.prep === "stopped" && v.button === "Play with voice" && !v.progress && !/earlier|finish/i.test(v.text), `desktop by choice: Cancel stops it and offers the same Play with voice ("${v.text}")`);
     await page.click("#voice-on");
     await page.waitForTimeout(300);
     v = await bar();
-    check(v.prep === "running" && v.button === "Stop", "desktop by choice: Carry on starts it again");
+    check(v.prep === "running" && v.button === "Cancel", "desktop by choice: Play with voice starts it again");
+    // Asked for and left alone: when it's ready it plays from the start with the voice, with no second press.
+    await page.waitForFunction(() => window.__video.voice.prep() === "ready", null, { timeout: 400000 });
+    await page.waitForTimeout(800);
+    v = await bar();
+    check(v.playing && !v.failed && v.t < 3 && !v.button, `desktop by choice: when it's ready it plays by itself with the voice (${v.t.toFixed(1)} s in; "${v.text}")`);
+    await page.screenshot({ path: `${OUT}/desktop-autoplay.png` });
+    await ctx.close();
+    continue;
   }
   // Watch silent meanwhile: it plays and doesn't wait for the voice.
   await page.click("#play");
@@ -180,7 +188,7 @@ for (const phone of [false, true]) {
   check(v.playing && v.t > 1.5 && v.failed, `${tag} by choice: Play meanwhile plays silent with captions (${v.t.toFixed(1)} s in)`);
   await page.waitForFunction(() => window.__video.voice.prep() === "ready", null, { timeout: 400000 });
   v = await bar();
-  check(v.button === "Play from the start with presenter" && v.failed && v.t > 1.5, `${tag} by choice: ready while it played silent: offered from the start, not switched under it (${v.playing ? "still playing" : "ended"}, ${v.t.toFixed(0)} s; "${v.text}")`);
+  check(v.button === "Play from the start with voice" && v.failed && v.t > 1.5, `${tag} by choice: ready while it played silent: offered from the start, not switched under it (${v.playing ? "still playing" : "ended"}, ${v.t.toFixed(0)} s; "${v.text}")`);
   await page.screenshot({ path: `${OUT}/${tag}-ready.png` });
   await page.click("#voice-on");
   await page.waitForTimeout(300);
