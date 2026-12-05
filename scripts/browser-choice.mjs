@@ -99,7 +99,7 @@ check(/Not screened yet/.test(lv.trace), "the working-out says it wasn't screene
 await page.locator(".msg.analyst").last().screenshot({ path: "/tmp/choice-livingston.png" });
 // The plan card's button runs exactly what was asked, from the page: no model call to decide it. The card says where the
 // place came from, what's planned in the person's words, and what will run; the place card doesn't ask a second time.
-const convBefore = sent.filter((b) => !/sealed/.test(JSON.stringify(b.system || ""))).length;
+const convBefore = sent.filter((b) => !/"kind":"(screen|study)"/.test(JSON.stringify(b.prompt || ""))).length;
 const placeAsks = await page.evaluate(() => { const b = [...document.querySelectorAll(".shape.proposed [data-op=\"accept\"]")].at(-1); return !!b && !b.hidden; });
 const planCard = await goPlan(page);
 check(/^Ready to screen /.test(planCard?.title || "") && /found from Livingston/.test(planCard?.lines.Site || "") && /^a warehouse or logistics site \(your words: “a warehouse location”\)\.$/.test(planCard?.lines.Planned || "") && /^A constraints screen: \d+ checks against public data/.test(planCard?.lines["What happens"] || ""),
@@ -109,7 +109,7 @@ await page.waitForFunction(() => document.querySelectorAll(".run").length > 0 &&
 await page.waitForTimeout(500);
 const ran = await page.evaluate(() => ({ runs: document.querySelectorAll(".run").length, reply: [...document.querySelectorAll(".msg.analyst")].at(-1)?.textContent || "", user: [...document.querySelectorAll(".msg.user")].at(-1)?.textContent || "",
   input: window.toblerLog.at(-1).events.find((e) => e.tool === "screen_site")?.input || null }));
-const convAfter = sent.filter((b) => !/sealed/.test(JSON.stringify(b.system || ""))).length;
+const convAfter = sent.filter((b) => !/"kind":"(screen|study)"/.test(JSON.stringify(b.prompt || ""))).length;
 check(ran.runs === 1 && convAfter === convBefore, `the card's yes runs the held screen with no conversation call (${ran.runs} run, ${convAfter - convBefore} calls)`);
 // Code's reading of the person's words wins over the analyst's (package E, Rob 27 Nov); the analyst's is kept.
 check(ran.input?.planned === "warehouse or logistics site" && ran.input?.asset_from?.model?.planned === "a warehouse" && /^Yes, screen /.test(ran.user), `what was asked is what ran (${JSON.stringify(ran.input)})`);

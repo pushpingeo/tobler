@@ -10,6 +10,7 @@ import { parseSkill } from "./converse.js";
 import { chooseIndustry } from "./industry.js";
 import { createScreening, SCREEN_RULES } from "./ntrrun.js";
 import { screenConfigSource } from "./screenconfig.js";
+import { PUBLIC_SKILLS, SKILLS_MANIFEST, skillMethod } from "./skillref.js";
 
 // The files every screen reads (paths from the site's root).
 export const CORE_FILES = {
@@ -23,9 +24,7 @@ export const CORE_FILES = {
 };
 // The conversation's own skills; the profile adds its screen and its studies (which run sealed).
 export const CONVERSATION_SKILLS = ["place-finding", "coordinate-reference"];
-// What the conversation says isn't built yet, so the analyst doesn't improvise it (js/converse.js systemPrompt).
-export const COMING_SOON = ["constraints-and-access analysis"];
-
+// Skills only code reads stay public files (js/skillref.js); the rest are named by tobler-api's /skills (B3).
 const skillPath = (name) => `skills/${name}/SKILL.md`;
 
 // The skills a profile uses: the conversation's, its screen, and each study's.
@@ -48,8 +47,19 @@ export async function loadProfile(read, data, stored) {
   // Each skill on its own (lesson 6: fall back per item): one that fails to load is lost alone and named in
   // data.skills_failed; the profile and the other skills still arrive. Before 1 Dec one failed skill left the profile
   // unset, and with it every screen. A skill that failed is asked for again the next time this runs.
+  // The private skills (B3) come as names, versions and descriptions from one manifest; if it doesn't load, each of
+  // them is lost alone and the public ones still arrive.
   const failed = [];
-  await Promise.all(skillNamesFor(profile).filter((n) => !data.skills[n]).map(async (n) => {
+  const wanted = skillNamesFor(profile).filter((n) => !data.skills[n]);
+  const priv = wanted.filter((n) => !PUBLIC_SKILLS.has(n));
+  let manifest = null, manifestWhy = "";
+  if (priv.length) { try { manifest = await read(SKILLS_MANIFEST, "json"); } catch (e) { manifestWhy = String(e?.message || e).slice(0, 160); } }
+  for (const n of priv) {
+    const m = manifest?.skills?.find((x) => x?.name === n);
+    if (m?.version) data.skills[n] = { name: m.name, version: m.version, description: m.description || "", private: true };
+    else failed.push({ skill: n, why: manifest ? "not in Tobler's list of skills" : manifestWhy || "the list of skills didn't load" });
+  }
+  await Promise.all(wanted.filter((n) => PUBLIC_SKILLS.has(n)).map(async (n) => {
     try { data.skills[n] = parseSkill(await read(skillPath(n), "text")); } catch (e) { failed.push({ skill: n, why: String(e?.message || e).slice(0, 160) }); }
   }));
   data.skills_failed = failed;
@@ -81,7 +91,7 @@ export function createCore({ data, host, callClaude, model = "", onRun, onEvent,
   });
   host.profile = () => data.profile || null;
   host.config = screenConfigSource(() => ({ checks: data.checks, assets: data.assets, profile: data.profile }), SCREEN_RULES);
-  host.skillText = host.skillText || ((name) => data.skills?.[name]?.body || "");
+  host.skillText = host.skillText || ((name) => skillMethod(data.skills?.[name]));
   host.screening = createScreening({
     host, callClaude, model, ...(onRun ? { onRun } : {}), ...(onEvent ? { onEvent } : {}), ...(now ? { now } : {}),
     skill: () => data.skills?.[data.profile?.skill || "ntr-screening"],

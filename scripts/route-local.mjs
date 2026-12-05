@@ -12,12 +12,16 @@ const serve = async (route) => {
   try { const body = await readFile(ROOT + p); await route.fulfill({ status: 200, body, contentType: TYPES[extname(p)] || "application/octet-stream" }); }
   catch { await route.fulfill({ status: 404, body: "not found" }); }
 };
+// tobler-api's /skills (B3): the stand-in manifest, so no check reaches the live Worker for it.
+const skills = async (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: await readFile(`${ROOT}/test/fixtures/skills-manifest.json`) });
+const SKILLS_URL = /tobler-api[^/]*\/skills$/;
+const routes = async (ctx) => { await ctx.route("http://localhost:8000/**", serve); await ctx.route(SKILLS_URL, skills); };
 const launch = chromium.launch.bind(chromium);
 chromium.launch = async (...a) => {
   const b = await launch(...a);
   const nc = b.newContext.bind(b);
-  b.newContext = async (...c) => { const ctx = await nc(...c); await ctx.route("http://localhost:8000/**", serve); return ctx; };
+  b.newContext = async (...c) => { const ctx = await nc(...c); await routes(ctx); return ctx; };
   const np = b.newPage.bind(b);
-  b.newPage = async (...c) => { const pg = await np(...c); await pg.context().route("http://localhost:8000/**", serve); return pg; };
+  b.newPage = async (...c) => { const pg = await np(...c); await routes(pg.context()); return pg; };
   return b;
 };

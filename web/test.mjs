@@ -6,8 +6,11 @@ import { served } from "./build.mjs";
 // What's served.
 const s = served(["index.html", "js/core.js", "eval/replay/R1/expected.json", "scripts/x.mjs", "test/a.mjs", "worker/worker.js",
   "web/worker.js", "docs/decisions.md", ".github/workflows/a.yml", ".nojekyll", "CLAUDE.md", "README.md", "package.json",
-  "package-lock.json", "_headers", "data/eval_set.csv", "data/ref/towns/x.json", "coi-sw.js", "robots.txt", "skills/a/SKILL.md"]);
-assert.deepEqual(s, ["index.html", "js/core.js", "data/ref/towns/x.json", "coi-sw.js", "robots.txt", "skills/a/SKILL.md"]);
+  "package-lock.json", "_headers", "data/eval_set.csv", "data/ref/towns/x.json", "coi-sw.js", "robots.txt", "skills/a/SKILL.md",
+  "skills/ntr-screening/SKILL.md", "skills/place-finding/operations.md", "skills/developable-area/SKILL.md", "skills/video-briefing/SKILL.md", "skills/cartography/SKILL.md"]);
+// Skills the model reads are never served (B3); the ones code runs in the page are.
+assert.deepEqual(s, ["index.html", "js/core.js", "data/ref/towns/x.json", "coi-sw.js", "robots.txt",
+  "skills/developable-area/SKILL.md", "skills/video-briefing/SKILL.md", "skills/cartography/SKILL.md"]);
 
 // The /hosted door.
 let seen = null;

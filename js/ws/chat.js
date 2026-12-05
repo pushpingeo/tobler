@@ -1,7 +1,7 @@
 // The conversation: the composer, sending a turn, the analyst's replies, chips, offers and the session log.
 import * as R from "../reference.js";
 import { placeToolDefs, projectSummary } from "../placetools.js";
-import { systemPrompt, buildMessages, runTurn, activityFor } from "../converse.js";
+import { conversationPrompt, buildMessages, runTurn, activityFor } from "../converse.js";
 import { finishTurn, planLines } from "../runreply.js";
 import { lower as lowerLabel } from "../bringin.js";
 import * as SV from "../servicesite.js";
@@ -15,7 +15,6 @@ import { createLogSharer } from "../sharelog.js";
 import { feedbackRow } from "../feedback.js";
 import { coordinateNote } from "../coords.js";
 import { picksFor, pickMessage } from "../assetpicks.js";
-import { COMING_SOON } from "../core.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
@@ -155,7 +154,7 @@ export async function send(text, forModel = text, direct = null) {
     const skillList = conversationSkills();
     W.runLog = turnLog; W.runSteps = steps;
     const res = direct ? await runDirect(direct, turnLog, steps) : await runTurn({
-      system: systemPrompt({ skills: skillList, loaded: skillList.filter((s) => loadedSkills.has(s.name)), comingSoon: COMING_SOON, industryRule: W.profile?.other_requests || "" }),
+      prompt: conversationPrompt({ skills: skillList, loaded: skillList.filter((s) => loadedSkills.has(s.name)), industry: W.profile?.id || null }),
       messages: buildMessages({ recent, summary, userText: forModel }),
       tools: placeToolDefs(skillList),
       maxRounds: CONFIG.workspaceRounds || 10,

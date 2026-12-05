@@ -33,9 +33,9 @@ const toolUse = (...u) => ({ id: "m", type: "message", role: "assistant", stop_r
 const text = (t) => ({ id: "m", type: "message", role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: t }], usage: { input_tokens: 100, output_tokens: 10 } });
 const seen = [];
 function model(body) {
-  const sys = (Array.isArray(body.system) ? body.system.map((b) => b.text).join("") : body.system) || "";
+  const sys = body.prompt ? `prompt:${body.prompt.kind} ${body.prompt.skill?.name || ""}` : ""; // B3: the page names its prompt
   seen.push({ sys: sys.slice(0, 120), tools: (body.tools || []).length });
-  if (/writing one sealed contamination desk study/.test(sys)) return text(cite(RESULT, body));
+  if (/prompt:study contamination-desk-study/.test(sys)) return text(cite(RESULT, body));
   const last = body.messages.at(-1);
   if (Array.isArray(last.content) && last.content.some((b) => b.type === "tool_result")) return text("Possible linkage: the old tip 300 m north and the source protection zone. Past land use isn't in the open records here.");
   return toolUse(["run_study", { place: "Area 1", study: "contamination-desk-study" }]);
@@ -91,7 +91,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(/Potential sources/.test(card?.checks || "") && /Pathways/.test(card?.checks || "") && /Receptors/.test(card?.checks || "") && !/Heritage/.test(card?.checks || ""), `${label}: checks grouped as sources, pathways and receptors, and only the study's (${(card?.groups || []).join(" | ").slice(0, 120)})`);
   check(/What a full desk study would add/.test(card?.adds || "") && /historical maps/.test(card?.adds || ""), `${label}: what a full desk study would add`);
   check(card?.stale !== false, `${label}: no re-assess offer on a study`);
-  const studyCall = seen.find((s) => /contamination desk study/.test(s.sys));
+  const studyCall = seen.find((s) => /contamination-desk-study/.test(s.sys));
   check(studyCall && studyCall.tools === 0, `${label}: the study's judgement is one call with no tools (${JSON.stringify(studyCall)})`);
   // The reply after the run is written in code from the record (plan item 1): no conversation call after the study.
   const reply = await page.evaluate(() => [...document.querySelectorAll(".msg.analyst")].at(-1)?.textContent || "");
@@ -99,7 +99,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(/^\*\*Contamination desk study of Area 1 \(R1\)\*\*: \*\*possible linkages: investigate\*\*\./.test(logged) && /possible linkages? in the open records checked\.[\s\S]*The card above sets out/.test(logged) && !/F-01/.test(logged) && !/Contamination desk study of Area 1/.test(reply),
     `${label}: the reply is written from the record for the log; the page doesn't repeat the card under it (${logged.slice(0, 100)} | ${reply.slice(0, 60)})`);
   await page.locator(".msg.analyst").last().screenshot({ path: `/tmp/study-reply-${label}.png` });
-  const convAfter = seen.slice(seen.indexOf(studyCall) + 1).filter((s) => !/contamination desk study/.test(s.sys));
+  const convAfter = seen.slice(seen.indexOf(studyCall) + 1).filter((s) => !/contamination-desk-study/.test(s.sys));
   check(convAfter.length === 0, `${label}: the model isn't asked to write the reply (${convAfter.length} conversation calls after the study)`);
   await page.locator(".run details.checks").evaluate((d) => { d.open = true; });
   await page.locator(".run .flag details").first().evaluate((d) => { d.open = true; });

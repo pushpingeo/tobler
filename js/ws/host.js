@@ -7,6 +7,7 @@ import { atlasViaWorker, firmsViaWorker, epsgViaWorker } from "../atlasclient.js
 import { CONFIG } from "../config.js";
 import { resolveLayer } from "../fileimport.js";
 import { loadCore, loadProfile, createCore, conversationSkillNames } from "../core.js";
+import { skillMethod, SKILLS_MANIFEST } from "../skillref.js";
 import { W, $, asset, store, ref, places } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, addFindings, clearFindings, showFindings, zoomTo, fitTo, showMeasureLine } from "./map.js";
 import { placeByName, renameTo, splitParts, newPlace, removePlace, applyGeometry, logEdit, addShape } from "./places.js";
@@ -34,7 +35,11 @@ export const conversationSkills = () => conversationSkillNames(W.profile, Object
 
 // Loads the industry index and the chosen (ready) profile, its screening skill if not already loaded, and puts its
 // wording and examples on the page. Called at start and when Settings → Industry changes.
-const read = (path, kind) => fetch(asset(path)).then((r) => (kind === "text" ? r.text() : r.json()));
+// The skills' manifest comes from tobler-api (B3); everything else is one of the site's own files.
+const read = (path, kind) => fetch(path === SKILLS_MANIFEST ? `${CONFIG.proxyUrl.replace(/\/$/, "")}/skills` : asset(path)).then((r) => {
+  if (!r.ok) throw new Error(`${path === SKILLS_MANIFEST ? "Tobler's list of skills" : path} answered ${r.status}`);
+  return kind === "text" ? r.text() : r.json();
+});
 export async function loadIndustry(stored) {
   await loadProfile(read, core, stored);
   W.industries = core.industries;
@@ -70,7 +75,7 @@ export function initHost() {
     headers: {},
     places: () => [...places.values()],
     findPlace: placeByName,
-    skillText: (name) => skills[name]?.body || "",
+    skillText: (name) => skillMethod(skills[name]),
     onCandidates: showCandidates,
     addFindings,
     showFindings,

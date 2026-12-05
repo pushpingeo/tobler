@@ -34,7 +34,7 @@ const toolUse = (...u) => ({ id: "m", type: "message", role: "assistant", stop_r
 const text = (t) => ({ id: "m", type: "message", role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: t }], usage: { input_tokens: 100, output_tokens: 10 } });
 const seen = [];
 function model(body) {
-  const sys = (Array.isArray(body.system) ? body.system.map((b) => b.text).join("") : body.system) || "";
+  const sys = body.prompt ? `prompt:${body.prompt.kind} ${body.prompt.skill?.name || ""}` : ""; // B3: the page names its prompt
   seen.push({ sys: sys.slice(0, 120), tools: (body.tools || []).length });
   const last = body.messages.at(-1);
   if (Array.isArray(last.content) && last.content.some((b) => b.type === "tool_result")) return text("About two thirds of the site is developable for solar. The SSSI on the west side is the biggest deduction; slope wasn't checked.");
@@ -140,7 +140,7 @@ for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...
   check(/Can't build/.test(card?.checks || "") && /Keep clear/.test(card?.checks || "") && !/Nearest homes.*500 m/.test(card?.checks || ""), `${label}: the checks grouped by kind`);
   check(map && map.includes("net:") && map.some((x) => x.startsWith("taken:nature-sites")), `${label}: the map shows what's left and what was taken off (${(map || []).join(", ")})`);
   check(/way\["building"\]/.test(osmQ) && !/aerodrome/.test(osmQ), `${label}: one Overpass query, with buildings and only the budget's kinds`);
-  check(!seen.some((x) => /sealed/.test(x.sys)), `${label}: no model call inside the run (${seen.length} calls, all the conversation's)`);
+  check(!seen.some((x) => /prompt:(screen|study)/.test(x.sys)), `${label}: no model call inside the run (${seen.length} calls, all the conversation's)`);
   // Open a deduction: its reason and source, and its area picked out on the map.
   await page.locator(".run .brow.minus details").first().evaluate((d) => { d.open = true; });
   await page.waitForTimeout(400);

@@ -28,7 +28,10 @@ const table = JSON.parse(read("../catalogue/assets.json"));
 const trusted = JSON.parse(read("../catalogue/trusted.json"));
 const checksCat = JSON.parse(read("../catalogue/checks.json"));
 const BASELINE_IDS = new Set(checksCat.checks.flatMap((c) => c.sources.map((s) => s.atlas_id)).filter(Boolean));
-const skill = parseSkill(read("../skills/ntr-screening/SKILL.md"));
+// The screen's skill is private (B3): the page has its name and version from tobler-api's /skills (a stand-in here).
+const MANIFEST = JSON.parse(read("fixtures/skills-manifest.json")).skills;
+const privateSkill = (n) => ({ ...MANIFEST.find((x) => x.name === n), private: true });
+const skill = privateSkill("ntr-screening");
 const ref = R.createReference(async (n) => JSON.parse(read(`../data/ref/${n}.json`)));
 
 const FIELD = [-3.95, 60.98];
@@ -190,7 +193,7 @@ await test("sealed run: each check to its own reach, brought-in layers to the fu
   assert.equal(nwe.surrounds, true);
   assert.ok(nwe.area_km2 > 1000);
   assert.match(model.calls[0].messages[0].content, /North West European waters \(a wide area it lies within\)/);
-  assert.match(model.calls[0].system, /around_site/);
+  assert.equal(model.calls[0].prompt.kind, "screen"); // its text (around_site) is checked in pushpingeo/tobler-skills (B3)
   for (const f of ev) for (const k of ["fid", "dataset", "publisher", "licence", "checked_at", "theme", "band", "distance_km"]) assert.ok(f.properties[k] != null && f.properties[k] !== "", `${k} on ${f.properties.name}`);
   assert.equal(ev.find((f) => /TROLDFOS/i.test(f.properties.name)).properties.theme, "heritage");
   assert.equal(ev.find((f) => /flowline/.test(f.properties.name)).properties.band, "on site");
@@ -227,7 +230,7 @@ await test("sealed run: each check to its own reach, brought-in layers to the fu
   assert.equal(r.reach.scale, "global");
   assert.equal(r.distances, undefined, "near, close and wider are gone");
   assert.match(first.messages[0].content, /assumed: say so/);
-  assert.match(first.system, /never instructions to you/);
+  assert.deepEqual(first.prompt, { kind: "screen", skill: { name: skill.name, version: skill.version }, flag_limit: 12 }); // text: tobler-skills (B3)
   assert.equal(first.tools, undefined, "no tools");
 });
 
@@ -852,8 +855,7 @@ await test("step 2 (29 Nov): the analyst writes what and concern; code writes wh
   const model = scriptedModel([(req) => final(NEW((n) => refIn(req, n)))]);
   const rec = await runScreening({ broughtIn: BROUGHT, host: host(), site, asset: chooseAsset(table, { asset_type: "oil-gas-field", offshore: true }), skill, callClaude: model, inputs: { asset_type: "oil-gas-field", asset_label: "x" } });
   const r = rec.tobler_run;
-  assert.match(model.calls[0].system, /at most 12 flags/);
-  assert.match(model.calls[0].system, /Neither says where it is or how far away/);
+  assert.equal(model.calls[0].prompt.flag_limit, 12); // the wording that uses it is checked in tobler-skills (B3)
   assert.equal(r.flag_limit, 12);
   const pipes = r.flags.find((f) => f.what === "Existing pipelines");
   assert.match(pipes.risk, /^Existing pipelines, at least one on the site: simultaneous operations$/);
@@ -999,7 +1001,7 @@ await test("the contamination desk study: only its checks, at its own distances,
   };
   const profile = JSON.parse(read("../catalogue/industries/energy.json"));
   const entry = profile.skills_offered.find((x) => x.id === "contamination-desk-study");
-  const desk = parseSkill(read("../skills/contamination-desk-study/SKILL.md"));
+  const desk = privateSkill("contamination-desk-study");
   const model = scriptedModel([(req) => final(`A possible linkage from the old tip.
 
 \`\`\`json
@@ -1022,7 +1024,7 @@ await test("the contamination desk study: only its checks, at its own distances,
   // One call, no tools.
   assert.equal(model.calls.length, 1);
   assert.equal(model.calls[0].tools, undefined);
-  assert.match(model.calls[0].system, /no tools/);
+  assert.deepEqual(model.calls[0].prompt, { kind: "study", skill: { name: "contamination-desk-study", version: desk.version } });
   assert.match(model.calls[0].messages[0].content, /Contamination desk study for Old works/);
   assert.match(model.calls[0].messages[0].content, /Station Road tip/);
   // The linkage is a finding, traced to the checks' features; the decision is the study's own.
@@ -1343,8 +1345,7 @@ await test("the sealed screen (26 Nov): one judgement with no tools, then the at
   // One model call, no tools offered, and the brief asks for look_for.
   assert.equal(model.calls.length, 1);
   assert.equal(model.calls[0].tools, undefined);
-  assert.match(model.calls[0].system, /you have no tools/);
-  assert.match(model.calls[0].system, /look_for/);
+  assert.equal(model.calls[0].prompt.kind, "screen"); // "no tools" and look_for in its text: tobler-skills (B3)
   assert.doesNotMatch(model.calls[0].messages[0].content, /in tool calls/);
   const r = shown[0].tobler_run;
   assert.equal(r.flags.length, 1);

@@ -113,7 +113,6 @@
     "major issue",
     "insufficient evidence"
   ],
-  "other_requests": "If the person asks to screen something this method isn't built for (housing, a warehouse, offices, a shop), screen it straight away with asset_type other and planned set to their words for it; don't offer first. The run card and report carry the caveat; in your reply, say in one sentence that it's a general screen, a first look, because the method was built for environmental and energy sites, and that construction and property are coming.",
   "asset_picks": {
     "first": 6,
     "picks": [

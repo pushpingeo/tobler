@@ -1,0 +1,25 @@
+{
+ "about": "A stand-in for tobler-api's /skills (names, versions, descriptions; never text), for tests and browser checks (B3, 5 Dec 2026). The live list comes from the Worker.",
+ "skills": [
+  {
+   "name": "contamination-desk-study",
+   "version": "0.3-draft",
+   "description": "An early contaminated-land look at a site on land, from open records: the potential sources on and around it, the pathways and the receptors, set out as a preliminary conceptual site model with the possible contaminant linkages, and what a full desk study would add. Use when someone asks about contamination, past land use, landfill, pollution or ground conditions at a site, or picks the contamination desk study."
+  },
+  {
+   "name": "coordinate-reference",
+   "version": "1.2-draft",
+   "description": "Get coordinates right. Use whenever coordinates come in (typed, pasted, in a file, from a service), a result must be measured, overlaid or exported, or data in different datums meet, so every position says what system it's in, every change between systems is the right one for where the site is, and the accuracy accepted is recorded."
+  },
+  {
+   "name": "ntr-screening",
+   "version": "4.4-draft",
+   "description": "Screen a site, onshore or offshore, for non-technical risk (NTR) from published spatial data. Flags anything that could become a risk, concern or delay (land and livelihoods, biodiversity, Indigenous Peoples, cultural heritage, community health and safety, and the operating context), with traced evidence and what wasn't checked. Use when someone asks what risks, sensitivities or constraints a site, block, field, route or area might raise."
+  },
+  {
+   "name": "place-finding",
+   "version": "4.19",
+   "description": "Turn words into a place on the map. Use when someone names a place, an asset or a project (\"the Jackdaw platform\", \"solar farm 10 km north of Mocuba\"), or describes an area (\"a 3 km\u00b2 block around\u2026\", \"a 5 km corridor along\u2026\"), so the result is a pin, line or area with its evidence and a confidence rating."
+  }
+ ]
+}

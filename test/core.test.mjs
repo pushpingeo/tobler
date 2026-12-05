@@ -2,10 +2,13 @@
 // page, the gate and try-requests.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { loadCore, loadProfile, createCore, skillNamesFor, conversationSkillNames, CORE_FILES, COMING_SOON } from "../js/core.js";
+import { loadCore, loadProfile, createCore, skillNamesFor, conversationSkillNames, CORE_FILES } from "../js/core.js";
+import { SKILLS_MANIFEST, isSkillMarker } from "../js/skillref.js";
 import { catalogueOf } from "../js/screenconfig.js";
 
-const read = async (path, kind) => (kind === "text" ? readFileSync(path, "utf8") : JSON.parse(readFileSync(path, "utf8")));
+// The skills the model reads are named by tobler-api's /skills (B3); here, its stand-in.
+const read = async (path, kind) => (path === SKILLS_MANIFEST ? JSON.parse(readFileSync("test/fixtures/skills-manifest.json", "utf8"))
+  : kind === "text" ? readFileSync(path, "utf8") : JSON.parse(readFileSync(path, "utf8")));
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 let n = 0;
 const test = async (name, fn) => { await fn(); n++; console.log(`ok ${name}`); };
@@ -21,7 +24,22 @@ await test("loads every core file and the profile's skills: the conversation's, 
 
 await test("the conversation loads only its own skills; the screen and studies stay sealed", () => {
   assert.deepEqual(conversationSkillNames(data.profile, Object.keys(data.skills)).sort(), ["coordinate-reference", "place-finding"]);
-  assert.deepEqual(COMING_SOON, ["constraints-and-access analysis"]);
+});
+
+await test("private skills come from the manifest with no text; public ones (code reads them) from their files (B3)", async () => {
+  for (const n of ["contamination-desk-study", "coordinate-reference", "ntr-screening", "place-finding"]) {
+    assert.equal(data.skills[n].private, true, n);
+    assert.equal(data.skills[n].body, undefined, n);
+    assert.ok(data.skills[n].version && data.skills[n].description, n);
+  }
+  assert.ok(data.skills["developable-area"].body.includes("## Rules"));
+  // The manifest not loading loses the private skills alone, each named; the public one still arrives.
+  const down = async (path, kind) => { if (path === SKILLS_MANIFEST) throw new Error("tobler-api answered 503"); return read(path, kind); };
+  const d = {};
+  await loadProfile(down, d, null);
+  assert.deepEqual(d.skills_failed.map((f) => f.skill).sort(), ["contamination-desk-study", "coordinate-reference", "ntr-screening", "place-finding"]);
+  assert.match(d.skills_failed[0].why, /503/);
+  assert.ok(d.skills["developable-area"]);
 });
 
 await test("a skill that fails to load is lost alone: the profile and the other skills still arrive (1 Dec)", async () => {
@@ -68,7 +86,8 @@ await test("createCore: the host gets the files, the config and the screening, o
   assert.equal(host.config().id, "default");
   assert.equal(typeof host.screening.screen, "function");
   assert.equal(host.screening.assetTable().assets.solar.label, json("catalogue/assets.json").assets.solar.label);
-  assert.ok(host.skillText("place-finding").length > 100);
+  assert.ok(isSkillMarker(host.skillText("place-finding")), "a private skill loads as a marker");
+  assert.ok(host.skillText("developable-area").length > 100, "a public one as its text");
 });
 
 await test("before the files are in, the host answers with empty defaults and no config; after, it's live", async () => {

@@ -37,9 +37,9 @@ const toolUse = (...u) => ({ id: "m", type: "message", role: "assistant", stop_r
 const text = (t) => ({ id: "m", type: "message", role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: t }], usage: { input_tokens: 100, output_tokens: 10 } });
 const asked = [];
 function model(body) {
-  const sys = (Array.isArray(body.system) ? body.system.map((b) => b.text).join("") : body.system) || "";
+  const sys = body.prompt ? `prompt:${body.prompt.kind} ${body.prompt.skill?.name || ""}` : ""; // B3: the page names its prompt
   const n = body.messages.length;
-  if (/one sealed screen/.test(sys)) {
+  if (/prompt:screen/.test(sys)) {
     screens++;
     return text(cite(result(), body));
   }

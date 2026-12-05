@@ -3,7 +3,6 @@
 // source for the card, the map and later exports. No DOM, so the page, the scripts and the tests share it.
 import * as turf from "./vendor/turf.js";
 import * as R from "./reference.js";
-import { FENCE_RULE } from "./fence.js";
 import { createPlaceTools } from "./placetools.js";
 import { fileOriginText } from "./fileimport.js";
 import { serviceOriginText } from "./servicesite.js";
@@ -33,6 +32,7 @@ import { areaBudget, budgetLines } from "./areabudget.js";
 import { budgetRules, resolveDeductions, reachByCheck, classMatches, budgetSummary, netWords } from "./developable.js";
 import { placeRole, coverageIn, whereText, applySearchArea, reword, sameShape, SEARCH_BAND, SEARCH_NOTE } from "./siterole.js";
 import { presentationCrs } from "./presentation.js";
+import { skillReady } from "./skillref.js";
 
 // The band for a piece of evidence: a wide area the site lies within is "around the site", not "on site".
 export const AROUND = "around the site";
@@ -102,23 +102,9 @@ export function footprintOf(feature, asset) {
 // couldn't answer goes in data_gaps, and up to three kinds of evidence the analyst would look for go in look_for:
 // after the run, code searches the atlas for them and offers the layers to the person (js/bringin.js). Before this,
 // the analyst searched the catalogue itself and brought in layers nobody asked for (Welsh layers at Stanlow).
-export function systemForScreen(skill, flagLimit = FLAG_LIMIT) {
-  return `You are Tobler's screening analyst, writing one sealed screen of one site for environmental constraints and environmental and social (E&S) risk. Nobody is chatting with you and you have no tools: the run has already carried out the checks, measured in code, and gives them in the first message. Judge them as the method says, then write the result.
-
-- ${FENCE_RULE}
-- The site, its footprint, the asset type, the stage and the distances are fixed by this run and given in the first message. Use them as given; don't ask about them and don't change them. If the stage or asset type was assumed, say so in the summary.
-- Never work out a distance yourself: the checks give them, measured from the footprint edge.
-- Items marked "around the site" are wide areas the site lies within: seas, regions, very large designations. They are not features on the site. Mention one only where being inside it matters for this project.
-- Name features and datasets as the checks name them.
-- A flag's "what" names the thing and its "concern" lists what could happen to it or because of it ("noise and visual change for the occupants"). Neither says where it is or how far away, not even in passing ("on the site", "across the site", "at the edge", "next to", "near", "nearby", "close to", "80 m from"): the run writes that from the measurement, and a concern that says where is left off the card.
-- A flag's evidence is a list of ids, never retyped names or distances: an evidence id (E7) from the checks' lines, or a check's id in square brackets ([heritage.listed-buildings]) when the check found something. The run fills in names, distances, sources and licences from the ids. Something you can't cite by id can't support a flag: put it in data_gaps.
-- What the checks couldn't answer, and evidence that matters for this site that no check covers, goes in data_gaps. Name up to three of those that a published map layer could answer in look_for, with two or three short words that would be in such a layer's title. Tobler searches for them after the run and asks the person before bringing anything in.
-- Your reply is the result: the short summary, then the JSON block, exactly as the method's Output section says.
-- Keep the result compact so it fits in one reply: summary under 300 words; at most ${flagLimit} flags, each next_step one short line; at most 4 evidence items per flag (the nearest or strongest, and say in "why" how many more there are); "data_gaps" at most 12 short lines; leave "checked" as an empty list, because the run records what was checked itself. Keep your thinking before the result short: the reply limit (16,000 tokens) includes it.
-
-<method skill="${skill.name}" version="${skill.version}">
-${skill.body}
-</method>`;
+export function screenPrompt(skill, flagLimit = FLAG_LIMIT) {
+  // The prompt by name (B3, 5 Dec 2026): its text is in the private repo pushpingeo/tobler-skills, built by tobler-api.
+  return { kind: "screen", skill: { name: skill.name, version: skill.version }, flag_limit: flagLimit };
 }
 
 // What the analyst named for the atlas search after the run: at most three, each { what, words, topic }.
@@ -279,20 +265,9 @@ function checkedFrom(tool, input, out) {
 // tools, with a host whose only place is the site footprint and whose findings go into the run, not the map.
 export const SCREEN_MAX_TOKENS = 16000;
 
-// A study's system prompt: one sealed judgement from the checks, no tools.
-export function systemForStudy(skill) {
-  return `You are Tobler's analyst, writing one sealed ${skill.name.replace(/-/g, " ")} for one site. Nobody is chatting with you and you have no tools: the run has already carried out the checks, measured in code, and gives them in the first message. Judge them as the method says, then write the result.
-
-- ${FENCE_RULE}
-- Never work out a distance or an area yourself: use the distances the checks give.
-- Name features and datasets as the checks name them.
-- A flag's "what" names the thing and its "concern" lists what could happen to it or because of it ("noise and visual change for the occupants"). Neither says where it is or how far away, not even in passing ("on the site", "across the site", "at the edge", "next to", "near", "nearby", "close to", "80 m from"): the run writes that from the measurement, and a concern that says where is left off the card.
-- A linkage's evidence is a list of ids, never retyped names or distances: an evidence id (E7) or a check's id in square brackets ([ground.landfill]) when that check found something, as the checks below give them. The run fills in names, distances and sources from the ids. Something you can't cite by id can't support a linkage: put it in data_gaps.
-- Your reply is the result: the short summary, then the JSON block, exactly as the method's Output section says. Keep your thinking short: the reply limit includes it.
-
-<method skill="${skill.name}" version="${skill.version}">
-${skill.body}
-</method>`;
+// A study's prompt, by name: one sealed judgement from the checks, no tools (text in pushpingeo/tobler-skills).
+export function studyPrompt(skill) {
+  return { kind: "study", skill: { name: skill.name, version: skill.version } };
 }
 
 export function studyMessage({ siteName, describe, origin, reach, baseline, searchArea = null, study }) {
@@ -307,10 +282,10 @@ export function studyMessage({ siteName, describe, origin, reach, baseline, sear
   ].filter(Boolean).join("\n");
 }
 
-async function studyTurn({ skill, callClaude, message, onEvent, system = null }) {
+async function studyTurn({ skill, callClaude, message, onEvent, prompt = null }) {
   const t0 = Date.now();
   const messages = [{ role: "user", content: message }];
-  const resp = await callClaude({ system: system || systemForStudy(skill), messages });
+  const resp = await callClaude({ prompt: prompt || studyPrompt(skill), messages });
   onEvent({ type: "round", round: 0, ms: Date.now() - t0, input_tokens: resp.usage?.input_tokens || 0, output_tokens: resp.usage?.output_tokens || 0, tools: 0 });
   const text = (resp.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
   return { text, usage: { input_tokens: resp.usage?.input_tokens || 0, output_tokens: resp.usage?.output_tokens || 0 }, history: [...messages, { role: "assistant", content: resp.content || [] }], stopReason: resp.stop_reason };
@@ -824,7 +799,7 @@ export async function judge(run) {
   const screenMessage = () => firstMessage({ siteName: site.name, describe, inputs, reach: reachRec, footprintNote: fp.note, origin, baseline: baselineLines.join("\n") || null, inside, searchArea: searchNote });
   const res = budget ? { text: "", usage: { input_tokens: 0, output_tokens: 0 }, history: [], stopReason: null }
     : study ? await studyTurn({ skill, study, callClaude, message: studyMessage({ siteName: site.name, describe, origin, reach: reachRec, baseline: baselineLines.join("\n"), searchArea: searchNote, study }), onEvent })
-    : await studyTurn({ skill, callClaude, message: screenMessage(), onEvent, system: systemForScreen(skill, flagLimit) });
+    : await studyTurn({ skill, callClaude, message: screenMessage(), onEvent, prompt: screenPrompt(skill, flagLimit) });
   let parsed = budgetOut ? { json: { flags: [], data_gaps: [], checked: [] }, summary: budgetSummary(budgetOut.budget) } : parseResult(res.text);
   const usage = { ...res.usage };
   let repaired = false;
@@ -856,7 +831,7 @@ export async function judge(run) {
     debug.repairs = [];
     for (const a of attempts) {
       try {
-        const resp = await callClaude({ system: study ? systemForStudy(skill) : systemForScreen(skill, flagLimit), messages: a.messages });
+        const resp = await callClaude({ prompt: study ? studyPrompt(skill) : screenPrompt(skill, flagLimit), messages: a.messages });
         usage.input_tokens += resp.usage?.input_tokens || 0; usage.output_tokens += resp.usage?.output_tokens || 0;
         const t2 = (resp.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
         const again = parseResult(t2);
@@ -1065,7 +1040,7 @@ export async function reassess({ record, km, skill, callClaude: call, now = () =
       ? "Write the short summary and the JSON block as the method says. Features outside the area are out of scope for this view (they were found and stay in the run); gaps still stand."
       : "Write the short summary and the JSON block as the method says. Features beyond the new distance are out of scope; gaps still stand.",
   ].filter(Boolean).join("\n\n");
-  const resp = await callClaude({ system: systemForScreen(skill), messages: [{ role: "user", content: message }] });
+  const resp = await callClaude({ prompt: screenPrompt(skill), messages: [{ role: "user", content: message }] });
   const text = (resp.content || []).filter((b) => b.type === "text").map((b) => b.text).join("").trim();
   const parsed = parseResult(text);
   if (!parsed.json) throw new Error("The re-assessment came back without a readable result. The earlier flags are unchanged.");
@@ -1221,13 +1196,13 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         if (!entry) {
           const sk = typeof skill === "function" ? skill() : skill;
           const tb = tableNow();
-          if (!sk?.body || !tb?.assets || !Object.keys(tb.assets).length) return { unknown: "the screening method hasn't loaded yet" };
+          if (!skillReady(sk) || !tb?.assets || !Object.keys(tb.assets).length) return { unknown: "the screening method hasn't loaded yet" };
           const { assetId, planned, asset, said } = await screenSetup(i, place, tb);
           run = openRun({ ...base, asset, said, skill: sk, inputs: { asset_type: assetId || "other", extent: i.extent === "inside" ? "inside" : "around" } });
           extra = { asset_label: assetId ? tb.assets[assetId].label : planned || null };
         } else {
           const sk = skillFor(entry.skill);
-          if (!sk?.body || !catalogue()?.checks?.length) return { unknown: `the ${entry.label.toLowerCase()} method hasn't loaded yet` };
+          if (!skillReady(sk) || !catalogue()?.checks?.length) return { unknown: `the ${entry.label.toLowerCase()} method hasn't loaded yet` };
           const d0 = await R.describe(host.ref, place.feature);
           if (entry.kind === "budget") {
             // The run itself refuses these with its own words; the plan only says it can't be worked out here.
@@ -1267,7 +1242,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     async screen(i, place) {
       const sk = typeof skill === "function" ? skill() : skill;
       const tb = tableNow();
-      if (!sk?.body || !tb?.assets || !Object.keys(tb.assets).length) throw new Error("The screening method or the asset table hasn't loaded yet; try again in a moment.");
+      if (!skillReady(sk) || !tb?.assets || !Object.keys(tb.assets).length) throw new Error("The screening method or the asset table hasn't loaded yet; try again in a moment.");
       const { assetId, planned, site, asset, said } = await screenSetup(i, place, tb);
       const id = `R${++n}`;
       // For the page's progress line: what's being screened, so it can say roughly how long it takes.
@@ -1298,7 +1273,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     // at its own distances, then one judgement. It shares the run numbering, card, report and share link.
     async study(entry, place, i = {}) {
       const sk = skillFor(entry.skill);
-      if (!sk?.body) throw new Error(`The ${entry.label.toLowerCase()} method hasn't loaded yet; try again in a moment.`);
+      if (!skillReady(sk)) throw new Error(`The ${entry.label.toLowerCase()} method hasn't loaded yet; try again in a moment.`);
       // No checks to run means the catalogue or the asset table isn't in (still loading, or it failed): refuse, as a
       // screen does. A study that ran now would run nothing and still write a record (invariant 4; 1 Dec).
       if (!catalogue()?.checks?.length) throw new Error(`The checks for the ${entry.label.toLowerCase()} haven't loaded yet; try again in a moment, or reload the page if this keeps happening.`);

@@ -1,4 +1,6 @@
-// Calls Claude through the Worker, or directly with a visitor's own key (kept for this tab only).
+// Calls Claude through the Worker. The page names a prompt and its skills; tobler-api adds the text (B3, 5 Dec 2026).
+// A visitor's own key (kept for this tab only) goes to the Worker in the body, used for that call alone and never
+// stored there; it can't go straight to Anthropic any more, since only the Worker has the prompts.
 import { CONFIG } from "./config.js?v=m2b";
 
 const KEY_STORE = "gisanalyst.anthropicKey";
@@ -28,22 +30,16 @@ export async function callClaude(args) {
   }
 }
 
-async function callOnce({ system, messages, tools, maxTokens }) {
-  // Cache the system prompt and tool definitions: every round of a turn sends them unchanged.
+async function callOnce({ prompt, messages, tools, maxTokens }) {
+  // Cache the tool definitions: every round of a turn sends them unchanged. The Worker caches the system prompt.
   const cachedTools = tools?.length ? tools.map((t, i) => (i === tools.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)) : tools;
-  const body = { model: CONFIG.model, max_tokens: maxTokens || CONFIG.maxTokens, system: typeof system === "string" ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] : system, messages, tools: cachedTools };
   const key = getUserKey();
+  const body = { model: CONFIG.model, max_tokens: maxTokens || CONFIG.maxTokens, prompt, messages, tools: cachedTools, ...(key ? { own_key: key } : {}) };
   const size = JSON.stringify(body).length;
   if (size > 100000) console.warn(`Claude request is ${Math.round(size / 1000)} kB; the Worker refuses over 120 kB.`);
-  const res = key
-    ? await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-        body: JSON.stringify(body),
-      })
-    : await fetch(CONFIG.proxyUrl.replace(/\/$/, "") + "/v1/messages", {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
-      });
+  const res = await fetch(CONFIG.proxyUrl.replace(/\/$/, "") + "/v1/messages", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+  });
   if (res.status === 429) {
     const j = await res.json().catch(() => ({}));
     throw new LimitReached(j.message || "The demo's daily limit has been reached.");

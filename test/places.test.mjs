@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
 import * as R from "../js/reference.js";
 import { createPlaceTools, placeToolDefs, projectSummary, cleanName, placeName } from "../js/placetools.js";
-import { buildMessages, runTurn, parseSkill } from "../js/converse.js";
+import { buildMessages, runTurn, resultFor } from "../js/converse.js";
+import { skillMethod, isSkillMarker } from "../js/skillref.js";
 import { BLOCK_REF, findFeaturesNear } from "../js/gazetteer.js";
 import { rateConfidence, runCheck } from "../js/confidence.js";
 
@@ -14,7 +15,9 @@ const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a}
 
 const ref = R.createReference(async (n) => JSON.parse(readFileSync(new URL(`../data/ref/${n}.json`, import.meta.url))));
 const anchors = JSON.parse(readFileSync(new URL("../catalogue/anchors.json", import.meta.url))).sources;
-const skill = parseSkill(readFileSync(new URL("../skills/place-finding/SKILL.md", import.meta.url), "utf8"));
+// The place-finding skill is private (B3): the page knows its name, version and description; its text is added by
+// tobler-api. The load_skill result carries a marker.
+const skill = { ...JSON.parse(readFileSync(new URL("./fixtures/skills-manifest.json", import.meta.url), "utf8")).skills.find((x) => x.name === "place-finding"), private: true };
 
 // Fake network: NSTA answers for Jackdaw and block 30/2, Nominatim finds nothing.
 const calls = [];
@@ -35,7 +38,7 @@ function memoryHost() {
     ref, anchors, fetchFn, headers: {}, list,
     places: () => list,
     findPlace: (n) => list.find((p) => p.name.toLowerCase() === String(n).toLowerCase()),
-    skillText: () => skill.body,
+    skillText: () => skillMethod(skill),
     addPlace({ feature, origin, scale }) { const p = { name: `Area ${list.length + 1}`, feature, origin, status: "proposed", edits: [], ...(scale ? { scale, scaleFrom: "request" } : {}) }; list.push(p); return p; },
     updatePlace(name, feature, words) { const p = this.findPlace(name); p.feature = feature; p.edits.push({ change: words }); },
     renamePlace(name, to) { this.findPlace(name).name = to; },
@@ -84,10 +87,13 @@ await test("typed coordinates are a place: read in code, not searched as a name 
   assert.ok(calls.some((u) => /nominatim/.test(u)), "the name was searched");
 });
 
-await test("skill file parses", () => {
+await test("a private skill loads as a marker that passes through to the Worker unchanged (B3)", async () => {
   assert.equal(skill.name, "place-finding");
   assert.match(skill.description, /Turn words into a place/);
-  assert.ok(skill.body.includes("## Confidence"));
+  const out = await createPlaceTools(memoryHost()).exec("load_skill", { name: "place-finding" });
+  assert.equal(out.method, `[tobler-skill:place-finding@${skill.version}]`);
+  assert.ok(isSkillMarker(out.method));
+  assert.equal(resultFor("load_skill", out), out.method);
 });
 
 await test("block references are recognised", () => {
@@ -320,7 +326,7 @@ await test("a turn runs tools and every tool_use gets a result", async () => {
   ];
   const seen = [];
   const res = await runTurn({
-    system: "s", messages: [{ role: "user", content: "x" }], tools: placeToolDefs([skill]),
+    prompt: { kind: "conversation" }, messages: [{ role: "user", content: "x" }], tools: placeToolDefs([skill]),
     exec: (n, i) => t.exec(n, i),
     callClaude: async ({ messages }) => { seen.push(messages); return script.shift(); },
   });

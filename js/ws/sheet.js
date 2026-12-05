@@ -41,8 +41,8 @@ function paintSettings() {
   form.key.value = "";
   form.key.placeholder = key ? `Using your key (…${key.slice(-4)})` : "sk-ant-…";
   $("key-status").textContent = key
-    ? "Your key is in use for this tab: calls go straight to Anthropic and are billed to you. Clear it to go back to Tobler's shared allowance."
-    : "Optional. Without one, Tobler's shared daily allowance is used. A key is kept for this tab only and sent straight to Anthropic.";
+    ? "Your key is in use for this tab: Tobler's server passes it to Anthropic with each call (never storing it), and calls are billed to you. Clear it to go back to Tobler's shared allowance."
+    : "Optional. Without one, Tobler's shared daily allowance is used. A key is kept for this tab only. Tobler's server passes it to Anthropic with each call and never stores it.";
 }
 function paintIndustryAbout() {
   const i = (W.industries?.industries || []).find((x) => x.id === form.industry.value);

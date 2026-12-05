@@ -6,21 +6,22 @@ import { readFileSync } from "node:fs";
 import * as turf from "@turf/turf";
 import * as R from "../js/reference.js";
 import { createPlaceTools, placeToolDefs, projectSummary } from "../js/placetools.js";
-import { systemPrompt, buildMessages, runTurn } from "../js/converse.js";
+import { conversationPrompt, buildMessages, runTurn } from "../js/converse.js";
+import { withManifest, anthropicBody } from "./private-skills.mjs";
 import { finishTurn } from "../js/runreply.js";
 import { offerSummary } from "../js/bringin.js";
 import { coordinateNote } from "../js/coords.js";
 import { industryNote } from "../js/industry.js";
 import { atlasCall } from "./atlas-client.mjs";
 import { evidenceOf } from "../js/ntrrun.js";
-import { loadCore, createCore, conversationSkillNames, COMING_SOON } from "../js/core.js";
+import { loadCore, createCore, conversationSkillNames } from "../js/core.js";
 import { siteChange, runLines } from "../js/outofdate.js";
 import { firmsCall } from "./firms-client.mjs";
 
 const UA = { "User-Agent": "tobler-try/1.0 (+https://github.com/pushpingeo/tobler)" };
 const ref = R.createReference(async (n) => JSON.parse(readFileSync(`data/ref/${n}.json`, "utf8")));
 // The core (js/core.js): the catalogue files, the profile and its skills, as the page loads them.
-const readCore = async (path, kind) => (kind === "text" ? readFileSync(path, "utf8") : JSON.parse(readFileSync(path, "utf8")));
+const readCore = await withManifest(async (path, kind) => (kind === "text" ? readFileSync(path, "utf8") : JSON.parse(readFileSync(path, "utf8"))));
 const core = await loadCore(readCore, { industry: process.env.INDUSTRY });
 const { profile, industries } = core;
 // EPSG registry through the live Worker, as the page does (the Worker serves Tobler's origin only).
@@ -43,12 +44,12 @@ const epsgCall = async ({ path, query }) => {
 const convSkills = conversationSkillNames(profile, Object.keys(core.skills)).map((n) => core.skills[n]);
 let spend = { input: 0, output: 0 };
 
-async function callClaude({ system, messages, tools, maxTokens }) {
+async function callClaude({ prompt, messages, tools, maxTokens }) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: maxTokens || 8000, system, messages, tools }),
+      body: JSON.stringify(await anthropicBody({ prompt, messages, tools, maxTokens }, { model: "claude-haiku-5-5" })),
     });
     if (r.ok) { const j = await r.json(); spend.input += j.usage?.input_tokens || 0; spend.output += j.usage?.output_tokens || 0; return j; }
     if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, 5000 * (attempt + 1))); continue; }
@@ -134,7 +135,7 @@ for (const conv of convs) {
     said.push(text);
     try {
       const res = await runTurn({
-        system: systemPrompt({ skills: convSkills, loaded, comingSoon: COMING_SOON, industryRule: profile.other_requests }),
+        prompt: conversationPrompt({ skills: convSkills, loaded, industry: profile.id }),
         messages: buildMessages({ recent, summary: [await projectSummary(ref, list, list.at(-1)?.name, null, runLines([...host.screening.runs.values()].map((record) => ({ record, change: siteChange(record, list.find((q) => q.id === record.tobler_run.place_id) || null), replacedBy: record.tobler_run.replaced_by }))).concat([...host.screening.runs.values()].filter((x) => !x.tobler_run.replaced_by).map((x) => offerSummary(x.tobler_run)).filter(Boolean).map((l) => `- ${l}`))), industryNote(profile, industries)].join("\n"), userText: coordinateNote(text) ? `${text}\n\n${coordinateNote(text)}` : text }),
         tools: placeToolDefs(convSkills),
         maxRounds: 14,

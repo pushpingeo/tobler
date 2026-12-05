@@ -11,6 +11,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import * as R from "../js/reference.js";
 import { loadCore, createCore } from "../js/core.js";
+import { withManifest, anthropicBody } from "./private-skills.mjs";
 import { atlasCall } from "./atlas-client.mjs";
 import { firmsCall } from "./firms-client.mjs";
 import { CONFIG } from "../js/config.js";
@@ -34,13 +35,13 @@ const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 const model = CONFIG.model;
 let spend = { input: 0, output: 0 };
 
-async function callClaude({ system, messages, tools, maxTokens }) {
+async function callClaude({ prompt, messages, tools, maxTokens }) {
   if (offline) return { content: [{ type: "text", text: "Offline.\n```json\n{\"decision\":\"\",\"decision_why\":\"\",\"flags\":[],\"data_gaps\":[],\"checked\":[]}\n```" }], usage: { input_tokens: 0, output_tokens: 0 }, stop_reason: "end_turn" };
   for (let attempt = 0; attempt < 4; attempt++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model, max_tokens: maxTokens || 8000, system, messages, tools }),
+      body: JSON.stringify(await anthropicBody({ prompt, messages, tools, maxTokens }, { model })),
     });
     if (r.ok) { const j = await r.json(); spend.input += j.usage?.input_tokens || 0; spend.output += j.usage?.output_tokens || 0; return j; }
     if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, 5000 * (attempt + 1))); continue; }
@@ -63,7 +64,8 @@ function epsgCall({ path, query = {} }) {
   return epsgSeen.get(key);
 }
 
-const readCore = async (path, kind) => (kind === "text" ? readFileSync(path, "utf8") : json(path));
+// The skills' manifest comes from the private repo (B3), as the page gets it from tobler-api.
+const readCore = await withManifest(async (path, kind) => (kind === "text" ? readFileSync(path, "utf8") : json(path)));
 
 // One screen, as the page runs it. Returns the run record and the log events the trust checks read.
 async function screenSite(site) {

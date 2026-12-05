@@ -12,6 +12,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: The private skills and prompts (pushpingeo/tobler-skills, B3)
+        uses: actions/checkout@v4
+        with: { repository: pushpingeo/tobler-skills, token: "${{ secrets.TOBLER_SKILLS_TOKEN }}", path: worker/private }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci || npm install

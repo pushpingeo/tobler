@@ -10,7 +10,9 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import * as turf from "@turf/turf";
 import * as R from "../js/reference.js";
 import { createPlaceTools, placeToolDefs, projectSummary } from "../js/placetools.js";
-import { parseSkill, systemPrompt, buildMessages, runTurn } from "../js/converse.js";
+import { conversationPrompt, buildMessages, runTurn } from "../js/converse.js";
+import { skillMethod } from "../js/skillref.js";
+import { loadPrivate, anthropicBody } from "./private-skills.mjs";
 import { probeOverpass } from "./probe-overpass.mjs";
 import { atlasCall } from "./atlas-client.mjs";
 
@@ -53,14 +55,16 @@ function iou(a, b) {
 
 const ref = R.createReference(async (n) => JSON.parse(readFileSync(`data/ref/${n}.json`, "utf8")));
 const anchors = JSON.parse(readFileSync("catalogue/anchors.json", "utf8")).sources;
-const skill = parseSkill(readFileSync("skills/place-finding/SKILL.md", "utf8"));
+// The place-finding skill is private (B3): its name and version from the bundle; its text goes in on the way out.
+const priv = await loadPrivate();
+const skill = { ...priv.manifest().skills.find((x) => x.name === "place-finding"), private: true };
 
-async function callClaude({ system, messages, tools }) {
+async function callClaude({ prompt, messages, tools }) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: MAX_TOKENS, system, messages, tools }),
+      body: JSON.stringify(await anthropicBody({ prompt, messages, tools, maxTokens: MAX_TOKENS }, { model: MODEL })),
     });
     if (r.ok) return r.json();
     if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, 5000 * (attempt + 1))); continue; }
@@ -78,7 +82,7 @@ function memoryHost() {
     atlas: process.env.ATLAS_MCP_KEY ? (tool, args) => atlasCall(tool, args) : null,
     places: () => list,
     findPlace: (n) => list.find((p) => p.name.toLowerCase() === String(n).toLowerCase()),
-    skillText: () => skill.body,
+    skillText: () => skillMethod(skill),
     addPlace({ feature, origin }) { const p = { name: `Area ${list.length + 1}`, feature, origin, status: "proposed", edits: [] }; list.push(p); return p; },
     updatePlace(name, feature, words) { const p = this.findPlace(name); p.feature = feature; p.edits.push({ change: words }); },
     renamePlace(name, to) { this.findPlace(name).name = to; },
@@ -114,7 +118,7 @@ for (const s of sites) {
   let rec;
   try {
     const turn = async (recent, text) => runTurn({
-      system: systemPrompt({ skills: [skill], comingSoon: [] }),
+      prompt: conversationPrompt({ skills: [skill], comingSoon: false }),
       messages: buildMessages({ recent, summary: await projectSummary(ref, host.list, null), userText: text }),
       tools: placeToolDefs([skill]),
       exec: (n, i) => tools.exec(n, i),
