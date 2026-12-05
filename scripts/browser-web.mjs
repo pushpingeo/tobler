@@ -56,6 +56,9 @@ await page.waitForFunction(() => window.__report?.ready, null, { timeout: 120000
 const rep = await page.evaluate(() => ({ isolated: crossOriginIsolated, path: location.pathname, search: location.search, hash: location.hash.length, h1: document.querySelector("h1")?.textContent || "" }));
 check(rep.isolated, "the report is cross-origin isolated");
 check(loads === 1, `the report loaded once, with no isolation reload (${loads})`);
+// coi-sw.js is retired (5 Dec): nothing registers it, and the stub it became answers nothing.
+const sws = await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.map((x) => x.active?.scriptURL || "installing")));
+check(sws.length === 0, `the report registers no service worker (${sws.join(", ") || "none"})`);
 check(rep.path === "/report" && rep.search === "?u=metric" && rep.hash > 100, `report.html keeps its query and the run through the redirect (${rep.path}${rep.search}, hash ${rep.hash} chars)`);
 check(rep.h1.length > 0, `the report shows the run (${rep.h1.slice(0, 60)})`);
 check(errors.length === 0, `the report has no page errors (${errors.join(" | ") || "none"})`);

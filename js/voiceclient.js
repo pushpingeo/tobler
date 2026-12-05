@@ -25,7 +25,7 @@ export const byChoice = () => CONFIG.voiceByChoice !== false && !autoVoice();
 export const asksFirst = () => byChoice() || coarse();
 export { modelCachedHere as modelCached };
 export const MODEL_MB = 93;
-// Threads for the voice: up to four, only on a cross-origin-isolated page (one otherwise, as GitHub Pages gives).
+// Threads for the voice: up to four, only on a cross-origin-isolated page (one otherwise, as on GitHub Pages).
 // Safari (and every iOS browser, which is Safari underneath) gets one thread: on Rob's Mac (3 Dec night) the threaded
 // start hung there without an error. Threads stay where they've been seen to work.
 export const isWebKit = (ua = globalThis.navigator?.userAgent || "") => /iPad|iPhone|iPod/.test(ua) || (/Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|Android/.test(ua));
@@ -119,7 +119,7 @@ export function createVoice({ get, onState = () => {} } = {}) {
     return (g2p = createG2P(dict, lex));
   }
   // Start the voice: words, then the model (from the cache, or downloaded with progress). Safe to call twice.
-  // Several threads when the page is cross-origin isolated (js/isolate.js); if the threaded start fails, once more
+  // Several threads when the page is cross-origin isolated (tobler-web's headers, web/_headers); if the threaded start fails, once more
   // on one thread, which is how it ran before 3 Dec.
   let forced = null; // 1 once a threaded voice has hung: the rest of this page's life uses one thread
   function load() {

@@ -4,12 +4,14 @@ import { chromium } from "playwright-core";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { extname } from "node:path";
+import { headersFor } from "./web-headers.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm", ".md": "text/markdown", ".geojson": "application/json", ".pbf": "application/x-protobuf", ".parquet": "application/octet-stream", ".fgb": "application/octet-stream", ".csv": "text/csv", ".txt": "text/plain" };
 const serve = async (route) => {
   const u = new URL(route.request().url());
   let p = decodeURIComponent(u.pathname); if (p.endsWith("/")) p += "index.html";
-  try { const body = await readFile(ROOT + p); await route.fulfill({ status: 200, body, contentType: TYPES[extname(p)] || "application/octet-stream" }); }
+  // tobler-web's own headers (web/_headers): the report and briefing pages are cross-origin isolated, as live (5 Dec).
+  try { const body = await readFile(ROOT + p); await route.fulfill({ status: 200, body, contentType: TYPES[extname(p)] || "application/octet-stream", headers: headersFor(p) }); }
   catch { await route.fulfill({ status: 404, body: "not found" }); }
 };
 // tobler-api's /skills (B3): the stand-in manifest, so no check reaches the live Worker for it.

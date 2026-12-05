@@ -41,7 +41,7 @@ for (const run of runs) {
       outside.push(u); return route.abort();
     });
     await page.goto("http://localhost:8000/report.html");
-    await page.waitForFunction(() => window.__report && window.__report.ready, null, { timeout: 60000 }); // it may reload once to be isolated (3 Dec)
+    await page.waitForFunction(() => window.__report && window.__report.ready, null, { timeout: 60000 });
     await putProject(page, { id: pid, name: run.name, places: [], runs: [record] });
 
     // From the report: the button is there for a screen and not for an area budget.

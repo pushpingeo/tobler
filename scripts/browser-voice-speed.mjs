@@ -1,9 +1,9 @@
 // The first briefing, faster (3 Dec): the workspace fetches the voice model ahead; the report and briefing pages are
-// made cross-origin isolated by coi-sw.js so the voice runs on several threads; the button, the briefing page and the
+// made cross-origin isolated (by tobler-web's headers since 5 Dec; coi-sw.js before) so the voice runs on several threads; the button, the briefing page and the
 // tab's title say about how long is left and that nothing is lost by leaving.
 //
-// A service worker needs a real origin, so this serves the repo itself over HTTP on localhost (not through
-// route-local) and the voice's stand-in on another port, as scripts/browser-voice.mjs does (build the stand-in as its
+// This serves the repo itself over HTTP on localhost (not through route-local), with tobler-web's own headers from
+// web/_headers (scripts/web-headers.mjs), so the pages are isolated as live, and the voice's stand-in on another port, as scripts/browser-voice.mjs does (build the stand-in as its
 // last comment says). Outside https addresses are faked or refused.
 // Run: node scripts/browser-voice-speed.mjs [stand-in folder] [chrome path]
 import { chromium } from "playwright-core";
@@ -11,6 +11,7 @@ import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname } from "node:path";
 import { encodeRun, slimRun } from "../js/share.js";
+import { headersFor } from "./web-headers.mjs";
 
 const STANDIN = process.argv.find((a, i) => i >= 2 && !a.endsWith("chrome")) || "/tmp/voice-standin";
 const CHROME = process.argv.find((a, i) => i >= 2 && a.endsWith("chrome")) || "/usr/bin/google-chrome";
@@ -29,14 +30,17 @@ const voiceServer = createServer((req, res) => {
 });
 // The site, exactly as it ships, except js/config.js points the voice at the stand-in.
 const siteServer = createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
+  const url = new URL(req.url, "http://x");
+  let p = decodeURIComponent(url.pathname); if (p.endsWith("/")) p += "index.html";
+  // tobler-web's headers for the address asked for; ?isolate=0 leaves them off (this check's own switch, for part 3).
+  const headers = url.searchParams.get("isolate") === "0" ? {} : headersFor(p);
   if (/^\/(report|video|sheet|series)$/.test(p)) p += ".html"; // as asktobler.com serves them, without ".html"
   if (!existsSync(ROOT + p.slice(1))) { res.writeHead(404); return res.end(); }
   let body = readFileSync(ROOT + p.slice(1));
-  if (p === "/js/config.js") body = Buffer.from(String(body).replace(/voiceBase: [`"][^`"]*[`"]/, `voiceBase: "http://localhost:${VOICE}/"`).replace("isolate: true,", `isolate: true, voiceStartSeconds: ${HANG.on ? 8 : 60},`).replace(/proxyUrl: "[^"]*"/, `proxyUrl: "http://localhost:${WORKER}"`));
+  if (p === "/js/config.js") body = Buffer.from(String(body).replace(/voiceBase: [`"][^`"]*[`"]/, `voiceBase: "http://localhost:${VOICE}/"`).replace("prefetchVoice: true,", `prefetchVoice: true, voiceStartSeconds: ${HANG.on ? 8 : 60},`).replace(/proxyUrl: "[^"]*"/, `proxyUrl: "http://localhost:${WORKER}"`));
   // HANG.on: a threaded start that never answers, as Safari's did on Rob's Mac (3 Dec night).
   if (p === "/js/voiceworker.js" && HANG.on) body = Buffer.from(String(body).replace('postMessage({ type: "downloaded" });', 'postMessage({ type: "downloaded" }); if (m.threads > 1) return;'));
-  res.writeHead(200, { "content-type": TYPES[extname(p)] || "application/octet-stream", "cache-control": "no-store" }); res.end(body);
+  res.writeHead(200, { ...headers, "content-type": TYPES[extname(p)] || "application/octet-stream", "cache-control": "no-store" }); res.end(body);
 });
 // Tobler's Worker, as a local stand-in that's simply unavailable. Playwright's WebKit doesn't route requests from a
 // page a service worker controls, so the real Worker answered them and refused this origin with a 403 (enhancements
@@ -87,7 +91,7 @@ async function voiceReport(page, q = "") {
     const n = await page.evaluate(() => ({ note: document.querySelector('#views [data-view="briefing"] .voice-note')?.textContent || "", tip: document.querySelector('#views [data-view="briefing"]')?.title, title: document.title, done: window.__report.voice, err: window.__report.voiceError }));
     if (n.note) notes.add(`${n.note} | ${n.tip}`);
     titles.add(n.title);
-    if (n.done || n.err) return { ...n, notes: [...notes], titles: [...titles], secs: (Date.now() - t0) / 1000, iso: await page.evaluate(() => ({ coi: crossOriginIsolated, plan: window.__report.isolation?.plan })) };
+    if (n.done || n.err) return { ...n, notes: [...notes], titles: [...titles], secs: (Date.now() - t0) / 1000, iso: await page.evaluate(() => ({ coi: crossOriginIsolated })) };
     await page.waitForTimeout(500);
   }
   return { err: "timed out", notes: [...notes], titles: [...titles] };
@@ -115,7 +119,7 @@ const desk = await context();
   check(!errors.length, `workspace: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
 }
 
-// 2. The report page: one reload to be isolated, several threads, the time left on the button, no model download
+// 2. The report page: isolated by headers with no reload, several threads, the time left on the button, no model download
 //    (it's cached from the workspace), the map still drawn, nothing blocked by the new headers.
 let threaded;
 {
@@ -124,7 +128,8 @@ let threaded;
   let loads = 0; page.on("load", () => loads++);
   threaded = await voiceReport(page);
   const st = threaded.done?.status || {};
-  check(threaded.iso?.coi && ["keep", undefined].includes(threaded.iso.plan) && loads <= 2, `report: cross-origin isolated after at most one reload (${loads} loads, plan ${threaded.iso?.plan})`);
+  check(threaded.iso?.coi && loads === 1, `report: cross-origin isolated by headers, with no reload (${loads} loads)`);
+  check(!(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length))), "report: no service worker registered (coi-sw.js retired, 5 Dec)");
   check(!!threaded.done && st.threads > 1, `report: voiced on ${st.threads} threads (${threaded.done?.sentences} sentences in ${Math.round(threaded.secs)} s, ${st.speed?.toFixed(2)}× real time)`);
   check(modelFetches() === before, "report: the model came from the cache the workspace filled");
   const eta = threaded.notes.find((x) => /min\b|under a minute/.test(x));
@@ -146,7 +151,7 @@ let threaded;
   check(await page.evaluate(() => crossOriginIsolated), "video without .html: isolated too");
 }
 
-// 3. The same briefing on one thread (?isolate=0, as before 3 Dec), for the comparison; the tab in the background,
+// 3. The same briefing on one thread (?isolate=0: served without the headers, as GitHub Pages does), for the comparison; the tab in the background,
 //    so its title says how far it has got and then "✓ Briefing ready".
 {
   const { ctx, page, errors } = await context({ hidden: true });

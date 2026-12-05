@@ -3,8 +3,9 @@
 /*
   X-Robots-Tag: noindex, nofollow
 
-# The report and briefing pages are cross-origin isolated by real headers here, so the voice can use threads without
-# the service worker (coi-sw.js), which GitHub Pages still needs until the cutover.
+# The report and briefing pages are cross-origin isolated by real headers here, so the voice can use threads. (The
+# service worker coi-sw.js did this on GitHub Pages; retired 5 Dec.) scripts/web-headers.mjs reads this file for the
+# local browser checks, so they get the same headers.
 /report
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp

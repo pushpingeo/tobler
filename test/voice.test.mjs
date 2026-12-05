@@ -125,7 +125,7 @@ test("a deploy loads together: the worker and Kokoro are stamped in the pages th
 
 // ---- Faster first briefing (3 Dec): prefetch, threads, time left ----
 const VC = await import("../js/voiceclient.js");
-const ISO = await import("../js/isolate.js");
+const WH = await import("../scripts/web-headers.mjs");
 
 test("the workspace prefetches the voice only on a desktop, with the voice on and no data saver", () => {
   const base = { on: true, supported: true, coarse: false, saveData: false, voice: null, connection: "4g" };
@@ -138,28 +138,23 @@ test("the workspace prefetches the voice only on a desktop, with the voice on an
   assert.equal(VC.prefetchPlan({ ...base, supported: false }), "unsupported");
 });
 
-test("isolation: register and reload once, never loop, and the switch removes it", () => {
-  const base = { isolateOn: true, voiceOn: true, sw: true, secure: true, isolated: false, skip: false, tried: false };
-  assert.equal(ISO.isolationPlan(base), "register-reload");
-  assert.equal(ISO.isolationPlan({ ...base, tried: true }), "none"); // reloaded once already and still not isolated
-  assert.equal(ISO.isolationPlan({ ...base, isolated: true }), "keep");
-  assert.equal(ISO.isolationPlan({ ...base, skip: true }), "none");
-  assert.equal(ISO.isolationPlan({ ...base, voiceOn: false }), "none");
-  assert.equal(ISO.isolationPlan({ ...base, isolateOn: false, isolated: true }), "unregister");
-  assert.equal(ISO.isolationPlan({ ...base, sw: false }), "none");
-  assert.equal(ISO.isolationPlan({ ...base, secure: false }), "none");
-  assert.equal(ISO.isolation.isolated, false); // in Node: nothing to isolate, and no throw
+test("isolation is tobler-web's headers: the report and briefing pages and the voice's own workers, nothing else", () => {
+  // Since 5 Dec (B2's leftover) web/_headers isolates them; the local checks read the same file (scripts/web-headers.mjs).
+  const iso = (p) => WH.headersFor(p)["Cross-Origin-Embedder-Policy"] === "require-corp" && WH.headersFor(p)["Cross-Origin-Opener-Policy"] === "same-origin";
+  for (const p of ["/report", "/report.html", "/video", "/video.html"]) assert.ok(iso(p), p);
+  for (const p of ["/", "/index.html", "/sheet.html", "/series.html", "/series", "/oauth.html", "/reporting"]) assert.ok(!WH.headersFor(p)["Cross-Origin-Embedder-Policy"], p);
+  for (const p of ["/js/voiceworker.js", "/js/vendor/ort-1.31.1/ort-wasm-simd-threaded.mjs"]) assert.equal(WH.headersFor(p)["Cross-Origin-Embedder-Policy"], "require-corp", p);
+  for (const p of ["/js/vendor/duckdb/duckdb-browser-eh.worker.js", "/js/vendor/maplibre-gl.js", "/js/vendor/ort-1.31.1/x/ort-wasm-simd-threaded.mjs"]) assert.ok(!WH.headersFor(p)["Cross-Origin-Embedder-Policy"], p);
+  assert.match(WH.headersFor("/anything")["X-Robots-Tag"], /noindex/);
+  assert.match(read("js/voiceworker.js"), /self\.crossOriginIsolated \? Math\.max\(1, Math\.min\(4, m\.threads/);
 });
 
-test("the service worker touches only the report and briefing pages and the voice's own workers", () => {
-  const sw = read("coi-sw.js");
-  const pages = new RegExp(sw.match(/const PAGES = \/(.+)\/;/)[1]), workers = new RegExp(sw.match(/const WORKERS = \/(.+)\/;/)[1]);
-  for (const p of ["/report.html", "/tobler/video.html", "/video", "/report"]) assert.ok(pages.test(p), p); // asktobler.com drops ".html"
-  for (const p of ["/", "/index.html", "/workspace.html", "/sheet.html", "/series.html", "/series", "/oauth.html", "/videos.html", "/reporting"]) assert.ok(!pages.test(p), p);
-  assert.ok(workers.test("/js/voiceworker.js") && workers.test("/js/vendor/ort-1.31.1/ort-wasm-simd-threaded.mjs"));
-  assert.ok(!workers.test("/js/vendor/duckdb/duckdb-browser-eh.worker.js") && !workers.test("/js/vendor/maplibre-gl.js"));
-  assert.match(sw, /u\.origin !== self\.location\.origin\) return/); // nothing cross-origin is ever answered by it
-  assert.match(read("js/voiceworker.js"), /self\.crossOriginIsolated \? Math\.max\(1, Math\.min\(4, m\.threads/);
+test("coi-sw.js is retired: it answers nothing and removes itself, and no page registers it", () => {
+  const sw = read("coi-sw.js").split("\n").filter((l) => !l.startsWith("//")).join("\n"); // the code, not its note
+  assert.doesNotMatch(sw, /addEventListener\("fetch"/); // answers no request
+  assert.match(sw, /registration\.unregister\(\)/);
+  assert.doesNotMatch(sw, /reload|navigate\(/); // and never reloads a visitor's page
+  for (const f of ["report.html", "video.html", "index.html", "js/reportpage.js", "js/videopage.js", "js/workspace.js"]) assert.doesNotMatch(read(f), /isolate\.js|serviceWorker\.register|coi-sw/, f);
 });
 
 test("time left: from the measured speed, rounded as a person would say it, nothing before a measure", () => {

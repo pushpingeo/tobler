@@ -9,7 +9,6 @@
 // The map here is a display, not an output (Rob, 2 Dec; docs/decisions.md): Web Mercator like the workspace map,
 // with no coordinates, grid, ticks or scale. If any of those is ever wanted, it goes through the run's presentation
 // CRS (invariant 10) like the map sheets. A test keeps this file free of them.
-import { isolation } from "./isolate.js"; // first: may reload the page once so the voice can use several threads (3 Dec)
 import { openRun, pageCode } from "./runsource.js";
 import * as U from "./units.js";
 import { canBrief, timeline } from "./briefing.js";
@@ -33,7 +32,7 @@ const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const ramp = (t, start, len) => ease(clamp((t - start) / len));
 const lerp = (a, b, k) => a + (b - a) * k;
 const W = 1920, H = 1080, PANEL = 700;
-window.__video = { ready: false, isolation };
+window.__video = { ready: false };
 // Copy link, Download data and the views, before the run is read (js/runbar.js; the same bar as the report, 4 Dec).
 wireActions({ asset: (p) => get(p).then((r) => r.json()), page: window.__video, current: "briefing" });
 

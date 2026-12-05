@@ -61,7 +61,7 @@ async function init(m) {
   postMessage({ type: "downloaded" }); // the page times the model's start from here
   ort = await import(m.ort);
   ort.env.wasm.wasmPaths = m.wasm;
-  // Threads need a cross-origin-isolated page (js/isolate.js); the page says how many, and one is always safe.
+  // Threads need a cross-origin-isolated page (tobler-web's headers, web/_headers); the page says how many, and one is always safe.
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, m.threads || 1)) : 1;
   const [model, tokenizer, ...vs] = got;
   // The phoneme vocabulary is the tokenizer's (onnx-community's config.json is only the model type).

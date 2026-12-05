@@ -1,6 +1,5 @@
 // The report page (report.html): reads a run from the link's # part (js/share.js) and draws the report. On screen it's
 // a web page with live maps; printed or saved as PDF it's an A4 report, with the maps as pictures (labels drawn in).
-import { isolation } from "./isolate.js"; // first: may reload the page once so the voice can use several threads (3 Dec)
 import { whereWords } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import * as U from "./units.js";
@@ -50,7 +49,7 @@ const when = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? "" : 
 
 const main = $("report");
 const pending = [];
-window.__report = { ready: false, maps: [], isolation };
+window.__report = { ready: false, maps: [] };
 
 // Maps in a hidden tab don't draw until it's shown, so any picture still missing is taken just before printing.
 const captures = [];

@@ -2,6 +2,37 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (mid-morning): B2's leftover, coi-sw.js and js/isolate.js retired (Claude, Rob's go)
+
+Rob picked this from three (B2's leftover, B7's design, the gate sites through MCP) while Claude Desktop and
+tobler-web at work wait for his look.
+
+- **Why it could go:** tobler-web sends real COOP/COEP headers on the report and briefing pages and on the voice's
+  worker scripts (`web/_headers`), so the service worker added nothing there. Worse, `js/isolate.js` re-registered it
+  on every isolated visit ("keep"), so every visitor who opened a report on tobler-web held one.
+- **The pages:** `js/isolate.js` is deleted and its import gone from `js/reportpage.js` and `js/videopage.js`
+  (`window.__report.isolation` and `window.__video.isolation` with it), as is `CONFIG.isolate`. The report no longer
+  reloads once on a first visit anywhere.
+- **`coi-sw.js` is a stub, not deleted:** browsers re-check a registered worker's script on their next visit in its
+  scope; the stub installs, answers nothing and unregisters itself, without reloading the page. Deleting the file would
+  leave old registrations in place (a failed update keeps the old worker). It can be deleted once old registrations
+  have had time to go (a few weeks), with Rob's go.
+- **The checks:** `scripts/web-headers.mjs` reads `web/_headers` (exact paths, `*`, `:name`). `route-local.mjs`
+  serves every file with those headers, so route-local checks see the report and briefing isolated as live.
+  `browser-voice-speed` serves the repo with them too; its `?isolate=0` now means "served without the headers", as
+  GitHub Pages serves. `browser-web` and `browser-voice-speed` check that the report registers no service worker.
+  `test/voice.test.mjs`: the old `isolationPlan` tests replaced by tests of the headers (which paths are isolated,
+  which aren't) and of the stub.
+- **What changes for a visitor:** on asktobler.com and tobler-web, no reload and no service worker. On
+  pushpingeo.github.io with `?stay=1` (GitHub Pages, no headers) the voice now runs on one thread, as Safari already
+  does. Changes no answer.
+- **Tested:** `npm test`, `web/` tests; route-local in Chrome: `video` 149/149, `fixtures` 47/47, `sheet` 64/64,
+  `run-card` 210/210, `voice` 30/30; `voice-speed` 22/22 (threads 1.51x faster on this 2-core machine, isolated with
+  no reload); `browser-web` 33/33 against `wrangler dev`. Not tested: WebKit (`browser-webkit.yml`), a real Safari
+  or phone, and a browser that already holds the old worker meeting the stub (standard behaviour, not exercised here).
+- **Next on this thread:** the repo can go private (package H) without the route-local checks losing anything; Rob's
+  call (GitHub Pages on a private repo needs a paid plan, and the github.io redirect relies on Pages).
+
 ## 5 Dec 2026 (morning): the replay gate goes private; B5, stored runs (Claude, Rob's go)
 
 **The gate (Rob, 06:05 and 06:10):**

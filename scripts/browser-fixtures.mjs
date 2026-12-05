@@ -49,7 +49,7 @@ for (const run of runs) {
       return route.abort();
     });
     await page.goto("http://localhost:8000/report.html");
-    await page.waitForFunction(() => window.__report && window.__report.ready, null, { timeout: 60000 }); // it may reload once to be isolated (3 Dec)
+    await page.waitForFunction(() => window.__report && window.__report.ready, null, { timeout: 60000 });
     await page.evaluate((project) => new Promise((res, rej) => { const rq = indexedDB.open("tobler", 1);
       rq.onupgradeneeded = () => rq.result.createObjectStore("projects", { keyPath: "id" });
       rq.onsuccess = () => { const t = rq.result.transaction("projects", "readwrite"); t.objectStore("projects").put(project); t.oncomplete = () => { rq.result.close(); res(); }; t.onerror = () => rej(t.error); };
