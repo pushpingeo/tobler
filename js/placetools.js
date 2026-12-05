@@ -21,6 +21,7 @@ import { readAsset, settleAsset } from "./assetwords.js";
 import { searchAnchors, searchNominatim, searchNaturalEarth, searchWikidata, findFeaturesNear, featureOutline, FEATURE_TYPES, candidate, settlementNear } from "./gazetteer.js";
 import { parseCoordinates, formatLatLon } from "./coords.js";
 import { shapeMeasure, between, lineText } from "./measures.js";
+import { maxOf } from "./arrays.js";
 
 // Candidates of one name within this distance are one place, not a choice.
 export const SAME_PLACE_KM = 0.3;
@@ -670,7 +671,7 @@ export function createPlaceTools(host) {
       const shaped = g.type !== "Point";
       // For an area or line, search a circle that covers the shape plus the radius, then measure each feature from
       // the shape's edge (Rosebank, 17 Nov: distances were from the field's centre and read as from its edge).
-      const reach = shaped ? Math.max(...walkCoords(g).map((c) => turf.distance(a.lonlat, c))) : 0;
+      const reach = shaped ? maxOf(walkCoords(g).map((c) => turf.distance(a.lonlat, c))) : 0;
       const r = await findFeaturesNear(a.lonlat, feature_type, Math.min(radius_km + reach, 50), { name, fetchFn: host.fetchFn, headers: host.headers, atlas: host.atlas || null, limit: shaped ? 200 : 15, allow: allowed() });
       let found = r.candidates;
       if (shaped) {

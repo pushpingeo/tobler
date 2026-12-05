@@ -9,6 +9,7 @@ import * as turf from "./vendor/turf.js";
 import { topicOf, topicInfo } from "./findings.js";
 import { presentationLine, gridLabel, gridUnits, groupMetres } from "./presentation.js";
 import { riskLine } from "./relevance.js";
+import { boundsOf as pointBounds } from "./arrays.js";
 
 // ---- the sheet (millimetres) ----------------------------------------------------------------------------------------
 
@@ -257,9 +258,9 @@ function anchorOf(mm, box) {
   }
   let bestA = null, bb = null;
   for (const poly of mm.polys) {
-    const xs = poly[0].map((p) => p[0]), ys = poly[0].map((p) => p[1]);
-    const x0 = Math.max(Math.min(...xs), box.x), x1 = Math.min(Math.max(...xs), box.x + box.w);
-    const y0 = Math.max(Math.min(...ys), box.y), y1 = Math.min(Math.max(...ys), box.y + box.h);
+    const [bx0, by0, bx1, by1] = pointBounds(poly[0]);
+    const x0 = Math.max(bx0, box.x), x1 = Math.min(bx1, box.x + box.w);
+    const y0 = Math.max(by0, box.y), y1 = Math.min(by1, box.y + box.h);
     if (x1 <= x0 || y1 <= y0) continue;
     const N = 14, before = bestA;
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {

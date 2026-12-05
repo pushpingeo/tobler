@@ -4545,3 +4545,20 @@ on the card. Two unnamed OpenStreetMap ponds, 87 m and 106 m from the edge, abou
   measures it against the panel. It fails on the old CSS (all three widths overlapped) and passes on the new.
 - **Approximation:** the 492 px is tied to the panel's fixed 404 px width; if the panel's width changes, this number
   has to change with it. Display only; no answer can change.
+
+## 5 Dec: the report's map never drew in Safari (Rob, Paisley R1)
+
+- **Cause.** Placing the finding labels (`anchorOf` in `js/mapsheet.js`) took a ring's extent with
+  `Math.min(...xs)`. Safari refuses a call with more than about 65,000 arguments ("RangeError: Maximum call stack size
+  exceeded"); Chrome allows more. The Paisley run's flood zones have rings of 109,709, 105,403 and 65,613 points, so in
+  Safari the plan threw before any map was drawn and the box stayed grey. Only the full run (opened with `?p=`)
+  carries rings that size; the link's slimmed copy doesn't, which is why the link alone drew. Nothing to do with the
+  Cloudflare move.
+- **Fix.** `js/arrays.js` (`minOf`, `maxOf`, `boundsOf`, loops). Used in the five places that take a whole shape's
+  points: `mapsheet.js` (the cause), `sharelog.js`, `fileimport.js` (a big shapefile would have failed the same way on
+  import in Safari), `placetools.js`, `datatools.js`. Spreads left elsewhere are over a handful of values (checks,
+  rasters' samples, a box's 36 edge points).
+- **Check.** `test/arrays.test.mjs` makes Math.min and Math.max refuse as Safari does, then plans a report map round a
+  jagged 110,000-point ring with a finding on it; it fails on the old code. Reproduced first in Chrome with Safari's
+  limit put on the page, on Rob's own run (stack: `anchorOf` ← `placeLabels` ← `planSheet` ← `reportMaps`); after the
+  fix all eight maps and basemaps draw. Same numbers, so no answer can change.

@@ -5,6 +5,7 @@
 
 // An ArcGIS REST address may be private, so no shared log carries one, whichever path wrote the turn (4 Dec).
 import { redactService } from "./servicesite.js";
+import { boundsOf } from "./arrays.js";
 
 const MAX_TEXT = 4000;      // the person's words and the analyst's reply
 const MAX_STRING = 600;     // any other string
@@ -21,9 +22,8 @@ function geometrySummary(g) {
   if (g.type === "GeometryCollection") (g.geometries || []).forEach((x) => walk(x.coordinates)); else walk(g.coordinates);
   if (!pts.length) return { type: g.type };
   const r = (n) => Math.round(n * 1e4) / 1e4;
-  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   return pts.length === 1 ? { type: g.type, at: pts[0].slice(0, 2).map(r) }
-    : { type: g.type, vertices: pts.length, bbox: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(r) };
+    : { type: g.type, vertices: pts.length, bbox: boundsOf(pts).map(r) };
 }
 
 function trim(v, key = "") {

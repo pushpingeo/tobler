@@ -9,6 +9,7 @@ import { classifyLicence, LICENCE_NOTE, licenceBlock } from "./licence.js";
 import { themeFor, TOPIC_IDS } from "./findings.js";
 import { nearestKm } from "./nearness.js";
 import { relationFields, isOnSite } from "./relation.js";
+import { minOf } from "./arrays.js";
 
 // A wide area the site merely lies within (a sea, a region, a very large designation) isn't a feature "on site"
 // (Rob, 18 Nov: "North West European waters" and "Eastern Scotland" counted as on site for a box at Linlithgow).
@@ -84,7 +85,7 @@ export function slowDistanceKm(a, b) {
   const verts = (g) => { const out = []; const walk = (c) => (typeof c[0] === "number" ? out.push(c) : c.forEach(walk)); walk(g.coordinates); return out; };
   const sample = (pts) => (pts.length > 400 ? pts.filter((_, i) => i % Math.ceil(pts.length / 400) === 0) : pts);
   let best = Infinity;
-  const one = (pt, g) => (g.type === "Point" ? turf.distance(pt, g.coordinates) : g.type === "MultiPoint" ? Math.min(...g.coordinates.map((c) => turf.distance(pt, c))) : edgeDistanceKm(pt, g));
+  const one = (pt, g) => (g.type === "Point" ? turf.distance(pt, g.coordinates) : g.type === "MultiPoint" ? minOf(g.coordinates.map((c) => turf.distance(pt, c))) : edgeDistanceKm(pt, g));
   for (const p of sample(verts(a))) { const d = one(p, b); if (d != null && d < best) best = d; }
   for (const p of sample(verts(b))) { const d = one(p, a); if (d != null && d < best) best = d; }
   return best === Infinity ? null : best;

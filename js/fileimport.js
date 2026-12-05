@@ -6,6 +6,7 @@ import * as turf from "./vendor/turf.js";
 import * as G from "./geometry.js";
 import { ellipsoid, applyTransformation } from "./transform.js";
 import { readKml } from "./kml.js";
+import { boundsOf } from "./arrays.js";
 
 export const ACCEPT = ".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz";
 export const MAX_BYTES = 100e6; // per drop; bigger than any red-line boundary needs
@@ -92,8 +93,7 @@ export async function builtinToWgs84(epsgCode, [x, y]) {
 // fix, when wrong, is to re-save it as WGS 84 (a GeoJSON file has no .prj).
 function guessConverter(proj4, coords, kind = "shapefile") {
   const geojson = kind === "GeoJSON";
-  const xs = coords.map((c) => c[0]), ys = coords.map((c) => c[1]);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const [x0, y0, x1, y1] = boundsOf(coords);
   if (x0 >= -180 && x1 <= 180 && y0 >= -90 && y1 <= 90) {
     if (geojson) return { ...converterFor(proj4, EPSG[4326], { name: "WGS 84" }), code: 4326, text: EPSG[4326], how: "WGS 84, the GeoJSON standard" };
     return { ...converterFor(proj4, EPSG[4326], { name: "WGS 84" }), guessed: true, code: 4326, text: EPSG[4326], how: "no coordinate system given; the numbers are longitudes and latitudes, so WGS 84 was assumed" };
