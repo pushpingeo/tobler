@@ -202,7 +202,7 @@ export function createDataTools(host) {
       const d = datasets.get(String(dataset).trim().toUpperCase());
       if (!d) throw new Error(`"${dataset}" isn't a dataset id from find_data in this conversation. Use find_data first.`);
       const lic = d.service ? { class: d.licence_class, short: d.licence } : classifyLicence(d.licence);
-      if (lic.class === "non-commercial" && !allow().nonCommercial) return { dataset: d.title, publisher: d.publisher, licence: lic.short, not_checked: "This dataset's licence is non-commercial (e.g. WDPA). Tobler leaves it out unless the person switches on non-commercial data in settings. Use another source, or list it as a gap." };
+      if (lic.class === "non-commercial" && !allow().nonCommercial) return { dataset: d.title, publisher: d.publisher, licence: lic.short, not_checked: "Non-commercial licence: left out, as non-commercial data is switched off." };
       if (lic.class === "esri-mla" && !esriOk()) return { dataset: d.title, not_checked: "This dataset is under Esri's Master License Agreement, which Tobler doesn't use unless the person holds an Esri licence. Look for the publisher's own copy or another source." };
       if (!d.service && !(d.capabilities || []).includes("query")) return { dataset: d.title, not_checked: "This dataset is a picture service only (can_fetch false): its features can't be fetched. Pick one with can_fetch true." };
       if (!d.service && !host.atlas) return { not_checked: "The atlas isn't connected here." };

@@ -108,8 +108,8 @@ export function relevanceLine(rel, dist = (km) => `${Math.round(km * 1000)} m`) 
     const ww = (whereWords(rel, dist) || "on the site").replace(/^on site$/, "on the site");
     // The feature's own name, unless it only repeats the check's ("Homes (residential land)" under Homes).
     const named = rel.nearest_name && !shortLabel(rel.nearest_name).toLowerCase().startsWith(label.toLowerCase()) && !/^unnamed/i.test(rel.nearest_name);
-    if (rel.nearest_name && !named) return `${label}: ${ww}${rel.count > 1 && rel.reach_km ? `; ${rel.count} within ${dist(rel.reach_km)}` : ""}.`;
-    if (named) return `${label}: ${cut(rel.nearest_name)} (${ww})${rel.count > 1 && rel.reach_km ? `; ${rel.count} within ${dist(rel.reach_km)}` : ""}.`;
+    if (rel.nearest_name && !named) return `${label}: ${ww}${rel.count > 1 && rel.reach_km ? `; ${rel.count} in all within ${dist(rel.reach_km)}` : ""}.`;
+    if (named) return `${label}: ${cut(rel.nearest_name)} (${ww})${rel.count > 1 && rel.reach_km ? `; ${rel.count} in all within ${dist(rel.reach_km)}` : ""}.`;
     const where = rel.said ? rel.said.replace(/[.;\s]+$/, "") : ww;
     return `${label}: ${where}.`;
   }

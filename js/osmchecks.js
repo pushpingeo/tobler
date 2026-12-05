@@ -150,11 +150,13 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
   for (const k of ks) {
     const def = OSM_KINDS[k], within = wants.get(k);
     const features = [];
+    const allUnnamed = []; // every unnamed piece of a line, in reach or not, so a line is joined through its far pieces
     for (const el of els) {
       const t = el.tags || {};
       if (!def.match(t)) continue;
       const geometry = elementGeometry(el, def.line);
       if (!geometry) continue;
+      if (def.line && !(t.name || t["name:en"] || t.ref)) allUnnamed.push({ geometry, osm: `${el.type}/${el.id}` });
       let d;
       try { d = geometryDistanceKm(site.geometry, geometry); } catch { continue; }
       if (d == null || d > within + 1e-9) continue;
@@ -170,10 +172,15 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
     // with that row (pieces), for the area budget; nothing else reads them. Not "parts": that's the count of a
     // multi-part shape's parts, from js/relation.js, and it used to overwrite the list (30 Nov).
     if (def.line || def.byName) {
+      // An unnamed line's stock name ("Power line (132 kV)") says what it is, not which one: its pieces are joined only
+      // where they meet end to end, so two parallel lines of the same voltage stay two things (fault 56, 5 Dec: two
+      // 132 kV lines across a Sutherland site were one row, "8.71 km of it on site", on a circle 4.84 km across).
+      const strands = def.line ? strandsOf(allUnnamed) : new Map();
+      const strand = new Map(features.filter((f) => f.unnamed && strands.has(f.osm)).map((f) => [f, strands.get(f.osm)]));
       const seen = new Map();
       const kept = [];
       for (const f of features) {
-        const key = f.name.toLowerCase();
+        const key = f.unnamed && strand.has(f) ? `${f.name.toLowerCase()}#${strand.get(f)}` : f.name.toLowerCase();
         const k = seen.get(key);
         if (k) { (k.pieces ||= []).push({ geometry: f.geometry, osm: f.osm }); continue; }
         seen.set(key, f); kept.push(f);
@@ -186,6 +193,23 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
   }
   }
 }
+// Which unnamed line pieces are one line: pieces that share an end point (OSM ways of one line share their end node)
+// are joined, transitively. list: [{ geometry, osm }]. Returns Map(osm id → group number).
+function strandsOf(list) {
+  const parent = list.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const ends = new Map();
+  const endsOf = (g) => (g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [])
+    .flatMap((c) => (c.length ? [c[0], c[c.length - 1]] : []));
+  list.forEach((f, i) => {
+    for (const c of endsOf(f.geometry)) {
+      const k = `${(+c[0]).toFixed(7)},${(+c[1]).toFixed(7)}`;
+      if (ends.has(k)) parent[find(i)] = find(ends.get(k)); else ends.set(k, i);
+    }
+  });
+  return new Map(list.map((f, i) => [f.osm, find(i)]));
+}
+
 const PLURAL = { "power line": "power lines", substation: "substations", pipeline: "pipelines", "main road": "main roads", "b road": "B roads", railway: "railways", aerodrome: "aerodromes",
   "wind turbine": "wind turbines", homes: "residential land", school: "schools", "health care": "hospitals, clinics and care homes",
   building: "buildings", "water body": "water bodies", watercourse: "rivers, streams and ditches",

@@ -69,6 +69,25 @@ await test("a line kind keeps its other pieces' shapes with its one row", async 
   assert.equal(1 + (road.pieces?.length || 0), pieces);
   for (const p of road.pieces || []) assert.ok(p.geometry?.type);
 });
+await test("two unnamed lines of the same voltage are two things; one line's pieces, joined end to end, are one (fault 56)", async () => {
+  // Two parallel 132 kV lines across the site, each in two ways that meet end to end.
+  const els = { elements: [
+    way(11, { power: "line", voltage: "132000" }, [[-0.47, 52.692], [-0.45, 52.692]]),
+    way(12, { power: "line", voltage: "132000" }, [[-0.45, 52.692], [-0.43, 52.692]]),
+    way(21, { power: "line", voltage: "132000" }, [[-0.47, 52.698], [-0.45, 52.698]]),
+    way(22, { power: "line", voltage: "132000" }, [[-0.45, 52.698], [-0.43, 52.698]]),
+  ] };
+  const got = await osmAnswers({ wants: new Map([["power line", 0.5]]), site, query: async () => els });
+  const rows = got.get("power line").features;
+  assert.equal(rows.length, 2, `two lines, not one (${rows.map((f) => f.name).join(", ")})`);
+  for (const r of rows) {
+    assert.equal(r.pieces?.length, 1, "each line's other way is kept with it");
+    assert.ok(r.length_inside_km > 1.2 && r.length_inside_km < 1.45, `each line's own length on the site (${r.length_inside_km} km)`);
+  }
+  // Named lines still join by name, wherever their pieces are.
+  const named = await osmAnswers({ wants: new Map([["main road", 2]]), site, query: async () => json });
+  assert.equal(named.get("main road").features.length, 1);
+});
 await test("pieces and parts are kept apart: a lone multi-part shape counts its parts and has no pieces (30 Nov, Rob's Brimstage log)", async () => {
   // Before 30 Nov the pieces list was called parts, and a lone multipolygon from Tobler's copy had its part count
   // written over it: the area budget then spread a number and crashed ("Spread syntax requires ...iterable", the
