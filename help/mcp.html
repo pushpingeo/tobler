@@ -31,7 +31,7 @@
 <main>
 <h1>Using Tobler from Claude</h1>
 <p class="lead">Tobler can be added to Claude as a connector. You talk to Claude as you normally would, and when there's GIS work to do (finding a site, screening it for constraints, measuring what's nearby), Claude asks Tobler to do it.</p>
-<p>It takes a couple of minutes to set up. You need a Claude account and a Tobler key. At the moment keys are by invitation, so if you're reading this you've probably had one from me by email.</p>
+<p>It takes a couple of minutes to set up. You need a Claude account and a Tobler key. At the moment keys are by invitation. If you'd like one, email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
 
 <h2>The address</h2>
 <span class="addr">https://mcp.asktobler.com/mcp</span>
@@ -67,7 +67,7 @@
 <h2>If it doesn't work</h2>
 <table>
   <tr><th>What you see</th><th>What to do</th></tr>
-  <tr><td>"A Tobler key is needed", or the connector won't connect</td><td>Check the sign-in method is API key, sent as Authorization: Bearer, and that the key was pasted whole (it starts <code>tk_</code>).</td></tr>
+  <tr><td>"A Tobler key is needed", or the connector won't connect</td><td>Check the sign-in method is API key, sent as Authorization: Bearer, and that the key was pasted whole (it starts <code>tk_</code>). Still stuck? Email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</td></tr>
   <tr><td>"Tobler's engine is still starting"</td><td>The first call after a quiet spell can take a minute or two. Try again.</td></tr>
   <tr><td>"…used its 10 screens for today"</td><td>That's the daily limit. Planning and the other tools still work.</td></tr>
   <tr><td>Claude doesn't seem to use Tobler at all</td><td>Check Tobler is switched on for this chat (<strong>+</strong>, then <strong>Connectors</strong>), or ask Claude to use Tobler by name.</td></tr>
@@ -77,13 +77,13 @@
 <p>Tobler is a standard remote MCP server (Streamable HTTP), so any app that can add one with a bearer token should work. I've only tested it with Claude so far. If your app can't send a header, the key can go in the address instead (<code>https://mcp.asktobler.com/k/&lt;your key&gt;/mcp</code>), but then it ends up in server logs, so use the header if you can.</p>
 
 <h2>Telling me what you expected</h2>
-<p>This is the most useful thing you can do. When something's wrong or missing, just say so in the chat, for example "that SSSI is further east" or "I expected a flood check here". Claude will offer to pass it on to Tobler, and only sends it if you say yes, in your words. I read all of it.</p>
+<p>This is the most useful thing you can do. When something's wrong or missing, just say so in the chat, for example "that SSSI is further east" or "I expected a flood check here". Claude will offer to pass it on to Tobler, and only sends it if you say yes, in your words. I read all of it. Or email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
 
 <h2>What Tobler keeps</h2>
 <p>Your screens and the sites they ran on, so the report and briefing links work. A record of each request Claude made to Tobler (which tool, what it was asked, how long it took), so I can see where it's slow or failing. Any feedback you choose to send. All of it is deleted after 90 days. If you send a boundary file, Tobler keeps the site it made from it, not the file, and never logs the file's contents. Anyone with a run's link can open it, so share links with care.</p>
 <p>Tobler never sees your conversation with Claude, only the requests Claude makes to it.</p>
 
-<p class="quiet">Rob Dunfey, December 2026. Questions: reply to the email your key came in.</p>
+<p class="quiet">Rob Dunfey, December 2026. Questions: <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
 </main>
 </body>
 </html>

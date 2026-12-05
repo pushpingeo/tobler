@@ -2,6 +2,15 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~21:15): two more tester keys; the contact address (Rob, 21:07)
+
+- **`keith`, `phil`**: 10 screens and 500 calls a day each; hashes only, the keys to Rob once. Seven keys now
+  (`rob` and six testers): 70 screens a day if all used them up, against `SCREENS_CAP` 60 across all keys, so the
+  shared ceiling could bite on a busy day (a refused screen says so and costs nothing). `SPEND_CAP_USD` 6 is
+  unchanged. Raising either adds cost: Rob's call.
+- **hello@asktobler.com** is the contact address (Rob): on the help page (keys by invitation, ask there; stuck;
+  feedback; the footer) and in the tester note.
+
 ## 5 Dec 2026 (~21:00): a help page for connecting Claude (Rob, 20:38)
 
 - **`help/mcp.html`, live at asktobler.com/help/mcp** (`05b5d3d`): one hand-written page, the site's own fonts and
