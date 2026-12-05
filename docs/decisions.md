@@ -2,6 +2,40 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (early hours): B3, prompts and the skills the model reads behind tobler-api (Claude)
+
+- **What moved:** the four skills the model reads (place-finding 4.19, coordinate-reference 1.2-draft, ntr-screening
+  4.4-draft, contamination-desk-study 0.3-draft, with their `operations.md` and `datums.md`), the system prompts
+  (screen, study, conversation), the fence rule and the energy profile's `other_requests` line, to the private repo
+  `pushpingeo/tobler-skills`. Its `buildRequest(body)` turns `{ prompt, messages, tools }` into Anthropic's body; the
+  same function runs in `tobler-api` (bundled at deploy from `worker/private`) and in Node (`scripts/private-skills.mjs`
+  for the gate, try-requests and the place eval), so the gate tests what visitors get (Rob, 5 Dec 00:00: check out the
+  private repo in Actions rather than a service token; no new secret).
+- **Proof the text didn't change:** before touching code, the old functions wrote all nine prompts they can build
+  (screen at 12 and 8 flags, the desk study, the conversation with none, one or both skills loaded and without the
+  industry line, both `load_skill` results); the private repo's `scripts/check-baseline.mjs` matched every one byte for
+  byte. The gate on the branch then ran through the new path (`gate-b3-prompts`).
+- **The wire:** the page sends `prompt: { kind: "screen" | "study" | "conversation", skill(s) by name and version,
+  flag_limit | industry }`. A `load_skill` result is a marker, `[tobler-skill:name@version]`, swapped for the text by
+  the Worker. A version the Worker doesn't hold gets 409 "reload the page" (provenance: a record must never name a
+  version that didn't run). Raw `system` text is refused, so the Worker no longer works as a general Haiku proxy;
+  `LEGACY_SYSTEM = "yes"` let the old page through during the rollout.
+- **Names, versions, descriptions** come from `GET /skills` on tobler-api (`SKILLS_MANIFEST` in `js/skillref.js`);
+  if it fails, the private skills are lost alone and named, as a failed skill file was (lesson 6). The page's `read`
+  now checks the status (part of fault 22).
+- **Kept public, on purpose:** the developable area, video briefing and cartography skills. Code runs their rules in
+  the browser, so hiding them hides nothing (package H's inventory said the same). `checks.json`, `assets.json` and the
+  run's code stay public too; hiding them means running checks on a server (B6's container).
+- **A visitor's own key (Rob, 5 Dec 00:00):** sent to the Worker in the body as `own_key` (never a header, so Workers
+  Logs can't record it), used for that call only, never stored; the daily limits don't apply to it. Settings' words
+  changed from "sent straight to Anthropic" to say so.
+- **Not served:** `web/build.mjs` leaves the private skills out of tobler-web. Their copies are still in this repo and
+  its history (whatever was public stays public); removing them waits for Rob (deleting files).
+- **Prompt caching still hits:** two live screen-prompt calls 2 s apart: 7,409 tokens written, then 7,409 read. The
+  gate now sends the system prompt with `cache_control` too (it sent a bare string before); that changes cost, not
+  answers.
+- **Not B3's:** `browser-budget` fails the same 24 lines on main (the "OpenStreetMap down" cases): fault 49.
+
 ## 4 Dec 2026 (23:27 onwards): asktobler.com moved onto tobler-web (Rob's go)
 
 - **How:** a Workers route `asktobler.com/*` on `tobler-web` (`web/wrangler.toml`). The apex was already proxied by

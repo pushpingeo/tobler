@@ -14,8 +14,11 @@ isn't built.
   `js/epsgtools.js`, `js/transform.js`).
 - **Checks measure.** One report line each, always found, none found or not checked; data, not code
   (`catalogue/checks.json`, read by `js/checks.js`). A new must-check is a line there, not code in the run.
-- **Skills judge.** Which checks matter, the decision, the write-up (`skills/*/SKILL.md`). The model's severity
-  rating is due to go (plan).
+- **Skills judge.** Which checks matter, the decision, the write-up. The model's severity rating is due to go (plan).
+  **Since B3 (5 Dec) the skills the model reads, and every system prompt, live in the private repo
+  `pushpingeo/tobler-skills`** (`skills/`, `src/prompts.mjs`), built into requests by `tobler-api`; the page sends
+  prompt names and skill versions (`js/skillref.js`). Skills only code reads (developable area, video briefing,
+  cartography) stay in this repo's `skills/`.
 - **The asset says what's proposed; the profile says who's asking.** A number that depends on what's being built
   (a reach, a protection distance) belongs in the shared asset table (`catalogue/assets.json`, read by
   `js/reach.js`), never the profile. Reach extensions live there now, and protection distances where a source
@@ -153,7 +156,10 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 
 ## How things run
 
-- **Tests:** `npm test`, and `npm test` in `worker/`. In a fresh clone run `npm ci` first. Read the exit code: the
+- **Tests:** `npm test`, and `npm test` in `worker/`. In a fresh clone run `npm ci` first. `worker/` tests, the gate,
+  try-requests and the place eval need the private repo at `worker/private` (clone `pushpingeo/tobler-skills` there,
+  or set `TOBLER_SKILLS_DIR`); `npm test` doesn't. Changing a private skill or prompt: edit and test it there, bump the
+  skill's `version:`, gate it (the gate checks out the private repo's main), then dispatch `worker-deploy.yml` by hand. Read the exit code: the
   tests are chained with `&&`, and a thrown assertion stops the chain without printing "fail".
 - **Browser checks** (`scripts/browser-*.mjs`, 21): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network

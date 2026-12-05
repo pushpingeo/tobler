@@ -19,7 +19,9 @@ function model(body) {
   if (typeof last.content === "string") return toolUse(["load_skill", { name: "coordinate-reference" }]);
   const res = last.content.find((b) => b.type === "tool_result");
   const raw = typeof res.content === "string" ? res.content : res.content[0].text;
-  const out = raw.startsWith("Skill ") ? { skill: raw.split(".")[0].slice(6), method: raw } : JSON.parse(raw);
+  // A loaded skill reaches this stand-in as the marker tobler-api would swap for its text (B3).
+  const mk = raw.match(/^\[tobler-skill:([a-z0-9-]+)@/);
+  const out = mk ? { skill: mk[1], method: raw } : raw.startsWith("Skill ") ? { skill: raw.split(".")[0].slice(6), method: raw } : JSON.parse(raw);
   outputs.push(out); if (process.env.DEBUG) console.log(JSON.stringify(out).slice(0, 400));
   if (wellMode) {
     if (out.skill) return toolUse(["find_place", { query: "57 30 00 N, 1 45 00 E" }]);
@@ -65,7 +67,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     return outputs.slice(before);
   };
   let [sk, tfm] = await ask("Which transformation should I use from British National Grid at Linlithgow?");
-  check((sk?.method || "").length > 5000 && /Choosing a transformation/i.test(sk.method), `${label}: the coordinate-reference skill loads with its method`);
+  check(/^\[tobler-skill:coordinate-reference@[^\]]+\]$/.test(sk?.method || ""), `${label}: the coordinate-reference skill loads as its marker; tobler-api adds the text (B3)`);
   check(toolNames.includes("crs_lookup") && toolNames.includes("transformation_options"), `${label}: the analyst has crs_lookup and transformation_options`);
   check(tfm?.chosen === 1314 && tfm?.recommended === 7710 && tfm?.ask === false, `${label}: chosen for the person: 1314 at Linlithgow (7710 recommended, needs a grid)`);
 

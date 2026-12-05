@@ -19,7 +19,8 @@ async function open(blocked, viewport) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route(/^https:\/\/.*(?:openfreemap|nominatim|wikidata|overpass|environment\.data\.gov|arcgis|usgs|noaa)/, (r) => r.abort());
   await page.route(/tobler-api.*\/v1\/messages/, (r) => { modelCalls++; r.abort(); });
-  await page.route(/tobler-api/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
+  // Everything else at tobler-api answers ok, apart from /skills (B3), which route-local's stand-in answers.
+  await page.route(/tobler-api(?![^/]*\/skills$)/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
   await page.route(blocked, (r) => r.abort());
   await page.goto("http://localhost:8000/");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
@@ -35,12 +36,12 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
       const h = window.__ws.host;
       return { profile: h.profile()?.id || null, config: h.config()?.id || null, table: Object.keys(h.screening.assetTable()?.assets || {}).length,
         notes: [...document.querySelectorAll("#conversation *")].map((e) => e.textContent).filter((t) => /didn't load/.test(t)).slice(-1)[0] || "",
-        chip: document.querySelector(".chip[data-screen]")?.textContent || "", place: h.skillText("place-finding").length };
+        chip: document.querySelector(".chip[data-screen]")?.textContent || "", place: h.skillText("place-finding") };
     });
     check(s.profile === "energy", `${label}, a skill file fails: the profile still loads (${s.profile})`);
     check(s.config === "default" && s.table > 5, `${label}, a skill file fails: the screen config and asset table are in (${s.config}, ${s.table} assets)`);
     check(/developable area/.test(s.notes) && /the rest works/.test(s.notes), `${label}, a skill file fails: the person is told which part is missing ("${s.notes.slice(0, 90)}")`);
-    check(s.chip.length > 3 && s.place > 100, `${label}, a skill file fails: the screen chip and the conversation's skills are there`);
+    check(s.chip.length > 3 && /^\[tobler-skill:place-finding@/.test(s.place), `${label}, a skill file fails: the screen chip and the conversation's skills are there (${s.place})`);
     const lost = await page.evaluate(async (f) => {
       const h = window.__ws.host; const p = h.addPlace({ feature: f, origin: { method: "drawn" } });
       const place = [...window.__ws.places.values()].at(-1);

@@ -18,7 +18,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 820 }
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route(/openfreemap|wikidata|overpass|nominatim/, (r) => r.abort());
-  await page.route(/tobler-api/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
+  await page.route(/tobler-api(?![^/]*\/skills$)/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
   await page.goto("http://localhost:8000/");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
   await page.waitForTimeout(800);

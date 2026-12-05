@@ -1,5 +1,10 @@
 # Skills
 
+**B3 (5 Dec 2026):** the skills the model reads (place-finding, coordinate-reference, ntr-screening,
+contamination-desk-study) and the system prompts moved to the private repo `pushpingeo/tobler-skills`. Their copies
+here are no longer read or served and are kept only until Rob says to remove them; edit the private repo, not these.
+The skills here that code runs in the page (developable-area, video-briefing, cartography) stay public and live.
+
 Each skill is a folder that can be lifted out and used in another AI workflow (decided 17 Nov 2026).
 
 ```
