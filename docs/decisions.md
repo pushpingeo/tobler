@@ -2,6 +2,30 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~16:30): checks measured from near-box shapes (fault 63, second half; Claude, Rob's go 15:20)
+
+- **Fix (`b225066`, `4a44571`):** `get_data` (every atlas check and brought-in layer) fetches over the site plus the
+  check's reach as before; if anything comes back within 2 km (plus the wide fetch's simplification), it asks again
+  over the site plus 2 km (about 10–20 m of simplification), swaps those features' shapes (matched by the publisher's
+  id, else name and overlap) and adds near features the wide fetch missed. `outline_detail` on each check
+  (`simplified_m`, and `near_km`, `near_simplified_m`, `near_refetched`, `near_features` when it ran) is kept in the
+  record's `checked` list and by the share link. The metres are estimated from the atlas's rule (box width ÷ 1000, in
+  degrees × 111,320) until the atlas echoes what it used; WFS and OGC API answers aren't simplified, so for them it's
+  an upper bound. One more call per layer, only when something is near.
+- **What it changed.** Gate `gate-atlas-near-63b` (against `gate-atlas-outline-63`): 60 of 60, 93 in all, no
+  regressions; near fetches on six of eight sites, none failed. One boundary that is an SPA, SAC and Ramsar site had
+  two shares in the same run (SPA 1.08%, fetched over 20 km; SAC and Ramsar 0.80%); now all 0.80%. Near distances moved
+  10–90 m; two goose sites on one site moved from 60 m outside to 40 m (now "adjacent"). Live through MCP, Rob's
+  Garvary red line (`KwF1PA85FC9YYYQGHz9Npw` against this morning's `9iLUnLatDFzM1dSeluHlMw`): Strath Carnaig was
+  2.42% of the site as an SPA and 2.29% as an SSSI; now 2.28% for both, matching Claude's own 41.9 ha of 18.4 km².
+- **Noticed, not changed:** stored runs (`slimRun` in `js/share.js`) simplify geometry at 0.0002° for the link; every
+  measure is made before that, so it's display only, but a measure redone from a stored run would inherit it.
+- A first push of the branch went with a failing test (a `;` after the tests in a command) and started a gate run that
+  couldn't be cancelled from the chat (`gate-atlas-near-63`, results ignored). Nothing reached main.
+- Tests: `npm test`; a new data test (near fetch swaps the shape, relation and share from the fine shape, far feature
+  kept, no near fetch when nothing is near); two run tests changed to allow one near fetch beside each wide one;
+  `browser-fixtures` 47/47, `browser-run-card` route-local; MCP and web deploys passed; the live Garvary screen above.
+
 ## 5 Dec 2026 (~15:20): sites from atlas candidates at full detail (fault 63; Claude, Rob's go)
 
 - **Found in Rob's Garvary session (12:00):** a site built from NatureScot's Onshore Windfarm Proposals came out
