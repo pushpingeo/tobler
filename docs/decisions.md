@@ -2,6 +2,19 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~20:40): keys for four testers (Rob, 20:33)
+
+- **`bruce`, `rajat`, `oliver`, `berik`** (`97f54b5`): `node mcp/new-key.mjs <id> 10`, 10 screens and 500 calls a day
+  each, as agreed 4 Dec. Hashes only in `mcp/keys.json`; the keys went to Rob once, in the chat, and no copy was kept
+  here. Each checked live after the deploy (`tools/list`, which uses no screen and isn't logged): all four 200, a
+  made-up key 401.
+- **Ceilings:** five keys at 10 screens is 50 a day, under `SCREENS_CAP` 60; `SPEND_CAP_USD` 6 stays the backstop.
+- **Tester note and privacy note:** drafted as a claude.ai doc, "Trying Tobler through Claude: a note for testers"
+  (Rob to edit and send). The privacy part is written from the code: runs and places 90 days after their last write
+  (the bucket's rule; a desk is rewritten on each use), files kept only as the site made from them, call logs and
+  feedback 90 days.
+- **Still Rob's:** Shell's outside-business-interests policy before testers' runs are stored (now that keys are out).
+
 ## 5 Dec 2026 (~19:15): MCP tool calls in the weekly digest (B6 next item 2; Claude, Rob: "proceed with the plan", 19:04)
 
 - **Every MCP tool call is one session-log entry** in tobler-api's `LogStore`, through the binding feedback already
