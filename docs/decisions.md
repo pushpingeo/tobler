@@ -4533,3 +4533,15 @@ on the card. Two unnamed OpenStreetMap ponds, 87 m and 106 m from the edge, abou
   Re-fetched from Tobler's copy, R17's water bodies (43) and R11's water bodies and substations show no feature
   mapped twice (no pair overlapping 80% or more). Wind turbines aren't in the copy and Overpass can't be reached from
   here, so those weren't re-checked for doubles.
+
+## 5 Dec: long map credits ran under the panel (Rob)
+
+- **What was wrong.** The map's credits open in the bottom-right corner and grew left with no limit, so a long line
+  of publishers ran under the chat panel on a desktop (and under the sheet on a phone).
+- **Fix (CSS only, `css/workspace.css`).** Open credits are capped at the width of the map the panel leaves
+  (`100vw - 492px`: the panel's edge at 420 px, a 16 px gap and the control's own padding and margin), wrap, and
+  scroll past 30% of the screen's height. On a phone they're capped to the screen's width.
+- **Check:** `scripts/browser-credits.mjs` puts 40 publishers into the open control at 1280, 900 and 390 px wide and
+  measures it against the panel. It fails on the old CSS (all three widths overlapped) and passes on the new.
+- **Approximation:** the 492 px is tied to the panel's fixed 404 px width; if the panel's width changes, this number
+  has to change with it. Display only; no answer can change.

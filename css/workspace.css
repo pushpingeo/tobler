@@ -34,6 +34,10 @@ a { color: var(--sea); }
 
 #map { position: fixed; inset: 0; }
 .maplibregl-ctrl-attrib { font-size: 11px; }
+/* Open credits stay in the part of the map the panel doesn't cover (panel edge 420 px, a 16 px gap, then the
+   control's own 36 px padding and 20 px margin); long ones wrap, and very long ones scroll (Rob, 5 Dec). */
+.maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 492px); max-height: 30vh; overflow-y: auto; }
+@media (max-width: 720px) { .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 76px); } }
 
 /* ---- drawing tools: a tray above the input, opened by the Draw button ---- */
 .tools {
