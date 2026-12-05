@@ -177,6 +177,43 @@ await test("get_data on an atlas dataset: measured from the place's edge, neares
   assert.match((await t.exec("get_data", { dataset: esriCopy.id, place: "Area 1" })).not_checked, /Master License Agreement/);
 });
 
+await test("get_data: features near the site are measured from a near-box fetch, not the wide fetch's simplified shapes (fault 63)", async () => {
+  // A 4 km square site; an SPA whose true edge cuts 300 m into the site's east side, and which a wide (20 km) fetch
+  // returns simplified so that it only touches. A far SPA, 15 km off, is only ever in the wide fetch.
+  const site = turf.bboxPolygon([0, 56, 0.064, 56.036]);
+  const fine = { type: "Polygon", coordinates: [[[0.059, 55.99], [0.2, 55.99], [0.2, 56.05], [0.059, 56.05], [0.0595, 56.02], [0.059, 55.99]]] };
+  const coarse = turf.bboxPolygon([0.064, 55.99, 0.2, 56.05]).geometry;
+  const far = turf.bboxPolygon([0.3, 56, 0.35, 56.03]).geometry;
+  const calls = [];
+  const h = host();
+  h.atlas = async (tool, args) => {
+    if (tool === "find_datasets") return { matches: 1, results: [{ id: "spa", title: "Special Protection Areas", publisher: "NatureScot", publisher_type: "central-gov", capabilities: ["query"], geometry: ["polygon"], licence: "Open Government Licence" }] };
+    calls.push(args.bbox);
+    const span = args.bbox[2] - args.bbox[0];
+    const nearOne = { type: "Feature", properties: { OBJECTID: 1, NAME: "Strath Moors" }, geometry: span > 0.3 ? coarse : fine };
+    return span > 0.3 ? { returned: 2, features: [nearOne, { type: "Feature", properties: { OBJECTID: 2, NAME: "Far Moors" }, geometry: far }] } : { returned: 1, features: [nearOne] };
+  };
+  h.list.push({ name: "Site", feature: site, origin: { method: "drawn" }, status: "accepted", edits: [] });
+  const t = createPlaceTools(h);
+  const f = await t.exec("find_data", { text: "special protection areas", area: "Site" });
+  const r = await t.exec("get_data", { dataset: f.datasets[0].id, place: "Site", within_km: 20 });
+  assert.equal(calls.length, 2, "one wide fetch, one near fetch");
+  assert.ok(calls[1][2] - calls[1][0] < 0.2, `the near box is the site plus 2 km (${calls[1].join(",")})`);
+  const strath = r.nearest.find((x) => x.name === "Strath Moors");
+  assert.ok(strath.relation && strath.relation !== "adjacent", `measured from the fine shape: ${strath.relation}`);
+  assert.ok(strath.site_share > 0, "with a share of the site");
+  assert.ok(r.nearest.find((x) => x.name === "Far Moors"), "the far one is still counted");
+  assert.equal(r.outline_detail.near_refetched, true);
+  assert.equal(r.outline_detail.near_features, 1);
+  assert.ok(r.outline_detail.simplified_m > r.outline_detail.near_simplified_m, JSON.stringify(r.outline_detail));
+  // Nothing near: no second call, and the wide simplification is still recorded.
+  calls.length = 0;
+  h.list.push({ name: "Away", feature: turf.bboxPolygon([0.5, 56, 0.55, 56.03]), origin: { method: "drawn" }, status: "accepted", edits: [] });
+  const r2 = await t.exec("get_data", { dataset: f.datasets[0].id, place: "Away", within_km: 20 });
+  assert.equal(calls.length, 1, "no near fetch when nothing is near");
+  assert.ok(r2.outline_detail.simplified_m > 0 && !("near_refetched" in r2.outline_detail));
+});
+
 await test("get_data: a picture-only dataset or a failed service is 'not checked', never 'nothing found'", async () => {
   const h = host();
   h.list.push({ name: "Area 1", feature: turf.circle(MARS, 20, { units: "kilometers" }), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });

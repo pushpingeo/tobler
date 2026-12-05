@@ -248,7 +248,8 @@ function checkedFrom(tool, input, out) {
   if (tool === "get_data") {
     if (!out) return null;
     return { evidence: input.theme || "", dataset: out.dataset || input.dataset, publisher: out.publisher || "", licence: out.licence || "", checked_at: out.checked_at,
-      result: out.not_checked ? "not checked" : out.within_distance ? "features" : "none in dataset", count: out.within_distance || 0, ...(out.not_checked ? { why: out.not_checked } : {}) };
+      result: out.not_checked ? "not checked" : out.within_distance ? "features" : "none in dataset", count: out.within_distance || 0, ...(out.not_checked ? { why: out.not_checked } : {}),
+      ...(out.outline_detail && !out.not_checked ? { outline_detail: out.outline_detail } : {}) };
   }
   if (tool === "find_features_near") {
     if (!out) return null;

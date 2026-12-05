@@ -3,13 +3,19 @@
 // area) and fetch_features (one dataset, an area). Geometry stays here; the model gets names, distances,
 // a few attributes, the publisher and the licence. No DOM, so the page and the scripts share it.
 import * as turf from "./vendor/turf.js";
-import { atlasCandidate, pickName, edgeDistanceKm, tidyName } from "./atlasfeatures.js";
+import { atlasCandidate, pickName, edgeDistanceKm, tidyName, featureKey } from "./atlasfeatures.js";
 import { candidate } from "./gazetteer.js";
 import { classifyLicence, LICENCE_NOTE, licenceBlock } from "./licence.js";
 import { themeFor, TOPIC_IDS } from "./findings.js";
 import { nearestKm } from "./nearness.js";
 import { relationFields, isOnSite } from "./relation.js";
 import { minOf } from "./arrays.js";
+
+// Fault 63: the atlas's fetch_features (ArcGIS REST) simplifies to a thousandth of the box's width in degrees. These
+// estimate it in metres (north–south, the larger) until the atlas says what it used (docs/atlas-requests.md, 5 Dec).
+// WFS and OGC API answers aren't simplified, so for them this is an upper bound.
+export const NEAR_KM = 2;
+export const simplifiedM = (b) => Math.round(((b[2] - b[0]) / 1000) * 111320);
 
 // A wide area the site merely lies within (a sea, a region, a very large designation) isn't a feature "on site"
 // (Rob, 18 Nov: "North West European waters" and "Eastern Scotland" counted as on site for a box at Linlithgow).
@@ -104,6 +110,40 @@ export function createDataTools(host) {
     for (const [id, x] of datasets) if (x.id === d.id) return id;
     const id = prefix === "B" ? `B${++nb}` : `D${++n}`; datasets.set(id, d); return id;
   };
+
+  // Fault 63. Returns { g, detail }: the features with near ones swapped for their near-box shapes, and what was done.
+  async function nearDetail({ d, p, b, g, within, lim, name }) {
+    const wide = { simplified_m: simplifiedM(b) };
+    const feats = (g.features || []).filter((f) => f.geometry);
+    if (within <= NEAR_KM || !feats.length) return { g, detail: { simplified_m: wide.simplified_m } };
+    // A feature whose simplified shape is within the near distance plus the simplification could be near.
+    const reach = NEAR_KM + wide.simplified_m / 1000;
+    const isNear = (f) => { const k = geometryDistanceKm(p.feature.geometry, f.geometry); return k != null && k <= reach; };
+    if (!feats.some(isNear)) return { g, detail: { simplified_m: wide.simplified_m } };
+    const nb = turf.bbox(turf.buffer(p.feature, NEAR_KM, { units: "kilometers", steps: 8 })).map((v) => round(v, 5));
+    let ng;
+    try { ng = await callWithRetry("fetch_features", { id: d.id, bbox: nb, limit: lim, ...(name ? { text: name } : {}) }); }
+    catch { return { g, detail: { simplified_m: wide.simplified_m, near_km: NEAR_KM, near_refetched: false } }; }
+    const fine = (ng.features || []).filter((f) => f.geometry);
+    const keyOf = (f) => { const k = featureKey(f.properties); return k ? `${k.field}=${k.value}` : null; };
+    const byKey = new Map(fine.map((f) => [keyOf(f), f]).filter(([k]) => k));
+    const used = new Set();
+    const out = feats.map((f) => {
+      const k = keyOf(f);
+      let m = k ? byKey.get(k) : null;
+      // No publisher id: the same name, and the shapes overlap.
+      if (!m && !k) m = fine.find((x) => !used.has(x) && !keyOf(x) && pickName(x.properties || {}) === pickName(f.properties || {}) && turf.booleanIntersects(x, f));
+      if (!m) return f;
+      used.add(m);
+      return { ...f, geometry: m.geometry };
+    });
+    // Near features the wide fetch didn't return (it can be capped) are within reach too.
+    const added = fine.filter((f) => !used.has(f) && !(keyOf(f) && feats.some((x) => keyOf(x) === keyOf(f))));
+    return {
+      g: { ...g, features: [...out, ...added], returned: (g.returned ?? feats.length) + added.length },
+      detail: { simplified_m: wide.simplified_m, near_km: NEAR_KM, near_simplified_m: simplifiedM(nb), near_refetched: true, near_features: used.size + added.length },
+    };
+  }
 
   async function callWithRetry(tool, args) {
     try { return await host.atlas(tool, args); }
@@ -224,6 +264,13 @@ export function createDataTools(host) {
         } catch (e) {
           return { ...head, not_checked: `The publisher's service didn't answer: ${String(e.message || e).slice(0, 160)}. Report it as not checked, not as nothing found.` };
         }
+        // The atlas simplifies shapes to a thousandth of the box asked for (fault 63): over a 45 km reach that's up to
+        // ~180 m, too coarse to measure an overlap or a near distance from. Anything near the site is asked for again
+        // over a near box and measured from that; the rest keeps the wide fetch's shapes, which are fine for counting
+        // further out. One more call per layer, only when something is near.
+        const near = await nearDetail({ d, p, b, g, within, lim, name });
+        g = near.g;
+        extra = { ...extra, outline_detail: near.detail };
       }
       const found = [];
       const siteKm2 = /Polygon/.test(p.feature.geometry.type) ? turf.area(p.feature) / 1e6 : 0;
