@@ -111,7 +111,7 @@ How Tobler keeps positions right with a model in the loop (Rob, 28 Nov). The inv
 - **Each decision happens in one place, from the registry, and is recorded.** Transformations are chosen by
   `js/epsgtools.js` (invariant 1); the presentation CRS by one module from a grid table (invariant 10). Each writes
   what it chose, its EPSG code and its accuracy into the run record: provenance for coordinates, as for data.
-- **Skills hold the conventions; code enforces what must always hold.** `skills/coordinate-reference/` says when to
+- **Skills hold the conventions; code enforces what must always hold.** `skills/coordinate-reference/` (in `tobler-skills` since B3) says when to
   ask and how to choose; `skills/cartography/` says how maps show position (ticks, not grid lines; the accuracy a
   sheet claims). Tests make the "always" parts true.
 - **Check against independent truth.** Control points with published coordinates in both systems (Historic England's

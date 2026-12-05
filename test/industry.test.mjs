@@ -1,9 +1,8 @@
 // Industry profiles (catalogue/industries/, js/industry.js): choosing one, what the analyst is told, and that each
 // ready profile only names things that exist (its skill, asset types in the asset table, known themes).
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { chooseIndustry, industryNote, readDecision, settleDecision, biodiversityChecked, DECISIONS } from "../js/industry.js";
-import { parseSkill } from "../js/converse.js";
 import { TOPICS, topicOf } from "../js/findings.js";
 
 let passed = 0;
@@ -21,12 +20,14 @@ await test("choosing an industry: a stored ready choice wins; anything else fall
   assert.equal(chooseIndustry({ industries: [] }, "energy"), null);
 });
 
+const MANIFEST = JSON.parse(readFileSync(new URL("./fixtures/skills-manifest.json", import.meta.url), "utf8"));
+
 await test("every ready profile names a skill that exists, picks the asset table knows, and known themes", () => {
   for (const entry of index.industries.filter((i) => i.status === "ready")) {
     const p = read(entry.file);
     assert.equal(p.id, entry.id);
-    assert.ok(existsSync(new URL(`../${p.skill_file}`, import.meta.url)), `${p.id}: ${p.skill_file}`);
-    assert.equal(parseSkill(readFileSync(new URL(`../${p.skill_file}`, import.meta.url), "utf8")).name, p.skill);
+    // The screen's skill is private since B3: it must be one tobler-api serves (the manifest stands in for /skills).
+    assert.ok(MANIFEST.skills.some((s) => s.name === p.skill), `${p.id}: ${p.skill} not in the skills manifest`);
     for (const pick of p.asset_picks.picks) for (const t of [pick.type, pick.onshore, pick.offshore].filter(Boolean)) assert.ok(table.assets[t] || (t === "other" && table.general.planned.some((g) => g.label === pick.planned)), `${p.id}: pick ${t} not in the asset table, distances`);
     // The profile's themes are IFC framework data until frameworks are data (plan item 3c); each reads as a topic.
     for (const th of p.themes) assert.ok(TOPICS[topicOf(th.ifc || th.id)] && topicOf(th.ifc || th.id) !== "context" || th.id === "context", `${p.id}: theme ${th.id}`);

@@ -1,4 +1,4 @@
-"""Write skills/coordinate-reference/datums.md from the EPSG dataset, so the skill's reference table is generated, not
+"""Write skills/coordinate-reference/datums.md (in the private repo pushpingeo/tobler-skills since B3) from the EPSG dataset, so the skill's reference table is generated, not
 typed. Reads PROJ's copy of EPSG (proj.db, shipped with pyproj): pip install pyproj, then
 python3 scripts/build-datums.py. Rerun after upgrading pyproj to pick up a new EPSG release, and check anything that
 matters against the live registry (epsg.org)."""
@@ -88,7 +88,11 @@ lines += ["## WGS 84 itself", "",
           f"WGS 84 (datum EPSG:6326) is an ensemble of {members[0]} realisations, accurate as a whole to about {ens[0]:g} m. "
           "Good enough for screening; record the realisation and epoch for survey-grade work.", ""]
 
-out = os.path.join(os.path.dirname(__file__), "..", "skills", "coordinate-reference", "datums.md")
+# The skill is private since B3 (5 Dec 2026): write into the checked-out tobler-skills repo, never this public one.
+private = os.environ.get("TOBLER_SKILLS_DIR") or os.path.join(os.path.dirname(__file__), "..", "worker", "private")
+if not os.path.isdir(os.path.join(private, "skills", "coordinate-reference")):
+    raise SystemExit(f"tobler-skills not found at {private}: clone it there or set TOBLER_SKILLS_DIR")
+out = os.path.join(private, "skills", "coordinate-reference", "datums.md")
 with open(out, "w") as f:
     f.write("\n".join(lines))
 print(f"wrote {out}: {len(DATUMS)} datums, EPSG {META.get('EPSG.VERSION')}")

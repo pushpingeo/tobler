@@ -4,7 +4,6 @@
   "label": "Environment and Energy",
   "version": "2",
   "skill": "ntr-screening",
-  "skill_file": "skills/ntr-screening/SKILL.md",
   "skills_offered_about": "The skill chips under the conversation (24 Nov; contracts in claude/skill-contracts.md). 'ready' runs; 'soon' says what it will do and that it isn't built yet, and never pretends to run. A ready skill other than the screen names its skill file, the checks it runs grouped as its report shows them, its scale (each check then looks out its own reach at that scale), its decision words and what a full study would add. 'roles' limits a chip to places of those roles. The screen chip's label is wording.screen_chip.",
   "skills_offered": [
     {"id": "screen", "status": "ready"},

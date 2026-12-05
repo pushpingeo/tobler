@@ -1,8 +1,8 @@
 # Skills
 
 **B3 (5 Dec 2026):** the skills the model reads (place-finding, coordinate-reference, ntr-screening,
-contamination-desk-study) and the system prompts moved to the private repo `pushpingeo/tobler-skills`. Their copies
-here are no longer read or served and are kept only until Rob says to remove them; edit the private repo, not these.
+contamination-desk-study) and the system prompts moved to the private repo `pushpingeo/tobler-skills`. Their public
+copies were removed on 5 Dec (Rob's go); edit the private repo.
 The skills here that code runs in the page (developable-area, video-briefing, cartography) stay public and live.
 
 Each skill is a folder that can be lifted out and used in another AI workflow (decided 17 Nov 2026).
@@ -35,4 +35,4 @@ Shared operations (any skill may use them; each skill's `operations.md` describe
   sign the source uses; water depth at sea is -elevation. Slope will join it as a grid when area discounting needs it.
 - **Coordinate reference** (`coordinate-reference/`, 20 Nov 2026): reading coordinates, choosing a CRS for each job,
   choosing a transformation by the site's position and its stated accuracy (asked or chosen by a setting), and
-  recording it. Its `datums.md` is generated from the EPSG dataset by `scripts/build-datums.py`.
+  recording it. Its `datums.md` is generated from the EPSG dataset by `scripts/build-datums.py`, which writes into the private repo.

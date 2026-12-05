@@ -2,6 +2,16 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (morning): the public copies of the private skills removed (Rob's go, 06:05)
+
+- **Removed from main:** `skills/ntr-screening`, `place-finding`, `coordinate-reference` and `contamination-desk-study`
+  (B3 left them unread and unserved). History keeps them public; the live versions are only in `tobler-skills`.
+- **Swept:** the generated import maps (by `scripts/stamp.mjs`); the energy profile's unused `skill_file`; the
+  industry test now checks the profile's skill against the skills manifest (what `tobler-api` serves) instead of a
+  file; `scripts/build-datums.py` writes into the checked-out private repo (`TOBLER_SKILLS_DIR` or `worker/private`)
+  and stops if it isn't there (fault 50); `skills/README.md` and one line of `CLAUDE.md`.
+- `web/build.mjs` still leaves those folder names out of tobler-web, as a guard should a copy come back.
+
 ## 5 Dec 2026 (early hours): B3, prompts and the skills the model reads behind tobler-api (Claude)
 
 - **What moved:** the four skills the model reads (place-finding 4.19, coordinate-reference 1.2-draft, ntr-screening
