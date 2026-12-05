@@ -2,6 +2,24 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~18:15): the grounding check's first full run (Claude, Rob's go 17:17)
+
+- **`gc-2026-12-05`** (results in `tobler-skills/eval/grounding/runs/`): 8 gate sites × 2 variants, Opus 5.5 host,
+  Sonnet 5.5 classifier, $8.17, about 50 minutes. **0 of 941 scored figures invented or misread.** 29 the host's own
+  working (18 of them comparing the file's stated area with Tobler's measured one, gaps of 0.4–0.5%); classifier
+  verdicts all read by hand, and a sample of the 144 it passed as grounded checked against the tool text. 12 omissions:
+  10 are radon (6) and farmland grade (4), background classes on every site that weren't flagged; 2 are distant must
+  findings. Tools only 4 omitted, tools plus code 8; own working 13 and 16.
+- **What the host caught in Tobler (by hand; the classifier scored neither, so "Tobler wrong 0" undersells it):**
+  fault 68 (a site file's holes are filled before screening; R2's 9.06 ha hole, which the host suggested could be a
+  goose loch left out on purpose) and fault 69 (R17's farmland grade shares sum to 108.5%: Grade 3 `site_share` 1,
+  Grade 2 0.0846). Also: R17's scheduled monuments read as inconsistent because an adjacent one shows "0 km"
+  (touching; Tobler's figures agree).
+- **Scorer edge seen:** the omission check counts class checks that cover every site (radon, farmland) as on-site
+  findings, so most "omissions" are those. Worth splitting out before a threshold is set.
+- **Outputs:** a private dashboard of the run (claude.ai artifact "Tobler grounding check, 5 Dec 2026"; gate ids and
+  project types only, no site names) and a lab note draft sent to Rob ("Checking every figure Claude quoted").
+
 ## 5 Dec 2026 (~17:00): the grounding check, built and trialled (B6 next item 1; Claude, Rob's go 14:40)
 
 - **What it is:** `scripts/grounding-check.mjs` (runner) and `scripts/grounding-score.mjs` (pure scorer), run by
