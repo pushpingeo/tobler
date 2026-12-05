@@ -1,0 +1,448 @@
+{
+ "label": "gate-b3-prompts",
+ "sites": [
+  {
+   "id": "R1",
+   "flags_checked": 12,
+   "words": [],
+   "words_by_code": 12,
+   "overruled": [],
+   "coverage": {
+    "must_direct": 2,
+    "must_direct_flagged": 2,
+    "must_direct_unflagged": [],
+    "other_direct": 5,
+    "other_direct_flagged": 3
+   },
+   "flag_recall": {
+    "must_found": 9,
+    "flagged_by_name": 8,
+    "flagged": 9,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 12,
+    "limit": 12,
+    "at_limit": true,
+    "direct": 4,
+    "in_range_only": 8,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sac",
+    "bio.spa",
+    "heritage.parks-gardens",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.national-parks",
+    "landscape.wild-land",
+    "material.aerodromes",
+    "material.main-roads",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water",
+    "water.watercourses"
+   ]
+  },
+  {
+   "id": "R2",
+   "flags_checked": 17,
+   "words": [],
+   "words_by_code": 17,
+   "overruled": [
+    {
+     "flag": "F-10",
+     "parts": [
+      "concern"
+     ],
+     "said": [
+      "on the site"
+     ]
+    }
+   ],
+   "coverage": {
+    "must_direct": 4,
+    "must_direct_flagged": 4,
+    "must_direct_unflagged": [],
+    "other_direct": 8,
+    "other_direct_flagged": 8
+   },
+   "flag_recall": {
+    "must_found": 5,
+    "flagged_by_name": 5,
+    "flagged": 5,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 17,
+    "limit": 12,
+    "at_limit": true,
+    "direct": 11,
+    "in_range_only": 6,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.ramsar",
+    "bio.sac",
+    "bio.spa",
+    "community.homes",
+    "community.radon",
+    "community.schools",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "land.farmland-grade",
+    "landscape.national-landscapes",
+    "landscape.wild-land",
+    "material.aerodromes",
+    "material.main-roads",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water",
+    "water.water-bodies",
+    "water.watercourses"
+   ]
+  },
+  {
+   "id": "R5",
+   "flags_checked": 12,
+   "words": [],
+   "words_by_code": 12,
+   "overruled": [],
+   "coverage": {
+    "must_direct": 5,
+    "must_direct_flagged": 5,
+    "must_direct_unflagged": [],
+    "other_direct": 6,
+    "other_direct_flagged": 4
+   },
+   "flag_recall": {
+    "must_found": 9,
+    "flagged_by_name": 9,
+    "flagged": 9,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 12,
+    "limit": 12,
+    "at_limit": true,
+    "direct": 8,
+    "in_range_only": 4,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.national-sites",
+    "bio.ramsar",
+    "bio.sac",
+    "bio.spa",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "heritage.world-heritage",
+    "landscape.wild-land",
+    "material.main-roads",
+    "material.power-lines",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water",
+    "water.water-bodies",
+    "water.watercourses"
+   ]
+  },
+  {
+   "id": "R6",
+   "flags_checked": 11,
+   "words": [],
+   "words_by_code": 11,
+   "overruled": [
+    {
+     "flag": "F-07",
+     "parts": [
+      "concern"
+     ],
+     "said": [
+      "next to"
+     ]
+    }
+   ],
+   "coverage": {
+    "must_direct": 4,
+    "must_direct_flagged": 4,
+    "must_direct_unflagged": [],
+    "other_direct": 10,
+    "other_direct_flagged": 7
+   },
+   "flag_recall": {
+    "must_found": 4,
+    "flagged_by_name": 4,
+    "flagged": 4,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 11,
+    "limit": 12,
+    "at_limit": false,
+    "direct": 8,
+    "in_range_only": 3,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.ramsar",
+    "bio.sac",
+    "bio.spa",
+    "community.homes",
+    "community.schools",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "landscape.wild-land",
+    "material.main-roads",
+    "material.pipelines",
+    "material.power-lines",
+    "material.railways",
+    "material.substations",
+    "water.flood-zones",
+    "water.surface-water",
+    "water.watercourses"
+   ]
+  },
+  {
+   "id": "R11",
+   "flags_checked": 12,
+   "words": [],
+   "words_by_code": 12,
+   "overruled": [],
+   "coverage": {
+    "must_direct": 3,
+    "must_direct_flagged": 3,
+    "must_direct_unflagged": [],
+    "other_direct": 13,
+    "other_direct_flagged": 10
+   },
+   "flag_recall": {
+    "must_found": 10,
+    "flagged_by_name": 8,
+    "flagged": 10,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 12,
+    "limit": 12,
+    "at_limit": true,
+    "direct": 10,
+    "in_range_only": 2,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sac",
+    "bio.spa",
+    "community.homes",
+    "hazards.coal-mining",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "material.pipelines",
+    "material.power-lines",
+    "material.substations",
+    "material.wind-turbines",
+    "water.flood-zones",
+    "water.surface-water",
+    "water.water-bodies",
+    "water.watercourses"
+   ]
+  },
+  {
+   "id": "R17",
+   "flags_checked": 13,
+   "words": [],
+   "words_by_code": 13,
+   "overruled": [],
+   "coverage": {
+    "must_direct": 4,
+    "must_direct_flagged": 4,
+    "must_direct_unflagged": [],
+    "other_direct": 12,
+    "other_direct_flagged": 9
+   },
+   "flag_recall": {
+    "must_found": 13,
+    "flagged_by_name": 4,
+    "flagged": 12,
+    "unflagged": [
+     {
+      "feature": "East Coast Main Line",
+      "kind": "railway",
+      "found_as": "Nottingham to Lincoln Line",
+      "km": 0
+     }
+    ]
+   },
+   "shape": {
+    "flags": 13,
+    "limit": 12,
+    "at_limit": true,
+    "direct": 11,
+    "in_range_only": 2,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "bio.national-sites",
+    "bio.sac",
+    "bio.sssi-irz",
+    "community.homes",
+    "community.schools",
+    "ground.landfill",
+    "heritage.battlefields",
+    "heritage.listed-buildings",
+    "heritage.parks-gardens",
+    "heritage.scheduled-monuments",
+    "land.farmland-grade",
+    "material.pipelines",
+    "material.power-lines",
+    "water.flood-zones",
+    "water.source-protection",
+    "water.water-bodies",
+    "water.watercourses"
+   ]
+  },
+  {
+   "id": "R19",
+   "flags_checked": 12,
+   "words": [],
+   "words_by_code": 12,
+   "overruled": [
+    {
+     "flag": "F-08",
+     "parts": [
+      "concern"
+     ],
+     "said": [
+      "nearby"
+     ]
+    },
+    {
+     "flag": "F-12",
+     "parts": [
+      "concern"
+     ],
+     "said": [
+      "near"
+     ]
+    }
+   ],
+   "coverage": {
+    "must_direct": 0,
+    "must_direct_flagged": 0,
+    "must_direct_unflagged": [],
+    "other_direct": 4,
+    "other_direct_flagged": 3
+   },
+   "flag_recall": {
+    "must_found": 5,
+    "flagged_by_name": 4,
+    "flagged": 5,
+    "unflagged": []
+   },
+   "shape": {
+    "flags": 12,
+    "limit": 12,
+    "at_limit": true,
+    "direct": 3,
+    "in_range_only": 9,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.ancient-woodland",
+    "community.homes",
+    "heritage.listed-buildings",
+    "heritage.scheduled-monuments",
+    "land.farmland-grade",
+    "material.main-roads",
+    "material.pipelines",
+    "material.railways",
+    "material.substations",
+    "water.flood-zones",
+    "water.surface-water",
+    "water.water-bodies",
+    "water.watercourses"
+   ]
+  },
+  {
+   "id": "R21",
+   "flags_checked": 12,
+   "words": [],
+   "words_by_code": 12,
+   "overruled": [
+    {
+     "flag": "F-04",
+     "parts": [
+      "concern"
+     ],
+     "said": [
+      "close"
+     ]
+    }
+   ],
+   "coverage": {
+    "must_direct": 1,
+    "must_direct_flagged": 1,
+    "must_direct_unflagged": [],
+    "other_direct": 7,
+    "other_direct_flagged": 5
+   },
+   "flag_recall": {
+    "must_found": 5,
+    "flagged_by_name": 4,
+    "flagged": 4,
+    "unflagged": [
+     {
+      "feature": "Best and most versatile farmland",
+      "kind": "agricultural land grade",
+      "found_as": "Provisional Agricultural Land Classification, England (Natural England)",
+      "km": 0
+     }
+    ]
+   },
+   "shape": {
+    "flags": 12,
+    "limit": 12,
+    "at_limit": true,
+    "direct": 4,
+    "in_range_only": 8,
+    "beyond_range": 0,
+    "not_raised": 0
+   },
+   "cited_checks": [
+    "bio.national-sites",
+    "bio.sssi-irz",
+    "community.homes",
+    "ground.landfill",
+    "heritage.listed-buildings",
+    "heritage.parks-gardens",
+    "heritage.scheduled-monuments",
+    "landscape.national-landscapes",
+    "material.main-roads",
+    "material.power-lines",
+    "material.railways",
+    "material.substations",
+    "water.flood-zones",
+    "water.water-bodies",
+    "water.watercourses"
+   ]
+  }
+ ]
+}
