@@ -113,6 +113,7 @@ window.addEventListener("message", (ev) => {
   }
 });
 async function callTool(name, args) {
+  await initialized; // never before the handshake
   const r = await request("tools/call", { name, arguments: args });
   if (r?.isError) throw new Error(r.content?.[0]?.text || `${name} failed`);
   return r;
@@ -499,9 +500,35 @@ $("bFull").onclick = async () => {
   catch (e) { note("display mode failed", e.message); }
 };
 
-(async () => {
+// The handshake (0.3, 5 Dec): claude.ai's bridge can start listening after this page's script has run, and a message
+// sent before then is lost (seen live: "AppBridge received 'tools/call' before ui/notifications/initialized"). So the
+// page starts after load, asks again every 1.5 s until the host answers, and no tool call goes before it is done.
+let initDone, initFail;
+const initialized = new Promise((ok, fail) => { initDone = ok; initFail = fail; });
+function handshake() {
+  const params = { appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, appInfo: { name: "tobler-map", version: "0.3-spike" }, protocolVersion: "2026-01-26" };
+  // Every attempt stays open: the first answer to any of them completes the handshake; a refusal counts only if no
+  // attempt is answered within 3 s of it (a host may refuse a repeat it has already answered).
+  return new Promise((ok, fail) => {
+    let done = false, attempt = 0, refused = null, timer = null;
+    const finish = (f, v) => { if (done) return; done = true; clearInterval(timer); f(v); };
+    const send1 = () => {
+      if (done) return;
+      if (++attempt > 20) return finish(fail, new Error("no answer to ui/initialize after 30 s"));
+      const id = nextId++, n = attempt;
+      pending.set(id, {
+        ok: (r) => { note("handshake answered", `attempt ${n} of ${attempt}`); finish(ok, r); },
+        fail: (e) => { note("initialize refused", `attempt ${n}: ${e.message}`); refused ||= setTimeout(() => finish(fail, e), 3000); },
+      });
+      send({ jsonrpc: "2.0", id, method: "ui/initialize", params });
+    };
+    send1();
+    timer = setInterval(send1, 1500);
+  });
+}
+async function start() {
   try {
-    const r = await request("ui/initialize", { appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, appInfo: { name: "tobler-map", version: "0.2-spike" }, protocolVersion: "2026-01-26" }, 15000);
+    const r = await handshake();
     S.host = r?.hostContext || {}; S.caps = r?.hostCapabilities || {};
     note("host", { info: r?.hostInfo, protocol: r?.protocolVersion, displayMode: S.host.displayMode, modes: S.host.availableDisplayModes, dims: S.host.containerDimensions, theme: S.host.theme, platform: S.host.platform });
     note("host capabilities", S.caps);
@@ -509,16 +536,25 @@ $("bFull").onclick = async () => {
     if ((S.host.availableDisplayModes || []).includes("fullscreen")) $("bFull").style.display = "";
     notify("ui/notifications/initialized", {});
     ready = true;
+    initDone();
     const ro = new ResizeObserver(sizeChanged); ro.observe(document.documentElement); ro.observe(document.body);
     sizeChanged();
-  } catch (e) { note("initialize failed", e.message); status("This host didn't answer the map's handshake.", "bad"); }
+  } catch (e) {
+    note("initialize failed", e.message);
+    initFail(e);
+    status("This app couldn't connect to Claude (no answer to its handshake).", "bad");
+    // Size anyway, so the diagnostics can at least be seen.
+    ready = true; sizeChanged();
+    return;
+  }
   OV.on = !(await probeWorkers());
   note("blob workers", OV.on ? "blocked: outlines only" : "allowed");
   startMap();
-  sizeChanged();
   // What this host allowed, sent once to Tobler's logs so the spike can be read without a screenshot.
   setTimeout(() => { callTool("spike_report", { lines: diag.slice(0, 80) }).then(() => note("report sent"), (e) => note("report failed", e.message)); }, 12000);
-})();
+}
+initialized.catch(() => {});
+if (document.readyState === "complete") start(); else window.addEventListener("load", start, { once: true });
 </script>
 </body>
 </html>

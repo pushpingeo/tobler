@@ -26,7 +26,7 @@ let failures = 0;
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failures++; };
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-async function host({ structured, strict = false, label }) {
+async function host({ structured, strict = false, label, deaf = 0 }) {
   const ctx = await browser.newContext({ viewport: { width: 900, height: 760 }, deviceScaleFactor: 1 });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "https://host.example" });
   await ctx.route("https://tiles.openfreemap.org/**", (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(BLANK) }));
@@ -34,7 +34,7 @@ async function host({ structured, strict = false, label }) {
   await ctx.route("https://host.example/", (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><body style="margin:0"><iframe id="v" sandbox="allow-scripts allow-same-origin" allow="clipboard-write" style="width:880px;height:740px;border:0"></iframe></body>` }));
   await ctx.route("https://view.example/", (r) => r.fulfill({ status: 200, contentType: "text/html", body: html }));
   const page = await ctx.newPage();
-  const seen = { context: [], messages: [], links: [], calls: [], sizes: [] };
+  const seen = { context: [], messages: [], links: [], calls: [], sizes: [], early: [] };
   const desk = { places: [] };
   await page.exposeFunction("toolCall", async (name, args) => {
     seen.calls.push(name);
@@ -48,11 +48,16 @@ async function host({ structured, strict = false, label }) {
   });
   await page.exposeFunction("hostSaw", (kind, v) => { seen[kind].push(v); });
   await page.goto("https://host.example/");
-  await page.evaluate((structured) => {
+  await page.evaluate(({ structured, deaf }) => {
     const f = document.getElementById("v");
+    // A bridge that starts listening late (claude.ai, 5 Dec): everything the page sends in its first moments is lost.
+    const born = Date.now();
     const post = (m) => f.contentWindow.postMessage(m, "*");
     window.addEventListener("message", async (ev) => {
       const m = ev.data; if (!m || m.jsonrpc !== "2.0" || !m.method) return;
+      if (Date.now() - born < deaf) return;
+      if (m.method === "tools/call" && !window.__initialized) { await window.hostSaw("early", m.params.name); }
+      if (m.method === "ui/notifications/initialized") window.__initialized = true;
       const reply = (result) => post({ jsonrpc: "2.0", id: m.id, result });
       // Strict as the SDK's schema: appInfo, appCapabilities and protocolVersion, or the handshake is refused.
       if (m.method === "ui/initialize" && !(m.params?.appInfo?.name && m.params?.appCapabilities && m.params?.protocolVersion)) post({ jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "Invalid params" } });
@@ -67,7 +72,7 @@ async function host({ structured, strict = false, label }) {
       else if (m.id != null) reply({});
     });
     f.src = "https://view.example/";
-  }, structured);
+  }, { structured, deaf });
   const frame = () => page.frames().find((x) => x.url() === "https://view.example/");
   for (let i = 0; i < 50 && !frame(); i++) await page.waitForTimeout(100);
   const fr = frame();
@@ -78,7 +83,8 @@ async function host({ structured, strict = false, label }) {
 
 // 1. Show a run: the site and its findings drawn, a legend, and a picture with a key and credits.
 {
-  const h = await host({ structured: { mode: "show", run_id: "x".repeat(22) }, label: "show" });
+  const h = await host({ structured: { mode: "show", run_id: "x".repeat(22) }, label: "show", deaf: 2500 });
+  check(await h.waitDiag(/handshake answered: attempt [2-9]/), `show: a late bridge is reached by asking again (${(await h.diag()).match(/handshake answered[^\n]*/)?.[0]})`);
   check(await h.waitDiag(/map loaded/), "show: the map loads with blob: workers allowed");
   check(await h.waitDiag(/map_layers: \{"kind":"run"/), "show: the run's layers come from Tobler through the host");
   await h.waitDiag(/map idle/);
@@ -86,6 +92,7 @@ async function host({ structured, strict = false, label }) {
   check(drawn.ev > 0 && drawn.site > 0, `show: site and findings on the map (${JSON.stringify(drawn)})`);
   check(drawn.legend >= 2 && /Granary|wind/i.test(drawn.title), "show: a legend and the run's title");
   const last = h.seen.sizes.at(-1);
+  check(!h.seen.early.length, `show: no tool call before the handshake (${h.seen.early})`);
   check(last && last.height > 450 && last.width > 0, `show: the frame's size is sent after the handshake (${JSON.stringify(last)})`);
   const png = await h.fr.evaluate(() => picture().toDataURL("image/png"));
   writeFileSync(`${OUT}/picture-show.png`, Buffer.from(png.split(",")[1], "base64"));
