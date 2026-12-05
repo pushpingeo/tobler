@@ -4607,3 +4607,13 @@ on the card. Two unnamed OpenStreetMap ponds, 87 m and 106 m from the edge, abou
   jagged 110,000-point ring with a finding on it; it fails on the old code. Reproduced first in Chrome with Safari's
   limit put on the page, on Rob's own run (stack: `anchorOf` ← `placeLabels` ← `planSheet` ← `reportMaps`); after the
   fix all eight maps and basemaps draw. Same numbers, so no answer can change.
+
+## 5 Dec: a failed transformation search isn't "no transformation covers this place" (Rob's go)
+
+- Paisley R1 was shown in UTM, its record saying "No transformation in the registry covers this place". The search
+  (`Transformation/crs` through tobler-api) had failed, and `transformation_options` turned the failure into an empty
+  list: none, not "not checked" (invariant 4). The registry answered normally when tried an hour later.
+- Now: one retry for the search and for each record behind it; if the search still fails, or every transformation
+  record or every area of use fails, it returns an error, so `reach` reports it and the presentation CRS falls back
+  saying "The EPSG registry couldn't be read (…)". Can change an answer (a run that would have gone to UTM on a bad
+  second now gets its grid), so gated before main.
