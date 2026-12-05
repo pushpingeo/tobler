@@ -2,6 +2,17 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~12:30): a real screen through MCP after the morning's fixes (Claude)
+
+- `mcp-deploy.yml` with `screen=yes` (run 47514135099): every step passed, including `site_from_file` placed with
+  EPSG:1314, a changed plan held, and a real screen (62 s) stored as `Bqr2Y-icKL_WkoA-TSRt8Q`. The deploy check's key
+  had used its 100 calls for the day after ten deploys; now 400 (`cef9c98`).
+- Read back with `get_run`: no page run id; the peat reason now a fact. Two leaks remained and are kept from the host
+  now (`3beffda`): the judgement's own "switch it on in Settings if you want it" in a data gap, and the atlas's
+  "Report it as not checked, not as n…" inside a service's reason (an instruction to Tobler's analyst, cut at 160
+  characters). The second is the atlas's text: worth asking the atlas to keep instructions out of its error messages
+  (lesson 1).
+
 ## 5 Dec 2026 (~11:20): two parallel lines are two things; "in all"; the non-commercial reason as a fact (faults 56, 59, 57; Claude, gated)
 
 - **Fault 56, Tobler's own wrong figure.** Rob's Sutherland screen said "Power line (132 kV), crosses the site's edge,

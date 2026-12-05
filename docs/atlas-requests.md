@@ -4,6 +4,12 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **5 Dec: facts, not instructions, in `fetch_features`' error text.** A failed WFS answered "atlas: Couldn't fetch
+  features: wfs: the server answered in XML (an exception report). Report it as not checked, not as none." The last
+  sentence is an instruction to Tobler's analyst; through MCP it reached another company's model, cut short at 160
+  characters ("not as n"). Tobler already reports a failure as "not checked" in code. **Ask:** end error messages at
+  the fact (what failed and why); no field change. Tobler strips it from MCP replies meanwhile (`3beffda`).
+
 - **4 Dec (night): ease the load on publishers (Rob said yes, 4 Dec 21:51).** The spike's logs
   (`claude/cloudflare-costs-2026-12-04.md`, "Requests per publisher") show that a screen makes 32 to 53 atlas calls,
   most of them `fetch_features`, and that the atlas Worker sends each one on to the publisher itself. So almost all of
