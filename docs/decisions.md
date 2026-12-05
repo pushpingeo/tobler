@@ -12,6 +12,12 @@ Judgement calls made while building, newest first. Bigger product decisions live
   asktobler.com, 23/23 on workers.dev), then `asktobler.com` and `www.asktobler.com` in `WEB_HOSTS`.
 - **Rob's try before the go (23:26):** tobler-web works; Play with voice on Safari on his old Mac estimated about
   10 minutes: one thread by design, a slower machine and a fresh 93 MB download on a new origin. Not a fault.
+- **github.io redirects to tobler-web.robdunfey.workers.dev (Rob, 23:48),** not to asktobler.com, which his work
+  network blocks. Pages can't set redirects, so a small inline script at the top of each page (not `oauth.html`, which
+  ArcGIS sign-in still uses) sends `pushpingeo.github.io/tobler/…` to the same path, query and hash on workers.dev.
+  `?stay=1` stays, because browser storage is per address: projects saved on github.io stay there, and this is the way
+  back to them. Guard: `test/ghredirect.test.mjs`. `coi-sw.js` still stays: the route-local browser checks rely on it
+  for isolation, so taking it out means moving those checks onto `wrangler dev` first (a later step).
 - **Not done yet, on purpose:** `coi-sw.js` stays (github.io still needs it), and the github.io redirect waits. Rob's
   work network blocks newly registered domains, so a redirect to asktobler.com would cut github.io off at work;
   `tobler-web.robdunfey.workers.dev` opens there. Asked: redirect github.io to the workers.dev address instead, or
