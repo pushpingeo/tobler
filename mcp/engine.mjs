@@ -166,7 +166,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
 
   // One tool. desk: { places, candidates, next_candidate, next_place }, changed in place. code: a stored run's share
   // code, for the tools that read a run. Returns { result } and, after a screen, { code, usage }.
-  async function call(name, args = {}, desk = {}, { code = null } = {}) {
+  async function call(name, args = {}, desk = {}, { code = null, checkOnly = false } = {}) {
     desk.places = desk.places || [];
     desk.candidates = desk.candidates || [];
     if (name === "find_place" || name === "make_place" || name === "find_features_near" || name === "measure") {
@@ -200,6 +200,8 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
         const will = await o.host.screening.preview(screenInputs(args), p);
         return { held: args.plan_id ? "changed" : "no_plan", result: { place: await describePlace(p), will, plan_id: want } };
       }
+      // Asked only whether the plan matches (a limit stopped the screen): nothing runs.
+      if (checkOnly) return { result: { plan_ok: true } };
       await o.host.screening.screen(screenInputs(args), p);
       const record = o.record();
       if (!record) throw new Error("The screen ended without a run.");

@@ -55,8 +55,9 @@ function setup({ spent = 0, screensAll = 0, code = "v1.CODE", engineFails = fals
     base: "https://asktobler.com", capUsd: 6, capScreens: 60, now: () => Date.parse("2026-12-05T10:00:00Z"),
     loadDesk: async () => JSON.parse(JSON.stringify(st.desk)),
     saveDesk: async (d) => { st.desk = d; },
-    engine: async (tool, args, desk, { code: c = null } = {}) => {
-      st.calls.push({ tool, args, code: c });
+    engine: async (tool, args, desk, { code: c = null, checkOnly = false } = {}) => {
+      st.calls.push({ tool, args, code: c, checkOnly });
+      if (checkOnly) return args.hold ? { held: args.hold, result: { place: { name: args.place, area_km2: 1 }, will: { checks: 40, no_data: 3, range: "local", furthest_km: 5, asset_label: "solar farm" }, plan_id: "abcdefghijkl" }, desk } : { result: { plan_ok: true }, desk };
       if (engineFails) throw new Error("engine down");
       if (tool === "screen_place" && args.hold) return { held: args.hold, result: { place: { name: args.place, area_km2: 1 }, will: { checks: 40, no_data: 3, range: "local", furthest_km: 5, asset_label: "solar farm" }, plan_id: "abcdefghijkl" }, desk };
       if (tool === "screen_place") return { result: { site: args.place, asset: "solar farm", scope: "the site and its surroundings", distances: "0 m to 5 km", headline: "1 finding on the site.", flags: [{ risk: "Ancient woodland on the site", where: "on the site", source: "Natural England, OGL" }], checked: [{ dataset: "SSSI", publisher: "Natural England", result: "features" }, { dataset: "Flood zones", publisher: "EA", result: "not checked", why: "service down" }], data_gaps: [] }, desk: { ...desk, touched: true }, code, usage: { input_tokens: 40000, output_tokens: 5000 }, when: "2026-12-05T10:00:00Z", place: { name: args.place, area_km2: 1, where: "Scotland" } };
@@ -105,7 +106,7 @@ assert.match(r.content[0].text, /ask before running screen_place/);
 r = await deskCall("screen_place", { place: "Test site" }, key, deps);
 assert.equal(r.isError, true);
 assert.match(r.content[0].text, /daily limit for screens is reached across all users/);
-assert.equal(st.calls.length, 0, "no engine call when the breaker is open");
+assert.ok(st.calls.every((c) => c.checkOnly), "with the breaker open, only the plan is checked: no screen runs");
 ({ st, deps } = setup({ screensAll: 60 }));
 r = await deskCall("screen_place", { place: "Test site" }, key, deps);
 assert.equal(r.isError, true);
@@ -186,6 +187,12 @@ console.log("feedback tests passed");
   const h = await deskCall("screen_place", { place: "Test site", hold: "changed" }, key, deps);
   assert.ok(!h.isError && /Nothing was run/.test(h.content[0].text) && /plan_id abcdefghijkl/.test(h.content[0].text), h.content[0].text.slice(0, 200));
   assert.equal(await deps.count("screens", 0), before, "a held screen isn't counted");
+  // With today's screens used up, a changed plan still comes back as the plan (not as "limit reached").
+  const full = setup({ spent: 100 });
+  const h2 = await deskCall("screen_place", { place: "Test site", hold: "changed" }, key, full.deps);
+  assert.ok(!h2.isError && /Nothing was run/.test(h2.content[0].text), h2.content[0].text.slice(0, 160));
+  const h3 = await deskCall("screen_place", { place: "Test site" }, key, full.deps);
+  assert.ok(h3.isError && /daily limit/.test(h3.content[0].text), "a matching plan over the limit is refused as before");
   console.log("held-plan tests passed");
 }
 

@@ -59,7 +59,7 @@ export class Desk extends DurableObject {
       capUsd: +env.SPEND_CAP_USD || 6, capScreens: +env.SCREENS_CAP || 60,
       loadDesk: async () => { const o = await env.RUNS.get(deskKey); return o ? o.json() : { places: [] }; },
       saveDesk: (d) => env.RUNS.put(deskKey, JSON.stringify(d), { httpMetadata: { contentType: "application/json" }, customMetadata: { key: key.id } }),
-      engine: (tool, a, d, { code = null } = {}) => box(env, { tool, args: a, desk: d, code }, key.hash),
+      engine: (tool, a, d, { code = null, checkOnly = false } = {}) => box(env, { tool, args: a, desk: d, code, ...(checkOnly ? { checkOnly } : {}) }, key.hash),
       count: async (what, by) => {
         const k = `${what}:${day()}`;
         const n = ((await this.ctx.storage.get(k)) || 0) + by;

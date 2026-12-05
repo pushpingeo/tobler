@@ -58,7 +58,7 @@ createServer(async (req, res) => {
   try { msg = JSON.parse(body); } catch { return send(res, 400, { error: "not JSON" }); }
   try {
     const desk = msg.desk || { places: [] };
-    const out = await engine.call(msg.tool, msg.args || {}, desk, { code: msg.code || null });
+    const out = await engine.call(msg.tool, msg.args || {}, desk, { code: msg.code || null, checkOnly: !!msg.checkOnly });
     console.log(`${msg.tool} ${Date.now() - t0} ms`);
     send(res, 200, { ...out, desk });
   } catch (e) {

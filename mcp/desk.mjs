@@ -102,6 +102,14 @@ export async function rpc(msg, { tools, callTool }) {
   }
 }
 
+// A screen held for its plan: nothing ran; the plan to show comes back with why.
+function heldReply(out) {
+  const why = out.held === "changed"
+    ? "Nothing was run: what you asked to screen differs from the plan the person saw (the site, what's planned or the distances changed). Here is the new plan."
+    : "Nothing was run: a screen needs the plan_id of a plan the person has seen. Here is the plan.";
+  return toolResult(`${why}\n\n${planText(out.result)}`, { held: out.held, ...out.result });
+}
+
 const day = (now) => new Date(now()).toISOString().slice(0, 10);
 
 // One tool call on a key's desk. deps (all async unless said):
@@ -137,9 +145,16 @@ export async function deskCall(name, args, key, deps) {
   const desk = await loadDesk();
   if (name === "screen_place") {
     // The circuit breaker first: one ceiling on spend and one on screens across every key, then the key's own count.
-    if ((await ledger.spent()) >= capUsd || (await ledger.screens()) >= capScreens) return toolError("Tobler's daily limit for screens is reached across all users. It resets at midnight UTC; plan_screen and the other tools still work.");
+    // A plan that doesn't match comes back whatever the limits (fault 55): it costs no screen.
+    const held = async () => {
+      const chk = await engine(name, args, desk, { checkOnly: true });
+      if (!chk.held) return null;
+      await saveDesk(chk.desk || desk);
+      return heldReply(chk);
+    };
+    if ((await ledger.spent()) >= capUsd || (await ledger.screens()) >= capScreens) return (await held()) || toolError("Tobler's daily limit for screens is reached across all users. It resets at midnight UTC; plan_screen and the other tools still work.");
     const used = await count("screens", 1);
-    if (used > key.screens_per_day) { await count("screens", -1); return toolError(`This key has used its ${key.screens_per_day} screens for today. They reset at midnight UTC; plan_screen and the other tools still work.`); }
+    if (used > key.screens_per_day) { await count("screens", -1); return (await held()) || toolError(`This key has used its ${key.screens_per_day} screens for today. They reset at midnight UTC; plan_screen and the other tools still work.`); }
     let out;
     try { out = await engine(name, args, desk, {}); }
     catch (e) { await count("screens", -1); throw e; }
@@ -148,10 +163,7 @@ export async function deskCall(name, args, key, deps) {
     if (out.held) {
       await count("screens", -1);
       await saveDesk(out.desk || desk);
-      const why = out.held === "changed"
-        ? "Nothing was run: what you asked to screen differs from the plan the person saw (the site, what's planned or the distances changed). Here is the new plan."
-        : "Nothing was run: a screen needs the plan_id of a plan the person has seen. Here is the plan.";
-      return toolResult(`${why}\n\n${planText(out.result)}`, { held: out.held, ...out.result });
+      return heldReply(out);
     }
     await ledger.add(screenCost(out.usage || {}));
     let id = null;
