@@ -12,6 +12,10 @@ Judgement calls made while building, newest first. Bigger product decisions live
   "Report it as not checked, not as n…" inside a service's reason (an instruction to Tobler's analyst, cut at 160
   characters). The second is the atlas's text: worth asking the atlas to keep instructions out of its error messages
   (lesson 1).
+- **A held plan beats a used-up limit (`80a0023`).** With the day's screens gone, a changed plan came back as "used
+  its 3 screens" rather than as the plan. Now, when a limit stops a screen, the engine is asked only whether the plan
+  matches (no run, no model): a mismatch returns the plan, a match the limit message. Deploy check at `80a0023`
+  passed every step.
 
 ## 5 Dec 2026 (~11:20): two parallel lines are two things; "in all"; the non-commercial reason as a fact (faults 56, 59, 57; Claude, gated)
 
