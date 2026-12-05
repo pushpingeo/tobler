@@ -2,6 +2,29 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~11:00): what an MCP host reads of a run (faults 57, 58, 61; Claude)
+
+From Rob's first MCP session, checked against the stored runs: of about 30 figures in the host's two summaries, about
+25 matched; the misreadings came from Tobler's own words (review in the project,
+`claude/mcp-first-session-review-2026-12-05.md`). Fixed in what MCP hands back, not in the run (no answer changes):
+
+- **Each kind's own nearest (58).** A flag that cites several kinds gives the nearest of them all ("Main roads and
+  railway, nearest 1.09 km"), which the host read as true of each. `screenText` now adds "Nearest of each: A836,
+  1.09 km (main roads); Far North Line, 1.3 km (railways)", from the evidence, per dataset, count lines left out
+  (`nearestOfEach` in `mcp/replies.mjs`). Only when a flag cites two kinds or more.
+- **No page settings through MCP (57).** "Off unless switched on in Settings" and "the person switches on
+  non-commercial data in settings" (the host passed it on as advice) become "non-commercial data isn't used through
+  this connection"; "(e.g. WDPA)" goes; a reason cut at 160 characters no longer ends "Use another source, or"
+  (`forHost`, applied to every run detail MCP returns). The page keeps its own wording.
+- **No page run id (61).** Every MCP call is a fresh core, so every run was "R1". `forHost` drops it; the stored
+  `run_id` names the run.
+- **Containers after a deploy:** the `bcf9514` deploy check met a container still running the old image ("Unknown
+  tool site_from_file"). Each container is now started with the Worker's version id (`version_metadata`) and reports it
+  on `/health`; one with another version is replaced (`d95a6dc`). Its deploy check passed every step.
+- `mcp/replies.mjs` is now in the container image (Dockerfile and `.dockerignore`).
+- **Tested:** `npm test`; `mcp` tests (new: nearest of each, the settings wording on the strings from Sutherland's
+  real run, no run id). **Not tested:** a real host reading the new lines.
+
 ## 5 Dec 2026 (~10:45): through MCP, the plan the person saw is the plan that runs (fault 55; Claude)
 
 In Rob's first MCP session the plan he saw was a general screen (43 checks, out to 20 km); he then said onshore wind

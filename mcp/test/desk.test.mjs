@@ -188,3 +188,24 @@ console.log("feedback tests passed");
   assert.equal(await deps.count("screens", 0), before, "a held screen isn't counted");
   console.log("held-plan tests passed");
 }
+
+// What the host reads of a run (faults 57, 58, 61): each kind's own nearest; no page settings; no page run id.
+{
+  const { nearestOfEach, forHost } = await import("../replies.mjs");
+  const f = { evidence: [
+    { name: "A836", distance_km: 1.088, dataset: "OpenStreetMap: main roads (completeness varies; Tobler's copy)" },
+    { name: "Far North Line", distance_km: 1.3, dataset: "OpenStreetMap: railways (completeness varies)" },
+    { name: "Main roads: 2 within 2 km (2 at 1–2 km); nearest A836, 1.1 km", distance_km: 1.088, dataset: "OpenStreetMap: main roads (completeness varies)" },
+  ] };
+  assert.equal(nearestOfEach(f), "A836, 1.09 km (main roads); Far North Line, 1.3 km (railways)");
+  assert.equal(nearestOfEach({ evidence: [f.evidence[0]] }), "", "one kind needs no list");
+  const d = forHost({ run: "R1", site: "S",
+    checked: [{ why: "This dataset's licence is non-commercial (e.g. WDPA). Tobler leaves it out unless the person switches on non-commercial data in settings. Use another source, or" }],
+    checks: ["Peat and carbon-rich soils: not checked: non-commercial licence: off unless switched on in Settings"],
+    data_gaps: ["Peat not checked (non-commercial licence, off in Settings); the main gap", "Peat was not checked (non-commercial licence, off)."] });
+  assert.equal(d.run, undefined, "no page run id");
+  const all = JSON.stringify(d);
+  assert.ok(!/settings|WDPA|another source, or/i.test(all), all);
+  assert.match(d.checked[0].why, /non-commercial/);
+  console.log("host-reading tests passed");
+}

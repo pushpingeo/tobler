@@ -13,5 +13,6 @@
 !worker/private/dist/**
 !mcp/engine.mjs
 !mcp/server.mjs
+!mcp/replies.mjs
 js/vendor/ort-*/**
 js/vendor/maplibre-gl.*

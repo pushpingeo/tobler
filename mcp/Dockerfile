@@ -11,7 +11,7 @@ COPY scripts/private-skills.mjs scripts/atlas-client.mjs scripts/firms-client.mj
 COPY worker/private/package.json ./worker/private/
 COPY worker/private/src ./worker/private/src
 COPY worker/private/dist ./worker/private/dist
-COPY mcp/engine.mjs mcp/server.mjs ./mcp/
+COPY mcp/engine.mjs mcp/server.mjs mcp/replies.mjs ./mcp/
 ENV NODE_ENV=production
 EXPOSE 8080
 USER node

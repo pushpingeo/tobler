@@ -9,6 +9,43 @@ export const links = (base, id) => ({ report: `${base}/report?run=${id}`, briefi
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+// A flag can cite several kinds of thing (main roads and a railway; schools and a hospital), and its line gives the
+// nearest of them all. Said alone, that figure reads as true of each (fault 58, Rob's first MCP session: "the railway
+// at 1.09 km" was the A836; the railway was 1.3 km). So each kind's own nearest is listed too, from the evidence: a
+// name and a distance per dataset, nearest first. Count lines ("Main roads: 2 within 2 km…") are left out.
+const kindOf = (ds) => String(ds || "").split(";")[0].replace(/^OpenStreetMap:\s*/, "").replace(/\s*\(.*$/, "").replace(/,.*$/, "").trim();
+const COUNT_LINE = /:\s*(\d+ within|on the site:|none )/;
+export function nearestOfEach(flag) {
+  const best = new Map();
+  for (const e of flag?.evidence || []) {
+    if (e.traced === false || e.distance_km == null || !e.dataset || COUNT_LINE.test(e.name || "")) continue;
+    const k = kindOf(e.dataset);
+    if (!k) continue;
+    if (!best.has(k) || e.distance_km < best.get(k).distance_km) best.set(k, e);
+  }
+  if (best.size < 2) return "";
+  const km = (d) => (d === 0 ? "on or touching the site" : d < 1 ? `${Math.round(d * 1000)} m` : `${Math.round(d * 100) / 100} km`);
+  return [...best].sort((a, b) => a[1].distance_km - b[1].distance_km).map(([k, e]) => `${e.name}, ${km(e.distance_km)} (${k})`).join("; ");
+}
+
+// A run's detail as an MCP host reads it (faults 57 and 61, 5 Dec). The page's run id ("R1", counted per
+// conversation) means nothing here, where every call starts afresh: the stored run_id is the run's name. And there
+// are no settings through MCP, so text that points to them says what is true here instead.
+const NO_SETTINGS = [
+  [/off unless switched on in Settings/gi, "left out (non-commercial data isn't used through this connection)"],
+  [/Tobler leaves it out unless the person switches on non-commercial data in settings\.?[^"]*/gi, "Non-commercial data isn't used through this connection."],
+  [/\(non-commercial licence, off\)/gi, "(non-commercial licence, not used here)"],
+  [/,? ?off in Settings/gi, ", not used here"],
+  [/left out unless switched on in settings for non-commercial use/gi, "not used through this connection"],
+  [/\s*\(e\.g\. WDPA\)/g, ""],
+];
+const fix = (t) => NO_SETTINGS.reduce((x, [re, to]) => x.replace(re, to), t);
+const walkStrings = (v) => (typeof v === "string" ? fix(v) : Array.isArray(v) ? v.map(walkStrings) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walkStrings(x)])) : v);
+export function forHost(detail) {
+  const { run, ...rest } = detail || {};
+  return walkStrings(rest);
+}
+
 // A screen's reply: the headline, the flags with where each is and its source, what wasn't checked and why, and links.
 export function screenText(detail, { id = null, base = "", when = null, place = null } = {}) {
   const d = detail || {};
@@ -20,7 +57,11 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
   if (d.headline) L.push(`Headline: ${d.headline}`);
   const flags = d.flags || [];
   L.push("", flags.length ? `Flags (${flags.length}):` : "No flags.");
-  for (const f of flags) L.push(`- ${f.risk}${f.where ? ` (${f.where})` : ""}${f.source ? `. Source: ${f.source}` : ""}`);
+  for (const f of flags) {
+    L.push(`- ${f.risk}${f.where ? ` (${f.where})` : ""}${f.source ? `. Source: ${f.source}` : ""}`);
+    const each = nearestOfEach(f);
+    if (each) L.push(`  Nearest of each: ${each}.`);
+  }
   const checked = d.checked || [];
   const not = checked.filter((c) => c.result === "not checked");
   L.push("", `Checked ${plural(checked.length, "source")}; ${not.length ? `${not.length} not checked, so nothing is known from them (not checked is not "none"):` : "every source answered."}`);

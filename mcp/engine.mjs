@@ -17,6 +17,7 @@ import { createPlaceTools } from "../js/placetools.js";
 import { shareCode, decodeRun } from "../js/share.js";
 import { buildBriefing, briefingLines, canBrief, skillVersion } from "../js/briefing.js";
 import { checkBriefing } from "../js/briefingcheck.js";
+import { forHost } from "./replies.mjs";
 import { parseSkill } from "../js/converse.js";
 import { readFiles, resolveLayer, fileSummary } from "../js/fileimport.js";
 import { createEpsgTools } from "../js/epsgtools.js";
@@ -204,7 +205,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       if (!record) throw new Error("The screen ended without a run.");
       const share = await shareCode(record);
       o.host.screening.restore?.(record);
-      const detail = o.host.screening.getRun(record.tobler_run.id);
+      const detail = forHost(o.host.screening.getRun(record.tobler_run.id));
       return { result: detail, place: await describePlace(p), code: share.tooLong ? null : share.code, usage: record.tobler_run.usage || null,
         when: record.tobler_run.finished_at || null };
     }
@@ -222,7 +223,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       }
       const o = await open({ places: [] });
       o.host.screening.restore?.(record);
-      return { result: o.host.screening.getRun(record.tobler_run.id) };
+      return { result: forHost(o.host.screening.getRun(record.tobler_run.id)) };
     }
     throw new Error(`Unknown tool ${name}`);
   }
