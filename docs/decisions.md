@@ -21,8 +21,8 @@ Judgement calls made while building, newest first. Bigger product decisions live
   object 90 days after it was written. Within R2's free allowance at showcase traffic (each object is at most 400 KB).
 - **What's stored:** exactly what a long link already carries after `#` (the slimmed, compressed run), on Copy link
   only, never on opening a page. So nothing leaves the browser that a shared link didn't already hold. The id is the
-  first 128 bits of the code's SHA-256: the same run copied twice is one object, and whoever has the id has the run,
-  as with the long link.
+  first 128 bits of the code's SHA-256: one link copied twice is one object (a new share of the same run is another,
+  since the link records when it was shared), and whoever has the id has the run, as with the long link.
 - **Never stored:** a run holding anything from a secured service. The run record now carries `site.secured` when the
   site came from one (it reaches the link); older runs are caught by their `how_found` words. Checked in the page
   and again in the Worker.
