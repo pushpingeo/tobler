@@ -2,7 +2,7 @@
 
 Tobler as a remote MCP server (B6, 5 Dec 2026): Claude Desktop, claude.ai or another MCP host can find a place, build a
 site, plan and run Tobler's constraints screen, and read back the run and its briefing. Live at
-`https://tobler-mcp.robdunfey.workers.dev/mcp` (mcp.asktobler.com waits for Rob's go).
+`https://mcp.asktobler.com/mcp` (since 5 Dec; Rob's go) and `https://tobler-mcp.robdunfey.workers.dev/mcp`.
 
 ## How it fits together
 
@@ -47,7 +47,7 @@ page's thumbs and notes. 20 a day per key; kept 90 days; the deploy check's is m
 
 ## Connecting Claude Desktop
 
-Settings → Connectors → Add custom connector. URL `https://tobler-mcp.robdunfey.workers.dev/k/<your key>/mcp`
+Settings → Connectors → Add custom connector. URL `https://mcp.asktobler.com/mcp` with the key in the connector's API key box (or `https://mcp.asktobler.com/k/<your key>/mcp`, which puts the key in Cloudflare's request logs)
 (or the plain `/mcp` address with your key as a request header, where offered). No OAuth.
 
 ## Tests

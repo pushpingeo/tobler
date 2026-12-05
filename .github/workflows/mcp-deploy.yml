@@ -54,3 +54,5 @@ jobs:
           echo "--- what it is"; curl -s https://tobler-mcp.robdunfey.workers.dev/; echo
           MCP_KEY=$(printf 'tobler-mcp-check:%s' "$ATLAS_MCP_KEY" | sha256sum | cut -d' ' -f1) \
           MCP_URL=https://tobler-mcp.robdunfey.workers.dev/mcp node mcp/client-check.mjs
+          # The custom domain (5 Dec): it answers once its certificate is issued (minutes after the first deploy).
+          echo "--- mcp.asktobler.com"; curl -s --max-time 20 https://mcp.asktobler.com/ || echo "(not answering yet)"; echo

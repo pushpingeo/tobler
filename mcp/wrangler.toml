@@ -2,6 +2,9 @@ name = "tobler-mcp"
 main = "worker.js"
 compatibility_date = "2026-08-01"
 workers_dev = true
+# mcp.asktobler.com (Rob's go, 5 Dec 10:03): a Custom Domain, so Cloudflare makes the DNS record and certificate.
+# The workers.dev address stays on. Undoing it is removing this line and deploying.
+routes = [{ pattern = "mcp.asktobler.com", custom_domain = true }]
 
 # Workers Logs, kept here so a deploy never switches them off.
 [observability]
