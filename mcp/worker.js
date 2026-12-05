@@ -4,6 +4,9 @@
 //   POST /k/<key>/mcp    the same, key in the address, for hosts that can't send a header
 //   GET  /               what this is
 //
+// Feedback (send_feedback, 5 Dec) is written to tobler-api's LogStore through a binding to that Worker's class, so it
+// joins the session logs the weekly digest reads.
+//
 // Three Durable Objects:
 //   Desk   one per key (named by the key's SHA-256): the key's places and candidates (in R2), its daily counts, and one
 //          call at a time, so two calls can't overwrite each other's places
@@ -71,6 +74,8 @@ export class Desk extends DurableObject {
         get: async (id) => { const o = (await env.RUNS.get(`mcp/${id}`)) || (await env.RUNS.get(`web/${id}`)); return o ? (await o.text()).trim() : null; },
       },
       runIdOf, checkCode,
+      // Feedback goes into tobler-api's session logs (its LogStore, one object per day), so the digest reads it.
+      feedback: env.LOGS ? (entry) => env.LOGS.get(env.LOGS.idFromName(`logs:${entry.at.slice(0, 10)}`)).add(entry, +env.LOG_RETENTION_DAYS || 90) : null,
     });
   }
 }

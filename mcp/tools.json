@@ -577,6 +577,53 @@
     "readOnlyHint": true,
     "openWorldHint": false
    }
+  },
+  {
+   "name": "send_feedback",
+   "title": "Send feedback to Tobler",
+   "description": "Pass the person's feedback to the people who build Tobler: what they were trying to do, what they expected, and what happened instead. Use it only when the person asks to send feedback, or says yes when you offer (offer when Tobler didn't do what they expected). Write it in their words as far as you can, not your own judgement of Tobler. Show them what will be sent and send it after their yes. Leave out names, email addresses and other personal details unless they ask for them to be included. A person reads it in a weekly review; it changes nothing automatically and is kept 90 days.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "expected": {
+      "type": "string",
+      "description": "What the person expected Tobler to do or say, in their words"
+     },
+     "happened": {
+      "type": "string",
+      "description": "What happened instead, in their words"
+     },
+     "asked": {
+      "type": "string",
+      "description": "What they asked or were trying to do, if it helps"
+     },
+     "run_id": {
+      "type": "string",
+      "description": "The run_id it's about, if there is one"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "wrong",
+       "missing",
+       "confusing",
+       "slow",
+       "idea",
+       "praise"
+      ],
+      "description": "What sort of feedback, if clear"
+     }
+    },
+    "required": [
+     "expected",
+     "happened"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
   }
  ]
 }

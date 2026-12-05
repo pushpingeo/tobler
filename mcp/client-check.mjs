@@ -45,6 +45,9 @@ r = await call("plan_screen", { place: name, asset_type: "solar" });
 ok(!r.isError && r.structuredContent?.will?.checks > 0, `plan_screen (${r.structuredContent?.will?.checks} checks)`);
 r = await call("measure", { from: name });
 ok(!r.isError, "measure");
+// Feedback reaches tobler-api's log store through the binding (marked deploy-check, so the digest skips it).
+r = await call("send_feedback", { expected: "the deploy check's feedback is stored", happened: "a scripted check sent it", kind: "idea" });
+ok(!r.isError && /^fb-/.test(r.structuredContent?.ref || ""), `send_feedback is stored (${r.structuredContent?.ref})`);
 
 if (screen) {
   r = await call("screen_place", { place: name, asset_type: "solar" });

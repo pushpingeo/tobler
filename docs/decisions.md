@@ -2,6 +2,31 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (morning, ~09:30): feedback through MCP (Claude, Rob's go)
+
+Rob's first look at Tobler through MCP (claude.ai, 09:00): "fantastic". He asked for maps as pictures in replies (an
+interactive map, with a picture as fallback), how far the chat's text can be trusted, and an easy way for people to say
+what they expected. Order agreed: feedback, then a grounding check, then maps. He also noted many users expect PDFs.
+
+- **`send_feedback`**, the tenth MCP tool: `expected` and `happened` (required), `asked`, `run_id`, `kind` (wrong,
+  missing, confusing, slow, idea, praise). The description tells the host to use it only when the person asks or
+  says yes to an offer, in their words, showing what will be sent first, without personal details; the server's
+  instructions add one line saying the host may offer it when something didn't do what the person expected.
+- **Where it goes:** tobler-api's session logs (`LogStore`, one Durable Object per day, 90 days), through a binding to
+  that Worker's class (`script_name = "tobler-api"` in `mcp/wrangler.toml`). The weekly digest reads it beside the
+  page's thumbs and notes; `turnLines` gives it its own FEEDBACK line and `summarise` counts `feedback_mcp`. Why not R2
+  or a GitHub issue: R2 would need a new reader for the digest, and an issue needs a new token (a secret). The page's
+  own feedback already lives here, so one review reads both.
+- **Limits:** 20 a day per key; each field capped (1,500 characters for expected and happened). An unknown kind or a
+  malformed run id is dropped, not stored. The deploy check's live call is marked `deploy-check`, which the digest
+  skips. It never starts the container.
+- **Privacy:** it stores what testers type. It's within what Rob agreed for named testers; B7's privacy notice must
+  cover it before a public launch.
+- **Tested:** `npm test` (the tool list, desk tests with fakes, the digest's line); `mcp/client-check.mjs` now sends
+  one feedback entry live after deploy. Not tested here: the cross-Worker binding locally (it needs both Workers and
+  the container under `wrangler dev`); the live check is its test. `mcp/test/engine.test.mjs` wasn't run locally (it
+  needs the private skills); the deploy runs it.
+
 ## 5 Dec 2026 (mid-morning): B2's leftover, coi-sw.js and js/isolate.js retired (Claude, Rob's go)
 
 Rob picked this from three (B2's leftover, B7's design, the gate sites through MCP) while Claude Desktop and

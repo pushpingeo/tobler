@@ -2,7 +2,7 @@
 // No network, no container. node mcp/test/desk.test.mjs (from the repo's root)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { rpc, keyFrom, whichKey, deskCall, screenCost, sha256hex, PROTOCOLS } from "../desk.mjs";
+import { rpc, keyFrom, whichKey, deskCall, screenCost, sha256hex, PROTOCOLS, INSTRUCTIONS, feedbackEntry } from "../desk.mjs";
 import { screenText } from "../replies.mjs";
 
 const TOOLS = JSON.parse(readFileSync("mcp/tools.json", "utf8")).tools;
@@ -33,7 +33,7 @@ r = await rpc({ jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolV
 assert.equal(r.result.protocolVersion, PROTOCOLS[0], "an unknown version gets ours");
 assert.equal(await rpc({ jsonrpc: "2.0", method: "notifications/initialized" }, { tools: TOOLS }), null);
 r = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/list" }, { tools: TOOLS });
-assert.deepEqual(r.result.tools.map((t) => t.name), ["find_place", "make_place", "list_places", "find_features_near", "measure", "plan_screen", "screen_place", "get_run", "get_briefing"]);
+assert.deepEqual(r.result.tools.map((t) => t.name), ["find_place", "make_place", "list_places", "find_features_near", "measure", "plan_screen", "screen_place", "get_run", "get_briefing", "send_feedback"]);
 assert.ok(r.result.tools.every((t) => t.inputSchema?.type === "object" && t.description.length > 40));
 r = await rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "nope" } }, { tools: TOOLS });
 assert.equal(r.error.code, -32602);
@@ -144,3 +144,37 @@ assert.match(r.content[0].text, /used its 1 calls for today/);
 // The screen reply never claims "none" for a source that wasn't checked.
 assert.doesNotMatch(screenText({ site: "S", checked: [{ dataset: "A", result: "not checked" }], flags: [] }), /none found/i);
 console.log("mcp desk tests passed");
+
+// Feedback (5 Dec): stored as one session-log entry the digest reads; needs expected and happened; capped per day;
+// the deploy check's own is marked so the digest skips it; nothing reaches the engine.
+{
+  const { st, deps } = setup();
+  const sent = [];
+  deps.feedback = async (e) => sent.push(e);
+  let r = await deskCall("send_feedback", { expected: "a map  of the flags", happened: "only text", asked: "screen my site", run_id: "AAAAAAAAAAAAAAAAAAAAAA", kind: "missing" }, key, deps);
+  assert.ok(!r.isError && /Sent to Tobler/.test(r.content[0].text) && /fb-20261205-/.test(r.structuredContent.ref));
+  assert.equal(sent.length, 1);
+  const b = JSON.parse(sent[0].body);
+  assert.deepEqual({ ...b.feedback, ref: "x" }, { on: "mcp", key: "rob", ref: "x", expected: "a map of the flags", happened: "only text", asked: "screen my site", kind: "missing", run: "AAAAAAAAAAAAAAAAAAAAAA" });
+  assert.equal(sent[0].page, "mcp");
+  assert.equal(sent[0].session, "mcp-rob-2026-12-05");
+  assert.equal(st.calls.length, 0, "feedback never starts the engine");
+  r = await deskCall("send_feedback", { expected: "x" }, key, deps);
+  assert.equal(r.isError, true, "what happened is needed");
+  r = await deskCall("send_feedback", { expected: "x", happened: "y", kind: "rude", run_id: "short" }, key, deps);
+  const b2 = JSON.parse(sent.at(-1).body).feedback;
+  assert.ok(!("kind" in b2) && !("run" in b2), "an unknown kind or a bad run id is dropped, not stored");
+  for (let i = 0; i < 18; i++) await deskCall("send_feedback", { expected: "x", happened: "y" }, key, deps);
+  r = await deskCall("send_feedback", { expected: "x", happened: "y" }, key, deps);
+  assert.equal(r.isError, true, "20 a day per key");
+  assert.match(r.content[0].text, /20 pieces of feedback today/);
+  assert.equal(feedbackEntry({ expected: "x", happened: "y" }, { id: "deploy-check" }).entry.page, "deploy-check");
+  delete deps.feedback;
+  r = await deskCall("send_feedback", { expected: "x", happened: "y" }, key, deps);
+  assert.equal(r.isError, true, "no store, a plain refusal");
+  assert.match(INSTRUCTIONS, /send_feedback\. Send it only with their yes/);
+  const t = TOOLS.find((x) => x.name === "send_feedback");
+  assert.deepEqual(t.inputSchema.required, ["expected", "happened"]);
+  assert.match(t.description, /only when the person asks/);
+}
+console.log("feedback tests passed");

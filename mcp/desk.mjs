@@ -12,7 +12,31 @@ export const INSTRUCTIONS = [
   "\"Not checked\" means a source didn't answer or has no data for the place: it is never \"none\". Always tell the person what wasn't checked.",
   "Every finding names its source and licence; keep those with any figure you pass on.",
   `Screens are limited per key per day. Runs and their links are kept for ${KEPT_DAYS} days; anyone with a link can open it.`,
+  "If something didn't do what the person expected, you may offer to pass it on with send_feedback. Send it only with their yes, in their words.",
 ].join("\n");
+
+// Feedback through MCP (5 Dec): what the person was trying to do, what they expected and what happened, kept as one
+// entry in tobler-api's session logs (the LogStore Durable Object, 90 days), so the weekly digest reads it beside the
+// page's thumbs and notes. Pure, so the tests can walk it. Returns { entry } or { error }.
+export const FEEDBACK_KINDS = ["wrong", "missing", "confusing", "slow", "idea", "praise"];
+const FEEDBACK_PER_DAY = 20;
+export function feedbackEntry(args = {}, key = {}, at = new Date().toISOString()) {
+  const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const expected = clean(args.expected, 1500), happened = clean(args.happened, 1500);
+  if (!expected || !happened) return { error: "send_feedback needs what the person expected and what happened, in their words." };
+  const run = clean(args.run_id, 22);
+  const kind = FEEDBACK_KINDS.includes(args.kind) ? args.kind : null;
+  const asked = clean(args.asked, 600);
+  const ref = `fb-${at.slice(0, 10).replace(/-/g, "")}-${Math.random().toString(36).slice(2, 8)}`;
+  return {
+    ref,
+    entry: {
+      at, visitor: `mcp:${key.id}`, session: `mcp-${key.id}-${at.slice(0, 10)}`, seq: Date.parse(at) % 1e9,
+      page: key.id === "deploy-check" ? "deploy-check" : "mcp",
+      body: JSON.stringify({ at, feedback: { on: "mcp", key: key.id, ref, expected, happened, ...(asked ? { asked } : {}), ...(kind ? { kind } : {}), ...(/^[A-Za-z0-9_-]{22}$/.test(run) ? { run } : {}) } }),
+    },
+  };
+}
 
 export async function sha256hex(s) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
@@ -91,6 +115,15 @@ const day = (now) => new Date(now()).toISOString().slice(0, 10);
 export async function deskCall(name, args, key, deps) {
   const { loadDesk, saveDesk, engine, count, ledger, runs, runIdOf, checkCode, base, capUsd = 6, capScreens = 60, now = Date.now } = deps;
   if (await count("calls", 1) > key.calls_per_day) return toolError(`This key has used its ${key.calls_per_day} calls for today. They reset at midnight UTC.`);
+
+  if (name === "send_feedback") {
+    if (!deps.feedback) return toolError("Feedback can't be stored right now. Please pass it on to Rob directly.");
+    const f = feedbackEntry(args, key, new Date(now()).toISOString());
+    if (f.error) return toolError(f.error);
+    if (await count("feedback", 1) > FEEDBACK_PER_DAY) return toolError(`This key has sent ${FEEDBACK_PER_DAY} pieces of feedback today; more can go tomorrow.`);
+    await deps.feedback(f.entry);
+    return toolResult(`Sent to Tobler, thank you. A person reads it in the weekly review; it doesn't change anything automatically, and it's kept for ${KEPT_DAYS} days. Reference: ${f.ref}.`, { sent: true, ref: f.ref });
+  }
 
   if (name === "get_run" || name === "get_briefing") {
     const id = String(args.run_id || "").trim();

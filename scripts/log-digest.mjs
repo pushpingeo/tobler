@@ -50,6 +50,10 @@ const cut = (s, n) => { s = String(s ?? ""); return s.length > n ? `${s.slice(0,
 export function turnLines(log) {
   const L = [];
   if (log.reassess) return [`  [re-assess ${log.reassess} within ${log.within_km} km: ${log.flags} flags, ${log.ms} ms]`];
+  if (log.feedback?.on === "mcp") {
+    const f = log.feedback;
+    return [`  [FEEDBACK through MCP (key ${f.key}${f.kind ? `, ${f.kind}` : ""}${f.run ? `, run ${f.run}` : ""}): expected "${cut(f.expected, 600)}"; what happened: "${cut(f.happened, 600)}"${f.asked ? ` (asked: ${cut(f.asked, 200)})` : ""}]`];
+  }
   if (log.feedback) {
     const f = log.feedback;
     const what = f.rating === "up" ? "thumbs up" : f.rating === "down" ? "thumbs down" : "a note";
@@ -93,6 +97,7 @@ export function summarise(entries) {
     feedback_up: feedback.filter((f) => f.rating === "up").length,
     feedback_down: feedback.filter((f) => f.rating === "down").length,
     feedback_notes: feedback.filter((f) => f.note).length,
+    feedback_mcp: feedback.filter((f) => f.on === "mcp").length,
     tool_calls: tools.length,
     tool_errors: failedTools,
     turn_seconds_median: secs.length ? Math.round(secs[Math.floor(secs.length / 2)] / 1000) : null,
@@ -148,7 +153,7 @@ async function main() {
   mkdirSync(OUT_DIR, { recursive: true });
   const head = `# Tobler session digest, ${days[0]} to ${days.at(-1)}\n\n` +
     `${stats.sessions} sessions from ${stats.visitors} visitors, ${stats.turns} turns (${stats.failed_turns} failed), ${stats.screens} screens, ${stats.reassesses} re-assessments. ` +
-    `Feedback: ${stats.feedback_up} up, ${stats.feedback_down} down, ${stats.feedback_notes} notes. ` +
+    `Feedback: ${stats.feedback_up} up, ${stats.feedback_down} down, ${stats.feedback_notes} notes, ${stats.feedback_mcp} through MCP. ` +
     `Turn time: median ${stats.turn_seconds_median ?? "–"} s, slowest ${stats.turn_seconds_slowest ?? "–"} s. ` +
     `Tool errors: ${Object.entries(stats.tool_errors).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}.\n\n` +
     trustSection(checks, earlierWeeks(process.env.PREVIOUS_DIR, label)) +

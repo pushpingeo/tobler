@@ -27,7 +27,13 @@ Runs: tobler-runs mcp/<id>, opened by asktobler.com/report?run=<id> and /video?r
 ## Tools
 
 `find_place`, `make_place`, `list_places`, `find_features_near`, `measure`, `plan_screen`, `screen_place`, `get_run`,
-`get_briefing`. Descriptions for the host's model are in `build-tools.mjs`; replies are written by `replies.mjs`.
+`get_briefing`, `send_feedback`. Descriptions for the host's model are in `build-tools.mjs`; replies are written by
+`replies.mjs`.
+
+`send_feedback` (5 Dec) takes what the person expected and what happened (in their words), optionally what they asked,
+a run id and a kind. It never starts the container: `deskCall` writes one entry to tobler-api's `LogStore` (the
+session logs, through the `LOGS` binding with `script_name = "tobler-api"`), so the weekly digest shows it beside the
+page's thumbs and notes. 20 a day per key; kept 90 days; the deploy check's is marked `deploy-check` and skipped.
 
 ## Keys and limits
 

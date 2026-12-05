@@ -37,6 +37,13 @@ class_name = "Ledger"
 name = "BOX"
 class_name = "Box"
 
+# Feedback (send_feedback): tobler-api's session log store, one object per day, cleared 90 days after its first log.
+# The class lives in tobler-api, so the digest reads MCP feedback with the page's.
+[[durable_objects.bindings]]
+name = "LOGS"
+class_name = "LogStore"
+script_name = "tobler-api"
+
 # The engine: Node, the core and the private skills (mcp/Dockerfile; build context is the repo's root).
 # standard-1: 1/2 vCPU, 4 GiB. The spike's biggest site (R1) needs about 320 MB of heap, more than a Worker's 128 MB.
 [[containers]]

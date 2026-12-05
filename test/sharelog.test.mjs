@@ -104,3 +104,15 @@ console.log("log digest tests passed");
   assert.ok(!/rest\/services|corp\.example|TOK/.test(out), out);
   console.log("ok - sharelog: service addresses never shared");
 }
+
+// MCP feedback (send_feedback, 5 Dec) reads in the digest as its own line and is counted; the deploy check's is skipped.
+{
+  const { summarise, transcript } = await import("../scripts/log-digest.mjs");
+  const fb = (page, key) => ({ id: 1, at: "2026-12-05T09:30:00Z", visitor: `mcp:${key}`, session: `mcp-${key}-2026-12-05`, seq: 1, page, log: { at: "2026-12-05T09:30:00Z", feedback: { on: "mcp", key, ref: "fb-1", expected: "a map", happened: "only text", kind: "missing", run: "AAAAAAAAAAAAAAAAAAAAAA" } } });
+  const { sessions, stats } = summarise([fb("mcp", "rob"), fb("deploy-check", "deploy-check")]);
+  assert.equal(stats.feedback_mcp, 1, "the deploy check's feedback isn't counted");
+  assert.equal(sessions.length, 1);
+  const t = transcript(sessions);
+  assert.match(t, /FEEDBACK through MCP \(key rob, missing, run AAAAAAAAAAAAAAAAAAAAAA\): expected "a map"; what happened: "only text"/);
+  console.log("ok - sharelog: MCP feedback in the digest");
+}
