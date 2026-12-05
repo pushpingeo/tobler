@@ -7,6 +7,34 @@
    "screens_per_day": 10,
    "calls_per_day": 500,
    "made": "2026-12-05"
+  },
+  {
+   "id": "bruce",
+   "sha256": "c627895d8fb4326e8a53ed3744df323f42f2b2e942929e07c45d61c9eb0a9cee",
+   "screens_per_day": 10,
+   "calls_per_day": 500,
+   "made": "2026-12-05"
+  },
+  {
+   "id": "rajat",
+   "sha256": "b0612a73b88e6d9c21a5bb1a2898eb240891e16bf0e641f0e2c993a683896b65",
+   "screens_per_day": 10,
+   "calls_per_day": 500,
+   "made": "2026-12-05"
+  },
+  {
+   "id": "oliver",
+   "sha256": "ed3b4b55f811d7358fc5c0b84e6fe70721b9f8ae570899e29f98304ef68e95ae",
+   "screens_per_day": 10,
+   "calls_per_day": 500,
+   "made": "2026-12-05"
+  },
+  {
+   "id": "berik",
+   "sha256": "a34f433925bec39219c9570b036df5bd9d7cb6c60705d6d7929a9f14b8502d0f",
+   "screens_per_day": 10,
+   "calls_per_day": 500,
+   "made": "2026-12-05"
   }
  ]
 }
