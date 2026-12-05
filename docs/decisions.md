@@ -2,6 +2,27 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~11:20): two parallel lines are two things; "in all"; the non-commercial reason as a fact (faults 56, 59, 57; Claude, gated)
+
+- **Fault 56, Tobler's own wrong figure.** Rob's Sutherland screen said "Power line (132 kV), crosses the site's edge,
+  8.71 km of it on site" on a circle 4.84 km across. Two separate unnamed 132 kV lines (SSEN) cross that circle; the
+  OSM checks join a line kind's pieces by name, and an unnamed line's stock name ("Power line (132 kV)") made them one
+  row, summing their lengths. Now an unnamed line's pieces join only where they meet end to end (OSM ways of one line
+  share their end node), traced through every piece read, in reach or not; named lines still join by name. This can
+  count more lines where unnamed lines of one voltage run side by side. Test: two parallel lines in two ways each
+  give two rows, each with its own length.
+- **Fault 59.** "6 within 20 km" after naming the one on site was read as "6 more". The flag's line now says
+  "6 in all within 20 km" (`relevanceLine`, both places).
+- **Fault 57, at the source.** The non-commercial reason held an instruction for the analyst ("Use another source, or
+  list it as a gap") and an example from another dataset ("e.g. WDPA"); cut at 160 characters it ended mid-sentence.
+  Now a fact: "Non-commercial licence: left out, as non-commercial data is switched off." (lesson 1: tool results carry
+  facts, never instructions). The judgement reads it, so this went through the gate too.
+- **Gate `gate-mcp-review-56-59`** (in `tobler-skills`): 60 of 60 with a check, 93 in all, no regressions,
+  threshold met.
+- **Tested:** `npm test` (new `osmchecks` case; the relevance line's wording); route-local in Chrome:
+  `browser-fixtures` 47/47, `browser-run-card` 210/210, `browser-video` 149/149. **Not tested:** the Sutherland
+  site itself re-screened (R8 isn't in the gate; Rob's next MCP try with the real boundary will show it).
+
 ## 5 Dec 2026 (~11:00): what an MCP host reads of a run (faults 57, 58, 61; Claude)
 
 From Rob's first MCP session, checked against the stored runs: of about 30 figures in the host's two summaries, about
