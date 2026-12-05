@@ -34,7 +34,7 @@ async function host({ structured, strict = false, label, deaf = 0 }) {
   await ctx.route("https://host.example/", (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><body style="margin:0"><iframe id="v" sandbox="allow-scripts allow-same-origin" allow="clipboard-write" style="width:880px;height:740px;border:0"></iframe></body>` }));
   await ctx.route("https://view.example/", (r) => r.fulfill({ status: 200, contentType: "text/html", body: html }));
   const page = await ctx.newPage();
-  const seen = { context: [], messages: [], links: [], calls: [], sizes: [], early: [] };
+  const seen = { context: [], messages: [], links: [], calls: [], sizes: [], early: [], downloads: [] };
   const desk = { places: [] };
   await page.exposeFunction("toolCall", async (name, args) => {
     seen.calls.push(name);
@@ -62,11 +62,14 @@ async function host({ structured, strict = false, label, deaf = 0 }) {
       // Strict as the SDK's schema: appInfo, appCapabilities and protocolVersion, or the handshake is refused.
       if (m.method === "ui/initialize" && !(m.params?.appInfo?.name && m.params?.appCapabilities && m.params?.protocolVersion)) post({ jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "Invalid params" } });
       else if (m.method === "ui/notifications/size-changed") await window.hostSaw("sizes", m.params);
-      else if (m.method === "ui/initialize") reply({ protocolVersion: "2026-01-26", hostInfo: { name: "stand-in", version: "0" }, hostCapabilities: { serverTools: {}, openLinks: {}, sandbox: { permissions: { clipboardWrite: {} } } }, hostContext: { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], theme: "light", containerDimensions: { maxHeight: 900 } } });
+      else if (m.method === "ui/initialize") reply({ protocolVersion: "2026-01-26", hostInfo: { name: "stand-in", version: "0" }, hostCapabilities: { serverTools: {}, openLinks: {}, downloadFile: {}, message: { text: {} }, updateModelContext: { text: {} }, sandbox: { permissions: { clipboardWrite: {} } } }, hostContext: { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], theme: "light", containerDimensions: { maxHeight: 900 } } });
       else if (m.method === "ui/notifications/initialized") { post({ jsonrpc: "2.0", method: "ui/notifications/tool-input", params: { arguments: {} } }); post({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: { content: [{ type: "text", text: "x" }], structuredContent: structured } }); }
       else if (m.method === "tools/call") reply(await window.toolCall(m.params.name, m.params.arguments));
       else if (m.method === "ui/update-model-context") { await window.hostSaw("context", m.params); reply({}); }
+      // As claude.ai's schema (5 Dec): content is a list of blocks.
+      else if (m.method === "ui/message" && !Array.isArray(m.params?.content)) post({ jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "Invalid params for ui/message: content: expected array" } });
       else if (m.method === "ui/message") { await window.hostSaw("messages", m.params); reply({}); }
+      else if (m.method === "ui/download-file") { const c = m.params?.contents?.[0]?.resource; await window.hostSaw("downloads", { uri: c?.uri, mime: c?.mimeType, bytes: (c?.blob || "").length }); reply({}); }
       else if (m.method === "ui/open-link") { await window.hostSaw("links", m.params.url); reply({}); }
       else if (m.method === "ui/request-display-mode") reply({ mode: m.params.mode });
       else if (m.id != null) reply({});
@@ -99,8 +102,11 @@ async function host({ structured, strict = false, label, deaf = 0 }) {
   check(png.length > 20000, `show: a picture is made (${Math.round(png.length / 1024)} KB as base64)`);
   await h.fr.click("#bCopy");
   check(await h.waitDiag(/s clipboard(: ok| failed)/), `show: Copy picture tried (${(await h.diag()).match(/s clipboard[^\n]*/)?.[0]})`);
-  await h.fr.click("#bOpen");
-  check(await h.waitDiag(/open-link: ok/) && h.seen.links[0] === "https://mcp.example/img/x.png", "show: Open picture stores it and asks the host to open it");
+  check(await h.fr.$eval("#bOpen", (b) => b.style.display === "none"), "show: Open picture hidden when the host can download");
+  await h.fr.click("#bDown");
+  check(await h.waitDiag(/download: ok/) && h.seen.downloads[0]?.mime === "image/png" && /\.png$/.test(h.seen.downloads[0]?.uri) && h.seen.downloads[0].bytes > 20000, `show: Download picture hands the host a PNG (${JSON.stringify(h.seen.downloads[0])})`);
+  await h.fr.evaluate(() => openPicture());
+  check(await h.waitDiag(/open-link: ok/) && h.seen.links[0] === "https://mcp.example/img/x.png", "show: Open picture (the fallback) stores it and asks the host to open it");
   await h.page.screenshot({ path: `${OUT}/show.png` });
   await h.ctx.close();
 }
@@ -123,7 +129,7 @@ async function host({ structured, strict = false, label, deaf = 0 }) {
   const told = JSON.stringify(h.seen.context[0] || {});
   check(/Drawn field/.test(told) && !/\[-?\d+\.\d+,\s*-?\d+\.\d+\]/.test(told), "draw: the model is told the name and size, never the corners (invariant 3)");
   await h.fr.click("#bAsk");
-  check(await h.waitDiag(/ui\/message: ok/) && /Drawn field/.test(h.seen.messages[0]?.content?.text || ""), "draw: Ask Claude sends a message as the person");
+  check(await h.waitDiag(/ui\/message: ok/) && /Drawn field/.test(h.seen.messages[0]?.content?.[0]?.text || ""), "draw: Ask Claude sends a message as the person");
   // Point and buffer.
   await h.fr.click("#mPoint");
   await h.fr.fill("#radius", "800");

@@ -46,6 +46,7 @@
   <button id="mArea" title="Draw an area: click each corner, double-click to finish">Draw area</button>
   <button id="mPoint" title="Click a point and set a buffer">Point + buffer</button>
   <button id="bCopy" title="Copy the map as a picture">Copy picture</button>
+  <button id="bDown" title="Download the map as a PNG" style="display:none">Download picture</button>
   <button id="bOpen" title="Open the picture in a new tab, to save or copy">Open picture</button>
   <button id="bFull" title="Full screen" style="display:none">Full screen</button>
 </div>
@@ -69,7 +70,7 @@
 <script>
 "use strict";
 // ---------- diagnostics ----------
-const VERSION = "0.4-spike";
+const VERSION = "0.5-spike";
 const diag = [];
 const t0 = Date.now();
 function note(k, v) {
@@ -379,7 +380,7 @@ function showAskButton(name) {
   b.textContent = "Ask Claude to plan a screen";
   b.disabled = false;
   b.onclick = async () => {
-    try { await request("ui/message", { role: "user", content: { type: "text", text: `I've drawn my site "${name}" on the map. Please plan a screen for it.` } }); note("ui/message", "ok"); b.disabled = true; }
+    try { await request("ui/message", { role: "user", content: [{ type: "text", text: `I've drawn my site "${name}" on the map. Please plan a screen for it.` }] }); note("ui/message", "ok"); b.disabled = true; }
     catch (e) { note("ui/message failed", e.message); status(`The host didn't take the message (${e.message}). Type it in the chat instead.`, "bad"); }
   };
   sizeChanged();
@@ -450,6 +451,18 @@ async function copyPicture() {
     status(`This host doesn't allow copying here (${e.message}). Try "Open picture".`, "bad");
   }
 }
+// Download through the host (claude.ai offers downloadFile, 5 Dec): the PNG as an embedded resource, named for the map.
+async function downloadPicture() {
+  let c;
+  try { c = picture(); } catch (e) { note("picture failed", e.message); return; }
+  const name = (($("title").textContent || "tobler-map").replace(/[^A-Za-z0-9 ._-]+/g, "").trim().replace(/\s+/g, "-").slice(0, 80) || "tobler-map") + ".png";
+  try {
+    const r = await request("ui/download-file", { contents: [{ type: "resource", resource: { uri: `file:///${name}`, mimeType: "image/png", blob: c.toDataURL("image/png").split(",")[1] } }] });
+    if (r?.isError) throw new Error("the host didn't save it");
+    note("download", `ok, ${name}`);
+    status(`Downloaded ${name}.`, "ok");
+  } catch (e) { note("download failed", e.message); status(`The download didn't work here (${e.message}). Try "Open picture".`, "bad"); }
+}
 async function openPicture() {
   let c;
   try { c = picture(); } catch (e) { note("picture failed", e.message); return; }
@@ -496,6 +509,7 @@ $("radius").oninput = redrawSketch;
 $("unit").onchange = redrawSketch;
 $("bCopy").onclick = copyPicture;
 $("bOpen").onclick = openPicture;
+$("bDown").onclick = downloadPicture;
 $("bDiag").onclick = () => navigator.clipboard?.writeText(diag.join("\n")).then(() => note("diagnostics copied"), (e) => note("diagnostics copy failed", e.message));
 $("bFull").onclick = async () => {
   try { const r = await request("ui/request-display-mode", { mode: S.mode === "fullscreen" ? "inline" : "fullscreen" }); S.mode = r?.mode; note("display mode", r); $("map").style.height = S.mode === "fullscreen" ? "calc(100vh - 140px)" : "420px"; map?.resize(); }
@@ -536,6 +550,7 @@ async function start() {
     note("host capabilities", S.caps);
     S.mode = S.host.displayMode || "inline";
     if ((S.host.availableDisplayModes || []).includes("fullscreen")) $("bFull").style.display = "";
+    if (S.caps.downloadFile) { $("bDown").style.display = ""; $("bOpen").style.display = "none"; }
     notify("ui/notifications/initialized", {});
     ready = true;
     initDone();
