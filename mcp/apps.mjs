@@ -100,17 +100,17 @@ export async function appCall(name, args, key, deps) {
     const id = String(args.run_id || "").trim();
     if (id) {
       if (!/^[A-Za-z0-9_-]{22}$/.test(id) || !(await runs.get(id))) return toolError(`No run "${id}": it may have expired (runs are kept ${KEPT_DAYS} days).`);
-      return toolResult(`The map shows run ${id}'s site and findings in the conversation. It's a display: figures come only from the screen's results. Report: ${base}/report?run=${id}`, { mode: "show", run_id: id });
+      return toolResult(`A map of run ${id}'s site and findings was sent to the person's app. You can't see whether their app shows it: some apps don't show interactive maps yet. Don't describe the map or say it's open; offer the report, whose maps everyone can open: ${base}/report?run=${id}. The map is a display: figures come only from the screen's results.`, { mode: "show", run_id: id });
     }
     const desk = await loadDesk();
     const place = String(args.place || "").trim();
     if (place && !desk.places?.some((p) => p.name.toLowerCase() === place.toLowerCase())) return toolError(`No place called "${place}" (places: ${(desk.places || []).map((p) => p.name).join(", ") || "none"}).`);
-    return toolResult(place ? `The map shows ${place} in the conversation.` : `The map shows the ${(desk.places || []).length} place(s) on the desk.`, { mode: "show", ...(place ? { place } : {}) });
+    return toolResult(`A map of ${place || `the ${(desk.places || []).length} place(s) on the desk`} was sent to the person's app. You can't see whether their app shows it: some apps don't show interactive maps yet. Don't describe the map or say it's open; if they say they can't see it, carry on in words.`, { mode: "show", ...(place ? { place } : {}) });
   }
   if (name === "draw_site") {
     const desk = await loadDesk();
     const out = await engine("draw_view", args, desk, {});
-    return toolResult(`A map is open in the conversation for the person to draw their site${out.result.label ? ` (centred on ${out.result.label})` : ""}. Wait for them: when they press "Use as site" you'll be told the new place's name, size and where it is. Don't ask them for coordinates.`, { mode: "draw", ...out.result });
+    return toolResult(`A drawing map${out.result.label ? ` centred on ${out.result.label}` : ""} was sent to the person's app. You can't see whether their app shows it: some apps don't show interactive maps yet. Tell them they can draw their site on it and press "Use as site", and that if no map appears they can describe the site or send a boundary file instead. When they press it you'll be told the new place's name, size and where it is. Don't ask them for coordinates.`, { mode: "draw", ...out.result });
   }
   if (name === "map_layers") {
     const id = String(args.run_id || "").trim();
