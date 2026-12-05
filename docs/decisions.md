@@ -2,6 +2,30 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~15:20): sites from atlas candidates at full detail (fault 63; Claude, Rob's go)
+
+- **Found in Rob's Garvary session (12:00):** a site built from NatureScot's Onshore Windfarm Proposals came out
+  14.2 km² against the publisher's 16.0 (`Shape__Area`). Cause, confirmed in the atlas Worker: `fetch_features`
+  sends ArcGIS `maxAllowableOffset` of a thousandth of the box's width in degrees, so a candidate from a search over
+  Scotland was generalised to 5 vertices. The atlas documents it ("simplified to suit the area"); Tobler didn't allow
+  for it.
+- **Fix (`38d2606`):** `make_place` with shape `feature` or `buffer` on an atlas candidate asks again for that one
+  feature over its own box (`atlasOutline` in `js/atlasfeatures.js`), matched by the publisher's id
+  (`OBJECTID`, `FID`… kept on the candidate as `fid`), else by name and overlap; a result under half or over twice the
+  old area is refused as a wrong match. `origin.outline_detail` records vertices and areas before and after; when it
+  can't be fetched, the steps say the outline is the search's simplified one. Live through MCP: Garvary 5 → 43
+  vertices, 14.154 → 15.94 km² (publisher 16.02; the rest is the remaining thousandth-of-the-box simplification and
+  area on the ellipsoid vs in BNG).
+- **Not fixed yet, asked of Rob:** the checks fetch each atlas layer over the site plus its reach, so the same rule
+  simplifies outlines by about 7–16 m at 1 km reach, 26–49 m at 10 km, 46–87 m at 20 km (SPAs) and 94–178 m at 45 km
+  (east–west, north–south at 58° N), and on-site overlaps and near distances are measured from them. Proposed:
+  features found within a short distance of the site are fetched again over a near box. Changes answers, so asked.
+- Atlas request written (`dc2315d`): echo the tolerance used; an optional `max_offset_m` ceiling.
+- Tests: `npm test`; a new places test (fine outline used, fallback said, a neighbour with another id never swapped);
+  `browser-fixtures` 47/47 route-local; gate `gate-atlas-outline-63`: 60 of 60, 93 in all, no regressions (the gate's
+  sites come from files, so this path isn't in it); MCP deploy check passed; the live find/make above. Not tested:
+  the page's own make_place in a real browser with the real atlas (same code path as MCP).
+
 ## 5 Dec 2026 (~12:30): a real screen through MCP after the morning's fixes (Claude)
 
 - `mcp-deploy.yml` with `screen=yes` (run 47514135099): every step passed, including `site_from_file` placed with
