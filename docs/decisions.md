@@ -2,6 +2,22 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~21:00): a help page for connecting Claude (Rob, 20:38)
+
+- **`help/mcp.html`, live at asktobler.com/help/mcp** (`05b5d3d`): one hand-written page, the site's own fonts and
+  colours (`css/base.css`), no script, `noindex` like the rest. Steps from support.claude.com's custom-connector
+  article as read on 5 Dec (Customize → Connectors → + Add → Add custom connector; API key sent as Authorization:
+  Bearer; switched on per chat under + → Connectors). Also: the Team/Enterprise caveat (owner only, key shared by the
+  organisation, so testers use a personal account), a first prompt, what to expect, troubleshooting, other MCP apps,
+  feedback, what Tobler keeps. `mcp/README.md` and the tester note's steps changed to match (the old "Settings →
+  Connectors" was out of date).
+- **No email address on the page:** none is on record; it says to reply to the email the key came in.
+- **No docs framework yet.** One page doesn't need one, and a framework is a new dependency (asked first). Proposal
+  to Rob: Starlight (Astro, as the lab uses) once there are four or five pages.
+- **Tested:** Chrome at 1100 and 390 px (no sideways scroll, font loaded, no errors); `npm test`; `web/` tests; the
+  page, stylesheet, logo and font live on asktobler.com and workers.dev. **Not tested:** the steps themselves in
+  Claude (Rob's new Mac, Monday); Safari; a real phone.
+
 ## 5 Dec 2026 (~20:40): keys for four testers (Rob, 20:33)
 
 - **`bruce`, `rajat`, `oliver`, `berik`** (`97f54b5`): `node mcp/new-key.mjs <id> 10`, 10 screens and 500 calls a day
