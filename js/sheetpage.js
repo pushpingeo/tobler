@@ -3,7 +3,7 @@
 // (js/basemapwarp.js) and shows the sheet as an SVG. ?kind=site | around | topic, &topic=<id> for a topic sheet.
 // Not linked from the app yet: the map series (step 2c) adds the button.
 import * as turf from "./vendor/turf.js";
-import { openRun } from "./runsource.js";
+import { openRun, pageCode } from "./runsource.js";
 import { projectorFor, gridUnits } from "./presentation.js";
 import { epsgViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, sheetSvg, frameBox, SHEET_KINDS } from "./mapsheet.js";
@@ -25,9 +25,10 @@ const topic = q.get("topic");
 $("print").addEventListener("click", () => window.print());
 
 try {
-  if (!location.hash) throw new Error("This page draws a map sheet from a run link. Open a run card in Tobler and choose Report, then change report.html to sheet.html in the address.");
+  const code = await pageCode();
+  if (!code) throw new Error("This page draws a map sheet from a run link. Open a run card in Tobler and choose Report, then change report.html to sheet.html in the address.");
   // The whole run when opened from the run in Tobler (?p=), else the link's cited shapes (js/runsource.js).
-  const { record, full } = await openRun(location.hash, q.get("p"));
+  const { record, full } = await openRun(code, q.get("p"));
   window.__sheet.full = full;
   const pc = record.tobler_run.presentation_crs;
   if (!pc?.code) throw new Error("This run has no presentation coordinate system (it was made before 28 Nov). Run the screen again to get one.");

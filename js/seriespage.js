@@ -4,7 +4,7 @@
 // time, removed before the next: js/basemapwarp.js), so a phone holds one map's memory, not nine. Prints to one PDF,
 // a sheet per page.
 import * as turf from "./vendor/turf.js";
-import { openRun } from "./runsource.js";
+import { openRun, pageCode } from "./runsource.js";
 import { wireActions, paintRunBar } from "./runbar.js";
 import { projectorFor, gridUnits } from "./presentation.js";
 import { epsgViaWorker } from "./atlasclient.js";
@@ -24,8 +24,9 @@ $("print").addEventListener("click", () => window.print());
 wireActions({ asset, page: window.__series, current: "series" });
 
 try {
-  if (!location.hash) throw new Error("This page draws a run's map series from a run link. Open a run card in Tobler and choose Map series.");
-  const { record, full } = await openRun(location.hash, new URLSearchParams(location.search).get("p"));
+  const code = await pageCode();
+  if (!code) throw new Error("This page draws a run's map series from a run link. Open a run card in Tobler and choose Map series.");
+  const { record, full } = await openRun(code, new URLSearchParams(location.search).get("p"));
   window.__series.full = full;
   paintRunBar({ current: "series", record });
   const pc = record.tobler_run.presentation_crs;

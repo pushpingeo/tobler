@@ -883,7 +883,7 @@ export async function settleRecord(run) {
       ...(byRelevance ? { order: "relevance", headline: headlineOf(flags, checkResults), flag_limit: flagLimit } : {}),
       started_at: started, finished_at: now(),
       site: {
-        name: site.name, how_found: origin, confidence: site.origin?.method === "words" ? site.origin.confidence : site.origin?.method === "file" ? "from the person's file" : site.origin?.method === "service" ? "from a service the person chose" : "drawn",
+        name: site.name, how_found: origin, ...(site.origin?.service?.secured ? { secured: true } : {}), confidence: site.origin?.method === "words" ? site.origin.confidence : site.origin?.method === "file" ? "from the person's file" : site.origin?.method === "service" ? "from a service the person chose" : "drawn",
         anchor_source: site.origin?.anchor?.source ? { title: site.origin.anchor.source.title, publisher: site.origin.anchor.source.publisher, licence: site.origin.anchor.source.licence } : null,
         footprint: inside ? "inside the area only (the surroundings weren't screened)" : searchArea ? searchNote : fp.note || `screened on the ${/Line/.test(site.feature.geometry.type) ? "line" : "area"} itself`,
         role: searchArea ? "search_area" : role.role, role_why: role.why, ...(siteKm2 ? { area_km2: round(siteKm2, 3) } : {}),

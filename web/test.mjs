@@ -1,6 +1,9 @@
 // tobler-web's own tests: what's served and the /hosted door. No network.
 import assert from "node:assert/strict";
-import { hosted } from "./worker.js";
+import { hosted, runs } from "./worker.js";
+import worker from "./worker.js";
+import { encodeRun } from "../js/share.js";
+import { runIdOf } from "../js/storedruns.js";
 import { served } from "./build.mjs";
 
 // What's served.
@@ -44,5 +47,42 @@ r = await hosted(req("/hosted/osm/uk.json", { method: "HEAD" }), fake);
 assert.equal(await r.text(), "");
 r = await hosted(req("/hosted/osm/uk.json"), async () => { throw new Error("down"); });
 assert.equal(r.status, 502);
+
+// Stored runs (B5): /runs takes a run's share code and nothing else; /runs/<id> gives it back.
+const bucket = new Map();
+const R2 = { put: async (k, v, o) => { bucket.set(k, { v, o }); }, get: async (k) => (bucket.has(k) ? { body: bucket.get(k).v } : null) };
+let allowed = true;
+const env = { RUNS: R2, RUN_WRITES: { limit: async ({ key }) => { assert.ok(key); return { success: allowed }; } }, ASSETS: { fetch: async () => new Response("asset") } };
+const post = (body, headers = {}) => new Request("https://asktobler.com/runs", { method: "POST", body, headers: { origin: "https://asktobler.com", ...headers } });
+const code = await encodeRun({ type: "FeatureCollection", tobler_run: { schema: "tobler-run/1", id: "run-1", site: { name: "Area 1" }, flags: [] }, features: [] });
+
+r = await worker.fetch(post(code), env);
+assert.equal(r.status, 200);
+const { id, kept_days } = await r.json();
+assert.equal(id, await runIdOf(code)); assert.equal(kept_days, 90);
+assert.equal(bucket.get(`web/${id}`).v, code, "stored as given, under web/");
+r = await worker.fetch(new Request(`https://asktobler.com/runs/${id}`), env);
+assert.equal(r.status, 200); assert.equal(await r.text(), code);
+assert.equal(r.headers.get("cross-origin-resource-policy"), "same-origin");
+assert.match(r.headers.get("x-robots-tag"), /noindex/);
+r = await worker.fetch(new Request(`https://asktobler.com/runs/${"Z".repeat(22)}`), env);
+assert.equal(r.status, 404);
+// A dotted path is normalised before it arrives: /runs/../index.html is the static page, never a run.
+r = await worker.fetch(new Request("https://asktobler.com/runs/../index.html"), env);
+assert.equal(await r.text(), "asset");
+r = await worker.fetch(new Request("https://asktobler.com/runs/%2e%2e%2fx"), env); assert.equal(r.status, 404);
+
+// Refused: not a run, a secured run, from another site, too big, wrong method, too many.
+for (const body of ["hello", "v1.abc", await encodeRun({ any: "json" })]) { r = await runs(post(body), env); assert.equal(r.status, 400, body.slice(0, 20)); }
+r = await runs(post(await encodeRun({ tobler_run: { schema: "tobler-run/1", id: "x", site: { secured: true }, flags: [] } })), env);
+assert.equal(r.status, 400); assert.match((await r.json()).error, /secured/);
+r = await runs(post(code, { origin: "https://evil.example" }), env); assert.equal(r.status, 403);
+r = await runs(post("v1." + "a".repeat(500000), { "content-length": "500003" }), env); assert.equal(r.status, 413);
+r = await runs(new Request("https://asktobler.com/runs"), env); assert.equal(r.status, 405);
+r = await runs(new Request(`https://asktobler.com/runs/${id}`, { method: "DELETE" }), env); assert.equal(r.status, 405);
+allowed = false; r = await runs(post(code), env); assert.equal(r.status, 429); allowed = true;
+assert.equal(bucket.size, 1, "nothing else was stored");
+// Everything else is still a static file.
+assert.equal(await (await worker.fetch(new Request("https://asktobler.com/report"), env)).text(), "asset");
 
 console.log("tobler-web tests pass");

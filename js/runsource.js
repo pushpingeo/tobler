@@ -4,6 +4,11 @@
 // browser (invariant 7). The stored run must be the same one as the link's: id, start time and presentation CRS.
 import { decodeRun } from "./share.js";
 import { loadProject } from "./projectstore.js";
+import { linkedCode } from "./storedruns.js";
+
+// This page's run code: the link's # part, or the stored run its ?run= names (B5, 5 Dec). Read once per page.
+let codeOnce = null;
+export function pageCode() { return (codeOnce ||= linkedCode(globalThis.location)); }
 
 export function sameRun(stored, linked) {
   const a = linked?.tobler_run, b = stored?.tobler_run;

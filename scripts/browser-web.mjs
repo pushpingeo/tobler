@@ -3,12 +3,14 @@
 //   node scripts/browser-web.mjs [base, default http://localhost:8787] [chrome path]
 // Checks: the workspace loads with no page errors; the report and briefing pages are cross-origin isolated by headers
 // (no service-worker reload needed); report.html keeps its query and hash through the redirect to /report; the hosted
-// files come through /hosted/ from inside an isolated page; the repo's own files aren't served; and on a tobler-web host
-// the page's config points at /hosted/.
+// files come through /hosted/ from inside an isolated page; the repo's own files aren't served; on a tobler-web host
+// the page's config points at /hosted/; and stored runs (B5): /runs stores a run's code and gives it back, the report
+// and briefing draw from ?run=, a gone link says so, and on a tobler-web host Copy link copies the short link.
 import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 import { encodeRun, slimRun } from "../js/share.js";
 import { WEB_HOSTS } from "../js/config.js";
+import { runIdOf } from "../js/storedruns.js";
 
 const BASE = (process.argv[2] && !process.argv[2].startsWith("/") ? process.argv[2] : "http://localhost:8787").replace(/\/$/, "");
 const CHROME = process.argv.find((a, i) => i >= 2 && a.startsWith("/")) || "/usr/bin/google-chrome";
@@ -76,6 +78,53 @@ check(vid.voice.status === 200, `the voice manifest comes through /hosted/ (${JS
 check(vid.range.status === 206 && vid.range.len === 1024, `a range request on the voice model gets 1 KB back (${JSON.stringify(vid.range)})`);
 check(vid.shut.status === 404, `/hosted/ opens only the two folders (${vid.shut.status})`);
 check(errors.length === 0, `the briefing has no page errors (${errors.join(" | ") || "none"})`);
+
+// Stored runs (B5). Against the live address this writes one object to tobler-runs: the fixture's run, always under
+// the same id (the code's hash), deleted by the bucket's 90-day rule.
+errors.length = 0;
+await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+await page.goto(`${BASE}/report?u=metric#${code}`);
+await page.waitForFunction(() => window.__report?.ready, null, { timeout: 120000 });
+const h1 = await page.evaluate(() => document.querySelector("h1")?.textContent || "");
+const want = await runIdOf(code);
+const st = await page.evaluate(async (c) => {
+  const post = async (body) => { const r = await fetch("/runs", { method: "POST", headers: { "content-type": "text/plain" }, body }); return { status: r.status, body: await r.json().catch(() => null) }; };
+  return { ok: await post(c), junk: await post("v1.not-a-run"), get: await fetch("/runs").then((r) => r.status) };
+}, code);
+check(st.ok.status === 200 && st.ok.body?.id === want, `POST /runs stores the run under its hash (${st.ok.status}, ${st.ok.body?.id})`);
+check(st.junk.status === 400, `POST /runs refuses what isn't a run (${st.junk.status}: ${st.junk.body?.error})`);
+check(st.get === 405, `GET /runs on its own is refused (${st.get})`);
+const back = await ctx.request.get(`${BASE}/runs/${want}`);
+check(back.status() === 200 && (await back.text()).trim() === code, `GET /runs/<id> gives the same code back (${back.status()})`);
+
+// Copy link on the report's bar.
+await page.click("#copy");
+await page.waitForFunction(() => window.__report.copied, null, { timeout: 20000 });
+const copied = await page.evaluate(async () => ({ ...window.__report.copied, clip: await navigator.clipboard.readText().catch((e) => `unread: ${e.message}`), label: document.querySelector("#copy .label")?.textContent }));
+if (onWebHost) {
+  check(copied.stored && copied.link === `${BASE}/report?u=metric&run=${want}`, `Copy link stores the run and makes the short link (${copied.link})`);
+  check(copied.how === "copied" && copied.clip === copied.link, `the short link is on the clipboard (${copied.how}: ${String(copied.clip).slice(0, 90)})`);
+} else {
+  check(!copied.stored && copied.why === "elsewhere" && copied.clip === copied.link && copied.link.includes("#v1."), `off tobler-web, Copy link copies the long link as before (${copied.why}, ${copied.link.length} chars)`);
+}
+check(/Link copied|Copy from the address bar/.test(copied.label || ""), `the button says what happened (${copied.label})`);
+
+// The report and the briefing from ?run=.
+await page.goto(`${BASE}/report?u=metric&run=${want}`);
+await page.waitForFunction(() => window.__report?.ready || window.__report?.error, null, { timeout: 120000 });
+const fromId = await page.evaluate(() => ({ h1: document.querySelector("h1")?.textContent || "", isolated: crossOriginIsolated, err: window.__report.error || null }));
+check(!fromId.err && fromId.h1 === h1 && fromId.isolated, `the report draws the same run from ?run= (${fromId.h1.slice(0, 50)}${fromId.err ? `; ${fromId.err}` : ""})`);
+const links = await page.evaluate(() => [...document.querySelectorAll("#views a")].map((a) => a.href));
+check(links.some((h) => /\/video(\.html)?\?.*run=/.test(h)), `the Briefing tab keeps ?run= (${links.find((h) => /video/.test(h)) || "none"})`);
+await page.goto(`${BASE}/video?u=metric&run=${want}`);
+await page.waitForFunction(() => window.__video?.ready || window.__video?.error, null, { timeout: 120000 });
+const vidId = await page.evaluate(() => window.__video.error || null);
+check(!vidId, `the briefing plays from ?run= (${vidId || "ok"})`);
+check(errors.length === 0, `no page errors with stored runs (${errors.join(" | ") || "none"})`);
+await page.goto(`${BASE}/report?run=${"Z".repeat(22)}`);
+await page.waitForTimeout(4000);
+const gone = await page.evaluate(() => document.body.innerText);
+check(/expired or never existed/.test(gone) && /90 days/.test(gone), `a gone link says so plainly (${(gone.match(/[^\n]*expired[^\n]*/) || [""])[0].slice(0, 100)})`);
 
 await browser.close();
 const failed = results.filter((r) => r.startsWith("FAIL")).length;

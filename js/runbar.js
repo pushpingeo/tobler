@@ -5,7 +5,8 @@
 import { paintViews } from "./runnav.js";
 import { seriesLink } from "./share.js";
 import { canBrief } from "./briefing.js";
-import { openRun } from "./runsource.js";
+import { openRun, pageCode } from "./runsource.js";
+import { copyRunLink, copyText } from "./copylink.js";
 import { projectorFor } from "./presentation.js";
 import { epsgViaWorker, atlasViaWorker } from "./atlasclient.js";
 
@@ -32,20 +33,18 @@ export function wireActions({ asset, page = {}, current }) {
     document.body.append(d);
   }
   $("copy").addEventListener("click", async () => {
-    let ok = false;
     // The shared link is the run itself; ?p (this browser's project) means nothing to anyone else, so it's left off.
+    // On tobler-web the run is stored and the short link copied (js/copylink.js, B5); a page opened from a short link
+    // copies its own address.
     const u = new URL(location.href); u.searchParams.delete("p");
-    const link = u.href;
-    try { await navigator.clipboard.writeText(link); ok = true; } catch { /* refused: try the older way */ }
-    if (!ok) {
-      const box = Object.assign(document.createElement("textarea"), { value: link, readOnly: true });
-      box.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-      document.body.append(box); box.select();
-      try { ok = document.execCommand("copy"); } catch { ok = false; }
-      box.remove();
-    }
+    const code = location.hash.replace(/^#/, "");
+    const r = code ? await copyRunLink(u.href, code) : { how: await copyText(u.href), link: u.href, stored: false };
+    // Copy from the address bar must give the same link: show the short one there, keeping ?p for this browser.
+    if (r.stored && r.how === "shown") { const v = new URL(r.link); const p = new URLSearchParams(location.search).get("p"); if (p) v.searchParams.set("p", p); history.replaceState(null, "", v.href); }
+    page.copied = r;
     const label = $("copy").querySelector(".label");
-    label.textContent = ok ? "Link copied" : "Copy from the address bar";
+    label.textContent = r.how === "copied" ? (r.why === "secured" ? "Long link copied" : "Link copied") : "Copy from the address bar";
+    $("copy").title = r.stored ? "A short link: the run is kept on Tobler's server for 90 days" : r.why === "secured" ? "Runs with a secured service's data aren't stored: the link holds the run itself" : "The link holds the run itself";
     $("copy").classList.remove("icon-only"); // the result shows in words, even on a phone
     setTimeout(() => { label.textContent = "Copy link"; $("copy").classList.add("icon-only"); }, 2500);
   });
@@ -56,7 +55,7 @@ export function wireActions({ asset, page = {}, current }) {
   // coordinate system is the run's presentation CRS, through its own projector.
   $("data").addEventListener("click", async () => {
     try {
-      const { full } = await openRun(location.hash, new URLSearchParams(location.search).get("p"));
+      const { full } = await openRun(await pageCode(), new URLSearchParams(location.search).get("p"));
       $("pack-partial").hidden = full;
     } catch { /* the panel still opens; the build says what went wrong */ }
     $("pack-status").textContent = "";
@@ -67,7 +66,7 @@ export function wireActions({ asset, page = {}, current }) {
     $("pack-go").disabled = true;
     try {
       status("Reading the run…");
-      const { record, full } = await openRun(location.hash, new URLSearchParams(location.search).get("p"));
+      const { record, full } = await openRun(await pageCode(), new URLSearchParams(location.search).get("p"));
       const r = record.tobler_run;
       const [{ initSqlJs, zipSync, strToU8 }, D, grids] = await Promise.all([import("./vendor/datapack.js"), import("./datapack.js"), asset("catalogue/grids.json")]);
       status("Looking up the publishers' services…");

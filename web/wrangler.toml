@@ -10,11 +10,25 @@ routes = [{ pattern = "asktobler.com/*", zone_name = "asktobler.com" }]
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-# Only /hosted/* runs the Worker; every other path is a static file (free, no Worker request counted).
-run_worker_first = ["/hosted/*"]
+# Only /hosted/* and /runs run the Worker; every other path is a static file (free, no Worker request counted).
+run_worker_first = ["/hosted/*", "/runs", "/runs/*"]
 # /report serves report.html, as GitHub Pages and asktobler.com do today.
 html_handling = "auto-trailing-slash"
 not_found_handling = "none"
 
 [observability]
 enabled = true
+
+# Stored runs (B5, 5 Dec 2026, Rob's go): the bucket and its 90-day rule are made by .github/workflows/r2-runs-setup.yml.
+[[r2_buckets]]
+binding = "RUNS"
+bucket_name = "tobler-runs"
+
+# Writes to /runs per visitor: 20 a minute is far more than anyone copying links needs.
+[[ratelimits]]
+name = "RUN_WRITES"
+namespace_id = "5001"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60

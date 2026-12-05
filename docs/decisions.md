@@ -2,6 +2,41 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (morning): the replay gate goes private; B5, stored runs (Claude, Rob's go)
+
+**The gate (Rob, 06:05 and 06:10):**
+- `eval/replay/` (sites, boundaries, answer sheets, README) and the gate's workflow moved to the private
+  `pushpingeo/tobler-skills`, because the gate's log prints must facts and misses and a public repo's Action logs are
+  public. The workflow there checks out public tobler (input `tobler_ref`, default main), puts itself at
+  `worker/private`, runs `scripts/replay-gate.mjs` and commits results to itself. Rob added its three secrets.
+- Only `gate-b3-prompts` was copied, as the baseline; the 38 older runs (199 MB) stay in public history only.
+- `scripts/replay-gate.mjs` reads `<private>/eval/replay` by default and takes `--dir=` (for the held-back set);
+  `judgement-score` and `covers-compare` read there too. Three tests needed gate data: run records and R21's
+  boundary were copied to `test/fixtures/gate/` (never an answer sheet).
+- First private gate, `gate-private-first` (tobler `e3978b6`): 60 of 60 must facts with a check surfaced, 93 in all,
+  no regressions against `gate-b3-prompts`, threshold met. Then the public copy, its workflow and request file were removed.
+
+**B5, stored runs (Rob: R2 bucket yes, 06:05):**
+- **The bucket:** `tobler-runs`, made by `r2-runs-setup.yml` (by hand, safe to rerun) with a rule that deletes every
+  object 90 days after it was written. Within R2's free allowance at showcase traffic (each object is at most 400 KB).
+- **What's stored:** exactly what a long link already carries after `#` (the slimmed, compressed run), on Copy link
+  only, never on opening a page. So nothing leaves the browser that a shared link didn't already hold. The id is the
+  first 128 bits of the code's SHA-256: the same run copied twice is one object, and whoever has the id has the run,
+  as with the long link.
+- **Never stored:** a run holding anything from a secured service. The run record now carries `site.secured` when the
+  site came from one (it reaches the link); older runs are caught by their `how_found` words. Checked in the page
+  and again in the Worker.
+- **tobler-web:** `POST /runs` takes only a share code under 400 KB that decodes to a `tobler-run/` record, from its
+  own origin, at most 20 a minute per visitor (Cloudflare's rate-limiting binding, never KV); `GET /runs/<id>` gives it
+  back. It can't be used as a file store. `run_worker_first` adds `/runs`.
+- **The pages:** report, briefing, series and sheet read `?run=<id>` when there's no `#` (`pageCode` in
+  `js/runsource.js`); an expired id says so and says shared runs last 90 days. The views keep `?run=`.
+- **Copy link** (the run card's and the report bar's, one routine in `js/copylink.js`): on tobler-web, store and copy
+  the short link; on github.io, if the store fails, or for a secured run, the long link as before. The clipboard is
+  written inside the click with a `ClipboardItem` whose text is a promise (browsers refuse the clipboard after a wait,
+  Rob 20 Nov); the older ways after. The run card says the run is kept 90 days and anyone with the link can open it.
+- MCP runs (B6) will use the same bucket under `runs/`; web links are under `web/`.
+
 ## 5 Dec 2026 (morning): the public copies of the private skills removed (Rob's go, 06:05)
 
 - **Removed from main:** `skills/ntr-screening`, `place-finding`, `coordinate-reference` and `contamination-desk-study`

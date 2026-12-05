@@ -19,6 +19,7 @@ import { whereText, searchHeadline, SEARCH_BAND } from "../siterole.js";
 import { elevationShort } from "../elevation.js";
 import { feedbackRow } from "../feedback.js";
 import { shareCode } from "../share.js";
+import { copyRunLink } from "../copylink.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js";
 import { buildTree } from "../sitetree.js";
 import { W, $, places, runs } from "./state.js";
@@ -217,9 +218,13 @@ export function showRun(record) {
       // app's) refuse the clipboard once a click has turned into a wait (Rob, 20 Nov).
       const s = entry.shareReady || await entry.share;
       if (s.tooLong) { shareNote.textContent = "This run is too big to share as a link. Use Report and save it as a PDF instead."; return; }
-      const how = await copyText(s.url);
-      if (how === "shown") { showLinkToCopy(shareNote, s.url); return; }
-      shareNote.textContent = `Link copied. It opens this run's report and holds the run itself, so nothing is stored online.${s.long ? " It's a long link: email is safer than some chat apps, which cut long links." : ""}`;
+      // On tobler-web the run is stored and a short link copied (B5); elsewhere, or if that fails, the long link.
+      const c = await copyRunLink(s.url, s.code, { record: entry.record });
+      sessionLog.push({ at: new Date().toISOString(), share: r.id, stored: c.stored, ...(c.why ? { why: c.why } : {}) });
+      if (c.how === "shown") { showLinkToCopy(shareNote, c.link); return; }
+      shareNote.textContent = c.stored
+        ? "Link copied. It opens this run's report. The run is kept on Tobler's server for 90 days, and anyone with the link can open it."
+        : `Link copied. It opens this run's report and holds the run itself, so nothing is stored online.${c.why === "secured" ? " (A run with data from a secured service is never stored.)" : ""}${s.long ? " It's a long link: email is safer than some chat apps, which cut long links." : ""}`;
     } catch (e) { shareNote.textContent = `The link couldn't be made: ${e.message}`; }
   });
   paintRun(entry);
@@ -325,17 +330,6 @@ function prepShare(entry) {
   const p = shareCode(entry.record).then((s) => ({ url: new URL(`report.html?u=${U.getUnits()}#${s.code}`, location.href).href, ...s }));
   entry.share = p;
   p.then((s) => { if (entry.share === p) entry.shareReady = s; }).catch(() => {});
-}
-// Copy text: the clipboard API, then the older copy command, else the caller shows the text to copy by hand.
-async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); return "copied"; } catch { /* refused: try the older way */ }
-  const box = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
-  box.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-  document.body.append(box); box.select();
-  let ok = false;
-  try { ok = document.execCommand("copy"); } catch { ok = false; }
-  box.remove();
-  return ok ? "copied" : "shown";
 }
 function showLinkToCopy(where, url) {
   const input = Object.assign(document.createElement("input"), { value: url, readOnly: true, className: "share-link" });

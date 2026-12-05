@@ -19,7 +19,7 @@ import { relevanceLine, isRelevanceRun, inSentence, shortLabel } from "./relevan
 import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages, reportHeadline, sourceGroups } from "./report.js";
 import { distanceNote, netWords } from "./developable.js";
 import { presentationLine } from "./presentation.js";
-import { openRun } from "./runsource.js";
+import { openRun, pageCode } from "./runsource.js";
 import { projectorFor } from "./presentation.js";
 import { epsgViaWorker, atlasViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
@@ -74,9 +74,10 @@ async function attributionFor(record) {
 }
 
 try {
-  if (!location.hash) throw new Error("This page shows a screening report from a link. Open a run card in Tobler and choose Report.");
+  const code = await pageCode();
+  if (!code) throw new Error("This page shows a screening report from a link. Open a run card in Tobler and choose Report.");
   // The whole run when opened from Tobler (?p), else the link's run (js/runsource.js), as the sheets and the download.
-  const { record, full } = await openRun(location.hash, new URLSearchParams(location.search).get("p"));
+  const { record, full } = await openRun(code, new URLSearchParams(location.search).get("p"));
   window.__report.full = full;
   render(record);
   // The map series (step 2c) opens from here, not the run card (Rob, 29 Nov): for screens that recorded a presentation

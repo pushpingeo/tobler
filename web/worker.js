@@ -5,6 +5,13 @@
 // data.asktobler.com (the OpenStreetMap copy and the voice model). Same origin means no CORS rule to keep in step, and
 // it opens on networks that block the newly registered data.asktobler.com (fault 19), since the fetch happens inside
 // Cloudflare. A proxy is a door (lesson 12): GET and HEAD only, two folders only, no cookies or tokens passed on.
+//
+// And /runs (B5, 5 Dec): stored runs in R2 (`tobler-runs`, every object deleted after 90 days by the bucket's rule).
+// POST /runs takes a run's share code (what a long link carries after #), checks it decodes to a run with nothing
+// secured in it, and stores it under an id from its own hash; GET /runs/<id> gives the code back. Writes are limited
+// per visitor (Cloudflare's rate-limiting binding, never KV). It takes nothing else, so it can't be used as a file store.
+
+import { checkCode, runIdOf, RUN_ID, MAX_CODE } from "../js/storedruns.js";
 
 const UPSTREAM = "https://data.asktobler.com/";
 const FOLDERS = /^(osm|voice)\/[A-Za-z0-9._\-/]+$/;
@@ -32,10 +39,42 @@ export async function hosted(request, fetchFn = fetch) {
   return new Response(request.method === "HEAD" ? null : res.body, { status: res.status, headers: out });
 }
 
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } });
+
+// env.RUNS: the R2 bucket; env.RUN_WRITES: the rate limiter (absent in tests that don't need it).
+export async function runs(request, env) {
+  const url = new URL(request.url);
+  if (url.pathname === "/runs") {
+    if (request.method !== "POST") return json({ error: "Use POST to store a run." }, 405);
+    // Same origin only: the pages that store runs are this Worker's own.
+    const origin = request.headers.get("origin");
+    if (origin && origin !== url.origin) return json({ error: "Runs are stored from Tobler's own pages." }, 403);
+    const who = request.headers.get("cf-connecting-ip") || "unknown";
+    if (env.RUN_WRITES) { const { success } = await env.RUN_WRITES.limit({ key: who }); if (!success) return json({ error: "Too many links made in a minute. Wait a moment and try again." }, 429); }
+    const size = Number(request.headers.get("content-length") || 0);
+    if (size > MAX_CODE + 16) return json({ error: "This run is too big to store; its long link still works." }, 413);
+    const code = (await request.text()).trim();
+    try { await checkCode(code); } catch (e) { return json({ error: `Not stored: ${e.message}.` }, 400); }
+    const id = await runIdOf(code);
+    await env.RUNS.put(`web/${id}`, code, { httpMetadata: { contentType: "text/plain; charset=utf-8" }, customMetadata: { stored: new Date().toISOString() } });
+    return json({ id, kept_days: 90 });
+  }
+  const id = url.pathname.slice("/runs/".length);
+  if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Method not allowed" }, 405);
+  if (!RUN_ID.test(id)) return json({ error: "Not found" }, 404);
+  const obj = await env.RUNS.get(`web/${id}`);
+  if (!obj) return json({ error: "This run has expired or never existed." }, 404);
+  return new Response(request.method === "HEAD" ? null : obj.body, { headers: {
+    "content-type": "text/plain; charset=utf-8", "cache-control": "private, max-age=3600",
+    // The report and briefing pages are cross-origin isolated (COEP require-corp); same-origin is all they need.
+    "cross-origin-resource-policy": "same-origin", "x-robots-tag": "noindex, nofollow" } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/hosted/")) return hosted(request);
+    if (url.pathname === "/runs" || url.pathname.startsWith("/runs/")) return runs(request, env);
     return env.ASSETS.fetch(request);
   },
 };

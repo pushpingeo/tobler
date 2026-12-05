@@ -10,7 +10,7 @@
 // with no coordinates, grid, ticks or scale. If any of those is ever wanted, it goes through the run's presentation
 // CRS (invariant 10) like the map sheets. A test keeps this file free of them.
 import { isolation } from "./isolate.js"; // first: may reload the page once so the voice can use several threads (3 Dec)
-import { openRun } from "./runsource.js";
+import { openRun, pageCode } from "./runsource.js";
 import * as U from "./units.js";
 import { canBrief, timeline } from "./briefing.js";
 import { makeBriefing, sentencesOf } from "./briefingsource.js";
@@ -48,8 +48,9 @@ function bboxOf(geoms) {
 const grow = (b, k, min = 0.004) => { const dx = Math.max((b[2] - b[0]) * k, min), dy = Math.max((b[3] - b[1]) * k, min); return [b[0] - dx, Math.max(-85, b[1] - dy), b[2] + dx, Math.min(85, b[3] + dy)]; };
 
 async function main() {
-  if (!location.hash) throw new Error("This page plays a briefing of a screen, from a run link. Open a report in Tobler and choose Briefing.");
-  const { record, full } = await openRun(location.hash, P.get("p"));
+  const code = await pageCode();
+  if (!code) throw new Error("This page plays a briefing of a screen, from a run link. Open a report in Tobler and choose Briefing.");
+  const { record, full } = await openRun(code, P.get("p"));
   const r = record.tobler_run;
   const units = U.setUnits(P.get("u") || store("units") || "metric");
   paintRunBar({ current: "briefing", record }); // the run bar, as on the report (Rob, 4 Dec)
