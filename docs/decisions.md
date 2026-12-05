@@ -2,6 +2,39 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~17:00): the grounding check, built and trialled (B6 next item 1; Claude, Rob's go 14:40)
+
+- **What it is:** `scripts/grounding-check.mjs` (runner) and `scripts/grounding-score.mjs` (pure scorer), run by
+  `tobler-skills`' `grounding-check.yml` (private: transcripts quote the gate sites' findings). Per gate site, a scripted
+  consultant (three fixed turns: the ask with the red line attached, "yes, go ahead", one follow-up on what's on the
+  site and the nearest protected site off it) talks to **Opus 5.5 with tobler-mcp attached through the API's MCP
+  connector** (`mcp-client-2025-11-20`), in two variants: tools only, and tools plus code execution
+  (`code_execution_20250825`; its sandbox has no internet, so it can compute on Tobler's figures but can't download
+  layers as Rob's claude.ai session did). Code pulls every figure (number plus unit, percent, counts) out of the
+  replies and looks it up in the tool results and the stored run within the reply's rounding, with a shared word for
+  context; the rest goes to a classifier: grounded, (a) invented, (b) misread, (c) Tobler wrong, (d) host's own working,
+  not scored. Omissions (on-site findings, must findings) are found in code, synonyms confirmed by the classifier. It
+  never reads `expected.json`. Results in `tobler-skills/eval/grounding/runs/<label>/`.
+- **Key:** tobler-mcp's `grounding-check` key, worked out from `ATLAS_MCP_KEY` like the deploy check's (20 screens and
+  600 calls a day; its feedback is skipped by the digest). No new secret.
+- **System prompt:** a short neutral one, not claude.ai's (which can't be had). An approximation: claude.ai's own
+  prompt may change how the host words things. Thinking off by default (`--thinking=N` to try it on); cost and
+  comparability, at the price of being a little less like claude.ai.
+- **Prompt caching:** the last user message carries a cache breakpoint, so each turn re-reads the earlier ones at a
+  twentieth of the price.
+- **Trial (`gc-trial-1`, R1 and R19, both variants, $2.43, ~25 min):** the first classifier (Haiku 5.5) flagged 7 of
+  228 figures as invented or misread; by hand **all 7 were wrong**: the host had read the person's two-part file itself
+  ("two pieces", "4–5 km to the east", centres really 5.0 km apart at 99°), and "Calderwood, 3.26 km" was Tobler's own
+  line. Fixed: the classifier is told what the file holds and that the host can read it; "misread" means a figure given
+  for a different thing; **Sonnet 5.5** classifies (the one judgement in the check; pennies a conversation). Re-scored
+  (`gc-trial-1b`, no new conversations): **0 of 225 not grounded**; 5 lines of the host's own working, all right or
+  close; 1 omission (R19 code: radon, class 1). Code's matches spot-checked by hand: 24 of 24 right.
+- **Approximations:** a range ("4–5 km") counts as two figures; a figure matching a value with no shared word goes to
+  the classifier, so a classifier error can still call a figure grounded; the classifier sees at most 60,000
+  characters of tool text. None changes an answer; they change the count.
+- **New fault 67:** `site_from_file` says "MultiPolygon" but not how many parts, their sizes or how far apart, so on
+  R1 the host worked that out from the raw coordinates (right, but geometry in a model's head). Doesn't change an answer.
+
 ## 5 Dec 2026 (~16:30): checks measured from near-box shapes (fault 63, second half; Claude, Rob's go 15:20)
 
 - **Fix (`b225066`, `4a44571`):** `get_data` (every atlas check and brought-in layer) fetches over the site plus the
