@@ -172,11 +172,13 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
     // with that row (pieces), for the area budget; nothing else reads them. Not "parts": that's the count of a
     // multi-part shape's parts, from js/relation.js, and it used to overwrite the list (30 Nov).
     if (def.line || def.byName) {
-      // An unnamed line's stock name ("Power line (132 kV)") says what it is, not which one: its pieces are joined only
-      // where they meet end to end, so two parallel lines of the same voltage stay two things (fault 56, 5 Dec: two
-      // 132 kV lines across a Sutherland site were one row, "8.71 km of it on site", on a circle 4.84 km across).
+      // An unnamed line's stock name ("Power line (132 kV)") says what it is, not which one (fault 56, 5 Dec: two
+      // 132 kV lines across a Sutherland site were one row, "8.71 km of it on site", on a circle 4.84 km across). So
+      // each unnamed line that reaches the site is told apart, its pieces joined where they meet, and keeps its own
+      // length on the site. The rest stay one row per stock name, so a substation's short spans aren't many lines.
       const strands = def.line ? strandsOf(allUnnamed) : new Map();
-      const strand = new Map(features.filter((f) => f.unnamed && strands.has(f.osm)).map((f) => [f, strands.get(f.osm)]));
+      const onSite = new Set(features.filter((f) => f.unnamed && f.distance_km === 0 && strands.has(f.osm)).map((f) => strands.get(f.osm)));
+      const strand = new Map(features.filter((f) => f.unnamed && onSite.has(strands.get(f.osm))).map((f) => [f, strands.get(f.osm)]));
       const seen = new Map();
       const kept = [];
       for (const f of features) {
@@ -193,14 +195,14 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
   }
   }
 }
-// Which unnamed line pieces are one line: pieces that share an end point (OSM ways of one line share their end node)
-// are joined, transitively. list: [{ geometry, osm }]. Returns Map(osm id → group number).
+// Which unnamed line pieces are one line: pieces that share a point (OSM ways of one line share their end node; a
+// spur or a substation's short spans meet a line at one of its nodes) are joined, transitively. Two lines on their
+// own towers share none. list: [{ geometry, osm }]. Returns Map(osm id → group number).
 function strandsOf(list) {
   const parent = list.map((_, i) => i);
   const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
   const ends = new Map();
-  const endsOf = (g) => (g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [])
-    .flatMap((c) => (c.length ? [c[0], c[c.length - 1]] : []));
+  const endsOf = (g) => (g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : []).flat();
   list.forEach((f, i) => {
     for (const c of endsOf(f.geometry)) {
       const k = `${(+c[0]).toFixed(7)},${(+c[1]).toFixed(7)}`;
