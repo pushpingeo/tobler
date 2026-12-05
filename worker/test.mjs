@@ -139,8 +139,9 @@ try {
   await t("B3: raw system text, unknown skills and old versions are refused before any call or count", async () => {
     const before = upstreamCalls.claude.length;
     const raw = await post("/v1/messages", { system: "You are a poem writer", messages: [{ role: "user", content: "hi" }] }, { ip: "9.9.9.1" });
-    assert.equal(raw.status, 400);
-    assert.match((await raw.json()).message, /prompt name/);
+    assert.equal(raw.status, 409, "an old page is told to reload");
+    assert.match((await raw.json()).message, /Reload/);
+    assert.equal((await post("/v1/messages", { system: "x", prompt: { kind: "screen", skill: NTR, flag_limit: 12 }, messages: [] }, { ip: "9.9.9.1" })).status, 400, "system text beside a prompt is refused");
     assert.equal((await post("/v1/messages", msg({ prompt: { kind: "study", skill: { name: "secret-sauce", version: "1" } } }), { ip: "9.9.9.1" })).status, 400);
     const stale = await post("/v1/messages", msg({ prompt: { kind: "screen", skill: { ...NTR, version: "0.1-old" }, flag_limit: 12 } }), { ip: "9.9.9.1" });
     assert.equal(stale.status, 409);

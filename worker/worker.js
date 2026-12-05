@@ -306,6 +306,8 @@ export default {
     // the page that sends names is live, LEGACY_SYSTEM = "yes" lets an old page's raw system text through.
     let built;
     if (body?.system != null && env.LEGACY_SYSTEM === "yes") built = { system: body.system, messages: body.messages, tools: body.tools };
+    // A page from before B3 (still open in a tab) sends system text: tell it to reload rather than "bad request".
+    else if (body?.system != null && body?.prompt == null && Array.isArray(body?.messages)) return reply(409, { message: "Tobler was updated a moment ago. Reload the page to carry on." });
     else {
       try { built = buildRequest({ prompt: body?.prompt, messages: body?.messages, tools: body?.tools, ...(body?.system != null ? { system: body.system } : {}) }); }
       catch (e) {
