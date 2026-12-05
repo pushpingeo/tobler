@@ -24,6 +24,9 @@ assert.equal(await whichKey("", { keys }), null);
 const check = await sha256hex("tobler-mcp-check:s3cret");
 assert.equal((await whichKey(check, { keys, checkSecret: "s3cret" })).id, "deploy-check");
 assert.equal(await whichKey(check, { keys, checkSecret: "" }), null, "no secret, no deploy-check key");
+{ const g = await whichKey(await sha256hex("tobler-mcp-grounding:s3cret"), { keys, checkSecret: "s3cret" });
+  assert.equal(g.id, "grounding-check"); assert.equal(g.screens_per_day, 20);
+  assert.equal(feedbackEntry({ expected: "x", happened: "y" }, g).entry.page, "deploy-check", "the grounding check's feedback is skipped by the digest"); }
 
 // JSON-RPC.
 let r = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }, { tools: TOOLS });

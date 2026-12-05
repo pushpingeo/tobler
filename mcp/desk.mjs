@@ -32,11 +32,14 @@ export function feedbackEntry(args = {}, key = {}, at = new Date().toISOString()
     ref,
     entry: {
       at, visitor: `mcp:${key.id}`, session: `mcp-${key.id}-${at.slice(0, 10)}`, seq: Date.parse(at) % 1e9,
-      page: key.id === "deploy-check" ? "deploy-check" : "mcp",
+      page: CHECK_KEYS.includes(key.id) ? "deploy-check" : "mcp",
       body: JSON.stringify({ at, feedback: { on: "mcp", key: key.id, ref, expected, happened, ...(asked ? { asked } : {}), ...(kind ? { kind } : {}), ...(/^[A-Za-z0-9_-]{22}$/.test(run) ? { run } : {}) } }),
     },
   };
 }
+
+// Keys worked out from a secret, for Tobler's own checks: their feedback is marked so the digest skips it.
+export const CHECK_KEYS = ["deploy-check", "grounding-check"];
 
 export async function sha256hex(s) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
@@ -66,6 +69,8 @@ export async function whichKey(key, { keys = [], checkSecret = "" } = {}) {
   const k = keys.find((x) => x.sha256 === h && !x.revoked);
   if (k) return { id: k.id, hash: h, screens_per_day: k.screens_per_day ?? 10, calls_per_day: k.calls_per_day ?? 500 };
   if (checkSecret && key === await sha256hex(`tobler-mcp-check:${checkSecret}`)) return { id: "deploy-check", hash: h, screens_per_day: 3, calls_per_day: 400 }; // 5 Dec: ten deploys in a day used 100
+  // The grounding check (scripts/grounding-check.mjs, 5 Dec): 8 sites x 2 variants = 16 screens a run.
+  if (checkSecret && key === await sha256hex(`tobler-mcp-grounding:${checkSecret}`)) return { id: "grounding-check", hash: h, screens_per_day: 20, calls_per_day: 600 };
   return null;
 }
 
