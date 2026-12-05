@@ -104,7 +104,7 @@ export function trustChecks(sessions) {
     let record = []; // grows through the session: what the person typed and every output
     (s.turns || []).forEach((t, ti) => {
       const log = t.log || {};
-      if (log.reassess || log.feedback) return;
+      if (log.reassess || log.feedback || log.mcp) return;
       record.push(log.user || "");
       for (const e of (log.events || []).filter(isObj)) record.push(e.input ?? "", e.output ?? "", e.screen_result ?? "");
       const values = recordNumbers(record);

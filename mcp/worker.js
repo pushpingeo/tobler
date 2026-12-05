@@ -4,8 +4,9 @@
 //   POST /k/<key>/mcp    the same, key in the address, for hosts that can't send a header
 //   GET  /               what this is
 //
-// Feedback (send_feedback, 5 Dec) is written to tobler-api's LogStore through a binding to that Worker's class, so it
-// joins the session logs the weekly digest reads.
+// Feedback (send_feedback, 5 Dec) and a line for every tool call (tool, inputs, outcome, time; never a file's
+// contents) are written to tobler-api's LogStore through a binding to that Worker's class, so they join the session
+// logs the weekly digest reads.
 //
 // Three Durable Objects:
 //   Desk   one per key (named by the key's SHA-256): the key's places and candidates (in R2), its daily counts, and one
@@ -15,7 +16,7 @@
 // Runs are stored in the tobler-runs bucket under mcp/<id> (the same share code tobler-web stores under web/<id>), so
 // asktobler.com/report?run=<id> opens them. Rules and replies: mcp/desk.mjs, mcp/replies.mjs.
 import { DurableObject } from "cloudflare:workers";
-import { rpc, keyFrom, whichKey, deskCall, SERVER } from "./desk.mjs";
+import { rpc, keyFrom, whichKey, loggedDeskCall, SERVER } from "./desk.mjs";
 import { checkCode, runIdOf } from "../js/storedruns.js";
 import TOOLS from "./tools.json";
 import KEYS from "./keys.json";
@@ -54,7 +55,8 @@ export class Desk extends DurableObject {
   async #call(name, args, key) {
     const env = this.env, deskKey = `mcp/desk/${key.hash}.json`;
     const ledger = env.LEDGER.getByName(day());
-    return deskCall(name, args, key, {
+    const toLogs = env.LOGS ? (entry) => env.LOGS.get(env.LOGS.idFromName(`logs:${entry.at.slice(0, 10)}`)).add(entry, +env.LOG_RETENTION_DAYS || 90) : null;
+    return loggedDeskCall(name, args, key, {
       base: env.PUBLIC_BASE || "https://asktobler.com",
       capUsd: +env.SPEND_CAP_USD || 6, capScreens: +env.SCREENS_CAP || 60,
       loadDesk: async () => { const o = await env.RUNS.get(deskKey); return o ? o.json() : { places: [] }; },
@@ -75,7 +77,9 @@ export class Desk extends DurableObject {
       },
       runIdOf, checkCode,
       // Feedback goes into tobler-api's session logs (its LogStore, one object per day), so the digest reads it.
-      feedback: env.LOGS ? (entry) => env.LOGS.get(env.LOGS.idFromName(`logs:${entry.at.slice(0, 10)}`)).add(entry, +env.LOG_RETENTION_DAYS || 90) : null,
+      feedback: toLogs,
+      // Every call, written after its reply is made (waitUntil), so a slow or failed write never holds the reply.
+      log: toLogs ? (entry) => this.ctx.waitUntil(toLogs(entry).catch((e) => console.log(`log write failed: ${e.message}`))) : null,
     });
   }
 }

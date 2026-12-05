@@ -116,3 +116,30 @@ console.log("log digest tests passed");
   assert.match(t, /FEEDBACK through MCP \(key rob, missing, run AAAAAAAAAAAAAAAAAAAAAA\): expected "a map"; what happened: "only text"/);
   console.log("ok - sharelog: MCP feedback in the digest");
 }
+
+// MCP tool calls (5 Dec): their own line in the transcript, counted apart from the web app's turns, held screens
+// counted apart from screens run; Tobler's own check keys skipped; the trust checks don't read them as turns.
+{
+  const { summarise, transcript } = await import("../scripts/log-digest.mjs");
+  const { trustChecks } = await import("../scripts/log-checks.mjs");
+  const call = (seq, mcp, page = "mcp", key = "rob") => ({ id: seq, at: "2026-12-05T10:00:00Z", visitor: `mcp:${key}`, session: `mcp-${key}-2026-12-05`, seq, page, log: { at: "2026-12-05T10:00:00Z", mcp: { key, ...mcp } } });
+  const { sessions, stats } = summarise([
+    call(1, { tool: "site_from_file", args: { files: [{ name: "red.geojson", bytes: 34000 }] }, ok: true, ms: 900 }),
+    call(2, { tool: "plan_screen", args: { place: "Red" }, ok: true, plan_id: "abcdefghijkl", ms: 4000 }),
+    call(3, { tool: "screen_place", args: { place: "Red" }, ok: true, held: "changed", ms: 3000 }),
+    call(4, { tool: "screen_place", args: { place: "Red", plan_id: "abcdefghijkl" }, ok: true, run_id: "AAAAAAAAAAAAAAAAAAAAAA", counts: { flags: 7 }, ms: 48000 }),
+    call(5, { tool: "get_run", args: { run_id: "short" }, error: "No run \"short\"", ms: 20 }),
+    call(6, { tool: "screen_place", args: {}, ok: true, ms: 1 }, "deploy-check", "deploy-check"),
+  ]);
+  assert.equal(sessions.length, 1, "the deploy check's calls are skipped");
+  assert.equal(stats.turns, 0, "MCP calls aren't web turns");
+  assert.deepEqual([stats.mcp_calls, stats.mcp_keys, stats.mcp_screens, stats.mcp_held], [5, 1, 1, 1]);
+  assert.deepEqual(stats.mcp_errors, { get_run: 1 });
+  const t = transcript(sessions);
+  assert.match(t, /MCP screen_place \{"place":"Red","plan_id":"abcdefghijkl"\} → ok \[run AAAAAAAAAAAAAAAAAAAAAA; 7 flags\] \(48000 ms\)/);
+  assert.match(t, /MCP screen_place \{"place":"Red"\} → held \(changed\): plan sent back, nothing run/);
+  assert.match(t, /MCP get_run .* → ERROR No run/);
+  assert.match(t, /MCP site_from_file \{"files":\[\{"name":"red.geojson","bytes":34000\}\]\}/);
+  assert.equal(trustChecks(sessions).counts.screens, 0, "the trust checks read web turns only");
+  console.log("ok - sharelog: MCP tool calls in the digest");
+}

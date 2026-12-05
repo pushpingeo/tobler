@@ -2,6 +2,31 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~19:15): MCP tool calls in the weekly digest (B6 next item 2; Claude, Rob: "proceed with the plan", 19:04)
+
+- **Every MCP tool call is one session-log entry** in tobler-api's `LogStore`, through the binding feedback already
+  uses: tool, inputs, outcome (ok, held for a plan, or the error), run id, plan id, counts of any lists returned, and
+  time taken. `callEntry` and `loggedDeskCall` in `mcp/desk.mjs`; the Desk writes after the reply with `waitUntil`,
+  so a slow or failed write never holds or changes a reply (tested: a throwing log, a rejecting log, no log).
+- **One session per key per day** (`mcp-<key>-<date>`), the same as that key's feedback, so the digest reads a
+  tester's calls and their feedback together.
+- **Never logged:** a file's contents through `site_from_file` (name and size only; invariant 7), feedback's words
+  (they're the feedback entry), and anything the host said (Tobler never sees it). Strings cut at 200 characters,
+  lists at 10 items.
+- **Tobler's own check keys** (deploy check, grounding check) are logged as page `deploy-check`, so the digest skips
+  them, as with their feedback.
+- **The digest:** an `MCP <tool> <inputs> → ok | held | ERROR` line per call; a head line with calls, keys, screens
+  run, screens held and errors by tool, counted apart from the web app's turns; the reading's prompt says the host's
+  words aren't logged and a held screen is by design. The trust checks skip MCP lines (they check web replies).
+- **Why log in the Worker, not the container:** the Worker sees every call, including those refused by limits or
+  the breaker before the container is reached. **Alternative:** Workers Logs alone, which holds the same but
+  isn't read by the digest and expires in days.
+- **Not confirmed live yet:** that an entry reaches the store from the deployed Worker. Same binding and `add` as
+  feedback, which is proven live; the first digest that covers a tester's day will show it (today's logs can't be
+  read from a chat).
+- **For the privacy note (Ready to show row 5):** MCP calls and their inputs (not file contents) are kept 90 days
+  in the session logs, like the web app's turns.
+
 ## 5 Dec 2026 (~18:15): the grounding check's first full run (Claude, Rob's go 17:17)
 
 - **`gc-2026-12-05`** (results in `tobler-skills/eval/grounding/runs/`): 8 gate sites × 2 variants, Opus 5.5 host,

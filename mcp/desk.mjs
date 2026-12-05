@@ -41,6 +41,52 @@ export function feedbackEntry(args = {}, key = {}, at = new Date().toISOString()
 // Keys worked out from a secret, for Tobler's own checks: their feedback is marked so the digest skips it.
 export const CHECK_KEYS = ["deploy-check", "grounding-check"];
 
+// Each tool call, as one session-log entry (B6, 5 Dec): which tool, what it was asked, how it ended and how long it
+// took, so the weekly digest can read MCP use beside the web app's. The host's own words never reach Tobler, so they
+// aren't here. A file sent through site_from_file is logged by name and size only, never its contents (invariant 7);
+// feedback's words are its own entry. One session per key per day, the same as its feedback.
+const LOG_STR = 200, LOG_ITEMS = 10;
+function logArgs(name, args = {}) {
+  if (name === "send_feedback") return { kind: args.kind ?? null, run_id: args.run_id ?? null }; // the words are in the feedback entry
+  const short = (v, depth = 0) => {
+    if (typeof v === "string") return v.length > LOG_STR ? `${v.slice(0, LOG_STR - 1)}…` : v;
+    if (Array.isArray(v)) return [...v.slice(0, LOG_ITEMS).map((x) => short(x, depth + 1)), ...(v.length > LOG_ITEMS ? [`(${v.length - LOG_ITEMS} more)`] : [])];
+    if (v && typeof v === "object") return depth > 3 ? "{…}" : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, short(x, depth + 1)]));
+    return v;
+  };
+  const out = { ...args };
+  if (Array.isArray(args.files)) {
+    out.files = args.files.slice(0, LOG_ITEMS).map((f) => ({
+      name: String(f?.name ?? "").slice(0, 120),
+      bytes: typeof f?.text === "string" ? f.text.length : typeof f?.base64 === "string" ? Math.floor(f.base64.replace(/=+$/, "").length * 3 / 4) : 0,
+    }));
+  }
+  return short(out);
+}
+function logOutcome(result, error) {
+  if (error) return { error: String(error?.message || error).slice(0, LOG_STR) };
+  const s = result?.structuredContent || {};
+  const o = result?.isError ? { error: String(result.content?.[0]?.text || "").slice(0, LOG_STR) } : { ok: true };
+  for (const k of ["run_id", "plan_id", "held", "ref"]) if (s[k] != null) o[k] = s[k];
+  for (const [k, v] of Object.entries(s)) if (Array.isArray(v)) (o.counts ||= {})[k] = v.length;
+  return o;
+}
+export function callEntry(name, args, key = {}, { result = null, error = null, ms = 0, at = new Date().toISOString() } = {}) {
+  return {
+    at, visitor: `mcp:${key.id}`, session: `mcp-${key.id}-${at.slice(0, 10)}`, seq: Date.parse(at) % 1e9,
+    page: CHECK_KEYS.includes(key.id) ? "deploy-check" : "mcp",
+    body: JSON.stringify({ at, mcp: { key: key.id, tool: name, args: logArgs(name, args), ms: Math.round(ms), ...logOutcome(result, error) } }),
+  };
+}
+
+// deskCall, with the call logged afterwards. deps.log(entry) may be missing or fail: logging never changes a reply.
+export async function loggedDeskCall(name, args, key, deps) {
+  const now = deps.now || Date.now, t0 = now(), at = new Date(t0).toISOString();
+  const log = (o) => { if (!deps.log) return; try { Promise.resolve(deps.log(callEntry(name, args, key, { ...o, ms: now() - t0, at }))).catch(() => {}); } catch { /* never mind */ } };
+  try { const result = await deskCall(name, args, key, deps); log({ result }); return result; }
+  catch (error) { log({ error }); throw error; }
+}
+
 export async function sha256hex(s) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");

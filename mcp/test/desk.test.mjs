@@ -2,7 +2,7 @@
 // No network, no container. node mcp/test/desk.test.mjs (from the repo's root)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { rpc, keyFrom, whichKey, deskCall, screenCost, sha256hex, PROTOCOLS, INSTRUCTIONS, feedbackEntry } from "../desk.mjs";
+import { rpc, keyFrom, whichKey, deskCall, screenCost, sha256hex, PROTOCOLS, INSTRUCTIONS, feedbackEntry, loggedDeskCall, callEntry } from "../desk.mjs";
 import { screenText } from "../replies.mjs";
 
 const TOOLS = JSON.parse(readFileSync("mcp/tools.json", "utf8")).tools;
@@ -220,4 +220,52 @@ console.log("feedback tests passed");
   assert.match(d.data_gaps[2], /peat depth affects foundations\.$/);
   assert.match(d.checked[0].why, /non-commercial/);
   console.log("host-reading tests passed");
+}
+
+// Every tool call is logged (5 Dec): tool, inputs, outcome, time, run id; never a file's contents or feedback's words;
+// a failed or missing log never changes the reply; Tobler's own check keys are marked so the digest skips them.
+{
+  const { st, deps } = setup();
+  const logged = [];
+  let t = Date.parse("2026-12-05T10:00:00Z");
+  deps.now = () => (t += 250);
+  deps.log = async (e) => logged.push(e);
+  const body = (i) => JSON.parse(logged[i].body).mcp;
+  const plain = await deskCall("screen_place", { place: "Test site" }, key, setup().deps);
+  let r = await loggedDeskCall("screen_place", { place: "Test site", asset_type: "solar" }, key, deps);
+  assert.equal(r.content[0].text, plain.content[0].text, "the reply is the same with logging on");
+  let m = body(0);
+  assert.equal(m.tool, "screen_place"); assert.equal(m.key, "rob"); assert.equal(m.ok, true);
+  assert.equal(m.run_id, "AAAAAAAAAAAAAAAAAAAAAA"); assert.equal(m.counts.flags, 1); assert.ok(m.ms > 0);
+  assert.equal(logged[0].session, "mcp-rob-2026-12-05"); assert.equal(logged[0].page, "mcp"); assert.equal(logged[0].visitor, "mcp:rob");
+  r = await loggedDeskCall("screen_place", { place: "Test site", hold: "unseen" }, key, deps);
+  assert.equal(body(1).held, "unseen", "a screen held for its plan is logged as held");
+  const secret = "PROPRIETARY-OUTLINE ".repeat(500);
+  await loggedDeskCall("site_from_file", { files: [{ name: "red line.geojson", text: secret }, { name: "b.zip", base64: "QUJDRA==" }], name: "Site" }, key, deps);
+  m = body(2);
+  assert.deepEqual(m.args.files, [{ name: "red line.geojson", bytes: secret.length }, { name: "b.zip", bytes: 4 }]);
+  assert.ok(!logged[2].body.includes("PROPRIETARY"), "a file's contents never reach the log");
+  deps.feedback = async () => {};
+  await loggedDeskCall("send_feedback", { expected: "my private words", happened: "other words", kind: "missing" }, key, deps);
+  assert.ok(!logged[3].body.includes("private words"), "feedback's words are its own entry, not the call's");
+  assert.equal(body(3).args.kind, "missing");
+  await loggedDeskCall("find_place", { query: "x".repeat(900), also: Array.from({ length: 30 }, (_, i) => `p${i}`) }, key, deps);
+  m = body(4);
+  assert.ok(m.args.query.length <= 200); assert.equal(m.args.also.length, 11); assert.equal(m.args.also.at(-1), "(20 more)");
+  const failing = setup({ engineFails: true }).deps;
+  failing.log = async (e) => logged.push(e);
+  await assert.rejects(loggedDeskCall("screen_place", { place: "Test site" }, key, failing), /engine down/);
+  assert.equal(body(5).error, "engine down", "a thrown call is logged, then thrown on");
+  const broken = setup().deps;
+  broken.log = () => { throw new Error("log down"); };
+  r = await loggedDeskCall("list_places", {}, key, broken);
+  assert.ok(!r.isError, "a log that throws doesn't change the reply");
+  broken.log = async () => { throw new Error("log down"); };
+  r = await loggedDeskCall("list_places", {}, key, broken);
+  assert.ok(!r.isError, "a log that rejects doesn't change the reply");
+  r = await loggedDeskCall("list_places", {}, key, setup().deps);
+  assert.ok(!r.isError, "no log at all is fine");
+  assert.equal(callEntry("list_places", {}, { id: "grounding-check" }).page, "deploy-check", "Tobler's own checks are skipped by the digest");
+  assert.equal(JSON.parse(callEntry("get_run", { run_id: "x" }, key, { result: { content: [{ text: "No run" }], isError: true } }).body).mcp.error, "No run");
+  console.log("mcp call-log tests passed");
 }
