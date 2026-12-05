@@ -20,6 +20,13 @@ import { rpc, keyFrom, whichKey, loggedDeskCall, SERVER } from "./desk.mjs";
 import { checkCode, runIdOf } from "../js/storedruns.js";
 import TOOLS from "./tools.json";
 import KEYS from "./keys.json";
+// The map view (MCP Apps spike): its page and MapLibre, as text (wrangler.toml's rules), put together once.
+import { APP_TOOLS, RESOURCES, SPIKE_KEYS, mapHtml, readResource } from "./apps.mjs";
+import MAP_VIEW from "./app/map.html";
+import MAPLIBRE_JS from "../js/vendor/maplibre-gl.js";
+import MAPLIBRE_CSS from "../js/vendor/maplibre-gl.css";
+let MAP_HTML = null;
+const mapPage = () => (MAP_HTML ||= mapHtml(MAP_VIEW, { js: MAPLIBRE_JS, css: MAPLIBRE_CSS }));
 
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
 const day = () => new Date().toISOString().slice(0, 10);
@@ -27,6 +34,12 @@ const day = () => new Date().toISOString().slice(0, 10);
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // A map picture the view stored (spike): public by its unguessable id, kept 90 days by the bucket's rule.
+    const img = url.pathname.match(/^\/img\/([A-Za-z0-9_-]{22})\.png$/);
+    if (img && request.method === "GET") {
+      const o = await env.RUNS.get(`mcp/img/${img[1]}.png`);
+      return o ? new Response(o.body, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400", "x-robots-tag": "noindex" } }) : new Response("Not found (pictures are kept 90 days)", { status: 404 });
+    }
     if (url.pathname === "/" && request.method === "GET") return json({ name: SERVER.title, mcp: "/mcp", auth: "a Tobler key: Authorization: Bearer <key>, x-api-key, or /k/<key>/mcp", about: "https://asktobler.com" });
     const k = keyFrom(request);
     if (!k && url.pathname !== "/mcp" && !url.pathname.startsWith("/k/")) return json({ error: "not found" }, 404);
@@ -37,8 +50,10 @@ export default {
     let body;
     try { body = await request.json(); } catch { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
     const desk = env.DESK.getByName(key.hash);
-    const callTool = (name, args) => desk.tool(name, args, key);
-    const one = (m) => rpc(m, { tools: TOOLS.tools, callTool });
+    const callTool = (name, args) => desk.tool(name, args, key, url.origin);
+    const spike = SPIKE_KEYS.includes(key.id);
+    const tools = spike ? [...TOOLS.tools, ...APP_TOOLS] : TOOLS.tools;
+    const one = (m) => rpc(m, { tools, callTool, ...(spike ? { resources: RESOURCES, readResource: (uri) => readResource(uri, mapPage()) } : {}) });
     const out = Array.isArray(body) ? (await Promise.all(body.map(one))).filter(Boolean) : await one(body);
     return out && (!Array.isArray(out) || out.length) ? json(out) : new Response(null, { status: 202 });
   },
@@ -47,12 +62,12 @@ export default {
 // One key's desk. Calls are taken one at a time (a promise chain), so places and counts can't race.
 export class Desk extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.queue = Promise.resolve(); }
-  tool(name, args, key) {
-    const run = this.queue.then(() => this.#call(name, args, key));
+  tool(name, args, key, mcpBase = "https://mcp.asktobler.com") {
+    const run = this.queue.then(() => this.#call(name, args, key, mcpBase));
     this.queue = run.catch(() => {});
     return run;
   }
-  async #call(name, args, key) {
+  async #call(name, args, key, mcpBase) {
     const env = this.env, deskKey = `mcp/desk/${key.hash}.json`;
     const ledger = env.LEDGER.getByName(day());
     const toLogs = env.LOGS ? (entry) => env.LOGS.get(env.LOGS.idFromName(`logs:${entry.at.slice(0, 10)}`)).add(entry, +env.LOG_RETENTION_DAYS || 90) : null;
@@ -75,7 +90,8 @@ export class Desk extends DurableObject {
         put: (id, code, meta) => env.RUNS.put(`mcp/${id}`, code, { httpMetadata: { contentType: "text/plain; charset=utf-8" }, customMetadata: meta }),
         get: async (id) => { const o = (await env.RUNS.get(`mcp/${id}`)) || (await env.RUNS.get(`web/${id}`)); return o ? (await o.text()).trim() : null; },
       },
-      runIdOf, checkCode,
+      runIdOf, checkCode, mcpBase,
+      pictures: { put: (id, bytes, meta) => env.RUNS.put(`mcp/img/${id}.png`, bytes, { httpMetadata: { contentType: "image/png" }, customMetadata: meta }) },
       // Feedback goes into tobler-api's session logs (its LogStore, one object per day), so the digest reads it.
       feedback: toLogs,
       // Every call, written after its reply is made (waitUntil), so a slow or failed write never holds the reply.

@@ -2,6 +2,35 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~21:45): the map spike (MCP Apps), on Rob's key only (Rob, 21:21: "spike first")
+
+- **What:** an MCP Apps view (`ui://tobler/map.html`, `mcp/app/map.html`, put together by `mcp/apps.mjs`) and six
+  tools, offered only to keys in `SPIKE_KEYS` (`rob`); testers' lists are unchanged (tested). For the model:
+  `show_map` (a run's site and findings, or the desk's places) and `draw_site` (an area, or a point and a buffer). For
+  the page only (`visibility: ["app"]`, hidden from the model by the host): `map_layers`, `save_drawn_site`,
+  `store_picture`, `spike_report`.
+- **Invariant 3 holds:** outlines go between the page and Tobler in code. The model gets a drawn site's name, size and
+  where it is (`ui/update-model-context`), never its corners; `draw_site`'s reply carries a centre and a span only. The
+  call log keeps a drawing's corner count and a picture's size, never the shapes or the bytes (tested).
+- **Invariant 5:** a drawn site is `origin.method: "drawn"`, `via: "mcp map"`, with its shape (and buffer).
+  Self-crossing outlines are refused; outer rings are stored anticlockwise; the buffer circle is `circleAround`
+  (geodesic, as `make_place`'s).
+- **Invariant 6:** MapLibre's vendored script and style are inlined into the page (wrangler `Text` rule), so the frame
+  loads nothing but the basemap (`tiles.openfreemap.org`, the one domain in the resource's CSP). No new dependency.
+- **The picture:** the map, its title, a key (the site and the first six flags), a scale bar from the map's own
+  projection, and the credits (basemap, publishers, "a screening map, not a survey"); no grid or coordinates. Copy
+  uses the clipboard (permission asked in the resource's `_meta`); Open stores the PNG in `tobler-runs` under
+  `mcp/img/<random id>.png` (the bucket's 90-day rule) and asks the host to open `mcp.asktobler.com/img/<id>.png`
+  (public by its unguessable id). No resvg: the picture is drawn in the page.
+- **Found before any real host:** with a CSP that leaves out `worker-src blob:`, MapLibre starts but parses no data
+  (no basemap, no shapes). The page probes for workers and, if blocked, paints Tobler's shapes on a 2D overlay from
+  the map's projection, so showing, drawing and the picture still work on a blank background (tested both ways in
+  `scripts/browser-mcp-map.mjs`, a stand-in host with Tobler's real engine behind it).
+- **Diagnostics:** the page lists what the host allowed (handshake, capabilities, display modes, CSP blocks, workers,
+  clipboard) and sends it once to the session log (`spike_report`), so the first digest after Rob's try shows it.
+- **Not done in the spike:** editing an outline (Rob: nice to have later), holes, Terra Draw (plain clicks instead),
+  the page's own map style and cartography rules, tester keys.
+
 ## 5 Dec 2026 (~21:15): two more tester keys; the contact address (Rob, 21:07)
 
 - **`keith`, `phil`**: 10 screens and 500 calls a day each; hashes only, the keys to Rob once. Seven keys now

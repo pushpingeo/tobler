@@ -42,6 +42,14 @@ a run id and a kind. It never starts the container: `deskCall` writes one entry 
 session logs, through the `LOGS` binding with `script_name = "tobler-api"`), so the weekly digest shows it beside the
 page's thumbs and notes. 20 a day per key; kept 90 days; the deploy check's is marked `deploy-check` and skipped.
 
+## The map view (spike, 5 Dec; `rob`'s key only)
+
+MCP Apps: `show_map` and `draw_site` name the page `ui://tobler/map.html` (`mcp/app/map.html` with MapLibre inlined,
+`mcp/apps.mjs`); the host shows it in a sandboxed frame. The page calls the app-only tools `map_layers`,
+`save_drawn_site`, `store_picture` and `spike_report`, which the host hides from the model. Pictures are served at
+`/img/<id>.png` from `tobler-runs` (`mcp/img/`). Stand-in host check: `node scripts/browser-mcp-map.mjs` (needs
+`worker/private`). Decisions entry: 5 Dec ~21:45.
+
 ## Keys and limits
 
 - A key goes in `Authorization: Bearer <key>` or `x-api-key`, or in the address: `/k/<key>/mcp` for hosts that can't

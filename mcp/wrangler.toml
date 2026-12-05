@@ -63,3 +63,10 @@ max_instances = 2
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Desk", "Ledger", "Box"]
+
+# The map view (MCP Apps spike, 5 Dec): MapLibre's vendored script and style are imported as text and inlined into
+# the view's page (mcp/apps.mjs), so the host's frame loads nothing but the basemap. .html is text by default.
+[[rules]]
+type = "Text"
+globs = ["**/maplibre-gl.js", "**/maplibre-gl.css"]
+fallthrough = true

@@ -1,0 +1,153 @@
+// MCP Apps (spike, 5 Dec 2026): a map in the host's conversation, for showing a run and for drawing a site.
+//
+// MCP Apps (the extension io.modelcontextprotocol/ui, spec 2026-01-26) lets a tool name a ui:// resource: an HTML page
+// the host shows in a sandboxed frame, which talks to the host by JSON-RPC over postMessage and can call this server's
+// tools. Tools marked visibility ["app"] are hidden from the model and callable only by the page: those carry the
+// geometry, so outlines go between the page and Tobler in code and never through the model (invariant 3).
+//
+// Spike only: offered to the keys in SPIKE_KEYS, so testers see nothing new. Pure, so Node can test it.
+import { toolResult, toolError, KEPT_DAYS } from "./replies.mjs";
+
+export const SPIKE_KEYS = ["rob"];
+export const MAP_URI = "ui://tobler/map.html";
+export const APP_MIME = "text/html;profile=mcp-app";
+const ui = (visibility) => ({ ui: { resourceUri: MAP_URI, ...(visibility ? { visibility } : {}) } });
+
+export const APP_TOOLS = [
+  {
+    name: "show_map",
+    title: "Show a map",
+    description: "Show an interactive map in the conversation: a screen's site and findings (give run_id), or a place on the desk (give place), or every place on the desk (give neither). The person can pan, click a finding for its source, and copy the map as a picture for a report. The map is a display: quote figures only from screen_place and get_run, never from the map.",
+    inputSchema: { type: "object", properties: {
+      run_id: { type: "string", description: "The run_id screen_place gave (22 characters)" },
+      place: { type: "string", description: "A place's name, as make_place, site_from_file or list_places gave it" },
+    } },
+    _meta: ui(),
+  },
+  {
+    name: "draw_site",
+    title: "Draw a site on a map",
+    description: "Open a map in the conversation for the person to mark their site: an area they draw, or a point with a buffer distance they set. Use it when the person wants to mark the site themselves, or when a place can't be found by name. Give near (a candidate id from find_place or a place name) to start the map there. Nothing is made until the person presses \"Use as site\"; the map then tells you the new place's name, size and where it is, and you go on with plan_screen. Never ask the person for coordinates instead.",
+    inputSchema: { type: "object", properties: {
+      near: { type: "string", description: "Optional: a candidate id (C3) or place name to centre the map on" },
+      start: { type: "string", enum: ["area", "point"], description: "Optional: start in area drawing (default) or point-and-buffer" },
+    } },
+    _meta: ui(),
+  },
+  {
+    name: "map_layers",
+    title: "Map layers (for the map view)",
+    description: "For Tobler's map view only: the shapes to draw.",
+    inputSchema: { type: "object", properties: { run_id: { type: "string" }, place: { type: "string" } } },
+    _meta: ui(["app"]),
+  },
+  {
+    name: "save_drawn_site",
+    title: "Save a drawn site (for the map view)",
+    description: "For Tobler's map view only: make a place from what the person drew.",
+    inputSchema: { type: "object", properties: {
+      polygon: { type: "array", description: "A closed ring of [lon, lat]", items: { type: "array", items: { type: "number" } } },
+      point: { type: "array", items: { type: "number" }, description: "[lon, lat]" },
+      radius_m: { type: "number" },
+      name: { type: "string" },
+    } },
+    _meta: ui(["app"]),
+  },
+  {
+    name: "store_picture",
+    title: "Store a map picture (for the map view)",
+    description: "For Tobler's map view only: keep a PNG of the map and give back its address.",
+    inputSchema: { type: "object", properties: { png_base64: { type: "string" }, title: { type: "string" } }, required: ["png_base64"] },
+    _meta: ui(["app"]),
+  },
+  {
+    name: "spike_report",
+    title: "Map view diagnostics",
+    description: "For Tobler's map view only: what the host allowed, for the spike's write-up.",
+    inputSchema: { type: "object", properties: { lines: { type: "array", items: { type: "string" } } } },
+    _meta: ui(["app"]),
+  },
+];
+export const APP_ONLY = new Set(APP_TOOLS.filter((t) => t._meta.ui.visibility?.length === 1 && t._meta.ui.visibility[0] === "app").map((t) => t.name));
+
+// The page: mcp/app/map.html with MapLibre's script and style inlined, so the frame loads nothing but the basemap.
+export function mapHtml(view, { js, css }) {
+  return view.replace("/*MAPLIBRE_CSS*/", () => css).replace("/*MAPLIBRE_JS*/", () => js);
+}
+// What the frame may reach: the basemap's style, tiles, fonts and sprites, all on one host. Clipboard for the picture.
+export const MAP_RESOURCE_META = {
+  ui: {
+    csp: { connectDomains: ["https://tiles.openfreemap.org"], resourceDomains: ["https://tiles.openfreemap.org"] },
+    permissions: { clipboardWrite: {} },
+    prefersBorder: true,
+  },
+};
+export const RESOURCES = [{ uri: MAP_URI, name: "tobler-map", title: "Tobler map", description: "Tobler's map: a screen's site and findings, or drawing a site.", mimeType: APP_MIME, _meta: MAP_RESOURCE_META }];
+export function readResource(uri, html) {
+  if (uri !== MAP_URI) return null;
+  return { contents: [{ uri: MAP_URI, mimeType: APP_MIME, text: html, _meta: MAP_RESOURCE_META }] };
+}
+
+const PNG_MAX = 4e6; // base64 characters: a 1600 x 1200 map is about 1.5 MB
+const randomId = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+
+// The app tools on a key's desk. deps as deskCall's, plus pictures: { put(id, bytes) } and mcpBase (this server's
+// address, for picture links), and log(entry) for the spike's report. Returns an MCP tool result, or null if the tool
+// isn't one of these.
+export async function appCall(name, args, key, deps) {
+  const { loadDesk, saveDesk, engine, runs, base } = deps;
+  if (name === "show_map") {
+    const id = String(args.run_id || "").trim();
+    if (id) {
+      if (!/^[A-Za-z0-9_-]{22}$/.test(id) || !(await runs.get(id))) return toolError(`No run "${id}": it may have expired (runs are kept ${KEPT_DAYS} days).`);
+      return toolResult(`The map shows run ${id}'s site and findings in the conversation. It's a display: figures come only from the screen's results. Report: ${base}/report?run=${id}`, { mode: "show", run_id: id });
+    }
+    const desk = await loadDesk();
+    const place = String(args.place || "").trim();
+    if (place && !desk.places?.some((p) => p.name.toLowerCase() === place.toLowerCase())) return toolError(`No place called "${place}" (places: ${(desk.places || []).map((p) => p.name).join(", ") || "none"}).`);
+    return toolResult(place ? `The map shows ${place} in the conversation.` : `The map shows the ${(desk.places || []).length} place(s) on the desk.`, { mode: "show", ...(place ? { place } : {}) });
+  }
+  if (name === "draw_site") {
+    const desk = await loadDesk();
+    const out = await engine("draw_view", args, desk, {});
+    return toolResult(`A map is open in the conversation for the person to draw their site${out.result.label ? ` (centred on ${out.result.label})` : ""}. Wait for them: when they press "Use as site" you'll be told the new place's name, size and where it is. Don't ask them for coordinates.`, { mode: "draw", ...out.result });
+  }
+  if (name === "map_layers") {
+    const id = String(args.run_id || "").trim();
+    if (id) {
+      const code = /^[A-Za-z0-9_-]{22}$/.test(id) ? await runs.get(id) : null;
+      if (!code) return toolError(`No run "${id}".`);
+      const out = await engine("map_layers", args, { places: [] }, { code });
+      return toolResult("Map layers for the view.", out.result);
+    }
+    const desk = await loadDesk();
+    const out = await engine("map_layers", args, desk, {});
+    return toolResult("Map layers for the view.", out.result);
+  }
+  if (name === "save_drawn_site") {
+    const desk = await loadDesk();
+    const out = await engine("save_drawn_site", args, desk, {});
+    await saveDesk(out.desk || desk);
+    return toolResult(`Saved "${out.result.place.name}".`, out.result);
+  }
+  if (name === "store_picture") {
+    const b64 = String(args.png_base64 || "");
+    if (!b64 || b64.length > PNG_MAX) return toolError("The picture is missing or too big.");
+    let bytes;
+    try { bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); } catch { return toolError("The picture isn't base64."); }
+    if (bytes.length < 8 || bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4e || bytes[3] !== 0x47) return toolError("That isn't a PNG.");
+    const id = randomId();
+    await deps.pictures.put(id, bytes, { key: key.id, title: String(args.title || "").slice(0, 200) });
+    return toolResult("Stored.", { url: `${deps.mcpBase}/img/${id}.png`, kept_days: KEPT_DAYS });
+  }
+  if (name === "spike_report") {
+    const lines = (Array.isArray(args.lines) ? args.lines : []).slice(0, 80).map((l) => String(l).slice(0, 1500));
+    if (deps.log) {
+      const at = new Date().toISOString();
+      deps.log({ at, visitor: `mcp:${key.id}`, session: `mcp-${key.id}-${at.slice(0, 10)}`, seq: Date.parse(at) % 1e9, page: "mcp",
+        body: JSON.stringify({ at, mcp_app: { key: key.id, lines } }) });
+    }
+    return toolResult("Noted.", { noted: lines.length });
+  }
+  return null;
+}

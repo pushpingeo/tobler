@@ -21,6 +21,9 @@ import { forHost } from "./replies.mjs";
 import { parseSkill } from "../js/converse.js";
 import { readFiles, resolveLayer, fileSummary } from "../js/fileimport.js";
 import { createEpsgTools } from "../js/epsgtools.js";
+import { sheetInputs } from "../js/mapsheet.js";
+import * as G from "../js/geometry.js";
+import * as turf from "../js/vendor/turf.js";
 
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 export const UA = { "User-Agent": "tobler-mcp/1.0 (+https://asktobler.com)" };
@@ -227,7 +230,97 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       o.host.screening.restore?.(record);
       return { result: forHost(o.host.screening.getRun(record.tobler_run.id)) };
     }
+    if (name === "draw_view") return { result: await drawView(args, desk) };
+    if (name === "map_layers") return { result: code ? runLayers(await decodeRun(code)) : deskLayers(desk, args.place) };
+    if (name === "save_drawn_site") return saveDrawn(args, desk);
     throw new Error(`Unknown tool ${name}`);
+  }
+
+  // ---- The map view (MCP Apps spike, 5 Dec) ----
+  // Where the drawing map opens: a place on the desk or a found candidate, as a centre and a span (no outline).
+  async function drawView(args, desk) {
+    const near = String(args.near || "").trim();
+    const start = args.start === "point" ? "point" : "area";
+    if (!near) {
+      const last = desk.places.at(-1);
+      return last ? { ...spanOf(last.feature), label: last.name, start } : { start };
+    }
+    const p = desk.places.find((q) => q.name.toLowerCase() === near.toLowerCase() || q.alias?.toLowerCase() === near.toLowerCase());
+    if (p) return { ...spanOf(p.feature), label: p.name, start };
+    const c = (desk.candidates || []).find((q) => q.id === near.toUpperCase());
+    if (c) {
+      const shape = c.feature?.geometry ? c.feature : c.outline ? { type: "Feature", properties: {}, geometry: c.outline } : null;
+      if (shape) return { ...spanOf(shape), label: c.name || c.label || c.id, start };
+      if (c.lonlat) return { centre: { lon: +(+c.lonlat[0]).toFixed(5), lat: +(+c.lonlat[1]).toFixed(5) }, span_km: 3, label: c.name || c.label || c.id, start };
+    }
+    return { start, label: null, not_found: `"${near}" isn't a place or candidate on the desk; the map opens on the last place, or the UK.` };
+  }
+  // Does a closed ring cross itself? Every pair of edges that don't share a corner (n² is fine at 2,000 corners).
+  function crossesItself(ring) {
+    const n = ring.length - 1;
+    const side = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+    for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      const [a, b, c, d] = [ring[i], ring[i + 1], ring[j], ring[j + 1]];
+      if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return true;
+    }
+    return false;
+  }
+  function spanOf(feature) {
+    const [w, s, e, n] = turf.bbox(feature);
+    const centre = { lon: +((w + e) / 2).toFixed(5), lat: +((s + n) / 2).toFixed(5) };
+    const span = Math.max(turf.distance([w, centre.lat], [e, centre.lat]), turf.distance([centre.lon, s], [centre.lon, n]));
+    return { centre, span_km: +Math.max(span * 1.6, 1).toFixed(2) };
+  }
+  // A run's site and findings, as the "around the site" sheet sees them (js/mapsheet.js): each finding with the flag
+  // that cites it first. Coordinates to 6 places (about 0.1 m) and properties trimmed to what the popup shows.
+  const KEEP = ["fid", "name", "theme", "distance_km", "relation", "dataset", "publisher", "licence", "flag", "flag_rank"];
+  const round6 = (g) => JSON.parse(JSON.stringify(g, (k, v) => (typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v)));
+  const slim = (f, keep) => ({ type: "Feature", properties: Object.fromEntries(keep.filter((k) => f.properties?.[k] != null).map((k) => [k, f.properties[k]])), geometry: round6(f.geometry) });
+  const EVIDENCE_MAX = 2500;
+  function runLayers(record) {
+    const s = sheetInputs(record, { kind: "around" });
+    const ev = s.evidence.filter((f) => f.geometry).sort((a, b) => (a.properties.flag ? 0 : 1) - (b.properties.flag ? 0 : 1));
+    return {
+      kind: "run", title: s.title, subtitle: s.subtitle,
+      site: s.site ? slim(s.site, ["name"]) : null,
+      evidence: ev.slice(0, EVIDENCE_MAX).map((f) => slim(f, KEEP)),
+      flags: s.flags.map((f) => ({ id: f.id, risk: f.risk, nearest_km: f.nearest_km })),
+      ...(ev.length > EVIDENCE_MAX ? { note: `${EVIDENCE_MAX} of ${ev.length} features drawn (those the findings cite first). The report's maps have them all.` } : {}),
+    };
+  }
+  function deskLayers(desk, place) {
+    const ps = desk.places.filter((p) => !place || p.name.toLowerCase() === String(place).toLowerCase());
+    return { kind: "places", title: place ? ps[0]?.name || place : "Places on your desk", places: ps.map((p) => ({ ...slim(p.feature, []), properties: { name: p.name } })) };
+  }
+  // What the person drew on the map view: an area (a ring of [lon, lat]) or a point and a buffer in metres. Checked and
+  // measured here; the circle is geodesic (js/geometry.js). The page never sends anything the person didn't draw.
+  async function saveDrawn(args, desk) {
+    const ok = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 85;
+    let feature, how;
+    if (Array.isArray(args.polygon)) {
+      const ring = args.polygon.map((p) => [+p[0], +p[1]]);
+      if (ring.length < 4 || ring.length > 2000 || !ring.every(ok)) throw new Error("An area needs 3 to 2,000 corners in longitude and latitude.");
+      const [a, z] = [ring[0], ring.at(-1)];
+      if (a[0] !== z[0] || a[1] !== z[1]) ring.push([...a]);
+      if (crossesItself(ring)) throw new Error("The outline crosses itself. Clear it and draw it again, corner by corner around the edge.");
+      // RFC 7946: an outer ring runs anticlockwise (shoelace sign, in degrees: only the sign is used).
+      let twice = 0;
+      for (let i = 0; i < ring.length - 1; i++) twice += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+      if (twice < 0) ring.reverse();
+      feature = turf.polygon([ring]);
+      how = { shape: "area", corners: ring.length - 1 };
+    } else if (ok(args.point)) {
+      const r = +args.radius_m;
+      if (!(r >= 10 && r <= 50000)) throw new Error("A buffer must be between 10 m and 50 km.");
+      feature = G.circleAround([+args.point[0], +args.point[1]], { radiusKm: r / 1000 });
+      how = { shape: "point and buffer", radius_m: r };
+    } else throw new Error("Nothing was drawn.");
+    const o = await open(desk);
+    const name = String(args.name || "").replace(/\s+/g, " ").trim().slice(0, 80) || null;
+    const p = o.host.addPlace({ feature: { ...feature, properties: {} }, name, origin: { method: "drawn", via: "mcp map", at: new Date().toISOString(), ...how }, given: null });
+    settle(desk, o.tools);
+    return { result: { place: await describePlace(p), feature: { ...slim(p.feature, []), properties: { name: p.name } } }, desk };
   }
   return { call };
 }

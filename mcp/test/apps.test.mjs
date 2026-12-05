@@ -1,0 +1,96 @@
+// The map view (MCP Apps spike, 5 Dec): resources over JSON-RPC, the page put together, and the app tools on a desk
+// with fakes. No network, no container. node mcp/test/apps.test.mjs (from the repo's root)
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { rpc, deskCall, callEntry } from "../desk.mjs";
+import { APP_TOOLS, APP_ONLY, RESOURCES, MAP_URI, APP_MIME, SPIKE_KEYS, mapHtml, readResource } from "../apps.mjs";
+
+const TOOLS = JSON.parse(readFileSync("mcp/tools.json", "utf8")).tools;
+
+// Only the spike's keys get the map; everyone else's list is unchanged.
+assert.deepEqual(SPIKE_KEYS, ["rob"]);
+assert.ok(!TOOLS.some((t) => t._meta?.ui), "tools.json itself has no map tools");
+
+// The tools: two for the model, four for the page only, all pointing at the one page.
+assert.deepEqual(APP_TOOLS.filter((t) => !APP_ONLY.has(t.name)).map((t) => t.name), ["show_map", "draw_site"]);
+assert.deepEqual([...APP_ONLY], ["map_layers", "save_drawn_site", "store_picture", "spike_report"]);
+assert.ok(APP_TOOLS.every((t) => t._meta.ui.resourceUri === MAP_URI && t.inputSchema.type === "object"));
+
+// The page: MapLibre inlined (a $ in the library mustn't be read as a replacement pattern), nothing else loaded.
+const view = readFileSync("mcp/app/map.html", "utf8");
+const html = mapHtml(view, { js: "var a='$&$1';window.maplibregl={}", css: ".x{}" });
+assert.ok(html.includes("var a='$&$1'") && html.includes(".x{}") && !html.includes("/*MAPLIBRE_"));
+assert.ok(!/<script[^>]+src=|<link[^>]+href=/.test(view), "no script or style loaded from anywhere (invariant 6)");
+assert.ok([...view.matchAll(/https:\/\/[a-z0-9.-]+/g)].every((m) => /tiles\.openfreemap\.org|asktobler\.com/.test(m[0])), "only the basemap's host is reached");
+
+// JSON-RPC: resources only where offered.
+const res = { resources: RESOURCES, readResource: (uri) => readResource(uri, html) };
+let r = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, { tools: TOOLS, ...res });
+assert.ok(r.result.capabilities.resources, "resources declared for the spike");
+r = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, { tools: TOOLS });
+assert.ok(!r.result.capabilities.resources, "and not for anyone else");
+r = await rpc({ jsonrpc: "2.0", id: 2, method: "resources/list" }, { tools: TOOLS });
+assert.equal(r.error.code, -32601);
+r = await rpc({ jsonrpc: "2.0", id: 3, method: "resources/list" }, { tools: TOOLS, ...res });
+assert.equal(r.result.resources[0].uri, MAP_URI);
+r = await rpc({ jsonrpc: "2.0", id: 4, method: "resources/read", params: { uri: MAP_URI } }, { tools: TOOLS, ...res });
+const c = r.result.contents[0];
+assert.equal(c.mimeType, APP_MIME);
+assert.equal(c.mimeType, "text/html;profile=mcp-app");
+assert.deepEqual(c._meta.ui.csp.connectDomains, ["https://tiles.openfreemap.org"], "CSP on the read result (the spec reads it there)");
+assert.ok(c._meta.ui.permissions.clipboardWrite);
+assert.equal(c.text, html);
+r = await rpc({ jsonrpc: "2.0", id: 5, method: "resources/read", params: { uri: "ui://other" } }, { tools: TOOLS, ...res });
+assert.equal(r.error.code, -32002);
+
+// The app tools on a desk, with fakes.
+const stored = new Map([["A".repeat(22), "code"]]);
+const pictures = [], logs = [];
+let desk = { places: [{ name: "Garvary", feature: {} }] };
+const deps = {
+  base: "https://asktobler.com", mcpBase: "https://mcp.example",
+  loadDesk: async () => desk, saveDesk: async (d) => { desk = d; },
+  count: async () => 1, ledger: { spent: async () => 0, screens: async () => 0, add: async () => 0 },
+  runs: { get: async (id) => stored.get(id) || null, put: async () => {} },
+  runIdOf: async () => "x", checkCode: async () => {},
+  engine: async (tool, args, d) => {
+    if (tool === "draw_view") return { result: { centre: { lat: 58, lon: -4.4 }, span_km: 6, label: "Garvary", start: "area" } };
+    if (tool === "save_drawn_site") { d.places.push({ name: "Area 2" }); return { result: { place: { name: "Area 2", area_km2: 1.2 } }, desk: d }; }
+    if (tool === "map_layers") return { result: { kind: "places", places: [] } };
+    throw new Error(tool);
+  },
+  pictures: { put: async (id, bytes, meta) => pictures.push({ id, bytes, meta }) },
+  log: (e) => logs.push(e),
+};
+const key = { id: "rob", calls_per_day: 500, screens_per_day: 10 };
+r = await deskCall("show_map", { run_id: "A".repeat(22) }, key, deps);
+assert.equal(r.structuredContent.mode, "show");
+assert.ok(!r.isError && /display/.test(r.content[0].text), "the text says it's a display");
+r = await deskCall("show_map", { run_id: "B".repeat(22) }, key, deps);
+assert.ok(r.isError, "an unknown run is refused");
+r = await deskCall("show_map", { place: "Nowhere" }, key, deps);
+assert.ok(r.isError && /Garvary/.test(r.content[0].text));
+r = await deskCall("draw_site", { near: "Garvary" }, key, deps);
+assert.equal(r.structuredContent.mode, "draw");
+assert.ok(/Don't ask them for coordinates/.test(r.content[0].text));
+r = await deskCall("save_drawn_site", { point: [-4, 58], radius_m: 500 }, key, deps);
+assert.equal(r.structuredContent.place.name, "Area 2");
+assert.equal(desk.places.length, 2, "the desk is saved");
+// A picture: a PNG only, stored under a random id, its address on this server.
+r = await deskCall("store_picture", { png_base64: Buffer.from("not a png").toString("base64") }, key, deps);
+assert.ok(r.isError);
+const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]).toString("base64");
+r = await deskCall("store_picture", { png_base64: png, title: "Map" }, key, deps);
+assert.match(r.structuredContent.url, /^https:\/\/mcp\.example\/img\/[A-Za-z0-9_-]{22}\.png$/);
+assert.equal(pictures.length, 1);
+r = await deskCall("spike_report", { lines: ["a", "b"] }, key, deps);
+assert.equal(r.structuredContent.noted, 2);
+assert.ok(JSON.parse(logs[0].body).mcp_app.lines.length === 2);
+
+// The call log keeps the shape of a drawing and a picture's size, never the corners or the bytes.
+const e = JSON.parse(callEntry("save_drawn_site", { polygon: [[1.234567, 2], [3, 4], [5, 6], [1.234567, 2]] }, key).body);
+assert.equal(e.mcp.args.corners, 3);
+assert.ok(!JSON.stringify(e).includes("1.234567"), "no drawn coordinates in the log");
+const p = JSON.parse(callEntry("store_picture", { png_base64: png }, key).body);
+assert.ok(!JSON.stringify(p).includes(png) && p.mcp.args.bytes > 0);
+console.log("mcp app tests passed");

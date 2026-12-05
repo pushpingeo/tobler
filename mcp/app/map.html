@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tobler map</title>
+<!-- The map view for MCP hosts (MCP Apps, spike, 5 Dec 2026). Served by tobler-mcp as ui://tobler/map.html with
+     MapLibre inlined, so nothing loads from anywhere but the basemap's host. Two modes: "show" (a run's site and
+     findings, or the desk's places) and "draw" (an area, or a point with a buffer, saved as a site through an app-only
+     tool, so the outline goes from this page to Tobler in code and never through the model). Diagnostics say what the
+     host allowed: that is the point of the spike. -->
+<style>/*MAPLIBRE_CSS*/</style>
+<style>
+  :root { --ink: #1d2733; --muted: #5b6675; --line: #d6dbe1; --bg: #fff; --accent: #1f6fb2; --site: #d1352a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  #bar .title { font-weight: 600; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  button, select, input { font: inherit; color: var(--ink); }
+  button { border: 1px solid var(--line); background: #f6f8fa; border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+  button:hover { background: #eef2f6; }
+  button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary { background: var(--site); border-color: var(--site); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=text], input[type=number] { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+  input[type=number] { width: 80px; }
+  #map { position: relative; width: 100%; height: 420px; }
+  #ov { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; }
+  #drawbar { display: none; gap: 6px; flex-wrap: wrap; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); background: #fbfcfd; }
+  #drawbar.show { display: flex; }
+  #hint { color: var(--muted); }
+  #status { padding: 6px 8px; color: var(--muted); min-height: 1.4em; }
+  #status.ok { color: #1d6b3a; }
+  #status.bad { color: #a12a20; }
+  #legend { padding: 4px 8px 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); }
+  #legend span i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  details { padding: 4px 8px 8px; color: var(--muted); }
+  details pre { white-space: pre-wrap; word-break: break-word; font-size: 11px; max-height: 220px; overflow: auto; background: #f6f8fa; padding: 6px; border-radius: 6px; }
+  .maplibregl-popup-content { font-size: 12px; max-width: 260px; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <span class="title" id="title">Tobler map</span>
+  <button id="mShow" title="Show the site and findings">Show</button>
+  <button id="mArea" title="Draw an area: click each corner, double-click to finish">Draw area</button>
+  <button id="mPoint" title="Click a point and set a buffer">Point + buffer</button>
+  <button id="bCopy" title="Copy the map as a picture">Copy picture</button>
+  <button id="bOpen" title="Open the picture in a new tab, to save or copy">Open picture</button>
+  <button id="bFull" title="Full screen" style="display:none">Full screen</button>
+</div>
+<div id="drawbar">
+  <span id="hint"></span>
+  <label id="radiusBox" style="display:none">Buffer <input id="radius" type="number" min="10" step="10" value="500">
+    <select id="unit"><option value="m">m</option><option value="km">km</option></select></label>
+  <input id="sname" type="text" placeholder="Name (optional)" maxlength="80">
+  <button id="bUndo">Undo point</button>
+  <button id="bClear">Clear</button>
+  <button id="bSave" class="primary" disabled>Use as site</button>
+</div>
+<div id="map"></div>
+<div id="status"></div>
+<div id="legend"></div>
+<details id="diagBox"><summary>Diagnostics (what this host allowed)</summary>
+  <button id="bDiag">Copy diagnostics</button>
+  <pre id="diag"></pre>
+</details>
+<script>/*MAPLIBRE_JS*/</script>
+<script>
+"use strict";
+// ---------- diagnostics ----------
+const diag = [];
+const t0 = Date.now();
+function note(k, v) {
+  const line = `${((Date.now() - t0) / 1000).toFixed(1)}s ${k}${v === undefined ? "" : ": " + (typeof v === "string" ? v : JSON.stringify(v))}`;
+  diag.push(line.slice(0, 1500));
+  const el = document.getElementById("diag");
+  if (el) el.textContent = diag.join("\n");
+}
+window.addEventListener("error", (e) => note("error", String(e.message || e.error || e)));
+window.addEventListener("unhandledrejection", (e) => note("rejection", String(e.reason?.message || e.reason)));
+document.addEventListener("securitypolicyviolation", (e) => note("csp blocked", `${e.violatedDirective} ${e.blockedURI}`));
+note("page", { ua: navigator.userAgent, origin: location.origin, dpr: devicePixelRatio, clipboard: !!navigator.clipboard?.write, maplibre: typeof maplibregl });
+
+// ---------- JSON-RPC over postMessage (MCP Apps, 2026-01-26) ----------
+let nextId = 1;
+const pending = new Map();
+const handlers = {};
+function send(msg) { window.parent.postMessage(msg, "*"); }
+function request(method, params, timeoutMs = 120000) {
+  const id = nextId++;
+  send({ jsonrpc: "2.0", id, method, params });
+  return new Promise((ok, fail) => {
+    const timer = setTimeout(() => { pending.delete(id); fail(new Error(`${method}: no answer`)); }, timeoutMs);
+    pending.set(id, { ok: (r) => { clearTimeout(timer); ok(r); }, fail: (e) => { clearTimeout(timer); fail(e); } });
+  });
+}
+function notify(method, params) { send({ jsonrpc: "2.0", method, params }); }
+window.addEventListener("message", (ev) => {
+  const m = ev.data;
+  if (!m || m.jsonrpc !== "2.0") return;
+  if (m.id != null && pending.has(m.id) && !m.method) {
+    const p = pending.get(m.id); pending.delete(m.id);
+    if (m.error) p.fail(new Error(m.error.message || JSON.stringify(m.error))); else p.ok(m.result);
+    return;
+  }
+  if (m.method) {
+    note("host →", m.method);
+    const h = handlers[m.method];
+    let result = {};
+    try { if (h) result = h(m.params || {}) || {}; } catch (e) { note("handler failed", `${m.method}: ${e.message}`); }
+    if (m.id != null) send({ jsonrpc: "2.0", id: m.id, result });
+  }
+});
+async function callTool(name, args) {
+  const r = await request("tools/call", { name, arguments: args });
+  if (r?.isError) throw new Error(r.content?.[0]?.text || `${name} failed`);
+  return r;
+}
+
+// ---------- state ----------
+const S = { host: null, caps: null, input: null, result: null, mode: null, draw: { kind: null, ring: [], point: null }, layers: null, saved: null };
+const $ = (id) => document.getElementById(id);
+function status(text, cls = "") { const el = $("status"); el.textContent = text; el.className = cls; sizeChanged(); }
+function sizeChanged() { requestAnimationFrame(() => notify("ui/notifications/size-changed", { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight })); }
+
+// ---------- the map ----------
+const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
+const SITE = "#d1352a";
+// At most eight colours on a map, red the site's alone: six for the first six flags, grey for the rest.
+const FLAG_COLOURS = ["#1f6fb2", "#2a9d8f", "#e09a1f", "#7b5ea7", "#3d8b3d", "#c2589b"];
+const OTHER = "#8a8f98";
+let map = null;
+// If the host's CSP blocks blob: workers, MapLibre starts but can't parse any data (5 Dec, a stand-in host with no
+// worker-src): no basemap, no GeoJSON. Then Tobler's own shapes are painted on a 2D overlay from the map's projection,
+// so showing, drawing and the picture still work, on a blank background.
+const OV = { on: false, canvas: null, data: { evidence: [], places: [], site: [], sketch: [] } };
+function setData(id, fc) {
+  OV.data[id] = fc.features || [];
+  map.getSource(id)?.setData(fc);
+  if (OV.on) paintOverlay();
+}
+async function probeWorkers() {
+  try {
+    const url = URL.createObjectURL(new Blob(["postMessage(1)"], { type: "text/javascript" }));
+    const w = new Worker(url);
+    const ok = await new Promise((done) => { const t = setTimeout(() => done(false), 1500); w.onmessage = () => { clearTimeout(t); done(true); }; w.onerror = () => { clearTimeout(t); done(false); }; });
+    w.terminate();
+    return ok;
+  } catch (e) { note("worker probe", e.message); return false; }
+}
+function paintOverlay(target = null, dy = 0) {
+  const c = target ? null : OV.canvas;
+  const g = target || c.getContext("2d");
+  const k = devicePixelRatio || 1;
+  if (!target) {
+    const el = map.getContainer();
+    c.width = el.clientWidth * k; c.height = el.clientHeight * k; c.style.width = el.clientWidth + "px"; c.style.height = el.clientHeight + "px";
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.clearRect(0, 0, c.width, c.height);
+  }
+  const pt = (q) => { const p = map.project(q); return [p.x, p.y + dy / k]; };
+  const path = (geom) => {
+    g.beginPath();
+    const rings = geom.type === "Polygon" ? geom.coordinates : geom.type === "MultiPolygon" ? geom.coordinates.flat() : geom.type === "LineString" ? [geom.coordinates] : geom.type === "MultiLineString" ? geom.coordinates : [];
+    for (const r of rings) r.forEach((q, i) => { const [x, y] = pt(q); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    return /Polygon/.test(geom.type);
+  };
+  const draw = (fs, colour, { fill = 0.15, width = 1.6, dash = null } = {}) => {
+    for (const f of fs) {
+      const geom = f.geometry; if (!geom) continue;
+      const col = f.properties?._c || colour;
+      if (geom.type === "Point" || geom.type === "MultiPoint") {
+        for (const q of geom.type === "Point" ? [geom.coordinates] : geom.coordinates) { const [x, y] = pt(q); g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fillStyle = col; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1; g.setLineDash([]); g.stroke(); }
+        continue;
+      }
+      const poly = path(geom);
+      if (poly && fill) { g.globalAlpha = fill; g.fillStyle = col; g.fill("evenodd"); g.globalAlpha = 1; }
+      g.strokeStyle = col; g.lineWidth = width; g.setLineDash(dash || []); g.stroke();
+    }
+    g.setLineDash([]);
+  };
+  draw(OV.data.evidence, OTHER, { fill: 0.22 });
+  draw(OV.data.places, SITE, { fill: 0.06, width: 1.5, dash: [6, 4] });
+  draw(OV.data.site, SITE, { fill: 0.08, width: 2.6 });
+  draw(OV.data.sketch, SITE, { fill: 0.12, width: 2.2, dash: [4, 2] });
+}
+function startMap() {
+  if (typeof maplibregl === "undefined") { note("maplibre missing"); status("The map library didn't load in this host.", "bad"); return; }
+  try {
+    map = new maplibregl.Map({ container: "map", style: BASEMAP, center: [-3.6, 55.95], zoom: 5, attributionControl: { compact: true },
+      preserveDrawingBuffer: true, canvasContextAttributes: { preserveDrawingBuffer: true } });
+  } catch (e) { note("map failed", e.message); status(`The map couldn't start here: ${e.message}`, "bad"); return; }
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+  map.on("error", (e) => note("map error", String(e?.error?.message || e?.message || e)));
+  map.on("load", () => {
+    note("map loaded");
+    const empty = { type: "FeatureCollection", features: [] };
+    for (const id of ["evidence", "places", "site", "sketch"]) map.addSource(id, { type: "geojson", data: empty });
+    map.addLayer({ id: "ev-fill", type: "fill", source: "evidence", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": ["get", "_c"], "fill-opacity": 0.22 } });
+    map.addLayer({ id: "ev-line", type: "line", source: "evidence", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": ["get", "_c"], "line-width": 1.6 } });
+    map.addLayer({ id: "ev-pt", type: "circle", source: "evidence", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": ["get", "_c"], "circle-radius": 4.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 } });
+    map.addLayer({ id: "pl-fill", type: "fill", source: "places", paint: { "fill-color": SITE, "fill-opacity": 0.06 } });
+    map.addLayer({ id: "pl-line", type: "line", source: "places", paint: { "line-color": SITE, "line-width": 1.5, "line-dasharray": [3, 2] } });
+    map.addLayer({ id: "site-fill", type: "fill", source: "site", paint: { "fill-color": SITE, "fill-opacity": 0.08 } });
+    map.addLayer({ id: "site-line", type: "line", source: "site", paint: { "line-color": SITE, "line-width": 2.6 } });
+    map.addLayer({ id: "sk-fill", type: "fill", source: "sketch", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": SITE, "fill-opacity": 0.12 } });
+    map.addLayer({ id: "sk-line", type: "line", source: "sketch", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": SITE, "line-width": 2.2, "line-dasharray": [2, 1] } });
+    map.addLayer({ id: "sk-pt", type: "circle", source: "sketch", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": "#fff", "circle-radius": 4, "circle-stroke-color": SITE, "circle-stroke-width": 2 } });
+    for (const l of ["ev-fill", "ev-line", "ev-pt"]) {
+      map.on("click", l, (e) => { if (S.draw.kind) return; const p = e.features[0].properties; popup(e.lngLat, p); });
+      map.on("mouseenter", l, () => { if (!S.draw.kind) map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", l, () => { if (!S.draw.kind) map.getCanvas().style.cursor = ""; });
+    }
+    map.on("click", onMapClick);
+    if (OV.on) {
+      OV.canvas = document.createElement("canvas"); OV.canvas.id = "ov";
+      map.getContainer().appendChild(OV.canvas);
+      for (const ev of ["move", "resize"]) map.on(ev, () => paintOverlay());
+      map.getContainer().style.background = "#f4f5f2";
+      status("This host doesn't let the map use background workers, so there's no basemap: outlines only.", "bad");
+    }
+    map.on("dblclick", (e) => { if (S.draw.kind === "area") { e.preventDefault(); finishArea(); } });
+    map.on("idle", () => { if (!S.idleNoted) { S.idleNoted = true; note("map idle (tiles drawn)"); } });
+    maybeStart();
+  });
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function popup(at, p) {
+  const where = p.relation === "within" || p.relation === "covers" || p.relation === "crosses" ? `on the site (${esc(p.relation)})` : p.distance_km != null ? `${esc(p.distance_km)} km from the site` : "";
+  const html = `<b>${esc(p.name)}</b><br>${where}${p.flag ? `<br>Cited by ${esc(p.flag)}` : ""}<br><span style="color:#5b6675">${esc(p.publisher || p.dataset)}${p.licence ? ` · ${esc(p.licence)}` : ""}</span>`;
+  new maplibregl.Popup({ closeButton: true }).setLngLat(at).setHTML(html).addTo(map);
+}
+function bboxOf(fc) {
+  let b = [Infinity, Infinity, -Infinity, -Infinity];
+  const walk = (c) => { if (typeof c[0] === "number") { b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])]; } else for (const x of c) walk(x); };
+  for (const f of fc.features || []) if (f.geometry) walk(f.geometry.coordinates);
+  return Number.isFinite(b[0]) ? b : null;
+}
+function fit(b, pad = 40) { if (!b || !map) return; if (b[0] === b[2] && b[1] === b[3]) map.jumpTo({ center: [b[0], b[1]], zoom: 13 }); else map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad, duration: 0, maxZoom: 16 }); }
+
+// ---------- show ----------
+async function showLayers() {
+  const a = S.result?.structuredContent || {};
+  const args = a.run_id ? { run_id: a.run_id } : a.place ? { place: a.place } : {};
+  status("Fetching the map's layers from Tobler…");
+  let r;
+  try { r = await callTool("map_layers", args); } catch (e) { note("map_layers failed", e.message); status(`Couldn't fetch the layers: ${e.message}`, "bad"); return; }
+  const L = r.structuredContent || {};
+  S.layers = L;
+  note("map_layers", { kind: L.kind, site: !!L.site, evidence: L.evidence?.length, places: L.places?.length, bytes: JSON.stringify(L).length });
+  const colourOf = new Map((L.flags || []).map((f, i) => [f.id, FLAG_COLOURS[i] || OTHER]));
+  const ev = (L.evidence || []).map((f) => ({ ...f, properties: { ...f.properties, _c: colourOf.get(f.properties.flag) || OTHER } }));
+  setData("evidence", { type: "FeatureCollection", features: ev });
+  setData("site", { type: "FeatureCollection", features: L.site ? [L.site] : [] });
+  setData("places", { type: "FeatureCollection", features: L.places || [] });
+  $("title").textContent = L.title || "Tobler map";
+  const legend = [];
+  if (L.site) legend.push(`<span><i style="background:${SITE}"></i>The site</span>`);
+  (L.flags || []).slice(0, 6).forEach((f, i) => legend.push(`<span title="${esc(f.risk)}"><i style="background:${FLAG_COLOURS[i]}"></i>${esc(f.id)} ${esc(short(f.risk))}</span>`));
+  if ((L.flags || []).length > 6 || ev.some((f) => f.properties._c === OTHER)) legend.push(`<span><i style="background:${OTHER}"></i>Other findings</span>`);
+  if (!L.site && (L.places || []).length) legend.push(`<span><i style="background:${SITE};opacity:.5"></i>Places on your desk</span>`);
+  $("legend").innerHTML = legend.join("");
+  const all = { type: "FeatureCollection", features: [...(L.site ? [L.site] : []), ...(L.places || []), ...(L.site ? [] : ev)] };
+  fit(L.view_bbox || bboxOf(all));
+  status(L.note || (L.site ? `${ev.length} findings drawn. Figures come only from the screen's written results; this map is a display, not a survey.` : `${(L.places || []).length} place(s) drawn.`), "ok");
+}
+const short = (s) => { s = String(s || ""); const c = s.split(/[,:(]/)[0]; return c.length > 46 ? c.slice(0, 45) + "…" : c; };
+
+// ---------- draw ----------
+function setMode(kind) {
+  S.draw = { kind, ring: [], point: null };
+  for (const [id, k] of [["mShow", null], ["mArea", "area"], ["mPoint", "point"]]) $(id).classList.toggle("on", k === kind);
+  $("drawbar").classList.toggle("show", !!kind);
+  $("radiusBox").style.display = kind === "point" ? "" : "none";
+  $("bUndo").style.display = kind === "area" ? "" : "none";
+  $("hint").textContent = kind === "area" ? "Click each corner of the area; double-click (or click the first point) to finish." : kind === "point" ? "Click the centre, then set the buffer." : "";
+  if (map) {
+    kind ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable();
+    map.getCanvas().style.cursor = kind ? "crosshair" : "";
+  }
+  redrawSketch();
+  sizeChanged();
+}
+function onMapClick(e) {
+  const k = S.draw.kind;
+  if (!k) return;
+  const p = [+e.lngLat.lng.toFixed(7), +e.lngLat.lat.toFixed(7)];
+  if (k === "point") { S.draw.point = p; redrawSketch(); return; }
+  if (S.draw.closed) return;
+  const r = S.draw.ring;
+  if (r.length >= 3) {
+    const first = map.project(r[0]), here = map.project(p);
+    if (Math.hypot(first.x - here.x, first.y - here.y) < 10) { finishArea(); return; }
+  }
+  r.push(p);
+  redrawSketch();
+}
+function finishArea() {
+  const r = S.draw.ring;
+  // A double-click also lands as two clicks: drop a repeated last point.
+  while (r.length > 1 && Math.abs(r.at(-1)[0] - r.at(-2)[0]) < 1e-7 && Math.abs(r.at(-1)[1] - r.at(-2)[1]) < 1e-7) r.pop();
+  if (r.length < 3) { status("An area needs at least three corners.", "bad"); return; }
+  S.draw.closed = true;
+  redrawSketch();
+}
+// A circle for display only: the site Tobler makes is computed again on the server (geodesic, in code).
+function previewCircle(c, m) {
+  const R = 6371008.8, d = m / R, lat = c[1] * Math.PI / 180, lon = c[0] * Math.PI / 180, out = [];
+  for (let i = 0; i <= 64; i++) {
+    const b = 2 * Math.PI * i / 64;
+    const la = Math.asin(Math.sin(lat) * Math.cos(d) + Math.cos(lat) * Math.sin(d) * Math.cos(b));
+    const lo = lon + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(lat), Math.cos(d) - Math.sin(lat) * Math.sin(la));
+    out.push([lo * 180 / Math.PI, la * 180 / Math.PI]);
+  }
+  return out;
+}
+function radiusM() { const v = +$("radius").value; return $("unit").value === "km" ? v * 1000 : v; }
+function redrawSketch() {
+  if (!map?.getSource("sketch")) return;
+  const fs = [], d = S.draw;
+  if (d.kind === "area" && d.ring.length) {
+    for (const p of d.ring) fs.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } });
+    if (d.closed) fs.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[...d.ring, d.ring[0]]] } });
+    else if (d.ring.length > 1) fs.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: d.ring } });
+  }
+  if (d.kind === "point" && d.point) {
+    fs.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: d.point } });
+    const m = radiusM();
+    if (m > 0) fs.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [previewCircle(d.point, m)] } });
+  }
+  setData("sketch", { type: "FeatureCollection", features: fs });
+  $("bSave").disabled = !((d.kind === "area" && d.closed) || (d.kind === "point" && d.point && radiusM() >= 10));
+}
+async function save() {
+  const d = S.draw, name = $("sname").value.trim();
+  const args = d.kind === "area" ? { polygon: [...d.ring, d.ring[0]] } : { point: d.point, radius_m: radiusM() };
+  if (name) args.name = name;
+  $("bSave").disabled = true;
+  status("Sending the outline to Tobler…");
+  let r;
+  try { r = await callTool("save_drawn_site", args); } catch (e) { note("save failed", e.message); status(`Tobler couldn't use it: ${e.message}`, "bad"); $("bSave").disabled = false; return; }
+  const P = r.structuredContent?.place || {};
+  S.saved = P;
+  note("saved", P);
+  const size = P.area_km2 != null ? (P.area_km2 >= 1 ? `${P.area_km2} km²` : `${Math.round(P.area_km2 * 1000) / 10} ha`) : "";
+  const line = `The person drew a site on Tobler's map: "${P.name}"${size ? `, ${size}` : ""}${P.where ? `, ${P.where}` : ""}. It is on their Tobler desk (made: drawn${d.kind === "point" ? `, a ${args.radius_m} m buffer round a point` : ""}). Use the place name "${P.name}" with plan_screen; Tobler measured it in code.`;
+  try { await request("ui/update-model-context", { content: [{ type: "text", text: line }] }); note("update-model-context", "ok"); }
+  catch (e) { note("update-model-context failed", e.message); }
+  status(`Saved as "${P.name}"${size ? ` (${size})` : ""}. Tell Claude what's planned there, or press "Ask Claude to plan a screen".`, "ok");
+  showAskButton(P.name);
+  $("sname").value = "";
+  OV.data.places = [...OV.data.places, ...(r.structuredContent?.feature ? [r.structuredContent.feature] : [])];
+  setData("places", { type: "FeatureCollection", features: OV.data.places });
+  setMode(null);
+}
+function showAskButton(name) {
+  let b = $("bAsk");
+  if (!b) { b = document.createElement("button"); b.id = "bAsk"; b.className = "primary"; $("status").after(b); }
+  b.textContent = "Ask Claude to plan a screen";
+  b.disabled = false;
+  b.onclick = async () => {
+    try { await request("ui/message", { role: "user", content: { type: "text", text: `I've drawn my site "${name}" on the map. Please plan a screen for it.` } }); note("ui/message", "ok"); b.disabled = true; }
+    catch (e) { note("ui/message failed", e.message); status(`The host didn't take the message (${e.message}). Type it in the chat instead.`, "bad"); }
+  };
+  sizeChanged();
+}
+
+// ---------- the picture ----------
+// The map as a PNG with a title, a key and the credits on it, for pasting into a report. A display, not a survey: no
+// grid, no coordinates; the scale bar is from the map's own zoom at the centre.
+function picture() {
+  const src = map.getCanvas(), k = devicePixelRatio || 1;
+  const W = src.width, H = src.height, pad = Math.round(10 * k), lh = Math.round(16 * k);
+  const L = S.layers || {};
+  const keys = [];
+  if (L.site || S.saved) keys.push([SITE, "The site"]);
+  (L.flags || []).slice(0, 6).forEach((f, i) => keys.push([FLAG_COLOURS[i], `${f.id} ${short(f.risk)}`]));
+  const pubs = [...new Set((L.evidence || []).map((f) => f.properties.publisher).filter(Boolean))].slice(0, 8);
+  const credit = `${OV.on ? "" : "Basemap © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap. "}${pubs.length ? `Data: ${pubs.join(", ")}. ` : ""}Made with Tobler (asktobler.com). A screening map, not a survey.`.trim();
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  g.font = `${Math.round(11 * k)}px system-ui, sans-serif`;
+  const words = credit.split(" "), lines = []; let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (g.measureText(t).width > W - 2 * pad) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  const keyRows = Math.ceil(keys.length / 2);
+  const top = Math.round(26 * k), bottom = pad + keyRows * lh + lines.length * Math.round(14 * k) + pad;
+  c.width = W; c.height = top + H + bottom;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = "#1d2733"; g.font = `600 ${Math.round(14 * k)}px system-ui, sans-serif`;
+  g.fillText($("title").textContent || "Tobler map", pad, Math.round(18 * k));
+  g.drawImage(src, 0, top);
+  if (OV.on) { g.save(); g.setTransform(k, 0, 0, k, 0, 0); g.beginPath(); g.rect(0, top / k, W / k, H / k); g.clip(); paintOverlay(g, top); g.restore(); }
+  g.strokeStyle = "#d6dbe1"; g.lineWidth = 1; g.strokeRect(0.5, top + 0.5, W - 1, H - 1);
+  // A scale bar from the map's own projection at the centre (haversine over 100 px), at a round length.
+  try {
+    const el = map.getContainer(), cy = el.clientHeight / 2, cx = el.clientWidth / 2;
+    const a = map.unproject([cx - 50, cy]), b = map.unproject([cx + 50, cy]);
+    const rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLon = (b.lng - a.lng) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+    const mPerPx = 2 * 6371008.8 * Math.asin(Math.sqrt(h)) / 100;
+    const nice = [10, 20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].filter((m) => m / mPerPx <= 140).at(-1);
+    if (nice) {
+      const px = nice / mPerPx * k, x = pad, y = top + H - pad - 6 * k;
+      g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(x - 4 * k, y - 14 * k, px + 8 * k, 22 * k);
+      g.fillStyle = "#1d2733"; g.fillRect(x, y, px, 3 * k);
+      g.font = `${Math.round(11 * k)}px system-ui, sans-serif`;
+      g.fillText(nice >= 1000 ? `${nice / 1000} km` : `${nice} m`, x, y - 3 * k);
+    }
+  } catch (e) { note("scale bar skipped", e.message); }
+  g.font = `${Math.round(11.5 * k)}px system-ui, sans-serif`;
+  keys.forEach(([col, label], i) => {
+    const x = pad + (i % 2) * (W / 2), y = top + H + pad + Math.floor(i / 2) * lh;
+    g.fillStyle = col; g.fillRect(x, y + 2 * k, 10 * k, 10 * k);
+    g.fillStyle = "#1d2733"; g.fillText(label, x + 15 * k, y + 11 * k, W / 2 - 30 * k);
+  });
+  g.fillStyle = "#5b6675"; g.font = `${Math.round(11 * k)}px system-ui, sans-serif`;
+  lines.forEach((ln, i) => g.fillText(ln, pad, top + H + pad + keyRows * lh + (i + 1) * Math.round(14 * k) - 3 * k));
+  return c;
+}
+async function copyPicture() {
+  let c;
+  try { c = picture(); } catch (e) { note("picture failed", e.message); status(`Couldn't make the picture: ${e.message}`, "bad"); return; }
+  try {
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    note("clipboard", `ok, ${blob.size} bytes, ${c.width}×${c.height}`);
+    status("Copied. Paste it into your report.", "ok");
+  } catch (e) {
+    note("clipboard failed", e.message);
+    status(`This host doesn't allow copying here (${e.message}). Try "Open picture".`, "bad");
+  }
+}
+async function openPicture() {
+  let c;
+  try { c = picture(); } catch (e) { note("picture failed", e.message); return; }
+  status("Storing the picture…");
+  try {
+    const b64 = c.toDataURL("image/png").split(",")[1];
+    const r = await callTool("store_picture", { png_base64: b64, title: $("title").textContent || "" });
+    const url = r.structuredContent?.url;
+    note("store_picture", { url, bytes: b64.length });
+    try { await request("ui/open-link", { url }); note("open-link", "ok"); status("Opened in a new tab. Right-click (or long-press) to copy or save it.", "ok"); }
+    catch (e) { note("open-link failed", e.message); status(`The picture is at ${url} (kept 90 days).`, "ok"); }
+  } catch (e) { note("store failed", e.message); status(`Couldn't store the picture: ${e.message}`, "bad"); }
+}
+
+// ---------- start ----------
+let started = false;
+function maybeStart() {
+  if (started || !map?.getSource("sketch") || !S.result) return;
+  started = true;
+  const a = S.result.structuredContent || {};
+  note("tool result", a);
+  if (a.mode === "draw") {
+    if (a.centre) map.jumpTo({ center: [a.centre.lon, a.centre.lat], zoom: a.span_km ? Math.max(3, Math.min(16, Math.log2(40075 * Math.cos(a.centre.lat * Math.PI / 180) / a.span_km) - 0.3)) : 13 });
+    $("title").textContent = a.label ? `Draw your site · ${a.label}` : "Draw your site";
+    showLayers().then(() => { if (a.centre) map.jumpTo({ center: [a.centre.lon, a.centre.lat] }); setMode(a.start === "point" ? "point" : "area"); status("Zoom in, then draw. Nothing is sent until you press Use as site."); });
+  } else {
+    setMode(null);
+    showLayers();
+  }
+}
+handlers["ui/notifications/tool-input"] = (p) => { S.input = p.arguments || {}; note("tool input", S.input); };
+handlers["ui/notifications/tool-result"] = (p) => { S.result = p; maybeStart(); };
+handlers["ui/notifications/host-context-changed"] = (p) => note("context changed", p);
+handlers["ui/resource-teardown"] = () => ({});
+handlers["ping"] = () => ({});
+
+$("mShow").onclick = () => setMode(null);
+$("mArea").onclick = () => setMode("area");
+$("mPoint").onclick = () => setMode("point");
+$("bUndo").onclick = () => { S.draw.closed = false; S.draw.ring.pop(); redrawSketch(); };
+$("bClear").onclick = () => { S.draw.ring = []; S.draw.point = null; S.draw.closed = false; redrawSketch(); };
+$("bSave").onclick = save;
+$("radius").oninput = redrawSketch;
+$("unit").onchange = redrawSketch;
+$("bCopy").onclick = copyPicture;
+$("bOpen").onclick = openPicture;
+$("bDiag").onclick = () => navigator.clipboard?.writeText(diag.join("\n")).then(() => note("diagnostics copied"), (e) => note("diagnostics copy failed", e.message));
+$("bFull").onclick = async () => {
+  try { const r = await request("ui/request-display-mode", { mode: S.mode === "fullscreen" ? "inline" : "fullscreen" }); S.mode = r?.mode; note("display mode", r); $("map").style.height = S.mode === "fullscreen" ? "calc(100vh - 140px)" : "420px"; map?.resize(); }
+  catch (e) { note("display mode failed", e.message); }
+};
+
+(async () => {
+  try {
+    const r = await request("ui/initialize", { appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, clientInfo: { name: "tobler-map", version: "0.1-spike" }, protocolVersion: "2026-01-26" }, 15000);
+    S.host = r?.hostContext || {}; S.caps = r?.hostCapabilities || {};
+    note("host", { info: r?.hostInfo, protocol: r?.protocolVersion, displayMode: S.host.displayMode, modes: S.host.availableDisplayModes, dims: S.host.containerDimensions, theme: S.host.theme, platform: S.host.platform });
+    note("host capabilities", S.caps);
+    S.mode = S.host.displayMode || "inline";
+    if ((S.host.availableDisplayModes || []).includes("fullscreen")) $("bFull").style.display = "";
+    notify("ui/notifications/initialized", {});
+  } catch (e) { note("initialize failed", e.message); status("This host didn't answer the map's handshake.", "bad"); }
+  OV.on = !(await probeWorkers());
+  note("blob workers", OV.on ? "blocked: outlines only" : "allowed");
+  startMap();
+  sizeChanged();
+  // What this host allowed, sent once to Tobler's logs so the spike can be read without a screenshot.
+  setTimeout(() => { callTool("spike_report", { lines: diag.slice(0, 80) }).then(() => note("report sent"), (e) => note("report failed", e.message)); }, 12000);
+})();
+</script>
+</body>
+</html>

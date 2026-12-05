@@ -2,6 +2,7 @@
 // MCP JSON-RPC exchange, and one tool call on a key's desk with its limits, its stored run and its reply.
 // mcp/worker.js wires these to Durable Objects, R2 and the container; mcp/test/desk.test.mjs runs them with fakes.
 import { screenText, planText, briefingText, toolResult, toolError, KEPT_DAYS } from "./replies.mjs";
+import { appCall } from "./apps.mjs";
 
 export const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 export const SERVER = { name: "tobler", title: "Tobler", version: "1.0.0" };
@@ -48,6 +49,10 @@ export const CHECK_KEYS = ["deploy-check", "grounding-check"];
 const LOG_STR = 200, LOG_ITEMS = 10;
 function logArgs(name, args = {}) {
   if (name === "send_feedback") return { kind: args.kind ?? null, run_id: args.run_id ?? null }; // the words are in the feedback entry
+  // The map view's own calls (spike): what was drawn by its size, a picture by its size, never the shapes or bytes.
+  if (name === "save_drawn_site") return { corners: Array.isArray(args.polygon) ? args.polygon.length - 1 : null, radius_m: args.radius_m ?? null, name: args.name ?? null };
+  if (name === "store_picture") return { bytes: Math.floor(String(args.png_base64 || "").length * 3 / 4) };
+  if (name === "spike_report") return { lines: Array.isArray(args.lines) ? args.lines.length : 0 };
   const short = (v, depth = 0) => {
     if (typeof v === "string") return v.length > LOG_STR ? `${v.slice(0, LOG_STR - 1)}…` : v;
     if (Array.isArray(v)) return [...v.slice(0, LOG_ITEMS).map((x) => short(x, depth + 1)), ...(v.length > LOG_ITEMS ? [`(${v.length - LOG_ITEMS} more)`] : [])];
@@ -130,7 +135,8 @@ export function screenCost(usage = {}) {
 }
 
 // One MCP JSON-RPC message. callTool(name, args) → an MCP tool result. Returns the reply, or null for a notification.
-export async function rpc(msg, { tools, callTool }) {
+// resources and readResource(uri) are given only where MCP Apps are offered (the map spike).
+export async function rpc(msg, { tools, callTool, resources = null, readResource = null }) {
   const { id, method, params = {} } = msg || {};
   const ok = (result) => ({ jsonrpc: "2.0", id, result });
   const fail = (code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
@@ -138,10 +144,16 @@ export async function rpc(msg, { tools, callTool }) {
   switch (method) {
     case "initialize": {
       const v = PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0];
-      return ok({ protocolVersion: v, capabilities: { tools: {} }, serverInfo: SERVER, instructions: INSTRUCTIONS });
+      return ok({ protocolVersion: v, capabilities: { tools: {}, ...(resources ? { resources: {} } : {}) }, serverInfo: SERVER, instructions: INSTRUCTIONS });
     }
     case "ping": return ok({});
     case "tools/list": return ok({ tools });
+    case "resources/list": return resources ? ok({ resources }) : fail(-32601, `Method not found: ${method}`);
+    case "resources/templates/list": return resources ? ok({ resourceTemplates: [] }) : fail(-32601, `Method not found: ${method}`);
+    case "resources/read": {
+      const r = readResource ? await readResource(params.uri) : null;
+      return r ? ok(r) : fail(-32002, `Resource not found: ${params.uri}`);
+    }
     case "tools/call": {
       if (!tools.some((t) => t.name === params.name)) return fail(-32602, `Unknown tool ${params.name}`);
       try { return ok(await callTool(params.name, params.arguments || {})); }
@@ -192,6 +204,9 @@ export async function deskCall(name, args, key, deps) {
     if (name === "get_briefing") return toolResult(briefingText(out.result, { id, base }), { run_id: id, ...out.result });
     return toolResult(JSON.stringify(out.result), { run_id: id, ...out.result });
   }
+
+  const app = await appCall(name, args, key, deps);
+  if (app) return app;
 
   const desk = await loadDesk();
   if (name === "screen_place") {

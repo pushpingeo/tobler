@@ -104,3 +104,53 @@ console.log("mcp engine tests passed");
   await assert.rejects(() => engine.call("site_from_file", {}, {}), /No file has been sent/);
   console.log("mcp site_from_file tests passed");
 }
+
+// The map view (MCP Apps spike, 5 Dec): drawing a site, where the drawing map opens, and a run's layers.
+{
+  const d4 = {};
+  // A point and a 500 m buffer: a geodesic circle of about 0.785 km², made a place and recorded as drawn.
+  r = await engine.call("save_drawn_site", { point: [-3.6011, 55.9776], radius_m: 500, name: "Drawn circle" }, d4);
+  assert.equal(d4.places.length, 1);
+  assert.equal(r.result.place.name, "Drawn circle");
+  assert.ok(Math.abs(r.result.place.area_km2 - Math.PI * 0.25) < 0.01, `about 0.785 km² (${r.result.place.area_km2})`);
+  assert.equal(d4.places[0].origin.method, "drawn", "made by drawing (invariant 5)");
+  assert.equal(d4.places[0].origin.radius_m, 500);
+  // An area drawn clockwise is stored anticlockwise; unclosed rings are closed.
+  r = await engine.call("save_drawn_site", { polygon: [[-3.61, 55.97], [-3.60, 55.97], [-3.60, 55.98], [-3.61, 55.98]].reverse() }, d4);
+  assert.equal(d4.places.length, 2);
+  const ring = d4.places[1].feature.geometry.coordinates[0];
+  assert.deepEqual(ring[0], ring.at(-1), "closed");
+  let twice = 0; for (let i = 0; i < ring.length - 1; i++) twice += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+  assert.ok(twice > 0, "anticlockwise outer ring");
+  assert.ok(r.result.place.area_km2 > 0.6 && r.result.place.area_km2 < 0.75, `about 0.69 km² (${r.result.place.area_km2})`);
+  // A bow tie, too few corners, and an empty drawing are refused in words.
+  await assert.rejects(() => engine.call("save_drawn_site", { polygon: [[0, 0], [1, 1], [1, 0], [0, 1]] }, {}), /crosses itself/);
+  await assert.rejects(() => engine.call("save_drawn_site", { polygon: [[0, 0], [1, 1]] }, {}), /3 to 2,000/);
+  await assert.rejects(() => engine.call("save_drawn_site", { point: [0, 0], radius_m: 5 }, {}), /10 m and 50 km/);
+  await assert.rejects(() => engine.call("save_drawn_site", {}, {}), /Nothing was drawn/);
+
+  // Where the drawing map opens: the named place, as a centre and a span only (no outline).
+  r = await engine.call("draw_view", { near: "Drawn circle" }, d4);
+  assert.equal(r.result.label, "Drawn circle");
+  assert.ok(Math.abs(r.result.centre.lat - 55.9776) < 0.001 && r.result.span_km > 1, JSON.stringify(r.result));
+  assert.ok(!coordsIn(r.result), "a centre, not a coordinate list");
+  r = await engine.call("draw_view", { near: "Nowhere" }, d4);
+  assert.ok(r.result.not_found);
+
+  // The desk's layers for the view (the view's own tool: shapes are for drawing, never for the model).
+  r = await engine.call("map_layers", {}, d4);
+  assert.equal(r.result.places.length, 2);
+  assert.equal(r.result.places[0].properties.name, "Drawn circle");
+
+  // A run's layers: the stored run's site and its findings, each with the flag that cites it first.
+  const { shareCode } = await import("../../js/share.js");
+  const rec = JSON.parse(readFileSync("test/fixtures/runs/granary-wind-farm.json", "utf8"));
+  const share = await shareCode(rec);
+  r = await engine.call("map_layers", { run_id: "x" }, { places: [] }, { code: share.code });
+  assert.equal(r.result.kind, "run");
+  assert.ok(r.result.site?.geometry, "the site");
+  assert.ok(r.result.evidence.length > 0 && r.result.evidence.some((f) => f.properties.flag), "findings, some cited by a flag");
+  assert.ok(r.result.flags.length > 0 && r.result.flags[0].id === "F-01");
+  assert.ok(r.result.evidence.every((f) => !("details" in f.properties)), "properties trimmed");
+  console.log("mcp map view tests passed");
+}
