@@ -1,0 +1,146 @@
+// tobler-mcp's rules with fakes: keys, the JSON-RPC exchange, limits, the circuit breaker, stored runs and replies.
+// No network, no container. node mcp/test/desk.test.mjs (from the repo's root)
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { rpc, keyFrom, whichKey, deskCall, screenCost, sha256hex, PROTOCOLS } from "../desk.mjs";
+import { screenText } from "../replies.mjs";
+
+const TOOLS = JSON.parse(readFileSync("mcp/tools.json", "utf8")).tools;
+
+// Keys: header, x-api-key or address; only a listed hash (not revoked) or the deploy check's derived key.
+const req = (path, headers = {}) => new Request(`https://mcp.example${path}`, { method: "POST", headers });
+assert.deepEqual(keyFrom(req("/mcp", { authorization: "Bearer abc" })), { key: "abc", path: "/mcp" });
+assert.deepEqual(keyFrom(req("/mcp", { "x-api-key": "abc" })), { key: "abc", path: "/mcp" });
+assert.equal(keyFrom(req("/k/abcdefghijklmnopqrstuvwxyz012345/mcp")).key, "abcdefghijklmnopqrstuvwxyz012345");
+assert.equal(keyFrom(req("/mcp")), null);
+assert.equal(keyFrom(req("/k/short/mcp")), null, "a key in the address must be a real key's length");
+assert.equal(keyFrom(req("/other", { authorization: "Bearer abc" })), null);
+const KEY = "tk_test_0123456789abcdefghijklmnop";
+const keys = [{ id: "rob", sha256: await sha256hex(KEY), screens_per_day: 2 }, { id: "gone", sha256: await sha256hex("old-key-0123456789abcdef"), revoked: true }];
+assert.equal((await whichKey(KEY, { keys })).id, "rob");
+assert.equal(await whichKey("old-key-0123456789abcdef", { keys }), null, "a revoked key is refused");
+assert.equal(await whichKey("nope", { keys }), null);
+assert.equal(await whichKey("", { keys }), null);
+const check = await sha256hex("tobler-mcp-check:s3cret");
+assert.equal((await whichKey(check, { keys, checkSecret: "s3cret" })).id, "deploy-check");
+assert.equal(await whichKey(check, { keys, checkSecret: "" }), null, "no secret, no deploy-check key");
+
+// JSON-RPC.
+let r = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }, { tools: TOOLS });
+assert.equal(r.result.protocolVersion, "2025-06-18");
+assert.ok(r.result.capabilities.tools && /never work out distances/i.test(r.result.instructions));
+r = await rpc({ jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolVersion: "1999-01-01" } }, { tools: TOOLS });
+assert.equal(r.result.protocolVersion, PROTOCOLS[0], "an unknown version gets ours");
+assert.equal(await rpc({ jsonrpc: "2.0", method: "notifications/initialized" }, { tools: TOOLS }), null);
+r = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/list" }, { tools: TOOLS });
+assert.deepEqual(r.result.tools.map((t) => t.name), ["find_place", "make_place", "list_places", "find_features_near", "measure", "plan_screen", "screen_place", "get_run", "get_briefing"]);
+assert.ok(r.result.tools.every((t) => t.inputSchema?.type === "object" && t.description.length > 40));
+r = await rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "nope" } }, { tools: TOOLS });
+assert.equal(r.error.code, -32602);
+r = await rpc({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "list_places" } }, { tools: TOOLS, callTool: async () => { throw new Error("boom"); } });
+assert.equal(r.result.isError, true, "a tool's failure is a tool result the host reads, not a protocol error");
+r = await rpc({ jsonrpc: "2.0", id: 6, method: "resources/list" }, { tools: TOOLS });
+assert.equal(r.error.code, -32601);
+r = await rpc({ id: 7, method: "ping" }, { tools: TOOLS });
+assert.equal(r.error.code, -32600, "not JSON-RPC 2.0");
+
+// Cost: Haiku 5.5's rates; over 100,000 tokens, five times.
+assert.equal(screenCost({ input_tokens: 50000, output_tokens: 6000 }).toFixed(4), "0.0080");
+assert.equal(screenCost({ input_tokens: 120000, output_tokens: 6000 }).toFixed(4), "0.0750");
+
+// A desk with fakes.
+function setup({ spent = 0, screensAll = 0, code = "v1.CODE", engineFails = false } = {}) {
+  const st = { desk: { places: [] }, counts: {}, usd: spent, all: screensAll, runs: new Map(), calls: [] };
+  const deps = {
+    base: "https://asktobler.com", capUsd: 6, capScreens: 60, now: () => Date.parse("2026-12-05T10:00:00Z"),
+    loadDesk: async () => JSON.parse(JSON.stringify(st.desk)),
+    saveDesk: async (d) => { st.desk = d; },
+    engine: async (tool, args, desk, { code: c = null } = {}) => {
+      st.calls.push({ tool, args, code: c });
+      if (engineFails) throw new Error("engine down");
+      if (tool === "screen_place") return { result: { site: args.place, asset: "solar farm", scope: "the site and its surroundings", distances: "0 m to 5 km", headline: "1 finding on the site.", flags: [{ risk: "Ancient woodland on the site", where: "on the site", source: "Natural England, OGL" }], checked: [{ dataset: "SSSI", publisher: "Natural England", result: "features" }, { dataset: "Flood zones", publisher: "EA", result: "not checked", why: "service down" }], data_gaps: [] }, desk: { ...desk, touched: true }, code, usage: { input_tokens: 40000, output_tokens: 5000 }, when: "2026-12-05T10:00:00Z", place: { name: args.place, area_km2: 1, where: "Scotland" } };
+      if (tool === "plan_screen") return { result: { place: { name: args.place, area_km2: 1 }, will: { checks: 40, no_data: 3, range: "local", furthest_km: 5, asset_label: "solar farm" } }, desk };
+      if (tool === "get_run") return { result: { site: "Test site", flags: [] } };
+      if (tool === "get_briefing") return { result: { site: "Test site", seconds: 80, scenes: [{ title: "Test site", text: "A desk screen." }] } };
+      return { result: { places: [] }, desk };
+    },
+    count: async (what, by) => { st.counts[what] = (st.counts[what] || 0) + by; if (what === "screens") st.all += by; return st.counts[what]; },
+    ledger: { spent: async () => st.usd, screens: async () => st.all, add: async (u) => { st.usd += u; } },
+    runs: { put: async (id, c, meta) => st.runs.set(id, { c, meta }), get: async (id) => st.runs.get(id)?.c || null },
+    runIdOf: async () => "AAAAAAAAAAAAAAAAAAAAAA", checkCode: async (c) => { if (!c.startsWith("v1.")) throw new Error("not a run"); },
+  };
+  return { st, deps };
+}
+const key = { id: "rob", screens_per_day: 2, calls_per_day: 50 };
+
+// A screen: counted, priced, stored under mcp/ with who ran it, the desk kept, and a reply with links and what wasn't checked.
+let { st, deps } = setup();
+r = await deskCall("screen_place", { place: "Test site", asset_type: "solar" }, key, deps);
+assert.equal(st.counts.screens, 1);
+assert.ok(st.usd > 0.006 && st.usd < 0.007, `spend recorded (${st.usd})`);
+assert.equal(st.runs.get("AAAAAAAAAAAAAAAAAAAAAA").meta.key, "rob");
+assert.equal(st.desk.touched, true);
+const text = r.content[0].text;
+assert.match(text, /Report: https:\/\/asktobler\.com\/report\?run=AAAAAAAAAAAAAAAAAAAAAA/);
+assert.match(text, /Briefing .*video\?run=AAAAAAAAAAAAAAAAAAAAAA/);
+assert.match(text, /Flood zones \(EA\): service down/);
+assert.match(text, /not checked is not "none"/);
+assert.match(text, /Kept for 90 days/);
+assert.equal(r.structuredContent.run_id, "AAAAAAAAAAAAAAAAAAAAAA");
+
+// The key's daily screens, then refused (and the refused one isn't counted); other tools still work.
+await deskCall("screen_place", { place: "Test site", asset_type: "solar" }, key, deps);
+r = await deskCall("screen_place", { place: "Test site", asset_type: "solar" }, key, deps);
+assert.equal(r.isError, true);
+assert.match(r.content[0].text, /used its 2 screens for today/);
+assert.equal(st.counts.screens, 2, "a refused screen gives its count back");
+r = await deskCall("plan_screen", { place: "Test site", asset_type: "solar" }, key, deps);
+assert.match(r.content[0].text, /40 checks, out to 5 km/);
+assert.match(r.content[0].text, /3 checks have no data source/);
+assert.match(r.content[0].text, /ask before running screen_place/);
+
+// The circuit breaker: spend or screens across all keys.
+({ st, deps } = setup({ spent: 6.01 }));
+r = await deskCall("screen_place", { place: "Test site" }, key, deps);
+assert.equal(r.isError, true);
+assert.match(r.content[0].text, /daily limit for screens is reached across all users/);
+assert.equal(st.calls.length, 0, "no engine call when the breaker is open");
+({ st, deps } = setup({ screensAll: 60 }));
+r = await deskCall("screen_place", { place: "Test site" }, key, deps);
+assert.equal(r.isError, true);
+
+// A failed screen isn't counted against the key.
+({ st, deps } = setup({ engineFails: true }));
+await assert.rejects(deskCall("screen_place", { place: "Test site" }, key, deps), /engine down/);
+assert.equal(st.counts.screens, 0);
+
+// A run too big to store: no links, and the reply says so.
+({ st, deps } = setup({ code: null }));
+r = await deskCall("screen_place", { place: "Test site" }, key, deps);
+assert.match(r.content[0].text, /too big to store/);
+assert.equal(st.runs.size, 0);
+
+// Reading runs: a bad or unknown id is a plain refusal; a stored one is read through the engine with its code.
+({ st, deps } = setup());
+r = await deskCall("get_run", { run_id: "x" }, key, deps);
+assert.equal(r.isError, true);
+assert.match(r.content[0].text, /kept 90 days/);
+st.runs.set("BBBBBBBBBBBBBBBBBBBBBB", { c: "v1.STORED" });
+r = await deskCall("get_run", { run_id: "BBBBBBBBBBBBBBBBBBBBBB" }, key, deps);
+assert.equal(st.calls.at(-1).code, "v1.STORED");
+assert.equal(r.structuredContent.site, "Test site");
+r = await deskCall("get_briefing", { run_id: "BBBBBBBBBBBBBBBBBBBBBB" }, key, deps);
+assert.match(r.content[0].text, /^Test site: A desk screen\./);
+assert.match(r.content[0].text, /video\?run=BBBBBBBBBBBBBBBBBBBBBB/);
+assert.match(r.content[0].text, /written by code/);
+
+// Calls per day.
+({ st, deps } = setup());
+const few = { ...key, calls_per_day: 1 };
+await deskCall("list_places", {}, few, deps);
+r = await deskCall("list_places", {}, few, deps);
+assert.match(r.content[0].text, /used its 1 calls for today/);
+
+// The screen reply never claims "none" for a source that wasn't checked.
+assert.doesNotMatch(screenText({ site: "S", checked: [{ dataset: "A", result: "not checked" }], flags: [] }), /none found/i);
+console.log("mcp desk tests passed");

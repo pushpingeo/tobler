@@ -1,0 +1,132 @@
+// tobler-mcp (B6, 5 Dec 2026): Tobler as a remote MCP server, for Claude Desktop and other MCP hosts.
+//
+//   POST /mcp            MCP over Streamable HTTP (JSON replies, no event stream), key in Authorization: Bearer or x-api-key
+//   POST /k/<key>/mcp    the same, key in the address, for hosts that can't send a header
+//   GET  /               what this is
+//
+// Three Durable Objects:
+//   Desk   one per key (named by the key's SHA-256): the key's places and candidates (in R2), its daily counts, and one
+//          call at a time, so two calls can't overwrite each other's places
+//   Ledger one per day: spend and screens across every key (the circuit breaker)
+//   Box    the container that runs Tobler's tools in Node (mcp/server.mjs); started on demand, stopped when idle
+// Runs are stored in the tobler-runs bucket under mcp/<id> (the same share code tobler-web stores under web/<id>), so
+// asktobler.com/report?run=<id> opens them. Rules and replies: mcp/desk.mjs, mcp/replies.mjs.
+import { DurableObject } from "cloudflare:workers";
+import { rpc, keyFrom, whichKey, deskCall, SERVER } from "./desk.mjs";
+import { checkCode, runIdOf } from "../js/storedruns.js";
+import TOOLS from "./tools.json";
+import KEYS from "./keys.json";
+
+const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
+const day = () => new Date().toISOString().slice(0, 10);
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/" && request.method === "GET") return json({ name: SERVER.title, mcp: "/mcp", auth: "a Tobler key: Authorization: Bearer <key>, x-api-key, or /k/<key>/mcp", about: "https://asktobler.com" });
+    const k = keyFrom(request);
+    if (!k && url.pathname !== "/mcp" && !url.pathname.startsWith("/k/")) return json({ error: "not found" }, 404);
+    const key = await whichKey(k?.key, { keys: KEYS.keys, checkSecret: env.ATLAS_MCP_KEY || "" });
+    if (!key) return json({ error: "A Tobler key is needed. Ask Rob for one." }, 401, { "www-authenticate": "Bearer" });
+    if (request.method === "GET") return new Response("Server-sent events are not used by this server.", { status: 405 });
+    if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
+    let body;
+    try { body = await request.json(); } catch { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
+    const desk = env.DESK.getByName(key.hash);
+    const callTool = (name, args) => desk.tool(name, args, key);
+    const one = (m) => rpc(m, { tools: TOOLS.tools, callTool });
+    const out = Array.isArray(body) ? (await Promise.all(body.map(one))).filter(Boolean) : await one(body);
+    return out && (!Array.isArray(out) || out.length) ? json(out) : new Response(null, { status: 202 });
+  },
+};
+
+// One key's desk. Calls are taken one at a time (a promise chain), so places and counts can't race.
+export class Desk extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.queue = Promise.resolve(); }
+  tool(name, args, key) {
+    const run = this.queue.then(() => this.#call(name, args, key));
+    this.queue = run.catch(() => {});
+    return run;
+  }
+  async #call(name, args, key) {
+    const env = this.env, deskKey = `mcp/desk/${key.hash}.json`;
+    const ledger = env.LEDGER.getByName(day());
+    return deskCall(name, args, key, {
+      base: env.PUBLIC_BASE || "https://asktobler.com",
+      capUsd: +env.SPEND_CAP_USD || 6, capScreens: +env.SCREENS_CAP || 60,
+      loadDesk: async () => { const o = await env.RUNS.get(deskKey); return o ? o.json() : { places: [] }; },
+      saveDesk: (d) => env.RUNS.put(deskKey, JSON.stringify(d), { httpMetadata: { contentType: "application/json" }, customMetadata: { key: key.id } }),
+      engine: (tool, a, d, { code = null } = {}) => box(env, { tool, args: a, desk: d, code }),
+      count: async (what, by) => {
+        const k = `${what}:${day()}`;
+        const n = ((await this.ctx.storage.get(k)) || 0) + by;
+        await this.ctx.storage.put(k, n);
+        if (by > 0 && what === "screens") await ledger.addScreen(1);
+        if (by < 0 && what === "screens") await ledger.addScreen(-1);
+        return n;
+      },
+      ledger: { spent: () => ledger.spent(), screens: () => ledger.screens(), add: (usd) => ledger.add(usd) },
+      runs: {
+        put: (id, code, meta) => env.RUNS.put(`mcp/${id}`, code, { httpMetadata: { contentType: "text/plain; charset=utf-8" }, customMetadata: meta }),
+        get: async (id) => { const o = (await env.RUNS.get(`mcp/${id}`)) || (await env.RUNS.get(`web/${id}`)); return o ? (await o.text()).trim() : null; },
+      },
+      runIdOf, checkCode,
+    });
+  }
+}
+
+// One day's spend and screens across every key.
+export class Ledger extends DurableObject {
+  async spent() { return (await this.ctx.storage.get("usd")) || 0; }
+  async screens() { return (await this.ctx.storage.get("screens")) || 0; }
+  async add(usd) { const v = (await this.spent()) + (+usd || 0); await this.ctx.storage.put("usd", v); return v; }
+  async addScreen(by) { const v = Math.max(0, (await this.screens()) + by); await this.ctx.storage.put("screens", v); return v; }
+}
+
+// A tool call in the container. Picks one of the instances at random (max_instances in wrangler.toml).
+async function box(env, msg) {
+  const stub = env.BOX.getByName(`box-${Math.floor(Math.random() * (+env.BOXES || 2))}`);
+  const r = await stub.fetch("http://box/call", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(msg) });
+  const out = await r.json().catch(() => ({ error: `Tobler's engine answered ${r.status}` }));
+  if (out.error) throw new Error(out.error);
+  return out;
+}
+
+const IDLE_MS = 10 * 60 * 1000;
+// The container: started on the first call, given the keys it needs, and stopped after 10 minutes with no call.
+export class Box extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.busy = 0; this.ready = null; }
+  async #start() {
+    const c = this.ctx.container;
+    if (!c.running) {
+      c.start({
+        enableInternet: true, // the engine reads publishers' services, the atlas, the EPSG registry and the model
+        env: Object.fromEntries(["ANTHROPIC_API_KEY", "ATLAS_MCP_KEY", "FIRMS_MAP_KEY"].filter((k) => this.env[k]).map((k) => [k, this.env[k]])),
+      });
+      this.ctx.waitUntil(c.monitor().catch((e) => console.log(`box stopped: ${e.message}`)).finally(() => { this.ready = null; }));
+    }
+    const port = c.getTcpPort(8080);
+    for (let i = 0; i < 90; i++) {
+      try { if ((await port.fetch("http://box/health")).ok) return port; } catch { /* not listening yet */ }
+      await new Promise((ok) => setTimeout(ok, 1000));
+    }
+    throw new Error("Tobler's engine didn't start in 90 seconds; try again in a minute.");
+  }
+  async fetch(request) {
+    this.busy++;
+    try {
+      if (!this.ready) this.ready = this.#start().catch((e) => { this.ready = null; throw e; });
+      const port = await this.ready;
+      return await port.fetch(new Request(`http://box${new URL(request.url).pathname}`, request));
+    } finally {
+      this.busy--;
+      await this.ctx.storage.put("last", Date.now());
+      await this.ctx.storage.setAlarm(Date.now() + IDLE_MS);
+    }
+  }
+  async alarm() {
+    const last = (await this.ctx.storage.get("last")) || 0;
+    if (this.busy || Date.now() - last < IDLE_MS) return this.ctx.storage.setAlarm(Date.now() + IDLE_MS);
+    if (this.ctx.container?.running) { this.ready = null; await this.ctx.container.destroy(); }
+  }
+}

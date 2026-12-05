@@ -1,0 +1,582 @@
+{
+ "generated": "by mcp/build-tools.mjs from js/placetools.js; don't edit",
+ "tools": [
+  {
+   "name": "find_place",
+   "title": "Find a place",
+   "description": "Search for a named place, asset or feature (OpenStreetMap, Wikidata, Natural Earth towns, a few fast offshore layers, and with kind and area the AI Living World Atlas catalogue of published map services). Typed coordinates (decimal degrees, degrees-minutes-seconds, a British National Grid reference) are read in code and come back as a candidate at that position. Returns candidates with ids (C1, C2…), type, source, licence, a centre and size. Candidates are kept for this key, so make_place can build a site from one in a later call. Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "The name or reference to search for, e.g. 'Jackdaw', 'Mocuba', '30/2', 'OML 145', 'Lake Turkana'"
+     },
+     "also": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 3,
+      "description": "Optional: up to three other spellings or forms searched at the same time, e.g. ['Tasiast mine', 'Tasiast gold'] or ['Oil Mining Lease 145']. Cheaper than separate calls."
+     },
+     "near": {
+      "type": "string",
+      "description": "Optional: a candidate id or place name to search near"
+     },
+     "country": {
+      "type": "string",
+      "description": "Optional ISO 3166 two-letter country code to restrict OpenStreetMap results"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "licence block or concession",
+       "oil or gas field",
+       "well",
+       "offshore installation",
+       "wind farm or lease",
+       "power plant",
+       "mine or quarry",
+       "protected area",
+       "heritage site",
+       "admin area",
+       "park or green space",
+       "road",
+       "railway",
+       "river",
+       "pipeline",
+       "port or airport"
+      ],
+      "description": "Optional: what kind of thing it is, to search the atlas catalogue for it"
+     },
+     "area": {
+      "type": "string",
+      "description": "With kind: where to look. A country name (its waters are included), a candidate id or a place name. Leave it out to use the map view."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "make_place",
+   "title": "Make a site from a candidate",
+   "description": "Build a site (a place Tobler can screen) from a candidate or an existing place, with a deterministic geometry tool: a point, a square, circle or rectangle of a given size, the candidate's own outline (shape \"feature\"), or a buffer around it, optionally offset and rotated. The place is kept for this key and is referred to by the name the reply gives. Show the person what was built (name, size and where) before screening it. Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "anchor": {
+      "type": "string",
+      "description": "Candidate id or existing place name"
+     },
+     "also": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "With shape 'feature': more candidate ids whose outlines are joined with the anchor's, e.g. the A, B and C parts of one wind farm. With shape 'buffer': more pieces of the same thing (road or river segments) buffered and joined into one corridor."
+     },
+     "shape": {
+      "type": "string",
+      "enum": [
+       "point",
+       "square",
+       "circle",
+       "rectangle",
+       "feature",
+       "buffer"
+      ]
+     },
+     "area_km2": {
+      "type": "number"
+     },
+     "side_km": {
+      "type": "number"
+     },
+     "radius_km": {
+      "type": "number"
+     },
+     "width_km": {
+      "type": "number",
+      "description": "East–west size before rotation"
+     },
+     "height_km": {
+      "type": "number",
+      "description": "North–south size before rotation"
+     },
+     "buffer_km": {
+      "type": "number"
+     },
+     "rotation_deg": {
+      "type": "number"
+     },
+     "offset_km": {
+      "type": "number"
+     },
+     "bearing_deg": {
+      "type": "number",
+      "description": "Degrees clockwise from north for the offset"
+     },
+     "words": {
+      "type": "string",
+      "description": "The person's own words that this place answers"
+     },
+     "name": {
+      "type": "string",
+      "description": "Optional short name for the place, as the person would say it (e.g. 'Jackdaw', 'Linlithgow Palace 4 km²', 'M9 corridor'). Leave out to name it after the anchor and the shape. No candidate ids (C1) or source names in it. Refer to the place by the name the tool returns."
+     },
+     "match": {
+      "type": "string",
+      "enum": [
+       "named_place",
+       "name_and_type",
+       "type_near_clues",
+       "name_only",
+       "settlement_or_region",
+       "none"
+      ],
+      "description": "How the anchor relates to what the person wants. named_place: they asked for this place itself (a palace, a town, a block, a field). name_and_type: the asset itself, matched by name and of the right type (a mine for a mine). type_near_clues: a feature of the right type found where the clues point, its name not confirmed. name_only: the name matches but the type is wrong or unknown. settlement_or_region: a town, village or region stands in for the site. none: nothing specific."
+     },
+     "checks": {
+      "type": "array",
+      "description": "Every distance clue the PERSON gave that the place can be checked against, e.g. 'Nok Kundi lies about 80 km south-east of the mine' → { against: <Nok Kundi's candidate id>, expected_km: 80, direction: 'SE', quote: 'Nok Kundi lies about 80 km south-east of the mine' }. Only clues in the person's own words: never make one up from what you know (a check without a quote from the person is left out). Direction is the way you travel FROM the site TO that feature. Give all the person gave; they are measured, not trusted.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "against": {
+         "type": "string",
+         "description": "Candidate id"
+        },
+        "expected_km": {
+         "type": "number"
+        },
+        "direction": {
+         "type": "string",
+         "description": "Compass point from the site to it: N, NE, ENE… (optional)"
+        },
+        "quote": {
+         "type": "string",
+         "description": "The exact words in the person's message this clue comes from"
+        }
+       },
+       "required": [
+        "against",
+        "expected_km",
+        "quote"
+       ]
+      }
+     },
+     "site_defined": {
+      "type": "boolean",
+      "description": "True when the person defines the site themselves by its size and where it is ('a 1 km² site 5 km west of Évora', 'a 2 km square 10 km north of Ayr'): nothing existing is meant, so the shape you build IS the site. Leave out when they name or describe something that exists (a wind farm, a mine, a field) whose outline you're standing in for."
+     },
+     "replaces": {
+      "type": "string",
+      "description": "Name of a place YOU proposed earlier in this conversation that this one replaces (a rebuild or a correction). The old one is removed, the new one takes its name, and the old one's distance checks carry over. Use it instead of leaving a duplicate on the map."
+     },
+     "reason": {
+      "type": "string",
+      "description": "One line: the evidence for the location"
+     },
+     "clip": {
+      "type": "object",
+      "description": "Optional: cut the shape to a limit, e.g. a corridor along the M9 'within 5 km of Linlithgow' → { to: <Linlithgow's candidate id>, within_km: 5 }. Without within_km it's cut to the outline of 'to' (a place or a candidate with an outline, e.g. 'only inside Fife').",
+      "properties": {
+       "to": {
+        "type": "string",
+        "description": "Candidate id or place name"
+       },
+       "within_km": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "to"
+      ]
+     },
+     "scale": {
+      "type": "string",
+      "enum": [
+       "local",
+       "regional",
+       "global"
+      ],
+      "description": "Only when the request itself says the scale of the work (e.g. 'screen Mozambique' is global, 'the whole of the Moray Firth' regional) and it differs from the shape's size. Otherwise leave it out and the size decides."
+     }
+    },
+    "required": [
+     "anchor",
+     "shape",
+     "words",
+     "match",
+     "reason"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_places",
+   "title": "List sites",
+   "description": "The sites kept for this key: name, how each was made, its size, a centre and one line on where it is. Places are kept for 90 days.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_features_near",
+   "title": "Find features near a place",
+   "description": "Find features of a type (from the atlas catalogue and OpenStreetMap) within a radius of a candidate or a place, with each one's distance from the place's edge (0 = inside or touching), its source and licence. Reports how many were found in all and how many are listed. Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "anchor": {
+      "type": "string",
+      "description": "Candidate id (e.g. C2) or place name (e.g. Area 1)"
+     },
+     "feature_type": {
+      "type": "string",
+      "enum": [
+       "solar farm",
+       "wind farm",
+       "hydro or dam",
+       "thermal power plant",
+       "power plant (any)",
+       "substation",
+       "mine or quarry",
+       "port or terminal",
+       "offshore platform",
+       "industrial area",
+       "airport",
+       "settlement",
+       "school",
+       "hospital or clinic",
+       "place of worship",
+       "cemetery",
+       "railway station",
+       "park or green space",
+       "playing field or sports pitch",
+       "residential area",
+       "main road",
+       "railway",
+       "river",
+       "pipeline",
+       "power line",
+       "protected area",
+       "heritage site"
+      ]
+     },
+     "radius_km": {
+      "type": "number",
+      "description": "Search radius, 0.5 to 50 km"
+     },
+     "name": {
+      "type": "string",
+      "description": "Optional: part of the feature's name"
+     }
+    },
+    "required": [
+     "anchor",
+     "feature_type",
+     "radius_km"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "measure",
+   "title": "Measure",
+   "description": "Measure in code: with from alone, a thing's own size (area and perimeter, or length); with to as well, the shortest distance between the two, edge to edge, and for two points the bearing. Each is a place name or a candidate id. Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "string",
+      "description": "Place name, candidate or feature id, or typed coordinates"
+     },
+     "to": {
+      "type": "string",
+      "description": "Optional: the second thing, measured to from the first"
+     }
+    },
+    "required": [
+     "from"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "plan_screen",
+   "title": "Plan a constraints screen",
+   "description": "What a constraints screen of a place would check and how far out, before it runs: the number of checks, how many have no data for this place, the distances used and the scale. Nothing is fetched and no model is called. Show this plan to the person and get their yes before screen_place: it is what the page's plan card shows.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "place": {
+      "type": "string",
+      "description": "The place's name, as make_place or list_places gave it"
+     },
+     "asset_type": {
+      "type": "string",
+      "enum": [
+       "solar",
+       "wind-onshore",
+       "wind-offshore",
+       "hydro",
+       "thermal",
+       "substation",
+       "mine",
+       "oil-gas-onshore",
+       "platform",
+       "oil-gas-field",
+       "exploration-block",
+       "seismic-survey",
+       "pipeline-cable",
+       "road-rail",
+       "port-terminal",
+       "other"
+      ],
+      "description": "What would be built or done there. Use 'other' if unknown."
+     },
+     "assumed": {
+      "type": "boolean",
+      "description": "True if the person didn't say the asset type and you inferred it (e.g. an oil field's name)."
+     },
+     "planned": {
+      "type": "string",
+      "description": "With asset_type other: what the person said is planned, in their words, when it isn't one of the asset types (housing, a warehouse, offices). The screen runs at once as a general screen, and the card says the method wasn't built for it."
+     },
+     "stage": {
+      "type": "string",
+      "enum": [
+       "greenfield",
+       "expansion",
+       "existing asset"
+      ],
+      "description": "Only if the person said; otherwise leave out (greenfield is assumed and said)."
+     },
+     "capacity_mw": {
+      "type": "number",
+      "description": "Only if the person gave it"
+     },
+     "tip_height_m": {
+      "type": "number",
+      "description": "Wind turbine tip height, only if the person gave it"
+     },
+     "distances": {
+      "type": "array",
+      "description": "Only if the person gave distances. One item per thing they said, with the number and unit exactly as they said them; never convert. what: \"all\" for every check (\"look out to 5 km\"), a topic (heritage, water, biodiversity…), a check (\"listed buildings\", \"homes\"). Tobler converts the unit and decides whether it's a search or a protection distance.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "what": {
+         "type": "string"
+        },
+        "value": {
+         "type": "number"
+        },
+        "unit": {
+         "type": "string",
+         "description": "as said: m, km, metres, miles, feet…"
+        }
+       },
+       "required": [
+        "what",
+        "value",
+        "unit"
+       ]
+      }
+     },
+     "focus": {
+      "type": "string",
+      "description": "Optional: what the person is most concerned about, in their words"
+     },
+     "extent": {
+      "type": "string",
+      "enum": [
+       "around",
+       "inside"
+      ],
+      "description": "Areas only. around (default): the area and its surroundings, each check out to its own distance. inside: only what lies inside the area or touches its edge; use it only when the person asks to keep the screen within the area (\"only inside the block\", \"just within the boundary\"). An around screen of an area can also be switched to inside-only on the run card, with no new fetching."
+     }
+    },
+    "required": [
+     "place",
+     "asset_type"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "screen_place",
+   "title": "Screen a place for environmental constraints",
+   "description": "Run Tobler's constraints screen on a place, as one sealed run: every check in its plan is measured against published data (protected sites, heritage, water, flood, homes, infrastructure and more, by country), then one judgement writes the flags. Takes 1 to 3 minutes. Returns the headline, the flags with where each is and its source, what was checked, what was NOT checked and why, and links to the full report and a narrated briefing anyone with the link can open (kept 90 days). Say what wasn't checked: \"not checked\" never means \"none\". Uses one of this key's daily screens. Run plan_screen first and show the plan. Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "place": {
+      "type": "string",
+      "description": "The place's name, as make_place or list_places gave it"
+     },
+     "asset_type": {
+      "type": "string",
+      "enum": [
+       "solar",
+       "wind-onshore",
+       "wind-offshore",
+       "hydro",
+       "thermal",
+       "substation",
+       "mine",
+       "oil-gas-onshore",
+       "platform",
+       "oil-gas-field",
+       "exploration-block",
+       "seismic-survey",
+       "pipeline-cable",
+       "road-rail",
+       "port-terminal",
+       "other"
+      ],
+      "description": "What would be built or done there. Use 'other' if unknown."
+     },
+     "assumed": {
+      "type": "boolean",
+      "description": "True if the person didn't say the asset type and you inferred it (e.g. an oil field's name)."
+     },
+     "planned": {
+      "type": "string",
+      "description": "With asset_type other: what the person said is planned, in their words, when it isn't one of the asset types (housing, a warehouse, offices). The screen runs at once as a general screen, and the card says the method wasn't built for it."
+     },
+     "stage": {
+      "type": "string",
+      "enum": [
+       "greenfield",
+       "expansion",
+       "existing asset"
+      ],
+      "description": "Only if the person said; otherwise leave out (greenfield is assumed and said)."
+     },
+     "capacity_mw": {
+      "type": "number",
+      "description": "Only if the person gave it"
+     },
+     "tip_height_m": {
+      "type": "number",
+      "description": "Wind turbine tip height, only if the person gave it"
+     },
+     "distances": {
+      "type": "array",
+      "description": "Only if the person gave distances. One item per thing they said, with the number and unit exactly as they said them; never convert. what: \"all\" for every check (\"look out to 5 km\"), a topic (heritage, water, biodiversity…), a check (\"listed buildings\", \"homes\"). Tobler converts the unit and decides whether it's a search or a protection distance.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "what": {
+         "type": "string"
+        },
+        "value": {
+         "type": "number"
+        },
+        "unit": {
+         "type": "string",
+         "description": "as said: m, km, metres, miles, feet…"
+        }
+       },
+       "required": [
+        "what",
+        "value",
+        "unit"
+       ]
+      }
+     },
+     "focus": {
+      "type": "string",
+      "description": "Optional: what the person is most concerned about, in their words"
+     },
+     "extent": {
+      "type": "string",
+      "enum": [
+       "around",
+       "inside"
+      ],
+      "description": "Areas only. around (default): the area and its surroundings, each check out to its own distance. inside: only what lies inside the area or touches its edge; use it only when the person asks to keep the screen within the area (\"only inside the block\", \"just within the boundary\"). An around screen of an area can also be switched to inside-only on the run card, with no new fetching."
+     }
+    },
+    "required": [
+     "place",
+     "asset_type"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_run",
+   "title": "Read a screening run",
+   "description": "A stored run's detail for follow-up questions, without running it again: flags with their evidence (name, distance, band, dataset, publisher), every check and its result, and the gaps.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "type": "string",
+      "description": "The run_id screen_place gave (22 characters)"
+     }
+    },
+    "required": [
+     "run_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_briefing",
+   "title": "Read a run's briefing",
+   "description": "The narrated briefing of a stored run as text: its scenes and every sentence, written by code from the run (no model), and the link that plays it with a map and voice. Quote it rather than rewording its figures.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "type": "string",
+      "description": "The run_id screen_place gave (22 characters)"
+     }
+    },
+    "required": [
+     "run_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,127 @@
+// tobler-mcp's rules, apart from Cloudflare's classes so Node can test them (B6, 5 Dec 2026): who may call (keys), the
+// MCP JSON-RPC exchange, and one tool call on a key's desk with its limits, its stored run and its reply.
+// mcp/worker.js wires these to Durable Objects, R2 and the container; mcp/test/desk.test.mjs runs them with fakes.
+import { screenText, planText, briefingText, toolResult, toolError, KEPT_DAYS } from "./replies.mjs";
+
+export const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+export const SERVER = { name: "tobler", title: "Tobler", version: "1.0.0" };
+export const INSTRUCTIONS = [
+  "Tobler screens a site for environmental constraints from published data and says where each finding came from.",
+  "Usual flow: find_place (a name, or coordinates) → make_place (the site, from a candidate) → plan_screen (show the person what will be checked, and ask) → screen_place → get_run or get_briefing for follow-up.",
+  "Tobler does all geometry and measuring in code. Never work out distances, areas or positions yourself; quote Tobler's figures as given.",
+  "\"Not checked\" means a source didn't answer or has no data for the place: it is never \"none\". Always tell the person what wasn't checked.",
+  "Every finding names its source and licence; keep those with any figure you pass on.",
+  `Screens are limited per key per day. Runs and their links are kept for ${KEPT_DAYS} days; anyone with a link can open it.`,
+].join("\n");
+
+export async function sha256hex(s) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// The key from a request: Authorization: Bearer, x-api-key, or the address /k/<key>/mcp (for hosts that can't send a
+// header; Claude's request headers are in beta). Returns { key, path } or null.
+export function keyFrom(request) {
+  const url = new URL(request.url);
+  const m = url.pathname.match(/^\/k\/([A-Za-z0-9_-]{20,100})\/mcp$/);
+  if (m) return { key: m[1], path: "/mcp" };
+  const auth = request.headers.get("authorization") || "";
+  const b = auth.match(/^Bearer\s+(\S+)$/i);
+  if (url.pathname !== "/mcp") return null;
+  if (b) return { key: b[1], path: "/mcp" };
+  const x = request.headers.get("x-api-key");
+  return x ? { key: x.trim(), path: "/mcp" } : null;
+}
+
+// Which key this is. keys: mcp/keys.json's list ({ id, sha256, screens_per_day, calls_per_day }); a key is stored only
+// as its SHA-256, so the repo holds no key. The deploy check's key is worked out from a secret the Worker already
+// has, as tobler-api's log-reading key is, so no new secret is needed. Returns the key's record or null.
+export async function whichKey(key, { keys = [], checkSecret = "" } = {}) {
+  if (!key) return null;
+  const h = await sha256hex(key);
+  const k = keys.find((x) => x.sha256 === h && !x.revoked);
+  if (k) return { id: k.id, hash: h, screens_per_day: k.screens_per_day ?? 10, calls_per_day: k.calls_per_day ?? 500 };
+  if (checkSecret && key === await sha256hex(`tobler-mcp-check:${checkSecret}`)) return { id: "deploy-check", hash: h, screens_per_day: 3, calls_per_day: 100 };
+  return null;
+}
+
+// What a screen cost, in US dollars, from its token use (Haiku 5.5: $0.10 a million in, $0.50 out; cache reads at
+// $0.01). A call over 100,000 tokens is billed at five times every rate; the run's usage is a total over its calls,
+// so a total over 100,000 is priced at the higher rate to be safe (it overstates, never understates).
+export function screenCost(usage = {}) {
+  const inT = +usage.input_tokens || 0, outT = +usage.output_tokens || 0, cached = +usage.cache_read_input_tokens || 0;
+  const k = inT + cached > 100000 ? 5 : 1;
+  return k * (inT * 0.10 + outT * 0.50 + cached * 0.01) / 1e6;
+}
+
+// One MCP JSON-RPC message. callTool(name, args) → an MCP tool result. Returns the reply, or null for a notification.
+export async function rpc(msg, { tools, callTool }) {
+  const { id, method, params = {} } = msg || {};
+  const ok = (result) => ({ jsonrpc: "2.0", id, result });
+  const fail = (code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+  if (!msg || msg.jsonrpc !== "2.0" || typeof method !== "string") return fail(-32600, "Invalid request");
+  switch (method) {
+    case "initialize": {
+      const v = PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0];
+      return ok({ protocolVersion: v, capabilities: { tools: {} }, serverInfo: SERVER, instructions: INSTRUCTIONS });
+    }
+    case "ping": return ok({});
+    case "tools/list": return ok({ tools });
+    case "tools/call": {
+      if (!tools.some((t) => t.name === params.name)) return fail(-32602, `Unknown tool ${params.name}`);
+      try { return ok(await callTool(params.name, params.arguments || {})); }
+      catch (e) { return ok(toolError(String(e?.message || e).slice(0, 400))); }
+    }
+    default:
+      if (method.startsWith("notifications/")) return null;
+      return fail(-32601, `Method not found: ${method}`);
+  }
+}
+
+const day = (now) => new Date(now()).toISOString().slice(0, 10);
+
+// One tool call on a key's desk. deps (all async unless said):
+//   loadDesk() → desk object; saveDesk(desk)
+//   engine(tool, args, desk, { code }) → { result, desk, code?, usage?, when? }  (the container)
+//   count(name, by) → the new count for today (per key: "screens", "calls")
+//   ledger: { spent() → USD today, add(usd), screens() → screens today, all keys }
+//   runs: { put(id, code, meta), get(id) → code or null }
+//   runIdOf(code) → id; checkCode(code) → throws if it isn't a storable run
+//   base: the site's address for links; capUsd, capScreens: today's ceilings across all keys
+export async function deskCall(name, args, key, deps) {
+  const { loadDesk, saveDesk, engine, count, ledger, runs, runIdOf, checkCode, base, capUsd = 6, capScreens = 60, now = Date.now } = deps;
+  if (await count("calls", 1) > key.calls_per_day) return toolError(`This key has used its ${key.calls_per_day} calls for today. They reset at midnight UTC.`);
+
+  if (name === "get_run" || name === "get_briefing") {
+    const id = String(args.run_id || "").trim();
+    const code = /^[A-Za-z0-9_-]{22}$/.test(id) ? await runs.get(id) : null;
+    if (!code) return toolError(`No run "${id}": it may have expired (runs are kept ${KEPT_DAYS} days) or the id was cut short.`);
+    const out = await engine(name, args, { places: [] }, { code });
+    if (name === "get_briefing") return toolResult(briefingText(out.result, { id, base }), { run_id: id, ...out.result });
+    return toolResult(JSON.stringify(out.result), { run_id: id, ...out.result });
+  }
+
+  const desk = await loadDesk();
+  if (name === "screen_place") {
+    // The circuit breaker first: one ceiling on spend and one on screens across every key, then the key's own count.
+    if ((await ledger.spent()) >= capUsd || (await ledger.screens()) >= capScreens) return toolError("Tobler's daily limit for screens is reached across all users. It resets at midnight UTC; plan_screen and the other tools still work.");
+    const used = await count("screens", 1);
+    if (used > key.screens_per_day) { await count("screens", -1); return toolError(`This key has used its ${key.screens_per_day} screens for today. They reset at midnight UTC; plan_screen and the other tools still work.`); }
+    let out;
+    try { out = await engine(name, args, desk, {}); }
+    catch (e) { await count("screens", -1); throw e; }
+    await ledger.add(screenCost(out.usage || {}));
+    let id = null;
+    if (out.code) {
+      try { await checkCode(out.code); id = await runIdOf(out.code); await runs.put(id, out.code, { key: key.id, stored: new Date(now()).toISOString(), day: day(now) }); }
+      catch { id = null; }
+    }
+    await saveDesk(out.desk || desk);
+    return toolResult(screenText(out.result, { id, base, when: out.when, place: out.place || null }), { ...(id ? { run_id: id, report: `${base}/report?run=${id}`, briefing: `${base}/video?run=${id}` } : {}), ...out.result });
+  }
+
+  const out = await engine(name, args, desk, {});
+  await saveDesk(out.desk || desk);
+  if (name === "plan_screen") return toolResult(planText(out.result), out.result);
+  return toolResult(JSON.stringify(out.result), out.result);
+}

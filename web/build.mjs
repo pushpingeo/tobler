@@ -11,7 +11,7 @@ const dist = join(web, "dist");
 
 // Never served: the evaluation set (answer sheets), build and test code, the Workers, notes, repo plumbing, and any
 // skill the model reads (B3, 5 Dec): only the ones code runs in the page stay served (js/skillref.js PUBLIC_SKILLS).
-const SKIP = [/^skills\/(?!(developable-area|video-briefing|cartography)\/)/, /^eval\//, /^scripts\//, /^test\//, /^worker\//, /^web\//, /^docs\//, /^\.github\//, /^\./,
+const SKIP = [/^skills\/(?!(developable-area|video-briefing|cartography)\/)/, /^eval\//, /^scripts\//, /^test\//, /^worker\//, /^web\//, /^mcp\//, /^docs\//, /^\.github\//, /^\./,
   /^CLAUDE\.md$/, /^README\.md$/, /^package(-lock)?\.json$/, /^_headers$/, /^data\/eval_set\.csv$/];
 const MAX = 25 * 1024 * 1024; // Workers static assets: 25 MiB a file
 

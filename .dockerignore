@@ -1,0 +1,17 @@
+# For mcp/Dockerfile (its build context is the repo's root): send only what the engine needs.
+**
+!package.json
+!js/**
+!catalogue/**
+!data/ref/**
+!skills/**
+!scripts/private-skills.mjs
+!scripts/atlas-client.mjs
+!scripts/firms-client.mjs
+!worker/private/package.json
+!worker/private/src/**
+!worker/private/dist/**
+!mcp/engine.mjs
+!mcp/server.mjs
+js/vendor/ort-*/**
+js/vendor/maplibre-gl.*

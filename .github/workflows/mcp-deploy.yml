@@ -1,0 +1,53 @@
+name: MCP deploy
+# Tests and deploys tobler-mcp (mcp/): the Worker and its container, whose image holds Tobler's core and the private
+# skills, so it's rebuilt whenever the core changes. Loads the Worker's secrets from the repo's existing ones, then runs
+# the scripted MCP client against the live Worker with the deploy check's key (worked out from ATLAS_MCP_KEY, so no
+# new secret). By hand with screen=yes it also runs one real screen (one model call, about a cent).
+on:
+  workflow_dispatch:
+    inputs:
+      screen: { description: "Run one real screen in the live check (yes/no)", default: "no" }
+  push:
+    branches: [main]
+    paths: ['mcp/**', 'js/**', 'catalogue/**', 'data/ref/**', 'skills/**', 'scripts/private-skills.mjs', 'scripts/atlas-client.mjs', 'scripts/firms-client.mjs', '.dockerignore', '.github/workflows/mcp-deploy.yml']
+concurrency: { group: mcp-deploy, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
+      CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+    steps:
+      - uses: actions/checkout@v4
+      - name: The private skills and prompts (pushpingeo/tobler-skills)
+        uses: actions/checkout@v4
+        with: { repository: pushpingeo/tobler-skills, token: "${{ secrets.TOBLER_SKILLS_TOKEN }}", path: worker/private }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Bundle and test the skills
+        run: cd worker/private && npm test
+      - name: Tests (offline engine, desk rules, the tool list)
+        run: cd mcp && npm ci && npm test
+      - name: Deploy (builds the container image with Docker)
+        run: cd mcp && npx wrangler deploy
+      - name: Load secrets into the Worker
+        env:
+          ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
+          ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
+          FIRMS_MAP_KEY: "${{ secrets.FIRMS_MAP_KEY }}"
+        run: |
+          cd mcp
+          jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, ATLAS_MCP_KEY: env.ATLAS_MCP_KEY, FIRMS_MAP_KEY: env.FIRMS_MAP_KEY} | with_entries(select(.value != ""))' > /tmp/secrets.json
+          echo "Loading: $(jq -r 'keys | join(", ")' /tmp/secrets.json)"
+          npx wrangler secret bulk /tmp/secrets.json
+          rm /tmp/secrets.json
+      - name: Check it live (scripted MCP client)
+        env:
+          ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
+          SCREEN: "${{ github.event.inputs.screen || 'no' }}"
+        run: |
+          sleep 20
+          echo "--- what it is"; curl -s https://tobler-mcp.robdunfey.workers.dev/; echo
+          MCP_KEY=$(printf 'tobler-mcp-check:%s' "$ATLAS_MCP_KEY" | sha256sum | cut -d' ' -f1) \
+          MCP_URL=https://tobler-mcp.robdunfey.workers.dev/mcp node mcp/client-check.mjs

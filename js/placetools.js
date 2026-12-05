@@ -335,7 +335,9 @@ export function createPlaceTools(host) {
   // The person's licence settings, for every catalogue search (Esri MLA and non-commercial data are off by default).
   const allowed = () => ({ esri: !!host.esriLicence?.(), nonCommercial: !!host.nonCommercial?.() });
   const cands = new Map();
-  let n = 0;
+  // Candidates count from C1 in a conversation; a host that keeps candidates between separate calls (MCP, where each
+  // call builds the tools afresh) says where to carry on counting, so a new C id never overwrites a kept one.
+  let n = host.candidateStart || 0;
   const keep = (c) => { const id = `C${++n}`; cands.set(id, { ...c, id }); return id; };
   // A place the analyst built from words is still the analyst's to rebuild or clear while it's a proposal, or after the
   // person said "Not quite" (status "revising"): a rejected proposal isn't the person's (Shell House, Perth, 24 Nov:

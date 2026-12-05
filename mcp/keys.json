@@ -1,0 +1,12 @@
+{
+ "note": "Keys for tobler-mcp, stored as SHA-256 only (mcp/README.md says how to add one). revoked: true turns one off.",
+ "keys": [
+  {
+   "id": "rob",
+   "sha256": "69d0de59a24ee5669b272fc825915432012d44fe36228ecc56e8b0aa0bd85d1a",
+   "screens_per_day": 10,
+   "calls_per_day": 500,
+   "made": "2026-12-05"
+  }
+ ]
+}

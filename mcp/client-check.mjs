@@ -1,0 +1,67 @@
+// A scripted MCP client for tobler-mcp: the B6 test. Talks to the server as an MCP host does (JSON-RPC over POST) and
+// checks each step's reply. Used by mcp-deploy.yml against the live Worker with the deploy check's key, and by hand.
+//   MCP_URL=https://tobler-mcp.robdunfey.workers.dev/mcp MCP_KEY=… [SCREEN=yes] [SITE="55.9776, -3.6011"] node mcp/client-check.mjs
+// Without SCREEN=yes it stops after the plan, so no model is called and no screen is counted.
+const URL_ = process.env.MCP_URL || "https://tobler-mcp.robdunfey.workers.dev/mcp";
+const KEY = process.env.MCP_KEY || "";
+const SITE = process.env.SITE || "55.9776, -3.6011";
+const screen = process.env.SCREEN === "yes";
+let id = 0, bad = 0;
+const ok = (cond, what) => { console.log(`${cond ? "PASS" : "FAIL"} ${what}`); if (!cond) bad++; return cond; };
+async function send(method, params, { key = KEY } = {}) {
+  const r = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }) });
+  const text = await r.text();
+  let j = null; try { j = JSON.parse(text); } catch { /* not JSON */ }
+  return { status: r.status, j, text };
+}
+const call = async (name, args) => {
+  const t0 = Date.now();
+  const r = await send("tools/call", { name, arguments: args });
+  const res = r.j?.result || {};
+  const text = res.content?.[0]?.text || r.j?.error?.message || r.text.slice(0, 300);
+  console.log(`   ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s): ${text.replace(/\s+/g, " ").slice(0, 400)}`);
+  return { ...res, text, status: r.status };
+};
+const noCoordinates = (o) => !/"coordinates"\s*:/.test(JSON.stringify(o));
+
+ok((await send("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "x" } }, { key: "" })).status === 401, "no key: 401");
+ok((await send("initialize", { protocolVersion: "2025-06-18" }, { key: "not-a-real-key-0123456789" })).status === 401, "a wrong key: 401");
+const init = await send("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "tobler-client-check", version: "1" } });
+ok(init.j?.result?.serverInfo?.name === "tobler", `initialize (${init.status} ${init.j?.result?.protocolVersion})`);
+const list = await send("tools/list", {});
+const names = (list.j?.result?.tools || []).map((t) => t.name);
+ok(["find_place", "make_place", "plan_screen", "screen_place", "get_run", "get_briefing"].every((n) => names.includes(n)), `tools/list: ${names.join(", ")}`);
+
+let r = await call("find_place", { query: SITE });
+const cand = r.structuredContent?.candidates?.[0]?.id;
+ok(!r.isError && cand, `find_place gives a candidate (${cand})`);
+const name = `Check ${new Date().toISOString().slice(11, 19)}`;
+r = await call("make_place", { anchor: cand, shape: "square", area_km2: 1, words: `a 1 km² site at ${SITE}`, match: "none", reason: "typed coordinates", name, site_defined: true });
+ok(!r.isError && r.structuredContent?.place_now?.name === name, "make_place builds the site");
+ok(noCoordinates(r.structuredContent), "make_place's reply holds no outline");
+r = await call("list_places", {});
+ok((r.structuredContent?.places || []).some((p) => p.name === name), "list_places keeps it for the key");
+r = await call("plan_screen", { place: name, asset_type: "solar" });
+ok(!r.isError && r.structuredContent?.will?.checks > 0, `plan_screen (${r.structuredContent?.will?.checks} checks)`);
+r = await call("measure", { from: name });
+ok(!r.isError, "measure");
+
+if (screen) {
+  r = await call("screen_place", { place: name, asset_type: "solar" });
+  const run = r.structuredContent?.run_id;
+  ok(!r.isError && /^[A-Za-z0-9_-]{22}$/.test(run || ""), `screen_place stores the run (${run})`);
+  ok(/Report: https:\/\/\S+\/report\?run=/.test(r.text) && /not checked/i.test(r.text), "the reply has the report link and says what wasn't checked");
+  ok(noCoordinates(r.structuredContent), "the screen's reply holds no coordinates");
+  if (run) {
+    r = await call("get_run", { run_id: run });
+    ok(!r.isError && r.structuredContent?.site === name, "get_run reads the stored run");
+    r = await call("get_briefing", { run_id: run });
+    ok(!r.isError && /video\?run=/.test(r.text), "get_briefing gives the script and its link");
+    const page = await fetch(`https://asktobler.com/runs/${run}`);
+    ok(page.ok && (await page.text()).startsWith("v1."), `asktobler.com/runs/${run} opens it (${page.status})`);
+  }
+}
+r = await call("get_run", { run_id: "AAAAAAAAAAAAAAAAAAAAAA" });
+ok(r.isError && /expired/.test(r.text), "an unknown run is a plain refusal");
+console.log(bad ? `${bad} checks failed` : "all checks passed");
+process.exitCode = bad ? 1 : 0;

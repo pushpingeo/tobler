@@ -1,0 +1,156 @@
+// The MCP engine (B6, 5 Dec 2026): Tobler's own tools, run in Node for an MCP host (Claude Desktop, Copilot). It runs in
+// the container behind tobler-mcp, and in tests. Nothing here is new method: the place tools are the page's
+// (js/placetools.js) and the screen is the page's sealed run (js/core.js, js/ntrrun.js), as the replay gate runs it.
+//
+// Each call is stateless. The Worker keeps a key's desk (its places and found candidates) and passes it in with every
+// call; the engine builds the tools afresh around it, runs one tool, and hands the desk back with the result. So the
+// container keeps nothing between calls, and any instance can answer any call.
+//
+// What the host's model reads follows the page's rules for Tobler's own analyst (invariant 3): names, sizes, distances
+// and at most a centre, never coordinate lists. The one exception, as on the page, is a person's own file or typed
+// coordinates, passed through as given.
+import { readFileSync } from "node:fs";
+import * as R from "../js/reference.js";
+import { loadCore, createCore } from "../js/core.js";
+import { createPlaceTools } from "../js/placetools.js";
+import { shareCode, decodeRun } from "../js/share.js";
+import { buildBriefing, briefingLines, canBrief, skillVersion } from "../js/briefing.js";
+import { checkBriefing } from "../js/briefingcheck.js";
+import { parseSkill } from "../js/converse.js";
+
+const json = (p) => JSON.parse(readFileSync(p, "utf8"));
+export const UA = { "User-Agent": "tobler-mcp/1.0 (+https://asktobler.com)" };
+
+// The environment a call runs in: how it reaches the model, the atlas, the EPSG registry, NASA FIRMS and the network.
+// Tests pass fakes; the container passes the real ones (mcp/server.mjs).
+export function createEngine({ callClaude, atlas = null, epsg = null, firms = null, fetchFn = globalThis.fetch, model = "", readCore, now } = {}) {
+  if (!readCore) throw new Error("readCore is needed (the core's files and the skills' manifest)");
+  const ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
+  const briefingSkill = parseSkill(readFileSync("skills/video-briefing/SKILL.md", "utf8"));
+
+  // A fresh host, core and tool set around a desk. Returns what the call needs; the desk is changed in place.
+  async function open(desk, { words = "" } = {}) {
+    const data = await loadCore(readCore, {});
+    const list = desk.places;
+    let record = null;
+    const host = {
+      ref, headers: UA, list, epsg, firms,
+      candidateStart: desk.next_candidate || 0,
+      transformationChoice: () => "choose", esriLicence: () => false, nonCommercial: () => false,
+      fetchFn: (url, opts = {}) => fetchFn(url, { ...opts, headers: { ...UA, ...(opts.headers || {}) } }),
+      atlas,
+      places: () => list,
+      findPlace: (n) => list.find((p) => p.name.toLowerCase() === String(n).toLowerCase()) || list.find((p) => p.alias?.toLowerCase() === String(n).toLowerCase()),
+      addPlace({ feature, origin, name, given }) {
+        const alias = `Area ${desk.next_place = (desk.next_place || 0) + 1}`;
+        let nm = name || alias;
+        for (let k = 2; list.some((q) => q.name.toLowerCase() === nm.toLowerCase()); k++) nm = `${name || alias} (${k})`;
+        const p = { id: `m${desk.next_place}-${Date.now().toString(36)}`, name: nm, alias, given, feature, origin, status: "proposed", edits: [] };
+        list.push(p);
+        return p;
+      },
+      updatePlace(name, feature, change) { const p = host.findPlace(name); p.feature = feature; p.edits.push({ change }); },
+      renamePlace(name, to) { host.findPlace(name).name = to; },
+      removePlace(name) { const i = list.findIndex((p) => p.name.toLowerCase() === String(name).toLowerCase()); if (i >= 0) list.splice(i, 1); },
+      // No map here: findings aren't drawn. The tools' replies still say what was found.
+      addFindings() {}, showFindings: () => ({ shown: 0 }), clearFindings() {}, showArea() {},
+      // The host model's own words for this call are the person's words as far as Tobler can know them (make_place's
+      // distance clues must quote them).
+      personSaid: () => words, personMessages: () => (words ? [words] : []), lastPersonText: () => words,
+    };
+    createCore({ data, host, callClaude, model, onRun: (rec) => { record = rec; }, ...(now ? { now } : {}) });
+    const tools = createPlaceTools(host);
+    for (const c of desk.candidates || []) tools.candidates.set(c.id, c);
+    return { host, data, tools, record: () => record };
+  }
+
+  // Keep what a call found: candidates are numbered on from the desk's count, so ids never repeat for a key.
+  function settle(desk, tools) {
+    const all = [...tools.candidates.values()];
+    const top = all.reduce((m, c) => Math.max(m, +String(c.id).slice(1) || 0), desk.next_candidate || 0);
+    // The newest 60 are enough to build from; older ones drop off so a desk can't grow without end.
+    desk.candidates = all.sort((a, b) => (+a.id.slice(1)) - (+b.id.slice(1))).slice(-60);
+    desk.next_candidate = top;
+  }
+
+  // A place as the host's model may read it: its name, how it was made, its size, a centre and one line on where it
+  // is (Natural Earth; R.summaryLine), never its outline.
+  async function describePlace(p) {
+    const d = await R.describe(ref, p.feature).catch(() => null);
+    const c = p.feature.geometry.type === "Point" ? p.feature.geometry.coordinates : d?.centroid;
+    return { name: p.name, made: p.origin?.method || "drawn", geometry: p.feature.geometry.type,
+      ...(d?.area_km2 != null ? { area_km2: d.area_km2 } : {}), ...(d?.length_km != null ? { length_km: d.length_km } : {}),
+      ...(c ? { centre: { lat: +(+c[1]).toFixed(4), lon: +(+c[0]).toFixed(4) } } : {}),
+      ...(d ? { where: R.summaryLine(d) } : {}), ...(p.origin?.confidence ? { confidence: p.origin.confidence } : {}) };
+  }
+
+  // The screen's inputs, from the MCP tool's arguments (what the page's screen_site takes).
+  const screenInputs = (a) => ({
+    asset_type: a.asset_type || "other", ...(a.planned ? { planned: String(a.planned) } : {}), assumed: !!a.assumed,
+    ...(a.capacity_mw != null ? { capacity_mw: +a.capacity_mw } : {}), ...(a.tip_height_m != null ? { tip_height_m: +a.tip_height_m } : {}),
+    ...(a.stage ? { stage: a.stage } : {}), ...(a.focus ? { focus: String(a.focus) } : {}),
+    ...(Array.isArray(a.distances) && a.distances.length ? { distances: a.distances } : {}), extent: a.extent === "inside" ? "inside" : "around",
+  });
+  const needPlace = (host, name) => {
+    const p = host.findPlace(name || "");
+    if (!p) throw new Error(`No place called "${name}". Use find_place and make_place first (places so far: ${host.places().map((q) => q.name).join(", ") || "none"}).`);
+    return p;
+  };
+
+  // One tool. desk: { places, candidates, next_candidate, next_place }, changed in place. code: a stored run's share
+  // code, for the tools that read a run. Returns { result } and, after a screen, { code, usage }.
+  async function call(name, args = {}, desk = {}, { code = null } = {}) {
+    desk.places = desk.places || [];
+    desk.candidates = desk.candidates || [];
+    if (name === "find_place" || name === "make_place" || name === "find_features_near" || name === "measure") {
+      const o = await open(desk, { words: args.words || args.query || "" });
+      const input = name === "find_features_near" ? (({ theme, ...rest }) => rest)(args) : args;
+      const out = await o.tools.exec(name, input);
+      settle(desk, o.tools);
+      if (name === "make_place" && out && !out.error) {
+        const p = o.host.findPlace(out.place || out.name || "") || desk.places.at(-1);
+        if (p) out.place_now = await describePlace(p);
+      }
+      return { result: out };
+    }
+    if (name === "list_places") {
+      return { result: { places: await Promise.all(desk.places.map(describePlace)) } };
+    }
+    if (name === "plan_screen") {
+      const o = await open(desk);
+      const p = needPlace(o.host, args.place);
+      const will = await o.host.screening.preview(screenInputs(args), p);
+      return { result: { place: await describePlace(p), will } };
+    }
+    if (name === "screen_place") {
+      const o = await open(desk);
+      const p = needPlace(o.host, args.place);
+      await o.host.screening.screen(screenInputs(args), p);
+      const record = o.record();
+      if (!record) throw new Error("The screen ended without a run.");
+      const share = await shareCode(record);
+      o.host.screening.restore?.(record);
+      const detail = o.host.screening.getRun(record.tobler_run.id);
+      return { result: detail, place: await describePlace(p), code: share.tooLong ? null : share.code, usage: record.tobler_run.usage || null,
+        when: record.tobler_run.finished_at || null };
+    }
+    if (name === "get_run" || name === "get_briefing") {
+      if (!code) throw new Error("No such run: it may have expired (runs are kept 90 days).");
+      const record = await decodeRun(code);
+      if (name === "get_briefing") {
+        if (!canBrief(record)) return { result: { not_available: "This run has no briefing (only constraints screens have one)." } };
+        const b = buildBriefing(record, { lines: briefingLines(briefingSkill), version: skillVersion(briefingSkill) });
+        // As on the page: a briefing that fails its read-back (js/briefingcheck.js) isn't given out.
+        const ok = checkBriefing(b, record);
+        if (!ok.ok) return { result: { not_available: `This run's briefing didn't pass its check (${ok.problems.slice(0, 2).join("; ")}), so it isn't given.` } };
+        // Scenes as text only: titles and sentences, no cards or map positions.
+        return { result: { site: b.site, seconds: b.seconds, words: b.words, scenes: b.scenes.map((s) => ({ title: s.title, text: s.text })) } };
+      }
+      const o = await open({ places: [] });
+      o.host.screening.restore?.(record);
+      return { result: o.host.screening.getRun(record.tobler_run.id) };
+    }
+    throw new Error(`Unknown tool ${name}`);
+  }
+  return { call };
+}

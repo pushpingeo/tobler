@@ -1,0 +1,51 @@
+name = "tobler-mcp"
+main = "worker.js"
+compatibility_date = "2026-08-01"
+workers_dev = true
+
+# Workers Logs, kept here so a deploy never switches them off.
+[observability]
+enabled = true
+
+[vars]
+# Where report and briefing links point.
+PUBLIC_BASE = "https://asktobler.com"
+# The circuit breaker, across every key, per UTC day: about £5 of model spend (Rob, 4 Dec: testers' total £5 a day),
+# and a ceiling on screens.
+SPEND_CAP_USD = "6"
+SCREENS_CAP = "60"
+# Container instances to spread calls over (no more than max_instances below).
+BOXES = "2"
+
+# Secrets (set by .github/workflows/mcp-deploy.yml from the repo's existing secrets, never pasted):
+#   ANTHROPIC_API_KEY, ATLAS_MCP_KEY, FIRMS_MAP_KEY
+
+# Stored runs and each key's desk: the bucket tobler-web uses (90-day rule on every object), under mcp/.
+[[r2_buckets]]
+binding = "RUNS"
+bucket_name = "tobler-runs"
+
+[[durable_objects.bindings]]
+name = "DESK"
+class_name = "Desk"
+
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "Ledger"
+
+[[durable_objects.bindings]]
+name = "BOX"
+class_name = "Box"
+
+# The engine: Node, the core and the private skills (mcp/Dockerfile; build context is the repo's root).
+# standard-1: 1/2 vCPU, 4 GiB. The spike's biggest site (R1) needs about 320 MB of heap, more than a Worker's 128 MB.
+[[containers]]
+class_name = "Box"
+image = "./Dockerfile"
+image_build_context = ".."
+instance_type = "standard-1"
+max_instances = 2
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Desk", "Ledger", "Box"]

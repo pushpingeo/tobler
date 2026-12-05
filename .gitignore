@@ -3,3 +3,4 @@ node_modules/
 __pycache__/
 web/dist/
 worker/private
+.dev.vars

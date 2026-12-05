@@ -62,7 +62,8 @@ export async function runs(request, env) {
   const id = url.pathname.slice("/runs/".length);
   if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Method not allowed" }, 405);
   if (!RUN_ID.test(id)) return json({ error: "Not found" }, 404);
-  const obj = await env.RUNS.get(`web/${id}`);
+  // Runs stored from the pages are under web/, runs from tobler-mcp (B6) under mcp/: one link form for both.
+  const obj = (await env.RUNS.get(`web/${id}`)) || (await env.RUNS.get(`mcp/${id}`));
   if (!obj) return json({ error: "This run has expired or never existed." }, 404);
   return new Response(request.method === "HEAD" ? null : obj.body, { headers: {
     "content-type": "text/plain; charset=utf-8", "cache-control": "private, max-age=3600",

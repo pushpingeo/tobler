@@ -8,7 +8,7 @@ import { served } from "./build.mjs";
 
 // What's served.
 const s = served(["index.html", "js/core.js", "eval/replay/R1/expected.json", "scripts/x.mjs", "test/a.mjs", "worker/worker.js",
-  "web/worker.js", "docs/decisions.md", ".github/workflows/a.yml", ".nojekyll", "CLAUDE.md", "README.md", "package.json",
+  "web/worker.js", "mcp/worker.js", "mcp/keys.json", "docs/decisions.md", ".github/workflows/a.yml", ".nojekyll", "CLAUDE.md", "README.md", "package.json",
   "package-lock.json", "_headers", "data/eval_set.csv", "data/ref/towns/x.json", "coi-sw.js", "robots.txt", "skills/a/SKILL.md",
   "skills/ntr-screening/SKILL.md", "skills/place-finding/operations.md", "skills/developable-area/SKILL.md", "skills/video-briefing/SKILL.md", "skills/cartography/SKILL.md"]);
 // Skills the model reads are never served (B3); the ones code runs in the page are.
@@ -82,6 +82,13 @@ r = await runs(new Request("https://asktobler.com/runs"), env); assert.equal(r.s
 r = await runs(new Request(`https://asktobler.com/runs/${id}`, { method: "DELETE" }), env); assert.equal(r.status, 405);
 allowed = false; r = await runs(post(code), env); assert.equal(r.status, 429); allowed = true;
 assert.equal(bucket.size, 1, "nothing else was stored");
+// A run stored by tobler-mcp (under mcp/, B6) opens by the same link; web/ is read first.
+const mcpId = "M".repeat(22);
+bucket.set(`mcp/${mcpId}`, { v: "v1.FROM-MCP" });
+r = await runs(new Request(`https://asktobler.com/runs/${mcpId}`), env);
+assert.equal(r.status, 200); assert.equal(await r.text(), "v1.FROM-MCP");
+bucket.set(`web/${mcpId}`, { v: "v1.FROM-WEB" });
+assert.equal(await (await runs(new Request(`https://asktobler.com/runs/${mcpId}`), env)).text(), "v1.FROM-WEB");
 // Everything else is still a static file.
 assert.equal(await (await worker.fetch(new Request("https://asktobler.com/report"), env)).text(), "asset");
 

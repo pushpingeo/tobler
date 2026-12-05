@@ -4631,3 +4631,41 @@ on the card. Two unnamed OpenStreetMap ponds, 87 m and 106 m from the edge, abou
 - Checks only; no answer can change. All three pass in Chrome: `run-card` with no page errors, `search-area` 48/48,
   `budget` with no failures.
 
+## 5 Dec: B6, MCP v1 (tobler-mcp, with its container; Rob's go, 07:23)
+
+Rob: build B6, container included ("it's fine to add the container as well"). What was built (`mcp/`, its README):
+- **`tobler-mcp`**, a new Worker at tobler-mcp.robdunfey.workers.dev/mcp: MCP over Streamable HTTP with JSON replies
+  (no event stream), as the atlas's server does. Nine tools: `find_place`, `make_place`, `list_places`,
+  `find_features_near`, `measure`, `plan_screen`, `screen_place`, `get_run`, `get_briefing`. Their input schemas are
+  generated from the page's own (`mcp/build-tools.mjs` → `mcp/tools.json`; root `npm test` fails if it's stale).
+- **The work runs in a container** (Cloudflare Containers, `standard-1`, at most 2, stopped after 10 idle minutes):
+  Node runs the page's own tools and the sealed screen through `js/core.js` (`mcp/engine.mjs`, `mcp/server.mjs`), as
+  the gate does. The image holds the core and the private skills (built in `mcp-deploy.yml` with `tobler-skills`
+  checked out, as `worker-deploy.yml` does). It calls Anthropic, the atlas and FIRMS with the repo's existing keys,
+  loaded into the Worker as secrets by the workflow: no new secret.
+- **State:** each key has a desk (its places and found candidates) in `tobler-runs` under `mcp/desk/`, taken one call
+  at a time by a Durable Object per key. The container keeps nothing between calls. `createPlaceTools` takes
+  `host.candidateStart` so candidate ids carry on across calls (C2 after C1) instead of restarting.
+- **Runs** are stored as the same share code the pages store, under `mcp/<id>` (tobler-web reads `web/` then `mcp/`),
+  so `asktobler.com/report?run=<id>` and `/video?run=<id>` open them. 90 days, by the bucket's rule.
+- **Keys and limits:** keys stored only as SHA-256 in `mcp/keys.json` (`node mcp/new-key.mjs <id>`); a key in
+  `Authorization: Bearer`, `x-api-key`, or the address (`/k/<key>/mcp`, because claude.ai's request headers are a beta
+  not every account has). Per key per day: 10 screens, 500 calls. Across all keys per day: about £5 of model spend
+  (`SPEND_CAP_USD` 6) and 60 screens, then a plain "daily limit reached". A refused or failed screen isn't counted.
+  Spend is priced from the run's token use at Haiku 5.5's rates, and at five times them when a run's total input is over
+  100,000 tokens (it can overstate, never understate). The deploy check's key is worked out from `ATLAS_MCP_KEY`.
+- **What the host's model reads** keeps the page's rules: no geometry (names, sizes, distances, at most a centre), the
+  plan before a run (`plan_screen`'s description says to show it and ask), "not checked" listed with its reason and
+  never "none", sources with every flag, figures quoted as Tobler's. The briefing is given only if it passes
+  `checkBriefing`, as on the page, and as titles and text (no cards or positions).
+- **Not in v1:** OAuth (comes with accounts, B7), mcp.asktobler.com (asked first: a live domain), the developable area,
+  the desk study, bring-in layers, a map in the reply. `tobler-web` no longer serves `mcp/`.
+- **Tested here:** `mcp` tests (desk rules with fakes; the engine offline: find, make, plan, screen with a faked model,
+  get_run, get_briefing); the container image built and run under Docker; the Worker, both Durable Objects and the
+  container together under `wrangler dev`, with the scripted client (`mcp/client-check.mjs`) passing every step up to
+  the plan. A real screen can't run here (no route to Anthropic or the atlas): it runs in `mcp-deploy.yml` by hand with
+  `screen=yes`. Root `npm test`, `web/` tests, and the `loading`, `cards` and `study` browser checks (`placetools.js`
+  changed by one line).
+- Can't change an answer on the page. A screen through MCP is the page's screen; its inputs come from the host's
+  model's arguments rather than settled from the person's words (`settleFor`), so what's planned is what the host says.
+

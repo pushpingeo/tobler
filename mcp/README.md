@@ -1,0 +1,56 @@
+# tobler-mcp
+
+Tobler as a remote MCP server (B6, 5 Dec 2026): Claude Desktop, claude.ai or another MCP host can find a place, build a
+site, plan and run Tobler's constraints screen, and read back the run and its briefing. Live at
+`https://tobler-mcp.robdunfey.workers.dev/mcp` (mcp.asktobler.com waits for Rob's go).
+
+## How it fits together
+
+```
+MCP host ──POST /mcp──▶ tobler-mcp (Worker: keys, JSON-RPC)
+                          ├─ Desk (Durable Object, one per key): one call at a time, daily counts,
+                          │        places and candidates in R2 (tobler-runs, mcp/desk/<key hash>.json)
+                          ├─ Ledger (Durable Object, one per day): spend and screens across all keys
+                          └─ Box (container, standard-1): Node runs the page's own tools and sealed screen
+                                   (mcp/engine.mjs, mcp/server.mjs), stopped after 10 idle minutes
+Runs: tobler-runs mcp/<id>, opened by asktobler.com/report?run=<id> and /video?run=<id> (tobler-web reads web/ then mcp/)
+```
+
+- **Nothing new in method.** Place tools are `js/placetools.js`; the screen is `js/core.js` and `js/ntrrun.js`, as the
+  replay gate runs it. Tool schemas are taken from the page's (`node mcp/build-tools.mjs` writes `tools.json`; root
+  `npm test` fails if it's stale).
+- **The host's model never sees geometry** (invariant 3): names, sizes, distances and at most a centre.
+- **Runs are sealed.** One `screen_place` call is one whole run; `plan_screen` is the plan card, and its description
+  tells the host to show it and ask first.
+- **The model** is set in `js/config.js` (invariant 8); the container calls Anthropic with the repo's existing key.
+
+## Tools
+
+`find_place`, `make_place`, `list_places`, `find_features_near`, `measure`, `plan_screen`, `screen_place`, `get_run`,
+`get_briefing`. Descriptions for the host's model are in `build-tools.mjs`; replies are written by `replies.mjs`.
+
+## Keys and limits
+
+- A key goes in `Authorization: Bearer <key>` or `x-api-key`, or in the address: `/k/<key>/mcp` for hosts that can't
+  send a header (claude.ai's request headers are in beta).
+- Keys are stored only as SHA-256 in `keys.json`. Make one: `node mcp/new-key.mjs <id> [screens_per_day]` prints it
+  once; push, and the Worker redeploys. Turn one off with `"revoked": true`.
+- Per key per day: `screens_per_day` (10) and `calls_per_day` (500). Across all keys per day: `SPEND_CAP_USD` (6, about
+  £5) and `SCREENS_CAP` (60), in `wrangler.toml`. A refused or failed screen isn't counted.
+- The deploy check's key is `sha256("tobler-mcp-check:" + ATLAS_MCP_KEY)`, so it needs no secret of its own; 3 screens a day.
+
+## Connecting Claude Desktop
+
+Settings → Connectors → Add custom connector. URL `https://tobler-mcp.robdunfey.workers.dev/k/<your key>/mcp`
+(or the plain `/mcp` address with your key as a request header, where offered). No OAuth.
+
+## Tests
+
+- `cd mcp && npm test`: the tool list is current, the desk rules with fakes, and the engine offline (needs the private
+  skills at `worker/private`).
+- `node mcp/client-check.mjs`: a scripted MCP client against a server (`MCP_URL`, `MCP_KEY`, `SCREEN=yes` for a real
+  screen). Locally: put a real copy of `tobler-skills` at `worker/private` (Docker can't follow the symlink), write
+  `ATLAS_MCP_KEY=local-test-only` in `mcp/.dev.vars`, `cd mcp && npx wrangler dev --port 8788` (needs Docker), and use
+  the deploy check's key worked out from it. This workspace can't reach Anthropic, so a local screen fails at the model.
+- `mcp-deploy.yml` deploys on any change to the core or `mcp/`, then runs the client against the live Worker; by hand
+  with `screen=yes` it runs one real screen.

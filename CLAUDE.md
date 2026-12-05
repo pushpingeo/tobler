@@ -190,6 +190,11 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   `package.json`'s test line take main's and add your test back. Bring a clone up to date with `git merge --ff-only
   origin/main`. If the session's safety check refuses a push to main, don't work round it: push a branch and tell
   Rob. Rerun tests and browser checks after every rebase.
+- **MCP (B6, 5 Dec):** `tobler-mcp` (`mcp/`, its README): a Worker, Durable Objects per key and per day, and a
+  container running `mcp/engine.mjs` (the page's tools and the sealed screen in Node). `mcp-deploy.yml` redeploys it on
+  any change to `js/`, `catalogue/`, `data/ref/`, `skills/` or `mcp/` (its image holds the core), then runs
+  `mcp/client-check.mjs` live; dispatch it by hand after a change to `tobler-skills`, and with `screen=yes` for a real
+  screen. A change to a page tool's schema needs `node mcp/build-tools.mjs` (root `npm test` checks `mcp/tools.json`).
 - **ArcGIS app:** "Ask Tobler", client ID `4GhkbypqSzSYKEb2`, in Rob's own org (`linlithgow.maps.arcgis.com`), never
   an employer's. Redirects: asktobler.com, pushpingeo.github.io/tobler and localhost:8080, each `/oauth.html`.
 
