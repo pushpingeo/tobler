@@ -21,12 +21,13 @@ import { checkCode, runIdOf } from "../js/storedruns.js";
 import TOOLS from "./tools.json";
 import KEYS from "./keys.json";
 // The map view (MCP Apps spike): its page and MapLibre, as text (wrangler.toml's rules), put together once.
-import { APP_TOOLS, RESOURCES, SPIKE_KEYS, mapHtml, readResource } from "./apps.mjs";
+import { SPIKE_KEYS, mapHtml, mapUri, appSet } from "./apps.mjs";
 import MAP_VIEW from "./app/map.html";
 import MAPLIBRE_JS from "../js/vendor/maplibre-gl.js";
 import MAPLIBRE_CSS from "../js/vendor/maplibre-gl.css";
-let MAP_HTML = null;
+let MAP_HTML = null, APPS = null;
 const mapPage = () => (MAP_HTML ||= mapHtml(MAP_VIEW, { js: MAPLIBRE_JS, css: MAPLIBRE_CSS }));
+const apps = async () => (APPS ||= appSet(await mapUri(mapPage())));
 
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
 const day = () => new Date().toISOString().slice(0, 10);
@@ -52,8 +53,9 @@ export default {
     const desk = env.DESK.getByName(key.hash);
     const callTool = (name, args) => desk.tool(name, args, key, url.origin);
     const spike = SPIKE_KEYS.includes(key.id);
-    const tools = spike ? [...TOOLS.tools, ...APP_TOOLS] : TOOLS.tools;
-    const one = (m) => rpc(m, { tools, callTool, ...(spike ? { resources: RESOURCES, readResource: (uri) => readResource(uri, mapPage()) } : {}) });
+    const A = spike ? await apps() : null;
+    const tools = spike ? [...TOOLS.tools, ...A.tools] : TOOLS.tools;
+    const one = (m) => rpc(m, { tools, callTool, ...(spike ? { resources: A.resources, readResource: (uri) => A.read(uri, mapPage()) } : {}) });
     const out = Array.isArray(body) ? (await Promise.all(body.map(one))).filter(Boolean) : await one(body);
     return out && (!Array.isArray(out) || out.length) ? json(out) : new Response(null, { status: 202 });
   },

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rpc, deskCall, callEntry } from "../desk.mjs";
-import { APP_TOOLS, APP_ONLY, RESOURCES, MAP_URI, APP_MIME, SPIKE_KEYS, mapHtml, readResource } from "../apps.mjs";
+import { APP_TOOLS, APP_ONLY, APP_MIME, SPIKE_KEYS, mapHtml, mapUri, appSet } from "../apps.mjs";
 
 const TOOLS = JSON.parse(readFileSync("mcp/tools.json", "utf8")).tools;
 
@@ -14,7 +14,7 @@ assert.ok(!TOOLS.some((t) => t._meta?.ui), "tools.json itself has no map tools")
 // The tools: two for the model, four for the page only, all pointing at the one page.
 assert.deepEqual(APP_TOOLS.filter((t) => !APP_ONLY.has(t.name)).map((t) => t.name), ["show_map", "draw_site"]);
 assert.deepEqual([...APP_ONLY], ["map_layers", "save_drawn_site", "store_picture", "spike_report"]);
-assert.ok(APP_TOOLS.every((t) => t._meta.ui.resourceUri === MAP_URI && t.inputSchema.type === "object"));
+assert.ok(APP_TOOLS.every((t) => t.inputSchema.type === "object"));
 
 // The page: MapLibre inlined (a $ in the library mustn't be read as a replacement pattern), nothing else loaded.
 const view = readFileSync("mcp/app/map.html", "utf8");
@@ -23,8 +23,15 @@ assert.ok(html.includes("var a='$&$1'") && html.includes(".x{}") && !html.includ
 assert.ok(!/<script[^>]+src=|<link[^>]+href=/.test(view), "no script or style loaded from anywhere (invariant 6)");
 assert.ok([...view.matchAll(/https:\/\/[a-z0-9.-]+/g)].every((m) => /tiles\.openfreemap\.org|asktobler\.com/.test(m[0])), "only the basemap's host is reached");
 
+// The page's address carries a hash of its contents: a changed page is a new address (hosts may cache by address).
+const MAP_URI = await mapUri(html);
+assert.match(MAP_URI, /^ui:\/\/tobler\/map-[0-9a-f]{12}\.html$/);
+assert.notEqual(MAP_URI, await mapUri(html + " "), "a changed page, a new address");
+const A = appSet(MAP_URI);
+assert.ok(A.tools.every((t) => t._meta.ui.resourceUri === MAP_URI), "every tool names this page's address");
+assert.deepEqual(A.tools.map((t) => t.name), APP_TOOLS.map((t) => t.name));
 // JSON-RPC: resources only where offered.
-const res = { resources: RESOURCES, readResource: (uri) => readResource(uri, html) };
+const res = { resources: A.resources, readResource: (uri) => A.read(uri, html) };
 let r = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, { tools: TOOLS, ...res });
 assert.ok(r.result.capabilities.resources, "resources declared for the spike");
 r = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, { tools: TOOLS });

@@ -69,11 +69,13 @@
 <script>
 "use strict";
 // ---------- diagnostics ----------
+const VERSION = "0.4-spike";
 const diag = [];
 const t0 = Date.now();
 function note(k, v) {
   const line = `${((Date.now() - t0) / 1000).toFixed(1)}s ${k}${v === undefined ? "" : ": " + (typeof v === "string" ? v : JSON.stringify(v))}`;
   diag.push(line.slice(0, 1500));
+  try { console.log(`[tobler-map ${VERSION}] ${line.slice(0, 600)}`); } catch { /* no console */ }
   const el = document.getElementById("diag");
   if (el) el.textContent = diag.join("\n");
 }
@@ -506,7 +508,7 @@ $("bFull").onclick = async () => {
 let initDone, initFail;
 const initialized = new Promise((ok, fail) => { initDone = ok; initFail = fail; });
 function handshake() {
-  const params = { appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, appInfo: { name: "tobler-map", version: "0.3-spike" }, protocolVersion: "2026-01-26" };
+  const params = { appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, appInfo: { name: "tobler-map", version: VERSION }, protocolVersion: "2026-01-26" };
   // Every attempt stays open: the first answer to any of them completes the handshake; a refusal counts only if no
   // attempt is answered within 3 s of it (a host may refuse a repeat it has already answered).
   return new Promise((ok, fail) => {

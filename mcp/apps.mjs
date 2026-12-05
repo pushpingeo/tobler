@@ -9,11 +9,17 @@
 import { toolResult, toolError, KEPT_DAYS } from "./replies.mjs";
 
 export const SPIKE_KEYS = ["rob"];
-export const MAP_URI = "ui://tobler/map.html";
+// The page's address carries a hash of its contents (5 Dec, 0.4): hosts may cache a ui:// resource, and claude.ai kept
+// showing an old page after a deploy. A new page is a new address. mapUri(html) gives it; the tools are built for it.
+export const MAP_URI_BASE = "ui://tobler/map";
 export const APP_MIME = "text/html;profile=mcp-app";
-const ui = (visibility) => ({ ui: { resourceUri: MAP_URI, ...(visibility ? { visibility } : {}) } });
+export async function mapUri(html) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(html));
+  return `${MAP_URI_BASE}-${[...new Uint8Array(h)].slice(0, 6).map((b) => b.toString(16).padStart(2, "0")).join("")}.html`;
+}
+const ui = (uri, visibility) => ({ ui: { resourceUri: uri, ...(visibility ? { visibility } : {}) } });
 
-export const APP_TOOLS = [
+const TOOL_DEFS = (uri) => [
   {
     name: "show_map",
     title: "Show a map",
@@ -22,7 +28,7 @@ export const APP_TOOLS = [
       run_id: { type: "string", description: "The run_id screen_place gave (22 characters)" },
       place: { type: "string", description: "A place's name, as make_place, site_from_file or list_places gave it" },
     } },
-    _meta: ui(),
+    _meta: ui(uri),
   },
   {
     name: "draw_site",
@@ -32,14 +38,14 @@ export const APP_TOOLS = [
       near: { type: "string", description: "Optional: a candidate id (C3) or place name to centre the map on" },
       start: { type: "string", enum: ["area", "point"], description: "Optional: start in area drawing (default) or point-and-buffer" },
     } },
-    _meta: ui(),
+    _meta: ui(uri),
   },
   {
     name: "map_layers",
     title: "Map layers (for the map view)",
     description: "For Tobler's map view only: the shapes to draw.",
     inputSchema: { type: "object", properties: { run_id: { type: "string" }, place: { type: "string" } } },
-    _meta: ui(["app"]),
+    _meta: ui(uri, ["app"]),
   },
   {
     name: "save_drawn_site",
@@ -51,23 +57,30 @@ export const APP_TOOLS = [
       radius_m: { type: "number" },
       name: { type: "string" },
     } },
-    _meta: ui(["app"]),
+    _meta: ui(uri, ["app"]),
   },
   {
     name: "store_picture",
     title: "Store a map picture (for the map view)",
     description: "For Tobler's map view only: keep a PNG of the map and give back its address.",
     inputSchema: { type: "object", properties: { png_base64: { type: "string" }, title: { type: "string" } }, required: ["png_base64"] },
-    _meta: ui(["app"]),
+    _meta: ui(uri, ["app"]),
   },
   {
     name: "spike_report",
     title: "Map view diagnostics",
     description: "For Tobler's map view only: what the host allowed, for the spike's write-up.",
     inputSchema: { type: "object", properties: { lines: { type: "array", items: { type: "string" } } } },
-    _meta: ui(["app"]),
+    _meta: ui(uri, ["app"]),
   },
 ];
+// The tools, the resource list and the read, all for one page address.
+export function appSet(uri) {
+  const tools = TOOL_DEFS(uri);
+  const resources = [{ uri, name: "tobler-map", title: "Tobler map", description: "Tobler's map: a screen's site and findings, or drawing a site.", mimeType: APP_MIME, _meta: MAP_RESOURCE_META }];
+  return { uri, tools, resources, read: (u, html) => (u === uri ? { contents: [{ uri, mimeType: APP_MIME, text: html, _meta: MAP_RESOURCE_META }] } : null) };
+}
+export const APP_TOOLS = TOOL_DEFS(`${MAP_URI_BASE}.html`); // names and shapes, for tests
 export const APP_ONLY = new Set(APP_TOOLS.filter((t) => t._meta.ui.visibility?.length === 1 && t._meta.ui.visibility[0] === "app").map((t) => t.name));
 
 // The page: mcp/app/map.html with MapLibre's script and style inlined, so the frame loads nothing but the basemap.
@@ -82,12 +95,6 @@ export const MAP_RESOURCE_META = {
     prefersBorder: true,
   },
 };
-export const RESOURCES = [{ uri: MAP_URI, name: "tobler-map", title: "Tobler map", description: "Tobler's map: a screen's site and findings, or drawing a site.", mimeType: APP_MIME, _meta: MAP_RESOURCE_META }];
-export function readResource(uri, html) {
-  if (uri !== MAP_URI) return null;
-  return { contents: [{ uri: MAP_URI, mimeType: APP_MIME, text: html, _meta: MAP_RESOURCE_META }] };
-}
-
 const PNG_MAX = 4e6; // base64 characters: a 1600 x 1200 map is about 1.5 MB
 const randomId = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 
