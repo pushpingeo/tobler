@@ -100,11 +100,11 @@ test("headline: what's on the site, how many more in range, what couldn't be ans
 });
 
 // The three runs Rob approved: the order he saw (by the ids those runs had then).
-const dir = new URL("../eval/replay/runs/gate-2026-11-27-size-keeps/", import.meta.url);
+const dir = new URL("./fixtures/gate/", import.meta.url);
 const approved = { R6: ["F-01", "F-03", "F-02", "F-05", "F-08", "F-06", "F-04", "F-07"], R17: ["F-01", "F-04", "F-03", "F-02", "F-05", "F-08", "F-06", "F-07"], R19: ["F-02", "F-04", "F-05", "F-01", "F-06", "F-03", "F-07"] };
 for (const [site, order] of Object.entries(approved)) {
   test(`${site} reads in the order Rob approved`, () => {
-    const r = JSON.parse(fs.readFileSync(new URL(`${site}.json`, dir))).record.tobler_run;
+    const r = JSON.parse(fs.readFileSync(new URL(`size-keeps-${site}.json`, dir))).record.tobler_run;
     const maps = checkMaps(r.checks);
     const flags = r.flags.map((f, i) => ({ ...f, _i: i, relevance: relevanceOf(f.evidence, maps) }));
     flags.sort(compareFlags(Object.keys(r.topic_labels)));
@@ -119,7 +119,7 @@ const { screenReply } = await import("../js/runreply.js");
 const { findingRows, decisionText } = await import("../js/report.js");
 const { slimRun } = await import("../js/share.js");
 const { findingId } = await import("../js/ntrrun.js");
-const rec19 = JSON.parse(fs.readFileSync(new URL("R19.json", dir))).record;
+const rec19 = JSON.parse(fs.readFileSync(new URL("size-keeps-R19.json", dir))).record;
 {
   const r = rec19.tobler_run; const maps = checkMaps(r.checks);
   r.flags = r.flags.map(({ severity, confidence, ...f }, i) => ({ ...f, _i: i, relevance: relevanceOf(f.evidence, maps) })).sort(compareFlags(Object.keys(r.topic_labels)))

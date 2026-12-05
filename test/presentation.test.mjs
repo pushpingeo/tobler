@@ -95,7 +95,7 @@ await test("grids: a line site is sampled along its length and gets its region's
 
 // ---- which grid, on real outlines -------------------------------------------------------------------------------
 await test("grids: a site gets its region's standard grid, on real outlines", () => {
-  const culham = json("eval/replay/R21/site.geojson").features[0];
+  const culham = json("test/fixtures/gate/culham-site.geojson").features[0];
   assert.equal(region(culham), "great-britain 27700");
   assert.equal(region(pt(-3.6, 55.98)), "great-britain 27700"); // Linlithgow
   assert.equal(region(pt(-4.06, 52.41)), "great-britain 27700"); // Aberystwyth

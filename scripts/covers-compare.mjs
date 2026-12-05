@@ -5,8 +5,8 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
 import { covers } from "../js/osmsnapshot.js";
+import { PRIVATE_DIR } from "./private-skills.mjs";
 
-const ROOT = new URL("..", import.meta.url).pathname;
 const old = (outline, box) => { try { return turf.difference(turf.featureCollection([turf.bboxPolygon(box), { type: "Feature", properties: {}, geometry: outline }])) === null; } catch { return false; } };
 const COUNT = Number(process.env.COUNT || 40); // random centres anywhere, and as many near the edge
 const KM = [0.5, 1, 2, 5, 10, 15, 30, 50]; // the reaches checks ask for, as half-widths
@@ -14,8 +14,10 @@ const boxAt = ([x, y], km) => { const dy = km / 111.32, dx = km / (111.32 * Math
 let seed = 46; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 // The gate's eight sites (their site.geojson only; never expected.json), plus every outline vertex sampled for edge cases.
-const sites = readdirSync(ROOT + "eval/replay").filter((d) => existsSync(`${ROOT}eval/replay/${d}/site.geojson`))
-  .map((d) => turf.centroid(JSON.parse(readFileSync(`${ROOT}eval/replay/${d}/site.geojson`, "utf8"))).geometry.coordinates);
+// (The replay set is in the private repo since 5 Dec: worker/private/eval/replay, or TOBLER_SKILLS_DIR.)
+const SET = `${PRIVATE_DIR}/eval/replay/`;
+const sites = (existsSync(SET) ? readdirSync(SET) : []).filter((d) => existsSync(`${SET}${d}/site.geojson`))
+  .map((d) => turf.centroid(JSON.parse(readFileSync(`${SET}${d}/site.geojson`, "utf8"))).geometry.coordinates);
 
 let n = 0, bad = 0, tOld = 0, tNew = 0, inside = 0;
 for (const file of process.argv.slice(2)) {

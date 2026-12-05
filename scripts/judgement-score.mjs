@@ -202,11 +202,12 @@ export function judgementReport(sites, { label = "", steady = null } = {}) {
   return L.join("\n");
 }
 
-// node scripts/judgement-score.mjs --label=<gate label> [--also=<label>,<label>]   (reads eval/replay/runs/, writes judgement.md and judgement.json there)
+// node scripts/judgement-score.mjs --label=<gate label> [--also=<label>,<label>]   [--dir=<set>]   (reads tobler-skills' eval/replay/runs/, writes judgement.md and judgement.json there)
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { readFileSync, writeFileSync, existsSync } = await import("node:fs");
   const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
-  const DIR = new URL("../eval/replay/runs/", import.meta.url).pathname;
+  const { PRIVATE_DIR } = await import("./private-skills.mjs");
+  const DIR = `${(arg("dir") || `${PRIVATE_DIR}/eval/replay`).replace(/\/$/, "")}/runs/`;
   const label = arg("label") || JSON.parse(readFileSync(`${DIR}latest.json`, "utf8")).label;
   const also = (arg("also") || "").split(",").filter(Boolean);
   const read = (l, f) => (existsSync(`${DIR}${l}/${f}`) ? JSON.parse(readFileSync(`${DIR}${l}/${f}`, "utf8")) : null);

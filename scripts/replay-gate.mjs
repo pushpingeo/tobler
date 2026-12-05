@@ -2,16 +2,17 @@
 // person brought in, through the same sealed screen as the page (js/ntrrun.js createScreening, with the atlas on).
 // No conversation: the gate tests the screen, not place-finding. Each run is scored against the site's expected.json
 // (scripts/replay-score.mjs) and the digest's trust checks (scripts/log-checks.mjs); results go to
-// eval/replay/runs/<label>/, and the report is compared with the last gate run (eval/replay/runs/latest.json).
+// <set>/runs/<label>/, and the report is compared with the last gate run (<set>/runs/latest.json). The set is
+// tobler-skills' eval/replay/ (private since 5 Dec); the gate's workflow is there too.
 //
-// node scripts/replay-gate.mjs --label=gate-2026-11-27 [--sites=R1,R5]   (needs ANTHROPIC_API_KEY and ATLAS_MCP_KEY)
+// node scripts/replay-gate.mjs --label=gate-2026-11-27 [--sites=R1,R5] [--dir=<a replay set>]   (needs ANTHROPIC_API_KEY and ATLAS_MCP_KEY)
 // node scripts/replay-gate.mjs --score-only --label=...                     (re-score saved runs, no network)
 // node scripts/replay-gate.mjs --offline --label=offline                    (plumbing check: every fetch fails and the
 //   model returns an empty result, so every fact should score not_checked or no_check, never missed or found)
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import * as R from "../js/reference.js";
 import { loadCore, createCore } from "../js/core.js";
-import { withManifest, anthropicBody } from "./private-skills.mjs";
+import { withManifest, anthropicBody, PRIVATE_DIR } from "./private-skills.mjs";
 import { atlasCall } from "./atlas-client.mjs";
 import { firmsCall } from "./firms-client.mjs";
 import { CONFIG } from "../js/config.js";
@@ -21,7 +22,10 @@ import { judgeSite, judgementReport } from "./judgement-score.mjs";
 
 const arg = (k, d = null) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : process.argv.includes(`--${k}`) ? true : d; };
 const label = String(arg("label", `gate-${new Date().toISOString().slice(0, 10)}`)).replace(/[^\w.-]/g, "-");
-const DIR = "eval/replay";
+// The replay set is private since 5 Dec (Rob): it lives in pushpingeo/tobler-skills under eval/replay/, and the gate
+// runs there. --dir= points at another set (the held-back sites).
+const DIR = String(arg("dir", `${PRIVATE_DIR}/eval/replay`)).replace(/\/$/, "");
+if (!existsSync(`${DIR}/sites.json`)) { console.log(`No replay set at ${DIR}: check out pushpingeo/tobler-skills at worker/private (or set TOBLER_SKILLS_DIR), or pass --dir=.`); process.exit(1); }
 const OUT = `${DIR}/runs/${label}`;
 const all = JSON.parse(readFileSync(`${DIR}/sites.json`, "utf8")).sites;
 const pick = arg("sites") ? String(arg("sites")).split(",").map((s) => s.trim().toUpperCase()) : null;

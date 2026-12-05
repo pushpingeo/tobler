@@ -73,7 +73,7 @@ const fullRecord = { ...record, features: [...record.features,
       { id: "heritage.battlefields", topic: "heritage", label: "Battlefields", state: "none", answer: "count_by_band", count: 0, reach_km: 0.5, bands: [] }] } };
 const slimCode = await encodeRun(slimRun(fullRecord));
 // A busy run for page 1 (Rob, 29 Nov: page 1 must hold on one A4 page): R21's checks from a gate run, the made-up site.
-const busyRun = json("eval/replay/runs/gate-2026-11-28-wirral/R21.json").record.tobler_run;
+const busyRun = json("test/fixtures/gate/wirral-R21.json").record.tobler_run;
 const busyCode = await encodeRun(slimRun({ ...record, tobler_run: { ...record.tobler_run, checks: busyRun.checks, reach: busyRun.reach } }));
 
 // Synthetic basemap: a dot every 0.02° round the site.

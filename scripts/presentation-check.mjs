@@ -32,7 +32,7 @@ const epsg = ({ path, query = {} }) => {
 const pt = (lon, lat) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [lon, lat] } });
 // [label, site, expected code, the most a transformation may be off (m)]
 const PLACES = [
-  ["Culham (R21)", json("eval/replay/R21/site.geojson").features[0], 27700, 2],
+  ["Culham (R21)", json("test/fixtures/gate/culham-site.geojson").features[0], 27700, 2],
   ["Linlithgow", pt(-3.6, 55.98), 27700, 2],
   ["Belfast", pt(-5.93, 54.6), 2157, 3],
   ["Amsterdam", pt(4.9, 52.37), 28992, 3],
