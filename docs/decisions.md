@@ -2,6 +2,32 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~10:30): the person's own file through MCP, and mcp.asktobler.com (Claude, Rob's go)
+
+From Rob's first MCP session (review: `claude/mcp-first-session-review-2026-12-05.md` in the project). He gave Claude
+a zipped boundary (R8, Sutherland); `make_place` had no way to take it, so Claude screened a circle of equal area
+and did the zip's geometry itself (a wrong grid reference, a radius taken for a diameter). Faults 53, 54 and 62.
+
+- **Invariant 7, adjusted (Rob, 5 Dec 10:04: "a sensible adjustment").** Through MCP there's no browser: the host
+  passes the file as given, Tobler's server reads, places and measures it, and keeps it only as the site and in its
+  runs (90 days). Wording in `CLAUDE.md`. The I7 test still holds (the readers make no network calls of their own).
+- **`site_from_file`**, the eleventh tool: `files` as given (text for GeoJSON, KML, .prj; base64 for zip, KMZ and
+  shapefile parts; 2 MB decoded at most), then the page's own reader (`readFiles`, the EPSG registry choosing the
+  datum transformation). One polygon makes the site at once. Several features, a transformation to choose, or a
+  point or line without a width: the read file waits on the key's desk (`desk.file`, without its bytes) and the reply
+  asks; the next call answers with `features`, `transformation` or `width_m` and no file. Dropped once used or when
+  another file arrives. `make_place`'s description now says never to stand a shape in for the person's outline.
+- **Why not a link to upload to:** a host's code sandbox may not reach the internet, and Claude Desktop has none. The
+  catch: tool arguments are tokens the host's model writes, so a big file is slow and costly to pass. A red line is
+  small; the description says to send only the boundary layer. If testers bring big files, an upload address is the
+  next step.
+- **mcp.asktobler.com** (Rob's go, 10:03): a Custom Domain on `tobler-mcp` (`48b6bcc`); workers.dev stays.
+- **Tested:** `npm test`; `mcp` tests (desk; engine offline, new: a zipped BNG shapefile as base64 makes a 4 ha site
+  with no coordinates in the reply and the file not kept; a multi-feature KML asks, waits, and is picked without
+  resending; junk refused). The live deploy check now sends a BNG GeoJSON and expects a registry transformation.
+  **Not tested:** a real host passing a real zip (Rob's R8 zip with claude.ai is the test), and a file needing a
+  transformation choice end to end.
+
 ## 5 Dec 2026 (morning, ~09:30): feedback through MCP (Claude, Rob's go)
 
 Rob's first look at Tobler through MCP (claude.ai, 09:00): "fantastic". He asked for maps as pictures in replies (an

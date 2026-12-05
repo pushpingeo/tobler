@@ -7,7 +7,7 @@ export const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 export const SERVER = { name: "tobler", title: "Tobler", version: "1.0.0" };
 export const INSTRUCTIONS = [
   "Tobler screens a site for environmental constraints from published data and says where each finding came from.",
-  "Usual flow: find_place (a name, or coordinates) → make_place (the site, from a candidate) → plan_screen (show the person what will be checked, and ask) → screen_place → get_run or get_briefing for follow-up.",
+  "Usual flow: find_place (a name, or coordinates) → make_place (the site, from a candidate), or site_from_file when the person has given a boundary file → plan_screen (show the person what will be checked, and ask) → screen_place → get_run or get_briefing for follow-up.",
   "Tobler does all geometry and measuring in code. Never work out distances, areas or positions yourself; quote Tobler's figures as given.",
   "\"Not checked\" means a source didn't answer or has no data for the place: it is never \"none\". Always tell the person what wasn't checked.",
   "Every finding names its source and licence; keep those with any figure you pass on.",

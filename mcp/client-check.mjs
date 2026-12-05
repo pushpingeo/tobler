@@ -45,6 +45,15 @@ r = await call("plan_screen", { place: name, asset_type: "solar" });
 ok(!r.isError && r.structuredContent?.will?.checks > 0, `plan_screen (${r.structuredContent?.will?.checks} checks)`);
 r = await call("measure", { from: name });
 ok(!r.isError, "measure");
+// The person's own file (site_from_file): a 200 m square in British National Grid near Linlithgow, as GeoJSON text.
+// Tobler places it with the live EPSG registry, so the reply should name a registry transformation.
+const bng = { type: "FeatureCollection", crs: { type: "name", properties: { name: "urn:ogc:def:crs:EPSG::27700" } },
+  features: [{ type: "Feature", properties: { name: "Check red line" }, geometry: { type: "Polygon", coordinates: [[[300000, 677000], [300200, 677000], [300200, 677200], [300000, 677200], [300000, 677000]]] } }] };
+r = await call("site_from_file", { files: [{ name: "redline.geojson", text: JSON.stringify(bng) }], name: `${name} file` });
+const fp = r.structuredContent?.places?.[0];
+ok(!r.isError && fp && Math.abs(fp.area_km2 - 0.04) < 0.002, `site_from_file makes the site (${fp?.area_km2} km²)`);
+ok(/EPSG:\d+/.test(JSON.stringify(r.structuredContent?.coordinate_system || "")), `placed with a registry transformation (${String(r.structuredContent?.coordinate_system).slice(0, 120)})`);
+ok(noCoordinates(r.structuredContent), "site_from_file's reply holds no outline");
 // Feedback reaches tobler-api's log store through the binding (marked deploy-check, so the digest skips it).
 r = await call("send_feedback", { expected: "the deploy check's feedback is stored", happened: "a scripted check sent it", kind: "idea" });
 ok(!r.isError && /^fb-/.test(r.structuredContent?.ref || ""), `send_feedback is stored (${r.structuredContent?.ref})`);

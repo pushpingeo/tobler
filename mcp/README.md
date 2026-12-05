@@ -26,9 +26,16 @@ Runs: tobler-runs mcp/<id>, opened by asktobler.com/report?run=<id> and /video?r
 
 ## Tools
 
-`find_place`, `make_place`, `list_places`, `find_features_near`, `measure`, `plan_screen`, `screen_place`, `get_run`,
+`find_place`, `make_place`, `site_from_file`, `list_places`, `find_features_near`, `measure`, `plan_screen`, `screen_place`, `get_run`,
 `get_briefing`, `send_feedback`. Descriptions for the host's model are in `build-tools.mjs`; replies are written by
 `replies.mjs`.
+
+`site_from_file` (5 Dec, fault 53) takes the person's own boundary file as given (text for GeoJSON, KML and .prj;
+base64 for a zip, KMZ or shapefile parts; 2 MB at most) and reads it with the page's reader (`js/fileimport.js`,
+datum transformation from the EPSG registry). One polygon makes the site at once; several features, a transformation to
+choose, or a point or line without a width keep the read file on the desk (`desk.file`) and ask, so the next call
+answers without sending the file again. The file is dropped once a site is made from it. Invariant 7's MCP wording
+(Rob, 5 Dec) is in `CLAUDE.md`.
 
 `send_feedback` (5 Dec) takes what the person expected and what happened (in their words), optionally what they asked,
 a run id and a kind. It never starts the container: `deskCall` writes one entry to tobler-api's `LogStore` (the

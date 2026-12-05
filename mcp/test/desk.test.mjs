@@ -33,7 +33,7 @@ r = await rpc({ jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolV
 assert.equal(r.result.protocolVersion, PROTOCOLS[0], "an unknown version gets ours");
 assert.equal(await rpc({ jsonrpc: "2.0", method: "notifications/initialized" }, { tools: TOOLS }), null);
 r = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/list" }, { tools: TOOLS });
-assert.deepEqual(r.result.tools.map((t) => t.name), ["find_place", "make_place", "list_places", "find_features_near", "measure", "plan_screen", "screen_place", "get_run", "get_briefing", "send_feedback"]);
+assert.deepEqual(r.result.tools.map((t) => t.name), ["find_place", "make_place", "site_from_file", "list_places", "find_features_near", "measure", "plan_screen", "screen_place", "get_run", "get_briefing", "send_feedback"]);
 assert.ok(r.result.tools.every((t) => t.inputSchema?.type === "object" && t.description.length > 40));
 r = await rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "nope" } }, { tools: TOOLS });
 assert.equal(r.error.code, -32602);

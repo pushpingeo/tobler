@@ -28,8 +28,34 @@ export const TOOLS = [
   {
     name: "make_place",
     title: "Make a site from a candidate",
-    description: `Build a site (a place Tobler can screen) from a candidate or an existing place, with a deterministic geometry tool: a point, a square, circle or rectangle of a given size, the candidate's own outline (shape "feature"), or a buffer around it, optionally offset and rotated. The place is kept for this key and is referred to by the name the reply gives. Show the person what was built (name, size and where) before screening it. ${RULE}`,
+    description: `Build a site (a place Tobler can screen) from a candidate or an existing place, with a deterministic geometry tool: a point, a square, circle or rectangle of a given size, the candidate's own outline (shape "feature"), or a buffer around it, optionally offset and rotated. The place is kept for this key and is referred to by the name the reply gives. Show the person what was built (name, size and where) before screening it. If the person has given a boundary file, use site_from_file instead: never stand a shape in for their outline. ${RULE}`,
     inputSchema: pick(page.make_place),
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  },
+  {
+    name: "site_from_file",
+    title: "Make a site from the person's own file",
+    description: `Make the site from a boundary file the person has given you (a red line, a site outline, a cable route): GeoJSON, KML, KMZ, a zipped shapefile, or a shapefile's parts. Pass the file's contents exactly as they are, never converted, reprojected, simplified or summarised: text for GeoJSON, KML and .prj; base64 for a zip, KMZ, .shp, .shx and .dbf. If a zip holds more than the boundary (images, documents), send only the boundary layer's parts. Tobler reads the file, places it from its own coordinate system (choosing the datum transformation from the EPSG registry for where it is) and measures it, so you never work out its position, area or grid reference yourself. If the file holds several features, or its coordinates need a transformation chosen, or points and lines need a width, the reply says so and the file is kept: ask the person, then call again with features, transformation or width_m and without files. Through MCP the file is read by Tobler's server; the site made from it is kept for this key and in its runs (90 days). ${RULE}`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        files: { type: "array", description: "The file, or a shapefile's parts, as given. Leave out when answering a question about a file already sent.", items: {
+          type: "object",
+          properties: {
+            name: { type: "string", description: "The file name with its extension, e.g. boundary.geojson, site.kml, redline.zip, redline.shp" },
+            text: { type: "string", description: "The contents, for text files (GeoJSON, KML, .prj)" },
+            base64: { type: "string", description: "The contents in base64, for binary files (zip, KMZ, .shp, .shx, .dbf)" },
+          },
+          required: ["name"],
+        } },
+        features: { type: "array", items: { type: "string" }, description: "Which features make the site (ids from the reply, F1, F2…, or [\"all\"]), as the person chose" },
+        combine: { type: "string", enum: ["parts", "separate"], description: "Several features: one site in pieces (parts) or one site each (separate), as the person said" },
+        width_m: { type: "number", description: "For points and lines only: the width round them in metres, as the person gave it" },
+        transformation: { type: "string", description: "Only when the reply asked for one: the EPSG code of the transformation the person chose, or 'none'" },
+        name: { type: "string", description: "Optional: the site's name, if the person gave one" },
+        words: { type: "string", description: "The person's own words about the site, if any" },
+      },
+    },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   },
   {

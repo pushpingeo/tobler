@@ -17,6 +17,8 @@ import { shareCode, decodeRun } from "../js/share.js";
 import { buildBriefing, briefingLines, canBrief, skillVersion } from "../js/briefing.js";
 import { checkBriefing } from "../js/briefingcheck.js";
 import { parseSkill } from "../js/converse.js";
+import { readFiles, resolveLayer, fileSummary } from "../js/fileimport.js";
+import { createEpsgTools } from "../js/epsgtools.js";
 
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 export const UA = { "User-Agent": "tobler-mcp/1.0 (+https://asktobler.com)" };
@@ -84,6 +86,67 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       ...(d ? { where: R.summaryLine(d) } : {}), ...(p.origin?.confidence ? { confidence: p.origin.confidence } : {}) };
   }
 
+  // The person's own file (5 Dec, Rob's go: through MCP a person's file is read and measured by Tobler's server, used
+  // for their site and kept only in that site and its runs). The host passes the file's parts as given: text for
+  // GeoJSON, KML and .prj; base64 for zips, KMZ and shapefile parts. Tobler's own reader places them (js/fileimport.js,
+  // with the EPSG registry choosing the datum transformation for where the data is), so the host never converts or
+  // measures a coordinate. A read file waits on the desk (without its bytes) until a site is made from it.
+  const FILE_MAX = 2e6; // decoded bytes in one call: a red line's boundary is far smaller
+  function decodeFiles(list) {
+    if (!Array.isArray(list) || !list.length) return null;
+    let total = 0;
+    const out = list.map((f, i) => {
+      const name = String(f?.name || "").trim() || `file${i + 1}`;
+      let bytes;
+      if (typeof f?.base64 === "string" && f.base64) bytes = new Uint8Array(Buffer.from(f.base64.replace(/^data:[^,]*,/, ""), "base64"));
+      else if (typeof f?.text === "string") bytes = new TextEncoder().encode(f.text);
+      else throw new Error(`${name}: give its contents as text (GeoJSON, KML, .prj) or base64 (zip, KMZ, .shp, .shx, .dbf).`);
+      total += bytes.byteLength;
+      return { name, bytes };
+    });
+    if (total > FILE_MAX) throw new Error(`That's ${Math.round(total / 1e5) / 10} MB. Send only the site boundary's layer (for a shapefile, its .shp, .shx, .dbf and .prj), up to ${FILE_MAX / 1e6} MB.`);
+    return out;
+  }
+  async function siteFromFile(args, desk) {
+    const o = await open(desk, { words: args.words || "" });
+    const geodesy = epsg ? createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).fileGeodesy : null;
+    const given = decodeFiles(args.files);
+    let file = given ? await readFiles(given, { geodesy }) : desk.file || null;
+    if (!file) throw new Error("No file has been sent. Pass the site's file in files (GeoJSON or KML as text; a zip, KMZ or shapefile parts as base64).");
+    if (given) delete desk.file;
+    if (!file.features.length) return { result: { read: false, file: file.name, why: [...file.skipped, ...file.notes].join("; ") || "no shapes in it" } };
+    // A layer whose datum transformation needs the person's choice: settled only with their answer (transformation).
+    const waiting = file.layers.filter((l) => l.crs.pending);
+    if (waiting.length && args.transformation) {
+      for (const l of waiting) await resolveLayer(file, l.name, String(args.transformation), { geodesy });
+    }
+    // fileSummary's "coordinates" is words on how each layer was placed; renamed so nothing the host reads looks like a
+    // coordinate list.
+    const { coordinates: placedHow, ...rest } = fileSummary(file);
+    const summary = { ...rest, coordinate_system: placedHow };
+    const keep = () => { desk.file = file; };
+    if (file.layers.some((l) => l.crs.pending)) {
+      keep();
+      return { result: { read: true, ...summary, needs_decision: "The file's coordinates need a datum transformation chosen before it can be used. Show the person the options (waiting_for_a_decision) and ask; then call site_from_file again with transformation (an EPSG code from the options, or \"none\" only if they accept no shift). The file is kept, so don't send it again." } };
+    }
+    // Which features: the ones asked for; or the only polygon; otherwise ask.
+    const polys = file.features.filter((f) => f.kind === "polygon");
+    const wanted = Array.isArray(args.features) && args.features.length ? args.features : file.features.length === 1 ? [file.features[0].fid] : polys.length === 1 && file.features.length === polys.length ? [polys[0].fid] : null;
+    if (!wanted) {
+      keep();
+      return { result: { read: true, ...summary, choose: "The file holds several features. Show the person the list (labels, kinds and sizes) and ask which make the site, and whether several are one site in pieces (combine parts) or separate sites; then call site_from_file again with features. The file is kept, so don't send it again." } };
+    }
+    o.host.loadedFile = () => file;
+    o.host.fileUsed = () => {};
+    const out = await o.tools.exec("use_file_features", { features: wanted, ...(args.combine ? { combine: args.combine } : {}), ...(args.width_m != null ? { width_m: args.width_m } : {}), ...(args.name ? { name: args.name } : {}) });
+    if (out?.needs_width || out?.needs_decision) { keep(); return { result: { read: true, ...summary, ...out } }; }
+    settle(desk, o.tools);
+    delete desk.file; // used: the outline now lives in the place
+    const made = (out.made || []).map((m) => o.host.findPlace(m.name || m.place || "")).filter(Boolean);
+    return { result: { file: file.name, coordinate_system: out.coordinates, how: out.how, places: await Promise.all(made.map(describePlace)),
+      note: "The site is the person's own outline from their file. Show them its name, size and where it is before planning a screen." } };
+  }
+
   // The screen's inputs, from the MCP tool's arguments (what the page's screen_site takes).
   const screenInputs = (a) => ({
     asset_type: a.asset_type || "other", ...(a.planned ? { planned: String(a.planned) } : {}), assumed: !!a.assumed,
@@ -113,6 +176,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       }
       return { result: out };
     }
+    if (name === "site_from_file") return siteFromFile(args, desk);
     if (name === "list_places") {
       return { result: { places: await Promise.all(desk.places.map(describePlace)) } };
     }

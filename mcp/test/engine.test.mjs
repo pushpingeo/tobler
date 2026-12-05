@@ -63,3 +63,34 @@ assert.ok(!coordsIn(r.result), "the briefing has no positions");
 await assert.rejects(engine.call("screen_place", { place: "Nowhere", asset_type: "solar" }, desk), /No place called "Nowhere"/);
 await assert.rejects(engine.call("delete_everything", {}, desk), /Unknown tool/);
 console.log("mcp engine tests passed");
+
+// The person's own file (site_from_file, 5 Dec): read and placed by Tobler's reader, never by the host.
+{
+  const fx = (n) => readFileSync(`test/fixtures/import/${n}`);
+  const d2 = {};
+  // A zipped shapefile in British National Grid, sent as base64: one polygon, so the site is made at once.
+  r = await engine.call("site_from_file", { files: [{ name: "redline.zip", base64: fx("redline.zip").toString("base64") }] }, d2);
+  assert.equal(d2.places.length, 1, JSON.stringify(r.result).slice(0, 300));
+  const pl = r.result.places?.[0];
+  assert.ok(pl && Math.abs(pl.area_km2 - 0.04) < 0.001, `about 4 ha (${JSON.stringify(pl)})`);
+  assert.equal(d2.places[0].origin?.method, "file", "made from a file (invariant 5)");
+  assert.ok(/British National Grid|27700/.test(JSON.stringify(r.result.coordinate_system)), `says how it was placed (${r.result.coordinate_system})`);
+  assert.ok(!coordsIn(r.result), "no coordinate lists in what the host reads");
+  assert.ok(!d2.file, "a used file isn't kept");
+
+  // A KML with several features: Tobler asks which, keeps the file, and the next call picks without sending it again.
+  const d3 = {};
+  r = await engine.call("site_from_file", { files: [{ name: "sites.kml", text: fx("sites.kml").toString("utf8") }] }, d3);
+  assert.ok(r.result.choose && r.result.features?.length > 1, JSON.stringify(r.result).slice(0, 300));
+  assert.ok(!coordsIn(r.result), "the list has labels and sizes, not coordinates");
+  assert.ok(d3.file, "the file waits on the desk");
+  const poly = r.result.features.find((f) => f.kind === "polygon") || r.result.features[0];
+  r = await engine.call("site_from_file", { features: [poly.fid], ...(poly.kind === "polygon" ? {} : { width_m: 30 }) }, d3);
+  assert.equal(d3.places.length, 1, JSON.stringify(r.result).slice(0, 300));
+  assert.ok(!d3.file, "and is dropped once used");
+
+  // Junk and size limits are refused in words.
+  await assert.rejects(() => engine.call("site_from_file", { files: [{ name: "x.shp" }] }, {}), /text|base64/);
+  await assert.rejects(() => engine.call("site_from_file", {}, {}), /No file has been sent/);
+  console.log("mcp site_from_file tests passed");
+}

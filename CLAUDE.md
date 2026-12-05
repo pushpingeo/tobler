@@ -84,7 +84,10 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    don't add new ones.
 6. **No CDN at run time** (*tested*). Pages load only vendored files.
 7. **The person's files stay in their browser** (*tested*). Site files are read in the page. Only EPSG codes and
-   registry lookups go to the Worker.
+   registry lookups go to the Worker. **Through MCP** (Rob, 5 Dec) there is no browser: the host passes the file as
+   given (`site_from_file`), Tobler's own reader places and measures it on Tobler's server, and it is kept only as
+   the site made from it and in that site's runs (90 days); a file not yet used waits on the key's desk, without its
+   bytes, until a site is made from it or another file arrives. The host never converts or measures it.
 8. **One model setting** (*tested*). The model id is set in `js/config.js` and the Worker's environment only.
 9. **Rules live in skills, not prompts.** Expertise goes in `skills/*/SKILL.md`; tools stay deterministic and
    generic. Don't add a rule to fix one evaluation case.
