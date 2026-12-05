@@ -104,10 +104,18 @@ export class Box extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.busy = 0; this.ready = null; }
   async #start() {
     const c = this.ctx.container;
+    // A container still running from before a deploy runs the old image (5 Dec: the deploy check met "Unknown tool
+    // site_from_file"). Each start is given this Worker's version; one that answers with another is stopped first.
+    const version = this.env.CF_VERSION_METADATA?.id || "";
+    if (c.running && version) {
+      let theirs = null;
+      try { theirs = (await (await c.getTcpPort(8080).fetch("http://box/health")).json()).version ?? ""; } catch { /* not answering */ }
+      if (theirs !== null && theirs !== version) { await c.destroy().catch(() => {}); for (let i = 0; i < 40 && c.running; i++) await new Promise((ok) => setTimeout(ok, 250)); }
+    }
     if (!c.running) {
       c.start({
         enableInternet: true, // the engine reads publishers' services, the atlas, the EPSG registry and the model
-        env: Object.fromEntries(["ANTHROPIC_API_KEY", "ATLAS_MCP_KEY", "FIRMS_MAP_KEY"].filter((k) => this.env[k]).map((k) => [k, this.env[k]])),
+        env: { ...Object.fromEntries(["ANTHROPIC_API_KEY", "ATLAS_MCP_KEY", "FIRMS_MAP_KEY"].filter((k) => this.env[k]).map((k) => [k, this.env[k]])), TOBLER_VERSION: version },
       });
       this.ctx.waitUntil(c.monitor().catch((e) => console.log(`box stopped: ${e.message}`)).finally(() => { this.ready = null; }));
     }

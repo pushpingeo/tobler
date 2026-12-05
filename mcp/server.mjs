@@ -49,7 +49,7 @@ const engine = createEngine({
 
 const send = (res, status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
 createServer(async (req, res) => {
-  if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true, model });
+  if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true, model, version: process.env.TOBLER_VERSION || "" });
   if (req.method !== "POST" || req.url !== "/call") return send(res, 404, { error: "not found" });
   let body = "";
   for await (const chunk of req) body += chunk;
