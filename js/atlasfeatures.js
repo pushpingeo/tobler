@@ -171,12 +171,63 @@ async function askInBatches(layers, ask, { first = 10, then = 10, max = 40, budg
 }
 
 export function atlasCandidate(f, d, name) {
-  return candidate({
+  const c = candidate({
     name, type: pickType(f.properties || {}) || d.title, geometry: f.geometry,
     source: { id: "atlas", atlas_id: d.id, title: d.title, publisher: d.publisher, publisher_type: d.publisher_type,
       authoritative: AUTHORITATIVE.test(d.publisher_type || ""), licence: d.licence || "not stated" },
     extra: {},
   });
+  const key = featureKey(f.properties);
+  if (key) c.fid = key;
+  return c;
+}
+
+// The publisher's own id for a feature, so the same feature can be asked for again (atlasOutline).
+const ID_KEYS = /^(objectid|object_id|fid|ogc_fid|gml_id|globalid)$/i;
+export function featureKey(p = {}) {
+  const k = Object.keys(p || {}).find((k) => ID_KEYS.test(k) && p[k] != null && p[k] !== "");
+  return k ? { field: k, value: p[k] } : null;
+}
+const vertexCount = (g) => JSON.stringify(g.coordinates).split("],[").length;
+
+// The atlas's fetch_features simplifies geometry to suit the box asked for (its tool description says so): a
+// feature found by a search over a country comes back generalised by hundreds of metres. Garvary's NatureScot
+// outline came back at 14.2 km² against the publisher's 16.0 (fault 63, 5 Dec). Before a place is built from an
+// atlas candidate, ask again for that one feature with a box around itself, so the simplification is about a
+// thousandth of the feature's own size. Returns null when the feature can't be found again; the caller says so.
+export async function atlasOutline(cand, { call }) {
+  if (cand?.source?.id !== "atlas" || !cand.source.atlas_id || !/Polygon|LineString/.test(cand.geometry?.type || "")) return null;
+  const [w, s, e, n] = turf.bbox(cand.geometry);
+  const pad = Math.max(e - w, n - s) * 0.02 + 0.0005;
+  const bbox = [w - pad, s - pad, e + pad, n + pad].map((v) => Math.round(v * 1e6) / 1e6);
+  const same = (f) => {
+    if (!f.geometry || !/Polygon|LineString/.test(f.geometry.type)) return false;
+    if (/Polygon/.test(f.geometry.type) !== /Polygon/.test(cand.geometry.type)) return false;
+    if (cand.fid) return String(f.properties?.[cand.fid.field]) === String(cand.fid.value);
+    return pickName(f.properties || {}) === cand.name && turf.booleanIntersects(f, { type: "Feature", properties: {}, geometry: cand.geometry });
+  };
+  const ask = async (text) => {
+    const g = await call("fetch_features", { id: cand.source.atlas_id, bbox, limit: 50, ...(text ? { text } : {}) });
+    const hits = (g.features || []).filter(same);
+    // A feature that comes in pieces at this scale: join the pieces with the same id or name.
+    if (!hits.length) return null;
+    if (hits.length === 1) return hits[0].geometry;
+    const polys = hits.every((h) => /Polygon/.test(h.geometry.type));
+    if (polys) return turf.union(turf.featureCollection(hits.map((h) => ({ type: "Feature", properties: {}, geometry: h.geometry }))))?.geometry || null;
+    return { type: "MultiLineString", coordinates: hits.flatMap((h) => (h.geometry.type === "LineString" ? [h.geometry.coordinates] : h.geometry.coordinates)) };
+  };
+  let geometry = null;
+  try { geometry = (cand.name ? await ask(serverText(cand.name)) : null) || await ask(null); } catch { return null; }
+  if (!geometry) return null;
+  const out = { geometry, vertices_before: vertexCount(cand.geometry), vertices_after: vertexCount(geometry), box_km: Math.round(turf.distance([w, s], [e, n]) * 10) / 10 };
+  if (/Polygon/.test(geometry.type)) {
+    const before = turf.area(cand.geometry) / 1e6, after = turf.area(geometry) / 1e6;
+    // Simplifying moves an edge, it doesn't make a different feature: a big change means the match was wrong.
+    if (!(after > before * 0.5 && after < before * 2)) return null;
+    out.area_before_km2 = Math.round(before * 1000) / 1000;
+    out.area_after_km2 = Math.round(after * 1000) / 1000;
+  }
+  return out;
 }
 
 // What the model is told about the layers asked: the ones that found something by name, the failures by name

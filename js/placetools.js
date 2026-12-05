@@ -11,7 +11,7 @@ import * as G from "./geometry.js";
 import * as R from "./reference.js";
 import * as U from "./units.js";
 import { rateConfidence, runCheck, MATCHES } from "./confidence.js";
-import { atlasFindNamed, NAMED_KINDS, describeChecked } from "./atlasfeatures.js";
+import { atlasFindNamed, atlasOutline, NAMED_KINDS, describeChecked } from "./atlasfeatures.js";
 import { DATA_TOOL_DEFS, createDataTools, geometryDistanceKm } from "./datatools.js";
 import { EPSG_TOOL_DEFS, createEpsgTools } from "./epsgtools.js";
 import { elevationFrom, elevationSignificance } from "./elevation.js";
@@ -560,6 +560,24 @@ export function createPlaceTools(host) {
     return null;
   }
 
+  // An atlas candidate's shape is the one a search returned, simplified to suit the search's box (fault 63). A place
+  // built from it gets that one feature asked for again over its own extent; the origin records what happened, and
+  // the steps say so when it couldn't be done.
+  async function fullOutline(a, steps) {
+    if (a.cand?.source?.id !== "atlas" || a.outlineDetail || !host.atlas || !/Polygon|LineString/.test(a.cand.geometry?.type || "")) return;
+    const r = await atlasOutline(a.cand, { call: host.atlas }).catch(() => null);
+    if (!r) {
+      a.outlineDetail = { refetched: false, why: "the feature couldn't be fetched again for its own extent, so the search's simplified outline was used" };
+      steps.push("outline as the catalogue search gave it (simplified to suit the search area; a fuller one couldn't be fetched)");
+      return;
+    }
+    a.cand.geometry = r.geometry;
+    a.feature = { type: "Feature", properties: {}, geometry: r.geometry };
+    a.outlineDetail = { refetched: true, ...r, geometry: undefined };
+    delete a.outlineDetail.geometry;
+    steps.push(`outline fetched again from ${a.cand.source.publisher || "the publisher"} for its own extent (${r.vertices_before} → ${r.vertices_after} vertices${r.area_before_km2 != null ? `, ${r.area_before_km2} → ${r.area_after_km2} km²` : ""})`);
+  }
+
   async function searchCatalogue(names, kind, area, nearAt, { maxSpanDeg = null } = {}) {
     if (!host.atlas) return { report: { not_checked: "The atlas isn't connected here." } };
     const where = await catalogueArea(area, nearAt);
@@ -720,6 +738,7 @@ export function createPlaceTools(host) {
           if (!i.width_km || !i.height_km) throw new Error("A rectangle needs width_km and height_km.");
           f = G.rectangleAround(centre, i.width_km, i.height_km, i.rotation_deg || 0); steps.push(`rectangle ${i.width_km} × ${i.height_km} km`); break;
         case "feature":
+          await fullOutline(a, steps);
           if (a.cand?.approx && a.cand.osm) {
             const g = await featureOutline(a.cand.osm, { fetchFn: host.fetchFn, headers: host.headers }).catch(() => null);
             if (g) { a.cand.geometry = g; a.cand.approx = false; a.feature = { type: "Feature", properties: {}, geometry: g }; }
@@ -743,6 +762,7 @@ export function createPlaceTools(host) {
           break;
         case "buffer":
           if (!i.buffer_km) throw new Error("A buffer needs buffer_km.");
+          await fullOutline(a, steps);
           f = turf.buffer(i.offset_km ? G.move(a.feature, i.offset_km, i.bearing_deg ?? 0) : a.feature, i.buffer_km, { units: "kilometers", steps: 16 });
           if (i.also?.length) {
             // Several pieces of one thing (the segments of a road or river): buffer each and join them.
@@ -813,6 +833,7 @@ export function createPlaceTools(host) {
         method: "words", words: i.words, steps, confidence: rated.confidence, confidence_rules: rated.rules, match: i.match, checks, reason: i.reason,
         anchor: a.cand ? { name: a.cand.name, type: a.cand.type, source: a.cand.source, lonlat: a.cand.lonlat, extra: a.cand.extra } : { place: a.label },
         shape: i.shape, offset: !!i.offset_km, ...(i.site_defined === true ? { site_defined: true } : {}),
+        ...(a.outlineDetail ? { outline_detail: a.outlineDetail } : {}),
         at: new Date().toISOString(),
       };
       // What the place stands for, set in code from how it was built (js/siterole.js): a published outline, an area

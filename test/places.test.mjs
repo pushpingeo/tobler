@@ -438,6 +438,65 @@ await test("a named licence block is found by searching the catalogue's layers f
   assert.match(r.atlas.searched, /Nigeria and its waters/);
 });
 
+await test("a site from an atlas candidate is that feature fetched again for its own extent, not the search's simplified shape (fault 63)", async () => {
+  const sq = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
+  // The fine outline: a 0.3° square with a bite out of one side (more vertices). The coarse one: the search's
+  // generalised version, a smaller plain square, as the atlas returns over a country-sized box.
+  const fine = { type: "Polygon", coordinates: [[[5, 3.5], [5.3, 3.5], [5.3, 3.65], [5.29, 3.66], [5.3, 3.67], [5.3, 3.8], [5, 3.8], [5, 3.5]]] };
+  const coarse = sq(5.01, 3.51, 0.27);
+  const setup = ({ failNarrow = false, otherId = false } = {}) => {
+    const host = memoryHost();
+    const boxes = [];
+    host.ref = { get: async (k) => (k === "countries" ? { type: "FeatureCollection", features: [{ type: "Feature", properties: { name: "Nigeria", iso: "NGA" }, geometry: sq(3, 4.3, 10) }] } : { type: "FeatureCollection", features: [] }) };
+    host.atlas = async (tool, args) => {
+      if (tool === "find_datasets") return { matches: 1, results: args.concept === "oil-gas" ? [] : [{ id: "blocks", title: "Petroleum licence blocks", publisher: "Regulator", publisher_type: "regulator" }] };
+      const span = args.bbox[2] - args.bbox[0];
+      boxes.push(span);
+      if (span > 1) return { returned: 1, features: [{ type: "Feature", properties: { OBJECTID: 7, lic_type: "OML", number: "145" }, geometry: coarse }] };
+      if (failNarrow) throw new Error("timed out");
+      return { returned: 2, features: [
+        { type: "Feature", properties: { OBJECTID: otherId ? 8 : 7, lic_type: "OML", number: "145" }, geometry: fine },
+        { type: "Feature", properties: { OBJECTID: 9, lic_type: "OML", number: "146" }, geometry: sq(5.3, 3.5, 0.3) },
+      ] };
+    };
+    host.fetchFn = async () => ({ ok: true, status: 200, json: async () => [] });
+    return { host, boxes, t: createPlaceTools(host) };
+  };
+  {
+    const { host, boxes, t } = setup();
+    const r = await t.exec("find_place", { query: "OML 145", kind: "licence block or concession", area: "Nigeria" });
+    host.ref = ref;
+    const out = await t.exec("make_place", { anchor: r.candidates[0].id, shape: "feature", words: "OML 145", match: "named_place", reason: "x" });
+    const p = host.list[0];
+    assert.deepEqual(p.feature.geometry.coordinates, fine.coordinates, "the site is the fine outline");
+    assert.ok(boxes.at(-1) < 0.4, `asked again over the feature's own box (${boxes.at(-1)}°)`);
+    const d = p.origin.outline_detail;
+    assert.equal(d.refetched, true);
+    assert.equal(d.vertices_before, 5);
+    assert.equal(d.vertices_after, 8);
+    assert.ok(d.area_after_km2 > d.area_before_km2, "recorded both areas");
+    assert.ok(!("geometry" in d), "no geometry in the origin record");
+    assert.match(out.how, /fetched again from Regulator for its own extent \(5 → 8 vertices/);
+  }
+  {
+    const { host, t } = setup({ failNarrow: true });
+    const r = await t.exec("find_place", { query: "OML 145", kind: "licence block or concession", area: "Nigeria" });
+    host.ref = ref;
+    const out = await t.exec("make_place", { anchor: r.candidates[0].id, shape: "feature", words: "OML 145", match: "named_place", reason: "x" });
+    near(turf.area(host.list[0].feature), turf.area(coarse), 1, "falls back to what it has");
+    assert.equal(host.list[0].origin.outline_detail.refetched, false);
+    assert.match(out.how, /simplified to suit the search area/, "and says so");
+  }
+  {
+    // Matched by the publisher's id, never by a neighbour that happens to fit the box.
+    const { host, t } = setup({ otherId: true });
+    const r = await t.exec("find_place", { query: "OML 145", kind: "licence block or concession", area: "Nigeria" });
+    host.ref = ref;
+    await t.exec("make_place", { anchor: r.candidates[0].id, shape: "feature", words: "OML 145", match: "named_place", reason: "x" });
+    assert.equal(host.list[0].origin.outline_detail.refetched, false, "no feature with the same id: not swapped");
+  }
+});
+
 await test("with no licence layers there, the reply says so rather than pointing elsewhere", async () => {
   const host = memoryHost();
   host.ref = { get: async () => ({ type: "FeatureCollection", features: [] }) };
