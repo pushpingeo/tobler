@@ -65,7 +65,7 @@ export async function whichKey(key, { keys = [], checkSecret = "" } = {}) {
   const h = await sha256hex(key);
   const k = keys.find((x) => x.sha256 === h && !x.revoked);
   if (k) return { id: k.id, hash: h, screens_per_day: k.screens_per_day ?? 10, calls_per_day: k.calls_per_day ?? 500 };
-  if (checkSecret && key === await sha256hex(`tobler-mcp-check:${checkSecret}`)) return { id: "deploy-check", hash: h, screens_per_day: 3, calls_per_day: 100 };
+  if (checkSecret && key === await sha256hex(`tobler-mcp-check:${checkSecret}`)) return { id: "deploy-check", hash: h, screens_per_day: 3, calls_per_day: 400 }; // 5 Dec: ten deploys in a day used 100
   return null;
 }
 
