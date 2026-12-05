@@ -52,10 +52,14 @@ page's thumbs and notes. 20 a day per key; kept 90 days; the deploy check's is m
   £5) and `SCREENS_CAP` (60), in `wrangler.toml`. A refused or failed screen isn't counted.
 - The deploy check's key is `sha256("tobler-mcp-check:" + ATLAS_MCP_KEY)`, so it needs no secret of its own; 3 screens a day.
 
-## Connecting Claude Desktop
+## Connecting Claude (claude.ai, Desktop, the mobile apps)
 
-Settings → Connectors → Add custom connector. URL `https://mcp.asktobler.com/mcp` with the key in the connector's API key box (or `https://mcp.asktobler.com/k/<your key>/mcp`, which puts the key in Cloudflare's request logs)
-(or the plain `/mcp` address with your key as a request header, where offered). No OAuth.
+The page for testers is `help/mcp.html` (asktobler.com/help/mcp). In short, as support.claude.com had it on 5 Dec 2026:
+Customize → Connectors → + Add → Add custom connector; URL `https://mcp.asktobler.com/mcp`; Sign-in method "API key",
+Send as "Authorization: Bearer"; Add, then Connect; switch it on per chat under + → Connectors. On Team and Enterprise
+plans only an owner can add it, and a key added there is shared by the whole organisation, so testers use a personal
+account. `https://mcp.asktobler.com/k/<your key>/mcp` works for hosts that can't send a header, but puts the key in
+Cloudflare's request logs. No OAuth yet (B7).
 
 ## Tests
 

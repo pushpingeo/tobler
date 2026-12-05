@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tobler: using it from Claude</title>
+<link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<!-- A help page (5 Dec): plain HTML on the site's own fonts and colours, no script. Steps for Claude follow
+     support.claude.com's "Get started with custom connectors using remote MCP" as read on 5 Dec 2026. -->
+<style>
+  main { max-width: 44rem; margin: 0 auto; padding: 28px 20px 64px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 8px 0 12px; }
+  h2 { font-size: 19px; margin: 36px 0 8px; }
+  p, li { font-size: 16px; }
+  ol li, ul li { margin: 6px 0; }
+  .lead { font-size: 18px; color: var(--ink-2); }
+  code, .addr { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; background: #fff; border: 1px solid var(--rule); border-radius: 6px; padding: 1px 6px; word-break: break-all; }
+  .addr { display: block; padding: 10px 12px; margin: 10px 0; font-size: 16px; }
+  .note { background: #fff8e6; border-left: 4px solid var(--warn); padding: 10px 14px; border-radius: 6px; }
+  .quiet { color: var(--ink-2); font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border: 1px solid var(--rule); }
+  th { background: var(--paper); }
+  @media (max-width: 560px) { h1 { font-size: 24px; } main { padding: 20px 16px 48px; } }
+</style>
+</head>
+<body>
+<header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<main>
+<h1>Using Tobler from Claude</h1>
+<p class="lead">Tobler can be added to Claude as a connector. You talk to Claude as you normally would, and when there's GIS work to do (finding a site, screening it for constraints, measuring what's nearby), Claude asks Tobler to do it.</p>
+<p>It takes a couple of minutes to set up. You need a Claude account and a Tobler key. At the moment keys are by invitation, so if you're reading this you've probably had one from me by email.</p>
+
+<h2>The address</h2>
+<span class="addr">https://mcp.asktobler.com/mcp</span>
+<p class="quiet">This is the address to give Claude, not a page to open in a browser.</p>
+
+<h2>Adding it to Claude</h2>
+<p>These steps are the same on claude.ai and in Claude Desktop. Once it's added, it works in the mobile apps too.</p>
+<ol>
+  <li>Open <strong>Customize</strong>, then <strong>Connectors</strong>.</li>
+  <li>Click <strong>+ Add</strong>, then <strong>Add custom connector</strong>.</li>
+  <li>Paste the address above and click <strong>Continue</strong>.</li>
+  <li>Call it <strong>Tobler</strong>.</li>
+  <li>Under <strong>Sign-in method</strong>, choose <strong>API key</strong>. Paste your Tobler key, and under <strong>Send as</strong> choose <strong>Authorization: Bearer</strong>.</li>
+  <li>Click <strong>Add</strong>, then <strong>Connect</strong>.</li>
+</ol>
+<p>Then, in a chat, click <strong>+</strong> at the bottom left of the message box, choose <strong>Connectors</strong> and switch Tobler on. That toggle is per conversation, so you'll do it in each new chat where you want Tobler.</p>
+<p class="note"><strong>On a work account (Claude Team or Enterprise)?</strong> Only an owner of your organisation can add a custom connector there, and a key added that way is shared by everyone in it. For now, please use a personal Claude account. A free one is fine: free accounts can have one custom connector.</p>
+
+<h2>Checking it works</h2>
+<p>Start a new chat with Tobler switched on and try something like:</p>
+<p><em>"I'm scoping a 30 MW solar farm near Kinross. Can you screen it with Tobler?"</em></p>
+<p>Claude should find the place, build a site and show you a plan: what Tobler will check, and how far out. Nothing runs until you say yes. That's on purpose.</p>
+<p>You can also give it your own red line. Attach a GeoJSON, KML, KMZ or zipped shapefile and ask for it to be screened. Tobler reads the file itself, so areas and distances come from your outline, not from Claude's estimate.</p>
+
+<h2>A few things worth knowing</h2>
+<ul>
+  <li><strong>"Not checked" means not checked.</strong> If a publisher's service is down, or has no data where your site is, Tobler says so. It never turns that into "none found". Outside the UK there are more gaps.</li>
+  <li><strong>Every finding names its source and licence.</strong> If Claude quotes a figure without one, it's probably Claude's own working rather than Tobler's. Ask it.</li>
+  <li><strong>Each key has a daily limit</strong> (10 screens at the moment), reset at midnight UTC. Showing a plan doesn't use up a screen.</li>
+  <li>It's a desk screen. It tells you what published data says about a site and how far away things are. The judgement is still yours.</li>
+</ul>
+
+<h2>If it doesn't work</h2>
+<table>
+  <tr><th>What you see</th><th>What to do</th></tr>
+  <tr><td>"A Tobler key is needed", or the connector won't connect</td><td>Check the sign-in method is API key, sent as Authorization: Bearer, and that the key was pasted whole (it starts <code>tk_</code>).</td></tr>
+  <tr><td>"Tobler's engine is still starting"</td><td>The first call after a quiet spell can take a minute or two. Try again.</td></tr>
+  <tr><td>"…used its 10 screens for today"</td><td>That's the daily limit. Planning and the other tools still work.</td></tr>
+  <tr><td>Claude doesn't seem to use Tobler at all</td><td>Check Tobler is switched on for this chat (<strong>+</strong>, then <strong>Connectors</strong>), or ask Claude to use Tobler by name.</td></tr>
+</table>
+
+<h2>Other AI apps</h2>
+<p>Tobler is a standard remote MCP server (Streamable HTTP), so any app that can add one with a bearer token should work. I've only tested it with Claude so far. If your app can't send a header, the key can go in the address instead (<code>https://mcp.asktobler.com/k/&lt;your key&gt;/mcp</code>), but then it ends up in server logs, so use the header if you can.</p>
+
+<h2>Telling me what you expected</h2>
+<p>This is the most useful thing you can do. When something's wrong or missing, just say so in the chat, for example "that SSSI is further east" or "I expected a flood check here". Claude will offer to pass it on to Tobler, and only sends it if you say yes, in your words. I read all of it.</p>
+
+<h2>What Tobler keeps</h2>
+<p>Your screens and the sites they ran on, so the report and briefing links work. A record of each request Claude made to Tobler (which tool, what it was asked, how long it took), so I can see where it's slow or failing. Any feedback you choose to send. All of it is deleted after 90 days. If you send a boundary file, Tobler keeps the site it made from it, not the file, and never logs the file's contents. Anyone with a run's link can open it, so share links with care.</p>
+<p>Tobler never sees your conversation with Claude, only the requests Claude makes to it.</p>
+
+<p class="quiet">Rob Dunfey, December 2026. Questions: reply to the email your key came in.</p>
+</main>
+</body>
+</html>
