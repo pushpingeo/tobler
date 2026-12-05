@@ -38,6 +38,10 @@ const NO_SETTINGS = [
   [/,? ?off in Settings/gi, ", not used here"],
   [/left out unless switched on in settings for non-commercial use/gi, "not used through this connection"],
   [/\s*\(e\.g\. WDPA\)/g, ""],
+  // The run's own judgement can still write it in its own words ("so switch it on in Settings if you want it").
+  [/[,;]?\s*(so\s+)?(you can\s+)?switch(ed)?\s+(it\s+|them\s+)?on\s+in\s+settings[^.;]*/gi, ""],
+  // An instruction for Tobler's own analyst inside a reason ("Report it as not checked, not as none"), often cut short.
+  [/\.?\s*Report it as not checked[^"]*$/i, "."],
 ];
 const fix = (t) => NO_SETTINGS.reduce((x, [re, to]) => x.replace(re, to), t);
 const walkStrings = (v) => (typeof v === "string" ? fix(v) : Array.isArray(v) ? v.map(walkStrings) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walkStrings(x)])) : v);

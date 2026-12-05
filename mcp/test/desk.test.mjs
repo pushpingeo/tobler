@@ -201,11 +201,13 @@ console.log("feedback tests passed");
   assert.equal(nearestOfEach({ evidence: [f.evidence[0]] }), "", "one kind needs no list");
   const d = forHost({ run: "R1", site: "S",
     checked: [{ why: "This dataset's licence is non-commercial (e.g. WDPA). Tobler leaves it out unless the person switches on non-commercial data in settings. Use another source, or" }],
-    checks: ["Peat and carbon-rich soils: not checked: non-commercial licence: off unless switched on in Settings"],
-    data_gaps: ["Peat not checked (non-commercial licence, off in Settings); the main gap", "Peat was not checked (non-commercial licence, off)."] });
+    data_gaps: ["Peat not checked (non-commercial licence, off in Settings); the main gap", "Peat was not checked (non-commercial licence, off).",
+      "Peat and carbon-rich soils were not checked (non-commercial licence); peat depth affects foundations, so switch it on in Settings if you want it."],
+    checks: ["Peat and carbon-rich soils: not checked: non-commercial licence: off unless switched on in Settings", "Offshore wind farms: not checked: The publisher's service didn't answer: atlas: wfs: the server answered in XML. Report it as not checked, not as n"] });
   assert.equal(d.run, undefined, "no page run id");
   const all = JSON.stringify(d);
-  assert.ok(!/settings|WDPA|another source, or/i.test(all), all);
+  assert.ok(!/settings|WDPA|another source, or|Report it as/i.test(all), all);
+  assert.match(d.data_gaps[2], /peat depth affects foundations\.$/);
   assert.match(d.checked[0].why, /non-commercial/);
   console.log("host-reading tests passed");
 }
