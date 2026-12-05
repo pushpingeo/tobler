@@ -34,7 +34,7 @@ async function host({ structured, strict = false, label }) {
   await ctx.route("https://host.example/", (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><body style="margin:0"><iframe id="v" sandbox="allow-scripts allow-same-origin" allow="clipboard-write" style="width:880px;height:740px;border:0"></iframe></body>` }));
   await ctx.route("https://view.example/", (r) => r.fulfill({ status: 200, contentType: "text/html", body: html }));
   const page = await ctx.newPage();
-  const seen = { context: [], messages: [], links: [], calls: [] };
+  const seen = { context: [], messages: [], links: [], calls: [], sizes: [] };
   const desk = { places: [] };
   await page.exposeFunction("toolCall", async (name, args) => {
     seen.calls.push(name);
@@ -54,7 +54,10 @@ async function host({ structured, strict = false, label }) {
     window.addEventListener("message", async (ev) => {
       const m = ev.data; if (!m || m.jsonrpc !== "2.0" || !m.method) return;
       const reply = (result) => post({ jsonrpc: "2.0", id: m.id, result });
-      if (m.method === "ui/initialize") reply({ protocolVersion: "2026-01-26", hostInfo: { name: "stand-in", version: "0" }, hostCapabilities: { serverTools: {}, openLinks: {}, sandbox: { permissions: { clipboardWrite: {} } } }, hostContext: { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], theme: "light", containerDimensions: { maxHeight: 900 } } });
+      // Strict as the SDK's schema: appInfo, appCapabilities and protocolVersion, or the handshake is refused.
+      if (m.method === "ui/initialize" && !(m.params?.appInfo?.name && m.params?.appCapabilities && m.params?.protocolVersion)) post({ jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "Invalid params" } });
+      else if (m.method === "ui/notifications/size-changed") await window.hostSaw("sizes", m.params);
+      else if (m.method === "ui/initialize") reply({ protocolVersion: "2026-01-26", hostInfo: { name: "stand-in", version: "0" }, hostCapabilities: { serverTools: {}, openLinks: {}, sandbox: { permissions: { clipboardWrite: {} } } }, hostContext: { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], theme: "light", containerDimensions: { maxHeight: 900 } } });
       else if (m.method === "ui/notifications/initialized") { post({ jsonrpc: "2.0", method: "ui/notifications/tool-input", params: { arguments: {} } }); post({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: { content: [{ type: "text", text: "x" }], structuredContent: structured } }); }
       else if (m.method === "tools/call") reply(await window.toolCall(m.params.name, m.params.arguments));
       else if (m.method === "ui/update-model-context") { await window.hostSaw("context", m.params); reply({}); }
@@ -82,6 +85,8 @@ async function host({ structured, strict = false, label }) {
   const drawn = await h.fr.evaluate(() => ({ ev: map.querySourceFeatures("evidence").length, site: map.querySourceFeatures("site").length, legend: document.getElementById("legend").children.length, title: document.getElementById("title").textContent }));
   check(drawn.ev > 0 && drawn.site > 0, `show: site and findings on the map (${JSON.stringify(drawn)})`);
   check(drawn.legend >= 2 && /Granary|wind/i.test(drawn.title), "show: a legend and the run's title");
+  const last = h.seen.sizes.at(-1);
+  check(last && last.height > 450 && last.width > 0, `show: the frame's size is sent after the handshake (${JSON.stringify(last)})`);
   const png = await h.fr.evaluate(() => picture().toDataURL("image/png"));
   writeFileSync(`${OUT}/picture-show.png`, Buffer.from(png.split(",")[1], "base64"));
   check(png.length > 20000, `show: a picture is made (${Math.round(png.length / 1024)} KB as base64)`);
