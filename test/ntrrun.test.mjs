@@ -170,9 +170,14 @@ await test("sealed run: each check to its own reach, brought-in layers to the fu
   // Layers brought in go out to the wider band, for the slider; the checks fetch only to their own reach
   // (24 Nov: a busy layer fetched wide undercounted what was in reach), up to 500 features.
   assert.ok(fetches.filter(([, x]) => BASELINE_IDS.has(x.id)).every(([, x]) => x.limit === 500));
-  for (const [, a] of fetches.filter(([, x]) => !BASELINE_IDS.has(x.id))) {
-    const [w, , e] = a.bbox;
-    assert.ok(turf.distance([w, FIELD[1]], [e, FIELD[1]]) > 100 + 10, `bbox wide enough: ${a.bbox}`);
+  // Each layer's wide fetch reaches out that far; a second, near fetch (site plus 2 km, fault 63) may follow when
+  // something is near the site, for shapes fine enough to measure overlaps from.
+  const span = ([w, , e]) => turf.distance([w, FIELD[1]], [e, FIELD[1]]);
+  const byId = new Map();
+  for (const [, a] of fetches.filter(([, x]) => !BASELINE_IDS.has(x.id))) byId.set(a.id, [...(byId.get(a.id) || []), span(a.bbox)]);
+  for (const [id, spans] of byId) {
+    assert.ok(Math.max(...spans) > 100 + 10, `bbox wide enough for ${id}: ${spans}`);
+    assert.ok(spans.length <= 2, `at most one near fetch for ${id}`);
   }
   const r = record.tobler_run;
   assert.equal(record.type, "FeatureCollection");
@@ -1374,7 +1379,9 @@ await test("the sealed screen (26 Nov): one judgement with no tools, then the at
   assert.equal(g.offered_after_run.find((x) => x.for === "Shipwrecks").dataset, "Worldwide wreck locations (UK Hydrographic Office)");
   // A yes: fetched out to the run's wider band, kept with its source, on the record; the reply is code's.
   const got = await t.exec("bring_in_layers", { run: "R1", layers: [item.id] });
-  const fetched = atlasCalls.filter(([tool, a]) => tool === "fetch_features" && a.id === "wreck");
+  // Wide fetches only: a near fetch (site plus 2 km, fault 63) can follow when a wreck is near the site.
+  const wideBox = ([w, s, e]) => turf.distance([w, s], [e, s]) > 20;
+  const fetched = atlasCalls.filter(([tool, a]) => tool === "fetch_features" && a.id === "wreck" && wideBox(a.bbox));
   assert.equal(fetched.length, 2, "the look before the offer, then the fetch on the yes");
   assert.equal(got.added[0].within_km, 50);
   assert.equal(got.added[0].count, 2);
