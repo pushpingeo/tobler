@@ -56,7 +56,7 @@ export class Desk extends DurableObject {
       capUsd: +env.SPEND_CAP_USD || 6, capScreens: +env.SCREENS_CAP || 60,
       loadDesk: async () => { const o = await env.RUNS.get(deskKey); return o ? o.json() : { places: [] }; },
       saveDesk: (d) => env.RUNS.put(deskKey, JSON.stringify(d), { httpMetadata: { contentType: "application/json" }, customMetadata: { key: key.id } }),
-      engine: (tool, a, d, { code = null } = {}) => box(env, { tool, args: a, desk: d, code }),
+      engine: (tool, a, d, { code = null } = {}) => box(env, { tool, args: a, desk: d, code }, key.hash),
       count: async (what, by) => {
         const k = `${what}:${day()}`;
         const n = ((await this.ctx.storage.get(k)) || 0) + by;
@@ -83,9 +83,10 @@ export class Ledger extends DurableObject {
   async addScreen(by) { const v = Math.max(0, (await this.screens()) + by); await this.ctx.storage.put("screens", v); return v; }
 }
 
-// A tool call in the container. Picks one of the instances at random (max_instances in wrangler.toml).
-async function box(env, msg) {
-  const stub = env.BOX.getByName(`box-${Math.floor(Math.random() * (+env.BOXES || 2))}`);
+// A tool call in the container. Each key keeps to one instance (by its hash), so a person's calls find it warm; keys
+// are spread over the instances (BOXES, no more than max_instances in wrangler.toml).
+async function box(env, msg, keyHash = "0") {
+  const stub = env.BOX.getByName(`box-${parseInt(keyHash.slice(0, 8), 16) % (+env.BOXES || 2)}`);
   const r = await stub.fetch("http://box/call", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(msg) });
   const out = await r.json().catch(() => ({ error: `Tobler's engine answered ${r.status}` }));
   if (out.error) throw new Error(out.error);
@@ -106,11 +107,13 @@ export class Box extends DurableObject {
       this.ctx.waitUntil(c.monitor().catch((e) => console.log(`box stopped: ${e.message}`)).finally(() => { this.ready = null; }));
     }
     const port = c.getTcpPort(8080);
-    for (let i = 0; i < 90; i++) {
+    // A first start after a deploy can take a couple of minutes while the image reaches the machine; later starts take
+    // seconds.
+    for (let i = 0; i < 120; i++) {
       try { if ((await port.fetch("http://box/health")).ok) return port; } catch { /* not listening yet */ }
-      await new Promise((ok) => setTimeout(ok, 1000));
+      await new Promise((ok) => setTimeout(ok, i < 10 ? 500 : 2000));
     }
-    throw new Error("Tobler's engine didn't start in 90 seconds; try again in a minute.");
+    throw new Error("Tobler's engine is still starting; try again in a minute.");
   }
   async fetch(request) {
     this.busy++;

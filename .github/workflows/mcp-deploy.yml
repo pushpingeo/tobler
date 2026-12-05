@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       screen: { description: "Run one real screen in the live check (yes/no)", default: "no" }
+      deploy: { description: "Deploy first (no: only run the live check)", default: "yes" }
   push:
     branches: [main]
     paths: ['mcp/**', 'js/**', 'catalogue/**', 'data/ref/**', 'skills/**', 'scripts/private-skills.mjs', 'scripts/atlas-client.mjs', 'scripts/firms-client.mjs', '.dockerignore', '.github/workflows/mcp-deploy.yml']
@@ -30,8 +31,10 @@ jobs:
       - name: Tests (offline engine, desk rules, the tool list)
         run: cd mcp && npm ci && npm test
       - name: Deploy (builds the container image with Docker)
+        if: github.event.inputs.deploy != 'no'
         run: cd mcp && npx wrangler deploy
       - name: Load secrets into the Worker
+        if: github.event.inputs.deploy != 'no'
         env:
           ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
           ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
