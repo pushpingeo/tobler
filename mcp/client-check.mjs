@@ -61,7 +61,10 @@ ok(/EPSG:\d+/.test(JSON.stringify(r.structuredContent?.coordinate_system || ""))
 ok(noCoordinates(r.structuredContent), "site_from_file's reply holds no outline");
 // Feedback reaches tobler-api's log store through the binding (marked deploy-check, so the digest skips it).
 r = await call("send_feedback", { expected: "the deploy check's feedback is stored", happened: "a scripted check sent it", kind: "idea" });
-ok(!r.isError && /^fb-/.test(r.structuredContent?.ref || ""), `send_feedback is stored (${r.structuredContent?.ref})`);
+// Every deploy sends one, so on a busy day the deploy check's own key reaches its 20 a day: a refusal that says so is
+// the tool working (5 Dec, the 21st deploy of the day).
+const capped = r.isError && /pieces of feedback today/.test(r.content?.[0]?.text || "");
+ok(capped || (!r.isError && /^fb-/.test(r.structuredContent?.ref || "")), capped ? "send_feedback answered (this key's daily limit is reached)" : `send_feedback is stored (${r.structuredContent?.ref})`);
 
 if (screen) {
   r = await call("screen_place", { place: name, asset_type: "solar", plan_id: planId });
