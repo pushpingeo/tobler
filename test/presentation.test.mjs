@@ -187,6 +187,26 @@ await test("record: what stops a grid falls back to UTM and says why (no registr
   assert.match(broken.why, /EPSG answered 503/);
 });
 
+// Paisley R1 (5 Dec): the transformation search failed mid-run and the run said "No transformation in the registry
+// covers this place", in Scotland. A failed search is not checked, never none (invariant 4); one retry first.
+await test("record: a transformation search that fails once is retried; one that keeps failing says so, never 'none covers'", async () => {
+  const flaky = (failures) => {
+    const real = testEpsg();
+    let left = failures;
+    return async (q) => { if (q.path === "Transformation/crs" && left-- > 0) throw new Error("EPSG answered 502"); return real(q); };
+  };
+  const once = await presentationCrs({ feature: pt(-4.43, 55.85), ref, grids, epsg: flaky(1) }); // Paisley
+  assert.deepEqual([once.code, once.operation.code], [27700, 1314]);
+  const down = await presentationCrs({ feature: pt(-4.43, 55.85), ref, grids, epsg: flaky(Infinity) });
+  assert.equal(down.kind, "utm");
+  assert.match(down.fallback_from.reason, /registry couldn't be read.*didn't answer/);
+  assert.doesNotMatch(down.why, /covers this place/);
+  // Every record behind the search failing is the same: not checked.
+  const real = testEpsg();
+  const noDetails = await presentationCrs({ feature: pt(-4.43, 55.85), ref, grids, epsg: async (q) => { if (/^Transformation\/\d+$/.test(q.path)) throw new Error("EPSG answered 502"); return real(q); } });
+  assert.match(noDetails.fallback_from.reason, /didn't answer for any of the/);
+});
+
 // ---- control points: Historic England's listed buildings, both coordinate pairs -----------------------------------
 const cp = json("test/fixtures/control-points/historic-england-listed.json");
 const gb = await presentationCrs({ feature: pt(-1.25, 51.65), ref, grids, epsg: testEpsg() });

@@ -349,15 +349,24 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
 
       // EPSG's search finds transformations between the two CRSs whichever way round they're stored, so one search
       // does; each record's own source CRS says which way it runs (most are reversible).
-      const found = await get("Transformation/crs", { sourceCRSCode: src, targetCRSCode: tgt }).catch(() => ({ Results: [] }));
+      // A search that fails is "not checked", never "no transformation covers this place" (invariant 4; Paisley R1,
+      // 5 Dec, fell back to UTM on a failed search). One retry: the registry and the Worker both have bad seconds.
+      const ask = () => get("Transformation/crs", { sourceCRSCode: src, targetCRSCode: tgt });
+      let found;
+      try { found = await ask(); }
+      catch { try { found = await ask(); } catch (e) { return { error: `The EPSG registry's search for transformations didn't answer (${String(e.message || e).slice(0, 120)}), so none could be chosen.` }; } }
       const listed = [...new Map((found.Results || []).map((r) => [+r.Code, r])).values()];
       const live = listed.filter((r) => !r.Deprecated);
       const dropped = listed.length - live.length;
       if (!live.length) return { source: resolved.source, target: resolved.target, at: lonlat, options: [], ...decide([], host.transformationChoice?.() || "choose"), deprecated_dropped: dropped };
 
-      const details = await mapLimited(live.slice(0, MAX_CANDIDATES), 6, (r) => get(`Transformation/${r.Code}`));
+      const once = (fn) => (x) => fn(x).catch(() => fn(x)); // one retry per record, as for the search
+      const details = await mapLimited(live.slice(0, MAX_CANDIDATES), 6, once((r) => get(`Transformation/${r.Code}`)));
+      if (details.every((d) => d._error)) return { error: `The EPSG registry didn't answer for any of the ${details.length} transformations it listed (${details[0]._error.slice(0, 120)}).` };
       const extentCodes = [...new Set(details.flatMap((d) => (d.Usage || []).map((u) => u.Extent?.Code)).filter(Boolean))];
-      const extents = Object.fromEntries((await mapLimited(extentCodes, 6, (c) => get(`Extent/${c}`))).map((e, i) => [extentCodes[i], e]));
+      const extentList = await mapLimited(extentCodes, 6, once((c) => get(`Extent/${c}`)));
+      if (extentList.length && extentList.every((e) => e._error)) return { error: `The EPSG registry didn't answer for the transformations' areas of use (${extentList[0]._error.slice(0, 120)}).` };
+      const extents = Object.fromEntries(extentList.map((e, i) => [extentCodes[i], e]));
 
       let opts = details.map((d, i) => {
         if (d._error) return null;
