@@ -145,9 +145,12 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 
 - `node scripts/stamp.mjs`, then `npm test` (which includes the invariants).
 - **The replay gate**, for any push that can change an answer (checks, the catalogue, skills, reach, the run, data
-  tools): push a change to `.github/replay-gate-request`, wait for the Action, and put the top of its
-  `report.md` in the push note. A regression is fixed or explained to Rob before the next push. Never open or tune
-  to `eval/replay/*/expected.json`: it's the answer sheet (`eval/replay/README.md`).
+  tools). **Private since 5 Dec** (Rob): the replay set and the gate's workflow live in `pushpingeo/tobler-skills`
+  (`eval/replay/`, `.github/workflows/replay-gate.yml`), so its answer sheets and logs aren't public. Push a change to
+  that repo's `.github/replay-gate-request` (tests tobler's main), or dispatch its workflow with `tobler_ref=<branch>`
+  to gate a branch; results commit there. Put only the top of its `report.md` in a public push note. A regression is
+  fixed or explained to Rob before the next push. Never open or tune to `eval/replay/*/expected.json`: it's the answer
+  sheet (`eval/replay/README.md` in tobler-skills).
 - Run the browser checks the change touches (`scripts/browser-*.mjs`, with `python3 -m http.server 8000` running)
   and look at the phone screenshots.
 - Search for the commercial site-report product's name before any push touching checks, distances or skills. It
@@ -156,7 +159,7 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 
 ## How things run
 
-- **Tests:** `npm test`, and `npm test` in `worker/`. In a fresh clone run `npm ci` first. `worker/` tests, the gate,
+- **Tests:** `npm test`, `npm test` in `worker/` and in `web/`. In a fresh clone run `npm ci` first. `worker/` tests, the gate,
   try-requests and the place eval need the private repo at `worker/private` (clone `pushpingeo/tobler-skills` there,
   or set `TOBLER_SKILLS_DIR`); `npm test` doesn't. Changing a private skill or prompt: edit and test it there, bump the
   skill's `version:`, gate it (the gate checks out the private repo's main), then dispatch `worker-deploy.yml` by hand. Read the exit code: the
@@ -176,6 +179,12 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 - **The workspace** reaches GitHub, package registries and `*.arcgis.com` only (not data.asktobler.com). Check a
   deploy on asktobler.com with the cloud browser. It may open an ArcGIS authorize address to check a redirect URI;
   never sign in there.
+- **New files are served only once git knows them:** `web/build.mjs` serves what `git ls-files` lists, so `git add` a
+  new page file before `node build.mjs` and `wrangler dev`, or the page 404s on it (5 Dec).
+- **Stored runs (B5, 5 Dec):** tobler-web's `/runs` (R2 bucket `tobler-runs`, 90 days, made by
+  `r2-runs-setup.yml`) holds a run's share code under its hash; pages read `?run=<id>` (`js/storedruns.js`,
+  `pageCode` in `js/runsource.js`); Copy link stores and copies the short link (`js/copylink.js`). A run with a
+  secured service's data is never stored. `browser-web` checks it against `wrangler dev` and the live address.
 - **Pushing:** fetch and rebase first (several chats push to main); `git -c push.negotiate=true push origin
   HEAD:main`. On a conflict in `index.html` or `report.html` take main's and re-run `node scripts/stamp.mjs`; in
   `package.json`'s test line take main's and add your test back. Bring a clone up to date with `git merge --ff-only
