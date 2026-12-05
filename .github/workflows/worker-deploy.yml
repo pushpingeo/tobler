@@ -1,6 +1,7 @@
 name: Worker deploy
 # Tests and deploys tobler-api (worker/), loads its secrets from the repo's secrets, then checks it live.
-# Runs when worker/ changes on main, or by hand.
+# Runs when worker/ changes on main, or by hand (run it by hand after a change to pushpingeo/tobler-skills: that's what
+# puts a new skill or prompt live). The private repo is checked out into worker/private and bundled into the Worker.
 on:
   workflow_dispatch:
   push:
@@ -17,9 +18,14 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
     steps:
       - uses: actions/checkout@v4
+      - name: The private skills and prompts (pushpingeo/tobler-skills)
+        uses: actions/checkout@v4
+        with: { repository: pushpingeo/tobler-skills, token: "${{ secrets.TOBLER_SKILLS_TOKEN }}", path: worker/private }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
+      - name: Bundle and test the skills
+        run: cd private && npm test
       - name: Local tests (fake upstreams)
         run: npm test
       - name: Deploy
@@ -47,8 +53,11 @@ jobs:
           echo "--- atlas (vocabulary)"
           a=$(curl -s -w '\n%{http_code}' -X POST $U/atlas -H "$O" -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vocabulary","arguments":{}}}')
           echo "$a" | tail -1; echo "$a" | head -1 | cut -c1-200
-          echo "--- claude (5 tokens)"
-          c=$(curl -s -w '\n%{http_code}' -X POST $U/v1/messages -H "$O" -H 'content-type: application/json' -d '{"max_tokens":5,"messages":[{"role":"user","content":"Say ok"}]}')
+          echo "--- skills (names and versions only)"
+          k=$(curl -s -H "$O" $U/skills); echo "$k" | jq -c '[.skills[] | "\(.name)@\(.version)"]'
+          echo "--- claude (5 tokens, a named prompt)"
+          P=$(echo "$k" | jq -c '{kind: "conversation", skills: [.skills[] | select(.name == "place-finding") | {name, version}], industry: "energy"}')
+          c=$(curl -s -w '\n%{http_code}' -X POST $U/v1/messages -H "$O" -H 'content-type: application/json' -d "{\"max_tokens\":5,\"prompt\":$P,\"messages\":[{\"role\":\"user\",\"content\":\"Say ok\"}]}")
           echo "$c" | tail -1; echo "$c" | head -1 | jq -c '{model, content, error}'
           echo "--- firms (VIIRS NOAA-20, 1 day, a box over the Niger Delta)"
           f=$(curl -s -w '\n%{http_code}' -X POST $U/firms -H "$O" -H 'content-type: application/json' -d '{"source":"VIIRS_NOAA20_NRT","bbox":[5,4,8,6],"days":1}')

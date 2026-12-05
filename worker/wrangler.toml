@@ -12,6 +12,8 @@ MODEL = "claude-haiku-5-5"
 MAX_TOKENS = "16000"
 # Origins the Worker serves, no trailing slash. localhost is for local tests.
 ALLOWED_ORIGINS = "https://asktobler.com,https://www.asktobler.com,https://asktobler.ai,https://pushpingeo.github.io,https://tobler-web.robdunfey.workers.dev,http://localhost:8000"
+# B3 (5 Dec): "yes" lets a page that still sends raw system text through while the new page rolls out; "no" after.
+LEGACY_SYSTEM = "yes"
 # Claude calls: a conversation turn is a few calls.
 PER_VISITOR_DAILY = "200"
 TOTAL_DAILY = "5000"

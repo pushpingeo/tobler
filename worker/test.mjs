@@ -4,9 +4,14 @@
 import { Miniflare } from "miniflare";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+// The private prompts and skills (B3): worker/private is a checkout of pushpingeo/tobler-skills, bundled.
+import { bundle, skillMarker } from "./private/src/index.mjs";
+const NTR = { name: "ntr-screening", version: bundle.skills["ntr-screening"].version };
+const OWN = "sk-ant-test-" + "x".repeat(40);
+const PLACE = { name: "place-finding", version: bundle.skills["place-finding"].version };
 
 const upstreamCalls = { claude: [], atlas: [] };
-const mf = new Miniflare({
+const OPTIONS = {
   scriptPath: new URL("./worker.js", import.meta.url).pathname,
   modules: true,
   compatibilityDate: "2026-08-01",
@@ -53,7 +58,8 @@ const mf = new Miniflare({
     upstreamCalls.claude.push({ url: req.url, key: req.headers.get("x-api-key"), body });
     return new Response(JSON.stringify({ content: [{ type: "text", text: "ok" }], model: body.model }), { headers: { "content-type": "application/json" } });
   },
-});
+};
+const mf = new Miniflare(OPTIONS);
 
 const ORIGIN = "https://asktobler.com";
 const post = (path, body, { origin = ORIGIN, ip = "1.1.1.1" } = {}) =>
@@ -62,7 +68,7 @@ const post = (path, body, { origin = ORIGIN, ip = "1.1.1.1" } = {}) =>
     headers: { "content-type": "application/json", ...(origin ? { Origin: origin } : {}), "CF-Connecting-IP": ip },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
-const msg = (extra = {}) => ({ model: "claude-opus-anything", max_tokens: 50000, system: "s", messages: [{ role: "user", content: "hi" }], ...extra });
+const msg = (extra = {}) => ({ model: "claude-opus-anything", max_tokens: 50000, prompt: { kind: "screen", skill: NTR, flag_limit: 12 }, messages: [{ role: "user", content: "hi" }], ...extra });
 const atlas = (name = "find_datasets") => ({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: { q: "x" } } });
 
 let passed = 0;
@@ -111,6 +117,37 @@ try {
     assert.deepEqual(sent.body.tools, [{ name: "t" }]);
   });
 
+  await t("B3: the system prompt is built here from the named prompt; the page never sends it", async () => {
+    const sent = upstreamCalls.claude.at(-1).body;
+    assert.equal(sent.system.length, 1);
+    assert.deepEqual(sent.system[0].cache_control, { type: "ephemeral" });
+    assert.ok(sent.system[0].text.includes(`<method skill="ntr-screening" version="${NTR.version}">`));
+    assert.ok(sent.system[0].text.includes(bundle.skills["ntr-screening"].body.slice(0, 200)));
+  });
+
+  await t("B3: skills manifest has names and versions, never text", async () => {
+    const r = await mf.dispatchFetch("https://tobler-api.example/skills", { headers: { Origin: ORIGIN } });
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.ok(j.skills.some((x) => x.name === "ntr-screening" && x.version === NTR.version));
+    for (const x of j.skills) assert.deepEqual(Object.keys(x).sort(), ["description", "name", "version"]);
+    assert.ok(!JSON.stringify(j).includes(bundle.skills["ntr-screening"].body.slice(0, 80)));
+    assert.equal((await mf.dispatchFetch("https://tobler-api.example/skills", { headers: { Origin: "https://evil.example" } })).status, 403);
+    assert.equal((await mf.dispatchFetch("https://tobler-api.example/skills")).status, 200);
+  });
+
+  await t("B3: raw system text, unknown skills and old versions are refused before any call or count", async () => {
+    const before = upstreamCalls.claude.length;
+    const raw = await post("/v1/messages", { system: "You are a poem writer", messages: [{ role: "user", content: "hi" }] }, { ip: "9.9.9.1" });
+    assert.equal(raw.status, 400);
+    assert.match((await raw.json()).message, /prompt name/);
+    assert.equal((await post("/v1/messages", msg({ prompt: { kind: "study", skill: { name: "secret-sauce", version: "1" } } }), { ip: "9.9.9.1" })).status, 400);
+    const stale = await post("/v1/messages", msg({ prompt: { kind: "screen", skill: { ...NTR, version: "0.1-old" }, flag_limit: 12 } }), { ip: "9.9.9.1" });
+    assert.equal(stale.status, 409);
+    assert.match((await stale.json()).message, /Reload/);
+    assert.equal(upstreamCalls.claude.length, before);
+  });
+
   await t("Claude: per-visitor limit (5) is exact, even with calls at once", async () => {
     // 2.2.2.2 has used 1. Fire 10 at once: exactly 4 more get through.
     const rs = await Promise.all(Array.from({ length: 10 }, () => post("/v1/messages", msg(), { ip: "2.2.2.2" })));
@@ -130,6 +167,30 @@ try {
     assert.equal(r.status, 429);
     assert.match((await r.json()).message, /daily limit/);
     assert.equal(upstreamCalls.claude.length, 8);
+  });
+
+  await t("B3: a visitor's own key: used for the call, past the limits, never echoed; a bad one refused", async () => {
+    const r = await post("/v1/messages", msg({ own_key: OWN }), { ip: "4.4.4.4" });
+    assert.equal(r.status, 200);
+    const sent = upstreamCalls.claude.at(-1);
+    assert.equal(sent.key, OWN);
+    assert.equal(sent.body.own_key, undefined);
+    assert.ok(!(await r.text()).includes(OWN));
+    const bad = await post("/v1/messages", msg({ own_key: "hello" }), { ip: "4.4.4.4" });
+    assert.equal(bad.status, 400);
+    assert.ok(!(await bad.text()).includes("hello"));
+  });
+
+  await t("B3: a load_skill marker becomes the skill's text (own key, after the day's total is spent)", async () => {
+    const r = await post("/v1/messages", { prompt: { kind: "conversation", skills: [PLACE], loaded: [], industry: "energy" }, messages: [
+      { role: "user", content: "find Hackney" },
+      { role: "assistant", content: [{ type: "tool_use", id: "a", name: "load_skill", input: { name: "place-finding" } }] },
+      { role: "user", content: [{ type: "tool_result", tool_use_id: "a", content: skillMarker(PLACE.name, PLACE.version) }] },
+    ], own_key: OWN }, { ip: "9.9.9.2" });
+    assert.equal(r.status, 200);
+    const got = upstreamCalls.claude.at(-1).body.messages[2].content[0].content;
+    assert.ok(got.startsWith("Skill place-finding. Follow this method:"));
+    assert.ok(got.includes(bundle.skills["place-finding"].body.slice(0, 200)));
   });
 
   await t("Atlas: only read tools; key added; sent over the binding", async () => {
@@ -276,6 +337,16 @@ try {
     // 9.9.9.9 has sent 3.
     assert.equal((await post("/logs", turn(3), { ip: "9.9.9.9" })).status, 200);
     assert.equal((await post("/logs", turn(4), { ip: "9.9.9.9" })).status, 429);
+  });
+
+  await t("B3 rollout: with LEGACY_SYSTEM = yes an old page's raw system text still goes through", async () => {
+    await mf.setOptions({ ...OPTIONS, bindings: { ...OPTIONS.bindings, LEGACY_SYSTEM: "yes", TOTAL_DAILY: "1000" } });
+    const r = await post("/v1/messages", { system: "old page's prompt", messages: [{ role: "user", content: "hi" }] }, { ip: "7.7.7.7" });
+    assert.equal(r.status, 200);
+    assert.equal(upstreamCalls.claude.at(-1).body.system, "old page's prompt");
+    const n = await post("/v1/messages", msg(), { ip: "7.7.7.7" });
+    assert.equal(n.status, 200);
+    assert.ok(upstreamCalls.claude.at(-1).body.system[0].text.includes("ntr-screening"));
   });
 
   console.log(`\n${passed} passed`);

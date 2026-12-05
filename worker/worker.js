@@ -1,7 +1,10 @@
 // tobler-api: Tobler's own Cloudflare Worker.
 //
 //   POST /v1/messages  Claude proxy. Holds the Anthropic key, pins the model, caps max_tokens,
-//                      and limits calls per visitor and in total per day.
+//                      and limits calls per visitor and in total per day. The page names a prompt and its skills
+//                      ({ prompt, messages, tools }); the system prompt and skill text are added here (B3). A visitor's
+//                      own key comes in the body as own_key: used for that call only, never stored or logged, and
+//                      the daily limits don't apply to it.
 //   POST /atlas        Read-only calls to the AI Living World Atlas (find_datasets, get_dataset,
 //                      fetch_features, vocabulary), adding the atlas key, through the ATLAS service
 //                      binding (a Worker can't fetch another Worker on the account by workers.dev: 1042).
@@ -11,6 +14,7 @@
 //                      (on by default; the welcome card says so). Stored for 90 days, one store per day.
 //   GET  /logs?day=    Reads a day's logs back, for the weekly digest (scripts/log-digest.mjs). Needs the read key:
 //                      sha256("tobler-logs:" + ATLAS_MCP_KEY) in hex, so no new secret is needed in the repo.
+//   GET  /skills       The skills' names, versions and descriptions (never their text), for the page and the gate.
 //   GET  /health       Liveness check, no counters.
 //
 // Only allowed origins are served. Counters live in a Durable Object (one per visitor per day, one for
@@ -18,6 +22,9 @@
 // atlas calls at once. A Durable Object handles its calls one at a time, so the counts are exact.
 
 import { DurableObject } from "cloudflare:workers";
+// Tobler's prompts and the skills the model reads (B3, 5 Dec 2026): the private repo pushpingeo/tobler-skills, checked
+// out here by the deploy (and for local tests) and bundled into the Worker. Never served to a browser.
+import { buildRequest, manifest, RequestError } from "./private/src/index.mjs";
 
 const ATLAS_TOOLS = new Set(["find_datasets", "get_dataset", "fetch_features", "vocabulary"]);
 const MAX_BODY = 120_000;
@@ -161,6 +168,11 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") return reply(200, { ok: true, service: "tobler-api" });
+    // The skills' names and versions: harmless, but only for Tobler's pages (and the gate, which sends no Origin).
+    if (request.method === "GET" && url.pathname === "/skills") {
+      if (origin && !okOrigin) return reply(403, { message: "This endpoint only serves Tobler." });
+      return new Response(JSON.stringify(manifest()), { status: 200, headers: { ...cors, "content-type": "application/json", "cache-control": "no-store" } });
+    }
 
     // Reading logs back: for the digest Action, not the page, so no origin; the read key instead.
     if (request.method === "GET" && url.pathname === "/logs") {
@@ -290,23 +302,39 @@ export default {
       return new Response(upstream.body, { status: upstream.status, headers: { ...cors, "content-type": "application/json" } });
     }
 
-    // /v1/messages: the visitor's allowance first, then the day's total.
-    const mine = await visitor.hit("claude", +env.PER_VISITOR_DAILY || 200);
-    if (!mine.ok) return reply(429, { message: "You've reached today's limit for the free demo." });
-    const all = await counter(env, `${day}:all`).hit("claude", +env.TOTAL_DAILY || 5000);
-    if (!all.ok) return reply(429, { message: "Tobler has reached its daily limit. Try again tomorrow." });
+    // /v1/messages. The prompt first (B3): what the page named becomes the system prompt and skill text here. Until
+    // the page that sends names is live, LEGACY_SYSTEM = "yes" lets an old page's raw system text through.
+    let built;
+    if (body?.system != null && env.LEGACY_SYSTEM === "yes") built = { system: body.system, messages: body.messages, tools: body.tools };
+    else {
+      try { built = buildRequest({ prompt: body?.prompt, messages: body?.messages, tools: body?.tools, ...(body?.system != null ? { system: body.system } : {}) }); }
+      catch (e) {
+        if (e instanceof RequestError) return reply(e.status, { message: e.message });
+        return reply(500, { message: "Tobler couldn't build that request." });
+      }
+    }
+    // A visitor's own key: used for this call alone. It's in the body, never a header, so Workers Logs can't record it.
+    const ownKey = typeof body?.own_key === "string" ? body.own_key.trim() : "";
+    if (ownKey && !/^sk-ant-[A-Za-z0-9_-]{20,250}$/.test(ownKey)) return reply(400, { message: "That doesn't look like an Anthropic API key." });
+    if (!ownKey) {
+      // The visitor's allowance first, then the day's total.
+      const mine = await visitor.hit("claude", +env.PER_VISITOR_DAILY || 200);
+      if (!mine.ok) return reply(429, { message: "You've reached today's limit for the free demo." });
+      const all = await counter(env, `${day}:all`).hit("claude", +env.TOTAL_DAILY || 5000);
+      if (!all.ok) return reply(429, { message: "Tobler has reached its daily limit. Try again tomorrow." });
+    }
 
     let upstream;
     try {
       upstream = await fetch(env.ANTHROPIC_URL || "https://api.anthropic.com/v1/messages", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
+        headers: { "content-type": "application/json", "x-api-key": ownKey || env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({
           model: env.MODEL,
           max_tokens: Math.min(+body.max_tokens || 4000, +env.MAX_TOKENS || 8000),
-          system: body.system,
-          messages: body.messages,
-          tools: body.tools,
+          system: built.system,
+          messages: built.messages,
+          tools: built.tools,
         }),
       });
     } catch (e) {
