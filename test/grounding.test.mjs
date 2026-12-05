@@ -2,7 +2,7 @@
 // No network, no model: a made-up conversation in the API's block shapes.
 import assert from "node:assert/strict";
 import { figuresIn, knownFromText, knownFromRecord, lookUp, sameFigure, shouldMention, mentionedInCode, scoreReply, tally } from "../scripts/grounding-score.mjs";
-import { partsOf } from "../scripts/grounding-check.mjs";
+import { partsOf, fileSummary } from "../scripts/grounding-check.mjs";
 
 // Figures: units, ranges, counts, and things that aren't figures.
 const f = figuresIn("The site is 18.3 km² (1,830 ha). The SAC lies 2.3 km away, the A836 at 161 m, and 5% of it is flood zone. Five lochs and 37 watercourses are on site; 6 more SPAs lie within 20 km. Bands 2–5 km. See https://asktobler.com/report?run=abc123 and EPSG:27700, dated 2026-12-05, at NC 59500 01000.");
@@ -77,5 +77,10 @@ assert.equal(p.toolText[0].name, "screen_place");
 assert.deepEqual(p.calls.map((c) => c.name), ["screen_place", "bash_code_execution"]);
 assert.equal(p.codeOut[0].trim(), "2340.0");
 assert.match(p.reply, /2,340 m/);
+
+// The classifier is told what the person's file holds (not its coordinates).
+const fs1 = fileSummary(JSON.stringify({ type: "FeatureCollection", features: [{ type: "Feature", properties: { area_ha: 10 }, geometry: { type: "MultiPolygon", coordinates: [[[[0, 0], [1, 0], [0, 1], [0, 0]]], [[[5, 5], [6, 5], [5, 6], [5, 5]]]] } }] }));
+assert.match(fs1, /MultiPolygon with 2 separate parts/);
+assert.ok(!/\[\[/.test(fs1), "no coordinates");
 
 console.log("grounding tests passed");

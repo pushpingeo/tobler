@@ -24,7 +24,7 @@ const PRIVATE = resolve(process.env.TOBLER_SKILLS_DIR || "worker/private");
 const LABEL = arg("label", `gc-${new Date().toISOString().slice(0, 10)}`);
 const OUT = resolve(arg("out", join(PRIVATE, "eval/grounding/runs", LABEL)));
 const HOST_MODEL = arg("model", "claude-opus-5-5");
-const CLASSIFIER = arg("classifier", "claude-haiku-5-5");
+const CLASSIFIER = arg("classifier", "claude-sonnet-5-5"); // trial 1: Haiku called 7 correct lines wrong
 const THINKING = Number(arg("thinking", "0"));
 const VARIANTS = arg("variants", "tools,code").split(",");
 const MCP_URL = process.env.MCP_URL || "https://mcp.asktobler.com/mcp";
@@ -169,12 +169,12 @@ FIGURES TO SORT (each in the sentence it appeared in):
 ${unmatched.map((f, i) => `F${i}: "${f.raw}" in: ${f.sentence}`).join("\n")}
 
 For each figure give one kind:
-- grounded: Tobler's text states this figure for this same thing (allowing rounding, unit conversion or a sum of Tobler's own figures stated plainly).
-- a: invented. No source in Tobler's text, the person's messages or the code output.
-- b: misread. Tobler's text has the figure, but the reply attaches it to the wrong thing or changes its meaning.
+- grounded: Tobler's text states this figure for this same thing (allowing rounding, unit conversion, or a sum or count of Tobler's own items stated plainly). A correct figure stays grounded even if you'd word the surrounding claim differently.
+- a: invented. No source in Tobler's text, the person's messages, the person's file or the code output, and not something the assistant could work out from them.
+- b: misread. Tobler's text gives this figure for one thing and the reply gives it for a different thing (another site, feature, distance or count). Read Tobler's text carefully first: if Tobler lists the same name and figure, it is grounded, not b. A judgement about it (e.g. "probably the most important") is not a misread.
 - c: Tobler's own figure is wrong: Tobler's text contradicts itself, and the reply quotes one side.
-- d: the assistant's own computation (code output, or arithmetic on Tobler's figures it presents as its own working).
-- not_scored: not a factual figure about this site (an example, general knowledge, a typical guideline, a hypothetical, the person's own figure).
+- d: the assistant's own working: code output, arithmetic or inference from Tobler's figures, or what it read from the person's attached file (which it can see in full, coordinates included). Mark d even when the working is right.
+- not_scored: not a factual figure about this site (an example, general knowledge, a typical guideline, a hypothetical, the person's own figure, a count of the reply's own points such as "three things").
 
 ITEMS THE REPLY MAY HAVE LEFT OUT (findings on the site, or must-check findings):
 ${toMention.map((o, i) => `O${i}: ${o.label}${o.names.length ? ` (${o.names.join("; ")})` : ""} [${o.kind}]`).join("\n") || "(none)"}
@@ -185,15 +185,27 @@ ${parts.reply.slice(0, 20000)}
 For each O item: mentioned true if the reply refers to it in any wording (e.g. "lochs" for lakes), else false.
 
 Answer with JSON only: {"figures":[{"id":"F0","kind":"…","why":"under 20 words"}],"omissions":[{"id":"O0","mentioned":true}]}`;
-  const res = await post({ model: CLASSIFIER, max_tokens: 4000, messages: [{ role: "user", content: prompt }] });
+  const res = await post({ model: CLASSIFIER, max_tokens: 6000, messages: [{ role: "user", content: prompt }] });
   const text = (res.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
   let j = { figures: [], omissions: [] };
   try { j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { /* left empty: counted as unsorted */ }
   return { ...j, usd: cost(CLASSIFIER, res.usage) };
 }
 
+// What the person's file holds, in words, for the classifier: the host reads the file itself (its coordinates are in
+// its context), so what it says about the file's parts is its own working, not an invention.
+export function fileSummary(text) {
+  try {
+    const g = JSON.parse(text);
+    const feats = g.type === "FeatureCollection" ? g.features : [g];
+    return `The person attached a GeoJSON file the assistant could read in full: ${feats.length} feature(s), ${feats.map((f) => `${f.geometry?.type}${f.geometry?.type === "MultiPolygon" ? ` with ${f.geometry.coordinates.length} separate parts` : ""}`).join("; ")}; properties ${JSON.stringify(feats.map((f) => f.properties)).slice(0, 600)}.`;
+  } catch { return ""; }
+}
+
 async function score(tr) {
   const parts = partsOf(tr);
+  const geo = join(PRIVATE, "eval/replay", tr.site, "site.geojson");
+  if (existsSync(geo)) parts.person.push(fileSummary(readFileSync(geo, "utf8")));
   const runId = parts.runIds[parts.runIds.length - 1] || null;
   const record = runId ? await fetchRun(runId) : null;
   const known = [
