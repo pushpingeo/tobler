@@ -4,6 +4,22 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **5 Dec (afternoon): say how much `fetch_features` simplified, and let a caller ask for less (fault 63).**
+  `fetch_features` sends ArcGIS `maxAllowableOffset` of a thousandth of the box's width in degrees (the tool
+  description says geometry "is simplified to suit the area"). Tobler didn't allow for it. Two effects, both measured
+  on Garvary (Sutherland, 58° N): a site taken from a candidate found by a Scotland-wide search came out 14.2 km²
+  against the publisher's 16.0 (`Shape__Area`); and each check fetches over the site plus its reach, so a 20 km check
+  (SPAs) gets outlines simplified by up to about 90 m north–south, and a 45 km one (National Scenic Areas, Wild Land)
+  up to about 180 m, while on-site overlaps are measured from them. Tobler now asks again over a feature's own box when
+  it builds a site (`38d2606`), and proposes the same for features near a site in a check. **Asks, in order:**
+  1. **Echo the tolerance used** in every `fetch_features` answer (e.g. `simplified_deg`, plus `simplified_m` at the
+     box's centre latitude, or `null` when none was applied: WFS, OGC API, hosted files), and note in
+     `docs/mcp-tools.md` that the field exists. Tobler records it with each feature's provenance.
+  2. **An optional `max_offset_m` argument** (a ceiling, the default unchanged), so a caller can ask for a near-site
+     box at, say, 5 m without guessing the formula. Contract change: note it in `docs/mcp-tools.md` first.
+  3. Worth a look on the atlas's side: the same rule probably applies to every service with a `maxAllowableOffset`
+     path (ArcGIS REST), so other callers of the atlas MCP get the same simplified shapes.
+
 - **5 Dec: facts, not instructions, in `fetch_features`' error text.** A failed WFS answered "atlas: Couldn't fetch
   features: wfs: the server answered in XML (an exception report). Report it as not checked, not as none." The last
   sentence is an instruction to Tobler's analyst; through MCP it reached another company's model, cut short at 160
