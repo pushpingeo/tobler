@@ -72,6 +72,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|tiles|openfreemap/i.test(m.text())) errors.push(m.text()); });
   await page.route(/openfreemap|nominatim|wikidata|overpass/, (r) => r.abort());
   await page.route(/tobler-api.*\/v1\/messages/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(model(JSON.parse(r.request().postData()))) }));
+  // Every other elevation service (EEA bathymetry, England's lidar, USGS): a gap, so the run falls through to NOAA as
+  // the check expects, and no real request leaves the page (fault 47). Registered first, so the NOAA route wins.
+  await page.route(/\/ImageServer\/getSamples/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ samples: [] }) }));
   await page.route(/gis\.ngdc\.noaa\.gov/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ samples: [150, 190, 240].map((v) => ({ value: String(v), resolution: 0.004 })) }) }));
   await page.route(/emodnet-humanactivities/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ features: [{ properties: { GRAY_INDEX: 0.04 } }] }) }));
   await page.route(/tobler-api.*\/atlas/, async (r) => { const b = JSON.parse(r.request().postData()); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: atlas(b.params.name, b.params.arguments) } }) }); });

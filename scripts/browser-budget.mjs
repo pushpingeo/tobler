@@ -53,7 +53,9 @@ for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|tiles|openfreemap/i.test(m.text())) errors.push(m.text()); });
-  await page.route(/^https:\/\/.*(?:openfreemap|nominatim|wikidata|environment\.data\.gov|arcgis|usgs|noaa)/, (r) => r.abort());
+  // Tobler's OpenStreetMap copy (data.asktobler.com) is refused too, so OpenStreetMap answers only through the faked
+  // Overpass below and "OpenStreetMap down" really is down (fault 49: this workspace reaches the copy since 4 Dec).
+  await page.route(/^https:\/\/.*(?:openfreemap|nominatim|wikidata|environment\.data\.gov|arcgis|usgs|noaa|data\.asktobler\.com)/, (r) => r.abort());
   let osmQ = "";
   await page.route(/overpass/, (r) => { osmQ = decodeURIComponent(r.request().postData() || ""); if (mode !== "usual") return r.fulfill({ status: 504, body: "gateway timeout" }); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(OSM) }); });
   await page.route(/tobler-api.*\/v1\/messages/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(model(JSON.parse(r.request().postData()))) }));

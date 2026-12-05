@@ -4617,3 +4617,17 @@ on the card. Two unnamed OpenStreetMap ponds, 87 m and 106 m from the edge, abou
   record or every area of use fails, it returns an error, so `reach` reports it and the presentation CRS falls back
   saying "The EPSG registry couldn't be read (…)". Can change an answer (a run that would have gone to UTM on a bad
   second now gets its grid), so gated before main.
+
+## 5 Dec: three browser checks no longer reach the real network (faults 47 and 49)
+
+- **`browser-run-card` and `browser-search-area` (fault 47).** They faked NOAA's elevation service but not the others
+  in `catalogue/trusted.json` (the EEA's bathymetry, England's lidar), so a real `getSamples` request left the page and,
+  where CORS refused it, failed the "no page errors" lines. Every other `ImageServer/getSamples` is now answered with
+  no values (a gap), so the run falls through to the faked NOAA as before; the NOAA route is registered after it and
+  wins.
+- **`browser-budget` (fault 49).** Its "OpenStreetMap down" and "all sources down" cases got answers from Tobler's
+  OpenStreetMap copy at data.asktobler.com, which this workspace reaches since 4 Dec. The copy is now refused in every
+  case, so OpenStreetMap answers only through the faked Overpass, as the check was written.
+- Checks only; no answer can change. All three pass in Chrome: `run-card` with no page errors, `search-area` 48/48,
+  `budget` with no failures.
+

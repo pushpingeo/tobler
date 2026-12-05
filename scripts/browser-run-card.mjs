@@ -87,6 +87,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(out) });
   });
   // Water depth (NOAA) and vessel traffic (EMODnet), read in code for sites at sea.
+  // Every other elevation service (EEA bathymetry, England's lidar, USGS): a gap, so the run falls through to NOAA as
+  // the check expects, and no real request leaves the page (fault 47). Registered first, so the NOAA route wins.
+  await page.route(/\/ImageServer\/getSamples/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ samples: [] }) }));
   await page.route(/gis\.ngdc\.noaa\.gov/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ samples: [-110, -120, -130].map((v) => ({ value: String(v), resolution: 0.004 })) }) }));
   await page.route(/emodnet-humanactivities/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ features: [{ properties: { GRAY_INDEX: /allavg/.test(r.request().url()) ? 0.3 : 0.1 } }] }) }));
   await page.route(/tobler-api.*\/atlas/, async (r) => { const b = JSON.parse(r.request().postData()); let out; try { out = { result: { structuredContent: atlas(b.params.name, b.params.arguments) } }; } catch (e) { out = { error: { code: -32000, message: e.message } }; } r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...out }) }); });
