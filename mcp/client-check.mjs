@@ -43,6 +43,11 @@ r = await call("list_places", {});
 ok((r.structuredContent?.places || []).some((p) => p.name === name), "list_places keeps it for the key");
 r = await call("plan_screen", { place: name, asset_type: "solar" });
 ok(!r.isError && r.structuredContent?.will?.checks > 0, `plan_screen (${r.structuredContent?.will?.checks} checks)`);
+const planId = r.structuredContent?.plan_id;
+ok(/^[A-Za-z0-9_-]{12}$/.test(planId || ""), `the plan has an id (${planId})`);
+// A screen without the plan, or for other inputs, runs nothing (fault 55); no screen is used.
+r = await call("screen_place", { place: name, asset_type: "wind-onshore", plan_id: planId });
+ok(!r.isError && r.structuredContent?.held === "changed" && /Nothing was run/.test(r.text), "a changed plan is held and shown again");
 r = await call("measure", { from: name });
 ok(!r.isError, "measure");
 // The person's own file (site_from_file): a 200 m square in British National Grid near Linlithgow, as GeoJSON text.
@@ -59,7 +64,7 @@ r = await call("send_feedback", { expected: "the deploy check's feedback is stor
 ok(!r.isError && /^fb-/.test(r.structuredContent?.ref || ""), `send_feedback is stored (${r.structuredContent?.ref})`);
 
 if (screen) {
-  r = await call("screen_place", { place: name, asset_type: "solar" });
+  r = await call("screen_place", { place: name, asset_type: "solar", plan_id: planId });
   const run = r.structuredContent?.run_id;
   ok(!r.isError && /^[A-Za-z0-9_-]{22}$/.test(run || ""), `screen_place stores the run (${run})`);
   ok(/Report: https:\/\/\S+\/report\?run=/.test(r.text) && /not checked/i.test(r.text), "the reply has the report link and says what wasn't checked");

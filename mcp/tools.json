@@ -398,7 +398,7 @@
   {
    "name": "plan_screen",
    "title": "Plan a constraints screen",
-   "description": "What a constraints screen of a place would check and how far out, before it runs: the number of checks, how many have no data for this place, the distances used and the scale. Nothing is fetched and no model is called. Show this plan to the person and get their yes before screen_place: it is what the page's plan card shows.",
+   "description": "What a constraints screen of a place would check and how far out, before it runs: the number of checks, how many have no data for this place, the distances used and the scale. Nothing is fetched and no model is called. Show this plan to the person and get their yes before screen_place, which needs the plan_id it gives. Any change to the site, what's planned or the distances makes a new plan, to show again. It is what the page's plan card shows.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -503,7 +503,7 @@
   {
    "name": "screen_place",
    "title": "Screen a place for environmental constraints",
-   "description": "Run Tobler's constraints screen on a place, as one sealed run: every check in its plan is measured against published data (protected sites, heritage, water, flood, homes, infrastructure and more, by country), then one judgement writes the flags. Takes 1 to 3 minutes. Returns the headline, the flags with where each is and its source, what was checked, what was NOT checked and why, and links to the full report and a narrated briefing anyone with the link can open (kept 90 days). Say what wasn't checked: \"not checked\" never means \"none\". Uses one of this key's daily screens. Run plan_screen first and show the plan. Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.",
+   "description": "Run Tobler's constraints screen on a place, as one sealed run: every check in its plan is measured against published data (protected sites, heritage, water, flood, homes, infrastructure and more, by country), then one judgement writes the flags. Takes 1 to 3 minutes. Returns the headline, the flags with where each is and its source, what was checked, what was NOT checked and why, and links to the full report and a narrated briefing anyone with the link can open (kept 90 days). Say what wasn't checked: \"not checked\" never means \"none\". Uses one of this key's daily screens. Needs the plan_id of a plan the person has seen and agreed to, made with these same inputs: if there's none, or the inputs differ, nothing runs and the plan comes back to show. Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -593,11 +593,16 @@
        "inside"
       ],
       "description": "Areas only. around (default): the area and its surroundings, each check out to its own distance. inside: only what lies inside the area or touches its edge; use it only when the person asks to keep the screen within the area (\"only inside the block\", \"just within the boundary\"). An around screen of an area can also be switched to inside-only on the run card, with no new fetching."
+     },
+     "plan_id": {
+      "type": "string",
+      "description": "The plan_id from plan_screen for this place with these same inputs, after the person said yes to that plan"
      }
     },
     "required": [
      "place",
-     "asset_type"
+     "asset_type",
+     "plan_id"
     ]
    },
    "annotations": {

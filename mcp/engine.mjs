@@ -10,6 +10,7 @@
 // and at most a centre, never coordinate lists. The one exception, as on the page, is a person's own file or typed
 // coordinates, passed through as given.
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import * as R from "../js/reference.js";
 import { loadCore, createCore } from "../js/core.js";
 import { createPlaceTools } from "../js/placetools.js";
@@ -154,6 +155,8 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     ...(a.stage ? { stage: a.stage } : {}), ...(a.focus ? { focus: String(a.focus) } : {}),
     ...(Array.isArray(a.distances) && a.distances.length ? { distances: a.distances } : {}), extent: a.extent === "inside" ? "inside" : "around",
   });
+  // A plan's id: the place's name and outline and the screen's inputs, hashed. Any change to them is a new plan.
+  const planId = (p, args) => createHash("sha256").update(JSON.stringify([p.name, p.feature?.geometry, screenInputs(args)])).digest("base64url").slice(0, 12);
   const needPlace = (host, name) => {
     const p = host.findPlace(name || "");
     if (!p) throw new Error(`No place called "${name}". Use find_place and make_place first (places so far: ${host.places().map((q) => q.name).join(", ") || "none"}).`);
@@ -184,11 +187,18 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       const o = await open(desk);
       const p = needPlace(o.host, args.place);
       const will = await o.host.screening.preview(screenInputs(args), p);
-      return { result: { place: await describePlace(p), will } };
+      return { result: { place: await describePlace(p), will, plan_id: planId(p, args) } };
     }
     if (name === "screen_place") {
       const o = await open(desk);
       const p = needPlace(o.host, args.place);
+      // The plan the person saw must be the plan that runs (fault 55, 5 Dec): a screen needs the plan_id of a plan made
+      // for this place's outline with these same inputs. Otherwise nothing runs and the plan comes back to show.
+      const want = planId(p, args);
+      if (args.plan_id !== want) {
+        const will = await o.host.screening.preview(screenInputs(args), p);
+        return { held: args.plan_id ? "changed" : "no_plan", result: { place: await describePlace(p), will, plan_id: want } };
+      }
       await o.host.screening.screen(screenInputs(args), p);
       const record = o.record();
       if (!record) throw new Error("The screen ended without a run.");

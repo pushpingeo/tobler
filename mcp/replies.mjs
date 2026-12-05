@@ -44,7 +44,7 @@ export function planText(plan) {
     `${plural(w.checks || 0, "check")}, out to ${w.furthest_km} km (${w.range})${w.inside ? ", inside the area only" : ""}${w.offshore ? ", offshore" : ""}.`,
     w.no_data ? `${plural(w.no_data, "check")} ${w.no_data === 1 ? "has" : "have"} no data source for this place, so ${w.no_data === 1 ? "it" : "they"} will come back "not checked".` : "Every check has a data source for this place.",
     ...(w.footprint_note ? [w.footprint_note] : []),
-    "Show this plan to the person and ask before running screen_place.",
+    `Show this plan to the person and ask before running screen_place, with plan_id ${plan.plan_id}. If anything changes first (the site, what's planned, the distances), make a new plan and show it: screen_place won't run a plan the person hasn't seen.`,
   ].join("\n");
 }
 

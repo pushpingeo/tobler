@@ -143,6 +143,16 @@ export async function deskCall(name, args, key, deps) {
     let out;
     try { out = await engine(name, args, desk, {}); }
     catch (e) { await count("screens", -1); throw e; }
+    // No plan, or a different one from the plan shown (fault 55): nothing ran, the screen isn't counted, and the plan
+    // to show comes back instead.
+    if (out.held) {
+      await count("screens", -1);
+      await saveDesk(out.desk || desk);
+      const why = out.held === "changed"
+        ? "Nothing was run: what you asked to screen differs from the plan the person saw (the site, what's planned or the distances changed). Here is the new plan."
+        : "Nothing was run: a screen needs the plan_id of a plan the person has seen. Here is the plan.";
+      return toolResult(`${why}\n\n${planText(out.result)}`, { held: out.held, ...out.result });
+    }
     await ledger.add(screenCost(out.usage || {}));
     let id = null;
     if (out.code) {

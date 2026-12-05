@@ -40,8 +40,18 @@ r = await engine.call("plan_screen", { place: "Test site", asset_type: "solar" }
 assert.equal(modelCalls, 0, "a plan asks no model");
 assert.ok(r.result.will?.checks > 0, `the plan lists checks (${JSON.stringify(r.result.will)})`);
 
-// The screen: one judgement, a record, a share code.
+const planIdSolar = r.result.plan_id;
+assert.ok(/^[A-Za-z0-9_-]{12}$/.test(planIdSolar || ""), "the plan has an id");
+
+// No plan id, or a plan for other inputs: nothing runs, no model is called, and the plan comes back (fault 55).
 r = await engine.call("screen_place", { place: "Test site", asset_type: "solar" }, desk);
+assert.equal(r.held, "no_plan"); assert.equal(modelCalls, 0); assert.equal(r.result.plan_id, planIdSolar);
+r = await engine.call("screen_place", { place: "Test site", asset_type: "wind-onshore", plan_id: planIdSolar }, desk);
+assert.equal(r.held, "changed", "a plan for solar doesn't run a wind screen"); assert.equal(modelCalls, 0);
+assert.ok(r.result.will?.checks > 0 && r.result.plan_id !== planIdSolar, "the new plan comes back with its own id");
+
+// The screen: one judgement, a record, a share code.
+r = await engine.call("screen_place", { place: "Test site", asset_type: "solar", plan_id: planIdSolar }, desk);
 assert.equal(modelCalls, 1, "one judgement");
 assert.ok(r.code && r.code.startsWith("v1."), "a share code to store");
 assert.ok(Array.isArray(r.result.checked) && r.result.checked.length, "what was checked");

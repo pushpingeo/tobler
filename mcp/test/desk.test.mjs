@@ -58,6 +58,7 @@ function setup({ spent = 0, screensAll = 0, code = "v1.CODE", engineFails = fals
     engine: async (tool, args, desk, { code: c = null } = {}) => {
       st.calls.push({ tool, args, code: c });
       if (engineFails) throw new Error("engine down");
+      if (tool === "screen_place" && args.hold) return { held: args.hold, result: { place: { name: args.place, area_km2: 1 }, will: { checks: 40, no_data: 3, range: "local", furthest_km: 5, asset_label: "solar farm" }, plan_id: "abcdefghijkl" }, desk };
       if (tool === "screen_place") return { result: { site: args.place, asset: "solar farm", scope: "the site and its surroundings", distances: "0 m to 5 km", headline: "1 finding on the site.", flags: [{ risk: "Ancient woodland on the site", where: "on the site", source: "Natural England, OGL" }], checked: [{ dataset: "SSSI", publisher: "Natural England", result: "features" }, { dataset: "Flood zones", publisher: "EA", result: "not checked", why: "service down" }], data_gaps: [] }, desk: { ...desk, touched: true }, code, usage: { input_tokens: 40000, output_tokens: 5000 }, when: "2026-12-05T10:00:00Z", place: { name: args.place, area_km2: 1, where: "Scotland" } };
       if (tool === "plan_screen") return { result: { place: { name: args.place, area_km2: 1 }, will: { checks: 40, no_data: 3, range: "local", furthest_km: 5, asset_label: "solar farm" } }, desk };
       if (tool === "get_run") return { result: { site: "Test site", flags: [] } };
@@ -178,3 +179,12 @@ console.log("mcp desk tests passed");
   assert.match(t.description, /only when the person asks/);
 }
 console.log("feedback tests passed");
+
+// A screen held for its plan (fault 55): nothing counted, the plan comes back with its id and says why.
+{
+  const before = await deps.count("screens", 0);
+  const h = await deskCall("screen_place", { place: "Test site", hold: "changed" }, key, deps);
+  assert.ok(!h.isError && /Nothing was run/.test(h.content[0].text) && /plan_id abcdefghijkl/.test(h.content[0].text), h.content[0].text.slice(0, 200));
+  assert.equal(await deps.count("screens", 0), before, "a held screen isn't counted");
+  console.log("held-plan tests passed");
+}

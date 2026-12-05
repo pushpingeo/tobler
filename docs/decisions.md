@@ -2,6 +2,26 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 5 Dec 2026 (~10:45): through MCP, the plan the person saw is the plan that runs (fault 55; Claude)
+
+In Rob's first MCP session the plan he saw was a general screen (43 checks, out to 20 km); he then said onshore wind
+and the host screened without a new plan (42 checks, out to 45 km). The Oracle site had no plan at all. A description
+asking the host to show the plan wasn't enough, so it's code now (lesson 1).
+
+- `plan_screen` returns a `plan_id`: the place's name and outline and the screen's inputs, hashed (12 characters).
+- `screen_place` requires it. With none, or one for other inputs, nothing runs, no model is called, the screen isn't
+  counted, and the reply is the current plan with its id and one line on why ("the site, what's planned or the
+  distances changed").
+- Why a hash, not a stored "approved" flag: nothing to keep in step on the desk, and any change (a rebuilt outline,
+  another asset type, a distance) makes a new id by itself. The alternative, the host promising it showed the plan,
+  is what failed.
+- Same idea as the page's held plan (`approvePending`), where the card's button is the yes. MCP can't see the yes;
+  it can make sure the plan run is one that was shown.
+- **Tested:** `mcp` tests (engine: no id and a changed asset type are held with no model call, the new plan has its
+  own id, the right id runs; desk: a held screen isn't counted and says why). The live deploy check asks for a wind
+  screen with the solar plan's id and expects it held. **Not tested:** how a real host behaves when held (Rob's next
+  session).
+
 ## 5 Dec 2026 (~10:30): the person's own file through MCP, and mcp.asktobler.com (Claude, Rob's go)
 
 From Rob's first MCP session (review: `claude/mcp-first-session-review-2026-12-05.md` in the project). He gave Claude
