@@ -19,6 +19,12 @@ Judgement calls made while building, newest first. Bigger product decisions live
   facts, never instructions). The judgement reads it, so this went through the gate too.
 - **Gate `gate-mcp-review-56-59`** (in `tobler-skills`): 60 of 60 with a check, 93 in all, no regressions,
   threshold met.
+- **Follow-up (`gate-lines-on-site`, the same, no regressions):** joining every unnamed piece end to end split a
+  substation's short spans into many rows (the Sutherland circle, screened offline with the real OSM copy: 19 power
+  lines within 2 km where there had been 3). Now only unnamed lines that reach the site are told apart, their pieces
+  joined where they share any point; everything else stays one row per stock name. Sutherland now: 5 within 2 km,
+  the two 132 kV lines on the site at 3.43 km and 5.28 km each (the second winds), where one row said 8.71 km.
+  The first version was on main for about 40 minutes (`91e0a36` to this).
 - **Tested:** `npm test` (new `osmchecks` case; the relevance line's wording); route-local in Chrome:
   `browser-fixtures` 47/47, `browser-run-card` 210/210, `browser-video` 149/149. **Not tested:** the Sutherland
   site itself re-screened (R8 isn't in the gate; Rob's next MCP try with the real boundary will show it).
