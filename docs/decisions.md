@@ -2,7 +2,7 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
-## 6 Dec 2026 (~09:30): no `ui.domain` on the map's resource
+## 6 Dec 2026 (~09:30–10:15): the map refused in Claude, then fixed (`4cc17a6`, `5d81fc1`)
 
 - Rob in Claude Desktop (09:25): "There was a problem displaying content from Asktobler MCP." The 1.0 resource set
   `_meta.ui.domain` to `https://asktobler.com` for ChatGPT, but the SDK says the field's format is each host's own
@@ -15,6 +15,8 @@ Judgement calls made while building, newest first. Bigger product decisions live
   unconditionally, and worked. Now: **listing** is gated (`uiOffered`), **serving** isn't (`mapAllowed`: the resource,
   its read, and `tools/call` for the map's tools, through `rpc`'s new `callable`). If it still fails, the third suspect
   is the page's size (1.7 MB against the spike's 0.8 MB).
+- **Confirmed (Rob, 10:12): the map works in the Claude phone app** after `5d81fc1` ("works well"). So the gating was
+  the fault, and 1.7 MB is fine there. Claude Desktop and claude.ai in Chrome not yet retried.
 
 ## 6 Dec 2026 (~08:40–09:40): the MCP map's real build (parts 1 and 2); fault 66 merged
 
