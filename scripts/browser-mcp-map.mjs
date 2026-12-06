@@ -171,6 +171,9 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   await h.page.waitForTimeout(300);
   check(await h.fr.evaluate(() => map.querySourceFeatures("sketch").length > 0 || OV.data.sketch.length > 0), "point: the buffer is previewed");
   await h.fr.click("#bSave");
+  // Earlier sites on the desk are hidden on a drawing map, with a toggle (display only: nothing deleted).
+  const old = await h.fr.evaluate(() => ({ shown: OV.data.places.length, saved: S.saved.length, button: !!document.getElementById("bOld") }));
+  check(old.shown === old.saved && !old.button, `draw: only this map's new sites shown; no toggle while the desk had none at the start (${JSON.stringify(old)})`);
   check(await h.waitDiag(/saved: \{"name":"Linlithgow \(drawn\) \(2\)"/) && h.desk.places[2]?.origin.radius_m === 800, `point: an 800 m buffer (${h.desk.places[2]?.name}, ${JSON.stringify(h.desk.places[2]?.origin)})`);
   // Corners with Finish area (no need to hit the first corner).
   await h.fr.click("#mArea");
@@ -215,6 +218,22 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   await h.fr.click("#bAlt");
   check(await h.fr.evaluate(() => S.drawKind === "polygon"), "freehand: corners instead, on request");
   await h.page.screenshot({ path: `${OUT}/freehand.png` });
+  await h.ctx.close();
+}
+
+// 2c. A drawing map over a desk that already holds sites: they're hidden until asked for.
+{
+  const h = await host({ structured: { mode: "draw", centre: { lat: 55.9776, lon: -3.6011 }, span_km: 3, label: "Linlithgow", start: "area" }, label: "oldsites" });
+  h.desk.places.length = 0;
+  await engine.call("save_drawn_site", { point: [-3.6011, 55.9776], radius_m: 300, name: "Earlier site" }, h.desk);
+  await h.page.evaluate(() => {}); // the desk is read when the map asks for its layers
+  check(await h.waitDiag(/map_layers: \{"kind":"places"/), "old sites: the desk's layers arrive");
+  await h.page.waitForTimeout(300);
+  let v = await h.fr.evaluate(() => ({ shown: OV.data.places.length, button: document.getElementById("bOld")?.textContent }));
+  check(v.shown === 0 && /Show my other sites \(1\)/.test(v.button || ""), `old sites: hidden on a drawing map, with a toggle (${JSON.stringify(v)})`);
+  await h.fr.click("#bOld");
+  v = await h.fr.evaluate(() => ({ shown: OV.data.places.length, button: document.getElementById("bOld")?.textContent }));
+  check(v.shown === 1 && /Hide/.test(v.button), `old sites: shown on request (${JSON.stringify(v)})`);
   await h.ctx.close();
 }
 

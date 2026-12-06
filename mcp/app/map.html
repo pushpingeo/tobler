@@ -136,7 +136,7 @@
 <script>/*VIEW_JS*/</script>
 <script>
 "use strict";
-const VERSION = "1.3";
+const VERSION = "1.4";
 // ---------- diagnostics: to the console ([tobler-map 1.0]) and the details box ----------
 const diag = [];
 const t0 = Date.now();
@@ -356,19 +356,30 @@ async function showLayers(args) {
   note("map_layers", { kind: L.kind, site: !!L.site, evidence: L.evidence?.length, places: L.places?.length, bytes: JSON.stringify(L).length });
   setData("evidence", { type: "FeatureCollection", features: L.evidence || [] });
   setData("site", { type: "FeatureCollection", features: L.site ? [L.site] : [] });
-  setData("places", { type: "FeatureCollection", features: L.places || [] });
+  S.oldPlaces = L.places || [];
+  showPlaces();
   setData("rings", { type: "FeatureCollection", features: L.rings || [] });
   $("title").textContent = L.title || "Tobler map";
   legend();
   return L;
 }
+// The desk's earlier sites: shown on a "show" map; on a drawing map hidden unless asked for (Rob, 12:25: old markup
+// cluttered a new site, with no way to clear it). Hiding is display only: nothing is deleted from the desk.
+function showPlaces() {
+  const drawing = S.result?.structuredContent?.mode === "draw";
+  setData("places", { type: "FeatureCollection", features: [...(drawing && !S.showOld ? [] : S.oldPlaces || []), ...S.saved] });
+}
 function legend() {
   const L = S.layers || {}, out = [];
   if (L.site) out.push(`<span><i class="pole"></i>The site</span>`);
-  else if ((L.places || []).length || S.saved.length) out.push(`<span><i class="pole"></i>${L.kind === "places" && (L.places || []).length === 1 ? "The site" : "Your sites"}</span>`);
+  else if (S.saved.length || ((L.places || []).length && (S.result?.structuredContent?.mode !== "draw" || S.showOld))) out.push(`<span><i class="pole"></i>${L.kind === "places" && (L.places || []).length === 1 && !S.saved.length ? "The site" : "Your sites"}</span>`);
   for (const t of L.legend || []) out.push(`<span><i style="background:${esc(t.colour)}"></i>${esc(t.label)}</span>`);
   if ((L.rings || []).length) out.push(`<span>Dashed rings: distance from the site</span>`);
+  const n = (S.oldPlaces || []).length;
+  if (S.result?.structuredContent?.mode === "draw" && n) out.push(`<button id="bOld" aria-pressed="${!!S.showOld}">${S.showOld ? "Hide" : "Show"} my other sites (${n})</button>`);
   $("legend").innerHTML = out.join("");
+  const b = $("bOld");
+  if (b) b.onclick = () => { S.showOld = !S.showOld; showPlaces(); legend(); };
 }
 
 // ---------- draw: Terra Draw (as Tobler's page uses), one shape at a time, adjustable before it's used ----------
@@ -517,7 +528,7 @@ const sizeOf = (P) => (P.area_km2 == null ? "" : P.area_km2 >= 1 ? `${P.area_km2
 // and offer to ask for a plan.
 async function placeMade(features, places, how) {
   S.saved.push(...features);
-  setData("places", { type: "FeatureCollection", features: [...(S.layers?.places || []), ...S.saved] });
+  showPlaces();
   legend();
   fit(bboxOf(features), 50);
   const list = places.map((P) => `"${P.name}"${sizeOf(P) ? `, ${sizeOf(P)}` : ""}${P.where ? `, ${P.where}` : ""}`).join("; ");

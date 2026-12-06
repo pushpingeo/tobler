@@ -2,6 +2,14 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~12:30): ChatGPT shows the map; the map 1.4 hides earlier sites when drawing
+
+- **Rob (12:25): the map loads in ChatGPT on the web** after "try again" (the any-address fix, `fd963de`). So
+  ChatGPT works with the MCP Apps standard alone. His one problem there: **earlier sites on the desk showed on the
+  drawing map, with no way to clear them.** Now a drawing map hides them by default, with **Show my other sites (N)**
+  in the legend; a show map still shows them. Display only: nothing is deleted from the desk (a delete would be
+  asked first). Tested in the stand-in.
+
 ## 6 Dec 2026 (~12:10): the map 1.3, Tobler's tool buttons, no tool on at the start; any page address answered
 
 - **Rob (12:06), iPhone:** full-screen drawing works well once the map is in the right place, but Area was on at
