@@ -1,0 +1,158 @@
+{
+ "schema": "tobler-config/0",
+ "about": "Layers covering the EU or European seas. No practice yet.",
+ "generated_from": "catalogue/checks.json@9 sha1:bf9aefb1",
+ "part": "eu",
+ "version": "9-bf9aefb1",
+ "status": "draft",
+ "how": "layers used by UK gate sites at sea; not reviewed for other countries",
+ "practice": [],
+ "bindings": {
+  "bio.sac": [
+   {
+    "id": "eu.bio.sac.eu-not-uk-since-2021",
+    "order": 5,
+    "region": "EU (not UK since 2021)",
+    "not_countries": [
+     "United Kingdom"
+    ],
+    "where": [
+     -32,
+     27,
+     45,
+     72
+    ],
+    "atlas_id": "2764f9d94e700980",
+    "record": {
+     "title": "Natura 2000: Habitats Directive Sites (pSCI, SCI or SAC)",
+     "publisher": "European Environment Agency",
+     "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
+     "as_of": "2026-11-18"
+    }
+   }
+  ],
+  "bio.spa": [
+   {
+    "id": "eu.bio.spa.eu-not-uk-since-2021",
+    "order": 5,
+    "region": "EU (not UK since 2021)",
+    "not_countries": [
+     "United Kingdom"
+    ],
+    "where": [
+     -32,
+     27,
+     45,
+     72
+    ],
+    "atlas_id": "68cb5df76ffaecad",
+    "record": {
+     "title": "Natura 2000: Birds Directive Sites (SPA)",
+     "publisher": "European Environment Agency",
+     "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
+     "as_of": "2026-11-18"
+    }
+   }
+  ],
+  "bio.national-sites": [
+   {
+    "id": "eu.bio.national-sites.europe-outside-the-uk-cdda",
+    "order": 4,
+    "region": "Europe outside the UK (CDDA)",
+    "where": [
+     -32,
+     27,
+     45,
+     72
+    ],
+    "atlas_id": "26326b863be227ce",
+    "record": {
+     "title": "Nationally designated areas (CDDA)",
+     "publisher": "European Environment Agency",
+     "licence": "© European Environment Agency (EEA reuse policy: attribution)",
+     "as_of": "2026-11-18"
+    },
+    "not_countries": [
+     "United Kingdom"
+    ]
+   }
+  ],
+  "bio.marine-protected": [
+   {
+    "id": "eu.bio.marine-protected.european-seas-and-coasts-wdpa-via-emodnet",
+    "order": 5,
+    "region": "European seas and coasts (WDPA via EMODnet)",
+    "where": [
+     -45,
+     24,
+     50,
+     85
+    ],
+    "atlas_id": "154dfce48e32f9ee",
+    "record": {
+     "title": "World Database on Protected Areas (European seas and coasts, via EMODnet)",
+     "publisher": "EMODnet Human Activities (data: UNEP-WCMC and IUCN)",
+     "licence": "WDPA terms: no commercial use without a licence from UNEP-WCMC (data via EMODnet, CC-BY 4.0)",
+     "as_of": "2026-11-18"
+    },
+    "note": "Non-commercial: not checked unless non-commercial data is switched on in Settings. Supplementary where the UK's own layers cover the site, so its absence doesn't stop a 'none found' there.",
+    "supplementary": true
+   }
+  ],
+  "material.vessel-traffic": [
+   {
+    "id": "eu.material.vessel-traffic.eu-waters-and-neighbouring-seas",
+    "order": 0,
+    "region": "EU waters and neighbouring seas",
+    "where": [
+     -45,
+     24,
+     50,
+     85
+    ],
+    "tool": "traffic"
+   }
+  ],
+  "material.offshore-installations": [
+   {
+    "id": "eu.material.offshore-installations.european-seas",
+    "order": 0,
+    "region": "European seas",
+    "where": [
+     -45,
+     24,
+     50,
+     85
+    ],
+    "atlas_id": "a38e968b2ce8d36a",
+    "record": {
+     "title": "Offshore Installations (EMODnet Human Activities)",
+     "publisher": "EMODnet Human Activities",
+     "licence": "Creative Commons Attribution 4.0",
+     "as_of": "2026-11-24"
+    }
+   }
+  ],
+  "material.offshore-wind-farms": [
+   {
+    "id": "eu.material.offshore-wind-farms.european-seas",
+    "order": 0,
+    "region": "European seas",
+    "where": [
+     -45,
+     24,
+     50,
+     85
+    ],
+    "atlas_id": "f70f5adfc354d387",
+    "record": {
+     "title": "Wind Farms (Polygons) (EMODnet Human Activities)",
+     "publisher": "EMODnet Human Activities",
+     "licence": "Creative Commons Attribution 4.0",
+     "as_of": "2026-11-24"
+    }
+   }
+  ]
+ },
+ "gaps": {}
+}

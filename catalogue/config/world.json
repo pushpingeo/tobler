@@ -1,0 +1,342 @@
+{
+ "schema": "tobler-config/0",
+ "about": "Layers with worldwide or tropical coverage (OpenStreetMap, global datasets). No practice: a wider region has none.",
+ "generated_from": "catalogue/checks.json@9 sha1:bf9aefb1",
+ "part": "world",
+ "version": "9-bf9aefb1",
+ "status": "draft",
+ "how": "layers used by UK gate sites; not reviewed for other countries",
+ "practice": [],
+ "bindings": {
+  "bio.marine-mammal-areas": [
+   {
+    "id": "world.bio.marine-mammal-areas.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "atlas_id": "f89a739e0de5befe",
+    "record": {
+     "title": "IUCN Important Marine Mammal Areas",
+     "publisher": "UN Environment Programme World Conservation Monitoring Centre",
+     "licence": "IUCN Joint SSC/WCPA Marine Mammal Protected Areas Task Force: check terms before commercial use",
+     "as_of": "2026-11-18"
+    }
+   }
+  ],
+  "bio.coral-reefs": [
+   {
+    "id": "world.bio.coral-reefs.tropics",
+    "order": 0,
+    "region": "Tropics",
+    "where": [
+     -180,
+     -35,
+     180,
+     35
+    ],
+    "atlas_id": "26712d28f51a6645",
+    "record": {
+     "title": "Global Distribution of Coral Reefs (2003)",
+     "publisher": "UN Environment Programme World Conservation Monitoring Centre",
+     "licence": "UNEP-WCMC (2003): check terms before commercial use",
+     "as_of": "2026-11-18"
+    }
+   }
+  ],
+  "community.homes": [
+   {
+    "id": "world.community.homes.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "homes"
+   }
+  ],
+  "community.schools": [
+   {
+    "id": "world.community.schools.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "school"
+   }
+  ],
+  "community.health-care": [
+   {
+    "id": "world.community.health-care.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "health care"
+   }
+  ],
+  "hazards.active-faults": [
+   {
+    "id": "world.hazards.active-faults.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "atlas_id": "0b6ff37a18b1aab2",
+    "record": {
+     "title": "Active Faults (GEM Global Active Faults Database)",
+     "publisher": "Global Earthquake Model Foundation",
+     "licence": "Creative Commons Attribution 4.0 International",
+     "as_of": "2026-11-24"
+    },
+    "name_field": "name",
+    "keep_fields": [
+     "slip_type"
+    ]
+   }
+  ],
+  "material.marpol-special-areas": [
+   {
+    "id": "world.material.marpol-special-areas.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "atlas_id": "751ddc65885f897d",
+    "record": {
+     "title": "Special Areas under MARPOL",
+     "publisher": "UN Environment Programme World Conservation Monitoring Centre (data: IMO)",
+     "licence": "International Maritime Organization: check terms before commercial use",
+     "as_of": "2026-11-18"
+    }
+   }
+  ],
+  "material.power-lines": [
+   {
+    "id": "world.material.power-lines.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "power line"
+   }
+  ],
+  "material.substations": [
+   {
+    "id": "world.material.substations.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "substation"
+   }
+  ],
+  "material.pipelines": [
+   {
+    "id": "world.material.pipelines.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "pipeline"
+   }
+  ],
+  "material.main-roads": [
+   {
+    "id": "world.material.main-roads.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "main road"
+   }
+  ],
+  "material.railways": [
+   {
+    "id": "world.material.railways.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "railway"
+   }
+  ],
+  "material.buildings": [
+   {
+    "id": "world.material.buildings.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "building"
+   }
+  ],
+  "material.aerodromes": [
+   {
+    "id": "world.material.aerodromes.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "aerodrome"
+   }
+  ],
+  "material.wind-turbines": [
+   {
+    "id": "world.material.wind-turbines.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "wind turbine"
+   }
+  ],
+  "topo.elevation": [
+   {
+    "id": "world.topo.elevation.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "tool": "elevation"
+   }
+  ],
+  "topo.water-depth": [
+   {
+    "id": "world.topo.water-depth.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "tool": "depth"
+   }
+  ],
+  "context.boundaries": [
+   {
+    "id": "world.context.boundaries.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "tool": "boundaries"
+   }
+  ],
+  "water.water-bodies": [
+   {
+    "id": "world.water.water-bodies.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "water body"
+   }
+  ],
+  "water.watercourses": [
+   {
+    "id": "world.water.watercourses.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "watercourse"
+   }
+  ],
+  "indigenous.territories": [
+   {
+    "id": "world.indigenous.territories.world",
+    "order": 0,
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "atlas_id": "33835b94806a7d64",
+    "record": {
+     "title": "Indigenous Territories (Native Land Digital)",
+     "publisher": "Native Land Digital",
+     "licence": "Creative Commons 0 (public domain); indicative, not legal or authoritative boundaries",
+     "as_of": "2026-11-24"
+    },
+    "name_field": "Name"
+   }
+  ]
+ },
+ "gaps": {}
+}

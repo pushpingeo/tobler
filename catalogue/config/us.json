@@ -1,0 +1,193 @@
+{
+ "schema": "tobler-config/0",
+ "about": "Layers covering the United States. No practice yet: US checks use Tobler's default.",
+ "generated_from": "catalogue/checks.json@9 sha1:bf9aefb1",
+ "part": "us",
+ "version": "9-bf9aefb1",
+ "status": "draft",
+ "how": "never evaluated",
+ "practice": [],
+ "bindings": {
+  "bio.us-critical-habitat": [
+   {
+    "id": "us.bio.us-critical-habitat.us-waters-and-coasts",
+    "order": 0,
+    "region": "US waters and coasts",
+    "where": [
+     -180,
+     15,
+     -60,
+     72
+    ],
+    "atlas_id": "06ab03dddac3cdd2",
+    "record": {
+     "title": "Critical Habitat Areas by NMFS",
+     "publisher": "NOAA (National Marine Fisheries Service)",
+     "licence": "US federal government work: public domain",
+     "as_of": "2026-11-18"
+    }
+   }
+  ],
+  "air.us-emission-sources": [
+   {
+    "id": "us.air.us-emission-sources.united-states",
+    "order": 0,
+    "region": "United States",
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "atlas_id": "287038202610ca08",
+    "record": {
+     "title": "Toxics Release Inventory reporting facilities (EPA)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+     "as_of": "2026-11-24"
+    },
+    "name_field": "PRIMARY_NAME",
+    "code_field": "REGISTRY_ID"
+   },
+   {
+    "id": "us.air.us-emission-sources.united-states-2",
+    "order": 1,
+    "region": "United States",
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "atlas_id": "41198ffb356b4b40",
+    "record": {
+     "title": "Air emission sources in EPA's compliance system (EPA, ICIS-Air)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+     "as_of": "2026-11-24"
+    },
+    "name_field": "PRIMARY_NAME",
+    "code_field": "REGISTRY_ID",
+    "filter": {
+     "field": "INTEREST_TYPE",
+     "values": [
+      "AIR MAJOR"
+     ]
+    }
+   }
+  ],
+  "water.us-discharges": [
+   {
+    "id": "us.water.us-discharges.united-states",
+    "order": 0,
+    "region": "United States",
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "atlas_id": "33493d9c2306128a",
+    "record": {
+     "title": "Major water discharge permits (EPA, NPDES major)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+     "as_of": "2026-11-24"
+    },
+    "name_field": "PRIMARY_NAME",
+    "code_field": "REGISTRY_ID"
+   }
+  ],
+  "ground.us-superfund": [
+   {
+    "id": "us.ground.us-superfund.united-states",
+    "order": 0,
+    "region": "United States",
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "atlas_id": "a1a721163c4fb225",
+    "record": {
+     "title": "Superfund sites, NPL and non-NPL (EPA, SEMS)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+     "as_of": "2026-11-24"
+    },
+    "name_field": "PRIMARY_NAME",
+    "code_field": "REGISTRY_ID",
+    "keep_fields": [
+     "INTEREST_TYPE"
+    ],
+    "partial": "EPA's federal records (state cleanup sites aren't in them)"
+   }
+  ],
+  "ground.us-cleanup": [
+   {
+    "id": "us.ground.us-cleanup.united-states",
+    "order": 0,
+    "region": "United States",
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "atlas_id": "07c5b1364a229296",
+    "record": {
+     "title": "Hazardous waste treatment, storage and disposal facilities (EPA, RCRA TSD)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+     "as_of": "2026-11-24"
+    },
+    "name_field": "PRIMARY_NAME",
+    "code_field": "REGISTRY_ID"
+   },
+   {
+    "id": "us.ground.us-cleanup.united-states-2",
+    "order": 1,
+    "region": "United States",
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "atlas_id": "85b4bdc7c49e5055",
+    "record": {
+     "title": "Brownfield properties with EPA grant funding (EPA, ACRES)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+     "as_of": "2026-11-24"
+    },
+    "name_field": "PRIMARY_NAME",
+    "code_field": "REGISTRY_ID",
+    "partial": "EPA-funded brownfields only"
+   },
+   {
+    "id": "us.ground.us-cleanup.united-states-3",
+    "order": 2,
+    "region": "United States",
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "atlas_id": "8427fb0a7235a865",
+    "record": {
+     "title": "RCRA corrective action site boundaries (EPA)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
+     "as_of": "2026-11-24"
+    },
+    "name_field": "HANDLER_NAME",
+    "code_field": "HANDLER_ID",
+    "partial": "RCRA boundaries for EPA Regions 1, 3, 4, 7 and 10 only"
+   }
+  ]
+ },
+ "gaps": {}
+}

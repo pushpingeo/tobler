@@ -11,12 +11,14 @@ import { chooseIndustry } from "./industry.js";
 import { createScreening, SCREEN_RULES } from "./ntrrun.js";
 import { screenConfigSource } from "./screenconfig.js";
 import { PUBLIC_SKILLS, SKILLS_MANIFEST, skillMethod } from "./skillref.js";
+import { loadCatalogue } from "./countryconfig.js";
 
-// The files every screen reads (paths from the site's root).
+// The files every screen reads (paths from the site's root). The check catalogue isn't one of them since 6 Dec
+// (configuration step 1): it's put together from catalogue/config/ by js/countryconfig.js, into data.checks in
+// checks.json's shape, and data.config keeps the parts as read.
 export const CORE_FILES = {
   anchors: "catalogue/anchors.json",
   trusted: "catalogue/trusted.json",
-  checks: "catalogue/checks.json",
   grids: "catalogue/grids.json",
   irz: "catalogue/sssi_irz_codes.json",
   assets: "catalogue/assets.json",
@@ -73,6 +75,7 @@ export async function loadCore(read, { industry = null, data = {}, withProfile =
   data.skills = data.skills || {};
   await Promise.all([
     ...Object.entries(CORE_FILES).filter(([k]) => k !== "industries").map(async ([k, path]) => { data[k] = await read(path, "json"); }),
+    loadCatalogue(read).then(({ catalogue, files }) => { data.checks = catalogue; data.config = files; }),
     ...(withProfile ? [loadProfile(read, data, industry)] : []),
   ]);
   // A caller that loads everything in one go (the gate, try-requests) must have every skill: fail loudly.

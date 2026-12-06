@@ -5,12 +5,15 @@
 //     so no module is ever loaded twice under two names).
 //   - The stylesheet and the main script: in their tags.
 //   - Files the page fetches (skills, catalogue, reference data): a small JSON block the page reads.
+// First it brings catalogue/config/ up to date from catalogue/checks.json (scripts/build-config.mjs; configuration
+// step 1, 6 Dec), so a line added to checks.json reaches the split files before they're stamped.
 // Run: node scripts/stamp.mjs        (rewrites index.html, the workspace)
 //      node scripts/stamp.mjs --check (exits 1 if index.html is out of date; used by npm test)
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, dirname, posix } from "node:path";
 import { fileURLToPath } from "node:url";
+import { syncConfig } from "./build-config.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Each page with its entry module and stylesheets (the report page since 20 Nov; base.css shared by two, 4 Dec).
@@ -86,6 +89,11 @@ function build({ page: PAGE, entry: ENTRY, css: CSS }) {
 }
 
 let stale = false;
+const config = syncConfig({ write: !process.argv.includes("--check") });
+if (config.length) {
+  if (process.argv.includes("--check")) { console.error(`catalogue/config is out of date (${config.join(", ")}): run node scripts/stamp.mjs`); stale = true; }
+  else console.log(`catalogue/config: wrote ${config.join(", ")}`);
+}
 for (const p of PAGES) {
   const { html, out } = build(p);
   if (process.argv.includes("--check")) {

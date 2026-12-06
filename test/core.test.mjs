@@ -22,6 +22,11 @@ await test("loads every core file and the profile's skills: the conversation's, 
   assert.deepEqual(skillNamesFor(data.profile).sort(), Object.keys(data.skills).sort());
 });
 
+await test("the check catalogue is put together from catalogue/config/, byte for byte today's checks.json (configuration step 1)", () => {
+  assert.equal(JSON.stringify(data.checks), JSON.stringify(json("catalogue/checks.json")));
+  assert.deepEqual(Object.keys(data.config).sort(), ["checks", "eu", "uk", "us", "world"]);
+});
+
 await test("the conversation loads only its own skills; the screen and studies stay sealed", () => {
   assert.deepEqual(conversationSkillNames(data.profile, Object.keys(data.skills)).sort(), ["coordinate-reference", "place-finding"]);
 });
