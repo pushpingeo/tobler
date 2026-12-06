@@ -89,7 +89,7 @@ export class Desk extends DurableObject {
     const toLogs = env.LOGS ? (entry) => env.LOGS.get(env.LOGS.idFromName(`logs:${entry.at.slice(0, 10)}`)).add(entry, +env.LOG_RETENTION_DAYS || 90) : null;
     return loggedDeskCall(name, args, key, {
       base: env.PUBLIC_BASE || "https://asktobler.com",
-      capUsd: +env.SPEND_CAP_USD || 6, capScreens: +env.SCREENS_CAP || 60,
+      capUsd: +env.SPEND_CAP_USD || 6, capScreens: +env.SCREENS_CAP || 80,
       loadDesk: async () => { const o = await env.RUNS.get(deskKey); return o ? o.json() : { places: [] }; },
       saveDesk: (d) => env.RUNS.put(deskKey, JSON.stringify(d), { httpMetadata: { contentType: "application/json" }, customMetadata: { key: key.id } }),
       engine: (tool, a, d, { code = null, checkOnly = false } = {}) => box(env, { tool, args: a, desk: d, code, ...(checkOnly ? { checkOnly } : {}) }, key.hash),

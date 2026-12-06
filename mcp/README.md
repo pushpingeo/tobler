@@ -80,7 +80,7 @@ behind it. Decisions entries: 5 Dec ~21:45 (spike), 6 Dec (real build).
 - Keys are stored only as SHA-256 in `keys.json`. Make one: `node mcp/new-key.mjs <id> [screens_per_day]` prints it
   once; push, and the Worker redeploys. Turn one off with `"revoked": true`.
 - Per key per day: `screens_per_day` (10) and `calls_per_day` (500). Across all keys per day: `SPEND_CAP_USD` (6, about
-  £5) and `SCREENS_CAP` (60), in `wrangler.toml`. A refused or failed screen isn't counted.
+  £5) and `SCREENS_CAP` (80; 60 until 6 Dec), in `wrangler.toml`. A refused or failed screen isn't counted.
 - The deploy check's key is `sha256("tobler-mcp-check:" + ATLAS_MCP_KEY)`, so it needs no secret of its own; 3 screens a day.
 
 ## Connecting Claude (claude.ai, Desktop, the mobile apps)

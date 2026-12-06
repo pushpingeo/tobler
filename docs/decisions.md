@@ -2,6 +2,26 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~19:00): Rob's calls from the plan's waiting list (cards)
+
+- **`SCREENS_CAP` 60 → 80** (Rob): seven keys at 10 a day is 70, plus room for Rob's own. `SPEND_CAP_USD` 6 is
+  unchanged and stays the hard stop, so on a heavy day spend may bind before screens do. `mcp/wrangler.toml`, the
+  fallback in `mcp/worker.js`, `mcp/README.md`.
+- **The gate's 33 gaps:** worked, new OSM kinds first (settlements, paths, cemetery, power station, woodland), then a
+  "not published as GIS; ask X" pattern for the unpublished ones. Gated; placed after the programme items.
+- **The coast rule stays** (a sea check applies on land with the coast within its reach plus 1 km; Oracle at 2.9 km
+  keeps its offshore layers).
+- **A3 only** for the map sheet; A4 to the enhancements list.
+- **The repo stays public; package H closed** (Rob: the github.io route from work is a red herring, and keep it open if
+  that saves cost). It does: public repos get Actions minutes free, and tobler ran 335 workflow runs in the week to
+  6 Dec (about 175 minutes for the latest 100), which with the WebKit check's macOS runner at 10x would pass a private
+  repo's 2,000 free minutes a month. The skills, prompts, gate and logs are already private; the code is all rights
+  reserved, source visible. GitHub Pages and its redirect stay as they are.
+- **Bug track:** write the brief now (`claude/bug-track-brief.md`).
+- **Point-only lochs make the developable net "at most"** when the developable area reopens.
+- **To the enhancements list:** a ruler for arbitrary points, a grid in feet, imagery, the gate's coverage.
+- **`coi-sw.js` stub:** ask Rob again in January before deleting.
+
 ## 6 Dec 2026 (~18:30): the model in classic GIS terms (a figure in docs/conceptual-model.md)
 
 Rob, 17:55: a schematic that maps each part of the model to classic GIS operations, for him and the build chats now

@@ -16,7 +16,7 @@ PUBLIC_BASE = "https://asktobler.com"
 # The circuit breaker, across every key, per UTC day: about £5 of model spend (Rob, 4 Dec: testers' total £5 a day),
 # and a ceiling on screens.
 SPEND_CAP_USD = "6"
-SCREENS_CAP = "60"
+SCREENS_CAP = "80"
 # Container instances to spread calls over (no more than max_instances below).
 BOXES = "2"
 
