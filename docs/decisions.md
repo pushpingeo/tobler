@@ -15,6 +15,45 @@ feature with the same dataset title. So two checks can read one layer by differe
 JNCC's three designation filters still share one fetch. Not fixed: the shared 500-feature limit, which can still fill
 with water records before the filter (an atlas request for a server-side `where`, `docs/atlas-requests.md`). Evidence
 shrinks wherever a layer held records no check wanted; counts shouldn't move.
+## 6 Dec 2026 (~23:30): configuration step 1b, practice applied at run time (no UK answer change)
+
+Rob, 22:40: go, as recommended (design B; `claude/configuration-design.md` in the claude.ai project).
+- **Reach is resolved in order B** in `js/reach.js` `resolveReaches`: Tobler's default (the check's), the site's
+  country practice (sets it and may shorten it), the asset (only extends), the person, a skill. Each check result gains
+  `reach_steps`: every step that spoke, `{ from, km }` with countries and source for practice, why and source for the
+  asset, what was said for the person. A site across a border takes the further practice reach, naming every country.
+  A practice row can also say a check doesn't look at a scale (null), as a check can.
+- **Practice is keyed by where the site is** (`describe.countries`; `uk.json` now says `country: "United Kingdom"`);
+  bindings stay keyed by where the data is. A Dutch site reaching a UK layer takes no UK practice (a test).
+- **Must comes from practice too**, where a country records one (any country's must makes it one, as the further
+  reach). UK rows equal today's, so nothing changed.
+- **`reach_from` is "practice"** on UK checks where practice set the number (Rob, 22:39: option a). The data pack's
+  lineage sentence says "UK practice" in place of "the check's default"; its checks table keeps the coded value
+  ("practice"). Practice's why is the check's `why_reach`, so it isn't repeated as `reach_note`. The card, report,
+  briefing, plan card and MCP don't show who set a reach (as before); the read-only view (step c) is where practice
+  will show properly.
+- **The run gains `config`**: `[{ country, name?, version, status, for }]`, one per file the run used: its country's
+  practice and the file of every layer it planned (`country` is the file's name: uk, world, eu, us). The report's
+  method line names them ("configuration uk 9-bf9aefb1 (evaluated: practice, layers); world … (draft: layers)").
+- **The screen config carries practice and which file each layer region is in,** so its version names the practice
+  applied: `9.1.2-341668f0` became `9.1.2-23c255ce` with no answer change. A host built the older way (unit tests)
+  has no files and gets Tobler's default, with the old version.
+- **Survives to the far end (lesson 8):** `reach_steps` (without their long why) and `config` are in the share link's
+  allow-list; checked through a link into `report.html` on desktop and phone.
+- **Edge, no answer change today:** a site at sea has no country in `describe` (Rosebank: none), so it takes Tobler's
+  default, not UK practice, and its `config` lists layers only. Equal today; once UK practice differs from the
+  default, offshore UK sites need their waters matched to a country first.
+- `catalogue/assets.json` untouched: the wind extensions with no `countries` stay as they are (moving them to UK
+  practice changes NL and AU answers; Rob's call).
+- **Tested:** root `npm test` (new `test/practice.test.mjs`, 12; two stage tests in `ntrrun.test.mjs`), `worker/`
+  (24), `web/`, `mcp/test/engine.test.mjs`; `browser-fixtures` 47/47, `browser-run-card`, `browser-loading`,
+  `browser-sheet`; a probe of `report.html` from a share link (desktop and phone). Gate on `eea4a50`
+  (`gate-practice-base`) and on the branch (`gate-practice-1`): the same top lines (60 of 60 with a check; 93 must
+  facts); 373 of 373 check results give the same answer, apart from the new fields and evidence ids; in two (R6,
+  aerodromes and wind turbines, not checked in both) only the wording of public Overpass's failure differs. The
+  model's flag counts vary run to run, as before. Rebased onto `bd7f83f` (Tidy's evidence filter) after the gate;
+  all tests and the four browser checks rerun.
+
 ## 6 Dec 2026 (~22:10): configuration step 1, the catalogue split into check, practice and bindings (no answer change)
 
 Rob, 21:47: go on the plan (design: `claude/configuration-design.md` A–D and G, in the claude.ai project).
