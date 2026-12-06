@@ -1471,4 +1471,41 @@ await test("stages: judge is one seam; another judgement on the same traced chec
   assert.equal(record.features.filter((f) => f.properties.role === "evidence").length, evidenceBefore);
 });
 
+await test("one layer read by two checks: each fetch keeps only what its checks want, named by their own field (tidy, 6 Dec)", async () => {
+  // SEPA's authorisations: industrial sites named by description; septic tank registrations named by address in the
+  // description and by what they are in the activity. Before the fix the water ones came back with the industrial
+  // check's fetch, by address, and went into the evidence although no check counted them.
+  const pt = (km, props) => ({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: east(km) } });
+  const SEPA = [
+    pt(-1, { authorisation_description: "Distillery, Example Road", regulatory_area: "Industrial Activities", authorisation_activity: "Distilling", authorisation_no: "PPC/1" }),
+    pt(-2, { authorisation_description: "Rose Cottage, Ardross, IV17 0YE", regulatory_area: "Water", authorisation_activity: "Sewage (Private) Primary", authorisation_no: "CAR/R/1" }),
+    pt(-3, { authorisation_description: "Mill Farm, Ardross, IV17 0YF", regulatory_area: "Water", authorisation_activity: "Abstraction Hydropower", authorisation_no: "CAR/L/2" }),
+  ];
+  const calls = [];
+  const sepaAtlas = async (tool, args) => {
+    if (tool === "fetch_features") calls.push(args.id);
+    if (tool === "fetch_features" && args.id === "sepa") return { returned: SEPA.length, features: SEPA };
+    return atlas(tool, args);
+  };
+  const rec = { title: "Granted authorisations (test)", publisher: "SEPA", licence: "Open Government Licence v3.0", as_of: "2026-12-06" };
+  const mk = (id, src) => ({ id, topic: "water", label: id, answer: "count_by_band", reach_km: { local: 10, regional: 10, global: 10 }, applies: { setting: "any" }, must: false, sources: [{ region: "World", where: [-180, -90, 180, 90], atlas_id: "sepa", record: rec, code_field: "authorisation_no", ...src }] });
+  const cat = { ...checksCat, checks: [
+    mk("t.industrial", { name_field: "authorisation_description", filter: { field: "regulatory_area", values: ["Industrial Activities"] } }),
+    mk("t.sewage", { name_field: "authorisation_activity", filter: { field: "regulatory_area", values: ["Water"] }, name_filter: { include: "sewage" } }),
+    mk("t.other-water", { name_field: "authorisation_activity", filter: { field: "regulatory_area", values: ["Water"] }, name_filter: { exclude: "sewage" } }),
+  ] };
+  const run = openRun(stageArgs(standardScript(), { broughtIn: [], host: { ...host(), atlas: sepaAtlas, checks: cat } }));
+  await gatherChecks(run);
+  await fetchChecks(run);
+  traceChecks(run);
+  const names = run.evidence.filter((f) => f.properties.dataset === rec.title).map((f) => f.properties.name).sort();
+  assert.deepEqual(names, ["Abstraction Hydropower", "Distillery, Example Road", "Sewage (Private) Primary"]);
+  assert.ok(!JSON.stringify(run.evidence).includes("Rose Cottage"), "no home address anywhere in the evidence");
+  const count = (id) => run.checkResults.find((r) => r.id === id)?.count;
+  assert.deepEqual([count("t.industrial"), count("t.sewage"), count("t.other-water")], [1, 1, 1]);
+  // Two fetches of the layer (one per name field), not three: the two water checks share theirs.
+  assert.equal(new Set(run.layers.map((l) => l.key)).size, 2);
+  assert.deepEqual(K.passes({ filter: { field: "regulatory_area", values: ["Water"] } }, { extra: { regulatory_area: "Water" } }), true);
+});
+
 console.log(`${passed} ntrrun tests passed`);

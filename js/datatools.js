@@ -237,7 +237,10 @@ export function createDataTools(host) {
     // every feature whatever they're called (a site code, a flood zone, a grade), and the field that holds the name.
     // limit: features per query for the checks (the atlas allows up to 500; the analyst's own calls keep 100).
     // collect(features, meta): for code that keeps what came back (layers brought in after a run, js/bringin.js).
-    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, limit = 100, collect = null }) {
+    // filter { field, values }: keep only features whose field holds one of the values (a check source's filter), so
+    // the rest never become candidates, evidence or anything the analyst reads (tidy, 6 Dec: SEPA's layer holds septic
+    // tank registrations named by home address beside the industrial sites a check wants).
+    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, limit = 100, collect = null, filter = null }) {
       const lim = Math.max(1, Math.min(500, +limit || 100));
       const d = datasets.get(String(dataset).trim().toUpperCase());
       if (!d) throw new Error(`"${dataset}" isn't a dataset id from find_data in this conversation. Use find_data first.`);
@@ -276,6 +279,7 @@ export function createDataTools(host) {
       const siteKm2 = /Polygon/.test(p.feature.geometry.type) ? turf.area(p.feature) / 1e6 : 0;
       for (const f of g.features || []) {
         if (!f.geometry) continue;
+        if (filter?.field && !(filter.values || []).includes(String(f.properties?.[filter.field] ?? ""))) continue;
         const dist = geometryDistanceKm(p.feature.geometry, f.geometry);
         if (dist == null || dist > within) continue;
         let c;
