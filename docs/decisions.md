@@ -2,6 +2,33 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (overnight): small fixes 67 and 66; 65 held for Rob
+
+- **Fault 67, live (`6d2d4ce`):** a site in several parts is described in code. `partsOf` in `js/reference.js` gives
+  the count, sizes (the five largest and the smallest) and the gaps between parts: the shortest edge-to-edge distance
+  between any two (`nearest`) and how far the most outlying part sits from its nearest neighbour (`furthest`),
+  geodesic through `js/nearness.js`, for up to 12 parts. `summaryLine` says it only with `withParts`, which is on for
+  what the host and the page read about a place (`site_from_file`, `list_places` through `describePlace`, `get_place`,
+  tool summaries, the project summary, the place card) and off for the screen's own prompt and record
+  (`js/ntrrun.js`). So a run's input and answer don't change and no gate was needed. Example: "1.25 km² in 2 parts (1
+  km² and 25 ha, 2.7 km apart)". Tests: `test/parts.test.mjs` (in `npm test`); `browser-fixtures` 47/47,
+  `browser-sitefile` 52/52 (its two-part site, desktop and phone); MCP and web deploys and the live client check
+  passed. Not seen: the card's new words on a real screen; a real multi-part file through claude.ai.
+- **Fault 66, on branch `fix/lca-class-names-66` (`b7c052f`), not on main:** the James Hutton Institute's own legend
+  for `LCCODE` (its LCA services on druid.hutton.ac.uk) names 888 "Built up Land", 999 "Inland Water" and 9500
+  "Uncoded Islands". The plan's "999 = unclassified land" was a guess and wrong. `class_names` in the Scotland source
+  of `land.farmland-grade`, used by `classOf` ahead of `class_prefix`; labels "Inland water (not classed)" and so on.
+  Labels only: same classes, shares, counts and order (none of these three is in `class_order` or the developable
+  area's lists). **Not gated:** it touches the catalogue, and this chat couldn't reach `tobler-skills` (attaching it
+  was refused), so it waits for a gate run (`tobler_ref=fix/lca-class-names-66`) before main. `npm test` passed.
+- **Fault 65, held:** Lairg is in GeoNames (PPL, 891 people) but the towns layer is `cities1000`, so the nearest
+  "town" to Garvary is Dornoch at 21 km. The fix needs two of Rob's calls, because the nearest town goes into the
+  screen's prompt (`Site: …`), the record (`site.nearest_town`) and the briefing: (1) rebuild `data/ref/towns` from
+  GeoNames `cities500` (same source and licence; about half as many places again; `build-towns.mjs` with `MIN_POP`
+  500, through its Action) and/or keep the closest village alongside the town; (2) what "kind" means. GeoNames has
+  no town/village field (PPL, PPLA… are admin ranks), so the honest version is the population ("Lairg, about 900
+  people, 4.5 km"), not a guessed "village". Both can change the judgement's wording, so gated.
+
 ## 5 Dec 2026 (~21:45): the map spike (MCP Apps), on Rob's key only (Rob, 21:21: "spike first")
 
 - **What:** an MCP Apps view (`ui://tobler/map.html`, `mcp/app/map.html`, put together by `mcp/apps.mjs`) and six
