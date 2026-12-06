@@ -22,7 +22,7 @@ import TOOLS from "./tools.json";
 import KEYS from "./keys.json";
 // The map view (MCP Apps): its page, MapLibre and the view's libraries (the MCP Apps SDK and Terra Draw), as text
 // (wrangler.toml's rules), put together once.
-import { uiOffered, uiFromCapabilities, uiFromSession, sessionIdFor, mapHtml, mapUri, appSet } from "./apps.mjs";
+import { uiOffered, mapAllowed, uiFromCapabilities, uiFromSession, sessionIdFor, mapHtml, mapUri, appSet } from "./apps.mjs";
 import MAP_VIEW from "./app/map.html";
 import MAPLIBRE_JS from "../js/vendor/maplibre-gl.js";
 import MAPLIBRE_CSS from "../js/vendor/maplibre-gl.css";
@@ -59,11 +59,15 @@ export default {
     const init = msgs.find((m) => m?.method === "initialize");
     const sessionUi = init ? uiFromCapabilities(init.params?.capabilities) : uiFromSession(request.headers.get("mcp-session-id"));
     const maps = uiOffered(key.id, sessionUi);
+    // Listed only where offered; served (the page, its app-only tools) to any connection of a map key, since a host may
+    // fetch the page or relay its calls on a connection of its own.
+    const served = mapAllowed(key.id);
     const callTool = (name, args) => desk.tool(name, args, key, url.origin, maps);
-    const A = maps ? await apps() : null;
+    const A = served ? await apps() : null;
     const tools = maps ? [...TOOLS.tools, ...A.tools] : TOOLS.tools;
-    const one = (m) => rpc(m, { tools, callTool, instructions: maps ? `${INSTRUCTIONS}\n${MAP_INSTRUCTIONS}` : INSTRUCTIONS,
-      ...(maps ? { resources: A.resources, readResource: (uri) => A.read(uri, mapPage()) } : {}) });
+    const callable = served ? [...TOOLS.tools, ...A.tools] : TOOLS.tools;
+    const one = (m) => rpc(m, { tools, callable, callTool, instructions: maps ? `${INSTRUCTIONS}\n${MAP_INSTRUCTIONS}` : INSTRUCTIONS,
+      ...(served ? { resources: A.resources, readResource: (uri) => A.read(uri, mapPage()) } : {}) });
     const out = Array.isArray(body) ? (await Promise.all(body.map(one))).filter(Boolean) : await one(body);
     const session = init ? { "mcp-session-id": sessionIdFor(sessionUi) } : {};
     if (out && (!Array.isArray(out) || out.length)) return json(out, 200, session);

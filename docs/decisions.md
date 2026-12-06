@@ -7,7 +7,14 @@ Judgement calls made while building, newest first. Bigger product decisions live
 - Rob in Claude Desktop (09:25): "There was a problem displaying content from Asktobler MCP." The 1.0 resource set
   `_meta.ui.domain` to `https://asktobler.com` for ChatGPT, but the SDK says the field's format is each host's own
   (claude.ai's is `{hash}.claudemcpcontent.com`), so Claude very likely refused the page. Moved to ChatGPT's own field,
-  `openai/widgetDomain`; `ui.domain` left out (tested). Waiting on Rob's retry in Desktop and the web.
+  `openai/widgetDomain`; `ui.domain` left out (tested).
+- **~09:50, still refused in both (Rob, 09:44, new chats).** Next suspect, and the likelier one: the gating. The
+  page (`resources/read`) and the page's app-only tool calls were served only on a connection whose session said
+  "MCP Apps"; a host can fetch the resource or relay the page's calls on a connection of its own (no session, or one
+  that declared nothing), and then got "Resource not found" / "Unknown tool". The spike served them to the key
+  unconditionally, and worked. Now: **listing** is gated (`uiOffered`), **serving** isn't (`mapAllowed`: the resource,
+  its read, and `tools/call` for the map's tools, through `rpc`'s new `callable`). If it still fails, the third suspect
+  is the page's size (1.7 MB against the spike's 0.8 MB).
 
 ## 6 Dec 2026 (~08:40–09:40): the MCP map's real build (parts 1 and 2); fault 66 merged
 

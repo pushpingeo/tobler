@@ -138,7 +138,11 @@ export function screenCost(usage = {}) {
 
 // One MCP JSON-RPC message. callTool(name, args) → an MCP tool result. Returns the reply, or null for a notification.
 // resources and readResource(uri) are given only where MCP Apps are offered (the map view).
-export async function rpc(msg, { tools, callTool, resources = null, readResource = null, instructions = INSTRUCTIONS }) {
+// tools: what tools/list shows; callable: what tools/call accepts (defaults to tools). The map's tools are listed only to
+// a host that declared MCP Apps, but its resource and app-only tools are served to the key whatever the session says:
+// a host may read the page or relay the page's calls on a connection of its own (6 Dec: Claude refused the page when
+// they were gated too).
+export async function rpc(msg, { tools, callable = tools, callTool, resources = null, readResource = null, instructions = INSTRUCTIONS }) {
   const { id, method, params = {} } = msg || {};
   const ok = (result) => ({ jsonrpc: "2.0", id, result });
   const fail = (code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
@@ -157,7 +161,7 @@ export async function rpc(msg, { tools, callTool, resources = null, readResource
       return r ? ok(r) : fail(-32002, `Resource not found: ${params.uri}`);
     }
     case "tools/call": {
-      if (!tools.some((t) => t.name === params.name)) return fail(-32602, `Unknown tool ${params.name}`);
+      if (!callable.some((t) => t.name === params.name)) return fail(-32602, `Unknown tool ${params.name}`);
       try { return ok(await callTool(params.name, params.arguments || {})); }
       catch (e) { return ok(toolError(String(e?.message || e).slice(0, 400))); }
     }

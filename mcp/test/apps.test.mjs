@@ -25,6 +25,13 @@ assert.equal(uiFromSession(sessionIdFor(false)), false);
 assert.equal(uiFromSession(null), null);
 assert.equal(uiFromSession("abc"), null);
 assert.ok(uiOffered("rob", true) && uiOffered("rob", null) && !uiOffered("rob", false) && !uiOffered("bruce", true));
+// A tool can be callable without being listed (the page's tools on a connection that didn't declare MCP Apps).
+let rc = await rpc2({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { tools: [{ name: "a" }], callable: [{ name: "a" }, { name: "map_layers" }], callTool: async () => ({ ok: 1 }) });
+assert.deepEqual(rc.result.tools.map((t) => t.name), ["a"]);
+rc = await rpc2({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "map_layers" } }, { tools: [{ name: "a" }], callable: [{ name: "a" }, { name: "map_layers" }], callTool: async () => ({ ok: 1 }) });
+assert.deepEqual(rc.result, { ok: 1 });
+rc = await rpc2({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "map_layers" } }, { tools: [{ name: "a" }], callTool: async () => ({ ok: 1 }) });
+assert.equal(rc.error.code, -32602, "not callable unless given");
 // The map instructions and the screen's offer go only where the map is offered.
 let ri = await rpc2({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, { tools: [], instructions: `${INSTRUCTIONS}\n${MAP_INSTRUCTIONS}` });
 assert.ok(ri.result.instructions.includes("show_map"));
