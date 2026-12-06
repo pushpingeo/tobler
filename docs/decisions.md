@@ -24,7 +24,7 @@ Judgement calls made while building, newest first. Bigger product decisions live
 - **Fault 65, held:** Lairg is in GeoNames (PPL, 891 people) but the towns layer is `cities1000`, so the nearest
   "town" to Garvary is Dornoch at 21 km. The fix needs two of Rob's calls, because the nearest town goes into the
   screen's prompt (`Site: …`), the record (`site.nearest_town`) and the briefing: (1) rebuild `data/ref/towns` from
-  GeoNames `cities500` (same source and licence; about half as many places again; `build-towns.mjs` with `MIN_POP`
+  GeoNames `cities500` (same source and licence; more places, size not yet measured; `build-towns.mjs` with `MIN_POP`
   500, through its Action) and/or keep the closest village alongside the town; (2) what "kind" means. GeoNames has
   no town/village field (PPL, PPLA… are admin ranks), so the honest version is the population ("Lairg, about 900
   people, 4.5 km"), not a guessed "village". Both can change the judgement's wording, so gated.
