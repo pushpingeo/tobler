@@ -159,7 +159,7 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   await tap(h, at, [[0.2, 0.6], [0.4, 0.8]]);
   await h.page.waitForTimeout(300);
   await h.fr.click("#bSave");
-  check(await h.waitDiag(/saved: \{"name":"Area 2"/) && h.desk.places[1]?.origin.shape === "rectangle", `rectangle: saved as a rectangle (${JSON.stringify(h.desk.places[1]?.origin)})`);
+  check(await h.waitDiag(/saved: \{"name":"Linlithgow \(drawn\)"/) && h.desk.places[1]?.origin.shape === "rectangle", `rectangle: saved as a rectangle, named after where the map opened (${h.desk.places[1]?.name}, ${h.desk.places[1]?.origin.shape})`);
   // Point and buffer.
   await h.fr.click("#mPoint");
   await h.fr.fill("#radius", "800");
@@ -167,8 +167,44 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   await h.page.waitForTimeout(300);
   check(await h.fr.evaluate(() => map.querySourceFeatures("sketch").length > 0 || OV.data.sketch.length > 0), "point: the buffer is previewed");
   await h.fr.click("#bSave");
-  check(await h.waitDiag(/saved: \{"name":"Area 3"/) && h.desk.places[2]?.origin.radius_m === 800, `point: an 800 m buffer (${JSON.stringify(h.desk.places[2]?.origin)})`);
+  check(await h.waitDiag(/saved: \{"name":"Linlithgow \(drawn\) \(2\)"/) && h.desk.places[2]?.origin.radius_m === 800, `point: an 800 m buffer (${h.desk.places[2]?.name}, ${JSON.stringify(h.desk.places[2]?.origin)})`);
+  // Corners with Finish area (no need to hit the first corner).
+  await h.fr.click("#mArea");
+  check(await h.fr.$eval("#bFinish", (b) => b.style.display === "none"), "corners: no Finish before three corners");
+  await tap(h, at, [[0.55, 0.55], [0.75, 0.55], [0.75, 0.75]]);
+  await h.page.mouse.move(...at(0.6, 0.8));
+  await h.page.waitForTimeout(200);
+  check(await h.fr.$eval("#bFinish", (b) => b.style.display !== "none"), "corners: Finish area shows at three corners");
+  await h.fr.click("#bFinish");
+  await h.page.waitForTimeout(300);
+  check(!(await h.fr.$eval("#bSave", (b) => b.disabled)) && await h.fr.evaluate(() => shape()?.geometry.coordinates[0].length === 4), "corners: Finish area closes a three-corner area");
   await h.page.screenshot({ path: `${OUT}/draw.png` });
+  await h.ctx.close();
+}
+
+// 2b. A phone: Draw area is freehand (drag round the site, lift to close); a loop that crosses itself is refused at once.
+{
+  const h = await host({ structured: { mode: "draw", centre: { lat: 55.9776, lon: -3.6011 }, span_km: 3, label: "Oracle", start: "area" }, label: "freehand", phone: true });
+  check(await h.waitDiag(/terra draw: ready/), "freehand: the drawing map is up on a phone");
+  await h.page.waitForTimeout(500);
+  check(await h.fr.evaluate(() => S.drawKind === "freehand"), "freehand: a phone starts in freehand");
+  const at = await h.mapBox();
+  const drag = async (pts) => { await h.page.mouse.move(...at(...pts[0])); await h.page.mouse.down(); for (const p of pts.slice(1)) await h.page.mouse.move(...at(...p), { steps: 6 }); await h.page.mouse.up(); await h.page.waitForTimeout(400); };
+  const circle = Array.from({ length: 25 }, (_, i) => [0.5 + 0.25 * Math.cos(i * Math.PI / 12), 0.5 + 0.25 * Math.sin(i * Math.PI / 12)]);
+  await drag(circle);
+  const f = await h.fr.evaluate(() => shape()?.geometry);
+  await h.page.screenshot({ path: `${OUT}/freehand-drawn.png` });
+  check(f?.type === "Polygon" && f.coordinates[0].length > 10 && !(await h.fr.$eval("#bSave", (b) => b.disabled)), `freehand: one drag makes a closed outline (${f?.coordinates?.[0]?.length} points)`);
+  await h.fr.click("#bSave");
+  check(await h.waitDiag(/saved: \{"name":"Oracle \(drawn\)"/) && h.desk.places[0]?.origin.shape === "freehand", `freehand: saved as freehand, named after the place (${h.desk.places[0]?.name})`);
+  await h.fr.click("#mArea");
+  // Not symmetric: two strokes crossing exactly on a vertex only touch, which the test (as the server's) lets through.
+  await drag([[0.2, 0.2], [0.8, 0.73], [0.8, 0.2], [0.2, 0.81], [0.23, 0.26]]);
+  const fx = await h.fr.evaluate(() => ({ shape: !!shape(), status: document.getElementById("status").textContent }));
+  check(!fx.shape && /crossed over itself/.test(fx.status), `freehand: a figure of eight is refused in words (${JSON.stringify(fx)})`);
+  await h.fr.click("#bAlt");
+  check(await h.fr.evaluate(() => S.drawKind === "polygon"), "freehand: corners instead, on request");
+  await h.page.screenshot({ path: `${OUT}/freehand.png` });
   await h.ctx.close();
 }
 

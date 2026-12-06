@@ -356,7 +356,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       for (let i = 0; i < ring.length - 1; i++) twice += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
       if (twice < 0) ring.reverse();
       feature = turf.polygon([ring]);
-      how = args.shape === "rectangle" ? { shape: "rectangle" } : { shape: "area", corners: ring.length - 1 };
+      how = args.shape === "rectangle" ? { shape: "rectangle" } : { shape: args.shape === "freehand" ? "freehand" : "area", corners: ring.length - 1 };
     } else if (ok(args.point)) {
       const r = +args.radius_m;
       if (!(r >= 10 && r <= 50000)) throw new Error("A buffer must be between 10 m and 50 km.");

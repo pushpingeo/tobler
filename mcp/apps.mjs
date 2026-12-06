@@ -83,7 +83,7 @@ const TOOL_DEFS = (uri) => [
       point: { type: "array", items: { type: "number" }, description: "[lon, lat]" },
       radius_m: { type: "number" },
       name: { type: "string" },
-      shape: { type: "string", enum: ["area", "rectangle"] },
+      shape: { type: "string", enum: ["area", "freehand", "rectangle"] },
     } },
     _meta: ui(uri, ["app"]),
   },

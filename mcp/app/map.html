@@ -70,7 +70,7 @@
   <div id="bar" class="row">
     <span id="title">Tobler map</span>
     <span class="group" role="group" aria-label="Mark a site">
-      <button id="mArea" aria-pressed="false" title="Draw an area: tap each corner, then tap the first one to close it"><span class="long">Draw area</span><span class="short">Area</span></button>
+      <button id="mArea" aria-pressed="false" title="Draw an area: on a phone drag round it and lift; with a mouse click each corner, then Finish area"><span class="long">Draw area</span><span class="short">Area</span></button>
       <button id="mRect" aria-pressed="false" title="Draw a rectangle: tap one corner, then the opposite one"><span class="long">Rectangle</span><span class="short">Rect.</span></button>
       <button id="mPoint" aria-pressed="false" title="Tap a point, then set a buffer"><span class="long">Point + buffer</span><span class="short">Point</span></button>
     </span>
@@ -84,6 +84,8 @@
     <label id="radiusBox" style="display:none">Buffer <input id="radius" type="number" min="10" max="50000" step="10" value="500" inputmode="decimal">
       <select id="unit" aria-label="Buffer unit"><option value="m">m</option><option value="km">km</option></select></label>
     <input id="sname" type="text" placeholder="Name (optional)" maxlength="80" aria-label="Site name">
+    <button id="bAlt" style="display:none"></button>
+    <button id="bFinish" style="display:none">Finish area</button>
     <button id="bClear">Clear</button>
     <button id="bCancel">Cancel</button>
     <button id="bSave" class="go" disabled>Use as site</button>
@@ -118,7 +120,7 @@
 <script>/*VIEW_JS*/</script>
 <script>
 "use strict";
-const VERSION = "1.0";
+const VERSION = "1.1";
 // ---------- diagnostics: to the console ([tobler-map 1.0]) and the details box ----------
 const diag = [];
 const t0 = Date.now();
@@ -139,7 +141,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 function status(text, cls = "") { const el = $("status"); el.textContent = text; el.className = cls; }
 
 // ---------- the host, through the MCP Apps SDK (Rob, 6 Dec: vendored) ----------
-const { App, TerraDraw, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawPointMode, TerraDrawSelectMode, TerraDrawRenderMode, TerraDrawMapLibreGLAdapter } = TV;
+const { App, TerraDraw, TerraDrawPolygonMode, TerraDrawFreehandMode, TerraDrawRectangleMode, TerraDrawPointMode, TerraDrawSelectMode, TerraDrawRenderMode, TerraDrawMapLibreGLAdapter } = TV;
 const app = new App({ name: "tobler-map", version: VERSION }, { availableDisplayModes: ["inline", "fullscreen"] }, { autoResize: true });
 const S = { input: null, result: null, caps: {}, ctx: {}, layers: null, saved: [], drawKind: null, mode: "inline" };
 async function callTool(name, args) {
@@ -362,11 +364,13 @@ function startDraw() {
     draw = new TerraDraw({
       adapter: new TerraDrawMapLibreGLAdapter({ map }),
       modes: [
-        new TerraDrawSelectMode({ flags: { polygon: sel("polygon"), rectangle: sel("rectangle"), point: sel("point") }, keyEvents: { deselect: null, delete: "Delete", rotate: null, scale: null },
+        new TerraDrawSelectMode({ flags: { polygon: sel("polygon"), freehand: { feature: { draggable: true } }, rectangle: sel("rectangle"), point: sel("point") }, keyEvents: { deselect: null, delete: "Delete", rotate: null, scale: null },
           styles: { selectedPolygonColor: C.pole, selectedPolygonFillOpacity: 0.12, selectedPolygonOutlineColor: C.pole, selectedPolygonOutlineWidth: 3,
             selectionPointColor: C.white, selectionPointOutlineColor: C.pole, selectionPointOutlineWidth: 2, selectionPointWidth: 6,
             midPointColor: C.pole, midPointOutlineColor: C.white, midPointWidth: 4, selectedPointColor: C.pole, selectedPointWidth: 7, selectedPointOutlineColor: C.white, selectedPointOutlineWidth: 2 } }),
         new TerraDrawPolygonMode({ styles: { ...POLE_STYLE, closingPointColor: C.white, closingPointOutlineColor: C.pole, closingPointWidth: 6, closingPointOutlineWidth: 2 } }),
+        // Freehand (6 Dec, Rob: on a phone, drag a thumb round the site and lift to close it). One press-drag-release.
+        new TerraDrawFreehandMode({ drawInteraction: "click-drag", minDistance: 8, styles: { ...POLE_STYLE, closingPointColor: C.white, closingPointOutlineColor: C.pole, closingPointWidth: 6, closingPointOutlineWidth: 2 } }),
         new TerraDrawRectangleMode({ styles: POLE_STYLE }),
         new TerraDrawPointMode({ styles: { pointColor: C.pole, pointWidth: 7, pointOutlineColor: C.white, pointOutlineWidth: 2 } }),
       ],
@@ -375,6 +379,14 @@ function startDraw() {
     draw.setMode("select");
     draw.on("finish", (id, ctx) => {
       if (ctx?.action !== "draw") { sketchChanged(); return; }
+      // A freehand loop that crosses itself (a thumb's overlap at the close) can't be a site: say so and start again.
+      const f0 = draw.getSnapshot().find((f) => f.id === id);
+      if (f0 && /Polygon/.test(f0.geometry.type) && crossesItself(f0.geometry.coordinates[0])) {
+        draw.removeFeatures([id]);
+        status("That outline crossed over itself. Draw it again, going round once without crossing your line.", "bad");
+        draw.setMode(S.drawKind);
+        return;
+      }
       // Keep only the newest shape, then hand it to select mode so it can be adjusted at once.
       for (const f of draw.getSnapshot()) if (f.id !== id) draw.removeFeatures([f.id]);
       draw.setMode("select");
@@ -387,8 +399,21 @@ function startDraw() {
     note("terra draw", "ready");
   } catch (e) { note("terra draw failed", e.message); for (const id of ["mArea", "mRect", "mPoint"]) $(id).disabled = true; }
 }
+// The same test Tobler's server makes before it keeps an outline (mcp/engine.mjs), so the person hears it at once.
+function crossesItself(ring) {
+  const n = ring.length - 1;
+  const side = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue;
+    const [a, b, c, d] = [ring[i], ring[i + 1], ring[j], ring[j + 1]];
+    if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return true;
+  }
+  return false;
+}
+const touchFirst = () => !!(S.ctx?.deviceCapabilities?.touch || S.ctx?.platform === "mobile" || window.matchMedia?.("(pointer: coarse)").matches);
 const HINTS = {
-  polygon: ["Tap each corner of the site; tap the first corner again to close it.", "Drag a corner or a midpoint to adjust it; Clear to start again."],
+  freehand: ["Drag your finger (or the mouse) round the site; lift it to close the outline.", "Drag the shape to move it, or Clear and draw it again."],
+  polygon: ["Tap each corner of the site, then press Finish area (or tap the first corner).", "Drag a corner or a midpoint to adjust it; Clear to start again."],
   rectangle: ["Tap one corner, then the opposite corner.", "Drag a corner to resize it, or the middle to move it."],
   point: ["Tap the centre of the site, then set the buffer.", "Drag the point to move it; change the buffer if you need to."],
 };
@@ -398,11 +423,22 @@ function setDraw(kind) {
   if (!draw) return;
   S.drawKind = kind; S.shapeId = null;
   draw.clear();
-  for (const [id, k] of [["mArea", "polygon"], ["mRect", "rectangle"], ["mPoint", "point"]]) $(id).setAttribute("aria-pressed", String(k === kind));
+  for (const [id, ks] of [["mArea", ["polygon", "freehand"]], ["mRect", ["rectangle"]], ["mPoint", ["point"]]]) $(id).setAttribute("aria-pressed", String(ks.includes(kind)));
+  const area = kind === "polygon" || kind === "freehand";
+  $("bAlt").style.display = area ? "" : "none";
+  $("bAlt").textContent = kind === "freehand" ? "Corners instead" : "Freehand instead";
+  $("bFinish").style.display = "none";
   $("drawbar").classList.toggle("show", !!kind);
   $("radiusBox").style.display = kind === "point" ? "" : "none";
   draw.setMode(kind || "select");
-  if (map) { kind ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable(); }
+  if (map) {
+    kind ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable();
+    // While drawing, a one-finger drag is the pen: no "use two fingers" gesture handling and no page scroll taking the
+    // stroke (the browser would cancel the pointer). Back to cooperative gestures inline on a phone afterwards.
+    const coop = !kind && S.ctx?.platform === "mobile" && S.mode !== "fullscreen";
+    try { coop ? map.cooperativeGestures.enable() : map.cooperativeGestures.disable(); } catch { /* older MapLibre */ }
+    map.getCanvas().style.touchAction = kind ? "none" : "";
+  }
   if (kind) { $("filebar").classList.remove("show"); $("picbar").style.display = "none"; }
   hint(); sketchChanged(); layout();
 }
@@ -420,10 +456,17 @@ function previewCircle(c, m) {
 }
 function sketchChanged() {
   const f = shape();
+  // Finish area: corners mode, three or more corners down and not yet closed (Terra Draw's own Enter, on its canvas).
+  if (S.drawKind === "polygon" && !f) {
+    const live = (draw?.getSnapshot() || []).find((x) => x.properties?.mode === "polygon" && !x.properties?.closingPoint && /Polygon/.test(x.geometry.type));
+    $("bFinish").style.display = live && live.geometry.coordinates[0].length >= 5 ? "" : "none";
+  } else $("bFinish").style.display = "none";
   const fs = [];
   if (f && S.drawKind === "point" && radiusM() > 0) fs.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [previewCircle(f.geometry.coordinates, radiusM())] } });
   if (OV.on && draw) fs.push(...draw.getSnapshot().map((x) => ({ type: "Feature", properties: {}, geometry: x.geometry })));
   setData("sketch", { type: "FeatureCollection", features: fs });
+  // The name box only once there's something to name (keeps the bar short on a phone).
+  $("sname").style.display = f ? "" : "none";
   const r = radiusM();
   $("bSave").disabled = !f || (S.drawKind === "point" && !(r >= 10 && r <= 50000));
   hint();
@@ -434,15 +477,17 @@ async function save() {
   const kind = S.drawKind;
   const r6 = (p) => [+p[0].toFixed(7), +p[1].toFixed(7)];
   const args = kind === "point" ? { point: r6(f.geometry.coordinates), radius_m: radiusM() } : { polygon: f.geometry.coordinates[0].map(r6) };
-  if (kind === "rectangle") args.shape = "rectangle";
-  if (name) args.name = name;
+  if (kind === "rectangle" || kind === "freehand") args.shape = kind;
+  // No name typed (easy to skip on a phone): name it after where the map was opened, not "Area 10".
+  const near = S.result?.structuredContent?.label;
+  if (name) args.name = name; else if (near) args.name = `${near} (drawn)`;
   $("bSave").disabled = true;
   status("Sending the outline to Tobler…");
   let res;
   try { res = await callTool("save_drawn_site", args); } catch (e) { note("save failed", e.message); status(`Tobler couldn't use it: ${e.message}`, "bad"); $("bSave").disabled = false; return; }
   const P = res.structuredContent?.place || {};
   note("saved", { name: P.name, area_km2: P.area_km2 });
-  const how = kind === "point" ? `a ${args.radius_m >= 1000 ? `${args.radius_m / 1000} km` : `${args.radius_m} m`} buffer round a point` : kind === "rectangle" ? "a rectangle" : "an area";
+  const how = kind === "point" ? `a ${args.radius_m >= 1000 ? `${args.radius_m / 1000} km` : `${args.radius_m} m`} buffer round a point` : kind === "rectangle" ? "a rectangle" : kind === "freehand" ? "an area drawn freehand" : "an area";
   placeMade([res.structuredContent?.feature].filter(Boolean), [P], `drawn on Tobler's map (${how})`);
   $("sname").value = "";
   setDraw(null);
@@ -679,7 +724,7 @@ function maybeStart() {
     showLayers({}).then(() => {
       $("title").textContent = a.label ? `Mark your site · ${a.label}` : "Mark your site";
       if (a.centre) map.jumpTo({ center: [a.centre.lon, a.centre.lat] });
-      setDraw(a.start === "point" ? "point" : a.start === "rectangle" ? "rectangle" : "polygon");
+      setDraw(a.start === "point" ? "point" : a.start === "rectangle" ? "rectangle" : touchFirst() ? "freehand" : "polygon");
       status("Zoom in, then draw, or drop a boundary file on the map. Nothing is used until you press Use as site.");
     });
   } else {
@@ -709,7 +754,9 @@ app.onhostcontextchanged = (c) => {
 };
 app.onteardown = async () => ({});
 
-$("mArea").onclick = () => setDraw(S.drawKind === "polygon" ? null : "polygon");
+$("mArea").onclick = () => setDraw(S.drawKind === "polygon" || S.drawKind === "freehand" ? null : touchFirst() ? "freehand" : "polygon");
+$("bAlt").onclick = () => setDraw(S.drawKind === "freehand" ? "polygon" : "freehand");
+$("bFinish").onclick = () => { const c = map.getCanvas(); for (const t of ["keydown", "keyup"]) c.dispatchEvent(new KeyboardEvent(t, { key: "Enter", bubbles: true })); };
 $("mRect").onclick = () => setDraw(S.drawKind === "rectangle" ? null : "rectangle");
 $("mPoint").onclick = () => setDraw(S.drawKind === "point" ? null : "point");
 $("bClear").onclick = () => { const k = S.drawKind; setDraw(k); };
@@ -730,7 +777,7 @@ $("bFull").onclick = async () => {
     const r = await app.requestDisplayMode({ mode: S.mode === "fullscreen" ? "inline" : "fullscreen" });
     S.mode = r?.mode || S.mode; note("display mode", r);
     $("bFull").setAttribute("aria-pressed", String(S.mode === "fullscreen"));
-    if (map) map.cooperativeGestures?.[S.mode === "fullscreen" ? "disable" : "enable"]?.();
+    if (map && !S.drawKind && S.ctx?.platform === "mobile") { try { S.mode === "fullscreen" ? map.cooperativeGestures.disable() : map.cooperativeGestures.enable(); } catch { /* older MapLibre */ } }
     layout();
   } catch (e) { note("display mode failed", e.message); }
 };

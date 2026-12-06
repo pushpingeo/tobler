@@ -2,6 +2,27 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~10:35–11:10): the map 1.1, freehand on a phone (Rob, 10:34)
+
+- **Rob's phone session (10:10–10:19, his session log doc):** the whole flow worked in the Claude phone app (drawn
+  site, plan, screen, briefing). "Drawing a polygon was a bit tricky but rectangle and point worked well." His idea:
+  drag a thumb round the area, close on lift, with Clear.
+- **Draw area is freehand where touch comes first** (the host's `deviceCapabilities.touch`, `platform: mobile`, or a
+  coarse pointer): Terra Draw's freehand mode, `click-drag` (one press-drag-release), a point every 8 px. On release
+  it closes; a loop that crosses itself is refused at once in words (the server's own test, `crossesItself`, run in
+  the page too), and the person draws again. **With a mouse, Draw area stays corners**, now with **Finish area**
+  (from three corners; Terra Draw's own Enter on its canvas), so the first corner needn't be hit. Either way, one
+  button switches ("Freehand instead" / "Corners instead"). A freehand outline can be dragged as a whole before use,
+  not edited point by point. Recorded as `origin.shape: "freehand"`.
+- **While drawing, a one-finger drag is the pen:** MapLibre's cooperative gestures are off and the canvas has
+  `touch-action: none`, so the page can't scroll away with the stroke (back on inline on a phone afterwards). Not
+  provable here (Playwright drives a mouse); Rob's phone is the test.
+- **An unnamed drawing is named after where the map opened** ("Oracle (drawn)", not "Area 10"; observation 10 in
+  Rob's log). The name box shows only once there's a shape, which shortens the bar on a phone.
+- Tests: `browser-mcp-map` 49 checks (new: Finish area at three corners; on a phone frame, freehand by one drag,
+  saved as freehand and named after the place, a figure of eight refused in words, corners on request; the earlier
+  rectangle and point now named "Linlithgow (drawn)" and "(2)"); `mcp` engine and app tests; `npm test`.
+
 ## 6 Dec 2026 (~09:30–10:15): the map refused in Claude, then fixed (`4cc17a6`, `5d81fc1`)
 
 - Rob in Claude Desktop (09:25): "There was a problem displaying content from Asktobler MCP." The 1.0 resource set

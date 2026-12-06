@@ -50,7 +50,7 @@ classic script, built by `node scripts/build-vendor.mjs mcp-view`). The host sho
 
 - shows a run's site and findings as Tobler's page draws them (ranging-pole site, topic colours, distance rings) or the
   desk's places;
-- marks a site with Terra Draw (an area, a rectangle, a point and buffer), adjustable before **Use as site**;
+- marks a site with Terra Draw (an area: freehand by one drag where touch comes first, corners with Finish area with a mouse; a rectangle; a point and buffer), adjustable before **Use as site**; an unnamed drawing is named after where the map opened;
 - takes a boundary file dropped on it (or chosen) and sends it to `site_from_file`, answering its questions (which
   features, which transformation, what width) in the page;
 - copies, downloads (where the host offers it) or opens a picture of the view.
