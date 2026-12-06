@@ -2,6 +2,24 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~18:30): the model in classic GIS terms (a figure in docs/conceptual-model.md)
+
+Rob, 17:55: a schematic that maps each part of the model to classic GIS operations, for him and the build chats now
+and public later; a figure in the conceptual model; today's model and the target, with what isn't built dashed.
+`docs/img/model-in-classic-gis.svg` (`cae6736`, topic band `3196355`), drawn by a script kept outside the repo.
+Checked against the code at `68527b5`, not taken from the last chat's mapping:
+- **Proximity draws no buffer.** `planChecks` grows the site's box by the reach to choose sources and fetch; each
+  feature's geodesic distance to the edge is then measured. So "select by location within a distance, plus Near",
+  with an amber note that no buffer polygon exists.
+- **Value at the site is a sample over the site** (`elevationOver`: about 25 points, median, lowest, highest), so it
+  reads as zonal statistics, not identify.
+- **The layer is chosen by a spatial test too:** a source's `in` touched by the site grown by the reach.
+- **Topics** (Rob, 18:16): a band between checks and flags, as a theme field; the framework above it dashed.
+- **The gate's gap breakdown stays out of the figure** (results are private). It's in the claude.ai project,
+  `claude/gate-gaps-by-topic-2026-12-06.md`.
+- Four stale status lines in the conceptual model corrected: relations built (`js/relation.js`), units by country
+  (`unitsFor`), severity replaced by relevance classes (`js/relevance.js`). Docs only; no gate.
+
 ## 6 Dec 2026 (~17:15): a help page on flags (asktobler.com/help/flags)
 
 Rob, 16:48: understand the flag logic and write it up as a brief help page; public, describing today's logic, to be
