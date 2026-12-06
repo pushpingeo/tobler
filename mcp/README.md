@@ -65,7 +65,7 @@ the `io.modelcontextprotocol/ui` extension. The server is stateless, so that ans
 claim the map is showing). `screen_place`'s reply then offers a map rather than pushing one. `MAP_KEYS` / `MAP_FOR_ALL`
 in `mcp/apps.mjs` say who gets it at all.
 
-**ChatGPT:** the resource also carries `_meta.ui.domain` and `openai/widgetCSP` (for its links out); ChatGPT reads
+**ChatGPT:** the resource also carries `openai/widgetDomain` and `openai/widgetCSP` (not `_meta.ui.domain`: its format is each host's own, and Claude refused asktobler.com there) (for its links out); ChatGPT reads
 the MCP Apps standard, so there's no second page.
 
 Pictures are served at `/img/<id>.png` from `tobler-runs` (`mcp/img/`). Stand-in host check: `node

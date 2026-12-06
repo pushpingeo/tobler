@@ -123,9 +123,11 @@ export const MAP_RESOURCE_META = {
     csp: { connectDomains: ["https://tiles.openfreemap.org"], resourceDomains: ["https://tiles.openfreemap.org"] },
     permissions: { clipboardWrite: {} },
     prefersBorder: false,
-    // ChatGPT (6 Dec): the app's own domain, for its "open in app" and link handling; needed to publish there.
-    domain: "https://asktobler.com",
+    // No ui.domain (6 Dec): its format is the host's own (claude.ai wants {hash}.claudemcpcontent.com) and Claude
+    // Desktop refused the page when it held asktobler.com ("There was a problem displaying content").
   },
+  // ChatGPT's app domain, in its own field, for its "open in app" and link handling; needed to publish there.
+  "openai/widgetDomain": "https://asktobler.com",
   // ChatGPT's links out (openExternal) are allowed only to listed domains: the stored pictures and the report.
   "openai/widgetCSP": { connect_domains: ["https://tiles.openfreemap.org"], resource_domains: ["https://tiles.openfreemap.org"], redirect_domains: ["https://mcp.asktobler.com", "https://asktobler.com"] },
   "openai/widgetDescription": "Tobler's map: a screen's site and findings, or marking a site to screen.",

@@ -2,6 +2,13 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~09:30): no `ui.domain` on the map's resource
+
+- Rob in Claude Desktop (09:25): "There was a problem displaying content from Asktobler MCP." The 1.0 resource set
+  `_meta.ui.domain` to `https://asktobler.com` for ChatGPT, but the SDK says the field's format is each host's own
+  (claude.ai's is `{hash}.claudemcpcontent.com`), so Claude very likely refused the page. Moved to ChatGPT's own field,
+  `openai/widgetDomain`; `ui.domain` left out (tested). Waiting on Rob's retry in Desktop and the web.
+
 ## 6 Dec 2026 (~08:40–09:40): the MCP map's real build (parts 1 and 2); fault 66 merged
 
 Rob's steer (08:45): close out MCP to a state fit to be public. Agreed build in the plan ("Next on B6", item 4).
@@ -34,8 +41,8 @@ Rob's steer (08:45): close out MCP to a state fit to be public. Agreed build in 
 - **ChatGPT (findings, 6 Dec):** OpenAI's docs say ChatGPT implements the MCP Apps standard (the same `ui/*` bridge,
   `tools/call` from the page, app-only visibility, `ui/message`, `ui/update-model-context`, inline, fullscreen and
   picture-in-picture). Not in its standard set: download (its own `getFileDownloadUrl` is for uploaded files), so the
-  page falls back to Copy and Open there. Publishing needs `_meta.ui.domain`; links out need `redirect_domains` in
-  `openai/widgetCSP`. Both added. Whether a developer-mode connector shows the view: Rob's try.
+  page falls back to Copy and Open there. Publishing needs an app domain (`_meta.ui.domain` or its alias `openai/widgetDomain`; only the alias is used, see
+  ~09:30); links out need `redirect_domains` in `openai/widgetCSP`. Both added. Whether a developer-mode connector shows the view: Rob's try.
 - **`spike_report` is now `view_report`** (same entry in the logs, once per map).
 - **The picture is the cartography skill's own sheet (part 2):** for a run, Picture offers **Map sheet (A3, the
   run's grid)**: the same A3 sheet as `sheet.html` (`planSheet`, `sheetSvg`: ticks in the run's presentation CRS,
