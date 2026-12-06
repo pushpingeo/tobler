@@ -68,6 +68,13 @@ const TOOL_DEFS = (uri) => [
     _meta: ui(uri, ["app"]),
   },
   {
+    name: "map_sheet",
+    title: "A run's map sheet (for the map view)",
+    description: "For Tobler's map view only: the run's printed map sheet, to make a picture of.",
+    inputSchema: { type: "object", properties: { run_id: { type: "string" }, kind: { type: "string", enum: ["around", "site"] } }, required: ["run_id"] },
+    _meta: ui(uri, ["app"]),
+  },
+  {
     name: "save_drawn_site",
     title: "Save a drawn site (for the map view)",
     description: "For Tobler's map view only: make a place from what the person drew.",
@@ -123,7 +130,7 @@ export const MAP_RESOURCE_META = {
   "openai/widgetCSP": { connect_domains: ["https://tiles.openfreemap.org"], resource_domains: ["https://tiles.openfreemap.org"], redirect_domains: ["https://mcp.asktobler.com", "https://asktobler.com"] },
   "openai/widgetDescription": "Tobler's map: a screen's site and findings, or marking a site to screen.",
 };
-const PNG_MAX = 4e6; // base64 characters: a 1600 x 1200 map is about 1.5 MB
+const PNG_MAX = 12e6; // base64 characters: an A3 sheet at 150 dpi is a few MB
 const randomId = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 
 // The app tools on a key's desk. deps as deskCall's, plus pictures: { put(id, bytes) } and mcpBase (this server's
@@ -158,6 +165,13 @@ export async function appCall(name, args, key, deps) {
     const desk = await loadDesk();
     const out = await engine("map_layers", args, desk, {});
     return toolResult("Map layers for the view.", out.result);
+  }
+  if (name === "map_sheet") {
+    const id = String(args.run_id || "").trim();
+    const code = /^[A-Za-z0-9_-]{22}$/.test(id) ? await runs.get(id) : null;
+    if (!code) return toolError(`No run "${id}".`);
+    const out = await engine("map_sheet", { kind: args.kind }, { places: [] }, { code });
+    return toolResult("The map sheet for the view.", out.result);
   }
   if (name === "save_drawn_site") {
     const desk = await loadDesk();

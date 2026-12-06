@@ -166,5 +166,22 @@ console.log("mcp engine tests passed");
   r = await engine.call("save_drawn_site", { polygon: [[-3.61, 55.97], [-3.60, 55.97], [-3.60, 55.98], [-3.61, 55.98], [-3.61, 55.97]], shape: "rectangle" }, d4);
   assert.equal(d4.places.at(-1).origin.shape, "rectangle");
   assert.equal((await engine.call("draw_view", { start: "rectangle" }, d4)).result.start, "rectangle");
+
+  // The run's map sheet for the view's picture: the cartography skill's A3 sheet in the run's grid (BNG here, through
+  // the registry's transformation, faked offline), with its ticks, and the basemap's warp plan as plain arrays.
+  const { fakeEpsg } = await import("../../test/fake-epsg.mjs");
+  const e2 = createEngine({ readCore, callClaude: async () => { throw new Error("no model"); }, atlas: async () => { throw new Error("offline"); }, epsg: fakeEpsg(), fetchFn: async () => { throw new Error("offline"); } });
+  // The fixture predates 3 Dec's recorded units; a run today records them (invariant 11).
+  const rec3 = { ...rec, tobler_run: { ...rec.tobler_run, presentation_crs: { ...rec.tobler_run.presentation_crs, axis_units: "metre" } } };
+  const share3 = await shareCode(rec3);
+  await assert.rejects(() => e2.call("map_sheet", {}, { places: [] }, { code: share.code }), /grid's units/);
+  r = await e2.call("map_sheet", { kind: "around" }, { places: [] }, { code: share3.code });
+  assert.equal(r.result.paper, "A3");
+  assert.match(r.result.crs, /27700/);
+  assert.ok(r.result.svg.startsWith("<svg") && r.result.svg.includes(r.result.basemap_href) && !r.result.svg_plain.includes(r.result.basemap_href), "the sheet, with a stand-in for the basemap");
+  assert.ok(/1:[\d,]+ at A3/.test(r.result.svg), "the scale on the sheet");
+  assert.ok(Array.isArray(r.result.warp.sx) && r.result.warp.sx.length === r.result.warp.cols * r.result.warp.rows && r.result.warp.widthPx > 1500, "the warp plan, JSON-safe");
+  const old = (await shareCode({ ...rec, tobler_run: { ...rec.tobler_run, presentation_crs: null } })).code;
+  await assert.rejects(() => e2.call("map_sheet", {}, { places: [] }, { code: old }), /no presentation coordinate system/);
   console.log("mcp map view tests passed");
 }

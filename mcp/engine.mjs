@@ -21,7 +21,9 @@ import { forHost } from "./replies.mjs";
 import { parseSkill } from "../js/converse.js";
 import { readFiles, resolveLayer, fileSummary } from "../js/fileimport.js";
 import { createEpsgTools } from "../js/epsgtools.js";
-import { sheetInputs } from "../js/mapsheet.js";
+import { sheetInputs, planSheet, sheetSvg, frameBox, SHEET_KINDS } from "../js/mapsheet.js";
+import { projectorFor, gridUnits } from "../js/presentation.js";
+import { warpPlan, pixelsFor } from "../js/basemapwarp.js";
 import { topicInfo, topicOf, bandOf, chooseLabels, BIG_AREA_KM2 } from "../js/findings.js";
 import * as G from "../js/geometry.js";
 import * as turf from "../js/vendor/turf.js";
@@ -234,6 +236,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     if (name === "draw_view") return { result: await drawView(args, desk) };
     if (name === "map_layers") return { result: code ? runLayers(Object.assign(await decodeRun(code), { __run_id: args.run_id || null }), args.base || "") : deskLayers(desk, args.place) };
     if (name === "save_drawn_site") return saveDrawn(args, desk);
+    if (name === "map_sheet") return { result: await mapSheet(await decodeRun(code), args) };
     throw new Error(`Unknown tool ${name}`);
   }
 
@@ -309,6 +312,33 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
   function deskLayers(desk, place) {
     const ps = desk.places.filter((p) => !place || p.name.toLowerCase() === String(place).toLowerCase());
     return { kind: "places", title: place ? ps[0]?.name || place : "Places on your desk", places: ps.map((p) => ({ ...slim(p.feature, []), properties: { name: p.name } })) };
+  }
+  // The run's printed map sheet for the view's picture (6 Dec): the cartography skill's A3 sheet as sheet.html makes it
+  // (js/mapsheet.js, in the run's presentation CRS with its grid ticks; invariants 10 and 11), with the basemap's warp
+  // plan made here with the same projector. The view renders the basemap, warps it (js/basemapwarp.js) and puts it in
+  // the sheet where BASEMAP_HREF stands. No outline goes to the model: this is an app-only tool.
+  const BASEMAP_HREF = "tobler:basemap";
+  async function mapSheet(record, args = {}) {
+    const pc = record.tobler_run?.presentation_crs;
+    if (!pc?.code) throw new Error("This run has no presentation coordinate system (made before 28 Nov), so it has no map sheet. Run the screen again to get one.");
+    gridUnits(pc);
+    const kind = SHEET_KINDS.includes(args.kind) && args.kind !== "topic" ? args.kind : "around";
+    const projector = await projectorFor(pc, { grids: json("catalogue/grids.json"), epsg });
+    const site = record.features.find((f) => f.properties.role === "site");
+    const countries = await ref.get("countries").catch(() => null);
+    const centre = site ? turf.centroid(site) : null;
+    const locator = countries && centre ? countries.features.find((c) => { try { return turf.booleanPointInPolygon(centre, c); } catch { return false; } }) || null : null;
+    const plan = planSheet(sheetInputs(record, { kind, locator }), projector);
+    const dpi = Math.min(200, Math.max(100, +args.dpi || 150));
+    const { widthPx, heightPx } = pixelsFor(frameBox(plan.paper), dpi);
+    const w = warpPlan({ ground: plan.ground, widthPx, heightPx, inverse: projector.inverse });
+    return {
+      title: plan.title, paper: plan.paper, dpi, kind, crs: `EPSG:${pc.code} ${pc.name || ""}`.trim(), scale: plan.scale,
+      svg: sheetSvg(plan, { basemap: { href: BASEMAP_HREF, attribution: "© OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL)." } }),
+      svg_plain: sheetSvg(plan, { basemap: { missing: "the basemap couldn't be drawn in this app" } }),
+      basemap_href: BASEMAP_HREF,
+      warp: { ...w, sx: [...w.sx].map((v) => Math.round(v * 100) / 100), sy: [...w.sy].map((v) => Math.round(v * 100) / 100) },
+    };
   }
   // What the person drew on the map view: an area (a ring of [lon, lat]) or a point and a buffer in metres. Checked and
   // measured here; the circle is geodesic (js/geometry.js). The page never sends anything the person didn't draw.

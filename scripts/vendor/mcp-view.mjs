@@ -5,3 +5,4 @@
 export { App, PostMessageTransport, applyDocumentTheme, applyHostStyleVariables, applyHostFonts } from "@modelcontextprotocol/ext-apps/app-with-deps";
 export { TerraDraw, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawPointMode, TerraDrawSelectMode, TerraDrawRenderMode } from "terra-draw";
 export { TerraDrawMapLibreGLAdapter } from "terra-draw-maplibre-gl-adapter";
+export { renderWarped } from "../../js/basemapwarp.js";

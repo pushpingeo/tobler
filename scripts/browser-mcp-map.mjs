@@ -12,12 +12,16 @@ import { createEngine } from "../mcp/engine.mjs";
 import { withManifest } from "./private-skills.mjs";
 import { mapHtml } from "../mcp/apps.mjs";
 import { shareCode } from "../js/share.js";
+import { fakeEpsg } from "../test/fake-epsg.mjs";
 
 const CHROME = process.argv.find((a, i) => i >= 2 && a.startsWith("/")) || "/usr/bin/google-chrome";
 const OUT = "/tmp/browser-mcp-map"; mkdirSync(OUT, { recursive: true });
 const readCore = await withManifest(async (path, kind) => (kind === "text" ? readFileSync(path, "utf8") : JSON.parse(readFileSync(path, "utf8"))));
-const engine = createEngine({ readCore, callClaude: async () => { throw new Error("no model here"); }, atlas: async () => { throw new Error("offline"); }, epsg: async () => { throw new Error("offline"); }, fetchFn: async () => { throw new Error("offline"); } });
-const run = await shareCode(JSON.parse(readFileSync("test/fixtures/runs/granary-wind-farm.json", "utf8")));
+const engine = createEngine({ readCore, callClaude: async () => { throw new Error("no model here"); }, atlas: async () => { throw new Error("offline"); }, epsg: fakeEpsg(), fetchFn: async () => { throw new Error("offline"); } });
+// The fixture predates 3 Dec's recorded grid units; a run today has them (invariant 11), and the map sheet needs them.
+const rec = JSON.parse(readFileSync("test/fixtures/runs/granary-wind-farm.json", "utf8"));
+rec.tobler_run.presentation_crs.axis_units = "metre";
+const run = await shareCode(rec);
 // The SDK's host side, bundled for the stand-in page.
 const HOST_JS = (await build({ stdin: { contents: `export { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";`, resolveDir: process.cwd() }, bundle: true, format: "iife", globalName: "HB", write: false, platform: "browser", logLevel: "error" })).outputFiles[0].text;
 
@@ -49,6 +53,7 @@ async function host({ structured, strict = false, label, phone = false, caps = n
     try {
       if (name === "map_layers") return ok(await engine.call("map_layers", args.run_id ? { ...args, base: "https://asktobler.com" } : args, desk, { code: args.run_id ? run.code : null }));
       if (name === "save_drawn_site" || name === "site_from_file") return ok(await engine.call(name, args, desk));
+      if (name === "map_sheet") return ok(await engine.call("map_sheet", args, { places: [] }, { code: run.code }));
       if (name === "store_picture") return { content: [], structuredContent: { url: "https://mcp.example/img/x.png" } };
       if (name === "view_report") return { content: [], structuredContent: { noted: 1 } };
       return { isError: true, content: [{ type: "text", text: `unknown ${name}` }] };
@@ -110,6 +115,11 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   check(await h.waitDiag(/download: ok/) && h.seen.downloads[0]?.mime === "image/png" && /\.png$/.test(h.seen.downloads[0]?.uri) && h.seen.downloads[0].bytes > 20000, `show: Download hands the host a PNG (${JSON.stringify(h.seen.downloads[0])})`);
   await h.fr.evaluate(() => openPicture());
   check(await h.page.waitForFunction(() => true).then(() => h.seen.links.includes("https://mcp.example/img/x.png")), "show: Open (the fallback) stores it and asks the host to open it");
+  // The run's A3 map sheet: planned by Tobler in British National Grid, the basemap warped in the page, rasterised.
+  await h.fr.click("#bSheetDown");
+  check(await h.waitDiag(/s sheet: \{/, 60000) && h.seen.downloads.at(-1)?.bytes > 200000 && /-A3\.png$/.test(h.seen.downloads.at(-1)?.uri), `show: the A3 map sheet downloads (${JSON.stringify(h.seen.downloads.at(-1))}; ${(await h.diag()).match(/s sheet[^\n]*/)?.[0]})`);
+  const sheetPng = await h.fr.evaluate(async () => (await sheetPicture()).canvas.toDataURL("image/png"));
+  writeFileSync(`${OUT}/sheet.png`, Buffer.from(sheetPng.split(",")[1], "base64"));
   await h.fr.click("#bFull");
   await h.page.waitForTimeout(400);
   check(await h.fr.evaluate(() => S.mode === "fullscreen" && document.body.classList.contains("full")), "show: full screen asked of the host and laid out");

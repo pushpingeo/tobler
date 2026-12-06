@@ -99,7 +99,12 @@ export const pixelsFor = (frame, dpi = PRINT_DPI) => ({ widthPx: Math.round((fra
 // maplibregl is the page's global. Waits for the map to go idle (every tile loaded), up to timeoutMs.
 export async function drawBasemap({ maplibregl, style, ground, frame, inverse, dpi = PRINT_DPI, timeoutMs = 30000, doc = document }) {
   const { widthPx, heightPx } = pixelsFor(frame, dpi);
-  const plan = warpPlan({ ground, widthPx, heightPx, inverse });
+  return renderWarped({ maplibregl, style, plan: warpPlan({ ground, widthPx, heightPx, inverse }), timeoutMs, doc });
+}
+// The page half of drawBasemap, for a warp plan made elsewhere (6 Dec: tobler-mcp's container makes the plan with the
+// run's projector, and the MCP map view renders and warps it; a plan sent as JSON has plain arrays for sx and sy).
+export async function renderWarped({ maplibregl, style, plan, timeoutMs = 30000, doc = document }) {
+  const { widthPx, heightPx } = plan;
   const box = doc.createElement("div");
   // Off screen but laid out: a hidden or display:none container never draws (lesson: hidden tabs).
   box.style.cssText = `position:fixed;left:-${plan.cssW + 100}px;top:0;width:${plan.cssW}px;height:${plan.cssH}px;pointer-events:none`;

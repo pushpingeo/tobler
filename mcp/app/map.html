@@ -95,7 +95,12 @@
     <button id="bFileCancel">Cancel</button>
   </div>
   <div id="picbar" class="row" style="display:none; border-bottom:1px solid var(--rule); background:var(--paper)">
-    <span style="color:var(--ink-2)">This view as a picture:</span>
+    <span id="sheetRow" style="display:none; flex:1 1 100%; gap:6px; align-items:center; flex-wrap:wrap">
+      <span style="color:var(--ink-2)" title="The cartography skill's printed sheet: the run's own grid, ticks, scale, key and sources">Map sheet (A3, <span id="sheetCrs">the run's grid</span>):</span>
+      <button id="bSheetDown" style="display:none">Download</button>
+      <button id="bSheetOpen">Open</button>
+    </span>
+    <span style="color:var(--ink-2)">This view:</span>
     <button id="bCopy">Copy</button>
     <button id="bDown" style="display:none">Download</button>
     <button id="bOpen">Open</button>
@@ -612,6 +617,53 @@ async function openPicture() {
   } catch (e) { note("store failed", e.message); status(`Couldn't store the picture: ${e.message}`, "bad"); }
 }
 
+// ---------- the run's map sheet (the cartography skill's A3 sheet, as the report's sheet page makes it) ----------
+// Tobler's server plans the sheet in the run's grid and the basemap's warp (mcp/engine.mjs, mapSheet); this page draws
+// the basemap off screen, warps it (js/basemapwarp.js, the report's own code) and rasterises the SVG at the sheet's dpi.
+async function sheetPicture() {
+  const id = S.result?.structuredContent?.run_id;
+  if (!id) throw new Error("no run");
+  status("Making the map sheet: planning it in the run's grid…");
+  const r = (await callTool("map_sheet", { run_id: id, kind: "around" })).structuredContent;
+  let svg = r.svg_plain, basemapNote = "without the basemap";
+  if (!OV.on) {
+    status("Making the map sheet: drawing the basemap in the run's grid…");
+    const bm = await TV.renderWarped({ maplibregl, style: BASEMAP, plan: r.warp });
+    if (bm.href) { svg = r.svg.split(r.basemap_href).join(bm.href); basemapNote = ""; }
+    else note("sheet basemap failed", bm.error);
+  }
+  status("Making the map sheet: rasterising…");
+  const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
+  const wMm = m ? +m[1] : 420, hMm = m ? +m[2] : 297;
+  const W = Math.round(wMm / 25.4 * r.dpi), H = Math.round(hMm / 25.4 * r.dpi);
+  const img = new Image();
+  img.width = W; img.height = H;
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("the sheet couldn't be drawn as a picture here")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace(/<svg([^>]*?)\swidth="[^"]*"\sheight="[^"]*"/, "<svg$1").replace("<svg", `<svg width="${W}" height="${H}"`)); });
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H);
+  note("sheet", { w: W, h: H, dpi: r.dpi, crs: r.crs, scale: r.scale, basemap: !basemapNote });
+  return { canvas: c, name: `${fileNameFor(r.title).replace(/\.png$/, "")}-A3.png`, note: basemapNote, crs: r.crs };
+}
+async function sheetOut(how) {
+  for (const b of ["bSheetDown", "bSheetOpen"]) $(b).disabled = true;
+  try {
+    const s1 = await sheetPicture();
+    const b64 = s1.canvas.toDataURL("image/png").split(",")[1];
+    if (how === "download") {
+      const r = await app.downloadFile({ contents: [{ type: "resource", resource: { uri: `file:///${s1.name}`, mimeType: "image/png", blob: b64 } }] });
+      if (r?.isError) throw new Error("your app didn't save it");
+      status(`Downloaded ${s1.name} (A3 at ${Math.round(s1.canvas.width / 16.535)} dpi, ${s1.crs}${s1.note ? `, ${s1.note}` : ""}).`, "ok");
+    } else {
+      const r = await callTool("store_picture", { png_base64: b64, title: s1.name });
+      const url = r.structuredContent?.url;
+      let opened = false;
+      if (S.caps.openLinks) { try { const o = await app.openLink({ url }); opened = !o?.isError; } catch (e) { note("open-link failed", e.message); } }
+      status(opened ? `Opened the A3 sheet (${s1.crs}${s1.note ? `, ${s1.note}` : ""}) in a new tab.` : `The A3 sheet is at ${url} (kept 90 days).`, "ok");
+    }
+  } catch (e) { note("sheet failed", e.message); status(`Couldn't make the map sheet: ${e.message}`, "bad"); }
+  finally { for (const b of ["bSheetDown", "bSheetOpen"]) $(b).disabled = false; }
+}
+
 // ---------- start ----------
 let begun = false;
 function maybeStart() {
@@ -637,6 +689,7 @@ function maybeStart() {
       const all = [...(L.site ? [L.site] : []), ...(L.places || []), ...(L.site ? [] : L.evidence || [])];
       fit(L.view_bbox || bboxOf(all));
       status(L.note || (L.site ? `${(L.evidence || []).length} findings drawn. Tap one for its source. Figures come from the screen's written results; this map is a display, not a survey.` : `${(L.places || []).length} site(s) drawn.`), "ok");
+      if (a.run_id) { $("sheetRow").style.display = "flex"; if (S.caps.downloadFile) $("bSheetDown").style.display = ""; }
       if (a.run_id && S.caps.openLinks && L.report_url) {
         const b = document.createElement("button"); b.textContent = "Open the report";
         b.onclick = () => app.openLink({ url: L.report_url }).catch((e) => note("open report failed", e.message));
@@ -667,6 +720,8 @@ $("unit").onchange = sketchChanged;
 $("bFileCancel").onclick = () => { $("filebar").classList.remove("show"); status(""); layout(); };
 $("bPic").onclick = () => { const p = $("picbar"); p.style.display = p.style.display === "none" ? "flex" : "none"; if (p.style.display !== "none") setDraw(null); layout(); };
 $("bCopy").onclick = copyPicture;
+$("bSheetDown").onclick = () => sheetOut("download");
+$("bSheetOpen").onclick = () => sheetOut("open");
 $("bOpen").onclick = openPicture;
 $("bDown").onclick = downloadPicture;
 $("bDiag").onclick = () => navigator.clipboard?.writeText(diag.join("\n")).then(() => note("details copied"), (e) => note("details copy failed", e.message));

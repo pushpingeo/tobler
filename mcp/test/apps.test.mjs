@@ -40,7 +40,7 @@ assert.ok(!TOOLS.some((t) => t._meta?.ui), "tools.json itself has no map tools")
 
 // The tools: two for the model, four for the page only, all pointing at the one page.
 assert.deepEqual(APP_TOOLS.filter((t) => !APP_ONLY.has(t.name)).map((t) => t.name), ["show_map", "draw_site"]);
-assert.deepEqual([...APP_ONLY], ["map_layers", "save_drawn_site", "store_picture", "view_report"]);
+assert.deepEqual([...APP_ONLY], ["map_layers", "map_sheet", "save_drawn_site", "store_picture", "view_report"]);
 assert.ok(APP_TOOLS.every((t) => APP_ONLY.has(t.name) || /Offer|offer/.test(t.description)), "the model's map tools say to offer, not push");
 assert.ok(APP_TOOLS.every((t) => t.inputSchema.type === "object"));
 

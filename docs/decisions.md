@@ -2,7 +2,7 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
-## 6 Dec 2026 (~08:40–09:30): the MCP map's real build, part 1; fault 66 merged
+## 6 Dec 2026 (~08:40–09:40): the MCP map's real build (parts 1 and 2); fault 66 merged
 
 Rob's steer (08:45): close out MCP to a state fit to be public. Agreed build in the plan ("Next on B6", item 4).
 
@@ -37,6 +37,19 @@ Rob's steer (08:45): close out MCP to a state fit to be public. Agreed build in 
   page falls back to Copy and Open there. Publishing needs `_meta.ui.domain`; links out need `redirect_domains` in
   `openai/widgetCSP`. Both added. Whether a developer-mode connector shows the view: Rob's try.
 - **`spike_report` is now `view_report`** (same entry in the logs, once per map).
+- **The picture is the cartography skill's own sheet (part 2):** for a run, Picture offers **Map sheet (A3, the
+  run's grid)**: the same A3 sheet as `sheet.html` (`planSheet`, `sheetSvg`: ticks in the run's presentation CRS,
+  scale, north arrow, legend, findings, sources; invariants 10 and 11 hold because it's the same code). The sheet is
+  planned in the container (app-only tool `map_sheet`; the projector from the registry, as the report's page does), with
+  the basemap's warp plan (`warpPlan`); the view renders the basemap off screen and warps it with the report's own
+  `renderWarped` (split out of `drawBasemap` in `js/basemapwarp.js`, no change to what it does; `browser-sheet` 64/64,
+  `browser-fixtures` 47/47 after), puts it into the SVG and rasterises it at 150 dpi (2480 × 1754, about 1.1 MB). A run
+  made before 3 Dec has no recorded grid units and gets no sheet, said plainly (invariant 11). A4: the skill's sheet
+  is A3 only (`PAPER`); an A4 sheet needs a layout call (the 95 mm panel leaves a narrow map on A4): Rob's. The view's
+  own quick picture (no grid, a scale bar) stays for drawn places and for pasting the view as it is.
+- **No grounding-check rerun needed:** what a host reads changes only where the map is offered (`rob`'s key, a host
+  that declares MCP Apps); the grounding check's key and host get exactly the same tools, instructions and replies as
+  before (tested: `screenText` without `mapOffer`, the instructions without the map line).
 - **The stand-in host is the SDK's own `AppBridge`** (`scripts/browser-mcp-map.mjs`), so the handshake and every
   request are checked by the code real hosts use: 38 checks (show; draw area, adjust, rectangle, point and buffer;
   a dropped BNG GeoJSON placed by Tobler at 0.0398 km²; a phone frame; a CSP without workers; a host with no
