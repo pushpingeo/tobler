@@ -324,6 +324,10 @@ export function classOf(source, x) {
   if (source.class) return source.class;
   const v = String(x.extra?.[source.class_field] ?? "").trim();
   if (!v) return null;
+  // Codes the publisher's own legend names, ahead of a prefix (known fault 66: Scotland's land capability marks inland
+  // water 999 and built-up land 888, which read as "Class 999"). A number may come as 999 or 999.0.
+  const named = source.class_names?.[v] ?? (isFinite(+v) ? source.class_names?.[String(+v)] : undefined);
+  if (named) return named;
   if (source.classes) return source.classes[v] ?? null;
   return `${source.class_prefix || ""}${v}`;
 }
