@@ -122,15 +122,39 @@ export function relevanceLine(rel, dist = (km) => `${Math.round(km * 1000)} m`) 
 }
 
 // In place of the analyst's confidence (Rob, 27 Nov): where the closest evidence comes from, with the caveat the
-// dataset itself carries, and how many other sources back the flag. Built from the evidence, never the model.
+// dataset itself carries, and the other sources that back the flag, named (Rob's phone session, 6 Dec: "and 1 other
+// source" told the reader nothing). Built from the evidence, never the model.
+// A count row joins its sources with "; " (outside brackets: a title's own caveat can hold "; ").
+export function splitSources(s) {
+  const out = []; let depth = 0, cur = "";
+  for (let i = 0; i < String(s).length; i++) {
+    const ch = s[i];
+    if (ch === "(") depth++; else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (depth === 0 && ch === ";" && s[i + 1] === " ") { out.push(cur.trim()); cur = ""; i++; continue; }
+    cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+const tailOf = (s) => (/\s(\([^()]*\))$/.exec(s) || [])[1] || "";
+const MAX_NAMED = 3;
 export function sourceNote(flag) {
   const ev = (flag?.evidence || []).filter((e) => e.traced !== false && e.dataset);
   if (!ev.length) return "";
   const first = ev.find((e) => (e.fid || e.ref || e.check) === flag.relevance?.ref) || ev[0];
-  const others = new Set(ev.map((e) => e.dataset).filter((d) => d !== first.dataset)).size;
-  const pub = first.publisher && !String(first.dataset).toLowerCase().startsWith(String(first.publisher).toLowerCase().split(" ")[0]) ? ` (${first.publisher})` : "";
+  const lead = splitSources(first.dataset)[0] || first.dataset;
+  const others = [...new Set(ev.flatMap((e) => splitSources(e.dataset)))].filter((d) => d !== lead);
+  // The lead's publisher (a count row joins its publishers too), unless the title already names it.
+  const publisher = splitSources(first.publisher || "")[0] || "";
+  const named = (p) => { const t = String(lead).toLowerCase(), q = p.toLowerCase(); const abbr = (/\(([^()]+)\)$/.exec(p) || [])[1]; return t.startsWith(q.split(" ")[0]) || t.includes(q) || (abbr && t.includes(`(${abbr.toLowerCase()})`)); };
+  const pub = publisher && !named(publisher) ? ` (${publisher})` : "";
   const area = flag.relevance?.class === "in_search_area" ? " Found in a search area that stands in for the site's outline, which wasn't found." : "";
-  return `Source: ${first.dataset}${pub}${others ? `, and ${others} other source${others > 1 ? "s" : ""}` : ""}.${area}`;
+  // The lead source's own caveat (a bracket with a ";" or ",", e.g. OpenStreetMap's) isn't said again for each other
+  // source that carries the same one; a bracket naming a publisher is kept. Titles hold commas, so the list uses ";".
+  const tail = tailOf(lead);
+  const short = (d) => (tail && /[;,]/.test(tail) && tailOf(d) === tail ? d.slice(0, -tail.length).trim() : d);
+  const also = !others.length ? "" : others.length > MAX_NAMED ? `; also ${others.length} other sources` : `; also ${others.map(short).join("; ")}`;
+  return `Source: ${lead}${pub}${also}.${area}`;
 }
 
 // The screen's headline, as values (kept on the run) and as words. flags carry relevance; checks are the run's.

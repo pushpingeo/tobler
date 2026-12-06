@@ -2,6 +2,29 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~15:15): the wording batch from Rob's phone session (evidence ids in gaps; "and 1 other source")
+
+Rob, 14:43: "anything else you can be getting on with". Both items are display only: the record keeps what it had,
+so nothing the gate scores moves and no gate is due.
+
+- **Gap lines without evidence ids.** The analyst cites evidence by id in its gap lines ("Permitted industrial sites
+  (E25, E28) are about 1 km away", "Existing wind turbines (E104–E106)…", Area 10, `Ngt3W_KbxGbnMXqRzeAR7w`).
+  `gapWords` in `js/gaps.js` drops a bracket that holds nothing but ids when a gap is shown: on the run card and in
+  the report (`groupGaps`), in `getRun` (MCP and the page's conversation) and in the page's tool summary
+  (`js/ws/host.js`). **Judgement call:** an id in running text or beside other words stays, because it could be a real
+  name (the E45 is a European road); so "(E3; about 3%)" keeps its id. The prompt still asks for ids in flags, where
+  code traces them; not asking for them in gaps would be a prompt change in `tobler-skills`, not made.
+- **The other sources are named.** `sourceNote` in `js/relevance.js` said "and 1 other source". It now names them
+  ("Source: OpenStreetMap: main roads (completeness varies; …); also OpenStreetMap: B roads."), up to three, then
+  "also N other sources". A count row's joined datasets ("A; B") are split (outside brackets, since a title's own
+  caveat can hold "; "), so the "1 other source" on Area 10's main roads, which was the same row's B roads, is now
+  named; the lead's publisher is the first of a joined list, and left out when the title already carries it or its
+  abbreviation (no more "(SEPA) (Scottish Environment Protection Agency (SEPA))"); a caveat bracket the lead shares
+  (OpenStreetMap's) isn't repeated; items are split by ";" because titles hold commas.
+- **Tested:** `npm test` (new cases in `test/gaps.test.mjs` and `test/relevance.test.mjs`); `mcp` tests; route-local
+  in Chrome: `browser-run-card`, `browser-fixtures` 47/47, `browser-sheet`. A grounding rerun on three sites, tools
+  only, follows the push (what the host reads changed).
+
 ## 6 Dec 2026 (~14:45): the map on for every key (Rob, 14:43); a map section on the help page
 
 - **Rob's go (14:43): "switch the capability on for all keys".** `MAP_FOR_ALL = true` in `mcp/apps.mjs`. Every

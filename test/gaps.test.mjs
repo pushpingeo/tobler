@@ -31,3 +31,15 @@ assert.deepEqual(g.caveat, ["Stage assumed"]);
 assert.equal(gapSummary(g), "What still needs checking: 2 not checked, 1 no data, 1 caveat");
 assert.equal(gapSummary(groupGaps([], [])), "What still needs checking: nothing flagged");
 console.log("gap tests passed");
+
+// Evidence ids in the analyst's gap lines are dropped when shown (Rob's phone session, 6 Dec); only a bracket that
+// holds nothing but ids goes, so a real name like the E45 road stays.
+import { gapWords } from "../js/gaps.js";
+assert.equal(gapWords("Permitted industrial sites (E25, E28) are about 1 km away; cumulative effects not assessed"), "Permitted industrial sites are about 1 km away; cumulative effects not assessed");
+assert.equal(gapWords("Existing wind turbines (E104–E106) are about 2 km away"), "Existing wind turbines are about 2 km away");
+assert.equal(gapWords("Radon on the site (evidence E3 and E9)."), "Radon on the site.");
+assert.equal(gapWords("Class 2 (72%) on the site"), "Class 2 (72%) on the site");
+assert.equal(gapWords("Radon (E3; about 3%) matters"), "Radon (E3; about 3%) matters", "an id beside other words stays");
+assert.equal(gapWords("The E45 wasn't checked"), "The E45 wasn't checked");
+assert.deepEqual(groupGaps(["Existing wind turbines (E104–E106) are about 2 km away"], []).caveat, ["Existing wind turbines are about 2 km away"]);
+console.log("gap id tests passed");

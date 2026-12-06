@@ -89,7 +89,21 @@ test("the class line names the range it was measured against", () => {
 test("the source note comes from the closest evidence, with the dataset's own caveat", () => {
   const flag = { evidence: [ev({ fid: "E2", dataset: "OpenStreetMap: pipelines (completeness varies)", publisher: "OpenStreetMap contributors" }), ev({ fid: "E5", dataset: "Another" })] };
   flag.relevance = relevanceOf(flag.evidence, ctx);
-  assert.equal(sourceNote(flag), "Source: OpenStreetMap: pipelines (completeness varies), and 1 other source.");
+  assert.equal(sourceNote(flag), "Source: OpenStreetMap: pipelines (completeness varies); also Another.");
+});
+test("the source note names the other sources, once each, without repeating the lead's caveat (6 Dec)", () => {
+  const osm = (k) => `OpenStreetMap: ${k} (completeness varies; Tobler's copy, data as of 2026-11-27)`;
+  const flag = { evidence: [
+    ev({ fid: "E1", dataset: `${osm("main roads")}; ${osm("B roads")}`, publisher: "OpenStreetMap contributors" }),
+    ev({ fid: "E2", dataset: osm("main roads"), publisher: "OpenStreetMap contributors" })] };
+  flag.relevance = relevanceOf(flag.evidence, ctx);
+  assert.equal(sourceNote(flag), `Source: ${osm("main roads")}; also OpenStreetMap: B roads.`);
+  const many = { evidence: ["A", "B", "C", "D", "E"].map((d, i) => ev({ fid: `E${i + 1}`, dataset: d })) };
+  many.relevance = relevanceOf(many.evidence, ctx);
+  assert.match(sourceNote(many), /; also 4 other sources\.$/);
+  const three = { evidence: ["A", "B", "C"].map((d, i) => ev({ fid: `E${i + 1}`, dataset: d })) };
+  three.relevance = relevanceOf(three.evidence, ctx);
+  assert.match(sourceNote(three), /; also [BC]; [BC]\.$/);
 });
 test("headline: what's on the site, how many more in range, what couldn't be answered", () => {
   const flags = [{ relevance: { class: "on_site", label: "Flood zones (rivers and sea)" } }, { relevance: { class: "at_edge", label: "Pipelines" } }, { relevance: { class: "in_range", label: "Listed buildings" } }];

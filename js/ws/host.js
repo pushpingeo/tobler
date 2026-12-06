@@ -1,5 +1,6 @@
 // The page's environment for the core (js/core.js createCore): what the analyst's tools can see and do here.
 import { showGuide } from "./guide.js";
+import { gapWords } from "../gaps.js";
 import { createPlaceTools } from "../placetools.js";
 import { activityFor } from "../converse.js";
 import { callClaude } from "../claude.js";
@@ -141,7 +142,7 @@ export function initHost() {
       const r = record.tobler_run;
       // The log keeps what the card shows, so a downloaded log explains the card on its own.
       W.runLog?.events.push({ screen_result: { run: r.id, ...(r.reach ? { reach: { scale: r.reach.scale, range: r.reach.range, furthest_km: r.reach.furthest_km, changes: r.reach.changes, not_used: r.reach.not_used } } : { distances: r.distances }), baseline: r.baseline, sea: r.sea, flags: r.flags.map((f) => ({ risk: f.risk, ...(f.overruled ? { overruled: f.overruled } : {}), theme: f.theme, confidence: f.confidence, nearest_km: f.nearest_km, evidence: f.evidence.map((e) => `${e.name}${e.check ? "" : ` ${e.distance_km} km`}${e.traced ? "" : " (not traced)"}`) })),
-        checked: r.checked.map((c) => `${c.dataset}: ${c.result}${c.count ? ` ${c.count}` : ""}${c.why ? ` (${c.why})` : ""}`), gaps: r.data_gaps, ...(r.parse_error ? { problem: r.parse_error } : {}),
+        checked: r.checked.map((c) => `${c.dataset}: ${c.result}${c.count ? ` ${c.count}` : ""}${c.why ? ` (${c.why})` : ""}`), gaps: r.data_gaps.map(gapWords), ...(r.parse_error ? { problem: r.parse_error } : {}),
         ...(r.debug ? { debug: r.debug } : {}), ...(r.note ? { note: r.note } : {}), usage: r.usage } });
       stopProgress(record);
       const site = placeByName(r.site?.name || "");

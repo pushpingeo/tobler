@@ -14,6 +14,15 @@ export function gapKind(line) {
   return "caveat";
 }
 
+// The analyst cites evidence by id (E25) in its gap lines, as its prompt asks for flags. Those ids are the run's own
+// bookkeeping and mean nothing to a reader (Rob's phone session, 6 Dec: "Permitted industrial sites (E25, E28)…",
+// "Existing wind turbines (E104–E106)…"), so they're dropped when a gap is shown. The record keeps the line as written.
+// Only a bracket that holds nothing but ids is dropped: an id in running text, or beside other words, could be a real
+// name (the E45 is a European road), so it stays.
+const ID = String.raw`E\d+(?:\s*[–—-]\s*E?\d+)?`;
+const ID_ONLY = new RegExp(String.raw`^\s*(?:(?:evidence|ids?)\s+)?${ID}(?:\s*(?:,|;|&|and)\s*${ID})*\s*$`, "i");
+export const gapWords = (line) => String(line ?? "").replace(/\s*\(([^()]*)\)/g, (all, inner) => (ID_ONLY.test(inner) ? "" : all));
+
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 // Sources the tools couldn't check go first under "couldn't check", unless the analyst already wrote a line
@@ -21,7 +30,7 @@ const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").tr
 // also: lines that go first under "couldn't check" (the topics nothing checks yet, from js/checks.js noCheckGap).
 export function groupGaps(dataGaps = [], checked = [], also = []) {
   const out = { couldnt: also.filter(Boolean), nodata: [], caveat: [] };
-  const lines = dataGaps.map(String).filter((g) => g.trim());
+  const lines = dataGaps.map(gapWords).filter((g) => g.trim());
   const said = lines.map(norm).join(" | ");
   for (const c of checked.filter((x) => x.result === "not checked")) {
     const name = norm(c.dataset);
