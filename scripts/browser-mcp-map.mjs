@@ -98,6 +98,8 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   check(await h.waitDiag(/map style loaded/), "show: the map loads with blob: workers allowed");
   check(await h.waitDiag(/map_layers: \{"kind":"run"/), "show: the run's layers come from Tobler through the host");
   await h.waitDiag(/map idle/);
+  // Tiles can still be filling after the first idle: wait (up to 5 s) for the sources to hold features.
+  for (let t = 0; t < 20 && !(await h.fr.evaluate(() => map.querySourceFeatures("evidence").length)); t++) await h.page.waitForTimeout(250);
   const drawn = await h.fr.evaluate(() => ({ ev: map.querySourceFeatures("evidence").length, site: map.querySourceFeatures("site").length, legend: [...document.getElementById("legend").children].map((e) => e.textContent), title: document.getElementById("title").textContent, colours: [...new Set(S.layers.evidence.map((f) => f.properties._c))] }));
   check(drawn.ev > 0 && drawn.site > 0, `show: site and findings on the map (${drawn.ev} findings)`);
   check(drawn.legend.includes("The site") && drawn.legend.length >= 2 && /Granary|wind/i.test(drawn.title), `show: a legend by topic and the run's title (${drawn.legend.join(" | ")})`);
@@ -188,6 +190,7 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   check(await h.waitDiag(/terra draw: ready/), "freehand: the drawing map is up on a phone");
   await h.page.waitForTimeout(500);
   check(await h.fr.evaluate(() => S.drawKind === "freehand"), "freehand: a phone starts in freehand");
+  check(await h.fr.evaluate(() => S.mode === "fullscreen" && S.autoFull), "freehand: drawing on a phone asks for full screen (no chat to scroll under the finger)");
   const at = await h.mapBox();
   const drag = async (pts) => { await h.page.mouse.move(...at(...pts[0])); await h.page.mouse.down(); for (const p of pts.slice(1)) await h.page.mouse.move(...at(...p), { steps: 6 }); await h.page.mouse.up(); await h.page.waitForTimeout(400); };
   const circle = Array.from({ length: 25 }, (_, i) => [0.5 + 0.25 * Math.cos(i * Math.PI / 12), 0.5 + 0.25 * Math.sin(i * Math.PI / 12)]);
@@ -197,6 +200,8 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   check(f?.type === "Polygon" && f.coordinates[0].length > 10 && !(await h.fr.$eval("#bSave", (b) => b.disabled)), `freehand: one drag makes a closed outline (${f?.coordinates?.[0]?.length} points)`);
   await h.fr.click("#bSave");
   check(await h.waitDiag(/saved: \{"name":"Oracle \(drawn\)"/) && h.desk.places[0]?.origin.shape === "freehand", `freehand: saved as freehand, named after the place (${h.desk.places[0]?.name})`);
+  await h.page.waitForTimeout(300);
+  check(await h.fr.evaluate(() => S.mode === "inline"), "freehand: back inline once the site is used");
   await h.fr.click("#mArea");
   // Not symmetric: two strokes crossing exactly on a vertex only touch, which the test (as the server's) lets through.
   await drag([[0.2, 0.2], [0.8, 0.73], [0.8, 0.2], [0.2, 0.81], [0.23, 0.26]]);

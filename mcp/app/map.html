@@ -120,7 +120,7 @@
 <script>/*VIEW_JS*/</script>
 <script>
 "use strict";
-const VERSION = "1.1";
+const VERSION = "1.2";
 // ---------- diagnostics: to the console ([tobler-map 1.0]) and the details box ----------
 const diag = [];
 const t0 = Date.now();
@@ -440,6 +440,9 @@ function setDraw(kind) {
     map.getCanvas().style.touchAction = kind ? "none" : "";
   }
   if (kind) { $("filebar").classList.remove("show"); $("picbar").style.display = "none"; }
+  // On a phone the app's chat scrolls under a finger before the page sees the drag (Rob, 11:47: the page moved, not the
+  // pen). Full screen has no chat to scroll, so drawing on a touch device asks for it, and goes back after.
+  if (kind && touchFirst() && S.mode !== "fullscreen" && (S.ctx?.availableDisplayModes || []).includes("fullscreen")) displayMode("fullscreen", true);
   hint(); sketchChanged(); layout();
 }
 function radiusM() { const v = +$("radius").value; return $("unit").value === "km" ? v * 1000 : v; }
@@ -491,6 +494,7 @@ async function save() {
   placeMade([res.structuredContent?.feature].filter(Boolean), [P], `drawn on Tobler's map (${how})`);
   $("sname").value = "";
   setDraw(null);
+  if (S.autoFull) displayMode("inline");
 }
 const sizeOf = (P) => (P.area_km2 == null ? "" : P.area_km2 >= 1 ? `${P.area_km2} km²` : `${Math.round(P.area_km2 * 1000) / 10} ha`);
 // A site was made (drawn or from a file): draw it, tell the model its name, size and where it is (never its corners),
@@ -760,7 +764,7 @@ $("bFinish").onclick = () => { const c = map.getCanvas(); for (const t of ["keyd
 $("mRect").onclick = () => setDraw(S.drawKind === "rectangle" ? null : "rectangle");
 $("mPoint").onclick = () => setDraw(S.drawKind === "point" ? null : "point");
 $("bClear").onclick = () => { const k = S.drawKind; setDraw(k); };
-$("bCancel").onclick = () => setDraw(null);
+$("bCancel").onclick = () => { setDraw(null); if (S.autoFull) displayMode("inline"); };
 $("bSave").onclick = save;
 $("radius").oninput = sketchChanged;
 $("unit").onchange = sketchChanged;
@@ -772,15 +776,19 @@ $("bSheetOpen").onclick = () => sheetOut("open");
 $("bOpen").onclick = openPicture;
 $("bDown").onclick = downloadPicture;
 $("bDiag").onclick = () => navigator.clipboard?.writeText(diag.join("\n")).then(() => note("details copied"), (e) => note("details copy failed", e.message));
-$("bFull").onclick = async () => {
+// Full screen or inline, through the host. auto: asked for by drawing on a touch device, so undone after the site is used.
+async function displayMode(mode, auto = false) {
   try {
-    const r = await app.requestDisplayMode({ mode: S.mode === "fullscreen" ? "inline" : "fullscreen" });
-    S.mode = r?.mode || S.mode; note("display mode", r);
+    const r = await app.requestDisplayMode({ mode });
+    S.mode = r?.mode || S.mode; S.autoFull = auto && S.mode === "fullscreen"; note("display mode", r);
     $("bFull").setAttribute("aria-pressed", String(S.mode === "fullscreen"));
     if (map && !S.drawKind && S.ctx?.platform === "mobile") { try { S.mode === "fullscreen" ? map.cooperativeGestures.disable() : map.cooperativeGestures.enable(); } catch { /* older MapLibre */ } }
     layout();
   } catch (e) { note("display mode failed", e.message); }
-};
+}
+$("bFull").onclick = () => displayMode(S.mode === "fullscreen" ? "inline" : "fullscreen");
+// While drawing, a finger's move belongs to the pen, not the page (for hosts that do pass touches to the frame).
+$("map").addEventListener("touchmove", (e) => { if (S.drawKind) e.preventDefault(); }, { passive: false });
 wireDrop();
 
 async function start() {

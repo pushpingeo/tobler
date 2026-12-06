@@ -2,6 +2,21 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~11:50): the map 1.2, drawing in full screen on a phone; no openai/* fields
+
+- **Rob (11:47): on a phone a thumb drag moved the page, not the pen;** and **ChatGPT in Chrome stopped showing the
+  map** ("There was a problem displaying content").
+- **Phone:** the Claude app's chat scrolls under a finger before the frame sees the move, so turning MapLibre's
+  gestures off (1.1) couldn't help. Now choosing Area, Rectangle or Point on a touch device asks the host for **full
+  screen** (no chat to scroll there) and goes back inline once the site is used or drawing is cancelled; the map
+  also stops `touchmove` while drawing, for hosts that pass touches through. Tested in the stand-in (full screen asked,
+  back inline after); a real finger is Rob's test.
+- **ChatGPT:** the only ChatGPT-specific change since the map last worked there was `openai/widgetDomain` and
+  `openai/widgetCSP` on the resource. Both removed; the resource now carries the MCP Apps standard's `ui` fields alone
+  (tested). Their use (publishing in ChatGPT's directory, links out) waits until it's needed, and then gets tried
+  in ChatGPT before it ships.
+- `browser-mcp-map`: one show check now waits for tiles to fill (it failed once in three on timing).
+
 ## 6 Dec 2026 (~10:35–11:10): the map 1.1, freehand on a phone (Rob, 10:34)
 
 - **Rob's phone session (10:10–10:19, his session log doc):** the whole flow worked in the Claude phone app (drawn

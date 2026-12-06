@@ -40,12 +40,10 @@ assert.ok(!ri.result.instructions.includes("show_map"));
 const st = { checked: [], flags: [] };
 assert.ok(/offer it, and show it only if the person wants it/.test(screenText(st, { id: "R".repeat(22), base: "https://a.example", mapOffer: true })));
 assert.ok(!/show_map/.test(screenText(st, { id: "R".repeat(22), base: "https://a.example" })));
-// ChatGPT's fields beside the standard ones (6 Dec): its app domain and where links out may go.
-// ui.domain's format belongs to each host (claude.ai: {hash}.claudemcpcontent.com); a wrong one stops the page
-// showing (Claude Desktop, 6 Dec), so it's left out and ChatGPT's own field carries the app domain.
-assert.ok(!("domain" in MAP_RESOURCE_META.ui));
-assert.equal(MAP_RESOURCE_META["openai/widgetDomain"], "https://asktobler.com");
-assert.ok(MAP_RESOURCE_META["openai/widgetCSP"].redirect_domains.includes("https://mcp.asktobler.com"));
+// Only the standard's fields (6 Dec): a host-specific ui.domain stopped Claude showing the page, and openai/* fields
+// stopped ChatGPT; the standard alone is what both read.
+assert.ok(!("domain" in MAP_RESOURCE_META.ui), "no ui.domain");
+assert.deepEqual(Object.keys(MAP_RESOURCE_META), ["ui"], "no host-specific fields beside ui");
 assert.ok(!TOOLS.some((t) => t._meta?.ui), "tools.json itself has no map tools");
 
 // The tools: two for the model, four for the page only, all pointing at the one page.

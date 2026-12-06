@@ -123,14 +123,10 @@ export const MAP_RESOURCE_META = {
     csp: { connectDomains: ["https://tiles.openfreemap.org"], resourceDomains: ["https://tiles.openfreemap.org"] },
     permissions: { clipboardWrite: {} },
     prefersBorder: false,
-    // No ui.domain (6 Dec): its format is the host's own (claude.ai wants {hash}.claudemcpcontent.com) and Claude
-    // Desktop refused the page when it held asktobler.com ("There was a problem displaying content").
+    // No ui.domain and no openai/* fields (6 Dec): ui.domain's format is each host's own (Claude refused asktobler.com
+    // there), and with openai/widgetDomain and openai/widgetCSP added ChatGPT stopped showing the page too. ChatGPT
+    // reads the MCP Apps standard; its own fields wait until publishing there needs them.
   },
-  // ChatGPT's app domain, in its own field, for its "open in app" and link handling; needed to publish there.
-  "openai/widgetDomain": "https://asktobler.com",
-  // ChatGPT's links out (openExternal) are allowed only to listed domains: the stored pictures and the report.
-  "openai/widgetCSP": { connect_domains: ["https://tiles.openfreemap.org"], resource_domains: ["https://tiles.openfreemap.org"], redirect_domains: ["https://mcp.asktobler.com", "https://asktobler.com"] },
-  "openai/widgetDescription": "Tobler's map: a screen's site and findings, or marking a site to screen.",
 };
 const PNG_MAX = 12e6; // base64 characters: an A3 sheet at 150 dpi is a few MB
 const randomId = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
