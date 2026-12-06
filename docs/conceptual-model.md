@@ -10,7 +10,8 @@ goes. The plan's "Next" list (in the claude.ai project) says what gets built whe
 ![Tobler's model in classic GIS terms](img/model-in-classic-gis.svg)
 
 Each part of the model as the GIS operation it amounts to: a check is mostly a select by location within a distance,
-the ladder is a multiple ring buffer, the developable area is buffer and erase, relations are spatial predicates. The
+the ladder is a multiple ring buffer, the developable area is buffer and erase, relations are spatial predicates,
+and the 13 topics are a theme field that every result is grouped under (frameworks, which map them to report headings, aren't built). The
 amber notes mark where Tobler doesn't do the classic thing, on purpose: a search reach isn't a protection buffer,
 bands are for reporting and never risk, a failed service is "not checked" rather than an empty selection, and an
 impact pathway isn't a distance at all. Dashed boxes are target design, not built. Drawn 6 Dec 2026 from the code at
