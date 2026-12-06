@@ -1,14 +1,34 @@
-// MCP Apps (spike, 5 Dec 2026): a map in the host's conversation, for showing a run and for drawing a site.
+// MCP Apps (spike 5 Dec 2026; the real build 6 Dec): a map in the host's conversation, for showing a run and for
+// marking a site (drawing it, or dropping its file on the map).
 //
 // MCP Apps (the extension io.modelcontextprotocol/ui, spec 2026-01-26) lets a tool name a ui:// resource: an HTML page
 // the host shows in a sandboxed frame, which talks to the host by JSON-RPC over postMessage and can call this server's
 // tools. Tools marked visibility ["app"] are hidden from the model and callable only by the page: those carry the
 // geometry, so outlines go between the page and Tobler in code and never through the model (invariant 3).
 //
-// Spike only: offered to the keys in SPIKE_KEYS, so testers see nothing new. Pure, so Node can test it.
+// Offered, never forced (Rob, 6 Dec): the map tools are listed only to a host that said in its initialize that it can
+// show MCP Apps (uiOffered), and the host's model is asked to offer a map, not push one. Until Rob has tried it live,
+// only the keys in MAP_KEYS see it (MAP_FOR_ALL). Pure, so Node can test it.
 import { toolResult, toolError, KEPT_DAYS } from "./replies.mjs";
 
-export const SPIKE_KEYS = ["rob"];
+export const MAP_KEYS = ["rob"];
+export const MAP_FOR_ALL = false;
+export const mapAllowed = (keyId) => MAP_FOR_ALL || MAP_KEYS.includes(keyId);
+export const UI_EXTENSION = "io.modelcontextprotocol/ui";
+// What a client said about MCP Apps in its initialize: true (it shows our page's type), false (it said nothing of it).
+export function uiFromCapabilities(caps) {
+  const ui = caps?.extensions?.[UI_EXTENSION];
+  return !!ui && (!Array.isArray(ui.mimeTypes) || ui.mimeTypes.includes(APP_MIME));
+}
+// The server is stateless, so what the client said is carried in the session id it was given and sends back
+// (Streamable HTTP's Mcp-Session-Id): "ui1-…" or "ui0-…". No id (a client that doesn't keep sessions): not known, and
+// the map tools are listed, since their replies never claim the map is showing.
+export const sessionIdFor = (ui) => `ui${ui ? 1 : 0}-${crypto.randomUUID()}`;
+export function uiFromSession(id) {
+  const m = /^ui([01])-/.exec(String(id || ""));
+  return m ? m[1] === "1" : null;
+}
+export const uiOffered = (keyId, sessionUi) => mapAllowed(keyId) && sessionUi !== false;
 // The page's address carries a hash of its contents (5 Dec, 0.4): hosts may cache a ui:// resource, and claude.ai kept
 // showing an old page after a deploy. A new page is a new address. mapUri(html) gives it; the tools are built for it.
 export const MAP_URI_BASE = "ui://tobler/map";
@@ -23,7 +43,7 @@ const TOOL_DEFS = (uri) => [
   {
     name: "show_map",
     title: "Show a map",
-    description: "Show an interactive map in the conversation: a screen's site and findings (give run_id), or a place on the desk (give place), or every place on the desk (give neither). The person can pan, click a finding for its source, and copy the map as a picture for a report. The map is a display: quote figures only from screen_place and get_run, never from the map.",
+    description: "Show an interactive map in the conversation: a screen's site and findings (give run_id), or a place on the desk (give place), or every place on the desk (give neither). The person can pan, tap a finding for its source, and copy or download the map as a picture. Offer it, don't push it: call it when the person asks to see a map or says yes to your offer, not after every screen. The map is a display: quote figures only from screen_place and get_run, never from the map.",
     inputSchema: { type: "object", properties: {
       run_id: { type: "string", description: "The run_id screen_place gave (22 characters)" },
       place: { type: "string", description: "A place's name, as make_place, site_from_file or list_places gave it" },
@@ -33,10 +53,10 @@ const TOOL_DEFS = (uri) => [
   {
     name: "draw_site",
     title: "Draw a site on a map",
-    description: "Open a map in the conversation for the person to mark their site: an area they draw, or a point with a buffer distance they set. Use it when the person wants to mark the site themselves, or when a place can't be found by name. Give near (a candidate id from find_place or a place name) to start the map there. Nothing is made until the person presses \"Use as site\"; the map then tells you the new place's name, size and where it is, and you go on with plan_screen. Never ask the person for coordinates instead.",
+    description: "Open a map in the conversation for the person to mark their site: an area, a rectangle, or a point with a buffer they set, which they can adjust before using it; or they can drop the site's boundary file on the map, and Tobler reads it. Offer it when the person has no file and the site can't be found by name, or when they'd like to mark it themselves; don't open it unasked when a name or a file will do. Give near (a candidate id from find_place or a place name) to start the map there. Nothing is made until the person presses \"Use as site\"; the map then tells you the new place's name, size and where it is, and you go on with plan_screen. Never ask the person for coordinates instead.",
     inputSchema: { type: "object", properties: {
       near: { type: "string", description: "Optional: a candidate id (C3) or place name to centre the map on" },
-      start: { type: "string", enum: ["area", "point"], description: "Optional: start in area drawing (default) or point-and-buffer" },
+      start: { type: "string", enum: ["area", "rectangle", "point"], description: "Optional: start drawing an area (default), a rectangle, or a point and buffer" },
     } },
     _meta: ui(uri),
   },
@@ -56,6 +76,7 @@ const TOOL_DEFS = (uri) => [
       point: { type: "array", items: { type: "number" }, description: "[lon, lat]" },
       radius_m: { type: "number" },
       name: { type: "string" },
+      shape: { type: "string", enum: ["area", "rectangle"] },
     } },
     _meta: ui(uri, ["app"]),
   },
@@ -67,9 +88,9 @@ const TOOL_DEFS = (uri) => [
     _meta: ui(uri, ["app"]),
   },
   {
-    name: "spike_report",
+    name: "view_report",
     title: "Map view diagnostics",
-    description: "For Tobler's map view only: what the host allowed, for the spike's write-up.",
+    description: "For Tobler's map view only: what the host allowed, once per map shown.",
     inputSchema: { type: "object", properties: { lines: { type: "array", items: { type: "string" } } } },
     _meta: ui(uri, ["app"]),
   },
@@ -83,23 +104,30 @@ export function appSet(uri) {
 export const APP_TOOLS = TOOL_DEFS(`${MAP_URI_BASE}.html`); // names and shapes, for tests
 export const APP_ONLY = new Set(APP_TOOLS.filter((t) => t._meta.ui.visibility?.length === 1 && t._meta.ui.visibility[0] === "app").map((t) => t.name));
 
-// The page: mcp/app/map.html with MapLibre's script and style inlined, so the frame loads nothing but the basemap.
-export function mapHtml(view, { js, css }) {
-  return view.replace("/*MAPLIBRE_CSS*/", () => css).replace("/*MAPLIBRE_JS*/", () => js);
+// The page: mcp/app/map.html with MapLibre's script and style and the view's libraries (the MCP Apps SDK and Terra
+// Draw, js/vendor/mcp-view.js) inlined, so the frame loads nothing but the basemap.
+export function mapHtml(view, { js, css, viewJs }) {
+  if (!viewJs) throw new Error("mapHtml needs the view's libraries (js/vendor/mcp-view.js)");
+  return view.replace("/*MAPLIBRE_CSS*/", () => css).replace("/*MAPLIBRE_JS*/", () => js).replace("/*VIEW_JS*/", () => viewJs);
 }
 // What the frame may reach: the basemap's style, tiles, fonts and sprites, all on one host. Clipboard for the picture.
 export const MAP_RESOURCE_META = {
   ui: {
     csp: { connectDomains: ["https://tiles.openfreemap.org"], resourceDomains: ["https://tiles.openfreemap.org"] },
     permissions: { clipboardWrite: {} },
-    prefersBorder: true,
+    prefersBorder: false,
+    // ChatGPT (6 Dec): the app's own domain, for its "open in app" and link handling; needed to publish there.
+    domain: "https://asktobler.com",
   },
+  // ChatGPT's links out (openExternal) are allowed only to listed domains: the stored pictures and the report.
+  "openai/widgetCSP": { connect_domains: ["https://tiles.openfreemap.org"], resource_domains: ["https://tiles.openfreemap.org"], redirect_domains: ["https://mcp.asktobler.com", "https://asktobler.com"] },
+  "openai/widgetDescription": "Tobler's map: a screen's site and findings, or marking a site to screen.",
 };
 const PNG_MAX = 4e6; // base64 characters: a 1600 x 1200 map is about 1.5 MB
 const randomId = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 
 // The app tools on a key's desk. deps as deskCall's, plus pictures: { put(id, bytes) } and mcpBase (this server's
-// address, for picture links), and log(entry) for the spike's report. Returns an MCP tool result, or null if the tool
+// address, for picture links), and log(entry) for the view's report. Returns an MCP tool result, or null if the tool
 // isn't one of these.
 export async function appCall(name, args, key, deps) {
   const { loadDesk, saveDesk, engine, runs, base } = deps;
@@ -124,7 +152,7 @@ export async function appCall(name, args, key, deps) {
     if (id) {
       const code = /^[A-Za-z0-9_-]{22}$/.test(id) ? await runs.get(id) : null;
       if (!code) return toolError(`No run "${id}".`);
-      const out = await engine("map_layers", args, { places: [] }, { code });
+      const out = await engine("map_layers", { run_id: id, base }, { places: [] }, { code });
       return toolResult("Map layers for the view.", out.result);
     }
     const desk = await loadDesk();
@@ -147,7 +175,7 @@ export async function appCall(name, args, key, deps) {
     await deps.pictures.put(id, bytes, { key: key.id, title: String(args.title || "").slice(0, 200) });
     return toolResult("Stored.", { url: `${deps.mcpBase}/img/${id}.png`, kept_days: KEPT_DAYS });
   }
-  if (name === "spike_report") {
+  if (name === "view_report") {
     const lines = (Array.isArray(args.lines) ? args.lines : []).slice(0, 80).map((l) => String(l).slice(0, 1500));
     if (deps.log) {
       const at = new Date().toISOString();

@@ -16,17 +16,19 @@
 // Runs are stored in the tobler-runs bucket under mcp/<id> (the same share code tobler-web stores under web/<id>), so
 // asktobler.com/report?run=<id> opens them. Rules and replies: mcp/desk.mjs, mcp/replies.mjs.
 import { DurableObject } from "cloudflare:workers";
-import { rpc, keyFrom, whichKey, loggedDeskCall, SERVER } from "./desk.mjs";
+import { rpc, keyFrom, whichKey, loggedDeskCall, SERVER, INSTRUCTIONS, MAP_INSTRUCTIONS } from "./desk.mjs";
 import { checkCode, runIdOf } from "../js/storedruns.js";
 import TOOLS from "./tools.json";
 import KEYS from "./keys.json";
-// The map view (MCP Apps spike): its page and MapLibre, as text (wrangler.toml's rules), put together once.
-import { SPIKE_KEYS, mapHtml, mapUri, appSet } from "./apps.mjs";
+// The map view (MCP Apps): its page, MapLibre and the view's libraries (the MCP Apps SDK and Terra Draw), as text
+// (wrangler.toml's rules), put together once.
+import { uiOffered, uiFromCapabilities, uiFromSession, sessionIdFor, mapHtml, mapUri, appSet } from "./apps.mjs";
 import MAP_VIEW from "./app/map.html";
 import MAPLIBRE_JS from "../js/vendor/maplibre-gl.js";
 import MAPLIBRE_CSS from "../js/vendor/maplibre-gl.css";
+import VIEW_JS from "../js/vendor/mcp-view.js";
 let MAP_HTML = null, APPS = null;
-const mapPage = () => (MAP_HTML ||= mapHtml(MAP_VIEW, { js: MAPLIBRE_JS, css: MAPLIBRE_CSS }));
+const mapPage = () => (MAP_HTML ||= mapHtml(MAP_VIEW, { js: MAPLIBRE_JS, css: MAPLIBRE_CSS, viewJs: VIEW_JS }));
 const apps = async () => (APPS ||= appSet(await mapUri(mapPage())));
 
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
@@ -35,7 +37,7 @@ const day = () => new Date().toISOString().slice(0, 10);
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    // A map picture the view stored (spike): public by its unguessable id, kept 90 days by the bucket's rule.
+    // A map picture the view stored: public by its unguessable id, kept 90 days by the bucket's rule.
     const img = url.pathname.match(/^\/img\/([A-Za-z0-9_-]{22})\.png$/);
     if (img && request.method === "GET") {
       const o = await env.RUNS.get(`mcp/img/${img[1]}.png`);
@@ -51,25 +53,33 @@ export default {
     let body;
     try { body = await request.json(); } catch { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
     const desk = env.DESK.getByName(key.hash);
-    const callTool = (name, args) => desk.tool(name, args, key, url.origin);
-    const spike = SPIKE_KEYS.includes(key.id);
-    const A = spike ? await apps() : null;
-    const tools = spike ? [...TOOLS.tools, ...A.tools] : TOOLS.tools;
-    const one = (m) => rpc(m, { tools, callTool, ...(spike ? { resources: A.resources, readResource: (uri) => A.read(uri, mapPage()) } : {}) });
+    // Offered, never forced (6 Dec): the map's tools only for a host that said it can show them. What it said in its
+    // initialize comes back in the session id it was given (mcp/apps.mjs).
+    const msgs = Array.isArray(body) ? body : [body];
+    const init = msgs.find((m) => m?.method === "initialize");
+    const sessionUi = init ? uiFromCapabilities(init.params?.capabilities) : uiFromSession(request.headers.get("mcp-session-id"));
+    const maps = uiOffered(key.id, sessionUi);
+    const callTool = (name, args) => desk.tool(name, args, key, url.origin, maps);
+    const A = maps ? await apps() : null;
+    const tools = maps ? [...TOOLS.tools, ...A.tools] : TOOLS.tools;
+    const one = (m) => rpc(m, { tools, callTool, instructions: maps ? `${INSTRUCTIONS}\n${MAP_INSTRUCTIONS}` : INSTRUCTIONS,
+      ...(maps ? { resources: A.resources, readResource: (uri) => A.read(uri, mapPage()) } : {}) });
     const out = Array.isArray(body) ? (await Promise.all(body.map(one))).filter(Boolean) : await one(body);
-    return out && (!Array.isArray(out) || out.length) ? json(out) : new Response(null, { status: 202 });
+    const session = init ? { "mcp-session-id": sessionIdFor(sessionUi) } : {};
+    if (out && (!Array.isArray(out) || out.length)) return json(out, 200, session);
+    return new Response(null, { status: 202, headers: session });
   },
 };
 
 // One key's desk. Calls are taken one at a time (a promise chain), so places and counts can't race.
 export class Desk extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.queue = Promise.resolve(); }
-  tool(name, args, key, mcpBase = "https://mcp.asktobler.com") {
-    const run = this.queue.then(() => this.#call(name, args, key, mcpBase));
+  tool(name, args, key, mcpBase = "https://mcp.asktobler.com", mapOffered = false) {
+    const run = this.queue.then(() => this.#call(name, args, key, mcpBase, mapOffered));
     this.queue = run.catch(() => {});
     return run;
   }
-  async #call(name, args, key, mcpBase) {
+  async #call(name, args, key, mcpBase, mapOffered) {
     const env = this.env, deskKey = `mcp/desk/${key.hash}.json`;
     const ledger = env.LEDGER.getByName(day());
     const toLogs = env.LOGS ? (entry) => env.LOGS.get(env.LOGS.idFromName(`logs:${entry.at.slice(0, 10)}`)).add(entry, +env.LOG_RETENTION_DAYS || 90) : null;
@@ -92,7 +102,7 @@ export class Desk extends DurableObject {
         put: (id, code, meta) => env.RUNS.put(`mcp/${id}`, code, { httpMetadata: { contentType: "text/plain; charset=utf-8" }, customMetadata: meta }),
         get: async (id) => { const o = (await env.RUNS.get(`mcp/${id}`)) || (await env.RUNS.get(`web/${id}`)); return o ? (await o.text()).trim() : null; },
       },
-      runIdOf, checkCode, mcpBase,
+      runIdOf, checkCode, mcpBase, mapOffered,
       pictures: { put: (id, bytes, meta) => env.RUNS.put(`mcp/img/${id}.png`, bytes, { httpMetadata: { contentType: "image/png" }, customMetadata: meta }) },
       // Feedback goes into tobler-api's session logs (its LogStore, one object per day), so the digest reads it.
       feedback: toLogs,

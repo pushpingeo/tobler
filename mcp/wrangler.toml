@@ -68,5 +68,5 @@ new_sqlite_classes = ["Desk", "Ledger", "Box"]
 # the view's page (mcp/apps.mjs), so the host's frame loads nothing but the basemap. .html is text by default.
 [[rules]]
 type = "Text"
-globs = ["**/maplibre-gl.js", "**/maplibre-gl.css"]
+globs = ["**/maplibre-gl.js", "**/maplibre-gl.css", "**/mcp-view.js"]
 fallthrough = true

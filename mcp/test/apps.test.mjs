@@ -1,25 +1,58 @@
-// The map view (MCP Apps spike, 5 Dec): resources over JSON-RPC, the page put together, and the app tools on a desk
+// The map view (MCP Apps; spike 5 Dec, real build 6 Dec): resources over JSON-RPC, the page put together, and the app tools on a desk
 // with fakes. No network, no container. node mcp/test/apps.test.mjs (from the repo's root)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rpc, deskCall, callEntry } from "../desk.mjs";
-import { APP_TOOLS, APP_ONLY, APP_MIME, SPIKE_KEYS, mapHtml, mapUri, appSet } from "../apps.mjs";
+import { rpc as rpc2, INSTRUCTIONS, MAP_INSTRUCTIONS } from "../desk.mjs";
+import { screenText } from "../replies.mjs";
+import { APP_TOOLS, APP_ONLY, APP_MIME, MAP_KEYS, MAP_FOR_ALL, mapAllowed, uiFromCapabilities, uiFromSession, sessionIdFor, uiOffered, mapHtml, mapUri, appSet, MAP_RESOURCE_META } from "../apps.mjs";
 
 const TOOLS = JSON.parse(readFileSync("mcp/tools.json", "utf8")).tools;
 
-// Only the spike's keys get the map; everyone else's list is unchanged.
-assert.deepEqual(SPIKE_KEYS, ["rob"]);
+// Until Rob has tried it live, only his key gets the map; everyone else's list is unchanged.
+assert.deepEqual(MAP_KEYS, ["rob"]);
+assert.equal(MAP_FOR_ALL, false);
+assert.ok(mapAllowed("rob") && !mapAllowed("bruce"));
+// Offered, never forced: only to a host that says in its initialize that it shows MCP Apps (or one that keeps no
+// session, which can't have said otherwise).
+assert.equal(uiFromCapabilities({ extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } }), true);
+assert.equal(uiFromCapabilities({ extensions: { "io.modelcontextprotocol/ui": {} } }), true);
+assert.equal(uiFromCapabilities({ extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/x-other"] } } }), false);
+assert.equal(uiFromCapabilities({}), false);
+assert.equal(uiFromCapabilities(undefined), false);
+assert.equal(uiFromSession(sessionIdFor(true)), true);
+assert.equal(uiFromSession(sessionIdFor(false)), false);
+assert.equal(uiFromSession(null), null);
+assert.equal(uiFromSession("abc"), null);
+assert.ok(uiOffered("rob", true) && uiOffered("rob", null) && !uiOffered("rob", false) && !uiOffered("bruce", true));
+// The map instructions and the screen's offer go only where the map is offered.
+let ri = await rpc2({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, { tools: [], instructions: `${INSTRUCTIONS}\n${MAP_INSTRUCTIONS}` });
+assert.ok(ri.result.instructions.includes("show_map"));
+ri = await rpc2({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, { tools: [] });
+assert.ok(!ri.result.instructions.includes("show_map"));
+const st = { checked: [], flags: [] };
+assert.ok(/offer it, and show it only if the person wants it/.test(screenText(st, { id: "R".repeat(22), base: "https://a.example", mapOffer: true })));
+assert.ok(!/show_map/.test(screenText(st, { id: "R".repeat(22), base: "https://a.example" })));
+// ChatGPT's fields beside the standard ones (6 Dec): its app domain and where links out may go.
+assert.equal(MAP_RESOURCE_META.ui.domain, "https://asktobler.com");
+assert.ok(MAP_RESOURCE_META["openai/widgetCSP"].redirect_domains.includes("https://mcp.asktobler.com"));
 assert.ok(!TOOLS.some((t) => t._meta?.ui), "tools.json itself has no map tools");
 
 // The tools: two for the model, four for the page only, all pointing at the one page.
 assert.deepEqual(APP_TOOLS.filter((t) => !APP_ONLY.has(t.name)).map((t) => t.name), ["show_map", "draw_site"]);
-assert.deepEqual([...APP_ONLY], ["map_layers", "save_drawn_site", "store_picture", "spike_report"]);
+assert.deepEqual([...APP_ONLY], ["map_layers", "save_drawn_site", "store_picture", "view_report"]);
+assert.ok(APP_TOOLS.every((t) => APP_ONLY.has(t.name) || /Offer|offer/.test(t.description)), "the model's map tools say to offer, not push");
 assert.ok(APP_TOOLS.every((t) => t.inputSchema.type === "object"));
 
-// The page: MapLibre inlined (a $ in the library mustn't be read as a replacement pattern), nothing else loaded.
+// The page: MapLibre and the view's libraries inlined (a $ in a library mustn't be read as a replacement pattern),
+// nothing else loaded.
 const view = readFileSync("mcp/app/map.html", "utf8");
-const html = mapHtml(view, { js: "var a='$&$1';window.maplibregl={}", css: ".x{}" });
-assert.ok(html.includes("var a='$&$1'") && html.includes(".x{}") && !html.includes("/*MAPLIBRE_"));
+assert.throws(() => mapHtml(view, { js: "", css: "" }), /mcp-view/);
+const html = mapHtml(view, { js: "var a='$&$1';window.maplibregl={}", css: ".x{}", viewJs: "var TV={b:'$`'}" });
+assert.ok(html.includes("var a='$&$1'") && html.includes(".x{}") && html.includes("var TV={b:'$`'}") && !html.includes("/*MAPLIBRE_") && !html.includes("/*VIEW_JS*/"));
+// The view's bundle is the official SDK and Terra Draw, built by scripts/build-vendor.mjs.
+const vjs = readFileSync("js/vendor/mcp-view.js", "utf8");
+assert.ok(vjs.startsWith("var TV=") && /ui\/initialize/.test(vjs) && /TerraDraw/.test(vjs), "js/vendor/mcp-view.js: the SDK and Terra Draw as one classic script");
 assert.ok(!/<script[^>]+src=|<link[^>]+href=/.test(view), "no script or style loaded from anywhere (invariant 6)");
 assert.ok([...view.matchAll(/https:\/\/[a-z0-9.-]+/g)].every((m) => /tiles\.openfreemap\.org|asktobler\.com/.test(m[0])), "only the basemap's host is reached");
 
@@ -91,7 +124,7 @@ const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]).
 r = await deskCall("store_picture", { png_base64: png, title: "Map" }, key, deps);
 assert.match(r.structuredContent.url, /^https:\/\/mcp\.example\/img\/[A-Za-z0-9_-]{22}\.png$/);
 assert.equal(pictures.length, 1);
-r = await deskCall("spike_report", { lines: ["a", "b"] }, key, deps);
+r = await deskCall("view_report", { lines: ["a", "b"] }, key, deps);
 assert.equal(r.structuredContent.noted, 2);
 assert.ok(JSON.parse(logs[0].body).mcp_app.lines.length === 2);
 

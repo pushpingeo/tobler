@@ -1,11 +1,12 @@
-// The MCP map view (spike, 5 Dec 2026) in a stand-in host: the page in a sandboxed frame, a host that speaks the MCP
-// Apps handshake, and Tobler's real engine behind the page's tool calls (offline: no model, no network). The basemap
-// is a blank stand-in style (this workspace can't reach OpenFreeMap). Proves the page, not what a real host allows:
-// that is what the spike is for.
+// The MCP map view in a stand-in host: the page in a sandboxed frame, a host built on the MCP Apps SDK's own host side
+// (AppBridge, the code real hosts use), and Tobler's real engine behind the page's tool calls (offline: no model, no
+// network). The basemap is a blank stand-in style (this workspace can't reach OpenFreeMap). Proves the page and its
+// handshake against the SDK, not what a real host allows: Rob's try in claude.ai and ChatGPT does that.
 //   node scripts/browser-mcp-map.mjs [chrome path]    (needs the private skills at worker/private)
-// Two CSPs are tried, to know before a real host whether MapLibre needs blob: workers: CSP=strict leaves worker-src out.
-import assert from "node:assert/strict";
+// Two CSPs: CSP=strict leaves worker-src out (MapLibre then parses nothing; the page paints on an overlay). A phone-
+// sized frame is tried too.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { build } from "esbuild";
 import { chromium } from "playwright-core";
 import { createEngine } from "../mcp/engine.mjs";
 import { withManifest } from "./private-skills.mjs";
@@ -17,152 +18,204 @@ const OUT = "/tmp/browser-mcp-map"; mkdirSync(OUT, { recursive: true });
 const readCore = await withManifest(async (path, kind) => (kind === "text" ? readFileSync(path, "utf8") : JSON.parse(readFileSync(path, "utf8"))));
 const engine = createEngine({ readCore, callClaude: async () => { throw new Error("no model here"); }, atlas: async () => { throw new Error("offline"); }, epsg: async () => { throw new Error("offline"); }, fetchFn: async () => { throw new Error("offline"); } });
 const run = await shareCode(JSON.parse(readFileSync("test/fixtures/runs/granary-wind-farm.json", "utf8")));
+// The SDK's host side, bundled for the stand-in page.
+const HOST_JS = (await build({ stdin: { contents: `export { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";`, resolveDir: process.cwd() }, bundle: true, format: "iife", globalName: "HB", write: false, platform: "browser", logLevel: "error" })).outputFiles[0].text;
 
-const page0 = mapHtml(readFileSync("mcp/app/map.html", "utf8"), { js: readFileSync("js/vendor/maplibre-gl.js", "utf8"), css: readFileSync("js/vendor/maplibre-gl.css", "utf8") });
+const page0 = mapHtml(readFileSync("mcp/app/map.html", "utf8"), { js: readFileSync("js/vendor/maplibre-gl.js", "utf8"), css: readFileSync("js/vendor/maplibre-gl.css", "utf8"), viewJs: readFileSync("js/vendor/mcp-view.js", "utf8") });
 const csp = (strict) => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://tiles.openfreemap.org; img-src https://tiles.openfreemap.org data: blob:; font-src https://tiles.openfreemap.org;${strict ? "" : " worker-src blob:;"}">`;
 const BLANK = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#eef0ea" } }] };
+// A small BNG GeoJSON red line, dropped on the map: read and placed by Tobler's engine, not the page.
+const BNG_SQUARE = JSON.stringify({ type: "FeatureCollection", crs: { type: "name", properties: { name: "urn:ogc:def:crs:EPSG::27700" } },
+  features: [{ type: "Feature", properties: { name: "Red line" }, geometry: { type: "Polygon", coordinates: [[[300000, 677000], [300200, 677000], [300200, 677200], [300000, 677200], [300000, 677000]]] } }] });
 
 let failures = 0;
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failures++; };
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-async function host({ structured, strict = false, label, deaf = 0 }) {
-  const ctx = await browser.newContext({ viewport: { width: 900, height: 760 }, deviceScaleFactor: 1 });
+async function host({ structured, strict = false, label, phone = false, caps = null }) {
+  const vw = phone ? 390 : 900, fw = phone ? 370 : 760;
+  const ctx = await browser.newContext({ viewport: { width: vw, height: 820 }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "https://host.example" });
   await ctx.route("https://tiles.openfreemap.org/**", (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(BLANK) }));
   const html = page0.replace("<head>", `<head>${csp(strict)}`);
-  await ctx.route("https://host.example/", (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><body style="margin:0"><iframe id="v" sandbox="allow-scripts allow-same-origin" allow="clipboard-write" style="width:880px;height:740px;border:0"></iframe></body>` }));
+  await ctx.route("https://host.example/", (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><body style="margin:0"><iframe id="v" sandbox="allow-scripts allow-same-origin" allow="clipboard-write" style="width:${fw}px;height:700px;border:0"></iframe></body>` }));
   await ctx.route("https://view.example/", (r) => r.fulfill({ status: 200, contentType: "text/html", body: html }));
   const page = await ctx.newPage();
-  const seen = { context: [], messages: [], links: [], calls: [], sizes: [], early: [], downloads: [] };
+  const seen = { context: [], messages: [], links: [], calls: [], sizes: [], downloads: [] };
   const desk = { places: [] };
   await page.exposeFunction("toolCall", async (name, args) => {
     seen.calls.push(name);
+    const ok = (out) => ({ content: [{ type: "text", text: "ok" }], structuredContent: out.result });
     try {
-      if (name === "map_layers") return { content: [], structuredContent: (await engine.call("map_layers", args, desk, { code: args.run_id ? run.code : null })).result };
-      if (name === "save_drawn_site") return { content: [], structuredContent: (await engine.call("save_drawn_site", args, desk)).result };
+      if (name === "map_layers") return ok(await engine.call("map_layers", args.run_id ? { ...args, base: "https://asktobler.com" } : args, desk, { code: args.run_id ? run.code : null }));
+      if (name === "save_drawn_site" || name === "site_from_file") return ok(await engine.call(name, args, desk));
       if (name === "store_picture") return { content: [], structuredContent: { url: "https://mcp.example/img/x.png" } };
-      if (name === "spike_report") return { content: [], structuredContent: { noted: 1 } };
+      if (name === "view_report") return { content: [], structuredContent: { noted: 1 } };
       return { isError: true, content: [{ type: "text", text: `unknown ${name}` }] };
     } catch (e) { return { isError: true, content: [{ type: "text", text: e.message }] }; }
   });
   await page.exposeFunction("hostSaw", (kind, v) => { seen[kind].push(v); });
   await page.goto("https://host.example/");
-  await page.evaluate(({ structured, deaf }) => {
+  await page.addScriptTag({ content: HOST_JS });
+  await page.evaluate(async ({ structured, phone, caps }) => {
     const f = document.getElementById("v");
-    // A bridge that starts listening late (claude.ai, 5 Dec): everything the page sends in its first moments is lost.
-    const born = Date.now();
-    const post = (m) => f.contentWindow.postMessage(m, "*");
-    window.addEventListener("message", async (ev) => {
-      const m = ev.data; if (!m || m.jsonrpc !== "2.0" || !m.method) return;
-      if (Date.now() - born < deaf) return;
-      if (m.method === "tools/call" && !window.__initialized) { await window.hostSaw("early", m.params.name); }
-      if (m.method === "ui/notifications/initialized") window.__initialized = true;
-      const reply = (result) => post({ jsonrpc: "2.0", id: m.id, result });
-      // Strict as the SDK's schema: appInfo, appCapabilities and protocolVersion, or the handshake is refused.
-      if (m.method === "ui/initialize" && !(m.params?.appInfo?.name && m.params?.appCapabilities && m.params?.protocolVersion)) post({ jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "Invalid params" } });
-      else if (m.method === "ui/notifications/size-changed") await window.hostSaw("sizes", m.params);
-      else if (m.method === "ui/initialize") reply({ protocolVersion: "2026-01-26", hostInfo: { name: "stand-in", version: "0" }, hostCapabilities: { serverTools: {}, openLinks: {}, downloadFile: {}, message: { text: {} }, updateModelContext: { text: {} }, sandbox: { permissions: { clipboardWrite: {} } } }, hostContext: { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], theme: "light", containerDimensions: { maxHeight: 900 } } });
-      else if (m.method === "ui/notifications/initialized") { post({ jsonrpc: "2.0", method: "ui/notifications/tool-input", params: { arguments: {} } }); post({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: { content: [{ type: "text", text: "x" }], structuredContent: structured } }); }
-      else if (m.method === "tools/call") reply(await window.toolCall(m.params.name, m.params.arguments));
-      else if (m.method === "ui/update-model-context") { await window.hostSaw("context", m.params); reply({}); }
-      // As claude.ai's schema (5 Dec): content is a list of blocks.
-      else if (m.method === "ui/message" && !Array.isArray(m.params?.content)) post({ jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "Invalid params for ui/message: content: expected array" } });
-      else if (m.method === "ui/message") { await window.hostSaw("messages", m.params); reply({}); }
-      else if (m.method === "ui/download-file") { const c = m.params?.contents?.[0]?.resource; await window.hostSaw("downloads", { uri: c?.uri, mime: c?.mimeType, bytes: (c?.blob || "").length }); reply({}); }
-      else if (m.method === "ui/open-link") { await window.hostSaw("links", m.params.url); reply({}); }
-      else if (m.method === "ui/request-display-mode") reply({ mode: m.params.mode });
-      else if (m.id != null) reply({});
-    });
     f.src = "https://view.example/";
-  }, { structured, deaf });
+    const bridge = new HB.AppBridge(null, { name: "stand-in", version: "0" },
+      caps || { serverTools: {}, openLinks: {}, downloadFile: {}, message: { text: {} }, updateModelContext: { text: {} }, sandbox: { permissions: { clipboardWrite: {} } } },
+      { hostContext: { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], theme: "light", platform: phone ? "mobile" : "web",
+        deviceCapabilities: { touch: phone, hover: !phone }, containerDimensions: { width: phone ? 370 : 760, maxHeight: 900 } } });
+    bridge.oncalltool = async (p) => window.toolCall(p.name, p.arguments || {});
+    bridge.onupdatemodelcontext = async (p) => { await window.hostSaw("context", p); return {}; };
+    bridge.onmessage = async (p) => { await window.hostSaw("messages", p); return {}; };
+    bridge.ondownloadfile = async (p) => { const c = p.contents?.[0]?.resource; await window.hostSaw("downloads", { uri: c?.uri, mime: c?.mimeType, bytes: (c?.blob || "").length }); return {}; };
+    bridge.onopenlink = async (p) => { await window.hostSaw("links", p.url); return {}; };
+    bridge.onrequestdisplaymode = async (p) => { bridge.setHostContext({ displayMode: p.mode }); return { mode: p.mode }; };
+    bridge.onsizechange = (p) => { window.hostSaw("sizes", p); };
+    bridge.oninitialized = () => { bridge.sendToolInput({ arguments: {} }); bridge.sendToolResult({ content: [{ type: "text", text: "x" }], structuredContent: structured }); };
+    await new Promise((ok) => f.addEventListener("load", ok, { once: true }));
+    await bridge.connect(new HB.PostMessageTransport(f.contentWindow, f.contentWindow));
+    window.bridge = bridge;
+  }, { structured, phone, caps });
   const frame = () => page.frames().find((x) => x.url() === "https://view.example/");
   for (let i = 0; i < 50 && !frame(); i++) await page.waitForTimeout(100);
   const fr = frame();
   const diag = async () => fr.evaluate(() => document.getElementById("diag").textContent);
   const waitDiag = async (re, ms = 20000) => { for (let t = 0; t < ms; t += 250) { if (re.test(await diag())) return true; await page.waitForTimeout(250); } return false; };
-  return { ctx, page, fr, seen, desk, diag, waitDiag, label };
+  const mapBox = async () => { const b = await (await fr.$("#map")).boundingBox(); return (x, y) => [b.x + b.width * x, b.y + b.height * y]; };
+  return { ctx, page, fr, seen, desk, diag, waitDiag, mapBox, label };
 }
+const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse.click(...at(x, y)); await h.page.waitForTimeout(150); } };
 
-// 1. Show a run: the site and its findings drawn, a legend, and a picture with a key and credits.
+// 1. Show a run: the site and findings in topic colours, a legend, rings, and a picture with a key and credits.
 {
-  const h = await host({ structured: { mode: "show", run_id: "x".repeat(22) }, label: "show", deaf: 2500 });
-  check(await h.waitDiag(/handshake answered: attempt [2-9]/), `show: a late bridge is reached by asking again (${(await h.diag()).match(/handshake answered[^\n]*/)?.[0]})`);
-  check(await h.waitDiag(/map loaded/), "show: the map loads with blob: workers allowed");
+  const h = await host({ structured: { mode: "show", run_id: "x".repeat(22) }, label: "show" });
+  check(await h.waitDiag(/host capabilities/), "show: the SDK's handshake with the SDK's host");
+  check(await h.waitDiag(/map style loaded/), "show: the map loads with blob: workers allowed");
   check(await h.waitDiag(/map_layers: \{"kind":"run"/), "show: the run's layers come from Tobler through the host");
   await h.waitDiag(/map idle/);
-  const drawn = await h.fr.evaluate(() => ({ ev: map.querySourceFeatures("evidence").length, site: map.querySourceFeatures("site").length, legend: document.getElementById("legend").children.length, title: document.getElementById("title").textContent }));
-  check(drawn.ev > 0 && drawn.site > 0, `show: site and findings on the map (${JSON.stringify(drawn)})`);
-  check(drawn.legend >= 2 && /Granary|wind/i.test(drawn.title), "show: a legend and the run's title");
-  const last = h.seen.sizes.at(-1);
-  check(!h.seen.early.length, `show: no tool call before the handshake (${h.seen.early})`);
-  check(last && last.height > 450 && last.width > 0, `show: the frame's size is sent after the handshake (${JSON.stringify(last)})`);
+  const drawn = await h.fr.evaluate(() => ({ ev: map.querySourceFeatures("evidence").length, site: map.querySourceFeatures("site").length, legend: [...document.getElementById("legend").children].map((e) => e.textContent), title: document.getElementById("title").textContent, colours: [...new Set(S.layers.evidence.map((f) => f.properties._c))] }));
+  check(drawn.ev > 0 && drawn.site > 0, `show: site and findings on the map (${drawn.ev} findings)`);
+  check(drawn.legend.includes("The site") && drawn.legend.length >= 2 && /Granary|wind/i.test(drawn.title), `show: a legend by topic and the run's title (${drawn.legend.join(" | ")})`);
+  check(!drawn.colours.includes("#d1352a") && drawn.colours.length <= 8, `show: topic colours, red kept for the site (${drawn.colours})`);
+  check(h.seen.sizes.length > 0 && h.seen.sizes.at(-1).height > 400, `show: the frame's size is sent (${JSON.stringify(h.seen.sizes.at(-1))})`);
+  check(await h.fr.$eval("#after button", (b) => /report/i.test(b.textContent)).catch(() => false), "show: Open the report offered");
   const png = await h.fr.evaluate(() => picture().toDataURL("image/png"));
   writeFileSync(`${OUT}/picture-show.png`, Buffer.from(png.split(",")[1], "base64"));
   check(png.length > 20000, `show: a picture is made (${Math.round(png.length / 1024)} KB as base64)`);
+  await h.fr.click("#bPic");
   await h.fr.click("#bCopy");
-  check(await h.waitDiag(/s clipboard(: ok| failed)/), `show: Copy picture tried (${(await h.diag()).match(/s clipboard[^\n]*/)?.[0]})`);
-  check(await h.fr.$eval("#bOpen", (b) => b.style.display === "none"), "show: Open picture hidden when the host can download");
+  check(await h.waitDiag(/s clipboard(: ok| failed)/), `show: Copy tried (${(await h.diag()).match(/s clipboard[^\n]*/)?.[0]})`);
+  check(await h.fr.$eval("#bOpen", (b) => b.style.display === "none"), "show: Open hidden when the host can download");
   await h.fr.click("#bDown");
-  check(await h.waitDiag(/download: ok/) && h.seen.downloads[0]?.mime === "image/png" && /\.png$/.test(h.seen.downloads[0]?.uri) && h.seen.downloads[0].bytes > 20000, `show: Download picture hands the host a PNG (${JSON.stringify(h.seen.downloads[0])})`);
+  check(await h.waitDiag(/download: ok/) && h.seen.downloads[0]?.mime === "image/png" && /\.png$/.test(h.seen.downloads[0]?.uri) && h.seen.downloads[0].bytes > 20000, `show: Download hands the host a PNG (${JSON.stringify(h.seen.downloads[0])})`);
   await h.fr.evaluate(() => openPicture());
-  check(await h.waitDiag(/open-link: ok/) && h.seen.links[0] === "https://mcp.example/img/x.png", "show: Open picture (the fallback) stores it and asks the host to open it");
+  check(await h.page.waitForFunction(() => true).then(() => h.seen.links.includes("https://mcp.example/img/x.png")), "show: Open (the fallback) stores it and asks the host to open it");
+  await h.fr.click("#bFull");
+  await h.page.waitForTimeout(400);
+  check(await h.fr.evaluate(() => S.mode === "fullscreen" && document.body.classList.contains("full")), "show: full screen asked of the host and laid out");
   await h.page.screenshot({ path: `${OUT}/show.png` });
   await h.ctx.close();
 }
 
-// 2. Draw an area, then a point with a buffer: each becomes a place on the desk, and the model is told by name only.
+// 2. Draw with Terra Draw: an area (adjusted before use), a rectangle, a point with a buffer. Each becomes a place
+// on the desk, measured there, and the model is told by name and size only.
 {
   const h = await host({ structured: { mode: "draw", centre: { lat: 55.9776, lon: -3.6011 }, span_km: 3, label: "Linlithgow", start: "area" }, label: "draw" });
-  check(await h.waitDiag(/map loaded/), "draw: the map loads");
-  await h.page.waitForTimeout(800);
-  const box = await (await h.fr.$("#map")).boundingBox();
-  const at = (x, y) => [box.x + box.width * x, box.y + box.height * y];
-  for (const [x, y] of [[0.3, 0.3], [0.7, 0.3], [0.7, 0.7]]) { await h.page.mouse.click(...at(x, y)); await h.page.waitForTimeout(120); }
-  await h.page.mouse.dblclick(...at(0.3, 0.7));
+  check(await h.waitDiag(/terra draw: ready/), "draw: Terra Draw starts in the view");
+  await h.page.waitForTimeout(600);
+  const at = await h.mapBox();
+  check(await h.fr.$eval("#mArea", (b) => b.getAttribute("aria-pressed") === "true"), "draw: starts in area mode");
+  await tap(h, at, [[0.3, 0.3], [0.7, 0.3], [0.7, 0.7], [0.3, 0.7], [0.3, 0.3]]);
   await h.page.waitForTimeout(300);
   check(!(await h.fr.$eval("#bSave", (b) => b.disabled)), "draw: Use as site is ready once the area is closed");
+  const before = await h.fr.evaluate(() => ({ ring: shape().geometry.coordinates[0], mode: draw.getMode(), sel: draw.getSnapshot().filter((f) => f.properties.selected).length }));
+  // Adjust: drag the second corner outwards (select mode, as Terra Draw hands it over).
+  await h.page.mouse.move(...at(0.7, 0.3)); await h.page.mouse.down(); await h.page.mouse.move(...at(0.8, 0.2), { steps: 8 }); await h.page.mouse.up();
+  await h.page.waitForTimeout(300);
+  const after = await h.fr.evaluate(() => shape().geometry.coordinates[0]);
+  const moved = after.filter((p, i) => Math.abs(p[0] - before.ring[i][0]) + Math.abs(p[1] - before.ring[i][1]) > 1e-6).length;
+  check(moved >= 1 && after.length === before.ring.length, `draw: a corner dragged before saving (adjust; ${before.mode}, ${before.sel} selected, ${moved} corners moved)`);
   await h.fr.fill("#sname", "Drawn field");
   await h.fr.click("#bSave");
   check(await h.waitDiag(/update-model-context: ok/), "draw: the host is told");
-  check(h.desk.places.length === 1 && h.desk.places[0].origin.method === "drawn" && h.desk.places[0].feature.geometry.coordinates[0].length === 5, `draw: one drawn place, four corners (${h.desk.places.map((p) => p.name)})`);
+  const p0 = h.desk.places[0];
+  check(p0?.origin.method === "drawn" && p0.feature.geometry.coordinates[0].length === 5, `draw: one drawn place, four corners (${h.desk.places.map((p) => p.name)})`);
   const told = JSON.stringify(h.seen.context[0] || {});
-  check(/Drawn field/.test(told) && !/\[-?\d+\.\d+,\s*-?\d+\.\d+\]/.test(told), "draw: the model is told the name and size, never the corners (invariant 3)");
-  await h.fr.click("#bAsk");
-  check(await h.waitDiag(/ui\/message: ok/) && /Drawn field/.test(h.seen.messages[0]?.content?.[0]?.text || ""), "draw: Ask Claude sends a message as the person");
+  check(/Drawn field/.test(told) && /ha|km²/.test(told) && !/\[-?\d+\.\d+,\s*-?\d+\.\d+\]/.test(told), "draw: the model is told the name and size, never the corners (invariant 3)");
+  await h.fr.click("#after button");
+  check(await h.waitDiag(/message: ok/) && /Drawn field/.test(h.seen.messages[0]?.content?.[0]?.text || ""), "draw: Ask Claude sends a message as the person");
+  // Rectangle.
+  await h.fr.click("#mRect");
+  await tap(h, at, [[0.2, 0.6], [0.4, 0.8]]);
+  await h.page.waitForTimeout(300);
+  await h.fr.click("#bSave");
+  check(await h.waitDiag(/saved: \{"name":"Area 2"/) && h.desk.places[1]?.origin.shape === "rectangle", `rectangle: saved as a rectangle (${JSON.stringify(h.desk.places[1]?.origin)})`);
   // Point and buffer.
   await h.fr.click("#mPoint");
   await h.fr.fill("#radius", "800");
-  await h.page.mouse.click(...at(0.5, 0.5));
-  await h.page.waitForTimeout(200);
+  await tap(h, at, [[0.5, 0.5]]);
+  await h.page.waitForTimeout(300);
+  check(await h.fr.evaluate(() => map.querySourceFeatures("sketch").length > 0 || OV.data.sketch.length > 0), "point: the buffer is previewed");
   await h.fr.click("#bSave");
-  check(await h.waitDiag(/saved: \{"name":"Area 2"/), "point: saved with the default name");
-  const a = h.desk.places[1];
-  check(a?.origin.radius_m === 800, `point: an 800 m buffer (${JSON.stringify(a?.origin)})`);
+  check(await h.waitDiag(/saved: \{"name":"Area 3"/) && h.desk.places[2]?.origin.radius_m === 800, `point: an 800 m buffer (${JSON.stringify(h.desk.places[2]?.origin)})`);
   await h.page.screenshot({ path: `${OUT}/draw.png` });
-  const png = await h.fr.evaluate(() => picture().toDataURL("image/png"));
-  writeFileSync(`${OUT}/picture-draw.png`, Buffer.from(png.split(",")[1], "base64"));
   await h.ctx.close();
 }
 
-// 3. A host whose CSP leaves out worker-src: MapLibre can't parse data, so Tobler's shapes go on the 2D overlay, and
-// drawing still makes a site. (A real host's CSP is the spike's question.)
+// 3. A file dropped on the map: read and placed by Tobler (site_from_file), never by the page or the model.
+{
+  const h = await host({ structured: { mode: "draw", centre: { lat: 55.97, lon: -3.6 }, span_km: 3, start: "area" }, label: "file" });
+  check(await h.waitDiag(/terra draw: ready/), "file: the drawing map is up");
+  const dt = await h.fr.evaluateHandle((txt) => { const d = new DataTransfer(); d.items.add(new File([txt], "redline.geojson", { type: "application/geo+json" })); return d; }, BNG_SQUARE);
+  await h.fr.dispatchEvent("#map", "dragenter", { dataTransfer: dt });
+  check(await h.fr.$eval("#drop", (d) => d.classList.contains("show")), "file: the drop target shows");
+  await h.fr.dispatchEvent("#map", "drop", { dataTransfer: dt });
+  check(await h.waitDiag(/update-model-context: ok/), "file: Tobler made the site and the host is told");
+  const fp = h.desk.places[0];
+  check(fp?.origin.method === "file" && fp.feature && Math.abs(require_area(fp) - 0.04) < 0.003, `file: placed from British National Grid and measured by Tobler (${fp && require_area(fp).toFixed(4)} km²)`);
+  check(h.seen.calls.includes("site_from_file"), "file: through site_from_file");
+  const told = JSON.stringify(h.seen.context[0] || {});
+  check(/redline/.test(told) && !/300000|677000|\[-?\d+\.\d+,\s*-?\d+\.\d+\]/.test(told), "file: the model hears the name and size, never the file's coordinates");
+  await h.page.screenshot({ path: `${OUT}/file.png` });
+  await h.ctx.close();
+}
+function require_area(p) { const R = 6371008.8, r = p.feature.geometry.coordinates[0]; let a = 0; for (let i = 0; i < r.length - 1; i++) { const [x1, y1] = r[i], [x2, y2] = r[i + 1]; a += (x2 - x1) * Math.PI / 180 * (2 + Math.sin(y1 * Math.PI / 180) + Math.sin(y2 * Math.PI / 180)); } return Math.abs(a * R * R / 2) / 1e6; }
+
+// 4. A phone-sized frame: short labels, big targets, and nothing wider than the frame.
+{
+  const h = await host({ structured: { mode: "show", run_id: "x".repeat(22) }, label: "phone", phone: true });
+  check(await h.waitDiag(/map_layers: \{"kind":"run"/), "phone: the run's layers arrive");
+  await h.page.waitForTimeout(600);
+  const m = await h.fr.evaluate(() => ({ narrow: document.body.classList.contains("narrow"), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, minBtn: Math.min(...[...document.querySelectorAll("#bar button")].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().height)), mapH: document.getElementById("map").clientHeight }));
+  check(m.narrow && m.sw <= m.cw + 1 && m.minBtn >= 40 && m.mapH >= 300, `phone: laid out for a phone (${JSON.stringify(m)})`);
+  await h.page.screenshot({ path: `${OUT}/phone.png` });
+  await h.ctx.close();
+}
+
+// 5. A host whose CSP leaves out worker-src: shapes go on the overlay, and drawing still makes a site.
 {
   const h = await host({ structured: { mode: "show", run_id: "x".repeat(22) }, strict: true, label: "strict" });
   check(await h.waitDiag(/blob workers: blocked/), "strict CSP: the probe sees workers blocked");
   check(await h.waitDiag(/map_layers: \{"kind":"run"/), "strict CSP: the layers still arrive");
   await h.page.waitForTimeout(500);
   const ov = await h.fr.evaluate(() => ({ canvas: !!document.getElementById("ov"), ev: OV.data.evidence.length, inked: (() => { const c = document.getElementById("ov"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; })() }));
-  check(ov.canvas && ov.ev > 0 && ov.inked > 500, `strict CSP: findings painted on the overlay (${JSON.stringify(ov)})`);
-  const png = await h.fr.evaluate(() => picture().toDataURL("image/png"));
-  writeFileSync(`${OUT}/picture-strict.png`, Buffer.from(png.split(",")[1], "base64"));
+  check(ov.canvas && ov.ev > 0 && ov.inked > 500, `strict CSP: findings painted on the overlay (${ov.inked} px)`);
   await h.fr.click("#mPoint");
-  const box = await (await h.fr.$("#map")).boundingBox();
-  await h.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await h.page.waitForTimeout(200);
+  const at = await h.mapBox();
+  await tap(h, at, [[0.5, 0.5]]);
+  await h.page.waitForTimeout(300);
   await h.fr.click("#bSave");
   check(await h.waitDiag(/saved: \{"name"/) && h.desk.places.length === 1, "strict CSP: a point and buffer still saves");
   await h.page.screenshot({ path: `${OUT}/strict.png` });
+  await h.ctx.close();
+}
+
+// 6. A host with no download, link or message capability: the page falls back without errors.
+{
+  const h = await host({ structured: { mode: "show", run_id: "x".repeat(22) }, label: "bare", caps: { serverTools: {} } });
+  check(await h.waitDiag(/map_layers: \{"kind":"run"/), "bare host: the map still shows");
+  const b = await h.fr.evaluate(() => ({ down: document.getElementById("bDown").style.display, open: document.getElementById("bOpen").style.display, after: document.getElementById("after").classList.contains("show") }));
+  check(b.down === "none" && b.open !== "none" && !b.after, `bare host: Open instead of Download, no report button (${JSON.stringify(b)})`);
   await h.ctx.close();
 }
 await browser.close();

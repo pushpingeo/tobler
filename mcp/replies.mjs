@@ -51,7 +51,7 @@ export function forHost(detail) {
 }
 
 // A screen's reply: the headline, the flags with where each is and its source, what wasn't checked and why, and links.
-export function screenText(detail, { id = null, base = "", when = null, place = null } = {}) {
+export function screenText(detail, { id = null, base = "", when = null, place = null, mapOffer = false } = {}) {
   const d = detail || {};
   const L = [];
   const date = when ? new Date(when).toUTCString().slice(5, 16) : null;
@@ -75,6 +75,8 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
     const l = links(base, id);
     L.push("", `Report: ${l.report}`, `Briefing (narrated, with a map): ${l.briefing}`,
       `run_id: ${id}. Kept for ${KEPT_DAYS} days; anyone with these links can open them.`);
+    // Offered, never forced (Rob, 6 Dec): only where the host can show the map view.
+    if (mapOffer) L.push(`A map of the site and findings can be shown in the conversation with show_map (run_id ${id}): offer it, and show it only if the person wants it.`);
   } else L.push("", "This run is too big to store, so it has no links; get_run can't read it later either.");
   L.push("", SOURCE_NOTE);
   return L.join("\n");

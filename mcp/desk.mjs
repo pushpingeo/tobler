@@ -15,6 +15,8 @@ export const INSTRUCTIONS = [
   `Screens are limited per key per day. Runs and their links are kept for ${KEPT_DAYS} days; anyone with a link can open it.`,
   "If something didn't do what the person expected, you may offer to pass it on with send_feedback. Send it only with their yes, in their words.",
 ].join("\n");
+// Added where the map view is offered (mcp/apps.mjs, uiOffered).
+export const MAP_INSTRUCTIONS = "This app can show Tobler's map in the conversation: show_map for a screen's site and findings, draw_site for the person to mark a site (draw it, or drop its file on the map). Offer them; don't open a map the person hasn't asked for. Figures come only from the tools' written results, never from the map.";
 
 // Feedback through MCP (5 Dec): what the person was trying to do, what they expected and what happened, kept as one
 // entry in tobler-api's session logs (the LogStore Durable Object, 90 days), so the weekly digest reads it beside the
@@ -49,10 +51,10 @@ export const CHECK_KEYS = ["deploy-check", "grounding-check"];
 const LOG_STR = 200, LOG_ITEMS = 10;
 function logArgs(name, args = {}) {
   if (name === "send_feedback") return { kind: args.kind ?? null, run_id: args.run_id ?? null }; // the words are in the feedback entry
-  // The map view's own calls (spike): what was drawn by its size, a picture by its size, never the shapes or bytes.
+  // The map view's own calls: what was drawn by its size, a picture by its size, never the shapes or bytes.
   if (name === "save_drawn_site") return { corners: Array.isArray(args.polygon) ? args.polygon.length - 1 : null, radius_m: args.radius_m ?? null, name: args.name ?? null };
   if (name === "store_picture") return { bytes: Math.floor(String(args.png_base64 || "").length * 3 / 4) };
-  if (name === "spike_report") return { lines: Array.isArray(args.lines) ? args.lines.length : 0 };
+  if (name === "view_report") return { lines: Array.isArray(args.lines) ? args.lines.length : 0 };
   const short = (v, depth = 0) => {
     if (typeof v === "string") return v.length > LOG_STR ? `${v.slice(0, LOG_STR - 1)}…` : v;
     if (Array.isArray(v)) return [...v.slice(0, LOG_ITEMS).map((x) => short(x, depth + 1)), ...(v.length > LOG_ITEMS ? [`(${v.length - LOG_ITEMS} more)`] : [])];
@@ -135,8 +137,8 @@ export function screenCost(usage = {}) {
 }
 
 // One MCP JSON-RPC message. callTool(name, args) → an MCP tool result. Returns the reply, or null for a notification.
-// resources and readResource(uri) are given only where MCP Apps are offered (the map spike).
-export async function rpc(msg, { tools, callTool, resources = null, readResource = null }) {
+// resources and readResource(uri) are given only where MCP Apps are offered (the map view).
+export async function rpc(msg, { tools, callTool, resources = null, readResource = null, instructions = INSTRUCTIONS }) {
   const { id, method, params = {} } = msg || {};
   const ok = (result) => ({ jsonrpc: "2.0", id, result });
   const fail = (code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
@@ -144,7 +146,7 @@ export async function rpc(msg, { tools, callTool, resources = null, readResource
   switch (method) {
     case "initialize": {
       const v = PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0];
-      return ok({ protocolVersion: v, capabilities: { tools: {}, ...(resources ? { resources: {} } : {}) }, serverInfo: SERVER, instructions: INSTRUCTIONS });
+      return ok({ protocolVersion: v, capabilities: { tools: {}, ...(resources ? { resources: {} } : {}) }, serverInfo: SERVER, instructions });
     }
     case "ping": return ok({});
     case "tools/list": return ok({ tools });
@@ -238,7 +240,7 @@ export async function deskCall(name, args, key, deps) {
       catch { id = null; }
     }
     await saveDesk(out.desk || desk);
-    return toolResult(screenText(out.result, { id, base, when: out.when, place: out.place || null }), { ...(id ? { run_id: id, report: `${base}/report?run=${id}`, briefing: `${base}/video?run=${id}` } : {}), ...out.result });
+    return toolResult(screenText(out.result, { id, base, when: out.when, place: out.place || null, mapOffer: !!deps.mapOffered }), { ...(id ? { run_id: id, report: `${base}/report?run=${id}`, briefing: `${base}/video?run=${id}` } : {}), ...out.result });
   }
 
   const out = await engine(name, args, desk, {});

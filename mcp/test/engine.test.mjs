@@ -105,7 +105,7 @@ console.log("mcp engine tests passed");
   console.log("mcp site_from_file tests passed");
 }
 
-// The map view (MCP Apps spike, 5 Dec): drawing a site, where the drawing map opens, and a run's layers.
+// The map view (MCP Apps; spike 5 Dec, real build 6 Dec): drawing a site, where the drawing map opens, and a run's layers.
 {
   const d4 = {};
   // A point and a 500 m buffer: a geodesic circle of about 0.785 km², made a place and recorded as drawn.
@@ -152,5 +152,19 @@ console.log("mcp engine tests passed");
   assert.ok(r.result.evidence.length > 0 && r.result.evidence.some((f) => f.properties.flag), "findings, some cited by a flag");
   assert.ok(r.result.flags.length > 0 && r.result.flags[0].id === "F-01");
   assert.ok(r.result.evidence.every((f) => !("details" in f.properties)), "properties trimmed");
+  // Drawn as the page draws (6 Dec): each finding with its topic's colour and label and a distance band; a legend of
+  // the topics drawn; the sheet's distance rings; the report's address.
+  const { TOPICS } = await import("../../js/findings.js");
+  const colours = new Set(Object.values(TOPICS).map((t) => t.colour));
+  assert.ok(r.result.evidence.every((f) => colours.has(f.properties._c) && f.properties.topic && ["near", "close", "wider"].includes(f.properties.band)), "topic colour, label and band on every finding");
+  assert.ok(!r.result.evidence.some((f) => f.properties._c === "#d1352a"), "red is the site's alone");
+  assert.ok(r.result.legend.length > 0 && r.result.legend.length <= 8 && r.result.legend.every((t) => colours.has(t.colour)), "a legend of at most eight colours");
+  assert.ok(r.result.rings.every((f) => /Polygon/.test(f.geometry.type) && /k?m$/.test(f.properties.label)), "rings labelled by distance");
+  r = await engine.call("map_layers", { run_id: "A".repeat(22), base: "https://asktobler.com" }, { places: [] }, { code: share.code });
+  assert.equal(r.result.report_url, `https://asktobler.com/report?run=${"A".repeat(22)}`);
+  // A rectangle is recorded as one, and the drawing map can start in rectangle mode.
+  r = await engine.call("save_drawn_site", { polygon: [[-3.61, 55.97], [-3.60, 55.97], [-3.60, 55.98], [-3.61, 55.98], [-3.61, 55.97]], shape: "rectangle" }, d4);
+  assert.equal(d4.places.at(-1).origin.shape, "rectangle");
+  assert.equal((await engine.call("draw_view", { start: "rectangle" }, d4)).result.start, "rectangle");
   console.log("mcp map view tests passed");
 }

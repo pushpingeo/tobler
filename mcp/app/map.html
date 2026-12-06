@@ -4,73 +4,117 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tobler map</title>
-<!-- The map view for MCP hosts (MCP Apps, spike, 5 Dec 2026). Served by tobler-mcp as ui://tobler/map.html with
-     MapLibre inlined, so nothing loads from anywhere but the basemap's host. Two modes: "show" (a run's site and
-     findings, or the desk's places) and "draw" (an area, or a point with a buffer, saved as a site through an app-only
-     tool, so the outline goes from this page to Tobler in code and never through the model). Diagnostics say what the
-     host allowed: that is the point of the spike. -->
+<!-- Tobler's map view for MCP hosts (MCP Apps). Served by tobler-mcp at ui://tobler/map-<hash>.html with MapLibre, the
+     MCP Apps SDK and Terra Draw inlined (js/vendor/mcp-view.js), so the frame loads nothing but the basemap. Two modes:
+     "show" (a run's site and findings, or the desk's places) and "draw" (an area, a rectangle, or a point and a buffer;
+     or a boundary file dropped on the map). Outlines and files go from this page to Tobler through tool calls, in
+     code, never through the model (invariant 3); the model is told a new site's name, size and where it is. -->
 <style>/*MAPLIBRE_CSS*/</style>
 <style>
-  :root { --ink: #1d2733; --muted: #5b6675; --line: #d6dbe1; --bg: #fff; --accent: #1f6fb2; --site: #d1352a; }
+  /* Tobler's own ink, paper and ranging-pole red (css/base.css, js/ws/map.js). */
+  :root { --ink: #15303c; --ink-2: #536a75; --paper: #f3f6f6; --rule: #d6dfe0; --sea: #2b6a80; --alert: #b8321f; --pole: #d1352a; --ok: #1d6b3a;
+    --font: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: light; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  #bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-  #bar .title { font-weight: 600; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  html, body { margin: 0; padding: 0; background: #fff; color: var(--ink); font: 13px/1.4 var(--font); -webkit-font-smoothing: antialiased; }
+  #wrap { border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: #fff; }
+  .full #wrap { border: 0; border-radius: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 7px 9px; }
+  #bar { border-bottom: 1px solid var(--rule); }
+  #title { font-weight: 700; margin-right: auto; min-width: 0; flex: 1 1 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button, select, input { font: inherit; color: var(--ink); }
-  button { border: 1px solid var(--line); background: #f6f8fa; border-radius: 6px; padding: 4px 9px; cursor: pointer; }
-  button:hover { background: #eef2f6; }
-  button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button.primary { background: var(--site); border-color: var(--site); color: #fff; }
-  button:disabled { opacity: .5; cursor: default; }
-  input[type=text], input[type=number] { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
-  input[type=number] { width: 80px; }
+  button { border: 1px solid var(--rule); background: #fff; border-radius: 8px; padding: 5px 10px; cursor: pointer; white-space: nowrap; min-height: 32px; }
+  button:hover { background: var(--paper); }
+  button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  button.go { background: var(--pole); border-color: var(--pole); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
+  input[type=text], input[type=number], select { border: 1px solid var(--rule); border-radius: 8px; padding: 4px 7px; min-height: 32px; background: #fff; }
+  input[type=number] { width: 84px; }
+  .group { display: inline-flex; gap: 0; }
+  .group button { border-radius: 0; margin-left: -1px; }
+  .group button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+  .group button:last-child { border-radius: 0 8px 8px 0; }
+  #drawbar, #filebar { display: none; border-bottom: 1px solid var(--rule); background: var(--paper); }
+  #drawbar.show, #filebar.show { display: flex; }
+  #hint { color: var(--ink-2); flex: 1 1 100%; }
   #map { position: relative; width: 100%; height: 420px; }
   #ov { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; }
-  #drawbar { display: none; gap: 6px; flex-wrap: wrap; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); background: #fbfcfd; }
-  #drawbar.show { display: flex; }
-  #hint { color: var(--muted); }
-  #status { padding: 6px 8px; color: var(--muted); min-height: 1.4em; }
-  #status.ok { color: #1d6b3a; }
-  #status.bad { color: #a12a20; }
-  #legend { padding: 4px 8px 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); }
-  #legend span i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-  details { padding: 4px 8px 8px; color: var(--muted); }
-  details pre { white-space: pre-wrap; word-break: break-word; font-size: 11px; max-height: 220px; overflow: auto; background: #f6f8fa; padding: 6px; border-radius: 6px; }
-  .maplibregl-popup-content { font-size: 12px; max-width: 260px; }
+  #drop { position: absolute; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; text-align: center; padding: 20px;
+    background: rgba(243, 246, 246, .9); border: 2px dashed var(--sea); color: var(--ink); font-weight: 600; }
+  #drop.show { display: flex; }
+  #status { padding: 7px 9px; color: var(--ink-2); min-height: 1.4em; border-top: 1px solid var(--rule); }
+  #status.ok { color: var(--ok); }
+  #status.bad { color: var(--alert); }
+  #after { display: none; padding: 0 9px 8px; gap: 6px; flex-wrap: wrap; }
+  #after.show { display: flex; }
+  #legend { padding: 0 9px 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-2); }
+  #legend:empty { display: none; }
+  #legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  #legend i.pole { background: repeating-linear-gradient(90deg, var(--pole) 0 3px, #fff 3px 6px); outline: 1.5px solid var(--ink); }
+  #filelist { display: grid; gap: 4px; flex: 1 1 100%; max-height: 180px; overflow: auto; }
+  #filelist label { display: flex; gap: 6px; align-items: baseline; }
+  details { padding: 2px 9px 8px; color: var(--ink-2); font-size: 11px; }
+  details pre { white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow: auto; background: var(--paper); padding: 6px; border-radius: 6px; }
+  .maplibregl-popup-content { font: 12px/1.4 var(--font); max-width: 260px; color: var(--ink); }
+  .sr { position: absolute; left: -9999px; }
+  /* A phone, or a narrow frame: short labels, bigger targets. */
+  .narrow .long { display: none; }
+  .narrow button, .narrow input, .narrow select { min-height: 40px; }
+  .narrow #title { flex-basis: 100%; }
+  body:not(.narrow) .short { display: none; }
 </style>
 </head>
 <body>
-<div id="bar">
-  <span class="title" id="title">Tobler map</span>
-  <button id="mShow" title="Show the site and findings">Show</button>
-  <button id="mArea" title="Draw an area: click each corner, double-click to finish">Draw area</button>
-  <button id="mPoint" title="Click a point and set a buffer">Point + buffer</button>
-  <button id="bCopy" title="Copy the map as a picture">Copy picture</button>
-  <button id="bDown" title="Download the map as a PNG" style="display:none">Download picture</button>
-  <button id="bOpen" title="Open the picture in a new tab, to save or copy">Open picture</button>
-  <button id="bFull" title="Full screen" style="display:none">Full screen</button>
+<div id="wrap">
+  <div id="bar" class="row">
+    <span id="title">Tobler map</span>
+    <span class="group" role="group" aria-label="Mark a site">
+      <button id="mArea" aria-pressed="false" title="Draw an area: tap each corner, then tap the first one to close it"><span class="long">Draw area</span><span class="short">Area</span></button>
+      <button id="mRect" aria-pressed="false" title="Draw a rectangle: tap one corner, then the opposite one"><span class="long">Rectangle</span><span class="short">Rect.</span></button>
+      <button id="mPoint" aria-pressed="false" title="Tap a point, then set a buffer"><span class="long">Point + buffer</span><span class="short">Point</span></button>
+    </span>
+    <button id="bFile" title="Use a boundary file (zip, GeoJSON, KML, KMZ, shapefile parts); or drop it on the map"><span class="long">Use a file</span><span class="short">File</span></button>
+    <button id="bPic" title="Copy, download or open this map as a picture" style="display:none">Picture</button>
+    <button id="bFull" title="Full screen" style="display:none" aria-pressed="false"><span class="long">Full screen</span><span class="short">⤢</span></button>
+    <input id="fileIn" type="file" multiple class="sr" accept=".zip,.kmz,.kml,.geojson,.json,.shp,.shx,.dbf,.prj,.cpg">
+  </div>
+  <div id="drawbar" class="row">
+    <span id="hint"></span>
+    <label id="radiusBox" style="display:none">Buffer <input id="radius" type="number" min="10" max="50000" step="10" value="500" inputmode="decimal">
+      <select id="unit" aria-label="Buffer unit"><option value="m">m</option><option value="km">km</option></select></label>
+    <input id="sname" type="text" placeholder="Name (optional)" maxlength="80" aria-label="Site name">
+    <button id="bClear">Clear</button>
+    <button id="bCancel">Cancel</button>
+    <button id="bSave" class="go" disabled>Use as site</button>
+  </div>
+  <div id="filebar" class="row">
+    <span id="fileHint"></span>
+    <div id="filelist"></div>
+    <button id="bFileGo" class="go">Use these</button>
+    <button id="bFileCancel">Cancel</button>
+  </div>
+  <div id="picbar" class="row" style="display:none; border-bottom:1px solid var(--rule); background:var(--paper)">
+    <span style="color:var(--ink-2)">This view as a picture:</span>
+    <button id="bCopy">Copy</button>
+    <button id="bDown" style="display:none">Download</button>
+    <button id="bOpen">Open</button>
+  </div>
+  <div id="map"><div id="drop">Drop the site's boundary file here<br>(a zip, GeoJSON, KML or KMZ, or a shapefile's parts)</div></div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="after"></div>
+  <div id="legend"></div>
+  <details id="diagBox"><summary>Details for Tobler, if something's wrong</summary>
+    <button id="bDiag">Copy details</button>
+    <pre id="diag"></pre>
+  </details>
 </div>
-<div id="drawbar">
-  <span id="hint"></span>
-  <label id="radiusBox" style="display:none">Buffer <input id="radius" type="number" min="10" step="10" value="500">
-    <select id="unit"><option value="m">m</option><option value="km">km</option></select></label>
-  <input id="sname" type="text" placeholder="Name (optional)" maxlength="80">
-  <button id="bUndo">Undo point</button>
-  <button id="bClear">Clear</button>
-  <button id="bSave" class="primary" disabled>Use as site</button>
-</div>
-<div id="map"></div>
-<div id="status"></div>
-<div id="legend"></div>
-<details id="diagBox"><summary>Diagnostics (what this host allowed)</summary>
-  <button id="bDiag">Copy diagnostics</button>
-  <pre id="diag"></pre>
-</details>
 <script>/*MAPLIBRE_JS*/</script>
+<script>/*VIEW_JS*/</script>
 <script>
 "use strict";
-// ---------- diagnostics ----------
-const VERSION = "0.5-spike";
+const VERSION = "1.0";
+// ---------- diagnostics: to the console ([tobler-map 1.0]) and the details box ----------
 const diag = [];
 const t0 = Date.now();
 function note(k, v) {
@@ -83,81 +127,74 @@ function note(k, v) {
 window.addEventListener("error", (e) => note("error", String(e.message || e.error || e)));
 window.addEventListener("unhandledrejection", (e) => note("rejection", String(e.reason?.message || e.reason)));
 document.addEventListener("securitypolicyviolation", (e) => note("csp blocked", `${e.violatedDirective} ${e.blockedURI}`));
-note("page", { ua: navigator.userAgent, origin: location.origin, dpr: devicePixelRatio, clipboard: !!navigator.clipboard?.write, maplibre: typeof maplibregl });
+note("page", { ua: navigator.userAgent, origin: location.origin, dpr: devicePixelRatio, maplibre: typeof maplibregl, sdk: typeof TV });
 
-// ---------- JSON-RPC over postMessage (MCP Apps, 2026-01-26) ----------
-let nextId = 1;
-const pending = new Map();
-const handlers = {};
-function send(msg) { window.parent.postMessage(msg, "*"); }
-function request(method, params, timeoutMs = 120000) {
-  const id = nextId++;
-  send({ jsonrpc: "2.0", id, method, params });
-  return new Promise((ok, fail) => {
-    const timer = setTimeout(() => { pending.delete(id); fail(new Error(`${method}: no answer`)); }, timeoutMs);
-    pending.set(id, { ok: (r) => { clearTimeout(timer); ok(r); }, fail: (e) => { clearTimeout(timer); fail(e); } });
-  });
-}
-function notify(method, params) { send({ jsonrpc: "2.0", method, params }); }
-window.addEventListener("message", (ev) => {
-  const m = ev.data;
-  if (!m || m.jsonrpc !== "2.0") return;
-  if (m.id != null && pending.has(m.id) && !m.method) {
-    const p = pending.get(m.id); pending.delete(m.id);
-    if (m.error) p.fail(new Error(m.error.message || JSON.stringify(m.error))); else p.ok(m.result);
-    return;
-  }
-  if (m.method) {
-    note("host →", m.method);
-    const h = handlers[m.method];
-    let result = {};
-    try { if (h) result = h(m.params || {}) || {}; } catch (e) { note("handler failed", `${m.method}: ${e.message}`); }
-    if (m.id != null) send({ jsonrpc: "2.0", id: m.id, result });
-  }
-});
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function status(text, cls = "") { const el = $("status"); el.textContent = text; el.className = cls; }
+
+// ---------- the host, through the MCP Apps SDK (Rob, 6 Dec: vendored) ----------
+const { App, TerraDraw, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawPointMode, TerraDrawSelectMode, TerraDrawRenderMode, TerraDrawMapLibreGLAdapter } = TV;
+const app = new App({ name: "tobler-map", version: VERSION }, { availableDisplayModes: ["inline", "fullscreen"] }, { autoResize: true });
+const S = { input: null, result: null, caps: {}, ctx: {}, layers: null, saved: [], drawKind: null, mode: "inline" };
 async function callTool(name, args) {
-  await initialized; // never before the handshake
-  const r = await request("tools/call", { name, arguments: args });
-  if (r?.isError) throw new Error(r.content?.[0]?.text || `${name} failed`);
+  const r = await app.callServerTool({ name, arguments: args });
+  if (r?.isError) throw new Error(r.content?.find((c) => c.type === "text")?.text || `${name} failed`);
   return r;
 }
-
-// ---------- state ----------
-const S = { host: null, caps: null, input: null, result: null, mode: null, draw: { kind: null, ring: [], point: null }, layers: null, saved: null };
-const $ = (id) => document.getElementById(id);
-function status(text, cls = "") { const el = $("status"); el.textContent = text; el.className = cls; sizeChanged(); }
-// The View's size, as the MCP Apps SDK measures it (5 Dec, 0.2): the document at max-content height, sent only after
-// the handshake and again whenever it changes. A host sizes the frame from this; a frame never sized can stay at 0.
-let sizing = false, lastW = 0, lastH = 0, ready = false;
-function sizeChanged() {
-  if (!ready || sizing) return;
-  sizing = true;
-  requestAnimationFrame(() => {
-    sizing = false;
-    const el = document.documentElement, was = el.style.height;
-    el.style.height = "max-content";
-    const h = Math.ceil(el.getBoundingClientRect().height);
-    el.style.height = was;
-    const w = Math.ceil(window.innerWidth);
-    if (w !== lastW || h !== lastH) { lastW = w; lastH = h; notify("ui/notifications/size-changed", { width: w, height: h }); }
-  });
+async function tellModel(text) {
+  if (!S.caps.updateModelContext) { note("update-model-context", "not offered"); return false; }
+  try { await app.updateModelContext({ content: [{ type: "text", text }] }); note("update-model-context", "ok"); return true; }
+  catch (e) { note("update-model-context failed", e.message); return false; }
 }
+// A button under the map that sends the person's next message for them (ui/message), where the host allows it.
+function offerAsk(label, text) {
+  const box = $("after");
+  box.innerHTML = "";
+  if (!S.caps.message) { box.classList.remove("show"); return; }
+  const b = document.createElement("button"); b.className = "primary"; b.textContent = label;
+  b.onclick = async () => {
+    b.disabled = true;
+    try { const r = await app.sendMessage({ role: "user", content: [{ type: "text", text }] }); if (r?.isError) throw new Error("refused"); note("message", "ok"); }
+    catch (e) { b.disabled = false; note("message failed", e.message); status(`Your app didn't take the message (${e.message}). Type it in the chat instead.`, "bad"); }
+  };
+  box.append(b); box.classList.add("show");
+}
+
+// ---------- layout: inline or full screen; narrow frames and phones ----------
+function layout() {
+  const c = S.ctx || {}, dims = c.containerDimensions || {};
+  const narrow = (dims.width || window.innerWidth) < 560 || c.platform === "mobile";
+  document.body.classList.toggle("narrow", narrow);
+  document.body.classList.toggle("full", S.mode === "fullscreen");
+  const inset = c.safeAreaInsets || { top: 0, right: 0, bottom: 0, left: 0 };
+  document.body.style.padding = S.mode === "fullscreen" ? `${inset.top}px ${inset.right}px ${inset.bottom}px ${inset.left}px` : "";
+  let h;
+  if (S.mode === "fullscreen") {
+    const others = [...$("wrap").children].filter((el) => el.id !== "map").reduce((n, el) => n + el.getBoundingClientRect().height, 0);
+    h = Math.max(240, (dims.height || window.innerHeight) - others - inset.top - inset.bottom - 2);
+  } else {
+    h = narrow ? 340 : 420;
+    if (dims.maxHeight) h = Math.min(h, Math.max(220, dims.maxHeight - 160));
+  }
+  $("map").style.height = `${Math.round(h)}px`;
+  map?.resize();
+}
+window.addEventListener("resize", layout);
 
 // ---------- the map ----------
 const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
-const SITE = "#d1352a";
-// At most eight colours on a map, red the site's alone: six for the first six flags, grey for the rest.
-const FLAG_COLOURS = ["#1f6fb2", "#2a9d8f", "#e09a1f", "#7b5ea7", "#3d8b3d", "#c2589b"];
-const OTHER = "#8a8f98";
-let map = null;
-// If the host's CSP blocks blob: workers, MapLibre starts but can't parse any data (5 Dec, a stand-in host with no
-// worker-src): no basemap, no GeoJSON. Then Tobler's own shapes are painted on a 2D overlay from the map's projection,
-// so showing, drawing and the picture still work, on a blank background.
-const OV = { on: false, canvas: null, data: { evidence: [], places: [], site: [], sketch: [] } };
+const C = { ink: "#15303c", white: "#ffffff", pole: "#d1352a", sea: "#2b6a80" };
+const BAND_OPACITY = { near: 1, close: 0.75, wider: 0.45 }; // js/findings.js
+let map = null, draw = null;
+// If the host's CSP blocks blob: workers, MapLibre starts but can't parse any data. Tobler's own shapes are then
+// painted on a 2D overlay from the map's projection, so showing, drawing and the picture still work on a plain ground.
+const OV = { on: false, canvas: null, data: { evidence: [], places: [], site: [], sketch: [], rings: [] } };
+const empty = () => ({ type: "FeatureCollection", features: [] });
 function setData(id, fc) {
   OV.data[id] = fc.features || [];
-  map.getSource(id)?.setData(fc);
-  if (OV.on) paintOverlay();
+  map?.getSource(id)?.setData(fc);
+  if (OV.on && OV.canvas) paintOverlay();
 }
 async function probeWorkers() {
   try {
@@ -169,14 +206,11 @@ async function probeWorkers() {
   } catch (e) { note("worker probe", e.message); return false; }
 }
 function paintOverlay(target = null, dy = 0) {
-  const c = target ? null : OV.canvas;
-  const g = target || c.getContext("2d");
-  const k = devicePixelRatio || 1;
+  const c = target ? null : OV.canvas, g = target || c.getContext("2d"), k = devicePixelRatio || 1;
   if (!target) {
     const el = map.getContainer();
     c.width = el.clientWidth * k; c.height = el.clientHeight * k; c.style.width = el.clientWidth + "px"; c.style.height = el.clientHeight + "px";
-    g.setTransform(k, 0, 0, k, 0, 0);
-    g.clearRect(0, 0, c.width, c.height);
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, c.width, c.height);
   }
   const pt = (q) => { const p = map.project(q); return [p.x, p.y + dy / k]; };
   const path = (geom) => {
@@ -185,234 +219,340 @@ function paintOverlay(target = null, dy = 0) {
     for (const r of rings) r.forEach((q, i) => { const [x, y] = pt(q); i ? g.lineTo(x, y) : g.moveTo(x, y); });
     return /Polygon/.test(geom.type);
   };
-  const draw = (fs, colour, { fill = 0.15, width = 1.6, dash = null } = {}) => {
+  const paint = (fs, colour, { fill = 0.14, width = 2, dash = null, pole = false } = {}) => {
     for (const f of fs) {
       const geom = f.geometry; if (!geom) continue;
       const col = f.properties?._c || colour;
       if (geom.type === "Point" || geom.type === "MultiPoint") {
-        for (const q of geom.type === "Point" ? [geom.coordinates] : geom.coordinates) { const [x, y] = pt(q); g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fillStyle = col; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1; g.setLineDash([]); g.stroke(); }
+        for (const q of geom.type === "Point" ? [geom.coordinates] : geom.coordinates) { const [x, y] = pt(q); g.beginPath(); g.arc(x, y, 5, 0, 7); g.fillStyle = col; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.setLineDash([]); g.stroke(); }
         continue;
       }
       const poly = path(geom);
       if (poly && fill) { g.globalAlpha = fill; g.fillStyle = col; g.fill("evenodd"); g.globalAlpha = 1; }
-      g.strokeStyle = col; g.lineWidth = width; g.setLineDash(dash || []); g.stroke();
+      if (pole) {
+        g.setLineDash([]); g.strokeStyle = C.ink; g.lineWidth = 6.5; g.stroke();
+        g.strokeStyle = C.white; g.lineWidth = 4.5; g.stroke();
+        g.setLineDash([7, 7]); g.strokeStyle = C.pole; g.stroke();
+      } else { g.strokeStyle = col; g.lineWidth = width; g.setLineDash(dash || []); g.stroke(); }
     }
     g.setLineDash([]);
   };
-  draw(OV.data.evidence, OTHER, { fill: 0.22 });
-  draw(OV.data.places, SITE, { fill: 0.06, width: 1.5, dash: [6, 4] });
-  draw(OV.data.site, SITE, { fill: 0.08, width: 2.6 });
-  draw(OV.data.sketch, SITE, { fill: 0.12, width: 2.2, dash: [4, 2] });
+  paint(OV.data.rings, C.ink, { fill: 0, width: 1, dash: [3, 3] });
+  paint(OV.data.evidence, "#5f6b73");
+  paint(OV.data.places, C.pole, { fill: 0.05, pole: true });
+  paint(OV.data.site, C.pole, { fill: 0.07, pole: true });
+  paint(OV.data.sketch, C.pole, { fill: 0.1, width: 2.5, dash: [5, 3] });
 }
+// The basemap Tobler's page uses; if its style can't be fetched, a plain ground, as the page does.
+const PLAIN = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#eef1ee" } }] };
 function startMap() {
-  if (typeof maplibregl === "undefined") { note("maplibre missing"); status("The map library didn't load in this host.", "bad"); return; }
+  if (typeof maplibregl === "undefined") { note("maplibre missing"); status("The map library didn't load in this app.", "bad"); return; }
   try {
     map = new maplibregl.Map({ container: "map", style: BASEMAP, center: [-3.6, 55.95], zoom: 5, attributionControl: { compact: true },
-      preserveDrawingBuffer: true, canvasContextAttributes: { preserveDrawingBuffer: true } });
+      preserveDrawingBuffer: true, canvasContextAttributes: { preserveDrawingBuffer: true }, cooperativeGestures: S.ctx?.platform === "mobile" && S.mode !== "fullscreen" });
   } catch (e) { note("map failed", e.message); status(`The map couldn't start here: ${e.message}`, "bad"); return; }
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
-  map.on("error", (e) => note("map error", String(e?.error?.message || e?.message || e)));
-  map.on("load", () => {
-    note("map loaded");
-    const empty = { type: "FeatureCollection", features: [] };
-    for (const id of ["evidence", "places", "site", "sketch"]) map.addSource(id, { type: "geojson", data: empty });
-    map.addLayer({ id: "ev-fill", type: "fill", source: "evidence", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": ["get", "_c"], "fill-opacity": 0.22 } });
-    map.addLayer({ id: "ev-line", type: "line", source: "evidence", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": ["get", "_c"], "line-width": 1.6 } });
-    map.addLayer({ id: "ev-pt", type: "circle", source: "evidence", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": ["get", "_c"], "circle-radius": 4.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1 } });
-    map.addLayer({ id: "pl-fill", type: "fill", source: "places", paint: { "fill-color": SITE, "fill-opacity": 0.06 } });
-    map.addLayer({ id: "pl-line", type: "line", source: "places", paint: { "line-color": SITE, "line-width": 1.5, "line-dasharray": [3, 2] } });
-    map.addLayer({ id: "site-fill", type: "fill", source: "site", paint: { "fill-color": SITE, "fill-opacity": 0.08 } });
-    map.addLayer({ id: "site-line", type: "line", source: "site", paint: { "line-color": SITE, "line-width": 2.6 } });
-    map.addLayer({ id: "sk-fill", type: "fill", source: "sketch", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": SITE, "fill-opacity": 0.12 } });
-    map.addLayer({ id: "sk-line", type: "line", source: "sketch", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": SITE, "line-width": 2.2, "line-dasharray": [2, 1] } });
-    map.addLayer({ id: "sk-pt", type: "circle", source: "sketch", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": "#fff", "circle-radius": 4, "circle-stroke-color": SITE, "circle-stroke-width": 2 } });
-    for (const l of ["ev-fill", "ev-line", "ev-pt"]) {
-      map.on("click", l, (e) => { if (S.draw.kind) return; const p = e.features[0].properties; popup(e.lngLat, p); });
-      map.on("mouseenter", l, () => { if (!S.draw.kind) map.getCanvas().style.cursor = "pointer"; });
-      map.on("mouseleave", l, () => { if (!S.draw.kind) map.getCanvas().style.cursor = ""; });
-    }
-    map.on("click", onMapClick);
-    if (OV.on) {
-      OV.canvas = document.createElement("canvas"); OV.canvas.id = "ov";
-      map.getContainer().appendChild(OV.canvas);
-      for (const ev of ["move", "resize"]) map.on(ev, () => paintOverlay());
-      map.getContainer().style.background = "#f4f5f2";
-      status("This host doesn't let the map use background workers, so there's no basemap: outlines only.", "bad");
-    }
-    map.on("dblclick", (e) => { if (S.draw.kind === "area") { e.preventDefault(); finishArea(); } });
-    map.on("idle", () => { if (!S.idleNoted) { S.idleNoted = true; note("map idle (tiles drawn)"); } });
-    maybeStart();
+  let started = false;
+  const fallback = setTimeout(() => { if (!started) { note("basemap slow", "plain ground"); map.setStyle(PLAIN); } }, 8000);
+  map.on("error", (e) => {
+    const m = String(e?.error?.message || e?.message || e);
+    note("map error", m);
+    if (!started && /style|fetch|Failed|NetworkError/i.test(m)) { clearTimeout(fallback); map.setStyle(PLAIN); }
   });
+  // "style.load", not "load": a hidden frame may never render (lesson from demo 1).
+  const onStyle = () => {
+    if (started) return;
+    started = true; clearTimeout(fallback);
+    note("map style loaded", map.getStyle()?.layers?.length > 1 ? "basemap" : "plain ground");
+    addLayers();
+    startDraw();
+    maybeStart();
+  };
+  map.on("style.load", onStyle);
+  map.on("idle", () => { if (!S.idleNoted) { S.idleNoted = true; note("map idle (tiles drawn)"); } });
 }
-function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function addLayers() {
+  for (const id of ["rings", "evidence", "places", "site", "sketch"]) map.addSource(id, { type: "geojson", data: empty() });
+  const emphasis = ["match", ["get", "band"], "near", BAND_OPACITY.near, "close", BAND_OPACITY.close, BAND_OPACITY.wider];
+  const poly = ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]];
+  map.addLayer({ id: "rings-line", type: "line", source: "rings", paint: { "line-color": C.ink, "line-width": 1, "line-opacity": 0.35, "line-dasharray": [3, 3] } });
+  // Findings by topic (js/findings.js colours, sent with the layers), distance as emphasis, big areas quiet underneath.
+  map.addLayer({ id: "ev-fill", type: "fill", source: "evidence", filter: poly, layout: { "fill-sort-key": ["-", 0, ["coalesce", ["get", "area_km2"], 0]] },
+    paint: { "fill-color": ["get", "_c"], "fill-opacity": ["case", ["==", ["get", "big"], true], 0.03, ["*", 0.14, emphasis]] } });
+  map.addLayer({ id: "ev-line", type: "line", source: "evidence", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": ["get", "_c"], "line-width": ["case", ["==", ["get", "big"], true], 1, 2], "line-opacity": emphasis } });
+  map.addLayer({ id: "ev-pt", type: "circle", source: "evidence", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": ["match", ["get", "band"], "near", 6, 5], "circle-color": ["get", "_c"], "circle-opacity": emphasis, "circle-stroke-color": C.white, "circle-stroke-width": 1.5 } });
+  // The site and places: Tobler's ranging pole (ink halo, white, red dashes).
+  for (const [src, op] of [["places", 0.55], ["site", 1]]) {
+    const solid = ["!=", ["geometry-type"], "Point"];
+    map.addLayer({ id: `${src}-fill`, type: "fill", source: src, filter: poly, paint: { "fill-color": C.pole, "fill-opacity": src === "site" ? 0.07 : 0.04 } });
+    map.addLayer({ id: `${src}-halo`, type: "line", source: src, filter: solid, paint: { "line-color": C.ink, "line-width": 6.5, "line-opacity": 0.85 * op } });
+    map.addLayer({ id: `${src}-white`, type: "line", source: src, filter: solid, paint: { "line-color": C.white, "line-width": 4.5, "line-opacity": op } });
+    map.addLayer({ id: `${src}-red`, type: "line", source: src, filter: solid, paint: { "line-color": C.pole, "line-width": 4.5, "line-dasharray": [1.6, 1.6], "line-opacity": op } });
+  }
+  // The buffer round a point being drawn (display only: the site is made again on Tobler's server, geodesic).
+  map.addLayer({ id: "sk-fill", type: "fill", source: "sketch", paint: { "fill-color": C.pole, "fill-opacity": 0.08 } });
+  map.addLayer({ id: "sk-line", type: "line", source: "sketch", paint: { "line-color": C.pole, "line-width": 2.5, "line-dasharray": [2, 1.5] } });
+  if (map.getStyle().glyphs) {
+    const text = { "text-size": 11, "text-font": ["Noto Sans Bold"], "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true };
+    map.addLayer({ id: "ev-label", type: "symbol", source: "evidence", filter: ["==", ["get", "label_on"], true], layout: { ...text, "text-field": ["get", "name"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    map.addLayer({ id: "rings-label", type: "symbol", source: "rings", layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 10, "text-font": ["Noto Sans Bold"] }, paint: { "text-color": C.ink, "text-opacity": 0.6, "text-halo-color": C.white, "text-halo-width": 1.4 } });
+  }
+  for (const l of ["ev-fill", "ev-line", "ev-pt"]) {
+    map.on("click", l, (e) => { if (S.drawKind) return; popup(e.lngLat, e.features[0].properties); });
+    map.on("mouseenter", l, () => { if (!S.drawKind) map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", l, () => { if (!S.drawKind) map.getCanvas().style.cursor = ""; });
+  }
+  if (OV.on) {
+    OV.canvas = document.createElement("canvas"); OV.canvas.id = "ov";
+    map.getContainer().appendChild(OV.canvas);
+    for (const ev of ["move", "resize"]) map.on(ev, () => paintOverlay());
+    status("This app doesn't let the map use background workers, so there's no basemap: outlines only.", "bad");
+  }
+}
 function popup(at, p) {
-  const where = p.relation === "within" || p.relation === "covers" || p.relation === "crosses" ? `on the site (${esc(p.relation)})` : p.distance_km != null ? `${esc(p.distance_km)} km from the site` : "";
-  const html = `<b>${esc(p.name)}</b><br>${where}${p.flag ? `<br>Cited by ${esc(p.flag)}` : ""}<br><span style="color:#5b6675">${esc(p.publisher || p.dataset)}${p.licence ? ` · ${esc(p.licence)}` : ""}</span>`;
+  const where = ["within", "covers", "crosses"].includes(p.relation) ? `on the site (${esc(p.relation)})` : p.distance_km != null ? `${esc(p.distance_km)} km from the site` : "";
+  const html = `<b>${esc(p.name)}</b><br>${esc(p.topic || "")}${where ? ` · ${where}` : ""}${p.flag ? `<br>Cited by ${esc(p.flag)}` : ""}<br><span style="color:#536a75">${esc(p.publisher || p.dataset)}${p.licence ? ` · ${esc(p.licence)}` : ""}</span>`;
   new maplibregl.Popup({ closeButton: true }).setLngLat(at).setHTML(html).addTo(map);
 }
-function bboxOf(fc) {
+function bboxOf(fs) {
   let b = [Infinity, Infinity, -Infinity, -Infinity];
-  const walk = (c) => { if (typeof c[0] === "number") { b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])]; } else for (const x of c) walk(x); };
-  for (const f of fc.features || []) if (f.geometry) walk(f.geometry.coordinates);
+  const walk = (c) => { if (typeof c[0] === "number") b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])]; else for (const x of c) walk(x); };
+  for (const f of fs) if (f?.geometry) walk(f.geometry.coordinates);
   return Number.isFinite(b[0]) ? b : null;
 }
-function fit(b, pad = 40) { if (!b || !map) return; if (b[0] === b[2] && b[1] === b[3]) map.jumpTo({ center: [b[0], b[1]], zoom: 13 }); else map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad, duration: 0, maxZoom: 16 }); }
+function fit(b, pad = 36) { if (!b || !map) return; if (b[0] === b[2] && b[1] === b[3]) map.jumpTo({ center: [b[0], b[1]], zoom: 14 }); else map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad, duration: 0, maxZoom: 16 }); }
 
-// ---------- show ----------
-async function showLayers() {
-  const a = S.result?.structuredContent || {};
-  const args = a.run_id ? { run_id: a.run_id } : a.place ? { place: a.place } : {};
+// ---------- show: a run's site and findings, or the desk's places ----------
+async function showLayers(args) {
   status("Fetching the map's layers from Tobler…");
   let r;
-  try { r = await callTool("map_layers", args); } catch (e) { note("map_layers failed", e.message); status(`Couldn't fetch the layers: ${e.message}`, "bad"); return; }
+  try { r = await callTool("map_layers", args); } catch (e) { note("map_layers failed", e.message); status(`Couldn't fetch the layers: ${e.message}`, "bad"); return null; }
   const L = r.structuredContent || {};
   S.layers = L;
   note("map_layers", { kind: L.kind, site: !!L.site, evidence: L.evidence?.length, places: L.places?.length, bytes: JSON.stringify(L).length });
-  const colourOf = new Map((L.flags || []).map((f, i) => [f.id, FLAG_COLOURS[i] || OTHER]));
-  const ev = (L.evidence || []).map((f) => ({ ...f, properties: { ...f.properties, _c: colourOf.get(f.properties.flag) || OTHER } }));
-  setData("evidence", { type: "FeatureCollection", features: ev });
+  setData("evidence", { type: "FeatureCollection", features: L.evidence || [] });
   setData("site", { type: "FeatureCollection", features: L.site ? [L.site] : [] });
   setData("places", { type: "FeatureCollection", features: L.places || [] });
+  setData("rings", { type: "FeatureCollection", features: L.rings || [] });
   $("title").textContent = L.title || "Tobler map";
-  const legend = [];
-  if (L.site) legend.push(`<span><i style="background:${SITE}"></i>The site</span>`);
-  (L.flags || []).slice(0, 6).forEach((f, i) => legend.push(`<span title="${esc(f.risk)}"><i style="background:${FLAG_COLOURS[i]}"></i>${esc(f.id)} ${esc(short(f.risk))}</span>`));
-  if ((L.flags || []).length > 6 || ev.some((f) => f.properties._c === OTHER)) legend.push(`<span><i style="background:${OTHER}"></i>Other findings</span>`);
-  if (!L.site && (L.places || []).length) legend.push(`<span><i style="background:${SITE};opacity:.5"></i>Places on your desk</span>`);
-  $("legend").innerHTML = legend.join("");
-  const all = { type: "FeatureCollection", features: [...(L.site ? [L.site] : []), ...(L.places || []), ...(L.site ? [] : ev)] };
-  fit(L.view_bbox || bboxOf(all));
-  status(L.note || (L.site ? `${ev.length} findings drawn. Figures come only from the screen's written results; this map is a display, not a survey.` : `${(L.places || []).length} place(s) drawn.`), "ok");
+  legend();
+  return L;
 }
-const short = (s) => { s = String(s || ""); const c = s.split(/[,:(]/)[0]; return c.length > 46 ? c.slice(0, 45) + "…" : c; };
+function legend() {
+  const L = S.layers || {}, out = [];
+  if (L.site) out.push(`<span><i class="pole"></i>The site</span>`);
+  else if ((L.places || []).length || S.saved.length) out.push(`<span><i class="pole"></i>${L.kind === "places" && (L.places || []).length === 1 ? "The site" : "Your sites"}</span>`);
+  for (const t of L.legend || []) out.push(`<span><i style="background:${esc(t.colour)}"></i>${esc(t.label)}</span>`);
+  if ((L.rings || []).length) out.push(`<span>Dashed rings: distance from the site</span>`);
+  $("legend").innerHTML = out.join("");
+}
 
-// ---------- draw ----------
-function setMode(kind) {
-  S.draw = { kind, ring: [], point: null };
-  for (const [id, k] of [["mShow", null], ["mArea", "area"], ["mPoint", "point"]]) $(id).classList.toggle("on", k === kind);
+// ---------- draw: Terra Draw (as Tobler's page uses), one shape at a time, adjustable before it's used ----------
+const POLE_STYLE = { fillColor: C.pole, fillOpacity: 0.1, outlineColor: C.pole, outlineWidth: 3 };
+function startDraw() {
+  // Without workers Terra Draw still takes the clicks; what it holds is painted on the overlay (sketchChanged).
+  const sel = (m) => ({ feature: { draggable: true, coordinates: m === "polygon" ? { midpoints: true, draggable: true, deletable: true } : m === "rectangle" ? { draggable: true, resizable: "opposite" } : undefined } });
+  try {
+    draw = new TerraDraw({
+      adapter: new TerraDrawMapLibreGLAdapter({ map }),
+      modes: [
+        new TerraDrawSelectMode({ flags: { polygon: sel("polygon"), rectangle: sel("rectangle"), point: sel("point") }, keyEvents: { deselect: null, delete: "Delete", rotate: null, scale: null },
+          styles: { selectedPolygonColor: C.pole, selectedPolygonFillOpacity: 0.12, selectedPolygonOutlineColor: C.pole, selectedPolygonOutlineWidth: 3,
+            selectionPointColor: C.white, selectionPointOutlineColor: C.pole, selectionPointOutlineWidth: 2, selectionPointWidth: 6,
+            midPointColor: C.pole, midPointOutlineColor: C.white, midPointWidth: 4, selectedPointColor: C.pole, selectedPointWidth: 7, selectedPointOutlineColor: C.white, selectedPointOutlineWidth: 2 } }),
+        new TerraDrawPolygonMode({ styles: { ...POLE_STYLE, closingPointColor: C.white, closingPointOutlineColor: C.pole, closingPointWidth: 6, closingPointOutlineWidth: 2 } }),
+        new TerraDrawRectangleMode({ styles: POLE_STYLE }),
+        new TerraDrawPointMode({ styles: { pointColor: C.pole, pointWidth: 7, pointOutlineColor: C.white, pointOutlineWidth: 2 } }),
+      ],
+    });
+    draw.start();
+    draw.setMode("select");
+    draw.on("finish", (id, ctx) => {
+      if (ctx?.action !== "draw") { sketchChanged(); return; }
+      // Keep only the newest shape, then hand it to select mode so it can be adjusted at once.
+      for (const f of draw.getSnapshot()) if (f.id !== id) draw.removeFeatures([f.id]);
+      draw.setMode("select");
+      try { draw.selectFeature(id); } catch { /* not selectable */ }
+      S.shapeId = id;
+      hint();
+      sketchChanged();
+    });
+    draw.on("change", () => sketchChanged());
+    note("terra draw", "ready");
+  } catch (e) { note("terra draw failed", e.message); for (const id of ["mArea", "mRect", "mPoint"]) $(id).disabled = true; }
+}
+const HINTS = {
+  polygon: ["Tap each corner of the site; tap the first corner again to close it.", "Drag a corner or a midpoint to adjust it; Clear to start again."],
+  rectangle: ["Tap one corner, then the opposite corner.", "Drag a corner to resize it, or the middle to move it."],
+  point: ["Tap the centre of the site, then set the buffer.", "Drag the point to move it; change the buffer if you need to."],
+};
+function shape() { const snap = draw?.getSnapshot() || []; return snap.find((f) => f.id === S.shapeId) || null; }
+function hint() { const k = S.drawKind; $("hint").textContent = k ? HINTS[k][shape() ? 1 : 0] : ""; }
+function setDraw(kind) {
+  if (!draw) return;
+  S.drawKind = kind; S.shapeId = null;
+  draw.clear();
+  for (const [id, k] of [["mArea", "polygon"], ["mRect", "rectangle"], ["mPoint", "point"]]) $(id).setAttribute("aria-pressed", String(k === kind));
   $("drawbar").classList.toggle("show", !!kind);
   $("radiusBox").style.display = kind === "point" ? "" : "none";
-  $("bUndo").style.display = kind === "area" ? "" : "none";
-  $("hint").textContent = kind === "area" ? "Click each corner of the area; double-click (or click the first point) to finish." : kind === "point" ? "Click the centre, then set the buffer." : "";
-  if (map) {
-    kind ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable();
-    map.getCanvas().style.cursor = kind ? "crosshair" : "";
-  }
-  redrawSketch();
-  sizeChanged();
+  draw.setMode(kind || "select");
+  if (map) { kind ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable(); }
+  if (kind) { $("filebar").classList.remove("show"); $("picbar").style.display = "none"; }
+  hint(); sketchChanged(); layout();
 }
-function onMapClick(e) {
-  const k = S.draw.kind;
-  if (!k) return;
-  const p = [+e.lngLat.lng.toFixed(7), +e.lngLat.lat.toFixed(7)];
-  if (k === "point") { S.draw.point = p; redrawSketch(); return; }
-  if (S.draw.closed) return;
-  const r = S.draw.ring;
-  if (r.length >= 3) {
-    const first = map.project(r[0]), here = map.project(p);
-    if (Math.hypot(first.x - here.x, first.y - here.y) < 10) { finishArea(); return; }
-  }
-  r.push(p);
-  redrawSketch();
-}
-function finishArea() {
-  const r = S.draw.ring;
-  // A double-click also lands as two clicks: drop a repeated last point.
-  while (r.length > 1 && Math.abs(r.at(-1)[0] - r.at(-2)[0]) < 1e-7 && Math.abs(r.at(-1)[1] - r.at(-2)[1]) < 1e-7) r.pop();
-  if (r.length < 3) { status("An area needs at least three corners.", "bad"); return; }
-  S.draw.closed = true;
-  redrawSketch();
-}
-// A circle for display only: the site Tobler makes is computed again on the server (geodesic, in code).
+function radiusM() { const v = +$("radius").value; return $("unit").value === "km" ? v * 1000 : v; }
+// A circle for display only: the site Tobler makes is computed again on its server (geodesic, in code).
 function previewCircle(c, m) {
   const R = 6371008.8, d = m / R, lat = c[1] * Math.PI / 180, lon = c[0] * Math.PI / 180, out = [];
-  for (let i = 0; i <= 64; i++) {
-    const b = 2 * Math.PI * i / 64;
+  for (let i = 0; i <= 72; i++) {
+    const b = 2 * Math.PI * i / 72;
     const la = Math.asin(Math.sin(lat) * Math.cos(d) + Math.cos(lat) * Math.sin(d) * Math.cos(b));
     const lo = lon + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(lat), Math.cos(d) - Math.sin(lat) * Math.sin(la));
     out.push([lo * 180 / Math.PI, la * 180 / Math.PI]);
   }
   return out;
 }
-function radiusM() { const v = +$("radius").value; return $("unit").value === "km" ? v * 1000 : v; }
-function redrawSketch() {
-  if (!map?.getSource("sketch")) return;
-  const fs = [], d = S.draw;
-  if (d.kind === "area" && d.ring.length) {
-    for (const p of d.ring) fs.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } });
-    if (d.closed) fs.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[...d.ring, d.ring[0]]] } });
-    else if (d.ring.length > 1) fs.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: d.ring } });
-  }
-  if (d.kind === "point" && d.point) {
-    fs.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: d.point } });
-    const m = radiusM();
-    if (m > 0) fs.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [previewCircle(d.point, m)] } });
-  }
+function sketchChanged() {
+  const f = shape();
+  const fs = [];
+  if (f && S.drawKind === "point" && radiusM() > 0) fs.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [previewCircle(f.geometry.coordinates, radiusM())] } });
+  if (OV.on && draw) fs.push(...draw.getSnapshot().map((x) => ({ type: "Feature", properties: {}, geometry: x.geometry })));
   setData("sketch", { type: "FeatureCollection", features: fs });
-  $("bSave").disabled = !((d.kind === "area" && d.closed) || (d.kind === "point" && d.point && radiusM() >= 10));
+  const r = radiusM();
+  $("bSave").disabled = !f || (S.drawKind === "point" && !(r >= 10 && r <= 50000));
+  hint();
 }
 async function save() {
-  const d = S.draw, name = $("sname").value.trim();
-  const args = d.kind === "area" ? { polygon: [...d.ring, d.ring[0]] } : { point: d.point, radius_m: radiusM() };
+  const f = shape(), name = $("sname").value.trim();
+  if (!f) return;
+  const kind = S.drawKind;
+  const r6 = (p) => [+p[0].toFixed(7), +p[1].toFixed(7)];
+  const args = kind === "point" ? { point: r6(f.geometry.coordinates), radius_m: radiusM() } : { polygon: f.geometry.coordinates[0].map(r6) };
+  if (kind === "rectangle") args.shape = "rectangle";
   if (name) args.name = name;
   $("bSave").disabled = true;
   status("Sending the outline to Tobler…");
-  let r;
-  try { r = await callTool("save_drawn_site", args); } catch (e) { note("save failed", e.message); status(`Tobler couldn't use it: ${e.message}`, "bad"); $("bSave").disabled = false; return; }
-  const P = r.structuredContent?.place || {};
-  S.saved = P;
-  note("saved", P);
-  const size = P.area_km2 != null ? (P.area_km2 >= 1 ? `${P.area_km2} km²` : `${Math.round(P.area_km2 * 1000) / 10} ha`) : "";
-  const line = `The person drew a site on Tobler's map: "${P.name}"${size ? `, ${size}` : ""}${P.where ? `, ${P.where}` : ""}. It is on their Tobler desk (made: drawn${d.kind === "point" ? `, a ${args.radius_m} m buffer round a point` : ""}). Use the place name "${P.name}" with plan_screen; Tobler measured it in code.`;
-  try { await request("ui/update-model-context", { content: [{ type: "text", text: line }] }); note("update-model-context", "ok"); }
-  catch (e) { note("update-model-context failed", e.message); }
-  status(`Saved as "${P.name}"${size ? ` (${size})` : ""}. Tell Claude what's planned there, or press "Ask Claude to plan a screen".`, "ok");
-  showAskButton(P.name);
+  let res;
+  try { res = await callTool("save_drawn_site", args); } catch (e) { note("save failed", e.message); status(`Tobler couldn't use it: ${e.message}`, "bad"); $("bSave").disabled = false; return; }
+  const P = res.structuredContent?.place || {};
+  note("saved", { name: P.name, area_km2: P.area_km2 });
+  const how = kind === "point" ? `a ${args.radius_m >= 1000 ? `${args.radius_m / 1000} km` : `${args.radius_m} m`} buffer round a point` : kind === "rectangle" ? "a rectangle" : "an area";
+  placeMade([res.structuredContent?.feature].filter(Boolean), [P], `drawn on Tobler's map (${how})`);
   $("sname").value = "";
-  OV.data.places = [...OV.data.places, ...(r.structuredContent?.feature ? [r.structuredContent.feature] : [])];
-  setData("places", { type: "FeatureCollection", features: OV.data.places });
-  setMode(null);
+  setDraw(null);
 }
-function showAskButton(name) {
-  let b = $("bAsk");
-  if (!b) { b = document.createElement("button"); b.id = "bAsk"; b.className = "primary"; $("status").after(b); }
-  b.textContent = "Ask Claude to plan a screen";
-  b.disabled = false;
-  b.onclick = async () => {
-    try { await request("ui/message", { role: "user", content: [{ type: "text", text: `I've drawn my site "${name}" on the map. Please plan a screen for it.` }] }); note("ui/message", "ok"); b.disabled = true; }
-    catch (e) { note("ui/message failed", e.message); status(`The host didn't take the message (${e.message}). Type it in the chat instead.`, "bad"); }
-  };
-  sizeChanged();
+const sizeOf = (P) => (P.area_km2 == null ? "" : P.area_km2 >= 1 ? `${P.area_km2} km²` : `${Math.round(P.area_km2 * 1000) / 10} ha`);
+// A site was made (drawn or from a file): draw it, tell the model its name, size and where it is (never its corners),
+// and offer to ask for a plan.
+async function placeMade(features, places, how) {
+  S.saved.push(...features);
+  setData("places", { type: "FeatureCollection", features: [...(S.layers?.places || []), ...S.saved] });
+  legend();
+  fit(bboxOf(features), 50);
+  const list = places.map((P) => `"${P.name}"${sizeOf(P) ? `, ${sizeOf(P)}` : ""}${P.where ? `, ${P.where}` : ""}`).join("; ");
+  const names = places.map((P) => `"${P.name}"`).join(", ");
+  await tellModel(`The person made ${places.length > 1 ? "sites" : "a site"} ${how}: ${list}. ${places.length > 1 ? "They are" : "It is"} on their Tobler desk. Tobler placed and measured ${places.length > 1 ? "them" : "it"} in code: use ${places.length > 1 ? "these names" : "this name"} with plan_screen, and don't work out ${places.length > 1 ? "their" : "its"} position or size yourself.`);
+  status(`Saved ${names}${places.length === 1 && sizeOf(places[0]) ? ` (${sizeOf(places[0])})` : ""}. Tell Claude what's planned there${S.caps.message ? `, or press the button below` : ""}.`, "ok");
+  offerAsk("Ask Claude to plan a screen", places.length > 1 ? `I've made my sites ${names} on the map. Please plan a screen.` : `I've made my site ${names} on the map. Please plan a screen for it.`);
+  layout();
 }
 
-// ---------- the picture ----------
-// The map as a PNG with a title, a key and the credits on it, for pasting into a report. A display, not a survey: no
-// grid, no coordinates; the scale bar is from the map's own zoom at the centre.
+// ---------- a boundary file, dropped on the map or chosen: read by Tobler's server, never by the model ----------
+const FILE_MAX = 2e6;
+async function useFiles(list) {
+  const files = [...list].filter((f) => !/^\./.test(f.name));
+  if (!files.length) return;
+  const total = files.reduce((n, f) => n + f.size, 0);
+  if (total > FILE_MAX) { status(`That's ${Math.round(total / 1e5) / 10} MB. Send only the site boundary's layer (for a shapefile, its .shp, .shx, .dbf and .prj), up to 2 MB.`, "bad"); return; }
+  setDraw(null);
+  status(`Sending ${files.length > 1 ? `${files.length} files` : files[0].name} to Tobler to read…`);
+  const enc = async (f) => { const b = new Uint8Array(await f.arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return { name: f.name, base64: btoa(s) }; };
+  S.fileName = files.map((f) => f.name).join(", ");
+  await fileStep({ files: await Promise.all(files.map(enc)) });
+}
+// One round with site_from_file: a site made, or a question (which features, which transformation, what width) the
+// person answers here, and the file stays on Tobler's desk between rounds.
+async function fileStep(args) {
+  let r;
+  try { r = await callTool("site_from_file", args); } catch (e) { note("site_from_file failed", e.message); status(`Tobler couldn't read it: ${e.message}`, "bad"); return; }
+  const R = r.structuredContent || {};
+  note("site_from_file", { read: R.read, places: R.places?.length, choose: !!R.choose, decision: !!R.needs_decision, width: !!R.needs_width });
+  if (R.read === false) { status(`Tobler couldn't find a shape in ${R.file || "it"}: ${R.why || "no shapes"}.`, "bad"); return; }
+  if (R.places?.length) {
+    $("filebar").classList.remove("show");
+    let feats = [];
+    for (const P of R.places) { try { const L = await callTool("map_layers", { place: P.name }); feats.push(...(L.structuredContent?.places || [])); } catch (e) { note("layers for file site failed", e.message); } }
+    placeMade(feats, R.places, `from their file ${R.file || S.fileName}${R.coordinate_system ? ` (${R.coordinate_system})` : ""}`);
+    return;
+  }
+  const box = $("filelist"); box.innerHTML = "";
+  if (R.needs_decision && R.waiting_for_a_decision?.length) {
+    const w = R.waiting_for_a_decision[0];
+    $("fileHint").textContent = `${R.file}: ${w.why || "its coordinates need a datum transformation chosen."}`;
+    const sel = document.createElement("select"); sel.id = "fileTx";
+    for (const o of w.options || []) { const op = document.createElement("option"); op.value = o.code || o.epsg || o.id || ""; op.textContent = `${o.name || o.code}${o.accuracy_m != null ? ` (about ${o.accuracy_m} m)` : ""}`; if (String(op.value) === String(w.recommended?.code || w.recommended)) op.selected = true; sel.append(op); }
+    const none = document.createElement("option"); none.value = "none"; none.textContent = "No shift (I accept the error)"; sel.append(none);
+    box.append(sel);
+    $("bFileGo").onclick = () => fileStep({ transformation: $("fileTx").value });
+  } else if (R.choose && R.features?.length) {
+    $("fileHint").textContent = `${R.file} holds ${R.contents || "several features"}. Which make the site?`;
+    for (const f of R.features) {
+      const l = document.createElement("label");
+      const size = f.area_km2 != null ? (f.area_km2 >= 1 ? `${f.area_km2} km²` : `${Math.round(f.area_km2 * 1000) / 10} ha`) : f.length_km != null ? `${f.length_km} km` : "";
+      l.innerHTML = `<input type="checkbox" value="${esc(f.fid)}" checked> ${esc(f.label || f.fid)} <span style="color:#536a75">${esc(f.kind)}${size ? `, ${esc(size)}` : ""}</span>`;
+      box.append(l);
+    }
+    const c = document.createElement("label"); c.innerHTML = `<input type="checkbox" id="fileSep"> Each is a separate site (otherwise one site in parts)`; box.append(c);
+    $("bFileGo").onclick = () => { const fs = [...box.querySelectorAll("input[value]:checked")].map((i) => i.value); if (!fs.length) return; fileStep({ features: fs, combine: $("fileSep").checked ? "separate" : "parts" }); };
+  } else if (R.needs_width) {
+    $("fileHint").textContent = `${R.why || "Points and lines need a width to become a site."}`;
+    box.innerHTML = `<label>Width round them <input id="fileW" type="number" min="0.5" max="50000" value="50" inputmode="decimal"> m</label>`;
+    $("bFileGo").onclick = () => fileStep({ width_m: +$("fileW").value, ...(R.features ? {} : {}) });
+  } else { status("Tobler read the file but needs something else; ask Claude in the chat.", "bad"); return; }
+  $("filebar").classList.add("show");
+  status("");
+  layout();
+}
+function wireDrop() {
+  const m = $("map"), d = $("drop");
+  let depth = 0;
+  m.addEventListener("dragenter", (e) => { if (![...(e.dataTransfer?.types || [])].includes("Files")) return; e.preventDefault(); depth++; d.classList.add("show"); });
+  m.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); });
+  m.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; d.classList.remove("show"); } });
+  m.addEventListener("drop", (e) => { e.preventDefault(); depth = 0; d.classList.remove("show"); if (e.dataTransfer?.files?.length) useFiles(e.dataTransfer.files); });
+  $("bFile").onclick = () => $("fileIn").click();
+  $("fileIn").onchange = () => { useFiles($("fileIn").files); $("fileIn").value = ""; };
+}
+
+// ---------- the picture of this view ----------
+// The map as a PNG with a title, a key and the credits, for pasting into a document. A display, not a survey: no grid
+// or coordinates; the scale bar is from the map's own projection at the centre.
 function picture() {
   const src = map.getCanvas(), k = devicePixelRatio || 1;
   const W = src.width, H = src.height, pad = Math.round(10 * k), lh = Math.round(16 * k);
   const L = S.layers || {};
   const keys = [];
-  if (L.site || S.saved) keys.push([SITE, "The site"]);
-  (L.flags || []).slice(0, 6).forEach((f, i) => keys.push([FLAG_COLOURS[i], `${f.id} ${short(f.risk)}`]));
+  if (L.site || S.saved.length || (L.places || []).length) keys.push(["pole", L.site ? "The site" : "Site"]);
+  for (const t of L.legend || []) keys.push([t.colour, t.label]);
   const pubs = [...new Set((L.evidence || []).map((f) => f.properties.publisher).filter(Boolean))].slice(0, 8);
-  const credit = `${OV.on ? "" : "Basemap © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap. "}${pubs.length ? `Data: ${pubs.join(", ")}. ` : ""}Made with Tobler (asktobler.com). A screening map, not a survey.`.trim();
+  const basemap = map.getStyle()?.layers?.length > 1 && !OV.on;
+  const credit = `${basemap ? "Basemap © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. " : ""}${pubs.length ? `Data: ${pubs.join(", ")}. ` : ""}Made with Tobler (asktobler.com). A screening map, not a survey.`;
   const c = document.createElement("canvas"), g = c.getContext("2d");
-  g.font = `${Math.round(11 * k)}px system-ui, sans-serif`;
+  const font = (px, w = 400) => `${w} ${Math.round(px * k)}px "Public Sans", system-ui, sans-serif`;
+  g.font = font(11);
   const words = credit.split(" "), lines = []; let cur = "";
   for (const w of words) { const t = cur ? cur + " " + w : w; if (g.measureText(t).width > W - 2 * pad) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur);
   const keyRows = Math.ceil(keys.length / 2);
-  const top = Math.round(26 * k), bottom = pad + keyRows * lh + lines.length * Math.round(14 * k) + pad;
+  const top = Math.round(28 * k), bottom = pad + keyRows * lh + lines.length * Math.round(14 * k) + pad;
   c.width = W; c.height = top + H + bottom;
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = "#1d2733"; g.font = `600 ${Math.round(14 * k)}px system-ui, sans-serif`;
-  g.fillText($("title").textContent || "Tobler map", pad, Math.round(18 * k));
+  g.fillStyle = C.ink; g.font = font(14, 700);
+  g.fillText($("title").textContent || "Tobler map", pad, Math.round(19 * k));
   g.drawImage(src, 0, top);
   if (OV.on) { g.save(); g.setTransform(k, 0, 0, k, 0, 0); g.beginPath(); g.rect(0, top / k, W / k, H / k); g.clip(); paintOverlay(g, top); g.restore(); }
-  g.strokeStyle = "#d6dbe1"; g.lineWidth = 1; g.strokeRect(0.5, top + 0.5, W - 1, H - 1);
-  // A scale bar from the map's own projection at the centre (haversine over 100 px), at a round length.
+  g.strokeStyle = "#d6dfe0"; g.lineWidth = 1; g.strokeRect(0.5, top + 0.5, W - 1, H - 1);
   try {
     const el = map.getContainer(), cy = el.clientHeight / 2, cx = el.clientWidth / 2;
     const a = map.unproject([cx - 50, cy]), b = map.unproject([cx + 50, cy]);
@@ -423,154 +563,148 @@ function picture() {
     if (nice) {
       const px = nice / mPerPx * k, x = pad, y = top + H - pad - 6 * k;
       g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(x - 4 * k, y - 14 * k, px + 8 * k, 22 * k);
-      g.fillStyle = "#1d2733"; g.fillRect(x, y, px, 3 * k);
-      g.font = `${Math.round(11 * k)}px system-ui, sans-serif`;
-      g.fillText(nice >= 1000 ? `${nice / 1000} km` : `${nice} m`, x, y - 3 * k);
+      g.fillStyle = C.ink; g.fillRect(x, y, px, 3 * k);
+      g.font = font(11); g.fillText(nice >= 1000 ? `${nice / 1000} km` : `${nice} m`, x, y - 3 * k);
     }
   } catch (e) { note("scale bar skipped", e.message); }
-  g.font = `${Math.round(11.5 * k)}px system-ui, sans-serif`;
+  g.font = font(11.5);
   keys.forEach(([col, label], i) => {
     const x = pad + (i % 2) * (W / 2), y = top + H + pad + Math.floor(i / 2) * lh;
-    g.fillStyle = col; g.fillRect(x, y + 2 * k, 10 * k, 10 * k);
-    g.fillStyle = "#1d2733"; g.fillText(label, x + 15 * k, y + 11 * k, W / 2 - 30 * k);
+    if (col === "pole") { g.fillStyle = C.ink; g.fillRect(x - 1 * k, y + 1 * k, 12 * k, 12 * k); g.fillStyle = C.white; g.fillRect(x, y + 2 * k, 10 * k, 10 * k); g.fillStyle = C.pole; g.fillRect(x, y + 2 * k, 3 * k, 10 * k); g.fillRect(x + 6 * k, y + 2 * k, 3 * k, 10 * k); }
+    else { g.fillStyle = col; g.fillRect(x, y + 2 * k, 10 * k, 10 * k); }
+    g.fillStyle = C.ink; g.fillText(label, x + 15 * k, y + 11 * k, W / 2 - 30 * k);
   });
-  g.fillStyle = "#5b6675"; g.font = `${Math.round(11 * k)}px system-ui, sans-serif`;
+  g.fillStyle = "#536a75"; g.font = font(11);
   lines.forEach((ln, i) => g.fillText(ln, pad, top + H + pad + keyRows * lh + (i + 1) * Math.round(14 * k) - 3 * k));
   return c;
 }
+const fileNameFor = (t) => ((t || "tobler-map").replace(/[^A-Za-z0-9 ._-]+/g, "").trim().replace(/\s+/g, "-").slice(0, 80) || "tobler-map") + ".png";
 async function copyPicture() {
-  let c;
-  try { c = picture(); } catch (e) { note("picture failed", e.message); status(`Couldn't make the picture: ${e.message}`, "bad"); return; }
   try {
+    const c = picture();
     const blob = await new Promise((ok) => c.toBlob(ok, "image/png"));
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
     note("clipboard", `ok, ${blob.size} bytes, ${c.width}×${c.height}`);
-    status("Copied. Paste it into your report.", "ok");
-  } catch (e) {
-    note("clipboard failed", e.message);
-    status(`This host doesn't allow copying here (${e.message}). Try "Open picture".`, "bad");
-  }
+    status("Copied. Paste it into your document.", "ok");
+  } catch (e) { note("clipboard failed", e.message); status(`Your app doesn't allow copying here (${e.message}). Try ${S.caps.downloadFile ? "Download" : "Open"}.`, "bad"); }
 }
-// Download through the host (claude.ai offers downloadFile, 5 Dec): the PNG as an embedded resource, named for the map.
 async function downloadPicture() {
-  let c;
-  try { c = picture(); } catch (e) { note("picture failed", e.message); return; }
-  const name = (($("title").textContent || "tobler-map").replace(/[^A-Za-z0-9 ._-]+/g, "").trim().replace(/\s+/g, "-").slice(0, 80) || "tobler-map") + ".png";
   try {
-    const r = await request("ui/download-file", { contents: [{ type: "resource", resource: { uri: `file:///${name}`, mimeType: "image/png", blob: c.toDataURL("image/png").split(",")[1] } }] });
-    if (r?.isError) throw new Error("the host didn't save it");
+    const c = picture(), name = fileNameFor($("title").textContent);
+    const r = await app.downloadFile({ contents: [{ type: "resource", resource: { uri: `file:///${name}`, mimeType: "image/png", blob: c.toDataURL("image/png").split(",")[1] } }] });
+    if (r?.isError) throw new Error("your app didn't save it");
     note("download", `ok, ${name}`);
     status(`Downloaded ${name}.`, "ok");
-  } catch (e) { note("download failed", e.message); status(`The download didn't work here (${e.message}). Try "Open picture".`, "bad"); }
+  } catch (e) { note("download failed", e.message); status(`The download didn't work here (${e.message}). Try Open.`, "bad"); }
 }
 async function openPicture() {
-  let c;
-  try { c = picture(); } catch (e) { note("picture failed", e.message); return; }
   status("Storing the picture…");
   try {
-    const b64 = c.toDataURL("image/png").split(",")[1];
+    const c = picture(), b64 = c.toDataURL("image/png").split(",")[1];
     const r = await callTool("store_picture", { png_base64: b64, title: $("title").textContent || "" });
     const url = r.structuredContent?.url;
-    note("store_picture", { url, bytes: b64.length });
-    try { await request("ui/open-link", { url }); note("open-link", "ok"); status("Opened in a new tab. Right-click (or long-press) to copy or save it.", "ok"); }
-    catch (e) { note("open-link failed", e.message); status(`The picture is at ${url} (kept 90 days).`, "ok"); }
+    note("store_picture", { bytes: b64.length });
+    if (S.caps.openLinks) {
+      try { const o = await app.openLink({ url }); if (o?.isError) throw new Error("refused"); status("Opened in a new tab. Right-click (or long-press) it to copy or save.", "ok"); return; }
+      catch (e) { note("open-link failed", e.message); }
+    }
+    status(`The picture is at ${url} (kept 90 days).`, "ok");
   } catch (e) { note("store failed", e.message); status(`Couldn't store the picture: ${e.message}`, "bad"); }
 }
 
 // ---------- start ----------
-let started = false;
+let begun = false;
 function maybeStart() {
-  if (started || !map?.getSource("sketch") || !S.result) return;
-  started = true;
+  if (begun || !map?.getSource("sketch") || !S.result) return;
+  begun = true;
   const a = S.result.structuredContent || {};
-  note("tool result", a);
+  note("tool result", { mode: a.mode, run: !!a.run_id, place: !!a.place, label: a.label || null });
+  $("bPic").style.display = "";
   if (a.mode === "draw") {
-    if (a.centre) map.jumpTo({ center: [a.centre.lon, a.centre.lat], zoom: a.span_km ? Math.max(3, Math.min(16, Math.log2(40075 * Math.cos(a.centre.lat * Math.PI / 180) / a.span_km) - 0.3)) : 13 });
-    $("title").textContent = a.label ? `Draw your site · ${a.label}` : "Draw your site";
-    showLayers().then(() => { if (a.centre) map.jumpTo({ center: [a.centre.lon, a.centre.lat] }); setMode(a.start === "point" ? "point" : "area"); status("Zoom in, then draw. Nothing is sent until you press Use as site."); });
+    const zoomFor = (span) => Math.max(3, Math.min(16, Math.log2(40075 * Math.cos((a.centre?.lat || 55) * Math.PI / 180) / span) - 0.3));
+    if (a.centre) map.jumpTo({ center: [a.centre.lon, a.centre.lat], zoom: a.span_km ? zoomFor(a.span_km) : 13 });
+    $("title").textContent = a.label ? `Mark your site · ${a.label}` : "Mark your site";
+    showLayers({}).then(() => {
+      $("title").textContent = a.label ? `Mark your site · ${a.label}` : "Mark your site";
+      if (a.centre) map.jumpTo({ center: [a.centre.lon, a.centre.lat] });
+      setDraw(a.start === "point" ? "point" : a.start === "rectangle" ? "rectangle" : "polygon");
+      status("Zoom in, then draw, or drop a boundary file on the map. Nothing is used until you press Use as site.");
+    });
   } else {
-    setMode(null);
-    showLayers();
+    const args = a.run_id ? { run_id: a.run_id } : a.place ? { place: a.place } : {};
+    showLayers(args).then((L) => {
+      if (!L) return;
+      const all = [...(L.site ? [L.site] : []), ...(L.places || []), ...(L.site ? [] : L.evidence || [])];
+      fit(L.view_bbox || bboxOf(all));
+      status(L.note || (L.site ? `${(L.evidence || []).length} findings drawn. Tap one for its source. Figures come from the screen's written results; this map is a display, not a survey.` : `${(L.places || []).length} site(s) drawn.`), "ok");
+      if (a.run_id && S.caps.openLinks && L.report_url) {
+        const b = document.createElement("button"); b.textContent = "Open the report";
+        b.onclick = () => app.openLink({ url: L.report_url }).catch((e) => note("open report failed", e.message));
+        $("after").innerHTML = ""; $("after").append(b); $("after").classList.add("show");
+      }
+      layout();
+    });
   }
 }
-handlers["ui/notifications/tool-input"] = (p) => { S.input = p.arguments || {}; note("tool input", S.input); };
-handlers["ui/notifications/tool-result"] = (p) => { S.result = p; maybeStart(); };
-handlers["ui/notifications/host-context-changed"] = (p) => note("context changed", p);
-handlers["ui/resource-teardown"] = () => ({});
-handlers["ping"] = () => ({});
+app.ontoolinput = (p) => { S.input = p.arguments || {}; note("tool input", Object.keys(S.input)); };
+app.ontoolresult = (p) => { S.result = p; maybeStart(); };
+app.onhostcontextchanged = (c) => {
+  S.ctx = { ...S.ctx, ...c };
+  if (c.displayMode) S.mode = c.displayMode;
+  $("bFull").setAttribute("aria-pressed", String(S.mode === "fullscreen"));
+  layout();
+};
+app.onteardown = async () => ({});
 
-$("mShow").onclick = () => setMode(null);
-$("mArea").onclick = () => setMode("area");
-$("mPoint").onclick = () => setMode("point");
-$("bUndo").onclick = () => { S.draw.closed = false; S.draw.ring.pop(); redrawSketch(); };
-$("bClear").onclick = () => { S.draw.ring = []; S.draw.point = null; S.draw.closed = false; redrawSketch(); };
+$("mArea").onclick = () => setDraw(S.drawKind === "polygon" ? null : "polygon");
+$("mRect").onclick = () => setDraw(S.drawKind === "rectangle" ? null : "rectangle");
+$("mPoint").onclick = () => setDraw(S.drawKind === "point" ? null : "point");
+$("bClear").onclick = () => { const k = S.drawKind; setDraw(k); };
+$("bCancel").onclick = () => setDraw(null);
 $("bSave").onclick = save;
-$("radius").oninput = redrawSketch;
-$("unit").onchange = redrawSketch;
+$("radius").oninput = sketchChanged;
+$("unit").onchange = sketchChanged;
+$("bFileCancel").onclick = () => { $("filebar").classList.remove("show"); status(""); layout(); };
+$("bPic").onclick = () => { const p = $("picbar"); p.style.display = p.style.display === "none" ? "flex" : "none"; if (p.style.display !== "none") setDraw(null); layout(); };
 $("bCopy").onclick = copyPicture;
 $("bOpen").onclick = openPicture;
 $("bDown").onclick = downloadPicture;
-$("bDiag").onclick = () => navigator.clipboard?.writeText(diag.join("\n")).then(() => note("diagnostics copied"), (e) => note("diagnostics copy failed", e.message));
+$("bDiag").onclick = () => navigator.clipboard?.writeText(diag.join("\n")).then(() => note("details copied"), (e) => note("details copy failed", e.message));
 $("bFull").onclick = async () => {
-  try { const r = await request("ui/request-display-mode", { mode: S.mode === "fullscreen" ? "inline" : "fullscreen" }); S.mode = r?.mode; note("display mode", r); $("map").style.height = S.mode === "fullscreen" ? "calc(100vh - 140px)" : "420px"; map?.resize(); }
-  catch (e) { note("display mode failed", e.message); }
+  try {
+    const r = await app.requestDisplayMode({ mode: S.mode === "fullscreen" ? "inline" : "fullscreen" });
+    S.mode = r?.mode || S.mode; note("display mode", r);
+    $("bFull").setAttribute("aria-pressed", String(S.mode === "fullscreen"));
+    if (map) map.cooperativeGestures?.[S.mode === "fullscreen" ? "disable" : "enable"]?.();
+    layout();
+  } catch (e) { note("display mode failed", e.message); }
 };
+wireDrop();
 
-// The handshake (0.3, 5 Dec): claude.ai's bridge can start listening after this page's script has run, and a message
-// sent before then is lost (seen live: "AppBridge received 'tools/call' before ui/notifications/initialized"). So the
-// page starts after load, asks again every 1.5 s until the host answers, and no tool call goes before it is done.
-let initDone, initFail;
-const initialized = new Promise((ok, fail) => { initDone = ok; initFail = fail; });
-function handshake() {
-  const params = { appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, appInfo: { name: "tobler-map", version: VERSION }, protocolVersion: "2026-01-26" };
-  // Every attempt stays open: the first answer to any of them completes the handshake; a refusal counts only if no
-  // attempt is answered within 3 s of it (a host may refuse a repeat it has already answered).
-  return new Promise((ok, fail) => {
-    let done = false, attempt = 0, refused = null, timer = null;
-    const finish = (f, v) => { if (done) return; done = true; clearInterval(timer); f(v); };
-    const send1 = () => {
-      if (done) return;
-      if (++attempt > 20) return finish(fail, new Error("no answer to ui/initialize after 30 s"));
-      const id = nextId++, n = attempt;
-      pending.set(id, {
-        ok: (r) => { note("handshake answered", `attempt ${n} of ${attempt}`); finish(ok, r); },
-        fail: (e) => { note("initialize refused", `attempt ${n}: ${e.message}`); refused ||= setTimeout(() => finish(fail, e), 3000); },
-      });
-      send({ jsonrpc: "2.0", id, method: "ui/initialize", params });
-    };
-    send1();
-    timer = setInterval(send1, 1500);
-  });
-}
 async function start() {
   try {
-    const r = await handshake();
-    S.host = r?.hostContext || {}; S.caps = r?.hostCapabilities || {};
-    note("host", { info: r?.hostInfo, protocol: r?.protocolVersion, displayMode: S.host.displayMode, modes: S.host.availableDisplayModes, dims: S.host.containerDimensions, theme: S.host.theme, platform: S.host.platform });
-    note("host capabilities", S.caps);
-    S.mode = S.host.displayMode || "inline";
-    if ((S.host.availableDisplayModes || []).includes("fullscreen")) $("bFull").style.display = "";
-    if (S.caps.downloadFile) { $("bDown").style.display = ""; $("bOpen").style.display = "none"; }
-    notify("ui/notifications/initialized", {});
-    ready = true;
-    initDone();
-    const ro = new ResizeObserver(sizeChanged); ro.observe(document.documentElement); ro.observe(document.body);
-    sizeChanged();
+    await Promise.race([app.connect(), new Promise((_, no) => setTimeout(() => no(new Error("no answer to the handshake after 20 s")), 20000))]);
   } catch (e) {
-    note("initialize failed", e.message);
-    initFail(e);
-    status("This app couldn't connect to Claude (no answer to its handshake).", "bad");
-    // Size anyway, so the diagnostics can at least be seen.
-    ready = true; sizeChanged();
+    note("connect failed", e.message);
+    status("This map couldn't connect to your app. Carry on in the chat; the report has maps too.", "bad");
     return;
   }
+  S.caps = app.getHostCapabilities() || {};
+  S.ctx = app.getHostContext() || {};
+  S.mode = S.ctx.displayMode || "inline";
+  const v = app.getHostVersion?.() || null;
+  note("host", { info: v, platform: S.ctx.platform, mode: S.mode, modes: S.ctx.availableDisplayModes, dims: S.ctx.containerDimensions, touch: S.ctx.deviceCapabilities?.touch });
+  note("host capabilities", Object.keys(S.caps));
+  if ((S.ctx.availableDisplayModes || []).includes("fullscreen")) $("bFull").style.display = "";
+  if (S.caps.downloadFile) { $("bDown").style.display = ""; $("bOpen").style.display = "none"; }
+  if (!S.caps.serverTools) note("server tools", "not offered: the map can't reach Tobler");
+  layout();
   OV.on = !(await probeWorkers());
   note("blob workers", OV.on ? "blocked: outlines only" : "allowed");
   startMap();
-  // What this host allowed, sent once to Tobler's logs so the spike can be read without a screenshot.
-  setTimeout(() => { callTool("spike_report", { lines: diag.slice(0, 80) }).then(() => note("report sent"), (e) => note("report failed", e.message)); }, 12000);
+  // What this app allowed, sent once to Tobler's logs, so a tester's trouble can be read without a screenshot.
+  setTimeout(() => { callTool("view_report", { lines: diag.slice(0, 80) }).then(() => note("report sent"), (e) => note("report failed", e.message)); }, 12000);
 }
-initialized.catch(() => {});
 if (document.readyState === "complete") start(); else window.addEventListener("load", start, { once: true });
 </script>
 </body>

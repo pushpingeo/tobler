@@ -2,6 +2,46 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~08:40–09:30): the MCP map's real build, part 1; fault 66 merged
+
+Rob's steer (08:45): close out MCP to a state fit to be public. Agreed build in the plan ("Next on B6", item 4).
+
+- **Fault 66 merged (`9a0309f`)** after its gate, `gate-lca-class-names-66` in `tobler-skills`: 60 of 60 must facts
+  with a check surfaced, 93 in all, no regressions against `gate-atlas-near-63b`. Labels only.
+- **The official MCP Apps SDK, vendored (Rob, 08:31: a new dependency, agreed):** `@modelcontextprotocol/ext-apps`
+  2.0.4 (licence MIT, moving to Apache 2.0; the spike note said Apache only), pinned, a devDependency.
+  `js/vendor/mcp-view.js` is its `app-with-deps` build with Terra Draw 1.40.0 and the MapLibre adapter (the page's
+  versions), one classic script (global `TV`), built alone by `node scripts/build-vendor.mjs mcp-view` so the other
+  bundles stay byte for byte. 754 KB; the whole page is about 1.7 MB (MapLibre 0.8 MB of it), sent once per page
+  hash. The SDK without its zod build was bigger (819 KB), so `app-with-deps` it is. The page's hand-written handshake,
+  retries and sizing are gone: `App` does the handshake, `autoResize`, and every `ui/*` call.
+- **The view, 1.0 (`mcp/app/map.html`):** Tobler's own look (ranging-pole site, topic colours and distance emphasis
+  from `js/findings.js`, the sheet's distance rings, the legend by topic; `map_layers` now sends colour, topic, band,
+  labels and rings, worked out on the server by the page's own functions). **Terra Draw** for an area, a rectangle or a
+  point and buffer, one shape at a time, handed to select mode when finished so it can be adjusted (drag corners,
+  midpoints, the whole shape) before **Use as site**; measured on the server as before; a rectangle is recorded as
+  `origin.shape: "rectangle"`. **A dropped or chosen file** goes to `site_from_file` from the page (bytes through
+  `tools/call`, never the model's tokens), and its questions (which features, one site or several, which
+  transformation, what width) are answered in the page. A phone layout (short labels, 40 px targets, a 340 px map,
+  cooperative gestures inline). Full screen through the host. Without blob workers Terra Draw still takes the clicks
+  and the overlay paints what it holds. Picture: Copy, Download (where offered), Open.
+- **Offered, never forced:** the map's tools, resource and an instructions line go only to a host that declared the
+  `io.modelcontextprotocol/ui` extension in `initialize`; the server is stateless, so the answer is carried in the
+  `Mcp-Session-Id` it hands out (`ui1-…`/`ui0-…`). A client that keeps no session is offered the map (unknown, and
+  the replies never claim it shows). `screen_place` adds one line offering a map, only where it's offered; tool
+  descriptions say to offer, not push. Still `rob`'s key only (`MAP_KEYS`, `MAP_FOR_ALL` false) until Rob's live try.
+  Alternative considered: keep per-session state in a Durable Object; the session id is simpler and costs nothing.
+- **ChatGPT (findings, 6 Dec):** OpenAI's docs say ChatGPT implements the MCP Apps standard (the same `ui/*` bridge,
+  `tools/call` from the page, app-only visibility, `ui/message`, `ui/update-model-context`, inline, fullscreen and
+  picture-in-picture). Not in its standard set: download (its own `getFileDownloadUrl` is for uploaded files), so the
+  page falls back to Copy and Open there. Publishing needs `_meta.ui.domain`; links out need `redirect_domains` in
+  `openai/widgetCSP`. Both added. Whether a developer-mode connector shows the view: Rob's try.
+- **`spike_report` is now `view_report`** (same entry in the logs, once per map).
+- **The stand-in host is the SDK's own `AppBridge`** (`scripts/browser-mcp-map.mjs`), so the handshake and every
+  request are checked by the code real hosts use: 38 checks (show; draw area, adjust, rectangle, point and buffer;
+  a dropped BNG GeoJSON placed by Tobler at 0.0398 km²; a phone frame; a CSP without workers; a host with no
+  download, link or message).
+
 ## 6 Dec 2026 (~08:00–09:00): ChatGPT on the help page; the trigger check
 
 - **ChatGPT help (`b98078f`):** Rob connected Tobler in ChatGPT on the web with the key in the address

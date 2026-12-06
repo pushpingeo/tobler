@@ -4,6 +4,15 @@ import { build } from "esbuild";
 import { copyFileSync, mkdirSync } from "node:fs";
 
 mkdirSync("js/vendor", { recursive: true });
+// The MCP map view's bundle (6 Dec): a classic script, global TV, inlined into the view by tobler-mcp.
+// `node scripts/build-vendor.mjs mcp-view` builds only this one (the others are left byte for byte).
+const ONLY = process.argv[2];
+async function mcpView() {
+  await build({ entryPoints: ["scripts/vendor/mcp-view.mjs"], bundle: true, format: "iife", globalName: "TV", minify: true,
+    platform: "browser", outfile: "js/vendor/mcp-view.js", legalComments: "eof", logLevel: "warning" });
+}
+if (ONLY === "mcp-view") { await mcpView(); console.log("js/vendor/mcp-view.js written"); process.exit(0); }
+await mcpView();
 mkdirSync("fonts", { recursive: true });
 for (const name of ["turf", "draw", "osmtogeojson", "fileread", "flatgeobuf"]) {
   await build({ entryPoints: [`scripts/vendor/${name}.mjs`], bundle: true, format: "esm", minify: true,

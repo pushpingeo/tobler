@@ -31,6 +31,14 @@ ok(init.j?.result?.serverInfo?.name === "tobler", `initialize (${init.status} ${
 const list = await send("tools/list", {});
 const names = (list.j?.result?.tools || []).map((t) => t.name);
 ok(["find_place", "make_place", "plan_screen", "screen_place", "get_run", "get_briefing"].every((n) => names.includes(n)), `tools/list: ${names.join(", ")}`);
+// The map view (6 Dec): a session id that carries what the host said about MCP Apps; this key isn't given the map
+// (only MAP_KEYS until Rob's go), whatever the host says.
+const ui = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", authorization: `Bearer ${KEY}` },
+  body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } }, clientInfo: { name: "tobler-client-check", version: "1" } } }) });
+const sid = ui.headers.get("mcp-session-id") || "";
+await ui.text();
+ok(/^ui1-/.test(sid), `a host that shows MCP Apps gets a session id saying so (${sid.slice(0, 8)}…)`);
+ok(!names.includes("show_map") && !names.includes("map_layers"), "the deploy key isn't offered the map");
 
 let r = await call("find_place", { query: SITE });
 const cand = r.structuredContent?.candidates?.[0]?.id;

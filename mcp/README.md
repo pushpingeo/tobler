@@ -42,13 +42,35 @@ a run id and a kind. It never starts the container: `deskCall` writes one entry 
 session logs, through the `LOGS` binding with `script_name = "tobler-api"`), so the weekly digest shows it beside the
 page's thumbs and notes. 20 a day per key; kept 90 days; the deploy check's is marked `deploy-check` and skipped.
 
-## The map view (spike, 5 Dec; `rob`'s key only)
+## The map view (MCP Apps; real build 6 Dec; `rob`'s key only until Rob's go)
 
-MCP Apps: `show_map` and `draw_site` name the page `ui://tobler/map.html` (`mcp/app/map.html` with MapLibre inlined,
-`mcp/apps.mjs`); the host shows it in a sandboxed frame. The page calls the app-only tools `map_layers`,
-`save_drawn_site`, `store_picture` and `spike_report`, which the host hides from the model. Pictures are served at
-`/img/<id>.png` from `tobler-runs` (`mcp/img/`). Stand-in host check: `node scripts/browser-mcp-map.mjs` (needs
-`worker/private`). Decisions entry: 5 Dec ~21:45.
+`show_map` and `draw_site` name the page `ui://tobler/map-<hash>.html` (`mcp/app/map.html`, put together by
+`mcp/apps.mjs` with MapLibre and `js/vendor/mcp-view.js` inlined: the official MCP Apps SDK and Terra Draw, one
+classic script, built by `node scripts/build-vendor.mjs mcp-view`). The host shows it in a sandboxed frame. The page:
+
+- shows a run's site and findings as Tobler's page draws them (ranging-pole site, topic colours, distance rings) or the
+  desk's places;
+- marks a site with Terra Draw (an area, a rectangle, a point and buffer), adjustable before **Use as site**;
+- takes a boundary file dropped on it (or chosen) and sends it to `site_from_file`, answering its questions (which
+  features, which transformation, what width) in the page;
+- copies, downloads (where the host offers it) or opens a picture of the view.
+
+It calls the app-only tools `map_layers`, `save_drawn_site`, `store_picture` and `view_report` (once per map: what
+the host allowed, into the session logs), which the host hides from the model, and `site_from_file`. The model is told
+a new site's name, size and where it is (`ui/update-model-context`), never its corners.
+
+**Offered, never forced:** the map's tools, resource and instructions go only to a host whose `initialize` declared
+the `io.modelcontextprotocol/ui` extension. The server is stateless, so that answer rides in the session id it gives
+(`ui1-…` / `ui0-…`), which clients send back; a client that keeps no session is offered the map (its replies never
+claim the map is showing). `screen_place`'s reply then offers a map rather than pushing one. `MAP_KEYS` / `MAP_FOR_ALL`
+in `mcp/apps.mjs` say who gets it at all.
+
+**ChatGPT:** the resource also carries `_meta.ui.domain` and `openai/widgetCSP` (for its links out); ChatGPT reads
+the MCP Apps standard, so there's no second page.
+
+Pictures are served at `/img/<id>.png` from `tobler-runs` (`mcp/img/`). Stand-in host check: `node
+scripts/browser-mcp-map.mjs` (needs `worker/private`): the SDK's own `AppBridge` as the host, Tobler's real engine
+behind it. Decisions entries: 5 Dec ~21:45 (spike), 6 Dec (real build).
 
 ## Keys and limits
 
