@@ -10,6 +10,7 @@
 <!-- A help page (6 Dec): how a constraints screen's flags are made, as the code does it at 55e8a12
      (js/relevance.js CLASSES, classifyEvidence, compareFlags, headlineText; js/industry.js settleScreen;
      FLAG_LIMIT in js/ntrrun.js; must-checks in catalogue/checks.json). Plain HTML, same style as help/mcp.html.
+     Checks as layer queries (Rob, 6 Dec ~17:10): answer types count_by_band 49, classes 6, inside 4, value_at_site 3.
      Update it after the flags think. -->
 <style>
   main { max-width: 44rem; margin: 0 auto; padding: 28px 20px 64px; }
@@ -33,12 +34,16 @@
 <p class="lead">A flag is something on or near your site that the screen thinks you should look at. The AI decides what's worth flagging. Everything else about a flag, where it is, its badge, its place in the list, comes from Tobler's code and the data.</p>
 
 <h2>Checks come first</h2>
-<p>Before any AI is involved, Tobler runs a fixed set of checks against published data: protected sites, flood zones, heritage, homes, power lines and so on. Each check looks out its own distance from the site's edge. A SAC might be searched to 10 km, homes to 2 km, a flood zone to 500 m. The distance depends on the size and type of what you're building, and you can change it.</p>
-<p>Every check comes back one of three ways: <strong>found</strong> (how many, and the nearest), <strong>none found</strong>, or <strong>not checked</strong>, because the publisher's service didn't answer or has no data there. Not checked never becomes none found.</p>
+<p>A check is a spatial query against a published map layer. Before any AI is involved, Tobler runs a fixed set of them: protected sites, flood zones, heritage, homes, power lines and so on, 62 in all, though not every one applies everywhere.</p>
+<p>The layer comes from whoever publishes that data where your site is. For Special Areas of Conservation in Scotland that's NatureScot's layer; in England it's Natural England's. Tobler finds them through its catalogue of public map services, and every result keeps the layer's publisher, licence and date.</p>
+<p>Most checks are <strong>proximity queries</strong>: what in this layer lies within a set distance of the site's edge? They come back as a count in distance bands and the nearest feature. Each check has its own distance. A SAC might be searched to 10 km, homes to 2 km, a flood zone to 500 m. The distance depends on the size and type of what you're building, and you can change it.</p>
+<p>The rest ask something else of their layer: what share of the site falls in each class (flood zones, farmland grade, radon), whether the site sits inside a zone (an SSSI impact risk zone, a coal mining high-risk area), or what the value is at the site (elevation, water depth).</p>
+<p>Every check comes back one of three ways: <strong>found</strong>, <strong>none found</strong>, or <strong>not checked</strong>, because the publisher's service didn't answer or has no data there. Not checked never becomes none found.</p>
 <p>Eleven of the checks are <strong>must-checks</strong>: SACs, SPAs, Ramsar sites, SSSIs and their equivalents, marine protected areas, scheduled monuments, listed buildings, World Heritage Sites, National Parks, National Landscapes and NSAs, and flood zones.</p>
 
 <h2>Then the flags</h2>
-<p>The AI reads the checks' results, with no tools and no web, and raises up to 12 flags. For each one it writes what the thing is and what it could mean for your project, and points to the evidence by id. It doesn't get to say where things are or how serious they are.</p>
+<p>The AI reads the checks' results, with no tools and no web, and raises up to 12 flags. It's told to flag anything that might become a risk, a concern or a cause of delay, one flag per distinct risk, and when in doubt to flag it and say the evidence is weak. A missed risk costs far more than a flag that turns out not to matter.</p>
+<p>For each flag it writes what the thing is and what it could mean for your project, and points to the evidence by id. It doesn't get to say where things are or how serious they are.</p>
 <p>Code then goes over every flag:</p>
 <ul>
   <li><strong>Every flag must trace to something the run found.</strong> If its evidence doesn't match anything, it isn't shown as a flag. It goes into the gaps as "Not raised as a flag", so you can see it was dropped.</li>
@@ -68,7 +73,7 @@
 
 <h2>What I know isn't right yet</h2>
 <ul>
-  <li><strong>Picking what to flag is still the AI's choice.</strong> I measure whether must-check findings on a site end up in a flag (so far, all of them have), but code doesn't force it. With a limit of 12, a busy site can leave something out. It will still be in the checks list, just not flagged.</li>
+  <li><strong>Picking what to flag is still the AI's choice.</strong> I measure whether must-check findings on a site end up in a flag (so far, all of them have), but code doesn't force it. The limit of 12 is there to keep the answer to a sensible size, and nothing yet says what should give way when a busy site has more. Anything left out is still in the checks list, just not flagged.</li>
   <li><strong>Background classes rarely get a flag.</strong> Radon and farmland grade are checked and listed, but are usually left out of the flags.</li>
   <li><strong>One designation in several parts can be counted as several sites.</strong> An SSSI in two pieces may show as one on the site and "another" 1 km away.</li>
   <li><strong>A flag about several kinds of thing takes the badge of the nearest one.</strong> Read the evidence under it before assuming every kind is that close.</li>

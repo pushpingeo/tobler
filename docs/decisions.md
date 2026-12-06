@@ -12,8 +12,14 @@ untraced flags go to the gaps; place words and the source note from code; the ba
 (`CLASSES`, `classifyEvidence` in `js/relevance.js`); the order (`compareFlags`); the headline (`headlineText`); no
 verdict except "insufficient evidence" (`settleScreen`). Its "isn't right yet" list: the model's pick isn't forced
 (measured 23 of 23, not enforced), background classes rarely flagged, fault 64, a several-kinds flag badged by its
-nearest (fault 58 on the page). The skill's own wording on what to flag wasn't read (this chat couldn't attach
-`tobler-skills`), so the page says nothing about it beyond "the AI decides". Display only; no gate.
+nearest (fault 58 on the page). Display only; no gate.
+- **~17:30, Rob: present checks as layer-based queries.** "Checks come first" now says a check is a spatial query
+  against one published layer, chosen by where the site is (`sources` by region in `catalogue/checks.json`): 49 of 62
+  are proximity queries (`count_by_band`), 6 class overlays (`classes`), 4 inside tests (`inside`), 3 values at the
+  site (`value_at_site`). With `tobler-skills` attached (Rob's go), the page also paraphrases ntr-screening 4.4's
+  flag rule (flag anything that might be a risk, concern or delay; one per distinct risk; when in doubt, flag and say
+  the evidence is weak). Found while reading it: **the 12-flag limit is only a compactness line in
+  `systemForScreen` (`src/prompts.mjs`), with no rule for what gives way on a busy site.** Input for the flags think.
 
 ## 6 Dec 2026 (~15:15): the wording batch from Rob's phone session (evidence ids in gaps; "and 1 other source")
 
