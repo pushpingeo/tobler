@@ -5,6 +5,18 @@ the project, units and the model's two roles agreed 26 Nov. This is the target d
 yet: the status column says what exists today. `CLAUDE.md` holds the short version, as a rule for where new code
 goes. The plan's "Next" list (in the claude.ai project) says what gets built when.
 
+## In classic GIS terms
+
+![Tobler's model in classic GIS terms](img/model-in-classic-gis.svg)
+
+Each part of the model as the GIS operation it amounts to: a check is mostly a select by location within a distance,
+the ladder is a multiple ring buffer, the developable area is buffer and erase, relations are spatial predicates. The
+amber notes mark where Tobler doesn't do the classic thing, on purpose: a search reach isn't a protection buffer,
+bands are for reporting and never risk, a failed service is "not checked" rather than an empty selection, and an
+impact pathway isn't a distance at all. Dashed boxes are target design, not built. Drawn 6 Dec 2026 from the code at
+`68527b5` (`catalogue/checks.json` answer types, `js/relation.js`, `js/relevance.js`, `js/reach.js`,
+`js/areabudget.js`); redraw it when a check's answer type or a relation changes. Source: `docs/img/model-in-classic-gis.svg`.
+
 ## The nouns
 
 Tools do, checks measure, skills judge. A place says where; data says what exists. The asset says what's proposed;
@@ -17,7 +29,7 @@ was inside the profile, so there are nine named things now.
 |---|---|---|---|
 | **Place** | A shape whose role is set in code: footprint, area, search area or point (later a corridor). It records how it was made: words, drawn, file or service. A site-selection candidate is an area, recorded as made by site selection. | Where. Its own width, when it's built from a point or a line (the 10/30/50/100 m footprint buffer) | Yes: `js/placetools.js`, `js/siterole.js`, `js/fileimport.js`, `js/servicesite.js` |
 | **Data** | What exists. Either from the catalogue (the atlas and country packs, with publisher, licence and health) or brought in by the person (their own, their organisation's, or a public layer they chose). | Published zones, where a body has drawn how far its concern extends | Yes: `js/atlasclient.js`, `js/atlasfeatures.js`, `js/datatools.js`, `catalogue/trusted.json`; brought in: `js/bringin.js`, `js/servicesite.js` |
-| **Tool** | A deterministic, generic operation: buffer, clip, measure, count in bands, read a value, say how a feature sits against the site, transform coordinates, convert units. No judgement. Later: a downstream trace, a viewshed, a route. | The reporting ladder and the unit factors (fixed conventions, not settings) | Yes: `js/placetools.js`, `js/datatools.js`, `js/geometry.js`, `js/epsgtools.js`, `js/transform.js`, `js/elevation.js`, `js/seavalues.js`, `js/units.js`. Not yet: how a feature sits against the site (only the class checks work out coverage), the pathway tools |
+| **Tool** | A deterministic, generic operation: buffer, clip, measure, count in bands, read a value, say how a feature sits against the site, transform coordinates, convert units. No judgement. Later: a downstream trace, a viewshed, a route. | The reporting ladder and the unit factors (fixed conventions, not settings) | Yes: `js/placetools.js`, `js/datatools.js`, `js/geometry.js`, `js/epsgtools.js`, `js/transform.js`, `js/elevation.js`, `js/seavalues.js`, `js/units.js`, `js/relation.js` (how a feature sits against the site, package B). Not yet: the pathway tools |
 | **Check** | One report line: a neutral topic, the layers per region, the kind of answer (a count per band, a value at the site, or inside a zone), its default reach with the reason, and how its receptor can be reached. Always found, none found or not checked. Data, not code. | Search distance (its default) | Yes: `catalogue/checks.json`, `js/checks.js`. Reach is per scale today; reach by asset and "reached by" aren't built |
 | **Skill** | Judgement for a job: which checks matter, whether a pathway is credible, the decision and its language, the write-up. Used directly (a chip), underneath another skill, or both. Site first ("what's here?") or criteria first ("where could it go?"); criteria-first skills produce places. Each skill owns its report shape and says which frameworks fit it. A method standard the skill follows (LCRM, ASTM Phase I) belongs to the skill. | Protection distances (its deductions); the decision | Yes: `skills/*/SKILL.md`. Three skills. `ntr-screening` still holds a distance table and asks for a severity, both due to go |
 | **Asset** | What a kind of development is like: its names as people say them, where it extends a check's reach and why, its default protection distances, and the effects it sends out (sight, noise, glare, traffic). One shared table, the same whoever asks. | Search and protection distances, where the development type changes them | Not yet. Today: `asset_type` on a run, `catalogue/distances.json` by asset type, and `find_place` reading a kind from a name |
@@ -68,8 +80,8 @@ what changed and what it was.
 table (`catalogue/assets.json`) where there's a stated reason and overridden by the person's own distances; one
 reporting ladder for the checks, the rings and the slider; distances in words for all three skills (`{what, value,
 unit}`, metres and kilometres for now); the card's line of changes; `reached_by` on checks. near/close/wider and
-`catalogue/distances.json` are gone; old runs still open with theirs. **Not built:** how a feature sits against the
-site (package B), units beyond metres and kilometres (package C), researched rows (package D).
+`catalogue/distances.json` are gone; old runs still open with theirs. Package B (how a feature sits against the site, `js/relation.js`) and package C (units) were built
+the same night; researched rows (package D) came after.
 
 ## A drawn shape beats a computed buffer
 
@@ -110,8 +122,8 @@ replace a deduction's buffer in the developable area.
 - **The US survey foot** is a matter for coordinates (state plane systems), handled by the one geodesy path
   (invariant 1). It's never a display unit.
 
-**Built today:** the three unit sets and their display (`js/units.js`). Not yet: the default by country, feet and
-metres for short distances, units in the person's words, bands in the person's units.
+**Built today:** the three unit sets and their display, and the default by country (`unitsFor` in `js/units.js`).
+Status of the rest (short distances, units in the person's words, bands in the person's units) not re-checked 6 Dec.
 
 ## Defaults by country
 
@@ -166,7 +178,8 @@ not "medium risk".
 
 Decision language (an indicative IFC category, EIA "likely significant effect", ASTM "recognised environmental
 condition") is the skill's, because it's a judgement, shown with its evidence. The model's severity rating goes;
-runs made before then keep theirs. **Not built:** the screen still asks for a severity and its headline depends on it.
+runs made before then keep theirs. **Built (package E):** a flag's badge, order and headline come from code
+(`js/relevance.js`); the analyst's severity isn't kept.
 
 ## Defaults and overrides
 
