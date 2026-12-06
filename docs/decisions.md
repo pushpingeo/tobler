@@ -2,6 +2,34 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~22:10): configuration step 1, the catalogue split into check, practice and bindings (no answer change)
+
+Rob, 21:47: go on the plan (design: `claude/configuration-design.md` A–D and G, in the claude.ai project).
+- **`catalogue/checks.json` stays the source** until switch-over day, so Tidy chats add lines in today's format.
+  `scripts/build-config.mjs` generates `catalogue/config/`: `checks.json` (the checks, global), `uk.json` (practice,
+  bindings, gaps, regions), `world.json`, `eu.json` and `us.json` (bindings only). `scripts/stamp.mjs` runs it first,
+  so there's no new step; `npm test` fails if the files are stale.
+- **`loadCore` reads the split files** and `js/countryconfig.js` puts them back together. The result is byte-identical
+  to `checks.json` (`test/countryconfig.test.mjs`), so the screen config version (`9.1.2-341668f0`) is unchanged: the
+  page, the gate, try-requests and MCP all get the catalogue this way, and nothing downstream changed.
+- **A fifth file, `us.json`** (Claude's call, 21:47): seven US sources had to go somewhere. Draft.
+- **Where a source goes is where its data is:** `REGION_PART` in the generator lists each region by file; a new region
+  stops the build with a one-line message rather than landing by guess. Pending sources (33, none with a layer) are
+  the file's `gaps`, not bindings.
+- **Kept as today, unlike design D, so the round trip stays exact:** field names and nesting (`name_field`,
+  `reach_km`, `must`, `reach_why` on the check as Tobler's default), and each line's position (`order` on bindings
+  and gaps, `bound_in` on the check where `sources` was). The renames (`fields`, `default`, `role`) come at
+  switch-over, when nothing is compared byte for byte.
+- **UK practice is written, not applied** (step 2 resolves reach in order B with `from`): 59 rows for the 62 checks
+  that can apply in the UK, each with `why` from `reach_why` and `basis: null` (not classified; not guessed). A test
+  keeps every row equal to the default it will replace, so applying it changes no UK answer. `assets.json` is
+  untouched: moving the wind extensions to UK practice changes NL and AU answers, so it waits for Rob.
+- **Status:** uk `evaluated` (by the gate, as a whole, not per binding); world, eu, us `draft`.
+- **Tested:** root `npm test`, `worker/` (24), `web/`, `mcp/test/engine.test.mjs`; `browser-fixtures` 47/47,
+  `browser-run-card`, `browser-loading` 24/24, `browser-web` 33/33 against `wrangler dev`; a probe showing the page
+  (desktop and phone) fetches only `catalogue/config/*` and builds `9.1.2-341668f0`, as the baseline gate
+  (`gate-tidy-a1-ask-checks`, on `074867d`) recorded. The gate on the branch: `gate-config-split-1`.
+
 ## 6 Dec 2026 (~21:30): tidy A1, checks for what isn't published as GIS (branch `tidy/a1-ask-checks`, gated)
 
 Rob, 20:47: as checks, not a fixed "ask" list. Four new check lines (`catalogue/checks.json` version 9), all UK land,
