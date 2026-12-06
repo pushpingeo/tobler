@@ -2,6 +2,25 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~14:45): the map on for every key (Rob, 14:43); a map section on the help page
+
+- **Rob's go (14:43): "switch the capability on for all keys".** `MAP_FOR_ALL = true` in `mcp/apps.mjs`. Every
+  tester key is now offered the map on a host that declares MCP Apps (and served its page on any connection), as
+  `rob`'s was.
+- **Judgement call: Tobler's own check keys stay off it** (`MAP_OFF_KEYS`, tested equal to `desk.mjs`'s
+  `CHECK_KEYS`: `deploy-check`, `grounding-check`). The deploy check asserts its key isn't offered the map, and the
+  grounding check's host (the API's MCP connector, which keeps no session, so would be offered it) keeps reading what
+  it read for `gc-2026-12-05`, so a rerun stays comparable. If Rob wants the grounding check to see what testers see,
+  it's one line, then a rerun.
+- **Help page:** a "The map" section (how to ask; marking a site, full screen on a phone, corners and Finish area with
+  a mouse, dropping a file; Picture for the A3 sheet; figures from the written results, not the map) and a row under
+  "If it doesn't work" ("try again" in ChatGPT; Details for Tobler → Copy details → hello@asktobler.com). It names
+  Claude and ChatGPT without promising each surface, since claude.ai in Chrome and Claude Desktop aren't retried since
+  `5d81fc1`.
+- **Tested:** `npm test`; `mcp` tests (desk, apps with the new key cases, engine); the help page at desktop and phone
+  width in Chrome (no sideways scroll). After the push: MCP deploy with its live client check; web deploy.
+  **Not tested:** a tester key in a real host (Rob's next round of tries is on his own key, which behaves the same).
+
 ## 6 Dec 2026 (~12:30): ChatGPT shows the map; the map 1.4 hides earlier sites when drawing
 
 - **Rob (12:25): the map loads in ChatGPT on the web** after "try again" (the any-address fix, `fd963de`). So

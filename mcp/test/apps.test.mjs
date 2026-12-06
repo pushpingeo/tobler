@@ -2,17 +2,19 @@
 // with fakes. No network, no container. node mcp/test/apps.test.mjs (from the repo's root)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { rpc, deskCall, callEntry } from "../desk.mjs";
+import { rpc, deskCall, callEntry, CHECK_KEYS } from "../desk.mjs";
 import { rpc as rpc2, INSTRUCTIONS, MAP_INSTRUCTIONS } from "../desk.mjs";
 import { screenText } from "../replies.mjs";
-import { APP_TOOLS, APP_ONLY, APP_MIME, MAP_KEYS, MAP_FOR_ALL, mapAllowed, uiFromCapabilities, uiFromSession, sessionIdFor, uiOffered, mapHtml, mapUri, appSet, MAP_RESOURCE_META } from "../apps.mjs";
+import { APP_TOOLS, APP_ONLY, APP_MIME, MAP_KEYS, MAP_FOR_ALL, MAP_OFF_KEYS, mapAllowed, uiFromCapabilities, uiFromSession, sessionIdFor, uiOffered, mapHtml, mapUri, appSet, MAP_RESOURCE_META } from "../apps.mjs";
 
 const TOOLS = JSON.parse(readFileSync("mcp/tools.json", "utf8")).tools;
 
-// Until Rob has tried it live, only his key gets the map; everyone else's list is unchanged.
+// On for every key since Rob's go (6 Dec), except Tobler's own check keys, which read what they read before.
 assert.deepEqual(MAP_KEYS, ["rob"]);
-assert.equal(MAP_FOR_ALL, false);
-assert.ok(mapAllowed("rob") && !mapAllowed("bruce"));
+assert.equal(MAP_FOR_ALL, true);
+assert.deepEqual(MAP_OFF_KEYS, CHECK_KEYS, "the keys kept off the map are exactly Tobler's own check keys");
+assert.ok(mapAllowed("rob") && mapAllowed("bruce") && mapAllowed("phil"));
+assert.ok(!mapAllowed("deploy-check") && !mapAllowed("grounding-check"));
 // Offered, never forced: only to a host that says in its initialize that it shows MCP Apps (or one that keeps no
 // session, which can't have said otherwise).
 assert.equal(uiFromCapabilities({ extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } }), true);
@@ -24,7 +26,7 @@ assert.equal(uiFromSession(sessionIdFor(true)), true);
 assert.equal(uiFromSession(sessionIdFor(false)), false);
 assert.equal(uiFromSession(null), null);
 assert.equal(uiFromSession("abc"), null);
-assert.ok(uiOffered("rob", true) && uiOffered("rob", null) && !uiOffered("rob", false) && !uiOffered("bruce", true));
+assert.ok(uiOffered("rob", true) && uiOffered("rob", null) && !uiOffered("rob", false) && uiOffered("bruce", true) && !uiOffered("bruce", false) && !uiOffered("grounding-check", true));
 // A tool can be callable without being listed (the page's tools on a connection that didn't declare MCP Apps).
 let rc = await rpc2({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { tools: [{ name: "a" }], callable: [{ name: "a" }, { name: "map_layers" }], callTool: async () => ({ ok: 1 }) });
 assert.deepEqual(rc.result.tools.map((t) => t.name), ["a"]);

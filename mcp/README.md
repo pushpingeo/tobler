@@ -63,7 +63,8 @@ a new site's name, size and where it is (`ui/update-model-context`), never its c
 the `io.modelcontextprotocol/ui` extension. The server is stateless, so that answer rides in the session id it gives
 (`ui1-…` / `ui0-…`), which clients send back; a client that keeps no session is offered the map (its replies never
 claim the map is showing). `screen_place`'s reply then offers a map rather than pushing one. `MAP_KEYS` / `MAP_FOR_ALL`
-in `mcp/apps.mjs` say who gets it at all.
+in `mcp/apps.mjs` say who gets it at all: every key since Rob's go (6 Dec), except Tobler's own check keys
+(`MAP_OFF_KEYS`), so the deploy check and the grounding check read what they read before.
 
 **ChatGPT:** the resource carries only the standard's `ui` fields (no `ui.domain`, whose format is each host's own, and no `openai/*` fields, with which ChatGPT stopped showing the page; 6 Dec); any older version of the page's address is answered with today's page, for hosts that keep a snapshot of the tool list; ChatGPT reads
 the MCP Apps standard, so there's no second page.

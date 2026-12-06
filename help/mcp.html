@@ -60,6 +60,14 @@
 <p>Claude should find the place, build a site and show you a plan: what Tobler will check, and how far out. Nothing runs until you say yes. That's on purpose.</p>
 <p>You can also give it your own red line. Attach a GeoJSON, KML, KMZ or zipped shapefile and ask for it to be screened. Tobler reads the file itself, so areas and distances come from your outline, not from Claude's estimate.</p>
 
+<h2 id="map">The map</h2>
+<p>In apps that can show it, Claude and ChatGPT among them, Tobler can put a map in the chat. It won't open one unless you ask, so ask: <em>"Show me the screen on a map"</em>, or <em>"Let me mark a site"</em>.</p>
+<ul>
+  <li><strong>Marking a site:</strong> pan to your site first, then pick Point, Area or Rectangle. On a phone, Area opens full screen: drag round the site in one go and lift your finger. With a mouse you click the corners and press Finish area. You can also drop a boundary file on the map. Press Use as site when it looks right.</li>
+  <li><strong>Picture</strong> gives you an A3 map sheet of a screen, in the country's grid, to download.</li>
+  <li>The figures still come from Tobler's written results, not from the map.</li>
+</ul>
+
 <h2>A few things worth knowing</h2>
 <ul>
   <li><strong>"Not checked" means not checked.</strong> If a publisher's service is down, or has no data where your site is, Tobler says so. It never turns that into "none found". Outside the UK there are more gaps.</li>
@@ -76,6 +84,7 @@
   <tr><td>"…used its 10 screens for today"</td><td>That's the daily limit. Planning and the other tools still work.</td></tr>
   <tr><td>Claude doesn't seem to use Tobler at all</td><td>Check Tobler is switched on for this chat (<strong>+</strong>, then <strong>Connectors</strong>), or ask Claude to use Tobler by name.</td></tr>
   <tr><td>ChatGPT won't connect</td><td>Check <strong>Authentication</strong> is set to <strong>No authentication</strong>, and that the address has your whole key between <code>/k/</code> and <code>/mcp</code>.</td></tr>
+  <tr><td>The map doesn't appear, or ChatGPT says it couldn't open it</td><td>Ask it to try again; the first map in a ChatGPT chat sometimes needs a second go. If the map shows but looks wrong, open "Details for Tobler" under it, press Copy details and send them to <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</td></tr>
   <tr><td>ChatGPT answers without using Tobler</td><td>Start your message with "Use Tobler to…". Check the plugin is called Tobler, not a near miss, and has the description from step 4.</td></tr>
 </table>
 

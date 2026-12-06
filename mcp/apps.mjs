@@ -7,13 +7,16 @@
 // geometry, so outlines go between the page and Tobler in code and never through the model (invariant 3).
 //
 // Offered, never forced (Rob, 6 Dec): the map tools are listed only to a host that said in its initialize that it can
-// show MCP Apps (uiOffered), and the host's model is asked to offer a map, not push one. Until Rob has tried it live,
-// only the keys in MAP_KEYS see it (MAP_FOR_ALL). Pure, so Node can test it.
+// show MCP Apps (uiOffered), and the host's model is asked to offer a map, not push one. On for every key since Rob's
+// go (6 Dec, 14:43), except Tobler's own check keys (MAP_OFF_KEYS, the same as desk.mjs's CHECK_KEYS): the deploy
+// check and the grounding check keep reading what they read before, so their results stay comparable. Pure, so Node
+// can test it.
 import { toolResult, toolError, KEPT_DAYS } from "./replies.mjs";
 
 export const MAP_KEYS = ["rob"];
-export const MAP_FOR_ALL = false;
-export const mapAllowed = (keyId) => MAP_FOR_ALL || MAP_KEYS.includes(keyId);
+export const MAP_FOR_ALL = true;
+export const MAP_OFF_KEYS = ["deploy-check", "grounding-check"];
+export const mapAllowed = (keyId) => MAP_KEYS.includes(keyId) || (MAP_FOR_ALL && !MAP_OFF_KEYS.includes(keyId));
 export const UI_EXTENSION = "io.modelcontextprotocol/ui";
 // What a client said about MCP Apps in its initialize: true (it shows our page's type), false (it said nothing of it).
 export function uiFromCapabilities(caps) {
