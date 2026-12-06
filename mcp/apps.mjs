@@ -106,7 +106,11 @@ const TOOL_DEFS = (uri) => [
 export function appSet(uri) {
   const tools = TOOL_DEFS(uri);
   const resources = [{ uri, name: "tobler-map", title: "Tobler map", description: "Tobler's map: a screen's site and findings, or drawing a site.", mimeType: APP_MIME, _meta: MAP_RESOURCE_META }];
-  return { uri, tools, resources, read: (u, html) => (u === uri ? { contents: [{ uri, mimeType: APP_MIME, text: html, _meta: MAP_RESOURCE_META }] } : null) };
+  // Any version of the page's address gets today's page (6 Dec): a host that keeps a snapshot of the tool list
+  // (ChatGPT's developer-mode connectors) asks for the address it was given then, and an unanswered address is "Couldn't
+  // open". The hash still makes a new page a new address for hosts that cache by address.
+  const isMap = (u) => u === uri || /^ui:\/\/tobler\/map(-[0-9a-f]{12})?\.html$/.test(String(u || ""));
+  return { uri, tools, resources, read: (u, html) => (isMap(u) ? { contents: [{ uri: u, mimeType: APP_MIME, text: html, _meta: MAP_RESOURCE_META }] } : null) };
 }
 export const APP_TOOLS = TOOL_DEFS(`${MAP_URI_BASE}.html`); // names and shapes, for tests
 export const APP_ONLY = new Set(APP_TOOLS.filter((t) => t._meta.ui.visibility?.length === 1 && t._meta.ui.visibility[0] === "app").map((t) => t.name));

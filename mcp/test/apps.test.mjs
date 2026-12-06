@@ -88,6 +88,12 @@ assert.equal(c.mimeType, "text/html;profile=mcp-app");
 assert.deepEqual(c._meta.ui.csp.connectDomains, ["https://tiles.openfreemap.org"], "CSP on the read result (the spec reads it there)");
 assert.ok(c._meta.ui.permissions.clipboardWrite);
 assert.equal(c.text, html);
+// An older version's address (a host's snapshot of the tool list) still gets today's page.
+r = await rpc({ jsonrpc: "2.0", id: 6, method: "resources/read", params: { uri: "ui://tobler/map-0123456789ab.html" } }, { tools: TOOLS, ...res });
+assert.equal(r.result.contents[0].text, html);
+assert.equal(r.result.contents[0].uri, "ui://tobler/map-0123456789ab.html", "answered at the address asked");
+r = await rpc({ jsonrpc: "2.0", id: 7, method: "resources/read", params: { uri: "ui://tobler/map.html" } }, { tools: TOOLS, ...res });
+assert.equal(r.result.contents[0].text, html, "and the spike's first address");
 r = await rpc({ jsonrpc: "2.0", id: 5, method: "resources/read", params: { uri: "ui://other" } }, { tools: TOOLS, ...res });
 assert.equal(r.error.code, -32002);
 

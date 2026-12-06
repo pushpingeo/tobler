@@ -2,6 +2,22 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~12:10): the map 1.3, Tobler's tool buttons, no tool on at the start; any page address answered
+
+- **Rob (12:06), iPhone:** full-screen drawing works well once the map is in the right place, but Area was on at
+  the start, so the map couldn't be panned or zoomed to the site. **Now no tool is on at the start**; the status names
+  the suggested one ("Pan and zoom to your site, then press Area…"). His idea, taken: **the drawing tool's buttons
+  from Tobler's page** (its SVG icons from `index.html`, ranging-pole red when on), with a short word under each since
+  a phone shows no tooltips: Point, Area, Rectangle, File, and Picture and Full on the right.
+- **ChatGPT web:** "Couldn't open Draw a site on a map", while ChatGPT's model said the map was open (the reply said it
+  was sent and that the host can't see whether it shows; the model still claimed it). Most likely cause: ChatGPT's
+  developer-mode connector keeps a snapshot of the tool list, whose page address (`map-<hash>.html`) changes with every
+  page change, and the server answered only today's. **Now any `ui://tobler/map(-<12 hex>).html` gets today's page**,
+  answered at the address asked (tested). Hosts that cache by address still get a new address for a new page. If it
+  still fails, refreshing the connector in ChatGPT is the next try, then the page's size.
+- Tests: `browser-mcp-map` (no tool on at the start on desktop and phone; Area on press; the rest as before); app
+  tests (old addresses answered).
+
 ## 6 Dec 2026 (~11:50): the map 1.2, drawing in full screen on a phone; no openai/* fields
 
 - **Rob (11:47): on a phone a thumb drag moved the page, not the pen;** and **ChatGPT in Chrome stopped showing the

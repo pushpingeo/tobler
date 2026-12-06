@@ -136,7 +136,9 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   check(await h.waitDiag(/terra draw: ready/), "draw: Terra Draw starts in the view");
   await h.page.waitForTimeout(600);
   const at = await h.mapBox();
-  check(await h.fr.$eval("#mArea", (b) => b.getAttribute("aria-pressed") === "true"), "draw: starts in area mode");
+  check(await h.fr.evaluate(() => !S.drawKind && /Pan and zoom to your site, then press Area/.test(document.getElementById("status").textContent)), "draw: no tool on at the start, so the map pans and zooms; Area suggested");
+  await h.fr.click("#mArea");
+  check(await h.fr.$eval("#mArea", (b) => b.getAttribute("aria-pressed") === "true"), "draw: Area on when pressed");
   await tap(h, at, [[0.3, 0.3], [0.7, 0.3], [0.7, 0.7], [0.3, 0.7], [0.3, 0.3]]);
   await h.page.waitForTimeout(300);
   check(!(await h.fr.$eval("#bSave", (b) => b.disabled)), "draw: Use as site is ready once the area is closed");
@@ -189,7 +191,10 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   const h = await host({ structured: { mode: "draw", centre: { lat: 55.9776, lon: -3.6011 }, span_km: 3, label: "Oracle", start: "area" }, label: "freehand", phone: true });
   check(await h.waitDiag(/terra draw: ready/), "freehand: the drawing map is up on a phone");
   await h.page.waitForTimeout(500);
-  check(await h.fr.evaluate(() => S.drawKind === "freehand"), "freehand: a phone starts in freehand");
+  check(await h.fr.evaluate(() => !S.drawKind && S.mode === "inline"), "freehand: a phone starts with no tool on, inline");
+  await h.fr.click("#mArea");
+  await h.page.waitForTimeout(300);
+  check(await h.fr.evaluate(() => S.drawKind === "freehand"), "freehand: Area on a phone is freehand");
   check(await h.fr.evaluate(() => S.mode === "fullscreen" && S.autoFull), "freehand: drawing on a phone asks for full screen (no chat to scroll under the finger)");
   const at = await h.mapBox();
   const drag = async (pts) => { await h.page.mouse.move(...at(...pts[0])); await h.page.mouse.down(); for (const p of pts.slice(1)) await h.page.mouse.move(...at(...p), { steps: 6 }); await h.page.mouse.up(); await h.page.waitForTimeout(400); };

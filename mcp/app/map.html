@@ -31,6 +31,13 @@
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
   input[type=text], input[type=number], select { border: 1px solid var(--rule); border-radius: 8px; padding: 4px 7px; min-height: 32px; background: #fff; }
   input[type=number] { width: 84px; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--rule); background: var(--paper); }
+  .tools button { min-width: 52px; height: auto; min-height: 46px; padding: 4px 6px 3px; display: grid; justify-items: center; gap: 1px;
+    border: 0; border-radius: 9px; background: transparent; color: var(--ink); font-size: 11px; }
+  .tools button:hover:not(:disabled) { background: #e6ecec; }
+  .tools button[aria-pressed="true"] { background: var(--pole); color: #fff; }
+  .tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+  .tools-gap { flex: 1; }
   .group { display: inline-flex; gap: 0; }
   .group button { border-radius: 0; margin-left: -1px; }
   .group button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
@@ -69,16 +76,25 @@
 <div id="wrap">
   <div id="bar" class="row">
     <span id="title">Tobler map</span>
-    <span class="group" role="group" aria-label="Mark a site">
-      <button id="mArea" aria-pressed="false" title="Draw an area: on a phone drag round it and lift; with a mouse click each corner, then Finish area"><span class="long">Draw area</span><span class="short">Area</span></button>
-      <button id="mRect" aria-pressed="false" title="Draw a rectangle: tap one corner, then the opposite one"><span class="long">Rectangle</span><span class="short">Rect.</span></button>
-      <button id="mPoint" aria-pressed="false" title="Tap a point, then set a buffer"><span class="long">Point + buffer</span><span class="short">Point</span></button>
-    </span>
-    <button id="bFile" title="Use a boundary file (zip, GeoJSON, KML, KMZ, shapefile parts); or drop it on the map"><span class="long">Use a file</span><span class="short">File</span></button>
-    <button id="bPic" title="Copy, download or open this map as a picture" style="display:none">Picture</button>
-    <button id="bFull" title="Full screen" style="display:none" aria-pressed="false"><span class="long">Full screen</span><span class="short">⤢</span></button>
-    <input id="fileIn" type="file" multiple class="sr" accept=".zip,.kmz,.kml,.geojson,.json,.shp,.shx,.dbf,.prj,.cpg">
   </div>
+  <!-- The drawing tools as Tobler's own page has them (index.html, css/workspace.css): its icons, ranging-pole red when
+       on; a short word under each, since a phone shows no tooltips. -->
+  <nav id="tools" class="tools" aria-label="Mark a site">
+    <button id="mPoint" aria-pressed="false" title="A point with a buffer: tap the site's centre, then set the distance">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-6.2-6-11a6 6 0 0112 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span>Point</span></button>
+    <button id="mArea" aria-pressed="false" title="Draw an area: on a phone drag round it and lift; with a mouse click each corner, then Finish area">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7l8-3 7 6-3 9-11-2z"/></svg><span>Area</span></button>
+    <button id="mRect" aria-pressed="false" title="Draw a rectangle: one corner, then the opposite one">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12"/></svg><span>Rectangle</span></button>
+    <button id="bFile" title="Use the site's boundary file (zip, shapefile parts, GeoJSON, KML or KMZ); or drop it on the map">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg><span>File</span></button>
+    <span class="tools-gap"></span>
+    <button id="bPic" title="Copy, download or open this map as a picture" style="display:none">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg><span>Picture</span></button>
+    <button id="bFull" title="Full screen" style="display:none" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full</span></button>
+    <input id="fileIn" type="file" multiple class="sr" accept=".zip,.kmz,.kml,.geojson,.json,.shp,.shx,.dbf,.prj,.cpg">
+  </nav>
   <div id="drawbar" class="row">
     <span id="hint"></span>
     <label id="radiusBox" style="display:none">Buffer <input id="radius" type="number" min="10" max="50000" step="10" value="500" inputmode="decimal">
@@ -120,7 +136,7 @@
 <script>/*VIEW_JS*/</script>
 <script>
 "use strict";
-const VERSION = "1.2";
+const VERSION = "1.3";
 // ---------- diagnostics: to the console ([tobler-map 1.0]) and the details box ----------
 const diag = [];
 const t0 = Date.now();
@@ -728,8 +744,10 @@ function maybeStart() {
     showLayers({}).then(() => {
       $("title").textContent = a.label ? `Mark your site · ${a.label}` : "Mark your site";
       if (a.centre) map.jumpTo({ center: [a.centre.lon, a.centre.lat] });
-      setDraw(a.start === "point" ? "point" : a.start === "rectangle" ? "rectangle" : touchFirst() ? "freehand" : "polygon");
-      status("Zoom in, then draw, or drop a boundary file on the map. Nothing is used until you press Use as site.");
+      // No tool on at the start (Rob, 12:06): a drawing tool takes the drags, so the person couldn't pan and zoom to
+      // their site first. The suggested tool is named, not switched on.
+      const first = a.start === "point" ? "Point" : a.start === "rectangle" ? "Rectangle" : "Area";
+      status(`Pan and zoom to your site, then press ${first} (or Rectangle, Point, or File for a boundary file). Nothing is used until you press Use as site.`);
     });
   } else {
     const args = a.run_id ? { run_id: a.run_id } : a.place ? { place: a.place } : {};
