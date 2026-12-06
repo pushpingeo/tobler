@@ -86,9 +86,9 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     const d = await R.describe(ref, p.feature).catch(() => null);
     const c = p.feature.geometry.type === "Point" ? p.feature.geometry.coordinates : d?.centroid;
     return { name: p.name, made: p.origin?.method || "drawn", geometry: p.feature.geometry.type,
-      ...(d?.area_km2 != null ? { area_km2: d.area_km2 } : {}), ...(d?.length_km != null ? { length_km: d.length_km } : {}),
+      ...(d?.area_km2 != null ? { area_km2: d.area_km2 } : {}), ...(d?.length_km != null ? { length_km: d.length_km } : {}), ...(d?.parts ? { parts: d.parts } : {}),
       ...(c ? { centre: { lat: +(+c[1]).toFixed(4), lon: +(+c[0]).toFixed(4) } } : {}),
-      ...(d ? { where: R.summaryLine(d) } : {}), ...(p.origin?.confidence ? { confidence: p.origin.confidence } : {}) };
+      ...(d ? { where: R.summaryLine(d, undefined, { withParts: true }) } : {}), ...(p.origin?.confidence ? { confidence: p.origin.confidence } : {}) };
   }
 
   // The person's own file (5 Dec, Rob's go: through MCP a person's file is read and measured by Tobler's server, used

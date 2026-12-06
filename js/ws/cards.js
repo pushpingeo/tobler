@@ -215,7 +215,7 @@ export async function refreshCard(p) {
     // Scale is worked out (from the request, the size or the zoom) and goes to the analyst; it isn't shown or
     // set on the card (Rob, 19 Nov: the Local/Regional/Global buttons spilled out of the panel and did little).
     if (p.scaleFrom === "size") p.scale = d.scale;
-    sum.textContent = R.summaryLine(d, U.forPage());
+    sum.textContent = R.summaryLine(d, U.forPage(), { withParts: true });
     sum.classList.remove("loading");
     const [lon, lat] = d.centroid;
     const role = placeRole(p.origin || {}, p.feature.geometry);
@@ -240,7 +240,7 @@ export async function refreshCard(p) {
     // A switch of units is said once, on the redrawn line of the place that caused it.
     const why = W.unitsSwitched?.p === p && U.getUnits() === W.unitsSwitched.units ? ` ${W.unitsSwitched.text}` : "";
     if (why) W.unitsSwitched = null;
-    if (!W.busy) activity(`${p.name}: ${R.summaryLine(d, U.forPage())}.${why}`.replace(/\.\./g, "."));
+    if (!W.busy) activity(`${p.name}: ${R.summaryLine(d, U.forPage(), { withParts: true })}.${why}`.replace(/\.\./g, "."));
   } catch (e) {
     sum.textContent = `Couldn't place this shape: ${e.message}`;
   }

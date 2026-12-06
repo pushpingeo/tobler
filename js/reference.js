@@ -245,17 +245,58 @@ export async function describe(ref, feature) {
     coast_km: wide ? null : coastDistanceKm(coastline, anchor),
     nearest_places: near,
     places_inside: wide ? placesInside(places, feature, 3) : undefined,
+    ...(partsOf(feature) ? { parts: partsOf(feature) } : {}),
     ...(towns ? { towns_source: TOWNS_SOURCE } : {}),
     source: `Natural Earth (public domain), 1:10m. Good to about a kilometre; site-scale work uses OpenStreetMap.${towns ? ` Towns: ${TOWNS_SOURCE}.` : ""}`,
   };
+}
+
+// A site in several pieces (known fault 67, 5 Dec: through MCP a two-part red line read only "MultiPolygon", and the
+// host worked out "the small one 4–5 km east" from raw coordinates: geometry in a model's head). How many parts, their
+// sizes (largest first, up to five, and the smallest) and how far apart, measured in code: the shortest edge-to-edge distance between any
+// two parts (nearest), and the furthest any part sits from its nearest neighbour (furthest), both geodesic
+// (js/nearness.js). Gaps only up to 12 parts, where pairs stay cheap. Kept by geometry so a summary per turn costs once.
+const MAX_GAP_PARTS = 12;
+const partsCache = new WeakMap();
+export function partsOf(feature) {
+  const g = feature?.geometry;
+  if (g?.type !== "MultiPolygon" || g.coordinates.length < 2) return null;
+  if (partsCache.has(g)) return partsCache.get(g);
+  const polys = g.coordinates.map((c) => ({ type: "Polygon", coordinates: c }));
+  const areas = polys.map((p) => turf.area({ type: "Feature", properties: {}, geometry: p }) / 1e6);
+  const out = { count: polys.length, areas_km2: [...areas].sort((a, b) => b - a).slice(0, 5).map((a) => round(a, 3)), smallest_km2: round(Math.min(...areas), 3) };
+  if (polys.length <= MAX_GAP_PARTS) {
+    const near = polys.map(() => Infinity);
+    let ok = true;
+    for (let i = 0; i < polys.length && ok; i++) for (let j = i + 1; j < polys.length; j++) {
+      const d = nearestKm(polys[i], polys[j]);
+      if (d == null) { ok = false; break; }
+      near[i] = Math.min(near[i], d); near[j] = Math.min(near[j], d);
+    }
+    if (ok) out.gap_km = { nearest: round(Math.min(...near), 3), furthest: round(Math.max(...near), 3) };
+  }
+  partsCache.set(g, out);
+  return out;
+}
+function partsWords(p, f) {
+  const sizes = p.areas_km2.map((a) => f.area(a));
+  const gap = (km) => (km === 0 ? "touching" : `${f.dist(km)} apart`);
+  if (p.count === 2) return `in 2 parts (${sizes[0]} and ${sizes[1]}${p.gap_km ? `, ${gap(p.gap_km.nearest)}` : ""})`;
+  const g = p.gap_km;
+  const spread = !g ? "" : g.furthest === 0 ? ", all touching" : g.nearest === g.furthest ? `, each ${f.dist(g.furthest)} from the next`
+    : `, ${g.nearest === 0 ? "some touching" : `the closest ${f.dist(g.nearest)} apart`}; the most outlying ${f.dist(g.furthest)} from any other`;
+  return `in ${p.count} parts (largest ${sizes[0]}, smallest ${f.area(p.smallest_km2)}${spread})`;
 }
 
 // One line a person can read, e.g. "3.0 km² · offshore, 98 km from the coast · nearest town Peterhead (UK), 180 km".
 // `f` formats distances (km) and areas (km²): metric by default; the page passes its display units (js/units.js), so
 // code converts and no text is rewritten afterwards.
 const METRIC = { dist: (km) => `${fmtNum(km)} km`, area: (km2) => fmtArea(km2) };
-export function summaryLine(d, f = METRIC) {
-  const size = d.area_km2 != null ? f.area(d.area_km2) : d.length_km != null ? `${f.dist(d.length_km)} long` : "A point";
+// withParts: say how a site in several pieces is split (partsOf). Off where the line goes into a screen's own prompt
+// or record (js/ntrrun.js), so it can't change a run's answer; on for what the host and the page read about a place.
+export function summaryLine(d, f = METRIC, { withParts = false } = {}) {
+  const pieces = withParts && d.parts ? ` ${partsWords(d.parts, f)}` : "";
+  const size = d.area_km2 != null ? `${f.area(d.area_km2)}${pieces}` : d.length_km != null ? `${f.dist(d.length_km)} long` : "A point";
   const coast = d.coast_km != null && d.coast_km < 50 ? `, ${f.dist(d.coast_km)} from the coast` : "";
   const where = d.offshore
     ? `offshore${d.coast_km != null ? `, ${f.dist(d.coast_km)} from the coast` : ""}`
