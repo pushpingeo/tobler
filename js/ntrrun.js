@@ -8,7 +8,8 @@ import { fileOriginText } from "./fileimport.js";
 import { serviceOriginText } from "./servicesite.js";
 import * as U from "./units.js";
 import { buildScreenConfig, catalogueOf, assetTableOf, irzKeysFor, configRef } from "./screenconfig.js";
-import { LADDER, ASSET_TYPES, MAX_KM, chooseAsset, readDistances, distancesFromInputs, resolveReaches, changeLines, reachRecord, reachLine, changesLine, runBand, runDistancesLine, runFurthest, isLegacy, ladderBand, kmText } from "./reach.js";
+import * as CC from "./countryconfig.js";
+import { LADDER, ASSET_TYPES, MAX_KM, chooseAsset, readDistances, distancesFromInputs, resolveReaches, practiceIndex, changeLines, reachRecord, reachLine, changesLine, runBand, runDistancesLine, runFurthest, isLegacy, ladderBand, kmText } from "./reach.js";
 import { nearestBoundaries } from "./boundaries.js";
 import { DISCLAIMER } from "./disclaimer.js";
 // The caveat for a screen of something the profile isn't built for, when the profile doesn't give its own words.
@@ -464,7 +465,9 @@ export async function gatherChecks(run, { preview = false } = {}) {
   const budgetReach = budget ? reachByCheck(budget.deductions) : null;
   // Each check's reach (package A, 26 Nov): its own default, extended by the asset, overridden by the person; the
   // developable area's buffers win in a budget. The only search distance.
-  const reachOpts = { scale, asset, inside, override: budgetReach ? (id) => budgetReach.get(id) : null };
+  // The site's country practice comes second, after Tobler's default (step 1b, 6 Dec): keyed by where the site is.
+  const countries = describe.countries || [];
+  const reachOpts = { scale, asset, inside, override: budgetReach ? (id) => budgetReach.get(id) : null, practice: config.practice || null, countries };
   const reaches = resolveReaches(catalogue, { ...reachOpts, search: said.search || [] });
   const defaults = resolveReaches(catalogue, reachOpts);
   const inScope = (id) => !studyChecks || studyChecks.has(id);
@@ -473,7 +476,7 @@ export async function gatherChecks(run, { preview = false } = {}) {
   // UK nations and councils, on their real outlines (invariant 2), out to the furthest reach any check could use.
   const ukAreas = await ukAreasNear(host.ref, fp.feature, describe, reachMax);
   const plans = K.planChecks(catalogue, { bbox: sb, countries: describe.countries || [], offshore, sea, coast_km: describe.coast_km ?? null, areas: ukAreas }, scale,
-    { inside, skill: study?.id || "screen", reaches })
+    { inside, skill: study?.id || "screen", reaches, practice: practiceIndex(config.practice, countries) })
     .filter((p) => inScope(p.check.id));
   const reachRec = reachRecord({ asset, scale, plans, reaches, changes: changeLines(said.search || [], plans, defaults), protection: said.protection || [], notUsed: said.not_used || [], inside, budget: !!budget });
   // The furthest any check in this run looks: what's fetched for brought-in layers, the rings and the slider.
@@ -489,7 +492,10 @@ export async function gatherChecks(run, { preview = false } = {}) {
     const region = p.sources.length === 1 ? p.sources[0].region : null;
     checked.push({ evidence: p.check.topic, dataset: `${p.check.label}${region ? ` (${region})` : ""}`, result: "not checked", why: u.why, check: p.check.id });
   }
-  return Object.assign(run, { describe, offshore, presentationP, config, catalogue, flagLimit, budget, scale, edges, plans, reachRec, reach, runLike, results, featsOf, sea });
+  // The configuration files this run used (design C): its country's practice and the file of every layer it planned.
+  const configUsed = CC.configUsed(config.practice ? { practice: config.practice, ...config.config_files } : null,
+    { countries, regions: plans.flatMap((p) => p.sources.filter((x) => !x.pending).map((x) => x.region)) });
+  return Object.assign(run, { describe, offshore, presentationP, config, catalogue, flagLimit, budget, scale, edges, plans, reachRec, reach, runLike, results, featsOf, sea, configUsed });
 }
 
 // Stage 2, fetch: each check's sources, once each. Boundaries first; then the atlas layers, OpenStreetMap and the
@@ -870,7 +876,7 @@ export async function judge(run) {
 // output reads.
 export async function settleRecord(run) {
   const { host, site, inputs, skill, study, budget, model, runId, now, started, fp, inside, siteKm2, role, searchArea, searchNote, evidence, checked, calls,
-    describe, offshore, presentationP, config, catalogue, flagLimit, scale, reachRec, reach, runLike, layers, mergeShapes, seaVals, elevation, elevSig, brought,
+    describe, offshore, presentationP, config, configUsed, catalogue, flagLimit, scale, reachRec, reach, runLike, layers, mergeShapes, seaVals, elevation, elevSig, brought,
     checkResults, noCheck, baselineCalls, origin, budgetOut, parsed, usage, repaired, debug } = run;
   // A screen is ordered and badged by relevance, set in code (package E, Rob 27 Nov); a study keeps its own order.
   const byRelevance = !study && !budget;
@@ -893,7 +899,7 @@ export async function settleRecord(run) {
       ...(study ? { study: { id: study.id, label: study.label, groups: study.groups.map((g) => ({ id: g.id, label: g.label, checks: g.checks.filter((c) => checkResults.some((r) => r.id === c)) })), full_study_adds: study.full_study_adds || [] } } : {}),
       ...(budgetOut ? { budget: budgetOut.budget } : {}),
       industry: host.profile?.()?.id || null,
-      screen_config: configRef(config),
+      screen_config: configRef(config), ...(configUsed?.length ? { config: configUsed } : {}),
       decision: budget ? null : study
         ? settleStudy(readDecision(parsed.json?.decision, searchArea ? reword(parsed.json?.decision_why) : parsed.json?.decision_why, study.decisions), { study, checks: checkResults })
         // A screen has no decision word (Rob, 27 Nov): only "insufficient evidence", set in code, when a topic's
@@ -921,7 +927,7 @@ export async function settleRecord(run) {
         ? "Inside the area only, at the person's request: features inside the area or touching its edge (distance 0), geodesic on WGS84; the surroundings weren't fetched. Coordinates WGS84 (EPSG:4326)."
         : searchArea
           ? "The site's outline wasn't found, so it was screened as a search area: features inside it are reported by the share of it they cover (overlay in a Lambert azimuthal equal-area projection centred on it), not as on site; under 10% covered is low confidence, 10% or more isn't capped, and points or lines inside are medium. Distances outside it geodesic on WGS84, measured from its edge; each check fetched once, out to its own reach. Coordinates WGS84 (EPSG:4326)."
-          : "Distances geodesic on WGS84, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326).",
+          : "Distances geodesic on WGS84, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326).",
       flags, checked, data_gaps: [...(Array.isArray(parsed.json?.data_gaps) ? parsed.json.data_gaps.map(String) : []), ...traced.not_raised.map(notRaisedGap)],
       ...(traced.not_raised.length ? { not_raised: traced.not_raised } : {}),
       ...(brought.length ? { brought_in: brought } : {}),
@@ -1262,11 +1268,11 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       const sk = typeof skill === "function" ? skill() : skill;
       const tb = tableNow();
       if (!skillReady(sk) || !tb?.assets || !Object.keys(tb.assets).length) throw new Error("The screening method or the asset table hasn't loaded yet; try again in a moment.");
-      const { assetId, planned, site, asset, said } = await screenSetup(i, place, tb);
+      const { d0, assetId, planned, site, asset, said } = await screenSetup(i, place, tb);
       const id = `R${++n}`;
       // For the page's progress line: what's being screened, so it can say roughly how long it takes.
       onEvent({ type: "screen_start", run: id, site: place.name, setting: site.offshore ? "offshore" : "onshore",
-        inside: i.extent === "inside" && /Polygon/.test(place.feature.geometry.type), wider_km: furthestFor(catalogue(), asset, said) });
+        inside: i.extent === "inside" && /Polygon/.test(place.feature.geometry.type), wider_km: furthestFor(catalogue(), asset, said, null, { practice: config().practice, countries: d0.countries || [] }) });
       const record = await runScreening({
         host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, callClaude, model, runId: id, onEvent, ...(now ? { now } : {}), broughtIn: carried(place, "ntr-screen"),
         inputs: { asset_type: assetId || "other", asset_label: assetId ? tb.assets[assetId].label : planned || "site of unknown type", asset_assumed: assetId ? !!i.assumed : !planned,
@@ -1303,7 +1309,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       // matter most), each check to its own reach, with the person's distances if they gave any.
       const { asset, said } = studySetup(entry, i);
       const id = `R${++n}`;
-      onEvent({ type: "screen_start", run: id, site: place.name, setting: "onshore", inside: false, wider_km: furthestFor(catalogue(), asset, said, entry), study: entry.id });
+      onEvent({ type: "screen_start", run: id, site: place.name, setting: "onshore", inside: false, wider_km: furthestFor(catalogue(), asset, said, entry, { practice: config().practice, countries: d0.countries || [] }), study: entry.id });
       const record = await runScreening({
         host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, study: entry, callClaude, model, runId: id, onEvent, ...(now ? { now } : {}), broughtIn: carried(place, entry.id),
         inputs: { asset_type: "other", asset_label: entry.label.toLowerCase(), asset_assumed: false, stage: i.stage || "", focus: i.focus || "", extent: "around" },
@@ -1385,8 +1391,8 @@ async function ukAreasNear(ref, feature, describe, reachMax) {
 }
 
 // The furthest any check could look in a run, before it's planned: for the page's progress line.
-function furthestFor(catalogue, asset, said, study = null) {
+function furthestFor(catalogue, asset, said, study = null, { practice = null, countries = [] } = {}) {
   const only = study ? new Set(study.groups.flatMap((g) => g.checks)) : null;
-  const m = resolveReaches(catalogue || {}, { scale: asset.scale, asset, search: said?.search || [] });
+  const m = resolveReaches(catalogue || {}, { scale: asset.scale, asset, search: said?.search || [], practice, countries });
   return Math.min(MAX_KM, Math.max(0, ...[...m].filter(([id]) => !only || only.has(id)).map(([, r]) => r.km)));
 }

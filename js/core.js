@@ -93,7 +93,7 @@ export function createCore({ data, host, callClaude, model = "", onRun, onEvent,
     irz: { get: () => data.irz || null, configurable: true, enumerable: true },
   });
   host.profile = () => data.profile || null;
-  host.config = screenConfigSource(() => ({ checks: data.checks, assets: data.assets, profile: data.profile }), SCREEN_RULES);
+  host.config = screenConfigSource(() => ({ checks: data.checks, assets: data.assets, profile: data.profile, files: data.config || null }), SCREEN_RULES);
   host.skillText = host.skillText || ((name) => skillMethod(data.skills?.[name]));
   host.screening = createScreening({
     host, callClaude, model, ...(onRun ? { onRun } : {}), ...(onEvent ? { onEvent } : {}), ...(now ? { now } : {}),

@@ -29,6 +29,9 @@ const partOf = (region, checkId) => {
   throw new Error(`${checkId}: a source's region "${region}" isn't in scripts/build-config.mjs REGION_PART; add it to the file it belongs in (uk, world, eu or us)`);
 };
 
+// The country a file's practice is for: a run finds practice by the countries its site is in (describe.countries).
+// Only countries have practice; a wider region (world, eu) never does.
+const COUNTRY = { uk: "United Kingdom" };
 const FILE_ABOUT = {
   uk: "The United Kingdom: its practice (keyed by where the site is) and the layers that answer checks for its nations, councils and waters (keyed by where the data is).",
   world: "Layers with worldwide or tropical coverage (OpenStreetMap, global datasets). No practice: a wider region has none.",
@@ -84,7 +87,7 @@ export function splitCatalogue(source, text = JSON.stringify(source)) {
   const out = { checks: { schema: "tobler-config-checks/0", generated_from: from } };
   for (const [k, v] of Object.entries(source)) out.checks[k === "areas" ? "areas_in" : k] = k === "checks" ? checks : k === "areas" ? "uk" : v;
   for (const p of CONFIG_PARTS) {
-    out[p] = { ...head, about: FILE_ABOUT[p], part: p, version: `${source.version ?? "?"}-${sha(text)}`, ...STATUS[p],
+    out[p] = { ...head, about: FILE_ABOUT[p], part: p, ...(COUNTRY[p] ? { country: COUNTRY[p] } : {}), version: `${source.version ?? "?"}-${sha(text)}`, ...STATUS[p],
       ...(p === "uk" ? { regions: areas ?? null, practice: [...groups.values()] } : { practice: [] }),
       bindings: parts[p].bindings, gaps: parts[p].gaps };
   }

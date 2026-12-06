@@ -59,7 +59,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
     schema: r.schema, id: r.id, kind: r.kind, skill: r.skill, model: r.model, industry: r.industry ?? null, ...(r.study ? { study: r.study } : {}), ...(r.budget ? { budget: r.budget } : {}),
     started_at: r.started_at, finished_at: r.finished_at, decision: r.decision ?? null,
     site: r.site, ...(r.sea ? { sea: r.sea } : {}), ...(r.elevation ? { elevation: r.elevation } : {}),
-    extent: r.extent, ...(r.reach ? { reach: r.reach } : { distances: r.distances }), ...pick(r, ["presentation_crs"]), ...pick(r, ["screen_config"]), fetched_to_km: r.fetched_to_km, assessed_within_km: r.assessed_within_km, method: r.method,
+    extent: r.extent, ...(r.reach ? { reach: r.reach } : { distances: r.distances }), ...pick(r, ["presentation_crs"]), ...pick(r, ["screen_config", "config"]), fetched_to_km: r.fetched_to_km, assessed_within_km: r.assessed_within_km, method: r.method,
     // A screen ordered by relevance (package E) carries each flag's class and its headline; older runs their rating.
     ...pick(r, ["order", "headline", "flag_limit"]),
     flags: r.flags.map((f) => ({ id: f.id, risk: f.risk, theme: f.theme, ...(f.relevance ? { relevance: f.relevance } : { severity: f.severity ?? null, confidence: f.confidence }), why: f.why, next_step: f.next_step || "",
@@ -68,6 +68,8 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
     checked: r.checked.map((c) => ({ ...pick(c, ["evidence", "dataset", "publisher", "licence", "checked_at", "result", "count", "outline_detail"]), ...(c.why ? { why: String(c.why).slice(0, 160) } : {}) })),
     ...(r.checks ? { checks: r.checks.map((c) => ({ ...pick(c, ["id", "topic", "label", "must", "answer", "scale", "reached_by", "reach_km", "reach_wanted_km", "reach_from", "reach_default_km", "reach_note", "state", "reason", "count", "bands", "bands_imperial", "around", "nearest", "inside", "text", "capped", "partly", "search_area", "classes", "irz_codes", "adjacent", "site_share", "zones", "next_to"]),
       ...(c.irz ? { irz: c.irz.map((z) => ({ key: z.key, category: z.category, consult: z.consult })) } : {}),
+      // How each reach was arrived at, step by step (step 1b, 6 Dec): the steps travel, their long why stays in the run.
+      ...(c.reach_steps ? { reach_steps: c.reach_steps.map((x) => pick(x, ["from", "km", "countries", "source", "said"])) } : {}),
       // The nearest ten of each check's features travel in a link, by name (the shapes behind the flags travel anyway).
       ...(c.features?.length ? { features: c.features.slice(0, 10).map((f) => pick(f, ["name", "distance_km", "around", "coverage", "detail", "publisher", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"])), features_total: c.features.length } : {}),
       ...(c.why ? { why: String(c.why).slice(0, 160) } : {}), ...(c.source ? { source: pick(c.source, ["atlas_id", "tool", "dataset", "publisher", "licence", "checked_at"]) } : {}),

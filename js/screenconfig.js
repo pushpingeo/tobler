@@ -9,6 +9,8 @@
 // which (applies: check id → asset ids, absent = all; empty today, as no check is switched by asset), and how far each
 // looks (rows: scale, footprint, extends), plus which SSSI Impact Risk Zone categories each reads (irz).
 
+import { configParts } from "./countryconfig.js";
+
 export const SCREEN_CONFIG_SCHEMA = "tobler-screen-config/1";
 
 // A stable 8-character hash of what the config holds (FNV-1a over its JSON), the same in Node and the browser. Two
@@ -22,7 +24,10 @@ function hash8(text) {
 // checks: catalogue/checks.json; assets: catalogue/assets.json; profile: the industry profile (energy.json).
 // rules: what the run holds fixed (the flag limit, the ladder, the furthest fetch), passed in by js/ntrrun.js so the
 // numbers stay where they are defined.
-export function buildScreenConfig({ checks, assets, profile, rules = {}, id = "default", markets = ["uk"] }) {
+// files: catalogue/config/'s parts as read (js/countryconfig.js); with them the config carries each country's practice
+// and which file each layer is in (step 1b, 6 Dec), so the version names the practice a run applied. Without them (a
+// host built the older way) every check uses Tobler's default, and the version is as before.
+export function buildScreenConfig({ checks, assets, profile, rules = {}, id = "default", markets = ["uk"], files = null }) {
   if (!checks?.checks || !assets?.assets) throw new Error("A screen config needs the checks and the asset table.");
   const { assets: rows, general = null, protection = null, ...assetsRest } = assets;
   const { topics = [], checks: list, areas = null, ...checksRest } = checks;
@@ -38,6 +43,8 @@ export function buildScreenConfig({ checks, assets, profile, rules = {}, id = "d
     },
     studies: profile?.skills_offered || [],
   };
+  const cp = configParts(files);
+  if (cp) { body.practice = cp.practice; body.config_files = { parts: cp.parts, regions: cp.regions }; }
   const version = `${checks.version ?? "?"}.${assets.version ?? "?"}.${profile?.version ?? "?"}-${hash8(JSON.stringify(body))}`;
   const config = {
     schema: SCREEN_CONFIG_SCHEMA, id, version, markets,
@@ -86,11 +93,11 @@ export const irzKeysFor = (config, assetType) => config?.assets?.irz?.[assetType
 export function screenConfigSource(read, rules) {
   let last = null, key = [];
   return () => {
-    const { checks, assets, profile } = read();
+    const { checks, assets, profile, files = null } = read();
     if (!checks?.checks?.length || !assets?.assets || !profile) return null;
-    if (!last || key[0] !== checks || key[1] !== assets || key[2] !== profile) {
-      last = buildScreenConfig({ checks, assets, profile, rules });
-      key = [checks, assets, profile];
+    if (!last || key[0] !== checks || key[1] !== assets || key[2] !== profile || key[3] !== files) {
+      last = buildScreenConfig({ checks, assets, profile, rules, files });
+      key = [checks, assets, profile, files];
     }
     return last;
   };

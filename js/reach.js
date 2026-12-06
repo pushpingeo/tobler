@@ -184,32 +184,81 @@ function touches(change, c, def) {
   return change.ids.includes(c.id) && (c.answer === "count_by_band" || def > 0);
 }
 
-// Each check's reach for a run: { km, default_km, from: "check" | "asset" | "person", why, source? }. Checks that don't
-// apply at this scale (null) aren't in the map. inside: every count looks inside (0). override(id): a skill's own reach
-// for a check (the developable area's buffers), which wins over everything. asset.keeps: a scale whose checks the run
-// also keeps (a large wind farm at global scale keeps the regional checks: Rob, 27 Nov); each check then takes the
-// further of its two defaults, so nothing local is dropped and nothing wide is cut.
-export function resolveReaches(catalogue, { scale, asset = null, search = [], inside = false, override = null } = {}) {
+// The practice rows that speak for each check where this site is (step 1b, 6 Dec; design B): practice is keyed by the
+// country the site is in, never by where a layer's data is. practice: the screen config's { country: { part, version,
+// status, rows } }; countries: the site's (describe.countries). Map check id → [{ country, row }].
+export function practiceIndex(practice, countries = []) {
+  const m = new Map();
+  for (const country of countries || []) {
+    for (const row of practice?.[country]?.rows || []) for (const id of row.checks || []) {
+      if (!m.has(id)) m.set(id, []);
+      m.get(id).push({ country, row });
+    }
+  }
+  return m;
+}
+// A check's must where this site is: practice's where a country records one (any country saying must makes it one:
+// the stricter, as the further reach), else the check's own.
+export const mustAt = (index, c) => {
+  const rows = index?.get(c.id)?.filter((x) => typeof x.row.must === "boolean");
+  return rows?.length ? rows.some((x) => x.row.must) : !!c.must;
+};
+
+// Each check's reach for a run, resolved in order (design B): Tobler's default (the check's), the site's country
+// practice (sets it, and may shorten it), the asset's extension (only ever extends), the person, a skill's own reach.
+// Returns id → { km, default_km, from: "check" | "practice" | "asset" | "person" | "skill", why, source?, steps }.
+// default_km is what the run would use before the asset and the person: the practice figure where there is one.
+// steps: every step that spoke, in order, each { from, km } with where it came from (countries and source for
+// practice, why and source for the asset, what was said for the person), so the record shows how the number was
+// reached, not only the last word. Checks that don't apply at this scale (null, in the check or its practice) aren't
+// in the map. inside: every count looks inside (0). override(id): a skill's own reach for a check (the developable
+// area's buffers), which wins over everything. asset.keeps: a scale whose checks the run also keeps (a large wind farm
+// at global scale keeps the regional checks: Rob, 27 Nov); each check then takes the further of its two defaults, so
+// nothing local is dropped and nothing wide is cut. practice, countries: as practiceIndex; a site across a border takes
+// the further reach of its countries' practice, and the step names them all (Rob, 6 Dec).
+export function resolveReaches(catalogue, { scale, asset = null, search = [], inside = false, override = null, practice = null, countries = [] } = {}) {
   const m = new Map();
   const also = asset?.keeps && asset.keeps !== scale ? asset.keeps : null;
+  const at = (rk) => {
+    const own = rk?.[scale], kept = also ? rk?.[also] : null;
+    return own == null ? kept ?? null : kept == null ? own : Math.max(own, kept);
+  };
+  const index = practiceIndex(practice, countries);
   for (const c of catalogue?.checks || []) {
     if (c.answer === "value_at_site") continue;
-    const own = c.reach_km?.[scale], kept = also ? c.reach_km?.[also] : null;
-    const def = own == null ? kept ?? null : kept == null ? own : Math.max(own, kept);
-    if (def == null) continue;
-    let r = { km: def, default_km: def, from: "check", why: c.reach_why || "" };
+    const own = at(c.reach_km);
+    const steps = own == null ? [] : [{ from: "check", km: own }];
+    let r = own == null ? null : { km: own, default_km: own, from: "check", why: c.reach_why || "" };
+    const said = index.get(c.id);
+    if (said?.length) {
+      const kms = said.map((x) => ({ ...x, km: at(x.row.reach_km) }));
+      const best = kms.filter((x) => x.km != null).sort((a, b) => b.km - a.km)[0];
+      if (!best) r = null; // every country's practice says it doesn't look at this scale
+      else {
+        const step = { from: "practice", km: best.km, countries: said.map((x) => x.country), why: best.row.why ?? null, source: best.row.source ?? null };
+        steps.push(step);
+        r = { km: best.km, default_km: best.km, from: "practice", why: step.why || c.reach_why || "", source: step.source, countries: step.countries };
+      }
+    }
+    if (r == null) continue;
     for (const e of asset?.extends || []) {
       if (!(e.checks.includes(c.id) || e.topics.includes(c.topic)) || !(e.to_km > r.km)) continue;
       r = { ...r, km: e.to_km, from: "asset", why: e.why, source: e.source };
+      steps.push({ from: "asset", km: e.to_km, why: e.why, source: e.source });
     }
     // The person's last word on a check wins (a topic, then that check by name, in the order they said them).
-    for (const ch of search) if (touches(ch, c, def)) r = { ...r, km: ch.km, from: "person", why: `you said ${ch.said}${ch.capped ? ` (capped at ${MAX_KM} km, the furthest the tools fetch)` : ""}`, asked: ch.said };
+    for (const ch of search) {
+      if (!touches(ch, c, r.default_km)) continue;
+      r = { ...r, km: ch.km, from: "person", why: `you said ${ch.said}${ch.capped ? ` (capped at ${MAX_KM} km, the furthest the tools fetch)` : ""}`, asked: ch.said };
+      steps.push({ from: "person", km: ch.km, said: ch.said });
+    }
     const o = override?.(c.id);
-    if (o != null) r = { ...r, km: o, from: "skill" };
-    if (inside) r = { ...r, km: 0 };
+    if (o != null) { r = { ...r, km: o, from: "skill" }; steps.push({ from: "skill", km: o }); }
+    if (inside) { r = { ...r, km: 0 }; steps.push({ from: "inside", km: 0 }); }
     // A check's own default past 50 km (boundaries at global scale: 100 km) is kept: the fetch is cut to 50 km, and the
     // check's line says so ("of 100 km: the tools fetch to 50 km").
     r.km = r3(r.km);
+    r.steps = steps.map((s) => ({ ...s, km: r3(s.km) }));
     m.set(c.id, r);
   }
   return m;
