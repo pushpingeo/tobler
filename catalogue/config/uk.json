@@ -3,6 +3,7 @@
  "about": "The United Kingdom: its practice (keyed by where the site is) and the layers that answer checks for its nations, councils and waters (keyed by where the data is).",
  "generated_from": "catalogue/checks.json@9 sha1:bf9aefb1",
  "part": "uk",
+ "country": "United Kingdom",
  "version": "9-bf9aefb1",
  "status": "evaluated",
  "how": "the replay gate, as a whole (8 sites, 60 of 93 must facts); not reviewed binding by binding",

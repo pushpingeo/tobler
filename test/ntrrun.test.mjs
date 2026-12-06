@@ -11,6 +11,8 @@ import { runScreening, openRun, gatherChecks, fetchChecks, traceChecks, judge, s
 import * as G from "../js/geometry.js";
 import { siteChange, rerunInput, runLines, outOfDateText } from "../js/outofdate.js";
 import * as K from "../js/checks.js";
+import { loadCatalogue } from "../js/countryconfig.js";
+import { buildScreenConfig } from "../js/screenconfig.js";
 import { laeaInverse } from "../js/areabudget.js";
 import { budgetRules, resolveDeductions, classMatches } from "../js/developable.js";
 import { BUDGET_RULE_IDS, BUDGET_ASSETS } from "../js/placetools.js";
@@ -1454,6 +1456,35 @@ await test("stages: only judge asks the model, and the stages in order give the 
   assert.equal(model.calls[0].tools, undefined);
   const record = await settleRecord(run);
   assert.deepEqual(noTimes(record), noTimes(whole));
+});
+
+// Configuration step 1b (6 Dec): a host whose screen config carries the files applies the site's country practice.
+const configHost = async () => {
+  const { catalogue, files } = await loadCatalogue(async (p) => JSON.parse(read(`../${p}`)));
+  return { ...host(), checks: catalogue, config: buildScreenConfig({ checks: catalogue, assets: table, rules: {}, files }) };
+};
+await test("stages: a UK site takes UK practice; every reach as before, each with its steps, and the files it used", async () => {
+  const sq = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-3.6, 55.97], [-3.59, 55.97], [-3.59, 55.98], [-3.6, 55.98], [-3.6, 55.97]]] } };
+  const args = (h) => stageArgs(standardScript(), { host: h, site: { name: "Linlithgow", feature: sq, origin: { method: "drawn" } }, asset: chooseAsset(table, { asset_type: "solar", offshore: false, countries: ["United Kingdom"] }) });
+  const before = openRun(args(host()));
+  await gatherChecks(before);
+  const run = openRun(args(await configHost()));
+  await gatherChecks(run);
+  assert.deepEqual(run.plans.map((p) => [p.check.id, p.reach_km, p.sources.length]), before.plans.map((p) => [p.check.id, p.reach_km, p.sources.length]));
+  for (const p of run.plans.filter((x) => x.reach_km != null)) {
+    assert.equal(p.reach_from, "practice", p.check.id);
+    assert.deepEqual(p.reach_steps.slice(0, 2).map((x) => x.from), ["check", "practice"]);
+    assert.deepEqual(p.reach_steps[1].countries, ["United Kingdom"]);
+  }
+  assert.deepEqual(run.configUsed.map((c) => [c.country, c.for.join("+")]).filter(([c]) => c === "uk"), [["uk", "practice+layers"]]);
+  assert.equal(before.configUsed.length, 0, "a host built the older way names no files");
+});
+await test("stages: the record carries config and reach_steps (a site at sea takes no country's practice yet)", async () => {
+  const rec = await runScreening(stageArgs(standardScript(), { host: await configHost() }));
+  const r = rec.tobler_run;
+  assert.ok(r.config.length > 0 && r.config.every((c) => c.for.join() === "layers"), JSON.stringify(r.config));
+  assert.ok(r.checks.filter((c) => c.reach_km != null).every((c) => c.reach_steps?.[0]?.from === "check"));
+  assert.ok(!r.checks.some((c) => c.reach_from === "practice"));
 });
 
 await test("stages: judge is one seam; another judgement on the same traced checks changes the flags and nothing measured", async () => {

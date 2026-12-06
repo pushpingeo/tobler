@@ -430,6 +430,16 @@ export function buildPack(record, opts) {
 
 const distWords = (km) => (km == null ? "" : km < 1 ? `${Math.round(km * 1000)} m` : `${+km.toFixed(km < 10 ? 2 : 1)} km`);
 const SETTER = { asset: "extended for the asset type", person: "set by the person" };
+// Who set a check's reach, in words (step 1b, 6 Dec: practice names its countries, "UK practice").
+const SHORT = { "United Kingdom": "UK" };
+export function reachSetBy(c) {
+  if (!c) return "";
+  if (c.reach_from === "practice") {
+    const cs = c.reach_steps?.find((s) => s.from === "practice")?.countries || [];
+    return cs.length ? `${cs.map((x) => SHORT[x] || x).join(" and ")} practice` : "the country's practice";
+  }
+  return c.reach_from ? SETTER[c.reach_from] || c.reach_from : c.reach_km != null ? "the check's default" : "";
+}
 
 // The site's row: how it was made decides its lineage and whether the AI had a hand in it.
 function siteRow(r, now) {
@@ -466,7 +476,7 @@ function featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, se
   // The analyst's own words: since 29 Nov, what the thing is and what it means; the place words are code's.
   const aiWords = fl.map((x) => (x.what ? `${x.id}: ${[x.what, x.concern].filter(Boolean).join(": ")}` : x.risk ? `${x.id}: ${x.risk}` : null)).filter(Boolean).join(" | ");
   const reachKm = c?.reach_km ?? null;
-  const reachBy = c ? (c.reach_from ? SETTER[c.reach_from] || c.reach_from : reachKm != null ? "the check's default" : "") : "";
+  const reachBy = c ? (c.reach_from ? reachSetBy(c) : reachKm != null ? "the check's default" : "") : "";
   const kindWord = inSentence(String(p.type && p.type !== p.dataset ? p.type : c?.label || topicLabel(topic)).replace(/\s*\([^)]*\)\s*$/, ""));
   const sameName = String(p.name).toLowerCase().startsWith(kindWord.toLowerCase());
   const grade = p.details?.Grade ? `, Grade ${p.details.Grade}` : "";

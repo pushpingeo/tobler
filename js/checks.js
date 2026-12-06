@@ -3,7 +3,7 @@
 // with the reason, and the analyst judges what it means. Pure (no DOM, no fetching), so the run, the card, the report
 // and the tests share it. The run (js/ntrrun.js) does the fetching with the existing tools and hands the outputs here.
 
-import { LADDER, bandLabel, ladderFor } from "./reach.js";
+import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { dist as uDist, distBoth, localise } from "./units.js";
 import { isOnSite, whereWords, relationPart as relOf } from "./relation.js";
 
@@ -98,7 +98,9 @@ const appliesHere = (a = {}, site, reach = 0) => {
 // reaches: each check's reach for this run (js/reach.js resolveReaches: the check's default, the asset's extension,
 // the person's distances, a skill's own reach), so sources are chosen for that reach. Without it, the scale's default.
 // reachOf: a skill's own reach for a check, by id (the developable area's buffers), when reaches isn't given.
-export function planChecks(catalogue, site, scale, { inside = false, skill = "screen", reachOf = null, reaches = null } = {}) {
+// practice: the site's practice rows by check (js/reach.js practiceIndex), which set a check's must where a country
+// records one (step 1b, 6 Dec); without it, the check's own.
+export function planChecks(catalogue, site, scale, { inside = false, skill = "screen", reachOf = null, reaches = null, practice = null } = {}) {
   const out = [];
   for (const c of catalogue?.checks || []) {
     if (c.used_by && !c.used_by.includes(skill)) continue;
@@ -120,7 +122,10 @@ export function planChecks(catalogue, site, scale, { inside = false, skill = "sc
     // A tool check (boundaries, values) has one source; the first that covers the site, as before.
     const tool = sources.find((s) => s.tool);
     out.push({ check: c, sources: tool ? [tool] : sources, source: tool || sources.find((s) => !s.pending) || sources[0] || null, reach_km: reach, scale,
-      ...(info && info.from !== "check" ? { reach_from: info.from, reach_default_km: info.default_km, reach_note: info.why } : {}) });
+      ...(info?.steps ? { reach_steps: info.steps } : {}),
+      // Practice's why is the check's own why_reach where it set the number, so it isn't repeated as a note.
+      ...(info && info.from !== "check" ? { reach_from: info.from, reach_default_km: info.default_km, ...(info.from !== "practice" ? { reach_note: info.why } : {}) } : {}),
+      ...(practice?.has(c.id) ? { must: mustAt(practice, c) } : {}) });
   }
   return out;
 }
@@ -136,12 +141,13 @@ export const topicLabel = (catalogue, id) => (catalogue?.topics || []).find((t) 
 
 const base = (plan) => {
   const c = plan.check;
-  return { id: c.id, topic: c.topic, label: c.label, must: !!c.must, answer: c.answer, scale: plan.scale,
+  return { id: c.id, topic: c.topic, label: c.label, must: plan.must ?? !!c.must, answer: c.answer, scale: plan.scale,
     ...(c.answer !== "value_at_site" ? { reach_km: plan.reach_km } : {}), ...(c.reach_why ? { why_reach: c.reach_why } : {}), ...(c.caveat ? { caveat: c.caveat } : {}),
     // How the check's receptor is reached (water, sight, flight, ground, road), for the relevance class (js/relevance.js).
     ...(c.reached_by?.length ? { reached_by: c.reached_by } : {}),
     // Where the reach came from when it isn't the check's own default: the asset (with its reason) or the person.
-    ...(plan.reach_from ? { reach_from: plan.reach_from, reach_default_km: plan.reach_default_km, ...(plan.reach_note ? { reach_note: plan.reach_note } : {}) } : {}) };
+    ...(plan.reach_from ? { reach_from: plan.reach_from, reach_default_km: plan.reach_default_km, ...(plan.reach_note ? { reach_note: plan.reach_note } : {}) } : {}),
+    ...(plan.reach_steps ? { reach_steps: plan.reach_steps } : {}) };
 };
 const srcOf = (plan, extra = {}, s = plan.source || {}) => {
   return { region: s.region || null, ...(s.atlas_id ? { atlas_id: s.atlas_id } : {}), ...(s.tool ? { tool: s.tool } : {}),

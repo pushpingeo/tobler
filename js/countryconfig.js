@@ -9,8 +9,9 @@
 // Until switch-over day the files are generated from catalogue/checks.json by scripts/build-config.mjs (run by
 // scripts/stamp.mjs), so lines can still be added there in today's format. This file puts them back together into
 // today's catalogue, exactly: test/countryconfig.test.mjs checks the result is byte-identical to checks.json, so the
-// screen config's version, and every answer, are unchanged. Practice is not applied yet (step 2: reach resolved in
-// order, with where each number came from); the test checks UK practice equals the default it will replace.
+// screen config's version, and every answer, are unchanged. Since step 1b (6 Dec) practice is applied at run time:
+// js/reach.js resolveReaches takes it second, after Tobler's default, by the countries the site is in, and records each
+// step; the test checks UK practice equals the default it replaces, so no UK answer changed.
 
 // The country and region files, in the order they're read. A check's `bound_in` names the ones that hold its layers.
 export const CONFIG_PARTS = ["uk", "world", "eu", "us"];
@@ -59,6 +60,35 @@ export function assembleCatalogue(checksFile, parts) {
     });
   }
   return out;
+}
+
+// What the run needs from the files beyond the catalogue (step 1b, 6 Dec): each file's version and status, the practice
+// keyed by the country it's for (where the site is), and which file each layer's region is in (where the data is), so a
+// run can say which files it used. Goes into the screen config, so a practice change changes its version.
+// files: { uk, world, eu, us } as read. Returns null without them (a host built the older way: Tobler's defaults only).
+export function configParts(files) {
+  if (!files || !CONFIG_PARTS.every((p) => files[p])) return null;
+  const parts = {}, practice = {}, regions = {};
+  for (const p of CONFIG_PARTS) {
+    const f = files[p];
+    parts[p] = { version: f.version ?? null, status: f.status ?? null, ...(f.country ? { country: f.country } : {}) };
+    if (f.country && f.practice?.length) practice[f.country] = { part: p, version: f.version ?? null, status: f.status ?? null, rows: f.practice };
+    for (const kind of ["bindings", "gaps"]) for (const list of Object.values(f[kind] || {})) for (const b of list) if (b.region != null) regions[b.region] = p;
+  }
+  return { parts, practice, regions };
+}
+
+// The files a run used: the practice of each country the site is in, and the file of every layer it planned. For the
+// run record (config: [{ country, version, status, for }]); `country` is the file's name (uk, world, eu, us), as the
+// design's example has it, with the country it's for where it has one.
+export function configUsed(cp, { countries = [], regions = [] } = {}) {
+  if (!cp) return [];
+  const use = new Map();
+  const add = (p, why) => { if (!use.has(p)) use.set(p, new Set()); use.get(p).add(why); };
+  for (const c of countries) if (cp.practice[c]) add(cp.practice[c].part, "practice");
+  for (const r of regions) if (cp.regions[r]) add(cp.regions[r], "layers");
+  return CONFIG_PARTS.filter((p) => use.has(p)).map((p) => ({ country: p, ...(cp.parts[p].country ? { name: cp.parts[p].country } : {}),
+    version: cp.parts[p].version, status: cp.parts[p].status, for: ["practice", "layers"].filter((w) => use.get(p).has(w)) }));
 }
 
 // Read everything with read(path, "json") and put the catalogue together: what js/core.js's loadCore calls.
