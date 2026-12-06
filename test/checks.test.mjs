@@ -277,6 +277,13 @@ await test("class answers: flood zones and farmland by class, with the share of 
     { source: src(/Provisional/), features: [{ name: "u", distance_km: 0, coverage: 1, extra: { ALC_GRADE: "Grade 3" } }, { name: "v", distance_km: 0, coverage: 0.2, extra: { ALC_GRADE: "Exclusion" } }], meta: {} }], LADDER);
   assert.equal(K.checkLine(g), "on the site: Grade 3a (60%), Grade 3 (provisional map) (100%), Grade 3b (40%)");
   assert.equal(K.classOf(src(/Land Capability/), { extra: { LCCODE: "3.1" } }), "Class 3.1");
+  // Codes the publisher's legend names, not classes (known fault 66: Garvary's line read "Class 999").
+  assert.equal(K.classOf(src(/Land Capability/), { extra: { LCCODE: 999 } }), "Inland water (not classed)");
+  assert.equal(K.classOf(src(/Land Capability/), { extra: { LCCODE: "888.0" } }), "Built-up land (not classed)");
+  assert.equal(K.classOf(src(/Land Capability/), { extra: { LCCODE: "7" } }), "Class 7");
+  const lca = K.fromSources(fg, [{ source: src(/Land Capability/), features: [{ name: "a", distance_km: 0, coverage: 0.9, extra: { LCCODE: "6.3" } }, { name: "b", distance_km: 0, coverage: 0.1, extra: { LCCODE: "999" } }], meta: {} }], LADDER);
+  assert.doesNotMatch(K.checkLine(lca), /Class 9/);
+  assert.match(K.checkLine(lca), /Inland water \(not classed\) \(10%\)/);
   assert.equal(K.classOf(src(/Predictive/), { extra: { predictive: "3a" } }), "Grade 3a (predictive map)");
   // Peat is non-commercial: switched off, not checked, licence.
   const pt = plan("ground.peat");
