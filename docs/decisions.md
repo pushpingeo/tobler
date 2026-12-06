@@ -30,9 +30,13 @@ so nothing the gate scores moves and no gate is due.
   Against `gc-2026-12-05` on the same three: 0 and 0 invented, omitted on site 2 → 0. The other sources are named
   and no ids show in the gaps. It also showed **"Source: Source: …"** in what the host reads (`screenText` added a
   "Source:" to a note that already had one; there since 27 Nov): fixed in `mcp/replies.mjs`, with a test.
-- **Seen, not acted on:** R6's analyst wrote a gap "Scheduled monument counts and nearest distances disagree in the
-  check output". Worth reading against that run (`GDJzwahS13GfC9WKrjtNMg`) in the flags think; it may be the
-  "6 in all within" kind of reading, or a real mismatch.
+- **A real mismatch, fixed in MCP's "Nearest of each":** R6's analyst wrote a gap "Scheduled monument counts and
+  nearest distances disagree", and the host passed the warning on. The check said "nearest Laverhay Cottage,
+  enclosure 480m NNE of (on site)"; the flag's "Nearest of each" said Poldean at 10 m, because it took the nearest of
+  the features the flag *cites*, and the on-site enclosure wasn't cited. `nearestOfEach` (`mcp/replies.mjs`) now lets
+  a count line from a single source name the kind's nearest when it's closer; a count line joining sources (main
+  roads; B roads) isn't used, since it can't say which kind its nearest is. Tests in `mcp/test/desk.test.mjs`. The
+  page doesn't list "nearest of each" (fault 58), so it has no such line; the analyst's own gap line is its words.
 
 ## 6 Dec 2026 (~14:45): the map on for every key (Rob, 14:43); a map section on the help page
 

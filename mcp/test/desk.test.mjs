@@ -214,6 +214,22 @@ console.log("feedback tests passed");
   ] };
   assert.equal(nearestOfEach(f), "A836, 1.09 km (main roads); Far North Line, 1.3 km (railways)");
   assert.equal(nearestOfEach({ evidence: [f.evidence[0]] }), "", "one kind needs no list");
+  // A count line's nearest wins over a further cited feature of the same kind (6 Dec, R6's scheduled monuments).
+  const hes = "Scheduled Monuments, Scotland (Historic Environment Scotland)";
+  const g = { evidence: [
+    { name: "Listed buildings: 19 within 2 km (1 on site); nearest Laverhay Farmhouse and Steading (on site)", distance_km: 0, dataset: "Listed Buildings, Scotland (Historic Environment Scotland)" },
+    { name: "Laverhay Farmhouse and Steading", distance_km: 0, dataset: "Listed Buildings, Scotland (Historic Environment Scotland)" },
+    { name: "Scheduled monuments: 153 within 10 km (1 on site, 1 at 0–100 m); nearest Laverhay Cottage, enclosure 480m NNE of (on site)", distance_km: 0, dataset: hes },
+    { name: "Poldean, standing stone 110m SSW of", distance_km: 0.01, dataset: hes }] };
+  assert.equal(nearestOfEach(g), "Laverhay Farmhouse and Steading, on or touching the site (Listed Buildings); Laverhay Cottage, enclosure 480m NNE of, on or touching the site (Scheduled Monuments)");
+  // A count line joining two sources says nothing about which one its nearest is.
+  const j = { evidence: [
+    { name: "Main roads: 18 within 2 km; nearest M9 (next to the site, 40 m)", distance_km: 0.04, dataset: "OpenStreetMap: main roads (completeness varies; copy); OpenStreetMap: B roads (completeness varies; copy)" },
+    { name: "B8046", distance_km: 0.5, dataset: "OpenStreetMap: B roads (completeness varies; copy)" },
+    { name: "M9", distance_km: 0.04, dataset: "OpenStreetMap: main roads (completeness varies; copy)" }] };
+  assert.equal(nearestOfEach(j), "M9, 40 m (main roads); B8046, 500 m (B roads)");
+  assert.equal(nearestOfEach({ evidence: [{ name: "Main roads: 3 within 2 km; nearest A9, 1.2 km", distance_km: 1.2, dataset: "OpenStreetMap: main roads (x)" }, { name: "A1", distance_km: 1.5, dataset: "OpenStreetMap: main roads (x)" }, { name: "Railway", distance_km: 2, dataset: "OpenStreetMap: railways (x)" }] }),
+    "A9, 1.2 km (main roads); Railway, 2 km (railways)", "a distance after the name is dropped");
   const d = forHost({ run: "R1", site: "S",
     checked: [{ why: "This dataset's licence is non-commercial (e.g. WDPA). Tobler leaves it out unless the person switches on non-commercial data in settings. Use another source, or" }],
     data_gaps: ["Peat not checked (non-commercial licence, off in Settings); the main gap", "Peat was not checked (non-commercial licence, off).",

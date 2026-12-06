@@ -15,6 +15,16 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // name and a distance per dataset, nearest first. Count lines ("Main roads: 2 within 2 km…") are left out.
 const kindOf = (ds) => String(ds || "").split(";")[0].replace(/^OpenStreetMap:\s*/, "").replace(/\s*\(.*$/, "").replace(/,.*$/, "").trim();
 const COUNT_LINE = /:\s*(\d+ within|on the site:|none )/;
+// A flag cites only some features, so a kind's nearest cited feature isn't always its nearest: a count line from one
+// source names the nearest the check found, and wins when it's closer (grounding rerun, 6 Dec, R6: the check said
+// "nearest Laverhay Cottage, enclosure … (on site)", the flag's list said Poldean at 10 m, and the host flagged the
+// disagreement). A count line that joins sources ("main roads; B roads") can't say which kind its nearest is, so it
+// isn't used.
+const nearestNamed = (name) => {
+  const m = /;\s*nearest\s+(.+)$/.exec(String(name || ""));
+  return m ? m[1].replace(/\s*\([^()]*\)\s*$/, "").replace(/,\s*[\d.,]+\s*(?:m|km)\s*$/, "").trim() : "";
+};
+const oneSource = (ds) => !/;\s/.test(String(ds || "").replace(/\([^()]*\)/g, ""));
 export function nearestOfEach(flag) {
   const best = new Map();
   for (const e of flag?.evidence || []) {
@@ -22,6 +32,11 @@ export function nearestOfEach(flag) {
     const k = kindOf(e.dataset);
     if (!k) continue;
     if (!best.has(k) || e.distance_km < best.get(k).distance_km) best.set(k, e);
+  }
+  for (const e of flag?.evidence || []) {
+    if (e.traced === false || e.distance_km == null || !COUNT_LINE.test(e.name || "") || !oneSource(e.dataset)) continue;
+    const k = kindOf(e.dataset), name = nearestNamed(e.name);
+    if (k && name && best.has(k) && e.distance_km < best.get(k).distance_km) best.set(k, { ...e, name });
   }
   if (best.size < 2) return "";
   const km = (d) => (d === 0 ? "on or touching the site" : d < 1 ? `${Math.round(d * 1000)} m` : `${Math.round(d * 100) / 100} km`);
