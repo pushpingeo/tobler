@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Tobler: using it from Claude</title>
+<title>Tobler: using it from Claude or ChatGPT</title>
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
 <!-- A help page (5 Dec): plain HTML on the site's own fonts and colours, no script. Steps for Claude follow
-     support.claude.com's "Get started with custom connectors using remote MCP" as read on 5 Dec 2026. -->
+     support.claude.com's "Get started with custom connectors using remote MCP" as read on 5 Dec 2026.
+     ChatGPT steps (6 Dec) follow Rob's own setup on chatgpt.com, from his screenshots. -->
 <style>
   main { max-width: 44rem; margin: 0 auto; padding: 28px 20px 64px; }
   h1 { font-size: 28px; line-height: 1.2; margin: 8px 0 12px; }
@@ -19,6 +20,9 @@
   code, .addr { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; background: #fff; border: 1px solid var(--rule); border-radius: 6px; padding: 1px 6px; word-break: break-all; }
   .addr { display: block; padding: 10px 12px; margin: 10px 0; font-size: 16px; }
   .note { background: #fff8e6; border-left: 4px solid var(--warn); padding: 10px 14px; border-radius: 6px; }
+  figure { margin: 14px 0 18px; }
+  figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 8px; }
+  figcaption { color: var(--ink-2); font-size: 14px; margin-top: 6px; }
   .quiet { color: var(--ink-2); font-size: 14px; }
   table { border-collapse: collapse; width: 100%; background: #fff; font-size: 15px; }
   th, td { text-align: left; vertical-align: top; padding: 8px 10px; border: 1px solid var(--rule); }
@@ -29,9 +33,9 @@
 <body>
 <header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
 <main>
-<h1>Using Tobler from Claude</h1>
+<h1>Using Tobler from Claude or ChatGPT</h1>
 <p class="lead">Tobler can be added to Claude as a connector. You talk to Claude as you normally would, and when there's GIS work to do (finding a site, screening it for constraints, measuring what's nearby), Claude asks Tobler to do it.</p>
-<p>It takes a couple of minutes to set up. You need a Claude account and a Tobler key. At the moment keys are by invitation. If you'd like one, email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
+<p>It takes a couple of minutes to set up. You need a Claude account and a Tobler key. (ChatGPT works too: see <a href="#chatgpt">Adding it to ChatGPT</a>.) At the moment keys are by invitation. If you'd like one, email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
 
 <h2>The address</h2>
 <span class="addr">https://mcp.asktobler.com/mcp</span>
@@ -71,17 +75,45 @@
   <tr><td>"Tobler's engine is still starting"</td><td>The first call after a quiet spell can take a minute or two. Try again.</td></tr>
   <tr><td>"…used its 10 screens for today"</td><td>That's the daily limit. Planning and the other tools still work.</td></tr>
   <tr><td>Claude doesn't seem to use Tobler at all</td><td>Check Tobler is switched on for this chat (<strong>+</strong>, then <strong>Connectors</strong>), or ask Claude to use Tobler by name.</td></tr>
+  <tr><td>ChatGPT won't connect</td><td>Check <strong>Authentication</strong> is set to <strong>No authentication</strong>, and that the address has your whole key between <code>/k/</code> and <code>/mcp</code>.</td></tr>
+  <tr><td>ChatGPT answers without using Tobler</td><td>Start your message with "Use Tobler to…". Check the plugin is called Tobler, not a near miss, and has the description from step 4.</td></tr>
 </table>
 
+<h2 id="chatgpt">Adding it to ChatGPT</h2>
+<p>ChatGPT on the web can add Tobler too. It has no box for a key, so the key goes inside the address instead:</p>
+<span class="addr">https://mcp.asktobler.com/k/&lt;your key&gt;/mcp</span>
+<p>Put your whole key where it says <code>&lt;your key&gt;</code> (it starts <code>tk_</code>), with no spaces or angle brackets.</p>
+<ol>
+  <li>In ChatGPT, open <strong>Plugins</strong> in the left-hand menu.</li>
+  <li>Click <strong>Add</strong>, top right, then <strong>Add custom MCP server</strong>.</li>
+</ol>
+<figure>
+  <a href="img/chatgpt-add-mcp.webp"><img src="img/chatgpt-add-mcp.webp" width="1274" height="301" alt="ChatGPT's Plugins page with the Add menu open, showing Create plugin, Upload plugin archive and Add custom MCP server."></a>
+  <figcaption>Plugins, then Add, then Add custom MCP server.</figcaption>
+</figure>
+<ol start="3">
+  <li>Call it <strong>Tobler</strong>, spelt like that. ChatGPT goes by the name when it decides which tool to use, and you'll want to ask for it by name.</li>
+  <li>Under <strong>Description</strong>, put something like <em>GIS analysis: find and map sites, screen them for environmental constraints, measure areas and distances.</em> It gives ChatGPT more to go on when deciding whether a question is one for Tobler.</li>
+  <li>Under <strong>Connection</strong>, keep <strong>Server URL</strong> and paste the address with your key in it.</li>
+  <li>Under <strong>Authentication</strong>, change <strong>OAuth</strong> to <strong>No authentication</strong>. The key in the address does that job, and Tobler has no OAuth sign-in, so OAuth won't connect.</li>
+  <li>Save it.</li>
+</ol>
+<figure>
+  <a href="img/chatgpt-server-form.webp"><img src="img/chatgpt-server-form.webp" width="897" height="780" alt="ChatGPT's Add custom MCP server form, with fields for icon, name, description, connection (Server URL or Tunnel) and authentication, which starts on OAuth."></a>
+  <figcaption>The form starts on OAuth. Change it before you save.</figcaption>
+</figure>
+<p><strong>Getting ChatGPT to use it.</strong> ChatGPT is slower than Claude to reach for Tobler on its own, and may start answering from what it already knows. Name it in your first message, for example <em>"Use Tobler to screen the former Oracle campus in Linlithgow for a housing scheme."</em> Once it has made a first call, it usually carries on with Tobler for the rest of the chat. As with Claude, it should show you a plan before anything runs.</p>
+<p class="note"><strong>Treat that address like a password.</strong> Anyone who has it can use your key. ChatGPT keeps it with the plugin, and an address can turn up in logs, which a key sent as a header doesn't. Don't paste it into a chat or a shared document. If it gets out, email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a> and I'll replace your key.</p>
+
 <h2>Other AI apps</h2>
-<p>Tobler is a standard remote MCP server (Streamable HTTP), so any app that can add one with a bearer token should work. I've only tested it with Claude so far. If your app can't send a header, the key can go in the address instead (<code>https://mcp.asktobler.com/k/&lt;your key&gt;/mcp</code>), but then it ends up in server logs, so use the header if you can.</p>
+<p>Tobler is a standard remote MCP server (Streamable HTTP), so any app that can add one should work. If the app can send a header, give it <code>https://mcp.asktobler.com/mcp</code> and the key as <code>Authorization: Bearer</code>. If it can't, use the address with the key in it, as for ChatGPT. So far I've tested Claude and ChatGPT on the web.</p>
 
 <h2>Telling me what you expected</h2>
 <p>This is the most useful thing you can do. When something's wrong or missing, just say so in the chat, for example "that SSSI is further east" or "I expected a flood check here". Claude will offer to pass it on to Tobler, and only sends it if you say yes, in your words. I read all of it. Or email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
 
 <h2>What Tobler keeps</h2>
 <p>Your screens and the sites they ran on, so the report and briefing links work. A record of each request Claude made to Tobler (which tool, what it was asked, how long it took), so I can see where it's slow or failing. Any feedback you choose to send. All of it is deleted after 90 days. If you send a boundary file, Tobler keeps the site it made from it, not the file, and never logs the file's contents. Anyone with a run's link can open it, so share links with care.</p>
-<p>Tobler never sees your conversation with Claude, only the requests Claude makes to it.</p>
+<p>Tobler never sees your conversation with Claude or ChatGPT, only the requests they make to it.</p>
 
 <p class="quiet">Rob Dunfey, December 2026. Questions: <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
 </main>
