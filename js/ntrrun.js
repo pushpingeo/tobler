@@ -678,7 +678,7 @@ export function answerLayerChecks(run) {
     const ev = evidence.map((f) => f.properties);
     featsOf.set(p.check.id, answers.filter((a) => a.meta?.dataset && !a.not_checked).flatMap((a) => ev.filter(keep(a))));
     // A pending source beside answered ones is still a gap to list.
-    for (const a of answers.filter((y) => y.source.pending)) checked.push({ evidence: p.check.topic, dataset: `${p.check.label} (${a.source.region})`, result: "not checked", why: a.source.pending, check: p.check.id });
+    for (const a of answers.filter((y) => y.source.pending)) checked.push({ evidence: p.check.topic, dataset: `${p.check.label} (${a.source.region})`, result: "not checked", why: K.pendingWhy(a.source), check: p.check.id });
   }
   return run;
 }

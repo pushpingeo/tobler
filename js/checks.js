@@ -13,6 +13,7 @@ export const REASONS = {
   no_source: "no source for this region",
   partly: "only partly checked",
   pending: "source on its way",
+  not_published: "not published as GIS data",
   licence: "licence",
   failed: "the source didn't answer",
   no_check: "no standard check yet",
@@ -148,11 +149,15 @@ const srcOf = (plan, extra = {}, s = plan.source || {}) => {
     licence: extra.licence || s.record?.licence || null, ...(extra.checked_at ? { checked_at: extra.checked_at } : {}) };
 };
 
+// Why a pending source can't be used, with who to ask where the catalogue names them (a source that isn't published
+// as GIS data at all: aerodrome safeguarding, the Low Flying System, private water supplies; tidy A1, 6 Dec).
+export const pendingWhy = (s = {}) => (s.ask ? `${s.pending}; ask ${s.ask}` : s.pending);
+
 // A check that couldn't be run before any fetching: no source for the region, or only pending ones.
 export function unsourced(plan) {
   const list = plan.sources || (plan.source ? [plan.source] : []);
   if (!list.length) return { ...base(plan), state: "not_checked", reason: "no_source", why: REASONS.no_source };
-  if (list.every((x) => x.pending)) return { ...base(plan), state: "not_checked", reason: "pending", why: [...new Set(list.map((x) => x.pending))].join("; "), source: srcOf(plan, {}, list[0]) };
+  if (list.every((x) => x.pending)) return { ...base(plan), state: "not_checked", reason: list.every((x) => x.not_published) ? "not_published" : "pending", why: [...new Set(list.map(pendingWhy))].join("; "), source: srcOf(plan, {}, list[0]) };
   return null;
 }
 
@@ -235,7 +240,7 @@ const plainWhy = (t) => (/non-commercial/i.test(t || "") ? "non-commercial licen
 const firstSentence = (t) => String(plainWhy(t) || "").split(/(?<=(?:\w{2}|\))\.)\s+(?=[A-Z])/)[0].slice(0, 200);
 const whoOf = (x) => String(x.source?.label || x.source?.record?.publisher || x.source?.region || "a source").replace(/\s*\([^)]*\)\s*$/, "");
 // What happened to a source that didn't answer, in a few words; the full reason is in the gaps list.
-const shortWhy = (a) => (a.source.pending || a.not_in_copy ? "isn't in Tobler's data yet" : /licen[cs]e|non-commercial|Master License/i.test(a.not_checked || "") ? "is left out (licence)" : "didn't answer");
+const shortWhy = (a) => (a.source.not_published ? "isn't published as GIS data" : a.source.pending || a.not_in_copy ? "isn't in Tobler's data yet" : /licen[cs]e|non-commercial|Master License/i.test(a.not_checked || "") ? "is left out (licence)" : "didn't answer");
 
 // A count or inside check from every source that covers it. answers: one per source,
 // { source, features?: [{ name, distance_km, around_site, extra }], meta?: { dataset, publisher, licence, checked_at,
@@ -250,12 +255,13 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   const ok = answers.filter((a) => !a.not_checked && !a.source.pending);
   const missing = answers.filter((a) => a.not_checked || a.source.pending);
   const sources = answers.map((a) => ({ ...srcOf(plan, a.meta || {}, a.source), state: a.not_checked || a.source.pending ? "not_checked" : "answered",
-    ...(a.not_checked || a.source.pending ? { why: firstSentence(a.not_checked || a.source.pending) } : {}) }));
+    ...(a.not_checked || a.source.pending ? { why: firstSentence(a.not_checked || pendingWhy(a.source)) } : {}) }));
   if (!ok.length) {
     const licence = missing.every((a) => /licen[cs]e|non-commercial|Master License/i.test(a.not_checked || ""));
     const pending = missing.every((a) => a.source.pending || a.not_in_copy);
-    const reason = !missing.length ? "no_source" : licence ? "licence" : pending ? "pending" : "failed";
-    const why = missing.length ? [...new Set(missing.map((a) => firstSentence(a.not_checked || a.source.pending)))].join("; ") : REASONS.no_source;
+    const unpublished = missing.every((a) => a.source.not_published && !a.not_checked);
+    const reason = !missing.length ? "no_source" : licence ? "licence" : unpublished ? "not_published" : pending ? "pending" : "failed";
+    const why = missing.length ? [...new Set(missing.map((a) => firstSentence(a.not_checked || pendingWhy(a.source))))].join("; ") : REASONS.no_source;
     return { ...base(plan), state: "not_checked", reason, why, sources, source: sources[0] || null };
   }
   // The same site from two sources: the same code, the same name within half a kilometre (WDPA has no code field), or

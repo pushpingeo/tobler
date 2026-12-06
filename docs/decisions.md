@@ -2,6 +2,21 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~21:30): tidy A1, checks for what isn't published as GIS (branch `tidy/a1-ask-checks`, gated)
+
+Rob, 20:47: as checks, not a fixed "ask" list. Four new check lines (`catalogue/checks.json` version 9), all UK land,
+none a must (a must that can never be run would hold its topic at "insufficient evidence" on every UK screen):
+aerodrome and technical safeguarding, military low flying (both `inside`, read for the site), private water supplies
+(1 km) and, for England and Wales, public rights of way (500 m local, 1 km regional). Each reports "not checked:
+<why>; ask <body>". A source's new `ask` field names the body; `not_published: true` gives the new reason
+`not_published` where nothing is published at all (low flying; private supplies in England and Wales). Where some
+local copies exist (council safeguarding maps, rights of way) the reason stays `pending`, so the atlas offer can still
+find a council's layer; Scotland's private supplies layer stays held (licence not stated, may hold addresses).
+**Water authorisations (CAR) left out:** SEPA does publish them, in the same "Granted authorisations" layer
+`air.permitted-sites` reads (114,727 Water records, CAR and EASR since 1 Nov 2025), filtered out there. A real check is
+Rob's call (many records are private sewage registrations named by home address). The replay scorer maps the four
+gap kinds to the new checks, so they score "not checked", not "no check". Reaches are first cuts.
+
 ## 6 Dec 2026 (~19:00): Rob's calls from the plan's waiting list (cards)
 
 - **`SCREENS_CAP` 60 → 80** (Rob): seven keys at 10 a day is 70, plus room for Rob's own. `SPEND_CAP_USD` 6 is

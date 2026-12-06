@@ -1,13 +1,13 @@
 {
   "about": "Checks as data (plan item 1; design note claude/checks-design.md, agreed by Rob 23 Nov 2026). A check is one line on the report: a neutral topic, the layers that answer it in each region, the kind of answer, and how far it looks at each scale. The run carries out every check that applies, in code, before the analyst starts, and each comes back as found, none found, or not checked with the reason. Replaces 'baseline' in trusted.json. Version 2 (24 Nov): the UK statutory sites from the atlas's fixed records (22 Nov). Version 3 (24 Nov): the UK pack (23 Nov): heritage, landscape, flood, farmland, peat and the SSSI Impact Risk Zones. Edit by hand; js/checks.js reads it and test/checks.test.mjs and the invariants test check it. Version 4 (24 Nov): checks fetch only to their own reach; World Heritage Site buffer zones apart from the sites. Version 5 (24 Nov): the coverage drive (claude/coverage-audit-2026-11-24.md): OpenStreetMap checks for infrastructure and community receptors everywhere; coal mining risk, active faults, source protection zones; offshore installations, wind farms, wind leases and cables; Indigenous territories (indicative). Version 6 (24 Nov, Rob's licence calls): contamination (landfill, closed mining waste, council records, NI past land use, permitted sites, pollution incidents, the US EPA layers), radon, more Crown Estate leases and agreements, subsea pipelines.",
-  "version": "8",
+  "version": "9",
   "fields": {
     "search": "words that would be in the title of a layer for this check (a topic can have them too): after a run, Tobler searches the atlas with them for the checks that came back not checked and offers what it finds (js/bringin.js, 26 Nov). Without them, the label is used.",
     "answer": "count_by_band (features per distance band, plus the nearest), value_at_site (a reading over the site: elevation, depth, traffic) or inside (whether the site is inside or touching one), or classes (which classes are on the site, with the share they cover, and the nearest of each within reach: flood zones, farmland grade, peat)",
     "reach_km": "how far the check looks at each scale, from the footprint edge. null means the check doesn't apply at that scale. Value checks have no reach (they read the site). Reach values are a first cut from research-reach-evidence.md, defaults to tune on the example sites.",
     "applies": "setting: any, land (onshore), offshore, sea (offshore or the coast within reach), or land_or_coast (onshore, or offshore with the coast within the check's own reach: heritage and landscape seen from the sea). where: a [west, south, east, north] box the site must overlap for the check to apply at all (e.g. tropical coral reefs); without it, the check applies everywhere in that setting. countries: on land, the site must be in one of these (UK-only checks); at sea the box decides.",
     "must": "a check whose topic can't be called clear without it; drives the decision rule (js/industry.js settleDecision)",
-    "sources": "Per region. Every source that covers what the check's reach can touch is used, and the results are merged (a site near a border needs both nations' layers). countries (onshore: the site must be in one), not_countries, and where (a box the site's box, grown by the reach, must overlap; offshore sites match on the box). atlas_id: an AI Living World Atlas record; record holds its title, publisher and licence as the atlas gave them on as_of (the atlas contract has no record-by-id lookup). name_field: the attribute holding the feature's name. code_field: a site code, so the same site in two layers counts once. filter: keep only features whose field has one of these values (JNCC's offshore layer holds several designations). supplementary: its absence doesn't stop a 'none found' when another source answered. tool: a Tobler tool instead of an atlas layer (boundaries, elevation, depth, traffic). setting: as for applies, for one source (JNCC's offshore layer only at sea). pending: a layer we know exists but can't use yet. If no source covers the site, the answer is not checked: no source for this region. class_field and classes: the field that holds a class, and its values mapped to labels (values not mapped are left out); class_prefix instead of a map; class_names: codes the publisher's legend names (not classes), used ahead of the prefix; class: a layer that is one class. keep_fields: more attributes to keep on each feature (a grade). dense: a layer with many features (listed buildings), fetched only to the check's own reach so the 100-feature limit doesn't cut the count; class and inside checks always fetch only to their own reach. where_any: several boxes, any of which will do (outside the UK only). in: UK nations or councils, matched on their real outlines (see areas at the end); extent: the box of such a source's own data, used only at sea. name_filter: include or exclude features whose name matches (case-insensitive), e.g. buffer zones. detail_prefix: put before a kept field in the card's list (Grade, Category). osm: an OpenStreetMap kind (js/osmchecks.js OSM_KINDS), fetched in one Overpass query per run; completeness varies, so never a must-check. partial: this source covers only part of what it's about (a few councils, EPA-funded brownfields); its silence never reads as a clear none, and the line says which records were read.",
+    "sources": "Per region. Every source that covers what the check's reach can touch is used, and the results are merged (a site near a border needs both nations' layers). countries (onshore: the site must be in one), not_countries, and where (a box the site's box, grown by the reach, must overlap; offshore sites match on the box). atlas_id: an AI Living World Atlas record; record holds its title, publisher and licence as the atlas gave them on as_of (the atlas contract has no record-by-id lookup). name_field: the attribute holding the feature's name. code_field: a site code, so the same site in two layers counts once. filter: keep only features whose field has one of these values (JNCC's offshore layer holds several designations). supplementary: its absence doesn't stop a 'none found' when another source answered. tool: a Tobler tool instead of an atlas layer (boundaries, elevation, depth, traffic). setting: as for applies, for one source (JNCC's offshore layer only at sea). pending: a layer we know exists but can't use yet. ask: who holds what a pending source can't give (the body to ask), added to the why: \"not checked: <pending>; ask <ask>\". not_published: true where the data isn't published as GIS at all (reason not_published, not pending); a source with no national layer but some local copies stays pending, so the atlas offer can still find them (tidy A1, 6 Dec). If no source covers the site, the answer is not checked: no source for this region. class_field and classes: the field that holds a class, and its values mapped to labels (values not mapped are left out); class_prefix instead of a map; class_names: codes the publisher's legend names (not classes), used ahead of the prefix; class: a layer that is one class. keep_fields: more attributes to keep on each feature (a grade). dense: a layer with many features (listed buildings), fetched only to the check's own reach so the 100-feature limit doesn't cut the count; class and inside checks always fetch only to their own reach. where_any: several boxes, any of which will do (outside the UK only). in: UK nations or councils, matched on their real outlines (see areas at the end); extent: the box of such a source's own data, used only at sea. name_filter: include or exclude features whose name matches (case-insensitive), e.g. buffer zones. detail_prefix: put before a kept field in the card's list (Grade, Category). osm: an OpenStreetMap kind (js/osmchecks.js OSM_KINDS), fetched in one Overpass query per run; completeness varies, so never a must-check. partial: this source covers only part of what it's about (a few councils, EPA-funded brownfields); its silence never reads as a clear none, and the line says which records were read.",
     "decode": "irz: an inside check whose zones are read for the development (catalogue/sssi_irz_codes.json; the profile's irz_categories by asset type)",
     "class_order": "classes, most significant first (a label starting with one of these)",
     "caveat": "A line shown once on the card and in the report whenever this check runs (the contamination checks: an early screen of open records, not a contaminated land report).",
@@ -995,6 +995,35 @@
       ]
     },
     {
+      "id": "community.rights-of-way",
+      "topic": "community-health",
+      "label": "Public rights of way",
+      "search": ["public rights of way", "rights of way"],
+      "answer": "count_by_band",
+      "reached_by": ["sight"],
+      "reach_km": {
+        "local": 0.5,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Footpaths and bridleways across or beside the site: a diversion or closure needs an order, and walkers are visual receptors.",
+      "applies": {
+        "setting": "land",
+        "where": [-6.4, 49.9, 1.8, 55.8],
+        "countries": ["United Kingdom"],
+        "in": ["England", "Wales"]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "England and Wales",
+          "pending": "no national layer: the definitive map is each highway authority's, and only some publish a copy",
+          "ask": "the highway authority (the county or unitary council)",
+          "in": ["England", "Wales"]
+        }
+      ]
+    },
+    {
       "id": "air.permitted-sites",
       "topic": "air-climate",
       "label": "Permitted industrial and waste sites",
@@ -1485,6 +1514,63 @@
             90
           ],
           "osm": "aerodrome"
+        }
+      ]
+    },
+    {
+      "id": "material.aerodrome-safeguarding",
+      "topic": "material-assets",
+      "label": "Aerodrome and technical safeguarding",
+      "search": ["aerodrome safeguarding", "safeguarding"],
+      "answer": "inside",
+      "reached_by": ["flight"],
+      "reach_km": {
+        "local": 0,
+        "regional": 0,
+        "global": null
+      },
+      "reach_why": "Whether the site is in an area safeguarded for an aerodrome, a radar or a navigation aid, read for the site itself. Tall structures and wind turbines there are consulted on. The aerodromes check gives the distances.",
+      "applies": {
+        "setting": "land",
+        "where": [-14.0, 49.8, 2.5, 61.0],
+        "countries": ["United Kingdom"]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "United Kingdom",
+          "pending": "no national layer: each aerodrome lodges its safeguarding map with the council, and NATS and the MOD don't publish theirs as data",
+          "ask": "the aerodromes nearby, NATS and the MOD's safeguarding team (DIO)",
+          "in": ["England", "Scotland", "Wales", "Northern Ireland"]
+        }
+      ]
+    },
+    {
+      "id": "material.military-low-flying",
+      "topic": "material-assets",
+      "label": "Military low flying",
+      "search": ["low flying"],
+      "answer": "inside",
+      "reached_by": ["flight"],
+      "reach_km": {
+        "local": 0,
+        "regional": 0,
+        "global": null
+      },
+      "reach_why": "Whether the site is in a low flying area or tactical training area, read for the site itself. Tall structures there may need lighting, or draw an objection.",
+      "applies": {
+        "setting": "land",
+        "where": [-14.0, 49.8, 2.5, 61.0],
+        "countries": ["United Kingdom"]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "United Kingdom",
+          "pending": "not published as GIS data (the UK Low Flying System is published as charts in the UK AIP)",
+          "not_published": true,
+          "ask": "the MOD's safeguarding team (DIO)",
+          "in": ["England", "Scotland", "Wales", "Northern Ireland"]
         }
       ]
     },
@@ -3150,6 +3236,47 @@
         {
           "region": "Northern Ireland",
           "pending": "no Northern Ireland source protection zones in Tobler's data",
+          "in": ["Northern Ireland"]
+        }
+      ]
+    },
+    {
+      "id": "water.private-water-supplies",
+      "topic": "water",
+      "label": "Private water supplies",
+      "search": ["private water supply", "private water supplies"],
+      "answer": "count_by_band",
+      "reached_by": ["water", "ground"],
+      "reach_km": {
+        "local": 1,
+        "regional": 1,
+        "global": null
+      },
+      "reach_why": "Springs, wells and boreholes that serve homes and farms, which works can cut off or pollute. A first cut: wind farm assessments often look about 1 km round turbines and tracks.",
+      "applies": {
+        "setting": "land",
+        "where": [-14.0, 49.8, 2.5, 61.0],
+        "countries": ["United Kingdom"]
+      },
+      "must": false,
+      "sources": [
+        {
+          "region": "England and Wales",
+          "pending": "not published as GIS data (councils keep the registers)",
+          "not_published": true,
+          "ask": "the council's environmental health team",
+          "in": ["England", "Wales"]
+        },
+        {
+          "region": "Scotland",
+          "pending": "a Scottish Government layer exists, but its licence isn't stated and it may hold addresses, so it isn't used",
+          "ask": "the council's environmental health team",
+          "in": ["Scotland"]
+        },
+        {
+          "region": "Northern Ireland",
+          "pending": "DAERA's register of private supplies isn't in Tobler's data yet",
+          "ask": "the Drinking Water Inspectorate (DAERA)",
           "in": ["Northern Ireland"]
         }
       ]

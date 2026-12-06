@@ -23,7 +23,7 @@ const ids = (plans) => plans.map((p) => p.check.id);
 await test("the catalogue: twelve topics plus Indigenous Peoples for global work; every check sound", () => {
   const topics = cat.topics.map((t) => t.id);
   assert.equal(topics.filter((t) => t !== "indigenous").length, 12);
-  assert.equal(cat.version, "8");
+  assert.equal(cat.version, "9");
   assert.ok(topics.includes("topography") && topics.includes("hazards"));
   assert.equal(cat.scales, undefined, "one ladder for every check (js/reach.js), not a band set per scale");
   const seen = new Set();
@@ -52,6 +52,38 @@ await test("bands inside a reach, and their labels", () => {
   assert.equal(K.bandLabel(0.05, 0.25), "50–250 m");
   assert.equal(K.bandLabel(0.5, 2), "500 m–2 km");
   assert.equal(K.bandLabel(2, 5), "2–5 km");
+});
+
+await test("checks for what isn't published as GIS data say so and name who to ask (tidy A1, 6 Dec)", () => {
+  // Scotland (near Kirkintilloch): safeguarding, low flying and private water supplies apply; rights of way don't
+  // (England and Wales only; Scotland's core paths are another check).
+  const sc = P({ bbox: box(-4.15, 55.94), countries: ["United Kingdom"], offshore: false, sea: false }, "local");
+  const of = (plans, id) => plans.find((p) => p.check.id === id);
+  for (const id of ["material.aerodrome-safeguarding", "material.military-low-flying", "water.private-water-supplies"]) assert.ok(of(sc, id), id);
+  assert.ok(!of(sc, "community.rights-of-way"));
+  const lf = K.unsourced(of(sc, "material.military-low-flying"));
+  assert.equal(lf.state, "not_checked");
+  assert.equal(lf.reason, "not_published");
+  assert.match(lf.why, /^not published as GIS data .*; ask the MOD's safeguarding team \(DIO\)$/);
+  assert.match(K.checkLine(lf), /^not checked: not published as GIS data/);
+  // Scotland's private supplies: a layer exists (licence not stated), so pending, not "not published", and the
+  // offer can't bring it in on a licence hold.
+  const pw = K.unsourced(of(sc, "water.private-water-supplies"));
+  assert.equal(pw.reason, "pending");
+  assert.match(pw.why, /licence isn't stated.*; ask the council's environmental health team$/);
+  // Safeguarding has some local copies: pending (the offer may find a council's), with who to ask.
+  const sg = K.unsourced(of(sc, "material.aerodrome-safeguarding"));
+  assert.equal(sg.reason, "pending");
+  assert.match(sg.why, /; ask the aerodromes nearby, NATS and the MOD's safeguarding team \(DIO\)$/);
+  // England (Leeds): rights of way apply, with the highway authority named; private supplies not published.
+  const en = P({ bbox: box(-1.55, 53.8), countries: ["United Kingdom"], offshore: false, sea: false }, "local");
+  assert.match(K.unsourced(of(en, "community.rights-of-way")).why, /; ask the highway authority/);
+  assert.equal(K.unsourced(of(en, "water.private-water-supplies")).reason, "not_published");
+  // None of these is a must-check: a topic is never held short of evidence by a check that can't be run anywhere.
+  for (const id of ["material.aerodrome-safeguarding", "material.military-low-flying", "water.private-water-supplies", "community.rights-of-way"]) assert.equal(cat.checks.find((c) => c.id === id).must, false, id);
+  // At sea none of them applies.
+  const sea = P({ bbox: box(1.9, 54.8, 0.3), countries: [], offshore: true, sea: true }, "regional");
+  assert.ok(!ids(sea).some((x) => /aerodrome-safeguarding|low-flying|private-water|rights-of-way/.test(x)));
 });
 
 await test("selection by setting, region and scale; sources by country and box", () => {

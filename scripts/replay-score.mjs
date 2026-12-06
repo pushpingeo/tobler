@@ -53,6 +53,11 @@ export const KIND_CHECKS = [
   [/^(peat|peat habitat)$/i, ["ground.peat"], "class"],
   [/^agricultural land (class|grade)$/i, ["land.farmland-grade"], "class"],
   [/^flood zone/i, ["water.flood-zones"], "class"],
+  // Kinds with no published GIS data, checked as "not checked: ...; ask <body>" (tidy A1, 6 Dec): scored as gaps.
+  [/^(aerodrome |technical |military )?safeguarding( zone| area)?s?$/i, ["material.aerodrome-safeguarding"], "class"],
+  [/^(military )?low flying( area| zone)?s?$/i, ["material.military-low-flying"], "class"],
+  [/^private water suppl(y|ies)$/i, ["water.private-water-supplies"], "class"],
+  [/^public rights? of way$/i, ["community.rights-of-way"], "class"],
 ];
 
 // A combined kind ("SAC / SSSI", "substation / river") takes every part's checks.
