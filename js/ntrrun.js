@@ -334,7 +334,16 @@ export async function runScreening(args) {
 // A check's plan that is answered by a tool (boundaries, depth, elevation, traffic) and has no answer yet.
 const planFor = (plans, results, tool) => plans.find((p) => p.source?.tool === tool && !results.has(p.check.id));
 // A layer's key in a run's answers: its atlas id, or osm:<kind>.
-const keyOf = (x) => x.atlas_id || (x.osm ? `osm:${x.osm}` : null);
+// A check layer's fetch: one per atlas layer and name field, so two checks reading one layer by different names (SEPA's
+// authorisations: industrial sites by description, water ones by activity) each get their own features and names.
+const keyOf = (x) => (x.atlas_id ? `${x.atlas_id}|${x.name_field || ""}` : x.osm ? `osm:${x.osm}` : null);
+// What a fetch keeps: the union of its sources' filters when every one filters on the same field; otherwise everything.
+// Features no check wants never become evidence, so they never reach the map, the record or the analyst (tidy, 6 Dec).
+export function fetchFilter(sources = []) {
+  const fs = sources.map((x) => x.filter || null);
+  if (!fs.length || fs.some((f) => !f?.field) || new Set(fs.map((f) => f.field)).size > 1) return null;
+  return { field: fs[0].field, values: [...new Set(fs.flatMap((f) => f.values || []))] };
+}
 
 // Stage 0, open the run: the site as screened (footprint, role), the run's evidence store, and its own sealed tools,
 // whose only place is the site and whose findings go into the run, not the map. No network.
@@ -412,12 +421,14 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
     const t0 = Date.now();
     try {
       const out = await tools.exec(name, i);
-      calls.push({ tool: name, input: i, ms: Date.now() - t0 });
+      const { collect: _c, ...logged } = i; // a callback isn't part of the record
+      calls.push({ tool: name, input: logged, ms: Date.now() - t0 });
       const c = checkedFrom(name, i, out); if (c) checked.push(meta.check ? { ...c, check: meta.check } : c);
       if (name === "get_data") lastOut.set(i.dataset, out);
       return out;
     } catch (e) {
-      calls.push({ tool: name, input: i, ms: Date.now() - t0, error: String(e.message || e).slice(0, 200) });
+      const { collect: _c, ...logged } = i;
+      calls.push({ tool: name, input: logged, ms: Date.now() - t0, error: String(e.message || e).slice(0, 200) });
       // A mistyped id (a candidate's C1 passed as a dataset) is the analyst's slip, not a source that wasn't checked.
       const realSource = name === "find_features_near" || (name === "get_data" && tools.datasets?.has?.(String(i.dataset || "").toUpperCase()));
       if (realSource) checked.push({ evidence: i.theme || "", dataset: i.dataset || i.feature_type, result: "not checked", why: String(e.message || e).slice(0, 200) });
@@ -535,19 +546,21 @@ export async function fetchLayers(run) {
   // Atlas layers, each fetched once however many checks use it (JNCC's offshore set serves the SAC, SPA and marine
   // checks), out to the furthest reach any of them needs.
   const layerPlans = plans.filter((p) => !results.has(p.check.id) && p.sources.some((x) => x.atlas_id || x.osm));
-  const layerFetch = new Map(); // atlas_id → { source, km, fields, name_field }
+  const layerFetch = new Map(); // keyOf(source) → { key, source, sources, km, fields, name_field }
   // OpenStreetMap (js/osmchecks.js): every kind any check asks for, in one query, each out to its own reach.
   const osmWants = new Map();
   for (const p of layerPlans) for (const x of p.sources.filter((y) => y.osm)) osmWants.set(x.osm, Math.max(osmWants.get(x.osm) || 0, Math.min(MAX_KM, Math.max(0, p.reach_km || 0))));
   for (const p of layerPlans) for (const x of p.sources.filter((y) => y.atlas_id)) {
-    const l = layerFetch.get(x.atlas_id) || { source: x, km: 0, fields: new Set(), name_field: x.name_field || null, coverage: false };
+    const key = keyOf(x);
+    const l = layerFetch.get(key) || { key, source: x, sources: [], km: 0, fields: new Set(), name_field: x.name_field || null, coverage: false };
+    l.sources.push(x);
     // Every check layer fetches only to its own reach, up to 500 features (24 Nov): fetched further, a busy layer filled
     // its limit with features far away and undercounted the ones in reach (15+ scheduled monuments round Linlithgow).
     // Layers the person brought in go to the run's furthest reach.
     l.km = Math.max(l.km, Math.min(MAX_KM, Math.max(0, p.reach_km || 0)));
     if (p.check.answer === "classes") l.coverage = true;
     for (const f of [x.code_field, x.filter?.field, x.class_field, ...(x.keep_fields || [])].filter(Boolean)) l.fields.add(f);
-    layerFetch.set(x.atlas_id, l);
+    layerFetch.set(key, l);
   }
   const layers = [...layerFetch.values()];
   // Values read off rasters (catalogue/trusted.json "values"): elevation over the footprint on every site on land,
@@ -622,23 +635,27 @@ export async function fetchLayers(run) {
     const x = l.source, rec = x.record || {};
     const id = tools.useDataset({ id: x.atlas_id, title: rec.title || x.atlas_id, publisher: rec.publisher || "", licence: rec.licence || "", capabilities: ["query"], concepts: [] }, "B");
     const check = layerPlans.find((p) => p.sources.includes(x));
-    const input = { dataset: id, place: site.name, theme: topicOf(check.check.topic), within_km: l.km, limit: 500, ...(l.fields.size ? { fields: [...l.fields] } : {}), ...(l.name_field ? { name_field: l.name_field } : {}) };
+    const filter = fetchFilter(l.sources);
+    let got = [];
+    const input = { dataset: id, place: site.name, theme: topicOf(check.check.topic), within_km: l.km, limit: 500, ...(l.fields.size ? { fields: [...l.fields] } : {}), ...(l.name_field ? { name_field: l.name_field } : {}),
+      ...(filter ? { filter } : {}) };
     const t0 = Date.now();
     onEvent({ type: "tool_start", name: "get_data", input });
     try {
-      const output = await exec("get_data", input, { check: check.check.id, ownReach: true });
+      const output = await exec("get_data", { ...input, collect: (features) => { got = features; } }, { check: check.check.id, ownReach: true });
       onEvent({ type: "tool", name: "get_data", input, output, ms: Date.now() - t0, baseline: true });
-      const raw = lastOut.get(id);
-      if (!raw || raw.not_checked) { layerAnswers.set(x.atlas_id, { not_checked: raw?.not_checked || "no reply", meta: raw || {} }); return; }
+      // This fetch's own output and features: two fetches of one layer share its dataset id and title.
+      const raw = output;
+      if (!raw || raw.not_checked) { layerAnswers.set(l.key, { not_checked: raw?.not_checked || "no reply", meta: raw || {} }); return; }
       // Each feature with its own extent (duplicates across layers) and, for class layers, the share of the site it
       // covers (equal-area, js/siterole.js), so a polygon that only touches the edge isn't counted as on the site.
       const cov = (c) => { if (!l.coverage || c.distance_km > 0 || !isArea(fp.feature)) return null; try { return coverageIn(fp.feature, c.geometry)?.coverage ?? 0; } catch { return null; } };
       const box = (c) => { try { return turf.bbox({ type: "Feature", properties: {}, geometry: c.geometry }); } catch { return null; } };
-      layerAnswers.set(x.atlas_id, { features: (rawFound.get(raw.dataset) || []).map((c) => ({ name: c.name, distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
+      layerAnswers.set(l.key, { features: got.map((c) => ({ name: c.name, distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
         meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: !!raw.capped, fetched_km: raw.within_km } });
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });
-      layerAnswers.set(x.atlas_id, { not_checked: String(e.message || e) });
+      layerAnswers.set(l.key, { not_checked: String(e.message || e) });
     }
   })]);
   return Object.assign(run, { layerPlans, layers, layerAnswers, mergeShapes, seaJob, seaVals, valuePlans: { depthPlan, elevPlan, trafficPlan, wantDepth, wantElev, wantTraffic }, valuesRead: () => ({ elevation, elevSig }) });

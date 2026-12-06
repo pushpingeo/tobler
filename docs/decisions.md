@@ -2,6 +2,19 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~22:15): tidy, Found: home addresses in the evidence (branch `tidy/found-evidence-filter`, gated)
+
+Found while starting 1a. `air.permitted-sites` fetched SEPA's whole "Granted authorisations" layer and dropped the
+Water records only when counting; by then the run had put every fetched feature into its evidence, so septic tank
+registrations named by home address were on the map, in the record and in stored runs (fixtures: 12 at Learielaw, 10
+at Granary, 50 at Scoop Hill). Fixed in the fetch stage, with the main chat's go (21:48): `get_data` takes a run-only
+`filter` (as `fields` and `name_field` are) and drops features that fail it before they become candidates; a check
+layer is fetched once per atlas id **and name field** (`keyOf`), with the union of its sources' filters when they all
+filter on one field (`fetchFilter`), and its answer comes from that fetch's own features (`collect`), not from every
+feature with the same dataset title. So two checks can read one layer by different names (1a needs this), and
+JNCC's three designation filters still share one fetch. Not fixed: the shared 500-feature limit, which can still fill
+with water records before the filter (an atlas request for a server-side `where`, `docs/atlas-requests.md`). Evidence
+shrinks wherever a layer held records no check wanted; counts shouldn't move.
 ## 6 Dec 2026 (~22:10): configuration step 1, the catalogue split into check, practice and bindings (no answer change)
 
 Rob, 21:47: go on the plan (design: `claude/configuration-design.md` A–D and G, in the claude.ai project).

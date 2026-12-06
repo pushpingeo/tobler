@@ -4,6 +4,16 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **6 Dec (night): an attribute filter on `fetch_features`.** Several Tobler checks read one layer and keep a part of
+  it (JNCC's offshore sites by designation; SEPA's "Granted authorisations" by `regulatory_area`). Tobler filters after
+  fetching, so the 500-feature limit is spent on records no check wants. SEPA's layer is 114,727 water records
+  (mostly septic tank registrations) beside about 5,000 industrial, waste and radioactive ones, so round a rural
+  Scottish site the water records can fill the limit and the industrial check undercounts without knowing it. Tobler
+  now drops unwanted features before they become evidence (tidy, 6 Dec), which fixes privacy but not the count.
+  **Ask:** an optional `where` argument, `{ field, values }` (equals any of the values), applied by the service where
+  it can (an ArcGIS `where` clause, a WFS/OGC filter) and after fetching elsewhere, with the answer saying which
+  (`filtered: "server" | "after"`). Contract change: note it in `docs/mcp-tools.md` first.
+
 - **5 Dec (afternoon): say how much `fetch_features` simplified, and let a caller ask for less (fault 63).**
   `fetch_features` sends ArcGIS `maxAllowableOffset` of a thousandth of the box's width in degrees (the tool
   description says geometry "is simplified to suit the area"). Tobler didn't allow for it. Two effects, both measured
