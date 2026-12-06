@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tobler: how the flags work</title>
+<link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<!-- A help page (6 Dec): how a constraints screen's flags are made, as the code does it at 55e8a12
+     (js/relevance.js CLASSES, classifyEvidence, compareFlags, headlineText; js/industry.js settleScreen;
+     FLAG_LIMIT in js/ntrrun.js; must-checks in catalogue/checks.json). Plain HTML, same style as help/mcp.html.
+     Update it after the flags think. -->
+<style>
+  main { max-width: 44rem; margin: 0 auto; padding: 28px 20px 64px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 8px 0 12px; }
+  h2 { font-size: 19px; margin: 36px 0 8px; }
+  p, li { font-size: 16px; }
+  ol li, ul li { margin: 6px 0; }
+  .lead { font-size: 18px; color: var(--ink-2); }
+  .note { background: #fff8e6; border-left: 4px solid var(--warn); padding: 10px 14px; border-radius: 6px; }
+  .quiet { color: var(--ink-2); font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border: 1px solid var(--rule); }
+  th { background: var(--paper); white-space: nowrap; }
+  @media (max-width: 560px) { h1 { font-size: 24px; } main { padding: 20px 16px 48px; } th { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<main>
+<h1>How the flags work</h1>
+<p class="lead">A flag is something on or near your site that the screen thinks you should look at. The AI decides what's worth flagging. Everything else about a flag, where it is, its badge, its place in the list, comes from Tobler's code and the data.</p>
+
+<h2>Checks come first</h2>
+<p>Before any AI is involved, Tobler runs a fixed set of checks against published data: protected sites, flood zones, heritage, homes, power lines and so on. Each check looks out its own distance from the site's edge. A SAC might be searched to 10 km, homes to 2 km, a flood zone to 500 m. The distance depends on the size and type of what you're building, and you can change it.</p>
+<p>Every check comes back one of three ways: <strong>found</strong> (how many, and the nearest), <strong>none found</strong>, or <strong>not checked</strong>, because the publisher's service didn't answer or has no data there. Not checked never becomes none found.</p>
+<p>Eleven of the checks are <strong>must-checks</strong>: SACs, SPAs, Ramsar sites, SSSIs and their equivalents, marine protected areas, scheduled monuments, listed buildings, World Heritage Sites, National Parks, National Landscapes and NSAs, and flood zones.</p>
+
+<h2>Then the flags</h2>
+<p>The AI reads the checks' results, with no tools and no web, and raises up to 12 flags. For each one it writes what the thing is and what it could mean for your project, and points to the evidence by id. It doesn't get to say where things are or how serious they are.</p>
+<p>Code then goes over every flag:</p>
+<ul>
+  <li><strong>Every flag must trace to something the run found.</strong> If its evidence doesn't match anything, it isn't shown as a flag. It goes into the gaps as "Not raised as a flag", so you can see it was dropped.</li>
+  <li><strong>Where it is comes from the measurement.</strong> If the AI wrote "next to the site" for something 300 m away, code replaces that with the measured distance.</li>
+  <li><strong>The source comes from the data.</strong> Each flag names the dataset its nearest evidence came from, and any others behind it.</li>
+</ul>
+
+<h2>The badges</h2>
+<p>Each flag gets a badge from its closest piece of evidence. The badge says where something is in relation to the site. It doesn't say how much it matters. That's your call.</p>
+<table>
+  <tr><th>Badge</th><th>What it means</th></tr>
+  <tr><td>On site</td><td>Inside the site, crossing its edge, or covering it.</td></tr>
+  <tr><td>At edge</td><td>Outside, but within 50 m of the edge (touching counts).</td></tr>
+  <tr><td>Search area</td><td>Tobler couldn't find the site's outline, so it screened an area that stands in for it. Something in there may or may not end up on the site.</td></tr>
+  <tr><td>In range</td><td>Off site, within the distance that check looks.</td></tr>
+  <tr><td>Pathway</td><td>Off site and within range, but it only matters if something links it to the site: water, the ground, or birds in flight. Distance alone doesn't settle it.</td></tr>
+  <tr><td>Extended</td><td>Further out than the check normally looks, inside a distance you asked for.</td></tr>
+  <tr><td>Beyond range</td><td>Further than the check normally looks. Rare, and worth a second glance at why it was flagged.</td></tr>
+</table>
+
+<h2>The order</h2>
+<p>Flags are listed by badge, in the order of the table, then nearest first. On a tie, must-checks come before the rest, then a fixed order of topics. The numbers F-01, F-02 and so on follow this order, so they're the same on the card, the map, the report and the download.</p>
+
+<h2>The headline</h2>
+<p>The line at the top is counted from the badges and the checks, for example: <em>"On the site or at its edge: flood zones and nationally designated sites. 6 more flags within range. 4 of 47 checks couldn't be answered, 1 of them a must-check."</em></p>
+<p>A screen doesn't give a verdict like "go" or "major issue". There's one exception. If every must-check for a topic couldn't be answered, the screen says <strong>insufficient evidence</strong> for that topic, because it can't tell you what's there.</p>
+
+<h2>What I know isn't right yet</h2>
+<ul>
+  <li><strong>Picking what to flag is still the AI's choice.</strong> I measure whether must-check findings on a site end up in a flag (so far, all of them have), but code doesn't force it. With a limit of 12, a busy site can leave something out. It will still be in the checks list, just not flagged.</li>
+  <li><strong>Background classes rarely get a flag.</strong> Radon and farmland grade are checked and listed, but are usually left out of the flags.</li>
+  <li><strong>One designation in several parts can be counted as several sites.</strong> An SSSI in two pieces may show as one on the site and "another" 1 km away.</li>
+  <li><strong>A flag about several kinds of thing takes the badge of the nearest one.</strong> Read the evidence under it before assuming every kind is that close.</li>
+</ul>
+<p class="note">The flags are a way in to the data, not a ranking of risk. If something matters for your project and isn't flagged, check the full list of checks under the flags, and tell me. That's exactly the feedback I'm after.</p>
+
+<p class="quiet">Rob Dunfey, December 2026. Questions: <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>. See also <a href="mcp.html">using Tobler from Claude or ChatGPT</a>.</p>
+</main>
+</body>
+</html>

@@ -2,6 +2,19 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~17:15): a help page on flags (asktobler.com/help/flags)
+
+Rob, 16:48: understand the flag logic and write it up as a brief help page; public, describing today's logic, to be
+updated after the flags think. `help/flags.html`, same style as `help/mcp.html`, which now links to it. It says what
+the code does at `55e8a12`: checks first (found, none found, not checked; the eleven must-checks in
+`catalogue/checks.json`); up to 12 flags (`FLAG_LIMIT`) chosen by the model, which writes what and concern only;
+untraced flags go to the gaps; place words and the source note from code; the badge from the closest traced evidence
+(`CLASSES`, `classifyEvidence` in `js/relevance.js`); the order (`compareFlags`); the headline (`headlineText`); no
+verdict except "insufficient evidence" (`settleScreen`). Its "isn't right yet" list: the model's pick isn't forced
+(measured 23 of 23, not enforced), background classes rarely flagged, fault 64, a several-kinds flag badged by its
+nearest (fault 58 on the page). The skill's own wording on what to flag wasn't read (this chat couldn't attach
+`tobler-skills`), so the page says nothing about it beyond "the AI decides". Display only; no gate.
+
 ## 6 Dec 2026 (~15:15): the wording batch from Rob's phone session (evidence ids in gaps; "and 1 other source")
 
 Rob, 14:43: "anything else you can be getting on with". Both items are display only: the record keeps what it had,
