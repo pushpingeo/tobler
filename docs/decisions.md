@@ -2,6 +2,24 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 6 Dec 2026 (~08:00–09:00): ChatGPT on the help page; the trigger check
+
+- **ChatGPT help (`b98078f`):** Rob connected Tobler in ChatGPT on the web with the key in the address
+  (`/k/<key>/mcp`) and **No authentication**. `help/mcp.html` has the steps, his two screenshots (cropped; cleared by
+  Rob) and a Description line to fill in. His first ChatGPT session (Oracle campus) was slow to pick Tobler up; the
+  plugin had been saved as "Tober", so asking for "Tobler" didn't match the tool names. Renamed by Rob.
+- **The trigger check (`8c25809`; prompts, candidate and workflow in `tobler-skills` `eval/trigger/`):** a
+  tool-selection eval. One API call per first message that doesn't name Tobler, with tobler-mcp's tool list (or a
+  candidate wording) and a decoy web search; the first tool asked for is the answer. 22 dev prompts (14 use, 8 skip)
+  and 10 held back, written before any candidate. **Results, Haiku 5.5 and Sonnet 5.5, three repeats:** current
+  wording 93–100% picked up on use prompts, 0–13% on skip prompts; candidate c1 (when-to-use leads on four tools and
+  the instructions' first line) 100% and the same false triggers (`tc-dev-1`, $0.66); held back: both 100% and 0%
+  (`tc-held-1`). The only dev difference was Haiku on "a 5 MW solar park near Eindhoven", where it asked for the exact
+  site instead of calling a tool (arguably right). The 13% is Sonnet calling `find_place` for "who owns the old Oracle
+  site", which may be fair. **Call: c1 not shipped.** With Claude as host the descriptions aren't the problem, and the
+  evidence for c1 is one prompt. ChatGPT can't be scripted from here, so its pick-up is Rob's hand test, with c1's
+  first line as the plugin's Description if wanted.
+
 ## 6 Dec 2026 (overnight): small fixes 67 and 66; 65 held for Rob
 
 - **Fault 67, live (`6d2d4ce`):** a site in several parts is described in code. `partsOf` in `js/reference.js` gives
