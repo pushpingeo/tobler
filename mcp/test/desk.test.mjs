@@ -148,6 +148,11 @@ assert.match(r.content[0].text, /used its 1 calls for today/);
 
 // The screen reply never claims "none" for a source that wasn't checked.
 assert.doesNotMatch(screenText({ site: "S", checked: [{ dataset: "A", result: "not checked" }], flags: [] }), /none found/i);
+// A flag's source is said once (the grounding rerun, 6 Dec, read "Source: Source: …").
+{
+  const t = screenText({ site: "S", checked: [], flags: [{ risk: "R", where: "on the site", source: "Source: A; also B." }] });
+  assert.ok(t.includes("Source: A; also B.") && !/Source:\s*Source:/.test(t), t);
+}
 console.log("mcp desk tests passed");
 
 // Feedback (5 Dec): stored as one session-log entry the digest reads; needs expected and happened; capped per day;

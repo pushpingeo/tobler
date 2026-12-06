@@ -22,8 +22,17 @@ so nothing the gate scores moves and no gate is due.
   abbreviation (no more "(SEPA) (Scottish Environment Protection Agency (SEPA))"); a caveat bracket the lead shares
   (OpenStreetMap's) isn't repeated; items are split by ";" because titles hold commas.
 - **Tested:** `npm test` (new cases in `test/gaps.test.mjs` and `test/relevance.test.mjs`); `mcp` tests; route-local
-  in Chrome: `browser-run-card`, `browser-fixtures` 47/47, `browser-sheet`. A grounding rerun on three sites, tools
-  only, follows the push (what the host reads changed).
+  in Chrome: `browser-run-card`, `browser-fixtures` 47/47, `browser-sheet`.
+- **Grounding rerun `gc-2026-12-06-wording`** (R1, R5, R6; tools only; Opus 5.5 host; $1.84; at `45419fd`): 0
+  invented; 2 "misread", both R6's one sentence "They sit 20–40 m off the south-east corner": the gaps between the
+  file's parts are Tobler's (0.019–0.043 km, fault 67, read right); the corner is the host's own reading of the file,
+  which the classifier can't see. Omitted must: 1 (R6's marine and coastal protected areas, Solway Firth, 10 km out).
+  Against `gc-2026-12-05` on the same three: 0 and 0 invented, omitted on site 2 → 0. The other sources are named
+  and no ids show in the gaps. It also showed **"Source: Source: …"** in what the host reads (`screenText` added a
+  "Source:" to a note that already had one; there since 27 Nov): fixed in `mcp/replies.mjs`, with a test.
+- **Seen, not acted on:** R6's analyst wrote a gap "Scheduled monument counts and nearest distances disagree in the
+  check output". Worth reading against that run (`GDJzwahS13GfC9WKrjtNMg`) in the flags think; it may be the
+  "6 in all within" kind of reading, or a real mismatch.
 
 ## 6 Dec 2026 (~14:45): the map on for every key (Rob, 14:43); a map section on the help page
 

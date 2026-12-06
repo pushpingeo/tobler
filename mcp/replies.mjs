@@ -62,7 +62,7 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
   const flags = d.flags || [];
   L.push("", flags.length ? `Flags (${flags.length}):` : "No flags.");
   for (const f of flags) {
-    L.push(`- ${f.risk}${f.where ? ` (${f.where})` : ""}${f.source ? `. Source: ${f.source}` : ""}`);
+    L.push(`- ${f.risk}${f.where ? ` (${f.where})` : ""}${f.source ? `. Source: ${String(f.source).replace(/^Source:\s*/, "")}` : ""}`);
     const each = nearestOfEach(f);
     if (each) L.push(`  Nearest of each: ${each}.`);
   }
