@@ -142,7 +142,7 @@ export function createDataTools(host) {
     const added = fine.filter((f) => !used.has(f) && !(keyOf(f) && feats.some((x) => keyOf(x) === keyOf(f))));
     return {
       g: { ...g, features: [...out, ...added], returned: (g.returned ?? feats.length) + added.length },
-      detail: { simplified_m: wide.simplified_m, near_km: NEAR_KM, near_simplified_m: simplifiedM(nb), near_refetched: true, near_features: used.size + added.length },
+      detail: { simplified_m: wide.simplified_m, near_km: NEAR_KM, near_simplified_m: simplifiedM(nb), near_refetched: true, near_features: used.size + added.length, ...(ng.may_be_more ? { near_may_be_more: true } : {}) },
     };
   }
 
@@ -320,7 +320,12 @@ export function createDataTools(host) {
         ...(returned === 0 ? { service_note: "The service returned no features at all for this box." } : {}),
         nearest: kept.slice(0, 12).map((c) => ({ id: c.id, name: c.name, type: c.type, distance_km: c.distance_km, ...(c.relation ? { relation: c.relation } : {}), ...(c.site_share ? { site_share: c.site_share } : {}), ...(c.length_inside_km ? { length_inside_km: c.length_inside_km } : {}), ...(c.around_site ? { around_site: true, area_km2: c.area_km2 } : {}), ...(Object.keys(c.extra).length ? { details: c.extra } : {}) })),
         ...(kept.length > 12 ? { more: kept.length - 12 } : {}),
-        ...(!d.service && returned >= lim ? { capped: `The service returned its ${lim}-feature limit for this box, so there may be more.` } : {}),
+        // Capped: the atlas says there may be more (may_be_more: the limit was reached, the publisher's server
+        // stopped short of it and couldn't page further, or a hosted copy read only some tiles), for the wide box or
+        // the near one; or, from an older atlas, exactly the limit came back. The features are then a sample in the
+        // server's order, not the nearest N (lesson 4), and counts show "+".
+        ...(!d.service && (returned >= lim || g.may_be_more || extra.outline_detail?.near_may_be_more)
+          ? { capped: returned >= lim ? `The service returned its ${lim}-feature limit for this box, so there may be more.` : `The service returned ${returned} features for this box and says there may be more (its own page limit, or a hosted copy read in part).` } : {}),
         ...(d.service?.time_aware ? { time_note: `Detections from the last ${extra.days_checked} days only, not a long record.` } : (d.capabilities || []).includes("time") ? { time_note: "A live, time-aware layer: it shows recent detections only (often the last 24 hours to 7 days)." } : {}),
         ...(lic.class !== "open" ? { licence_note: LICENCE_NOTE[lic.class] } : {}),
       };

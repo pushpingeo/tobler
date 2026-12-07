@@ -34,6 +34,7 @@ async function firms({ source, bbox, days }) {
 }
 const atlasCalls = [];
 let overloadOnce = false;
+let mayBeMore = false; // the atlas's may_be_more on the next generic fetch_features
 async function atlas(tool, args) {
   atlasCalls.push([tool, args]);
   if (overloadOnce) { overloadOnce = false; throw new Error("atlas: D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window."); }
@@ -58,7 +59,8 @@ async function atlas(tool, args) {
     if (args.id === "broken") throw new Error("atlas: Couldn't fetch features");
     // Three detections: one 3 km from the platform, one 15 km, one 40 km (outside a 20 km circle).
     const at = (km, brg) => turf.destination(MARS, km, brg).geometry.coordinates;
-    return { returned: 3, features: [
+    const more = mayBeMore; mayBeMore = false;
+    return { returned: 3, ...(more ? { may_be_more: true } : {}), features: [
       { type: "Feature", geometry: { type: "Point", coordinates: at(15, 90) }, properties: { OBJECTID: 2, acq_date: 1763337600000, confidence: "nominal", frp: 3.1, satellite: "N" } },
       { type: "Feature", geometry: { type: "Point", coordinates: at(3, 0) }, properties: { OBJECTID: 1, acq_date: 1763337600000, confidence: "high", frp: 12.4, satellite: "N", daynight: "N" } },
       { type: "Feature", geometry: { type: "Point", coordinates: at(40, 180) }, properties: { OBJECTID: 3, acq_date: 1763337600000 } },
@@ -441,6 +443,21 @@ await test("measure: a place's size, and the distance between two things, in cod
   // Without a map (the gate, live replays) it still measures and says nothing was drawn.
   delete h.showMeasureLine;
   assert.equal((await t.exec("measure", { from: "Field", to: "School" })).drawn_on_map, false);
+});
+
+await test("capped when the atlas says there may be more, not only when the limit came back (7 Dec)", async () => {
+  // A publisher's server that stops at its own page size and can't page further (HES), or a hosted copy read in part:
+  // three features came back of a 500 limit, and the atlas says there may be more. Before 7 Dec this read as complete.
+  const h = host();
+  h.list.push({ name: "Area 1", feature: turf.circle(MARS, 20, { units: "kilometers", steps: 64 }), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
+  const t = createPlaceTools(h);
+  const f = await t.exec("find_data", { text: "sensitive", area: "Area 1" });
+  const id = f.datasets.find((d) => d.title === OPEN.title).id;
+  const plain = await t.exec("get_data", { dataset: id, place: "Area 1", limit: 500 });
+  assert.equal(plain.capped, undefined, "three of 500, nothing said: complete");
+  mayBeMore = true;
+  const more = await t.exec("get_data", { dataset: id, place: "Area 1", limit: 500 });
+  assert.match(more.capped, /says there may be more/);
 });
 
 console.log(`${passed} data tests passed`);
