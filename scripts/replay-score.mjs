@@ -58,6 +58,8 @@ export const KIND_CHECKS = [
   [/^(military )?low flying( area| zone)?s?$/i, ["material.military-low-flying"], "class"],
   [/^private water suppl(y|ies)$/i, ["water.private-water-supplies"], "class"],
   [/^public rights? of way$/i, ["community.rights-of-way"], "class"],
+  // Scotland's water authorisations (tidy 1a, 7 Dec): SEPA's register, split three ways by activity; any of them is a find.
+  [/^(water|CAR) authori[sz]ations?$/i, ["water.abstractions", "water.private-sewage", "water.other-authorisations"], "class"],
 ];
 
 // A combined kind ("SAC / SSSI", "substation / river") takes every part's checks.
