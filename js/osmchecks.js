@@ -146,8 +146,11 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
 
   function answerKinds(ks, json, via, source) {
   const els = json?.elements || [];
-  const capped = via === "copy" ? !!json.capped : els.filter((e) => e.type !== "relation").length >= MAX_ELEMENTS;
+  // Overpass caps the whole query at MAX_ELEMENTS (quadtile order), so any kind in it may be short; the copy caps each
+  // group of kinds on its own and says which (capped_kinds; an older reader says only capped, for all).
+  const cappedAll = via === "copy" ? !!json.capped : els.filter((e) => e.type !== "relation").length >= MAX_ELEMENTS;
   for (const k of ks) {
+    const capped = via === "copy" && Array.isArray(json.capped_kinds) ? json.capped_kinds.includes(k) : cappedAll;
     const def = OSM_KINDS[k], within = wants.get(k);
     const features = [];
     const allUnnamed = []; // every unnamed piece of a line, in reach or not, so a line is joined through its far pieces

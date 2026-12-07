@@ -45,6 +45,8 @@ function fillable(c, def) {
   if (c.answer === "value_at_site" || c.id === "context.boundaries") return false;
   if ((def?.sources || []).length && def.sources.every((s) => s.osm || s.tool)) return false;
   if (c.reason === "licence" || (c.reason === "pending" && LICENCE_HOLD.test(c.why || ""))) return false;
+  // The source answered with a sample: the gap is in how far it was read, not a missing layer (the query, 8 Dec).
+  if (c.reason === "capped") return false;
   return true;
 }
 

@@ -136,7 +136,7 @@ await test("I11 grid labels follow the run's CRS: written only by js/presentatio
   assert.ok(!/from "\.\/presentation\.js"/.test(code("js/gridaudit.js")), "js/gridaudit.js imports the formatter it checks");
 });
 
-await test("I12 a query says whether it's complete: every layer answer carries it (the rule for none comes with step 2)", async () => {
+await test("I12 a query says whether it's complete: every layer answer carries it, and a sample never reads as none found", async () => {
   // Every answer the run keeps for a layer goes through js/query.js withCompleteness (or is a failure), so a check
   // never works completeness out for itself.
   const code = (f) => read(f).replace(/^\s*\/\/.*$/gm, "");
@@ -146,6 +146,16 @@ await test("I12 a query says whether it's complete: every layer answer carries i
   // The vocabulary is written in one place.
   const vocab = pageCode.filter((f) => /\bCOMPLETENESS\s*=/.test(code(f)));
   assert.deepEqual(vocab, ["js/query.js"]);
+  // And the rule itself, end to end through the check and its line.
+  const { fromSources, checkLine } = await import("../js/checks.js");
+  const { withCompleteness } = await import("../js/query.js");
+  const plan = { check: { id: "i12", topic: "heritage", label: "Listed buildings", answer: "count_by_band", must: true }, reach_km: 2 };
+  const source = { title: "Listed buildings", region: "x", role: "primary" };
+  for (const meta of [{ capped: true }, { partial: "some tiles unread" }]) {
+    const r = fromSources(plan, [withCompleteness({ source, features: [{ name: "Far", distance_km: 9 }], meta })]);
+    assert.equal(r.state, "not_checked");
+    assert.ok(!/none found/.test(checkLine(r)), checkLine(r));
+  }
 });
 
 console.log(`${passed} invariant tests passed`);
