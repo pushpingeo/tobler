@@ -3,6 +3,7 @@
 // with the reason, and the analyst judges what it means. Pure (no DOM, no fetching), so the run, the card, the report
 // and the tests share it. The run (js/ntrrun.js) does the fetching with the existing tools and hands the outputs here.
 
+import { sampledAnswers, sampledWhy } from "./query.js";
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { dist as uDist, distBoth, localise } from "./units.js";
 import { isOnSite, whereWords, relationPart as relOf } from "./relation.js";
@@ -12,6 +13,7 @@ export const STATES = { found: "found", none: "none found", not_checked: "not ch
 // Why a check wasn't checked. "no_check" is for a topic, not a check: nothing standard checks it yet.
 export const REASONS = {
   no_source: "no source for this region",
+  capped: "only a sample came back, with nothing in reach",
   partly: "only partly checked",
   pending: "source on its way",
   not_published: "not published as GIS data",
@@ -305,6 +307,9 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   const matters = missing.filter((a) => !a.source.supplementary);
   if (matters.length) r.partly = matters.map((a) => `${whoOf(a)} ${shortWhy(a)}`).join("; ");
   if (r.state === "none" && matters.length) return { ...r, state: "not_checked", reason: "partly", why: `${r.partly} (none in the others)` };
+  // A sample is never a none (the query, fault 77): a capped or partly read primary answer with nothing kept means
+  // the thing on the site may be one the server didn't send.
+  if (r.state === "none") { const sampled = sampledAnswers(ok); if (sampled.length) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampled) }; }
   return withPartial(r, ok);
 }
 // A source that covers only part of what it's about (a few councils' registers, EPA-funded brownfields: the atlas's
@@ -379,9 +384,14 @@ function classesFrom(plan, ok, missing, sources, edges) {
   const r = { ...base(plan), reach_km: fetched.length ? Math.min(reach, ...fetched) : reach, classes, count: classes.length,
     state: classes.length ? "found" : "none", sources, source: sources.find((x) => x.state === "answered"), ...(ok.some((a) => a.meta?.capped) ? { capped: true } : {}),
     members: members.sort((a, b) => (b.coverage || 0) - (a.coverage || 0) || a.distance_km - b.distance_km) };
+  // Classes found nearby but none on the site, from a sample: whether one is on the site isn't known (the query).
+  if (classes.length && !classes.some((c) => c.on_site) && sampledAnswers(ok).length) r.on_site_unclear = true;
   const matters = missing.filter((a) => !a.source.supplementary);
   if (matters.length) r.partly = matters.map((a) => `${whoOf(a)} ${shortWhy(a)}`).join("; ");
   if (r.state === "none" && matters.length) return { ...r, state: "not_checked", reason: "partly", why: `${r.partly} (none in the others)` };
+  // A sample is never a none (the query, fault 77): a capped or partly read primary answer with nothing kept means
+  // the thing on the site may be one the server didn't send.
+  if (r.state === "none") { const sampled = sampledAnswers(ok); if (sampled.length) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampled) }; }
   return withPartial(r, ok);
 }
 
@@ -423,7 +433,7 @@ export function checkLine(r, { nearest: withNearest = true, units = "metric", bo
     if (r.state === "none") return `none ${r.reach_km > 0 ? `within ${km(r.reach_km)}` : where}`;
     const on = (r.classes || []).filter((c) => c.on_site).map((c) => `${c.label}${c.coverage ? ` (${c.coverage < 0.005 ? "under 1" : Math.round(c.coverage * 100)}%)` : ""}`);
     const near = (r.classes || []).filter((c) => !c.on_site).map((c) => `${c.label} ${c.nearest_km > 0 ? `at ${km(c.nearest_km)}` : "at the edge"}`);
-    return [on.length ? `${where}: ${on.join(", ")}` : `none ${where}`, near.length ? `nearby: ${near.join(", ")}` : null].filter(Boolean).join("; ");
+    return [on.length ? `${where}: ${on.join(", ")}` : r.on_site_unclear ? `${where}: not clear (only a sample came back)` : `none ${where}`, near.length ? `nearby: ${near.join(", ")}` : null].filter(Boolean).join("; ");
   }
   if (r.irz) {
     if (!r.inside) return "the site isn't in a risk zone";

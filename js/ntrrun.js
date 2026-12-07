@@ -253,7 +253,9 @@ function checkedFrom(tool, input, out) {
   if (tool === "get_data") {
     if (!out) return null;
     return { evidence: input.theme || "", dataset: out.dataset || input.dataset, publisher: out.publisher || "", licence: out.licence || "", checked_at: out.checked_at,
-      result: out.not_checked ? "not checked" : out.within_distance ? "features" : "none in dataset", count: out.within_distance || 0, ...(out.not_checked ? { why: out.not_checked } : {}),
+      // A sample with nothing in reach isn't "none in dataset" (the query, fault 77): it's not checked, saying why.
+      result: out.not_checked || (out.capped && !out.within_distance) ? "not checked" : out.within_distance ? "features" : "none in dataset", count: out.within_distance || 0,
+      ...(out.not_checked ? { why: out.not_checked } : out.capped && !out.within_distance ? { why: `${out.capped} None of what came back is within reach, so this isn't a clear none.` } : {}),
       ...(out.outline_detail && !out.not_checked ? { outline_detail: out.outline_detail } : {}) };
   }
   if (tool === "find_features_near") {
@@ -645,7 +647,7 @@ export async function fetchLayers(run) {
       layerAnswers.set(`osm:${kind}`, withCompleteness(a));
       const plan = layerPlans.find((p) => p.sources.some((x) => x.osm === kind));
       if (a.not_checked) { checked.push({ evidence: kind, dataset: `OpenStreetMap: ${kind}`, publisher: "OpenStreetMap contributors", result: "not checked", why: a.not_checked, check: plan.check.id }); continue; }
-      checked.push({ evidence: kind, dataset: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, result: a.features.length ? "features" : "none found", count: a.features.length, within_km: a.meta.fetched_km, checked_at: a.meta.checked_at, via: a.meta.via, ...(a.meta.data_as_of ? { data_as_of: a.meta.data_as_of } : {}), check: plan.check.id });
+      checked.push({ evidence: kind, dataset: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, result: a.features.length ? "features" : a.meta.capped ? "not checked" : "none found", ...(!a.features.length && a.meta.capped ? { why: "Only a sample came back from OpenStreetMap here, and none of it is within reach, so this isn't a clear none." } : {}), count: a.features.length, within_km: a.meta.fetched_km, checked_at: a.meta.checked_at, via: a.meta.via, ...(a.meta.data_as_of ? { data_as_of: a.meta.data_as_of } : {}), check: plan.check.id });
       capture(a.features.map((f) => ({ name: f.name, type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f),
         source: { title: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, url: `https://www.openstreetmap.org/${f.osm}` } })), { theme: topicOf(plan.check.topic) });
     }

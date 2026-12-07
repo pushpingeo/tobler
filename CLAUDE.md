@@ -134,7 +134,9 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    or not, never decimals or kilometres; units words and QGIS map units come from `gridUnits`. Every output declares the
    record's system and no other. A run without recorded units, or in units other than metres, shows no labels and says
    why. The 28 Nov mock-up's "5724.5" (kilometres, from cartography skill drafts 0.1 and 0.2) is the case this exists for.
-12. **A query says whether it's complete** (Rob, 7 Dec; *not yet tested*: built in the consolidation). Every layer a
+12. **A query says whether it's complete** (Rob, 7 Dec; *tested in part*, `invariants.test.mjs` I12 and
+   `test/query.test.mjs`: every layer answer carries its completeness from `js/query.js`, and a sample never reads as
+   "none found"; near-first fetching, the backed nearest and the report's method line are still to build). Every layer a
    run reads records `complete`, `capped` (a sample in the server's order, with its limit) or `partial` (tiles, pages
    or regions missing), with the reason, set in code from what the service said. It travels like provenance: a capped
    count is "at least N"; a nearest from a capped query only where a close-in query backs it; the report's method

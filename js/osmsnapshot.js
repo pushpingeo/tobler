@@ -110,6 +110,7 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
     const fileBase = m.base ? new URL(m.base, mUrl).href : mUrl;
     const seen = new Set(), elements = [], used = new Set();
     let capped = false;
+    const cappedGroups = new Set();
     const read = async () => {
       await Promise.all([...groups].map(async ([g, b]) => {
         const rect = { minX: b[0], minY: b[1], maxX: b[2], maxY: b[3] };
@@ -123,7 +124,7 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
             if (seen.has(key)) continue; // an extract's edge overlaps its neighbour's
             seen.add(key);
             elements.push(el);
-            if (++n >= maxPerGroup) { capped = true; break; }
+            if (++n >= maxPerGroup) { capped = true; cappedGroups.add(g); break; }
           }
           if (n >= maxPerGroup) break;
         }
@@ -136,6 +137,8 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
       throw new Error(`Tobler's copy of OpenStreetMap couldn't be read (${e.message || e})`);
     } finally { clearTimeout(timer); }
     const dates = [...used].map((r) => r.data_as_of).filter(Boolean).sort();
-    return { elements, via: "copy", release: m.release, data_as_of: dates[0] || null, capped, kinds: served };
+    // capped_kinds: the kinds whose group stopped at its limit, so one dense group (buildings) doesn't mark every
+    // kind as a sample (the query, 8 Dec; Fable's review).
+    return { elements, via: "copy", release: m.release, data_as_of: dates[0] || null, capped, capped_kinds: served.filter((k) => cappedGroups.has(m.kind_groups[k])), kinds: served };
   };
 }

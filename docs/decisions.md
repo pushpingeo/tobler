@@ -2,6 +2,39 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026 (~00:30): the query, steps 1 and 2, on branch `consolidation-query` (not on main)
+The consolidation's first noun. Design reviewed cold by Fable before building (Rob's choice, 7 Dec); its review changed
+the design (below). Built on `consolidation-query`: main `5630ccc` plus the capped fix from `identity-counting`
+(`a17e661`, cherry-picked as `22ddf13`).
+- **Step 1 (`0e0ac99`), no answer change:** `js/query.js` turns what a fetcher said into one word (`complete`,
+  `capped`, `partial`, `failed`) with its reason and limit; `fetchLayers` writes it into every layer answer once
+  (`withCompleteness`); a sampled source line carries `completeness`, kept by the share link; `get_data` returns its
+  `fetch_limit`. I12 test: every `layerAnswers.set` goes through `withCompleteness`; the vocabulary lives only in
+  `js/query.js`.
+- **Step 2, changes answers:** a sample is never a none (fault 77). In `fromSources` and `classesFrom`, a check whose
+  state would be "none" while any primary answer was capped or partly read is **not checked**, reason `capped`, saying
+  the service sent back only part of what it holds (its first N) and none of it is within reach. Chosen over a
+  qualified "none among the first N" because the state feeds the summary, headline, briefing and MCP, and a qualifier
+  would be lost in one of them (lesson 8); a close-in refetch (near first, then widen) should later turn many of these
+  into an honest "none within 2 km". Fable's review found what had to follow:
+  - **The OpenStreetMap copy capped every kind at once** (one `capped` for the read). Now per group: `capped_kinds`
+    from `js/osmsnapshot.js`; one dense group (buildings) no longer makes every OSM kind a sample. Overpass caps the
+    whole query (quadtile order), so all its kinds stay capped together when it hits `MAX_ELEMENTS`.
+  - **The sources list said "none in dataset" / "none found"** for a capped layer with nothing in reach: now
+    "not checked", with why, so the card's sources and gap list agree with the check (invariant 4).
+  - **Class checks** with classes nearby but none on the site, from a sample, say "on the site: not clear (only a
+    sample came back)" instead of "none on the site".
+  - **The offer** doesn't search the atlas for another layer when a check's source answered with a sample.
+  - Inside checks were already covered (the rule keys on the state "none", so an adjacent-only sample counts).
+- **Not done yet (from the review):** near-first fetching; a nearest from a capped query only where a close-in query
+  backs it; the report's method listing sampled layers; brought-in layers and place candidates through
+  `completenessOf`; maritime boundaries (`js/boundaries.js` asks for 50 and doesn't read `may_be_more`; few lines
+  exist, low risk); a layer fetched once at the furthest reach of its checks makes a shorter check inherit its cap
+  (safe direction, more "not checked" than needed); `partial` means two things (a query read in part, and a source
+  that covers part of its subject, `source.partial`): different fields, worth a rename when the statement lands.
+- Tests: `test/query.test.mjs` (13), `test/gaps.test.mjs`, I12 in `invariants.test.mjs`; root `npm test` passes.
+  Gates: base `gate-2026-12-08-query-base` (on `22ddf13`), step 1 and step 2 each against it, check by check.
+
 ## 7 Dec 2026 (~23:50): Scotland's water authorisations, three check lines on SEPA's register (tidy 1a)
 Rob, 6 Dec 21:38: include the registrations (septic tanks too), points named by activity and never by address, no holder
 field, counted by kind, distances to the band, a partial-source caveat, 1 km, Scotland only.
