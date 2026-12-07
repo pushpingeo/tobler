@@ -4,6 +4,19 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **7 Dec (~13:05): host copies of four download-only sources (Rob's yes).** The national NNN, the BRO soil map and
+  Provinciaal Landschapsbeleid (NL; three must-check gaps: `bio.national-sites`, `ground.peat`,
+  `landscape.national-landscapes`) and SA heritage (AU) have no live service. Rob: host copies, all four. Asked of the
+  atlas:
+  1. Check each file's licence as the publisher states it before hosting; one that isn't open for commercial use
+     stays a gap, said so.
+  2. Serve them as `fetch_features` already answers (fields, licence, publisher, `as_of`), so Tobler binds them like any
+     layer; say in `docs/mcp-tools.md` if anything differs.
+  3. A refresh that records when each copy was taken, and what happens when a publisher's file moves.
+  4. **Ask Rob before anything that adds cost** (a new bucket, a paid tier); he expects free-tier storage but hasn't
+     agreed spend.
+  Tobler then replaces the three NL gaps (and SA's) with layers, by live replays (no NL or AU gate).
+
 - **7 Dec (morning): from the NL and AU drafts (configuration step b).** Tobler now reads 23 of the atlas's NL and AU
   records as check layers (`catalogue/config/nl.json`, `au.json`; records named in `scripts/draft-config/map.json`).
   1. **Answered (7 Dec, b2): the atlas already had them** in `vocab/licence_overrides.yaml`; Tobler's extractor didn't

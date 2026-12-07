@@ -2,6 +2,26 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 7 Dec 2026 (~13:05): Rob's "To decide" list, by cards
+
+Two cards, four questions each. Also in the claude.ai project (`claude/plan-answered-2026-12.md`).
+- **Layers with no name field: count per layer kind.** A network layer (NNN) says "part of the NNN network within X km,
+  nearest Y", with no count; an item layer (Rijksmonumenten, Victoria's priority sites) counts each feature. The 500 m
+  merge by title goes (it made Zuid-Beijerland's 67 parcels "8 NNN", and can lump separate monuments). NL and AU
+  counts only; to be built in the main chat, by live replays.
+- **NL Natura 2000, as the independent review proposed:** Tobler's default reach for direct effects on `bio.sac` and
+  `bio.spa`; a new NL nitrogen check that answers "needs an AERIUS calculation", never "none"; sites to 25 km
+  listed as labelled context (AERIUS's calculation limit, not a search distance). Changes NL answers; no NL gate, so
+  live replays.
+- **No `regime` on practice rows until a row needs one** (Rob's "don't make it so complicated it can't scale").
+- **Host copies of the four download-only sources** (national NNN, BRO soil map, Provinciaal Landschapsbeleid, SA
+  heritage): request in `docs/atlas-requests.md`; licence per file first; spend asked first.
+- **Testers:** a small, closed call (3 to 5, keys by hand) after a robustness pass: fewer unanswered checks (fault 16,
+  gated), plain messages when a daily or spend cap is hit, a per-tester view in the digest. Keys stay in MCP
+  addresses until B7.
+- **Order:** card 1's NL and AU changes first, then "show it" with the robustness pass; "ask any atlas dataset"
+  design after.
+
 ## 7 Dec 2026 (~10:00): configuration step (c), the read-only screen view per country
 
 Rob, 09:26: plan agreed; link it from help, not from the workspace yet; UK per-nation coverage fine; Tasmania's held
