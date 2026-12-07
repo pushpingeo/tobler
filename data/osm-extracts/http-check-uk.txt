@@ -1,61 +1,70 @@
-## Manifest: https://data.asktobler.com/osm/uk.json
+## Manifest: https://asktobler.com/hosted/osm/uk.json
 HTTP/2 200 
-date: Mon, 30 Nov 2026 15:19:04 GMT
+date: Mon, 07 Dec 2026 15:39:04 GMT
 content-type: application/json
 content-length: 447076
-last-modified: Sun, 29 Nov 2026 07:28:58 GMT
-vary: Origin
-access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
 accept-ranges: bytes
-access-control-allow-origin: https://asktobler.com
 cache-control: public, max-age=300
 etag: "fce539d5739f9cee0c6db2e0457e935a"
+last-modified: Sun, 29 Nov 2026 07:28:58 GMT
+cross-origin-resource-policy: same-origin
+x-robots-tag: noindex, nofollow
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=cRmiCiwTwuehKWS%2FrzfGWJBxSY68lX9HxvSrmvbS1MEiwUThct5fIAn7%2FnfAYZxV1%2F28KmF43kezzuANPSflpXlUOZFDqd2yp0fi5opLZQu5Q8q9Hv%2Fe9S6HKRdX1H4O"}]}
 nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
 server: cloudflare
-cf-cache-status: DYNAMIC
-report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=Bh9JOaxpewkoz3jwD5i1Qk5k%2Bz9Bd3PMYbT3W1Rc8PRBWfRovMLt1kT7wTo6kPMpGa5nwhfz5Lo6od6nXBU5o9i%2F%2BRa1UtZIyKpdk0KTvoTdyev%2FvYP6lApxCZQJZw8B6kti%2Bvg%3D"}]}
-cf-ray: a62ad40b99b6dfd2-PDX
+cf-ray: a6649ef8ad1ab3e2-SEA
+alt-svc: h3=":443"; ma=86400
 
 release 2026-11-29 data_as_of {'oldest': '2026-11-27T21:21:21Z', 'newest': '2026-11-27T21:21:21Z'} regions 50
 
 ## Manifest uk.json, Origin https://asktobler.com
 HTTP/2 200 
-access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
-access-control-allow-origin: https://asktobler.com
 
 ## Manifest nl.json, Origin https://asktobler.com
 HTTP/2 200 
-access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
-access-control-allow-origin: https://asktobler.com
 
-## Range request: https://data.asktobler.com/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-1023, Origin https://asktobler.com)
+## Range request: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-1023, Origin https://asktobler.com)
 HTTP/2 206 
-access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
-access-control-allow-origin: https://asktobler.com
 ## Preflight (OPTIONS, Range header, Origin https://asktobler.com)
-HTTP/2 204 
-access-control-allow-methods: GET, HEAD
-access-control-max-age: 3600
-access-control-allow-origin: https://asktobler.com
-access-control-allow-headers: range
+HTTP/2 405 
 
 ## Manifest uk.json, Origin https://pushpingeo.github.io
 HTTP/2 200 
-access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
-access-control-allow-origin: https://pushpingeo.github.io
 
 ## Manifest nl.json, Origin https://pushpingeo.github.io
 HTTP/2 200 
-access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
-access-control-allow-origin: https://pushpingeo.github.io
 
-## Range request: https://data.asktobler.com/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-1023, Origin https://pushpingeo.github.io)
+## Range request: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-1023, Origin https://pushpingeo.github.io)
 HTTP/2 206 
-access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
-access-control-allow-origin: https://pushpingeo.github.io
 ## Preflight (OPTIONS, Range header, Origin https://pushpingeo.github.io)
-HTTP/2 204 
-access-control-allow-methods: GET, HEAD
-access-control-max-age: 3600
-access-control-allow-origin: https://pushpingeo.github.io
-access-control-allow-headers: range
+HTTP/2 405 
+
+## Edge cache, read 1: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-65535)
+HTTP/2 206 
+content-range: bytes 0-65535/1286744
+time_total 0.355622 s
+
+## Edge cache, read 2: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-65535)
+HTTP/2 206 
+content-range: bytes 0-65535/1286744
+time_total 0.347010 s
+
+## Edge cache, read 3: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-65535)
+HTTP/2 206 
+content-range: bytes 0-65535/1286744
+time_total 0.295344 s
+
+## Edge cache, read 1: https://asktobler.com/hosted/osm/2026-11-29/greater-london/buildings.fgb (bytes 0-65535)
+HTTP/2 206 
+content-range: bytes 0-65535/378384256
+time_total 0.497921 s
+
+## Edge cache, read 2: https://asktobler.com/hosted/osm/2026-11-29/greater-london/buildings.fgb (bytes 0-65535)
+HTTP/2 206 
+content-range: bytes 0-65535/378384256
+time_total 0.387945 s
+
+## Edge cache, read 3: https://asktobler.com/hosted/osm/2026-11-29/greater-london/buildings.fgb (bytes 0-65535)
+HTTP/2 206 
+content-range: bytes 0-65535/378384256
+time_total 0.334944 s
