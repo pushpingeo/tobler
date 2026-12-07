@@ -46,6 +46,19 @@ isn't built.
   publisher and licence).
 - **Frameworks map topics to report headings**, per job; each skill owns its report shape and says which frameworks
   fit. *IFC only, hard-wired* (plan item 3).
+- **Queries, entities, statements** (Rob, 7 Dec; *being built*, the consolidation in the plan; design in
+  `docs/conceptual-model.md`). Each has one owner in code; don't answer its question anywhere else.
+  - **A query** is one question to one source for one run, and says whether the answer was everything: `complete`,
+    `capped`, `partial` or `failed`, with the reason and the limit, and the licence class set once. "Not checked" and
+    the gap list are read from queries, never from the model's words. A capped query with nothing kept is never "none".
+  - **An entity** is the real-world site, river or line a count, a flag and the map are about, resolved once from one
+    or more features by the identity rules (`js/identity.js`), before the count and the evidence part ways. Outputs
+    join by entity or query id, never by dataset title. (Not the CAD sense of one drawn shape; users see names, not
+    the word.)
+  - **A statement** is the words a person reads for a check's answer, with its qualifiers ("at least", partial,
+    "present, nearest"); one writer for the card, report, data pack, briefing, map and MCP.
+  - Until each owner exists, don't add a new place that decides "same entity?", "was that everything?" or the words
+    for an answer; extend the old one and note it in the plan.
 
 ## Where the run and the page are (work package R, 1 Dec)
 
@@ -121,6 +134,16 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    or not, never decimals or kilometres; units words and QGIS map units come from `gridUnits`. Every output declares the
    record's system and no other. A run without recorded units, or in units other than metres, shows no labels and says
    why. The 28 Nov mock-up's "5724.5" (kilometres, from cartography skill drafts 0.1 and 0.2) is the case this exists for.
+12. **A query says whether it's complete** (Rob, 7 Dec; *not yet tested*: built in the consolidation). Every layer a
+   run reads records `complete`, `capped` (a sample in the server's order, with its limit) or `partial` (tiles, pages
+   or regions missing), with the reason, set in code from what the service said. It travels like provenance: a capped
+   count is "at least N"; a nearest from a capped query only where a close-in query backs it; the report's method
+   lists sampled layers. A capped or partial query never reads as "none found". Fetch near first, then widen, so
+   capping is rare. Rob ties this to geodetic integrity: a query is expected to return what's there.
+13. **One owner each for "on the site", "how far it looks" and joins** (Rob, 7 Dec; *to be tested* in the
+   consolidation). How a feature sits against the site (on, crosses, adjacent, distance) is decided only by
+   `js/relation.js`, with distances rounded for display only; a check's reach only by `js/reach.js`; outputs join by
+   entity or query id, never by dataset title.
 
 ## Geodetic integrity
 

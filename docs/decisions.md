@@ -2,6 +2,26 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 7 Dec 2026 (~23:35): consolidation: queries, entities and statements (Rob)
+Rob paused building (~23:15): the faults that change answers kept coming back as symptoms. An audit of main at
+`bc5063e`, and a cold-eyes agent review of the same code with no history, found the same gap: the conceptual model had
+no noun between "a layer" and "a check's answer". So seven places decide "same thing?" by different rules, six decide
+"was that everything?", and the count and the evidence are de-duplicated separately and joined back by dataset title.
+Both reports are in the claude.ai project (`claude/architecture-audit-2026-12-07.md`,
+`claude/architecture-review-cold-eyes-2026-12-07.md`); the open faults sorted by owner are beside them.
+- **Three nouns, each with one owner** (Rob agreed ~23:32): the query, the entity and the statement. Rob chose
+  "entity" over "thing" (entity resolution, as in master data management), defined so it isn't read in the CAD sense.
+  Written into `docs/conceptual-model.md` and `CLAUDE.md`. Invariant 12 (a query says whether it's complete, agreed
+  ~22:54) and invariant 13 (one owner each for "on the site", reach and joins) written in, not yet tested.
+- **Fault 77, found by the review and reproduced:** a capped answer with nothing kept within reach reads "none found
+  within 5 km" (`fromFeatures` and `checkLine` never read `capped` for "none"), on main and on `identity-counting`.
+  `get_data`'s close-in refetch runs only when the capped sample already holds something near, so it doesn't rescue
+  it. Breaks invariant 4. The query's first job.
+- **Fault 78:** `gaps.groupGaps` drops a code "not checked" line when the analyst's prose names the dataset.
+- Also confirmed: `classifyLicence("licence not stated")` gives `stated` (fault 3, on classifying its own short text);
+  report page one writes its own lines, dropping "+", partial and partly.
+- Docs only; nothing a run reads changed. The identity and hosted-copies branches wait for the reworked route.
+
 ## 7 Dec 2026 (~15:00): the OpenStreetMap copy in runs: a longer wait, edge caching (from the 7 Dec digest)
 Cam's UK wind-farm screen timed out today; the 30 Nov to 6 Dec digest shows why the copy failed in the browser.
 - **The 403s and "Failed to fetch" were all the github.io address** (365 failed reads, 6 visitors, 30 Nov to 4 Dec,

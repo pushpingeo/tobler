@@ -24,22 +24,53 @@ Tools do, checks measure, skills judge. A place says where; data says what exist
 the profile says who's asking; the framework sets the headings. The project holds the job.
 
 The first version counted six nouns. Framework and project were already here without being counted, and the asset
-was inside the profile, so there are nine named things now.
+was inside the profile, so there were nine. **Three more were added on 7 Dec 2026** (the consolidation; why:
+`claude/architecture-audit-2026-12-07.md` in the claude.ai project): the **query**, the **entity** and the
+**statement**, which sit between data and a check's answer and are described in their own section below.
 
 | Noun | What it is | What it owns | Built today |
 |---|---|---|---|
 | **Place** | A shape whose role is set in code: footprint, area, search area or point (later a corridor). It records how it was made: words, drawn, file or service. A site-selection candidate is an area, recorded as made by site selection. | Where. Its own width, when it's built from a point or a line (the 10/30/50/100 m footprint buffer) | Yes: `js/placetools.js`, `js/siterole.js`, `js/fileimport.js`, `js/servicesite.js` |
 | **Data** | What exists. Either from the catalogue (the atlas and country packs, with publisher, licence and health) or brought in by the person (their own, their organisation's, or a public layer they chose). | Published zones, where a body has drawn how far its concern extends | Yes: `js/atlasclient.js`, `js/atlasfeatures.js`, `js/datatools.js`, `catalogue/trusted.json`; brought in: `js/bringin.js`, `js/servicesite.js` |
+| **Query** | One question to one source for one run: the layer, the box and reach asked for, the filter; what came back; and whether that was everything: complete, capped (a sample in the server's order, with its limit), partial (tiles, pages or regions missing) or failed (with the reason). Carries the source's provenance, with the licence class set once. | Completeness and "did it answer" (invariant 12). "Not checked" and the gap list are read from queries | Not yet as one shape: six fetchers each say it their own way (`get_data`, the OSM copy and Overpass, boundaries, sea values, bring-in, place candidates) |
+| **Entity** | The real-world site, river or line that a consultant means: Strath Carnaig SSSI, the River Carron, one 132 kV line. Resolved from one or more features, from one or more queries, by the identity rules. Has a name (and where the name came from), a code and its scheme, its parts, its nearest part and how it sits against the site. Not the CAD sense of one drawn shape; users see names, never the word | "Same entity?", once. Counts, nearest, flags, evidence, the map and the data pack all point at entities | Partly: the rules are `js/identity.js` on branch `identity-counting`; on main seven places decide it their own way |
+| **Statement** | The words a person reads for a check's answer, with its qualifiers ("at least", partial, "present, nearest") | One writer for card, report, data pack, briefing, map and MCP | Partly: `checkLine` in `js/checks.js`; report page one, the data pack, the briefing and the map write their own |
 | **Tool** | A deterministic, generic operation: buffer, clip, measure, count in bands, read a value, say how a feature sits against the site, transform coordinates, convert units. No judgement. Later: a downstream trace, a viewshed, a route. | The reporting ladder and the unit factors (fixed conventions, not settings) | Yes: `js/placetools.js`, `js/datatools.js`, `js/geometry.js`, `js/epsgtools.js`, `js/transform.js`, `js/elevation.js`, `js/seavalues.js`, `js/units.js`, `js/relation.js` (how a feature sits against the site, package B). Not yet: the pathway tools |
 | **Check** | One report line: a neutral topic, the layers per region, the kind of answer (a count per band, a value at the site, or inside a zone), its default reach with the reason, and how its receptor can be reached. Always found, none found or not checked. Data, not code. | Search distance (its default) | Yes: `catalogue/config/checks.json`, `js/checks.js`. Reach is per scale today; reach by asset and "reached by" aren't built |
-| **Skill** | Judgement for a job: which checks matter, whether a pathway is credible, the decision and its language, the write-up. Used directly (a chip), underneath another skill, or both. Site first ("what's here?") or criteria first ("where could it go?"); criteria-first skills produce places. Each skill owns its report shape and says which frameworks fit it. A method standard the skill follows (LCRM, ASTM Phase I) belongs to the skill. | Protection distances (its deductions); the decision | Yes: `skills/*/SKILL.md`. Three skills. `ntr-screening` still holds a distance table and asks for a severity, both due to go |
-| **Asset** | What a kind of development is like: its names as people say them, where it extends a check's reach and why, its default protection distances, and the effects it sends out (sight, noise, glare, traffic). One shared table, the same whoever asks. | Search and protection distances, where the development type changes them | Not yet. Today: `asset_type` on a run, `catalogue/distances.json` by asset type, and `find_place` reading a kind from a name |
+| **Skill** | Judgement for a job: which checks matter, whether a pathway is credible, the decision and its language, the write-up. Used directly (a chip), underneath another skill, or both. Site first ("what's here?") or criteria first ("where could it go?"); criteria-first skills produce places. Each skill owns its report shape and says which frameworks fit it. A method standard the skill follows (LCRM, ASTM Phase I) belongs to the skill. | Protection distances (its deductions); the decision | Yes. The skills the model reads are in the private repo `tobler-skills` (since 5 Dec); skills only code reads (developable area, video briefing, cartography) are in this repo's `skills/`. The severity rating is gone (package E) |
+| **Asset** | What a kind of development is like: its names as people say them, where it extends a check's reach and why, its default protection distances, and the effects it sends out (sight, noise, glare, traffic). One shared table, the same whoever asks. | Search and protection distances, where the development type changes them | Yes, in part: `catalogue/assets.json` (reach extensions and protection rows), read by `js/reach.js`; `find_place` reads a kind from a name. Effects sent out aren't built |
 | **Profile** | Who's asking: skills offered, checks on by default, default framework, wording, which assets are suggested first. | Nothing about distance | Partly: `catalogue/industries/`, `js/industry.js`. It still holds asset defaults too |
 | **Framework** | Maps the neutral topics to report headings and their order, for the job: UK EIA topic chapters (the UK default), IFC (global or lender work), later World Bank ESF, EBRD, TNFD. It lists the headings it expects, so one no check covers shows as "not covered by Tobler". It changes words and order, never the analysis or the decision. | Headings | Not yet. Flags, the map and the report use the neutral topics (`js/findings.js`) |
 | **Project** | One job: the place, the proposal (asset type, size, height and so on), the person's overrides, the framework and units chosen, the data brought in. | Every override, with the default it replaced | Not yet. Sites and screens are kept in the browser one by one |
 
 Receptor importance stays as separate checks: listed buildings, scheduled monuments and World Heritage Sites are
 three checks with three reaches, so each report line has one reach and one reason.
+
+## Queries, entities and statements
+
+Added 7 Dec 2026, when a review found that the faults which change answers cluster where the model had no noun.
+A run's data moves like this:
+
+```
+source → query (complete, capped, partial or failed) → features → entities (resolved once)
+       → check answer (counts entities, keeps each query's completeness) → statement → card, report, data pack,
+         briefing, map, MCP
+```
+
+- **Resolved once.** Features become entities before the count and the evidence part ways, so the count, the
+  analyst's list, the map and the data pack can't disagree about how many there are. Outputs join by entity or query
+  id, never by dataset title.
+- **Identity rules** (Rob, 7 Dec): codes group pieces within a layer, or across layers that declare the same code
+  scheme; otherwise the same shape, or a proper name plus touching; titles, stock names ("Reservoir") and class
+  labels are never names; no identity, no merge. Different codes never merge.
+- **Network layers** (a nature network, residential land in OpenStreetMap) are mapped as patches with no identity of
+  their own, so a check over one reports presence and nearest, and share of the site, not a count.
+- **Completeness travels.** A capped count is "at least N"; a capped or partial query never reads as "none found";
+  a nearest from a capped query stands only where a close-in query backs it.
+- **One answer to "on the site" and "how far it looks":** `js/relation.js` and `js/reach.js` (invariant 13).
+
+**Built today:** not as one shape. The audit (`claude/architecture-audit-2026-12-07.md`) lists where each question
+is decided on main and what goes wrong; the build route is the plan's consolidation.
 
 ## Distances
 
