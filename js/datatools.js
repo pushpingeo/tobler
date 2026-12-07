@@ -312,7 +312,7 @@ export function createDataTools(host) {
       const returned = g.returned ?? (g.features || []).length;
       return {
         ...head, ...extra,
-        returned_by_service: returned, inside_or_touching: inside, within_distance: kept.length,
+        returned_by_service: returned, ...(d.service ? {} : { fetch_limit: lim }), inside_or_touching: inside, within_distance: kept.length,
         ...(/Polygon/.test(p.feature.geometry.type) ? { on_site: onSite, next_to_site: nextTo } : {}),
         ...(around ? { around_the_site: around, around_note: AROUND_NOTE } : {}),
         ...(returned === 0 ? { service_note: "The service returned no features at all for this box." } : {}),

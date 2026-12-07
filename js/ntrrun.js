@@ -1,6 +1,7 @@
 // Sealed NTR runs: a screening runs as its own short agent loop (skill, fixed inputs, read-only data tools,
 // structured result), never inside the conversation. The result is a run record: GeoJSON with provenance, the one
 // source for the card, the map and later exports. No DOM, so the page, the scripts and the tests share it.
+import { withCompleteness } from "./query.js";
 import * as turf from "./vendor/turf.js";
 import * as R from "./reference.js";
 import { createPlaceTools } from "./placetools.js";
@@ -637,7 +638,7 @@ export async function fetchLayers(run) {
       onOverpass: () => onEvent({ type: "tool_start", name: "openstreetmap", input: { kinds, overpass: true, patient } }),
       query: (q, { copyFailed = false } = {}) => overpassQuery(q, host.fetchFn || globalThis.fetch, host.headers || {}, { patient: patient && !copyFailed }), now });
     for (const [kind, a] of got) {
-      layerAnswers.set(`osm:${kind}`, a);
+      layerAnswers.set(`osm:${kind}`, withCompleteness(a));
       const plan = layerPlans.find((p) => p.sources.some((x) => x.osm === kind));
       if (a.not_checked) { checked.push({ evidence: kind, dataset: `OpenStreetMap: ${kind}`, publisher: "OpenStreetMap contributors", result: "not checked", why: a.not_checked, check: plan.check.id }); continue; }
       checked.push({ evidence: kind, dataset: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, result: a.features.length ? "features" : "none found", count: a.features.length, within_km: a.meta.fetched_km, checked_at: a.meta.checked_at, via: a.meta.via, ...(a.meta.data_as_of ? { data_as_of: a.meta.data_as_of } : {}), check: plan.check.id });
@@ -667,8 +668,8 @@ export async function fetchLayers(run) {
       // covers (equal-area, js/siterole.js), so a polygon that only touches the edge isn't counted as on the site.
       const cov = (c) => { if (!l.coverage || c.distance_km > 0 || !isArea(fp.feature)) return null; try { return coverageIn(fp.feature, c.geometry)?.coverage ?? 0; } catch { return null; } };
       const box = (c) => { try { return turf.bbox({ type: "Feature", properties: {}, geometry: c.geometry }); } catch { return null; } };
-      layerAnswers.set(l.key, { features: got.map((c) => ({ name: c.name, distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
-        meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: !!raw.capped, fetched_km: raw.within_km } });
+      layerAnswers.set(l.key, withCompleteness({ features: got.map((c) => ({ name: c.name, distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
+        meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: raw.capped || false, returned: raw.returned_by_service, ...(raw.capped && raw.fetch_limit ? { limit: raw.fetch_limit } : {}), fetched_km: raw.within_km } }));
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });
       layerAnswers.set(l.key, { not_checked: String(e.message || e) });

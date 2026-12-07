@@ -264,6 +264,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   const ok = answers.filter((a) => !a.not_checked && !a.source.pending);
   const missing = answers.filter((a) => a.not_checked || a.source.pending);
   const sources = answers.map((a) => ({ ...srcOf(plan, a.meta || {}, a.source), state: a.not_checked || a.source.pending ? "not_checked" : "answered",
+    ...(!a.not_checked && ["capped", "partial"].includes(a.meta?.completeness) ? { completeness: a.meta.completeness } : {}),
     ...(a.not_checked || a.source.pending ? { why: firstSentence(a.not_checked || pendingWhy(a.source)) } : {}) }));
   if (!ok.length) {
     const licence = missing.every((a) => /licen[cs]e|non-commercial|Master License/i.test(a.not_checked || ""));

@@ -136,4 +136,16 @@ await test("I11 grid labels follow the run's CRS: written only by js/presentatio
   assert.ok(!/from "\.\/presentation\.js"/.test(code("js/gridaudit.js")), "js/gridaudit.js imports the formatter it checks");
 });
 
+await test("I12 a query says whether it's complete: every layer answer carries it (the rule for none comes with step 2)", async () => {
+  // Every answer the run keeps for a layer goes through js/query.js withCompleteness (or is a failure), so a check
+  // never works completeness out for itself.
+  const code = (f) => read(f).replace(/^\s*\/\/.*$/gm, "");
+  const sets = code("js/ntrrun.js").match(/layerAnswers\.set\([^;]*/g) || [];
+  assert.ok(sets.length >= 3, "layerAnswers.set not found in js/ntrrun.js");
+  for (const s of sets) assert.ok(/withCompleteness\(|not_checked/.test(s), `a layer answer kept without its completeness: ${s.slice(0, 80)}`);
+  // The vocabulary is written in one place.
+  const vocab = pageCode.filter((f) => /\bCOMPLETENESS\s*=/.test(code(f)));
+  assert.deepEqual(vocab, ["js/query.js"]);
+});
+
 console.log(`${passed} invariant tests passed`);
