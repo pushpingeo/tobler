@@ -1,14 +1,14 @@
 {
   "base": "https://asktobler.com/hosted/osm/",
-  "at": "2026-12-07T15:39:16.390Z",
-  "runner": "GitHub Actions 1000004189",
+  "at": "2026-12-07T15:50:07.012Z",
+  "runner": "GitHub Actions 1000004197",
   "results": [
     {
       "site": "Barnston (Wirral), by the railway",
       "ha": 10,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 4.64,
+        "seconds": 6.09,
         "requests": 44,
         "kb": 492,
         "via": "copy",
@@ -26,7 +26,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 2.54,
+        "seconds": 0.41,
         "requests": 43,
         "kb": 492,
         "via": "copy",
@@ -44,25 +44,16 @@
         }
       },
       "overpass_quick": {
-        "seconds": 2.21,
+        "seconds": 2.53,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 2 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 3 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 49.83,
-        "answered": true,
-        "error": null,
-        "found": {
-          "building": 1,
-          "water body": 0,
-          "watercourse": 1,
-          "homes": 1,
-          "power line": 0,
-          "pipeline": 0,
-          "main road": 1,
-          "railway": 0
-        }
+        "seconds": 7.04,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 7 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
       },
       "query_chars": 691
     },
@@ -71,7 +62,7 @@
       "ha": 10,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 3.93,
+        "seconds": 1.26,
         "requests": 37,
         "kb": 1085,
         "via": "copy",
@@ -91,7 +82,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 3.1,
+        "seconds": 0.32,
         "requests": 36,
         "kb": 1085,
         "via": "copy",
@@ -111,15 +102,15 @@
         }
       },
       "overpass_quick": {
-        "seconds": 1.52,
+        "seconds": 15,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 2 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 6.99,
+        "seconds": 7.96,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 7 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 8 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "query_chars": 879
@@ -129,7 +120,7 @@
       "ha": 22,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 9.32,
+        "seconds": 0.66,
         "requests": 36,
         "kb": 584,
         "via": "copy",
@@ -147,7 +138,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 1.27,
+        "seconds": 0.49,
         "requests": 35,
         "kb": 584,
         "via": "copy",
@@ -165,16 +156,25 @@
         }
       },
       "overpass_quick": {
-        "seconds": 1.46,
+        "seconds": 0.52,
         "answered": false,
         "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 55,
-        "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 55 s; last: timed out after 55 s).",
-        "found": null
+        "seconds": 49.07,
+        "answered": true,
+        "error": null,
+        "found": {
+          "building": 2,
+          "water body": 0,
+          "watercourse": 1,
+          "homes": 2,
+          "power line": 1,
+          "pipeline": 0,
+          "main road": 0,
+          "railway": 0
+        }
       },
       "query_chars": 673
     },
@@ -183,7 +183,7 @@
       "ha": 22,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 1.68,
+        "seconds": 0.67,
         "requests": 27,
         "kb": 2348,
         "via": "copy",
@@ -203,7 +203,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 0.59,
+        "seconds": 0.43,
         "requests": 26,
         "kb": 2348,
         "via": "copy",
@@ -229,10 +229,21 @@
         "found": null
       },
       "overpass_patient": {
-        "seconds": 8.06,
-        "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 8 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
-        "found": null
+        "seconds": 33.84,
+        "answered": true,
+        "error": null,
+        "found": {
+          "homes": 3,
+          "school": 10,
+          "health care": 3,
+          "power line": 6,
+          "substation": 62,
+          "pipeline": 0,
+          "main road": 0,
+          "railway": 2,
+          "aerodrome": 1,
+          "wind turbine": 1
+        }
       },
       "query_chars": 857
     },
@@ -241,9 +252,9 @@
       "ha": 131,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 19.16,
-        "requests": 19,
-        "kb": 634197,
+        "seconds": 2.05,
+        "requests": 23,
+        "kb": 505,
         "via": "copy",
         "data_as_of": "2026-11-27T21:21:21Z",
         "error": null,
@@ -259,7 +270,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 1.8,
+        "seconds": 1.97,
         "requests": 22,
         "kb": 505,
         "via": "copy",
@@ -277,24 +288,15 @@
         }
       },
       "overpass_quick": {
-        "seconds": 5.91,
-        "answered": true,
-        "error": null,
-        "found": {
-          "building": 0,
-          "water body": 0,
-          "watercourse": 0,
-          "homes": 0,
-          "power line": 0,
-          "pipeline": 0,
-          "main road": 1,
-          "railway": 0
-        }
+        "seconds": 1.49,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
       },
       "overpass_patient": {
-        "seconds": 55,
+        "seconds": 7.07,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 55 s; last: timed out after 55 s).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 7 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "query_chars": 691
@@ -304,7 +306,7 @@
       "ha": 131,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 0.85,
+        "seconds": 0.43,
         "requests": 14,
         "kb": 138,
         "via": "copy",
@@ -324,7 +326,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 0.18,
+        "seconds": 0.11,
         "requests": 13,
         "kb": 138,
         "via": "copy",
@@ -344,15 +346,15 @@
         }
       },
       "overpass_quick": {
-        "seconds": 15,
+        "seconds": 0.55,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 7.93,
+        "seconds": 38.65,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 8 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 39 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "query_chars": 879

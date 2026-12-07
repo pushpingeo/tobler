@@ -1,18 +1,19 @@
 ## Manifest: https://asktobler.com/hosted/osm/uk.json
 HTTP/2 200 
-date: Mon, 07 Dec 2026 15:39:04 GMT
+date: Mon, 07 Dec 2026 15:49:54 GMT
 content-type: application/json
 content-length: 447076
+cf-cache-status: DYNAMIC
 accept-ranges: bytes
 cache-control: public, max-age=300
 etag: "fce539d5739f9cee0c6db2e0457e935a"
 last-modified: Sun, 29 Nov 2026 07:28:58 GMT
 cross-origin-resource-policy: same-origin
 x-robots-tag: noindex, nofollow
-report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=cRmiCiwTwuehKWS%2FrzfGWJBxSY68lX9HxvSrmvbS1MEiwUThct5fIAn7%2FnfAYZxV1%2F28KmF43kezzuANPSflpXlUOZFDqd2yp0fi5opLZQu5Q8q9Hv%2Fe9S6HKRdX1H4O"}]}
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=2H2vReboxg%2BiGvHRPgLb2T2pTIC%2FhiqYGMEjzAQMVtSHKG5eKlRIzs2xYIiqJJlYhGf1fLf9zugaMYLWC8j3bwK8vBaCt4duyG2OIAqJjO55dCUgb4KHDiCF3vd%2BEtuA"}]}
 nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
 server: cloudflare
-cf-ray: a6649ef8ad1ab3e2-SEA
+cf-ray: a664aed85accb1c7-SEA
 alt-svc: h3=":443"; ma=86400
 
 release 2026-11-29 data_as_of {'oldest': '2026-11-27T21:21:21Z', 'newest': '2026-11-27T21:21:21Z'} regions 50
@@ -42,29 +43,35 @@ HTTP/2 405
 ## Edge cache, read 1: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-65535)
 HTTP/2 206 
 content-range: bytes 0-65535/1286744
-time_total 0.355622 s
+cf-cache-status: HIT
+time_total 0.098659 s
 
 ## Edge cache, read 2: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-65535)
 HTTP/2 206 
 content-range: bytes 0-65535/1286744
-time_total 0.347010 s
+cf-cache-status: HIT
+time_total 0.059232 s
 
 ## Edge cache, read 3: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-65535)
 HTTP/2 206 
 content-range: bytes 0-65535/1286744
-time_total 0.295344 s
+cf-cache-status: HIT
+time_total 0.070063 s
 
 ## Edge cache, read 1: https://asktobler.com/hosted/osm/2026-11-29/greater-london/buildings.fgb (bytes 0-65535)
 HTTP/2 206 
 content-range: bytes 0-65535/378384256
-time_total 0.497921 s
+cf-cache-status: HIT
+time_total 0.063299 s
 
 ## Edge cache, read 2: https://asktobler.com/hosted/osm/2026-11-29/greater-london/buildings.fgb (bytes 0-65535)
 HTTP/2 206 
 content-range: bytes 0-65535/378384256
-time_total 0.387945 s
+cf-cache-status: HIT
+time_total 0.079061 s
 
 ## Edge cache, read 3: https://asktobler.com/hosted/osm/2026-11-29/greater-london/buildings.fgb (bytes 0-65535)
 HTTP/2 206 
 content-range: bytes 0-65535/378384256
-time_total 0.334944 s
+cf-cache-status: HIT
+time_total 0.052883 s
