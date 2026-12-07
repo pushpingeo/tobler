@@ -214,18 +214,21 @@ await test("every state: found by band, none found, not checked for each reason"
   assert.equal(K.checkLine(v), "about 25 m");
 });
 
+const rect = (w, so, e, n) => ({ type: "Polygon", coordinates: [[[w, so], [e, so], [e, n], [w, n], [w, so]]] });
 await test("several sources: filtered, counted once by code or name, partly checked, supplementary", () => {
   const sac = plan("bio.sac");
   const [ne, ns, , , jncc] = sac.check.sources;
   const site = (name, km, extra = {}) => ({ name, distance_km: km, extra });
   const meta = (dataset) => ({ dataset, publisher: "p", licence: "OGL", checked_at: "2026-11-24", fetched_km: 20 });
   const r = K.fromSources(sac, [
-    { source: ne, features: [site("Berwickshire and North Northumberland Coast", 3, { SAC_CODE: "UK0017072" })], meta: meta("NE SAC") },
-    { source: ns, features: [site("Berwickshire and North Northumberland Coast", 2.5, { PA_CODE: "UK0017072" }), site("River Tweed", 0, { PA_CODE: "UK0012691" })], meta: meta("NS SAC") },
+    // England's and Scotland's copies of a cross-border site: different code schemes (NatureScot's PA_CODE is its own
+    // number), one proper name, and the two copies touch at the border (identity rule 2).
+    { source: ne, features: [{ ...site("Berwickshire and North Northumberland Coast", 3, { SAC_CODE: "UK0017072" }), geometry: rect(-2.0, 55.70, -1.9, 55.80) }], meta: meta("NE SAC") },
+    { source: ns, features: [{ ...site("Berwickshire and North Northumberland Coast", 2.5, { PA_CODE: "8211" }), geometry: rect(-2.1, 55.80, -2.0, 55.90) }, site("River Tweed", 0, { PA_CODE: "8366" })], meta: meta("NS SAC") },
     { source: jncc, features: [site("Some MCZ", 6, { SITE_CODE: "UKMCZ0001", SITE_STATU: "MCZ - Secretary of State" })], meta: meta("JNCC") },
   ], LADDER);
   assert.equal(r.state, "found");
-  assert.equal(r.count, 2, "same code in two nations' layers counts once; the MCZ isn't a SAC");
+  assert.equal(r.count, 2, "one site in two nations' layers counts once; the MCZ isn't a SAC");
   assert.equal(r.nearest.name, "River Tweed");
   assert.deepEqual(r.bands.find((b) => b.label === "2–5 km").count, 1);
   assert.equal(r.sources.length, 3);
@@ -249,11 +252,13 @@ await test("several sources: filtered, counted once by code or name, partly chec
   assert.equal(uk.partly, undefined);
   const fr = K.fromSources(mp, [lic], LADDER);
   assert.equal(fr.state, "not_checked"); assert.equal(fr.reason, "licence");
-  // A source with no code: the same name within half a kilometre counts once.
+  // A source with no code: the same proper name with the two shapes touching counts once; the same name at a
+  // similar distance from the site but somewhere else doesn't (identity rule 2: a ring is not a place).
   const mpJncc = mp.check.sources.find((x) => x.atlas_id === "1d6371b702df0abc");
-  const both = K.fromSources(plan("bio.marine-protected", "global"), [{ source: mpJncc, features: [site("Sponge Belt", 20, { SITE_CODE: "X1", SITE_STATU: "NCMPA" })], meta: meta("JNCC") },
-    { source: wdpa, features: [site("Sponge Belt", 20.2)], meta: meta("WDPA") }], LADDER);
-  assert.equal(both.count, 1);
+  const sponge = (g) => K.fromSources(plan("bio.marine-protected", "global"), [{ source: mpJncc, features: [{ ...site("Sponge Belt", 20, { SITE_CODE: "X1", SITE_STATU: "NCMPA" }), geometry: rect(1, 57, 1.1, 57.1) }], meta: meta("JNCC") },
+    { source: wdpa, features: [{ ...site("Sponge Belt", 19.8), geometry: g }], meta: meta("WDPA") }], LADDER);
+  assert.equal(sponge(rect(1.05, 57.05, 1.15, 57.15)).count, 1, "overlapping copies");
+  assert.equal(sponge(rect(3, 57, 3.1, 57.1)).count, 2, "a namesake 120 km away");
   // Unless the name is a stock one for an unnamed feature: two unnamed reservoirs 11 m apart are two (Shieldhill, 4 Dec).
   const wb = plan("water.water-bodies");
   const pond = (km) => ({ name: "Reservoir", unnamed: true, distance_km: km, extra: {} });

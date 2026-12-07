@@ -3,6 +3,7 @@
 // (like OpenStreetMap's Overpass on 16 Nov) stops the search.
 // The transport is injected: in the evaluation it calls the atlas MCP server with the key from the environment;
 // in the page it goes through the Worker, which holds the key. No DOM, so it runs in both.
+import { groupThings } from "./identity.js";
 import * as turf from "./vendor/turf.js";
 import { classifyLicence, licenceBlock } from "./licence.js";
 import { candidate } from "./gazetteer.js";
@@ -46,10 +47,21 @@ const DESCRIPTIVE = /habitat|hab_?(type|name|desc)|feature|class|designat|catego
 const usable = (k, v) => typeof v === "string" && v.trim() && v.length < 120 && !NOT_A_NAME.test(k);
 
 export function pickName(p) {
-  const k = Object.keys(p).find((k) => NAME_KEYS.test(k) && usable(k, p[k]))
-    || Object.keys(p).find((k) => NAMEISH.test(k) && usable(k, p[k]) && (ROADISH.test(k) || !CODE_LIKE.test(p[k].trim())))
-    || Object.keys(p).find((k) => DESCRIPTIVE.test(k) && usable(k, p[k]) && !CODE_LIKE.test(p[k].trim()) && p[k].length < 80);
-  return k ? p[k].trim() : null;
+  return pickNameFrom(p).name;
+}
+// The same name, with where it came from (js/identity.js NAME_FROM): "key" when the field is called just name (naam,
+// nom, site_name…), "fallback" when it's a title or label field, a name-ish field, a description or a type (never an
+// identity: rule 3), null when there's none. Which name is shown doesn't change.
+const LABELISH = /^(title|label)$/i;
+export function pickNameFrom(p = {}) {
+  p = p || {};
+  let k = Object.keys(p).find((k) => NAME_KEYS.test(k) && usable(k, p[k]));
+  if (k) return { name: p[k].trim(), from: LABELISH.test(k) ? "fallback" : "key" };
+  k = Object.keys(p).find((k) => NAMEISH.test(k) && usable(k, p[k]) && (ROADISH.test(k) || !CODE_LIKE.test(p[k].trim())));
+  // A road number ("M9") is the road's proper name.
+  if (k) return { name: p[k].trim(), from: ROADISH.test(k) ? "key" : "fallback" };
+  k = Object.keys(p).find((k) => DESCRIPTIVE.test(k) && usable(k, p[k]) && !CODE_LIKE.test(p[k].trim()) && p[k].length < 80);
+  return k ? { name: p[k].trim(), from: "fallback" } : { name: null, from: null };
 }
 // A publisher's name made readable, never reworded (24 Nov): a space after each comma, and a name written all in
 // capitals ("BLACKNESS ROAD, BOGHALL LODGE") put in title case, keeping short joining words lower case, Roman
@@ -188,6 +200,7 @@ export function featureKey(p = {}) {
   const k = Object.keys(p || {}).find((k) => ID_KEYS.test(k) && p[k] != null && p[k] !== "");
   return k ? { field: k, value: p[k] } : null;
 }
+const safeBbox = (g) => { try { return turf.bbox(g); } catch { return null; } };
 const vertexCount = (g) => JSON.stringify(g.coordinates).split("],[").length;
 
 // The atlas's fetch_features simplifies geometry to suit the box asked for (its tool description says so): a
@@ -270,7 +283,9 @@ export async function atlasFeaturesNear(lonlat, featureType, radiusKm, { call, n
       if (name && !Object.values(p).some((v) => typeof v === "string" && v.toLowerCase().includes(name.toLowerCase()))) continue;
       if (!geometryFits(f.geometry, map.geom)) { wrong++; continue; }
       let c;
-      try { c = atlasCandidate(f, d, pickName(p)); } catch { continue; }
+      const nf = pickNameFrom(p);
+      try { c = atlasCandidate(f, d, nf.name); } catch { continue; }
+      if (nf.name && nf.from !== "key") c.unnamed = true; // a description or label: shown, never an identity
       c.distance_km = Math.round(turf.distance(lonlat, c.lonlat) * 100) / 100;
       const edge = edgeDistanceKm(lonlat, f.geometry);
       if (edge != null) { c.edge_km = Math.round(edge * 100) / 100; if (c.edge_km === 0) c.contains_anchor = true; }
@@ -284,29 +299,24 @@ export async function atlasFeaturesNear(lonlat, featureType, radiusKm, { call, n
   // The first batch is wide, for a complete answer to "what's near here"; later batches only run if nothing
   // of the right geometry turned up yet.
   const { checked, unasked } = await askInBatches(layers, ask, { first: maxDatasets, then: 10, max: maxDatasets + 20, budgetMs, enough: () => fitting > 0 });
-  // The same feature often appears in more than one layer (keep one per name within 1 km), and one site can come
-  // in pieces within a layer (the Firth of Forth Ramsar site): keep its nearest piece and count the rest.
+  // The same feature in more than one layer, or one site in pieces within a layer (the Firth of Forth Ramsar site, a
+  // road in 13 pieces): one candidate, by js/identity.js (a proper name with the pieces touching; never a name alone).
+  // Line pieces are joined so a corridor follows the whole stretch found (the M9, 17 Nov); areas in pieces are counted.
   const near = (c) => c.edge_km ?? c.distance_km;
   cands.sort((a, b) => near(a) - near(b));
-  const seen = [];
-  const uniq = cands.filter((c) => {
-    const dup = seen.find((s) => s.name && c.name && s.name.toLowerCase() === c.name.toLowerCase()
-      && (s.source.atlas_id === c.source.atlas_id || turf.distance(s.lonlat, c.lonlat) < 1));
-    if (dup) {
-      if (dup.source.atlas_id === c.source.atlas_id) {
-        // A road or river comes in many short pieces: join them, so a corridor follows the whole stretch found
-        // (the M9 corridor used one piece of 13, 17 Nov). Areas in pieces are counted instead.
-        if (/LineString/.test(dup.geometry.type) && /LineString/.test(c.geometry.type)) {
-          const parts = (g) => (g.type === "LineString" ? [g.coordinates] : g.coordinates);
-          dup.geometry = { type: "MultiLineString", coordinates: [...parts(dup.geometry), ...parts(c.geometry)] };
-          dup.length_km = Math.round(((dup.length_km || 0) + (c.length_km || 0)) * 100) / 100;
-          dup.extra.pieces_joined = (dup.extra.pieces_joined || 1) + 1;
-        } else dup.extra.more_pieces = (dup.extra.more_pieces || 0) + 1;
-      }
-      return false;
+  const items = cands.map((c) => ({ layer: c.source.atlas_id, name: c.name, unnamed: !!c.unnamed || !c.name, geometry: c.geometry, bbox: safeBbox(c.geometry) }));
+  const uniq = groupThings(items).map((g) => {
+    const [first, ...rest] = g.members.map((i) => cands[i]);
+    for (const c of rest) {
+      if (c.source.atlas_id !== first.source.atlas_id) continue;
+      if (/LineString/.test(first.geometry.type) && /LineString/.test(c.geometry.type)) {
+        const parts = (g) => (g.type === "LineString" ? [g.coordinates] : g.coordinates);
+        first.geometry = { type: "MultiLineString", coordinates: [...parts(first.geometry), ...parts(c.geometry)] };
+        first.length_km = Math.round(((first.length_km || 0) + (c.length_km || 0)) * 100) / 100;
+        first.extra.pieces_joined = (first.extra.pieces_joined || 1) + 1;
+      } else first.extra.more_pieces = (first.extra.more_pieces || 0) + 1;
     }
-    seen.push(c);
-    return true;
+    return first;
   });
   uniq.sort((a, b) => (b.area_km2 || 0) - (a.area_km2 || 0) || a.distance_km - b.distance_km);
   return { candidates: uniq.slice(0, limit), total: uniq.length, checked, datasets_found: layers.length, layers_not_checked: unasked + unlisted, left_out };

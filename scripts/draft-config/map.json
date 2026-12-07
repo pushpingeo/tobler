@@ -87,7 +87,8 @@
               "fields": {
                 "class": "Onderverdeling"
               },
-              "note": "no site names: a flag lists the layer's title"
+              "note": "no site names: a flag lists the layer's title",
+              "kind": "network"
             }
           ]
         },
@@ -138,7 +139,8 @@
               "fields": {
                 "class": "Onderverdeling"
               },
-              "note": "the province's areas of high or very high known archaeological value; municipal archaeology maps still not checked"
+              "note": "the province's areas of high or very high known archaeological value; municipal archaeology maps still not checked",
+              "kind": "network"
             }
           ]
         },
@@ -229,7 +231,8 @@
               ],
               "fields": {
                 "class": "Onderverdeling"
-              }
+              },
+              "kind": "network"
             }
           ]
         },
@@ -373,7 +376,8 @@
                 "code": "identificatie"
               },
               "note": "Soil Act decisions on serious contamination registered with the Kadaster (WKPB); partial: Bodemloket's wider investigations have no open service",
-              "partial": true
+              "partial": true,
+              "name_is_label": true
             }
           ]
         }
@@ -609,7 +613,8 @@
                   "status"
                 ]
               },
-              "note": "named by the activity (era): primary_holder can name a person (atlas terms)"
+              "note": "named by the activity (era): primary_holder can name a person (atlas terms)",
+              "name_is_label": true
             }
           ],
           "gaps": [
@@ -674,7 +679,8 @@
                 "name": "NAME",
                 "code": "PLACE_ID",
                 "class": "CLASS"
-              }
+              },
+              "id_scheme": "au-heritage-database-place-id"
             },
             {
               "record": "au-commonwealth-heritage-list",
@@ -682,7 +688,8 @@
                 "name": "NAME",
                 "code": "PLACE_ID",
                 "class": "CLASS"
-              }
+              },
+              "id_scheme": "au-heritage-database-place-id"
             },
             {
               "record": "au-nsw-state-heritage-register",

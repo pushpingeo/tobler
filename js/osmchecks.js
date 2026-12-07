@@ -3,6 +3,7 @@
 // applies, each feature measured from the site's edge (js/nearness.js) and handed back in the same shape as an atlas
 // layer's answer, so the checks count, band and list them like any other source. OpenStreetMap's completeness varies
 // by place, so these checks are never must-checks and their line says where the data comes from. No DOM.
+import { strandsOf, groupThings } from "./identity.js";
 import * as turf from "./vendor/turf.js";
 import { geometryDistanceKm } from "./datatools.js";
 import { relationFieldsAll } from "./relation.js";
@@ -151,12 +152,14 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
     const def = OSM_KINDS[k], within = wants.get(k);
     const features = [];
     const allUnnamed = []; // every unnamed piece of a line, in reach or not, so a line is joined through its far pieces
+    const allNamed = new Map(); // name → every named piece of a line, in reach or not, for the same reason
     for (const el of els) {
       const t = el.tags || {};
       if (!def.match(t)) continue;
       const geometry = elementGeometry(el, def.line);
       if (!geometry) continue;
       if (def.line && !(t.name || t["name:en"] || t.ref)) allUnnamed.push({ geometry, osm: `${el.type}/${el.id}` });
+      else if (def.line) { const nm = String(t.name || t["name:en"] || def.name(t)).toLowerCase(); (allNamed.get(nm) || allNamed.set(nm, []).get(nm)).push({ geometry, key: `${el.type}/${el.id}` }); }
       let d;
       try { d = geometryDistanceKm(site.geometry, geometry); } catch { continue; }
       if (d == null || d > within + 1e-9) continue;
@@ -174,15 +177,21 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
     if (def.line || def.byName) {
       // An unnamed line's stock name ("Power line (132 kV)") says what it is, not which one (fault 56, 5 Dec: two
       // 132 kV lines across a Sutherland site were one row, "8.71 km of it on site", on a circle 4.84 km across). So
-      // each unnamed line that reaches the site is told apart, its pieces joined where they meet, and keeps its own
-      // length on the site. The rest stay one row per stock name, so a substation's short spans aren't many lines.
-      const strands = def.line ? strandsOf(allUnnamed) : new Map();
-      const onSite = new Set(features.filter((f) => f.unnamed && f.distance_km === 0 && strands.has(f.osm)).map((f) => strands.get(f.osm)));
-      const strand = new Map(features.filter((f) => f.unnamed && onSite.has(strands.get(f.osm))).map((f) => [f, strands.get(f.osm)]));
+      // each unnamed line is told apart, its pieces joined where they meet (js/identity.js strandsOf), everywhere in
+      // reach (identity review, 7 Dec: off the site, three 132 kV lines within 2 km read as "1"). Named lines and the
+      // patches of homes and buildings stay one row per name.
+      const strands = def.line ? strandsOf(allUnnamed.map((x) => ({ geometry: x.geometry, key: x.osm }))) : new Map();
+      const strand = new Map(features.filter((f) => f.unnamed && strands.has(f.osm)).map((f) => [f, strands.get(f.osm)]));
+      // A named line is one line where its pieces touch (rule 4: a proper name and touching), so two burns both called
+      // Allt Mòr are two, and a dual carriageway's two ways are one.
+      if (def.line) for (const [nm, pieces] of allNamed) {
+        const g = lineGroups(pieces);
+        for (const f of features) if (!f.unnamed && f.name.toLowerCase() === nm && g.has(f.osm)) strand.set(f, `n${g.get(f.osm)}`);
+      }
       const seen = new Map();
       const kept = [];
       for (const f of features) {
-        const key = f.unnamed && strand.has(f) ? `${f.name.toLowerCase()}#${strand.get(f)}` : f.name.toLowerCase();
+        const key = strand.has(f) ? `${f.name.toLowerCase()}#${strand.get(f)}` : f.name.toLowerCase();
         const k = seen.get(key);
         if (k) { (k.pieces ||= []).push({ geometry: f.geometry, osm: f.osm }); continue; }
         seen.set(key, f); kept.push(f);
@@ -195,21 +204,23 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
   }
   }
 }
-// Which unnamed line pieces are one line: pieces that share a point (OSM ways of one line share their end node; a
-// spur or a substation's short spans meet a line at one of its nodes) are joined, transitively. Two lines on their
-// own towers share none. list: [{ geometry, osm }]. Returns Map(osm id → group number).
-function strandsOf(list) {
-  const parent = list.map((_, i) => i);
-  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
-  const ends = new Map();
-  const endsOf = (g) => (g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : []).flat();
-  list.forEach((f, i) => {
-    for (const c of endsOf(f.geometry)) {
-      const k = `${(+c[0]).toFixed(7)},${(+c[1]).toFixed(7)}`;
-      if (ends.has(k)) parent[find(i)] = find(ends.get(k)); else ends.set(k, i);
-    }
+// The pieces of one named line: pieces sharing a node first (cheap), then strands whose pieces touch (js/identity.js).
+// pieces: [{ geometry, key }]. Returns Map(key → group number).
+function lineGroups(pieces) {
+  const strands = strandsOf(pieces);
+  const byStrand = new Map();
+  for (const p of pieces) { const s = strands.get(p.key); (byStrand.get(s) || byStrand.set(s, []).get(s)).push(p); }
+  const groups = [...byStrand.values()];
+  if (groups.length === 1) return new Map(pieces.map((p) => [p.key, 0]));
+  // One item per strand: its pieces as one multi-line, so touching is measured between strands.
+  const items = groups.map((ps, i) => {
+    const lines = ps.flatMap((p) => (p.geometry.type === "LineString" ? [p.geometry.coordinates] : p.geometry.type === "MultiLineString" ? p.geometry.coordinates : []));
+    const geometry = { type: "MultiLineString", coordinates: lines };
+    return { layer: "osm", name: "line", geometry, bbox: turf.bbox(geometry), i };
   });
-  return new Map(list.map((f, i) => [f.osm, find(i)]));
+  const out = new Map();
+  groupThings(items).forEach((g, gi) => { for (const m of g.members) for (const p of groups[items[m].i]) out.set(p.key, gi); });
+  return out;
 }
 
 const PLURAL = { "power line": "power lines", substation: "substations", pipeline: "pipelines", "main road": "main roads", "b road": "B roads", railway: "railways", aerodrome: "aerodromes",

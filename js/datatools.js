@@ -3,7 +3,7 @@
 // area) and fetch_features (one dataset, an area). Geometry stays here; the model gets names, distances,
 // a few attributes, the publisher and the licence. No DOM, so the page and the scripts share it.
 import * as turf from "./vendor/turf.js";
-import { atlasCandidate, pickName, edgeDistanceKm, tidyName, featureKey } from "./atlasfeatures.js";
+import { atlasCandidate, pickName, pickNameFrom, edgeDistanceKm, tidyName, featureKey } from "./atlasfeatures.js";
 import { candidate } from "./gazetteer.js";
 import { classifyLicence, LICENCE_NOTE, licenceBlock } from "./licence.js";
 import { themeFor, TOPIC_IDS } from "./findings.js";
@@ -11,6 +11,7 @@ import { nearestKm } from "./nearness.js";
 import { relationFields, isOnSite } from "./relation.js";
 import { minOf } from "./arrays.js";
 import { filterKeeps } from "./layerfilter.js";
+import { isProperFrom } from "./identity.js";
 
 // Fault 63: the atlas's fetch_features (ArcGIS REST) simplifies to a thousandth of the box's width in degrees. These
 // estimate it in metres (north–south, the larger) until the atlas says what it used (docs/atlas-requests.md, 5 Dec).
@@ -283,12 +284,23 @@ export function createDataTools(host) {
         if (!filterKeeps(filter, f.properties?.[filter?.field])) continue;
         const dist = geometryDistanceKm(p.feature.geometry, f.geometry);
         if (dist == null || dist > within) continue;
-        let c;
+        let c, nameFrom;
         try {
-          c = d.service
-            ? candidate({ name: d.service.title.split(",")[0], type: d.title, geometry: f.geometry, source: { id: "trusted", key: d.service.key, title: d.title, publisher: d.publisher, licence: d.licence, authoritative: true } })
-            : atlasCandidate(f, d, tidyName((name_field && f.properties?.[name_field] != null && String(f.properties[name_field]).trim()) || pickName(f.properties || {}) || d.title));
+          if (d.service) {
+            nameFrom = "title";
+            c = candidate({ name: d.service.title.split(",")[0], type: d.title, geometry: f.geometry, source: { id: "trusted", key: d.service.key, title: d.title, publisher: d.publisher, licence: d.licence, authoritative: true } });
+          } else {
+            // Where the name came from (js/identity.js rule 3): the binding's name field is a name; a field called name
+            // is too; a description, a type or the layer's title stands in for display only and is marked unnamed, so
+            // it never makes two features one.
+            const own = name_field && f.properties?.[name_field] != null ? String(f.properties[name_field]).trim() : "";
+            const picked = own ? null : pickNameFrom(f.properties || {});
+            nameFrom = own ? "field" : picked.name ? picked.from : "title";
+            c = atlasCandidate(f, d, tidyName(own || picked.name || d.title));
+          }
         } catch { continue; }
+        c.name_from = nameFrom;
+        if (!isProperFrom(nameFrom)) c.unnamed = true;
         c.distance_km = round(dist, 2);
         const around = aroundSiteKm2(siteKm2, f.geometry, dist);
         if (around) { c.around_site = true; c.area_km2 = Math.round(around); }

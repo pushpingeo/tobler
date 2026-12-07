@@ -209,9 +209,13 @@ function resolveRef(e, byFid, byCheck, d, sea) {
 export function traceResult(flags, evidence, d, { checks = [], sea = null, relevance = null } = {}) {
   const byFid = new Map(evidence.map((f) => [String(f.properties.fid).toUpperCase(), f.properties]));
   const byCheck = new Map((checks || []).map((c) => [c.id, c]));
+  // A part of a counted thing (one designation in pieces: fault 64) is cited as the thing, once.
+  const headOf = new Map();
+  for (const c of checks || []) for (const f of c.features || []) for (const pf of f.part_fids || []) if (f.fid) headOf.set(String(pf).toUpperCase(), f.fid);
   const raw = new Map(); // traced flag → the analyst's own flag, for its what and concern
   const all = (flags || []).map((flag) => {
-    const ev = (Array.isArray(flag.evidence) ? flag.evidence : []).map((e) => resolveRef(e, byFid, byCheck, d, sea));
+    const refs = (Array.isArray(flag.evidence) ? flag.evidence : []).map((e) => { const id = String(refOf(e) || "").trim().replace(/^\[|\]$/g, "").toUpperCase(); return headOf.has(id) ? headOf.get(id) : e; });
+    const ev = refs.map((e) => resolveRef(e, byFid, byCheck, d, sea)).filter((e, i, a) => !e.fid || a.findIndex((x) => x.fid === e.fid) === i);
     const traced = ev.filter((e) => e.traced);
     const dists = traced.map((e) => e.distance_km).filter((v) => v != null);
     return {
@@ -663,11 +667,13 @@ export async function fetchLayers(run) {
       // This fetch's own output and features: two fetches of one layer share its dataset id and title.
       const raw = output;
       if (!raw || raw.not_checked) { layerAnswers.set(l.key, { not_checked: raw?.not_checked || "no reply", meta: raw || {} }); return; }
+      // A layer whose name field holds a description or label (name_is_label: SEPA's authorisation descriptions, a
+      // monument's townland) shows it, but it's never a name to match on (js/identity.js rule 3).
       // Each feature with its own extent (duplicates across layers) and, for class layers, the share of the site it
       // covers (equal-area, js/siterole.js), so a polygon that only touches the edge isn't counted as on the site.
       const cov = (c) => { if (!l.coverage || c.distance_km > 0 || !isArea(fp.feature)) return null; try { return coverageIn(fp.feature, c.geometry)?.coverage ?? 0; } catch { return null; } };
       const box = (c) => { try { return turf.bbox({ type: "Feature", properties: {}, geometry: c.geometry }); } catch { return null; } };
-      layerAnswers.set(l.key, { features: got.map((c) => ({ name: c.name, distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
+      layerAnswers.set(l.key, { features: got.map((c) => ({ name: c.name, ...(c.unnamed || l.sources.some((x) => x.name_is_label) ? { unnamed: true } : {}), distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
         meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: !!raw.capped, fetched_km: raw.within_km } });
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });
@@ -768,11 +774,17 @@ export function traceChecks(run) {
   }
   // Each check's features as map ids, nearest first, so the card can list them and drive the map (24 Nov).
   const fidOf = new Map(evidence.map((f) => [`${norm(f.properties.dataset)}|${norm(f.properties.name)}|${round(f.properties.distance_km, 3)}`, f.properties]));
+  const fromMembers = new Set(); // checks whose features are the things they counted
   for (const r of checkResults) {
     if (r.members) {
+      fromMembers.add(r.id);
       r.features = r.members.map((m) => {
         const p = fidOf.get(`${norm(m.dataset)}|${norm(m.name)}|${round(m.distance_km, 3)}`);
+        // The thing's other parts (one designation in pieces: fault 64), by their map ids, so a flag citing a part cites
+        // the thing once, and the analyst sees it once.
+        const partFids = (m.other_parts || []).map((x) => fidOf.get(`${norm(x.dataset)}|${norm(x.name)}|${round(x.distance_km, 3)}`)?.fid).filter((f) => f && f !== p?.fid);
         return { ...(p ? { fid: p.fid } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
+          ...(m.other_parts?.some((x) => x.same_layer) ? { more_parts: m.other_parts.filter((x) => x.same_layer).length } : {}), ...(partFids.length ? { part_fids: [...new Set(partFids)] } : {}),
           ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}) };
       });
       delete r.members;
@@ -791,8 +803,12 @@ export function traceChecks(run) {
   for (const g of K.byTopic(catalogue, checkResults)) {
     baselineLines.push(`${g.label}:`);
     for (const r of g.results) {
-      const near = r.state === "found" && r.answer === "count_by_band" ? onceEach((featsOf.get(r.id) || []).filter((f) => f.distance_km <= (r.reach_km ?? 0) + 1e-9 || f.surrounds)
-        .sort((a, b) => a.distance_km - b.distance_km)).map(nameOf).slice(0, 3) : [];
+      // The things the check counted, once each, nearest first (a designation in parts is one thing: fault 64, the
+      // Garvary judgement read its second part as "the second SSSI"); every evidence feature only where a check has no
+      // list of what it counted (the boundaries check).
+      const counted = fromMembers.has(r.id) && r.features?.length ? r.features.filter((f) => f.fid).map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), more_parts: f.more_parts })) : null;
+      const near = r.state === "found" && r.answer === "count_by_band" ? (counted || onceEach((featsOf.get(r.id) || []).filter((f) => f.distance_km <= (r.reach_km ?? 0) + 1e-9 || f.surrounds)
+        .sort((a, b) => a.distance_km - b.distance_km))).map((f) => `${nameOf(f)}${f.more_parts ? ` (one site in ${f.more_parts + 1} parts; this is the nearest)` : ""}`).slice(0, 3) : [];
       // Every source the check used (a UK check may read four nations' layers and JNCC's), titles only.
       const srcs = (r.sources?.length ? r.sources : r.source ? [r.source] : []).filter((x) => x.dataset);
       const src = r.answer === "value_at_site" && r.state === "found" ? "" : srcs.length ? ` [${srcs.map((x) => `${x.dataset}${x.state === "not_checked" ? ": not checked" : ""}`).join("; ")}]` : "";
