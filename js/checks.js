@@ -285,7 +285,10 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
       const y = { ...x, code, src: si, dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x) };
       // A stock name for an unnamed feature (OpenStreetMap's "Reservoir") never matches: two unnamed ponds 11 m apart
       // were counted as one (Shieldhill, 4 Dec).
-      const i = kept.findIndex((k) => (code && k.code === code) || (!k.unnamed && !y.unnamed && nm(k.name) && nm(k.name) === nm(y.name) && Math.abs((k.distance_km ?? 0) - (y.distance_km ?? 0)) <= 0.5)
+      // One layer's features with different codes are different things, whatever they're called: SEPA names its water
+      // records by activity, so a hundred septic tanks are all "Sewage (Private) Primary" (tidy 1a, 7 Dec).
+      const differ = (k) => k.src === si && code && k.code && k.code !== code;
+      const i = kept.findIndex((k) => (code && k.code === code) || (!differ(k) && !k.unnamed && !y.unnamed && nm(k.name) && nm(k.name) === nm(y.name) && Math.abs((k.distance_km ?? 0) - (y.distance_km ?? 0)) <= 0.5)
         || (opts.sameShape && k.src !== si && sameExtent(k.bbox, y.bbox) && opts.sameShape(k.geometry, y.geometry)));
       if (i < 0) kept.push(y);
       else if ((y.distance_km ?? 1e9) < (kept[i].distance_km ?? 1e9)) kept[i] = { ...y, code: y.code || kept[i].code };
@@ -514,8 +517,9 @@ export function checksView(run, units = "metric") {
   }));
   const noCheck = run.no_check_topics || [];
   // A check's caveat (the contamination checks: "an early screen of open records…") travels with the run and is
-  // shown once, whenever any check that carries it ran.
-  const caveats = [...new Set(run.checks.map((r) => r.caveat).filter(Boolean))];
+  // shown once, whenever any check that carries it ran. A check that wasn't checked didn't run: SEPA's caveat on an
+  // English site's not-checked water lines would describe data that was never read (tidy 1a, 7 Dec).
+  const caveats = [...new Set(run.checks.filter((r) => r.state !== "not_checked").map((r) => r.caveat).filter(Boolean))];
   return { summary: checksSummary(run.checks), scale: run.checks_scale || null, groups, ...(caveats.length ? { caveats } : {}),
     noCheck: noCheck.length ? { line: noCheckLine(cat, noCheck), topics: noCheck.map((t) => topicLabel(cat, t)) } : null };
 }

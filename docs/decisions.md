@@ -2,6 +2,32 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 7 Dec 2026 (~23:50): Scotland's water authorisations, three check lines on SEPA's register (tidy 1a)
+Rob, 6 Dec 21:38: include the registrations (septic tanks too), points named by activity and never by address, no holder
+field, counted by kind, distances to the band, a partial-source caveat, 1 km, Scotland only.
+- **Three checks on one layer** (`b32daeca2c368112`, SEPA's granted authorisations, Water records: 114,727 on 7 Dec,
+  1,020 activity values read from the live service): `water.abstractions` (abstractions, impoundments, irrigation,
+  hydro: 3,904), `water.private-sewage` (septic tanks and private treatment systems, never anything saying "public":
+  91,468), `water.other-authorisations` (everything else: public sewage and overflows, trade effluent, fish farms,
+  run-off, culverts, crossings, bank works: 19,363). Split by a `name_filter` on `authorisation_activity`; every record
+  lands in at least one; 8 name both an abstraction and private sewage and count in both. Each 1 km, not a must,
+  `partial` (SEPA's records only), with a caveat: SEPA's point isn't always the intake or outlet, and activities under
+  general binding rules aren't listed. England, Wales and NI have no layer: not checked there, never none found.
+- **`name_missing`** (new layer field): what an empty name field shows ("Water authorisation (activity not stated)",
+  3,983 records). Before, an empty name fell back to `pickName`, which happened to pick `category` but could have picked
+  the description (an address).
+- **A layer's records with different codes are never merged by name** (`fromSources`): SEPA names by activity, so
+  every septic tank within 0.5 km was one "Sewage (Private) Primary". Merging across layers by name is unchanged (one
+  site in two nations' layers).
+- **Evidence keeps two points with one name at one distance apart by position** (`openRun` capture): two septic tanks on
+  a site were one point on the map while the card said two. Points only; shapes keep the old key.
+- **Caveats come only from checks that ran** (`checksView`): SEPA's caveat on an English site's not-checked lines would
+  describe data never read. The contamination caveat still comes from landfill and radon.
+- **Approximated:** the split is by words in free text (abstraction purposes such as "Agriculture (other than
+  irrigation)" and "Industrial or Commercial: Process Water" checked against SEPA's own descriptions); new activity
+  wording SEPA adds lands in "other". The 500-feature fetch limit is shared with the Waste and Industrial records until
+  the atlas's server-side `where` (Found, tidy brief); a capped fetch is flagged. Changes answers: gated.
+
 ## 7 Dec 2026 (~15:00): the OpenStreetMap copy in runs: a longer wait, edge caching (from the 7 Dec digest)
 Cam's UK wind-farm screen timed out today; the 30 Nov to 6 Dec digest shows why the copy failed in the browser.
 - **The 403s and "Failed to fetch" were all the github.io address** (365 failed reads, 6 visitors, 30 Nov to 4 Dec,

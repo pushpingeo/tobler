@@ -34,7 +34,7 @@ const ids = (plans) => plans.map((p) => p.check.id);
 await test("the catalogue: twelve topics plus Indigenous Peoples for global work; every check sound", () => {
   const topics = cat.topics.map((t) => t.id);
   assert.equal(topics.filter((t) => t !== "indigenous").length, 12);
-  assert.equal(cat.version, "10", "10 since switch-over (7 Dec): the configuration files are the source");
+  assert.equal(cat.version, "11", "10 at switch-over (7 Dec), when the configuration files became the source; 11 with SEPA's water authorisations (tidy 1a)");
   assert.ok(topics.includes("topography") && topics.includes("hazards"));
   assert.equal(cat.scales, undefined, "one ladder for every check (js/reach.js), not a band set per scale");
   const seen = new Set();
@@ -212,6 +212,48 @@ await test("every state: found by band, none found, not checked for each reason"
   // Values.
   const v = K.fromValue(plan("topo.elevation"), { text: "about 25 m", meta: { dataset: "DEM", publisher: "NOAA" } });
   assert.equal(K.checkLine(v), "about 25 m");
+});
+
+await test("SEPA's water authorisations: three kinds from one layer, named by activity, counted per record (tidy 1a)", () => {
+  // Real activity values from SEPA's layer (7 Dec), one record each unless said; codes are made up.
+  const rec = (activity, km, no, regulatory_area = "Water") => ({ name: activity ?? "Water authorisation (activity not stated)", distance_km: km,
+    extra: { authorisation_no: no, regulatory_area, authorisation_level: "CAR Registration" } });
+  const feats = [
+    rec("Sewage (Private) Primary", 0.2, "CAR/R/1"), rec("Sewage (Private) Primary", 0.25, "CAR/R/2"), rec("Sewage (Private) Primary", 0.3, "CAR/R/3"),
+    rec("Sewage (Private) Primary", 0.3, "CAR/R/3"), // the same record twice (two fetches) counts once, by its number
+    rec("Point Source Registration - New Sewage Treatment System to Land - septic tank or better to full soakaway (VP > 15)", 0.6, "CAR/R/4"),
+    rec("Point Source - Discharge from a Public Sewage Treatment System", 0.4, "CAR/L/5"),
+    rec("Sewage (Public) Combined Sewer Overflow (CSO)", 0.7, "CAR/L/6"),
+    rec("Abstraction Hydropower; Abstraction Return; Impoundment Hydropower", 0.5, "CAR/L/7"),
+    rec("Agriculture (irrigation - mobile plant)", 0.8, "CAR/R/8"), rec("Industrial or Commercial: Process Water", 0.9, "CAR/R/9"),
+    rec("Bridging Culvert", 0.1, "CAR/R/10"), rec(null, 0.15, "CAR/R/11"),
+    rec("Engineering - Diversion / Realignment; Point Source - Discharge from a Private Sewage Treatment Works; Water Resources - Abstraction which is a micro activity", 0.95, "CAR/L/12"),
+    rec("Sewage (Private) Primary", 0.05, "PPC/A/13", "Waste"), // not a Water record
+  ];
+  const count = (id) => {
+    const pl = plan(id), src = pl.check.sources[0];
+    assert.equal(src.name_field, "authorisation_activity", `${id} is named by activity`);
+    assert.ok(!JSON.stringify(src).includes("holder"), `${id} never reads the holder`);
+    return K.fromSources(pl, [{ source: src, features: feats, meta: { dataset: "SEPA", publisher: "SEPA", licence: "OGL", checked_at: "2026-12-07", fetched_km: 1 } }], LADDER);
+  };
+  const priv = count("water.private-sewage"), abs = count("water.abstractions"), other = count("water.other-authorisations");
+  assert.equal(priv.count, 5, "four private records plus the mixed one; same name, different numbers, all counted; public sewage isn't private");
+  assert.equal(abs.count, 4, "hydropower, irrigation, process water and the mixed one");
+  assert.equal(other.count, 4, "public sewage, the overflow, the culvert and the record with no activity");
+  assert.equal(priv.partial ? true : priv.state === "found", true);
+  // Two nations' layers naming the same site differently coded still count it once (unchanged).
+  const sac = plan("bio.sac"), [ne, ns] = sac.check.sources;
+  const two = K.fromSources(sac, [{ source: ne, features: [{ name: "River Tweed", distance_km: 1, extra: { SAC_CODE: "A" } }], meta: { dataset: "a", fetched_km: 20 } },
+    { source: ns, features: [{ name: "River Tweed", distance_km: 1.2, extra: { PA_CODE: "B" } }], meta: { dataset: "b", fetched_km: 20 } }], LADDER);
+  assert.equal(two.count, 1);
+  // Scotland gets the three lines; England has no source, so they're not checked there, never none found.
+  const at = (lon, lat) => P({ bbox: box(lon, lat, 0.01), countries: ["United Kingdom"], offshore: false, sea: false }, "local");
+  for (const id of ["water.abstractions", "water.private-sewage", "water.other-authorisations"]) {
+    const sc = at(-3.6, 55.97).find((p) => p.check.id === id);
+    assert.ok(sc && sc.sources.some((s) => s.atlas_id === "b32daeca2c368112") && sc.reach_km === 1, `${id} in Scotland at 1 km`);
+    const en = at(-1.08, 53.96).find((p) => p.check.id === id);
+    assert.ok(!en || !en.sources.some((s) => s.atlas_id), `${id} has no layer in England`);
+  }
 });
 
 await test("several sources: filtered, counted once by code or name, partly checked, supplementary", () => {

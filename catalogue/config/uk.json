@@ -3,7 +3,7 @@
  "about": "The United Kingdom: its practice (keyed by where the site is) and the layers that answer checks for its nations, councils and waters (keyed by where the data is).",
  "part": "uk",
  "country": "United Kingdom",
- "version": "1",
+ "version": "2",
  "status": "evaluated",
  "how": "the replay gate, as a whole (8 sites, 60 of 93 must facts); not reviewed binding by binding",
  "regions": {
@@ -730,6 +730,48 @@
    },
    "must": false,
    "why": "Where pollution has reached water nearby: a pointer to sources and pathways.",
+   "basis": null,
+   "source": "as written in why (the check's default why); basis not yet classified"
+  },
+  {
+   "checks": [
+    "water.abstractions"
+   ],
+   "reach_km": {
+    "local": 1,
+    "regional": 1,
+    "global": null
+   },
+   "must": false,
+   "why": "Water taken from rivers, lochs and boreholes, and dams and weirs, near the site: works can change flows or levels others rely on. Rob, 6 Dec: 1 km, Scotland's register (SEPA).",
+   "basis": null,
+   "source": "as written in why (the check's default why); basis not yet classified"
+  },
+  {
+   "checks": [
+    "water.private-sewage"
+   ],
+   "reach_km": {
+    "local": 1,
+    "regional": 1,
+    "global": null
+   },
+   "must": false,
+   "why": "Septic tanks and small treatment systems near the site: homes on private drainage, and soakaways that works can damage or pollute. Rob, 6 Dec: 1 km, Scotland's register (SEPA).",
+   "basis": null,
+   "source": "as written in why (the check's default why); basis not yet classified"
+  },
+  {
+   "checks": [
+    "water.other-authorisations"
+   ],
+   "reach_km": {
+    "local": 1,
+    "regional": 1,
+    "global": null
+   },
+   "must": false,
+   "why": "Other authorised discharges (public sewage and overflows, trade effluent, fish farms, run-off) and works in rivers and lochs (culverts, crossings, bank works) near the site. Rob, 6 Dec: 1 km, Scotland's register (SEPA).",
    "basis": null,
    "source": "as written in why (the check's default why); basis not yet classified"
   },
@@ -1588,6 +1630,111 @@
       "Radioactive Substances"
      ]
     },
+    "in": [
+     "Scotland"
+    ],
+    "role": "primary"
+   }
+  ],
+  "water.abstractions": [
+   {
+    "id": "uk.water.abstractions.scotland",
+    "region": "Scotland",
+    "atlas_id": "b32daeca2c368112",
+    "record": {
+     "title": "Granted authorisations, Scotland (SEPA)",
+     "publisher": "Scottish Environment Protection Agency",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "authorisation_activity",
+     "code": "authorisation_no",
+     "keep": [
+      "authorisation_level"
+     ]
+    },
+    "filter": {
+     "field": "regulatory_area",
+     "values": [
+      "Water"
+     ]
+    },
+    "name_filter": {
+     "include": "abstract|impound|irrigat|water resources|\\bwr registration|borehole|dewater|\\bweirs?\\b|\\bdams?\\b|agricultur|industrial or commercial|pumping test|hydropower"
+    },
+    "name_missing": "Water authorisation (activity not stated)",
+    "partial": "SEPA's granted water authorisations, CAR and EASR",
+    "in": [
+     "Scotland"
+    ],
+    "role": "primary"
+   }
+  ],
+  "water.private-sewage": [
+   {
+    "id": "uk.water.private-sewage.scotland",
+    "region": "Scotland",
+    "atlas_id": "b32daeca2c368112",
+    "record": {
+     "title": "Granted authorisations, Scotland (SEPA)",
+     "publisher": "Scottish Environment Protection Agency",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "authorisation_activity",
+     "code": "authorisation_no",
+     "keep": [
+      "authorisation_level"
+     ]
+    },
+    "filter": {
+     "field": "regulatory_area",
+     "values": [
+      "Water"
+     ]
+    },
+    "name_filter": {
+     "include": "^(?!.*\\bpublic\\b).*(?:sewage \\(private\\)|private sewage|sewage treatment system|septic)"
+    },
+    "name_missing": "Water authorisation (activity not stated)",
+    "partial": "SEPA's granted water authorisations, CAR and EASR",
+    "in": [
+     "Scotland"
+    ],
+    "role": "primary"
+   }
+  ],
+  "water.other-authorisations": [
+   {
+    "id": "uk.water.other-authorisations.scotland",
+    "region": "Scotland",
+    "atlas_id": "b32daeca2c368112",
+    "record": {
+     "title": "Granted authorisations, Scotland (SEPA)",
+     "publisher": "Scottish Environment Protection Agency",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "authorisation_activity",
+     "code": "authorisation_no",
+     "keep": [
+      "authorisation_level"
+     ]
+    },
+    "filter": {
+     "field": "regulatory_area",
+     "values": [
+      "Water"
+     ]
+    },
+    "name_filter": {
+     "exclude": "abstract|impound|irrigat|water resources|\\bwr registration|borehole|dewater|\\bweirs?\\b|\\bdams?\\b|agricultur|industrial or commercial|pumping test|hydropower|^(?!.*\\bpublic\\b).*(?:sewage \\(private\\)|private sewage|sewage treatment system|septic)"
+    },
+    "name_missing": "Water authorisation (activity not stated)",
+    "partial": "SEPA's granted water authorisations, CAR and EASR",
     "in": [
      "Scotland"
     ],

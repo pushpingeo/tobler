@@ -379,7 +379,11 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
       rawFound.get(ds).push(c);
       const around = c.around_site ? c.area_km2 : aroundSiteKm2(siteKm2, c.geometry, c.distance_km);
       const dataset = c.source?.title || meta.dataset || "";
-      const key = `${norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}`;
+      // A point's position is part of it: SEPA's water records are named by activity, so two septic tanks on one site
+      // are both "Sewage (Private) Primary" at 0 km and must stay two points (tidy 1a, 7 Dec). The same record twice
+      // (two fetches) has the same position and is still one. Shapes keep the old key (a designation in parts is one).
+      const at = c.geometry?.type === "Point" ? `|${c.geometry.coordinates.map((v) => round(v, 6)).join(",")}` : "";
+      const key = `${norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}${at}`;
       // The analyst cites evidence by this id (E1, E2…), from its tool output and the checks: code fills in the rest.
       if (seen.has(key)) continue;
       const fid = `E${evidence.length + 1}`;
@@ -563,7 +567,7 @@ export async function fetchLayers(run) {
   for (const p of layerPlans) for (const x of p.sources.filter((y) => y.osm)) osmWants.set(x.osm, Math.max(osmWants.get(x.osm) || 0, Math.min(MAX_KM, Math.max(0, p.reach_km || 0))));
   for (const p of layerPlans) for (const x of p.sources.filter((y) => y.atlas_id)) {
     const key = keyOf(x);
-    const l = layerFetch.get(key) || { key, source: x, sources: [], km: 0, fields: new Set(), name_field: x.name_field || null, coverage: false };
+    const l = layerFetch.get(key) || { key, source: x, sources: [], km: 0, fields: new Set(), name_field: x.name_field || null, name_missing: x.name_missing || null, coverage: false };
     l.sources.push(x);
     // Every check layer fetches only to its own reach, up to 500 features (24 Nov): fetched further, a busy layer filled
     // its limit with features far away and undercounted the ones in reach (15+ scheduled monuments round Linlithgow).
@@ -653,7 +657,7 @@ export async function fetchLayers(run) {
     const check = layerPlans.find((p) => p.sources.includes(x));
     const filter = fetchFilter(l.sources);
     let got = [];
-    const input = { dataset: id, place: site.name, theme: topicOf(check.check.topic), within_km: l.km, limit: 500, ...(l.fields.size ? { fields: [...l.fields] } : {}), ...(l.name_field ? { name_field: l.name_field } : {}),
+    const input = { dataset: id, place: site.name, theme: topicOf(check.check.topic), within_km: l.km, limit: 500, ...(l.fields.size ? { fields: [...l.fields] } : {}), ...(l.name_field ? { name_field: l.name_field } : {}), ...(l.name_missing ? { name_missing: l.name_missing } : {}),
       ...(filter ? { filter } : {}) };
     const t0 = Date.now();
     onEvent({ type: "tool_start", name: "get_data", input });
