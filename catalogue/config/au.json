@@ -11,16 +11,72 @@
   "by": "scripts/draft-country-config.mjs",
   "atlas_commit": "ab98622389f56ee43cd4eb383f31344e6f384e6f",
   "table": "au-nl-check-sources-2026-12-05",
-  "probe_run": 47762945251
+  "probe_runs": [
+   47762945251,
+   47773964897
+  ]
+ },
+ "regions": {
+  "about": "Which state's layers a site gets is decided on real outlines (invariant 2): data/ref/au-areas.json, Australian Bureau of Statistics, Australian Statistical Geography Standard (ASGS) Edition 3 (ASGS Edition 3 (2021), State and Territory (STE_GEN, generalised)), to within 100 m (from the publisher's generalised outlines); islands under 5 km² left out, CC BY 4.0, built by scripts/build-region-areas.mjs. in: the states and territories a line covers; it's used when the site's footprint, grown by the check's reach, touches one of them (js/ukareas.js). A site on land in Australia is always in one.",
+  "names": [
+   "New South Wales",
+   "Victoria",
+   "Queensland",
+   "South Australia",
+   "Western Australia",
+   "Tasmania",
+   "Northern Territory",
+   "Australian Capital Territory",
+   "Other Territories"
+  ],
+  "attribution": "Source: Australian Bureau of Statistics, ASGS Edition 3 (2021) State and Territory boundaries, CC BY 4.0"
  },
  "coverage": {
-  "about": "checks that apply to a site on land in Australia (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one); a layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
+  "about": "checks that apply to a site on land in Australia (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one) somewhere in the country; by_region counts them for a site in each state, since a state's layer answers only there. A layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
   "applies": 38,
-  "with_layer": 27,
-  "partly": 2,
+  "with_layer": 29,
+  "partly": 4,
   "must": 8,
-  "must_with_layer": 6,
-  "figure": "27 of 38 checks have a layer; 6 of 8 must-checks"
+  "must_with_layer": 7,
+  "figure": "29 of 38 checks have a layer; 7 of 8 must-checks; for a site in any one state, 27 to 29 of 38 and 6 to 7 of 8",
+  "by_region": {
+   "New South Wales": {
+    "with_layer": 28,
+    "must_with_layer": 6
+   },
+   "Victoria": {
+    "with_layer": 29,
+    "must_with_layer": 7
+   },
+   "Queensland": {
+    "with_layer": 27,
+    "must_with_layer": 6
+   },
+   "South Australia": {
+    "with_layer": 27,
+    "must_with_layer": 6
+   },
+   "Western Australia": {
+    "with_layer": 27,
+    "must_with_layer": 6
+   },
+   "Tasmania": {
+    "with_layer": 27,
+    "must_with_layer": 6
+   },
+   "Northern Territory": {
+    "with_layer": 27,
+    "must_with_layer": 6
+   },
+   "Australian Capital Territory": {
+    "with_layer": 27,
+    "must_with_layer": 6
+   },
+   "Other Territories": {
+    "with_layer": 27,
+    "must_with_layer": 6
+   }
+  }
  },
  "regime_note": "Australian practice is set by the EPBC Act referral for matters of national environmental significance plus each state's own regime (effectively eight jurisdictions)",
  "practice": [],
@@ -368,7 +424,7 @@
     "record": {
      "title": "Protected areas (CAPAD, terrestrial), Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "Australian Government Department of Climate Change, Energy, the Environment and Water 2025",
+     "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -387,7 +443,7 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-capad-terrestrial",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "stated",
+     "licence_class": "open",
      "note": "CAPAD: every terrestrial protected area, national parks included; TYPE read live (Conservation Park, National Park, State Park, Nature Conservation Reserve…)"
     },
     "evidence": {
@@ -517,7 +573,7 @@
     "record": {
      "title": "Marine protected areas (CAPAD, marine), Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "Australian Government Department of Climate Change, Energy, the Environment and Water 2025",
+     "licence": "CC BY: \"This dataset is available under the CC-BY data licencing model and users are required to acknowledge the Australian Government, Department of Climate Change, Energy, the Environment and Water as the source\" (catalogue record)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -539,7 +595,7 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-capad-marine",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "stated"
+     "licence_class": "open"
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -595,7 +651,7 @@
     "record": {
      "title": "Australian Marine Parks (Commonwealth waters), with zones",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW), Parks Australia",
-     "licence": "Australian Marine Parks © Commonwealth of Australia, Australian Government Department of Climate Change, Energy, the Environment and Water, 2025",
+     "licence": "CC BY 4.0, stated on the department's catalogue record",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -617,7 +673,7 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-marine-parks",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "stated"
+     "licence_class": "open"
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -655,7 +711,7 @@
     "record": {
      "title": "Great Barrier Reef Marine Park zoning (GDA2020)",
      "publisher": "Great Barrier Reef Marine Park Authority",
-     "licence": "© Great Barrier Reef Marine Park Authority 2023",
+     "licence": "CC BY 4.0: \"This material is licensed under a Creative Commons - Attribution 4.0 International\" (GBRMPA's ArcGIS Online item)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -677,7 +733,7 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-gbrmp-zoning",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "stated",
+     "licence_class": "open",
      "note": "zones of the Great Barrier Reef Marine Park; PART_DESC names the zone (PERMIT_DESC, the seed's name field, was empty for most zones read live)"
     },
     "evidence": {
@@ -725,7 +781,7 @@
   ],
   "air.permitted-sites": [
    {
-    "id": "au.air.permitted-sites.australia",
+    "id": "au.air.permitted-sites.npi-facilities",
     "region": "Australia",
     "atlas_id": "22b2d6f7fc349934",
     "record": {
@@ -748,7 +804,8 @@
      "atlas_slug": "au-npi-facilities",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "the National Pollutant Inventory: facilities above its reporting thresholds, not every licensed site"
+     "note": "the National Pollutant Inventory: facilities above its reporting thresholds, not every licensed site",
+     "atlas_terms": "The business name, ABN, street address and website are left out of the atlas copy (some facilities are family businesses or farms)."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -820,6 +877,237 @@
      ]
     },
     "approved": null
+   },
+   {
+    "id": "au.air.permitted-sites.nsw-epa-licensed-premises",
+    "region": "New South Wales",
+    "atlas_id": "dda78b96ce8f48f7",
+    "record": {
+     "title": "Environment protection licences, New South Wales (NSW EPA)",
+     "publisher": "NSW Environment Protection Authority",
+     "licence": "Creative Commons Attribution 4.0, stated on Data.NSW (SEED) for the Public Register for the Protection of the Environment Operations Act, the register of environment protection licences this layer maps",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "LocationName",
+     "code": "EPL",
+     "class": "PrimaryScheduledActivity",
+     "keep": [
+      "Status"
+     ]
+    },
+    "in": [
+     "New South Wales"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pollution.yaml",
+     "atlas_slug": "au-nsw-epa-licensed-premises",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "environment protection licences, current and surrendered; AcountablePartyName left out (can name a person: atlas terms)",
+     "atlas_terms": "AcountablePartyName can name a private individual (sole traders, farms): leave it out. The EPA lets people on its public registers ask for their personal details to be suppressed."
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        150.8,
+        -33.95,
+        151.1,
+        -33.75
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "LocationName": [
+         "BRANDOWN PTY LIMITED",
+         "Nulon Products Australia Pty Limited",
+         "ResourceCo",
+         "Aussie Recycling Greenacre",
+         "Paper Trade Processing (Aust) Pty Ltd",
+         "Mirotone Pty Ltd"
+        ],
+        "EPL": [
+         "22113",
+         "5186",
+         "20107",
+         "2950",
+         "21256",
+         "20887"
+        ],
+        "PrimaryScheduledActivity": [
+         "Miscellaneous licensed discharge to waters (at any time)",
+         "Extractive activities",
+         "Petroleum products and fuel production - Petroleum products and fuel production (general)",
+         "Metallurgical activities - Scrap metal processing",
+         "Waste storage",
+         "Resource recovery - Recovery of general waste"
+        ],
+        "Status": [
+         "Active",
+         "Issued",
+         "Surrendered",
+         "Refused"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.air.permitted-sites.qld-environmental-authorities",
+    "region": "Queensland",
+    "atlas_id": "0ae1001313dcb65a",
+    "record": {
+     "title": "Environmental authority locations, Queensland (Department of Environment)",
+     "publisher": "Queensland Department of Environment, Tourism, Science and Innovation",
+     "licence": "CC BY 4.0, stated on the Queensland Government data portal: \"© State of Queensland (Department of Environment, Tourism, Science and Innovation), 2026\"",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "era",
+     "code": "permit_ref_no",
+     "class": "era_category",
+     "keep": [
+      "status"
+     ]
+    },
+    "in": [
+     "Queensland"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pollution.yaml",
+     "atlas_slug": "au-qld-environmental-authorities",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "named by the activity (era): primary_holder can name a person (atlas terms)",
+     "atlas_terms": "primary_holder can name a private individual: leave it out."
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        152.95,
+        -27.55,
+        153.1,
+        -27.42
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "era": [
+         "ERA 63 - Sewage Treatment",
+         "ERA 16 - Extraction and Screening",
+         "ERA 33 - Crushing, milling, grinding or screening",
+         "ERA 51 - Road tunnel ventilation stack operation",
+         "ERA 62 - Resource recovery and transfer facility operation",
+         "ERA 47 - Timber milling and woodchipping"
+        ],
+        "permit_ref_no": [
+         "EA0001209",
+         "EPPR00952413",
+         "EPPR02587314",
+         "EA0002378",
+         "EPPR00615713",
+         "EPPR00371613"
+        ],
+        "era_category": [
+         "Water treatment services",
+         "Extractive activities",
+         "Miscellaneous activities",
+         "Transport and maritime services",
+         "Waste management",
+         "Sawmilling, woodchipping, and timber and laminated product manufacturing"
+        ],
+        "status": [
+         "Granted",
+         "Suspended"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "heritage.scheduled-monuments": [
+   {
+    "id": "au.heritage.scheduled-monuments.victoria",
+    "region": "Victoria",
+    "atlas_id": "5e29dc2787eb459d",
+    "record": {
+     "title": "Victorian Heritage Inventory (historical archaeological sites), Victoria",
+     "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
+     "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "SITE_NAME",
+     "code": "VHI_NUM"
+    },
+    "in": [
+     "Victoria"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "dense": true,
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-vic-heritage-inventory",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "historical archaeological sites"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        144.9,
+        -37.86,
+        145.02,
+        -37.77
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "SITE_NAME": [
+         "181-183 KING STREET",
+         "25 ELIZABETH STREET",
+         "212-224 KING STREET",
+         "YARRA BEND PARK NORTHCOTE 1",
+         "231-233 RUSSELL STREET",
+         "WEST MELBOURNE RUBBISH TIPS AND DUDLEY FLATS SITE"
+        ],
+        "VHI_NUM": [
+         "H7822-1416",
+         "H7822-1880",
+         "H7822-1224",
+         "H7922-0142",
+         "H7822-1344",
+         "H7822-0312"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
    }
   ],
   "heritage.listed-buildings": [
@@ -830,7 +1118,7 @@
     "record": {
      "title": "National Heritage List places, Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "Department of the Environment, 2016",
+     "licence": "CC BY 3.0, stated on the catalogue record (creativecommons.org/licenses/by/3.0)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -846,7 +1134,7 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-national-heritage-list",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "stated"
+     "licence_class": "open"
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -886,7 +1174,7 @@
     "record": {
      "title": "Commonwealth Heritage List places, Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "Australia, Commonwealth Heritage List - Spatial Database is copyright (c) Commonwealth of Australia, Heritage Branch of the Australian Government Department of Climate Change, Energy, the Environment and Water, 2024. All rights reserved.",
+     "licence": "CC BY 3.0, stated on the catalogue record (creativecommons.org/licenses/by/3.0); the service's own text says \"All rights reserved\"",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -902,7 +1190,7 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-commonwealth-heritage-list",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "stated"
+     "licence_class": "open"
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -938,6 +1226,355 @@
      ]
     },
     "approved": null
+   },
+   {
+    "id": "au.heritage.listed-buildings.nsw-state-heritage-register",
+    "region": "New South Wales",
+    "atlas_id": "55e692cc1e2515d7",
+    "record": {
+     "title": "State Heritage Register curtilages, New South Wales",
+     "publisher": "NSW Department of Climate Change, Energy, the Environment and Water (Heritage NSW)",
+     "licence": "Creative Commons Attribution, stated on Data.NSW (State Heritage Register - Curtilages)",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "ITEMNAME",
+     "code": "LISTINGNO",
+     "class": "TYPE"
+    },
+    "in": [
+     "New South Wales"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "dense": true,
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-nsw-state-heritage-register",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        151.15,
+        -33.92,
+        151.25,
+        -33.84
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "ITEMNAME": [
+         "Tusculum",
+         "Tresco, grounds and trees",
+         "Ashton and its grounds",
+         "Rathven",
+         "Venice",
+         "Ritz Theatre"
+        ],
+        "LISTINGNO": [
+         "00027",
+         "00780",
+         "01684",
+         "00139",
+         "00175",
+         "00348"
+        ],
+        "TYPE": [
+         "Built",
+         "Complex / Group"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.heritage.listed-buildings.vic-heritage-register",
+    "region": "Victoria",
+    "atlas_id": "b4f5f4ab73f3734f",
+    "record": {
+     "title": "Victorian Heritage Register places, Victoria",
+     "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
+     "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "SITE_NAME",
+     "code": "VHR_NUM"
+    },
+    "in": [
+     "Victoria"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "dense": true,
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-vic-heritage-register",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        144.9,
+        -37.86,
+        145.02,
+        -37.77
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "SITE_NAME": [
+         "PRINCES WALK VAULTS",
+         "YARRA BEND PARK",
+         "FORMER MELBOURNE TRAMWAY & OMNIBUS COMPANY BUILD",
+         "YAN YEAN WATER SUPPLY SYSTEM",
+         "NICHOLAS BUILDING",
+         "WELSH CHURCH & HALL"
+        ],
+        "VHR_NUM": [
+         "H0646",
+         "H2398",
+         "H0785",
+         "H2333",
+         "H2119",
+         "H0536"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.heritage.listed-buildings.qld-heritage-register",
+    "region": "Queensland",
+    "atlas_id": "b19cd3b661b2c825",
+    "record": {
+     "title": "Queensland heritage register boundaries, Queensland",
+     "publisher": "Queensland Government (Department of Environment, Tourism, Science and Innovation)",
+     "licence": "Creative Commons Attribution 4.0, stated on the Queensland Government data portal (The Queensland heritage register)",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "placename",
+     "code": "place_id",
+     "class": "status"
+    },
+    "in": [
+     "Queensland"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "dense": true,
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-qld-heritage-register",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        152.95,
+        -27.55,
+        153.1,
+        -27.42
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "placename": [
+         "Regent Building",
+         "Ann Street Presbyterian Church",
+         "McDonnell & East Ltd Building",
+         "Brisbane Grammar School",
+         "Queensland Club",
+         "Norman Hotel"
+        ],
+        "place_id": [
+         "600140",
+         "600071",
+         "600120",
+         "600124",
+         "600113",
+         "602539"
+        ],
+        "status": [
+         "State heritage place"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.heritage.listed-buildings.wa-state-heritage-register",
+    "region": "Western Australia",
+    "atlas_id": "3b3efd78f912f886",
+    "record": {
+     "title": "State Register of Heritage Places, Western Australia",
+     "publisher": "Government of Western Australia, Department of Planning, Lands and Heritage",
+     "licence": "CC BY 3.0 AU as stated on the service (© Government of Western Australia 2014, State Heritage Office). DataWA lists the download under DPLH custom terms (internal use). Treated as open for Tobler on Rob Dunfey's decision, 5 Dec 2026, reading the service licence and WA's stated purpose (PlanWA: heritage information for any parcel, to inform decisions)",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "place_name",
+     "code": "place_no",
+     "class": "her_record"
+    },
+    "filter": {
+     "field": "her_record",
+     "values": [
+      "State Register Place"
+     ]
+    },
+    "in": [
+     "Western Australia"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "dense": true,
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-wa-state-heritage-register",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "a place's parts (Child of State Register Place) are left out, so a place is counted once; open on Rob's decision of 5 Dec (atlas terms)",
+     "atlas_terms": "Attribute DPLH. Open on Rob's decision (5 Dec 2026); DataWA's download terms differ (internal use). Revisit if DPLH says otherwise."
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        115.8,
+        -32,
+        115.92,
+        -31.9
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "place_name": [
+         "Albany Bell Hatchery (fmr)",
+         "Lindsay Street Flour Mill & Bakery Complex",
+         "Baker's Terrace",
+         "Commercial Building",
+         "W D & H O Wills Warehouse (fmr)",
+         "Bairds Building (fmr)"
+        ],
+        "place_no": [
+         "669",
+         "996",
+         "1000",
+         "1178",
+         "1330",
+         "1627"
+        ],
+        "her_record": [
+         "State Register Place",
+         "Child of State Register Place"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.heritage.listed-buildings.tas-heritage-register",
+    "region": "Tasmania",
+    "atlas_id": "6683cee900a98c5d",
+    "record": {
+     "title": "Tasmanian Heritage Register places, Tasmania",
+     "publisher": "Tasmanian Government (Heritage Tasmania, through the LIST)",
+     "licence": "CC BY 3.0 AU, linked from the service's own copyright text (creativecommons.org/licenses/by/3.0/au/)",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "THR_NAME",
+     "code": "THR_ID",
+     "keep": [
+      "REG_STATUS"
+     ]
+    },
+    "in": [
+     "Tasmania"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "dense": true,
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-tas-heritage-register",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "LOC_ADD (street addresses of homes) left out"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        147.2,
+        -42.95,
+        147.4,
+        -42.8
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "THR_NAME": [
+         "Townhouse",
+         "Conjoined House",
+         "Commercial Retail",
+         "J. Walch and Son Building",
+         "House",
+         "Former Government Offices (including Water Police)"
+        ],
+        "THR_ID": [
+         "2200",
+         "6392",
+         "2521",
+         "97",
+         "2324",
+         "6140"
+        ],
+        "REG_STATUS": [
+         "Permanently Registered"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
    }
   ],
   "heritage.world-heritage": [
@@ -948,7 +1585,7 @@
     "record": {
      "title": "World Heritage areas and buffer zones, Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "World Heritage Areas: Australia are copyright (c) Commonwealth of Australia, Australian Government Department of Climate Change, Energy, the Environment and Water 2024.",
+     "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -969,7 +1606,7 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-world-heritage-areas",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "stated",
+     "licence_class": "open",
      "note": "STATUS read live: Declared property or Buffer zone"
     },
     "evidence": {
@@ -1041,7 +1678,7 @@
     "record": {
      "title": "World Heritage areas and buffer zones, Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "World Heritage Areas: Australia are copyright (c) Commonwealth of Australia, Australian Government Department of Climate Change, Energy, the Environment and Water 2024.",
+     "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1062,7 +1699,7 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-world-heritage-areas",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "stated",
+     "licence_class": "open",
      "note": "STATUS read live: Declared property or Buffer zone"
     },
     "evidence": {
@@ -1134,7 +1771,7 @@
     "record": {
      "title": "Protected areas (CAPAD, terrestrial), Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "Australian Government Department of Climate Change, Energy, the Environment and Water 2025",
+     "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1155,7 +1792,7 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-capad-terrestrial",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "stated",
+     "licence_class": "open",
      "note": "CAPAD where TYPE is National Park (read live); state and Commonwealth national parks alike"
     },
     "evidence": {
@@ -1499,6 +2136,273 @@
     },
     "approved": null
    }
+  ],
+  "ground.council-records": [
+   {
+    "id": "au.ground.council-records.nsw-epa-contaminated-notified",
+    "region": "New South Wales",
+    "atlas_id": "72bdef1614fc2fda",
+    "record": {
+     "title": "Contaminated land notified to the EPA, New South Wales (NSW EPA)",
+     "publisher": "NSW Environment Protection Authority",
+     "licence": "Creative Commons Attribution (CC BY), stated on Data.NSW for \"NSW Contaminated Sites notified to the EPA\"; publisher NSW EPA",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "SiteName",
+     "class": "ManagementClass"
+    },
+    "in": [
+     "New South Wales"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pollution.yaml",
+     "atlas_slug": "au-nsw-epa-contaminated-notified",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        150.8,
+        -33.95,
+        151.1,
+        -33.75
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "SiteName": [
+         "Caltex Ermington ",
+         "BP Service Station",
+         "Caltex Service Station Carlingford",
+         "Mobil Service Station",
+         "Former Caltex Service Station",
+         "Budget Service Station"
+        ],
+        "ManagementClass": [
+         "Regulation under CLM Act not required",
+         "Contamination currently regulated under POEO Act",
+         "Contamination formerly regulated under the CLM Act",
+         "Contamination currently regulated under CLM Act"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.ground.council-records.nsw-epa-clm-record-of-notices",
+    "region": "New South Wales",
+    "atlas_id": "7c8ed69c4821d0ef",
+    "record": {
+     "title": "Contaminated land record of notices, New South Wales (NSW EPA)",
+     "publisher": "NSW Environment Protection Authority",
+     "licence": "Creative Commons Attribution (CC BY), stated on Data.NSW for \"Contaminated Land - Record of Notices\"; publisher NSW EPA",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "Site_Name",
+     "code": "Area_No",
+     "class": "StatusName"
+    },
+    "in": [
+     "New South Wales"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pollution.yaml",
+     "atlas_slug": "au-nsw-epa-clm-record-of-notices",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "Owner and Occupier left out (can name a person: atlas terms)",
+     "atlas_terms": "Owner and Occupier can name private individuals: leave them out."
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        150.8,
+        -33.95,
+        151.1,
+        -33.75
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "Site_Name": [
+         "Allied Feeds",
+         "Former Mobil Service Station",
+         "Akzo Nobel Chemicals",
+         "Hymix",
+         "James Hardie Landfill",
+         "Legacy Chromium Contamination"
+        ],
+        "Area_No": [
+         "3066",
+         "3009",
+         "3017",
+         "3018",
+         "3019",
+         "3020"
+        ],
+        "StatusName": [
+         "Former",
+         "Current"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.ground.council-records.vic-epa-priority-sites",
+    "region": "Victoria",
+    "atlas_id": "ecfa7155cd9c6baf",
+    "record": {
+     "title": "Priority Sites Register, Victoria (EPA Victoria)",
+     "publisher": "Environment Protection Authority Victoria",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on DataVic; publisher Environment Protection Authority Victoria",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "code": "notice_number",
+     "class": "psr_description",
+     "keep": [
+      "psr_management"
+     ]
+    },
+    "in": [
+     "Victoria"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pollution.yaml",
+     "atlas_slug": "au-vic-epa-priority-sites",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "points; the areas layer holds some of the same notices, counted once by notice number"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        144.9,
+        -37.86,
+        145.02,
+        -37.77
+       ],
+       "returned": 9,
+       "read": 9,
+       "fields_missing": [],
+       "values_seen": {
+        "notice_number": [
+         "EAN-00006053",
+         "EAN-00009983-1",
+         "EAN-00010412",
+         "EAN-00010170",
+         "EAN-00007649-2",
+         "EAN-00008867-1"
+        ],
+        "psr_description": [
+         "Former petroleum storage site",
+         "Current Service Station",
+         "Current industrial site",
+         "Contaminated soil is retained and managed onsite",
+         "Former Industrial Site"
+        ],
+        "psr_management": [
+         "Requires assessment and/or clean up",
+         "Requires ongoing management"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.ground.council-records.vic-epa-priority-sites-areas",
+    "region": "Victoria",
+    "atlas_id": "ef7d25de438c6e16",
+    "record": {
+     "title": "Priority Sites Register areas, Victoria (EPA Victoria)",
+     "publisher": "Environment Protection Authority Victoria",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on DataVic; publisher Environment Protection Authority Victoria",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "code": "notice_number",
+     "class": "psr_description",
+     "keep": [
+      "psr_management"
+     ]
+    },
+    "in": [
+     "Victoria"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pollution.yaml",
+     "atlas_slug": "au-vic-epa-priority-sites-areas",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        144.9,
+        -37.86,
+        145.02,
+        -37.77
+       ],
+       "returned": 4,
+       "read": 4,
+       "fields_missing": [],
+       "values_seen": {
+        "notice_number": [
+         "EAN-00011102",
+         "EAN-00010170",
+         "EAN-00010412",
+         "EAN-00006053"
+        ],
+        "psr_description": [
+         "Current industrial site",
+         "Current Service Station",
+         "Former petroleum storage site"
+        ],
+        "psr_management": [
+         "Requires assessment and/or clean up"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
   ]
  },
  "gaps": {
@@ -1518,27 +2422,17 @@
   ],
   "air.permitted-sites": [
    {
-    "id": "au.air.permitted-sites.waits-on-outlines-new-south-wales-queensland-tasmania",
-    "region": "Australia",
-    "pending": "New South Wales, Queensland and Tasmania publish their own (Environment protection licences, New South Wales (NSW EPA), Environmental authority locations, Queensland (Department of Environment) and EPA regulated sites, Tasmania (EPA Tasmania, the LIST)), but Tobler can't yet tell which state a site is in",
-    "ask": "the state",
+    "id": "au.air.permitted-sites.licence-unconfirmed-tasmania",
+    "region": "Tasmania",
+    "pending": "Tasmania's EPA regulated sites are published, but the licence isn't stated, and commercial use needs a Land Tasmania data licence agreement; held until that's confirmed",
+    "in": [
+     "Tasmania"
+    ],
     "countries": [
      "Australia"
     ],
-    "gap": "waits_on_outlines",
+    "gap": "licence_unconfirmed",
     "records": [
-     {
-      "atlas_slug": "au-nsw-epa-licensed-premises",
-      "atlas_id": "dda78b96ce8f48f7",
-      "title": "Environment protection licences, New South Wales (NSW EPA)",
-      "licence_class": "stated"
-     },
-     {
-      "atlas_slug": "au-qld-environmental-authorities",
-      "atlas_id": "0ae1001313dcb65a",
-      "title": "Environmental authority locations, Queensland (Department of Environment)",
-      "licence_class": "open"
-     },
      {
       "atlas_slug": "au-tas-epa-regulated-sites",
       "atlas_id": "36077cbc2b19b3af",
@@ -1546,6 +2440,26 @@
       "licence_class": "stated"
      }
     ],
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   },
+   {
+    "id": "au.air.permitted-sites.not-looked-yet-elsewhere",
+    "region": "Victoria, South Australia, Western Australia, Northern Territory, Australian Capital Territory, Other Territories",
+    "pending": "Tobler hasn't looked for an Australian source yet (the national pollutant inventory answers everywhere; state licence registers not looked at here)",
+    "in": [
+     "Victoria",
+     "South Australia",
+     "Western Australia",
+     "Northern Territory",
+     "Australian Capital Territory",
+     "Other Territories"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
     "drafted_from": {
      "table": "au-nl-check-sources-2026-12-05"
     }
@@ -1567,22 +2481,23 @@
   ],
   "heritage.scheduled-monuments": [
    {
-    "id": "au.heritage.scheduled-monuments.waits-on-outlines-victoria",
-    "region": "Australia",
-    "pending": "Victoria publishes one (Victorian Heritage Inventory (historical archaeological sites), Victoria), but Tobler can't yet tell which state a site is in; other states not looked yet",
-    "ask": "the state",
+    "id": "au.heritage.scheduled-monuments.not-looked-yet-elsewhere",
+    "region": "New South Wales, Queensland, South Australia, Western Australia, Tasmania, Northern Territory, Australian Capital Territory, Other Territories",
+    "pending": "Tobler hasn't looked for an Australian source yet (Victoria's Heritage Inventory answers there)",
+    "in": [
+     "New South Wales",
+     "Queensland",
+     "South Australia",
+     "Western Australia",
+     "Tasmania",
+     "Northern Territory",
+     "Australian Capital Territory",
+     "Other Territories"
+    ],
     "countries": [
      "Australia"
     ],
-    "gap": "waits_on_outlines",
-    "records": [
-     {
-      "atlas_slug": "au-vic-heritage-inventory",
-      "atlas_id": "5e29dc2787eb459d",
-      "title": "Victorian Heritage Inventory (historical archaeological sites), Victoria",
-      "licence_class": "open"
-     }
-    ],
+    "gap": "not_looked_yet",
     "drafted_from": {
      "table": "au-nl-check-sources-2026-12-05"
     }
@@ -1590,46 +2505,33 @@
   ],
   "heritage.listed-buildings": [
    {
-    "id": "au.heritage.listed-buildings.waits-on-outlines-new-south-wales-victoria-queensland-western-australia-tasmania",
-    "region": "Australia",
-    "pending": "New South Wales, Victoria, Queensland, Western Australia and Tasmania publish their own (State Heritage Register curtilages, New South Wales, Victorian Heritage Register places, Victoria, Queensland heritage register boundaries, Queensland, State Register of Heritage Places, Western Australia and Tasmanian Heritage Register places, Tasmania), but Tobler can't yet tell which state a site is in; South Australia's is a download only; the NT's and the ACT's not looked yet",
-    "ask": "the state",
+    "id": "au.heritage.listed-buildings.download-only-south-australia",
+    "region": "South Australia",
+    "pending": "South Australia's heritage register is published as a download only, not yet hosted for Tobler",
+    "in": [
+     "South Australia"
+    ],
     "countries": [
      "Australia"
     ],
-    "gap": "waits_on_outlines",
-    "records": [
-     {
-      "atlas_slug": "au-nsw-state-heritage-register",
-      "atlas_id": "55e692cc1e2515d7",
-      "title": "State Heritage Register curtilages, New South Wales",
-      "licence_class": "open"
-     },
-     {
-      "atlas_slug": "au-vic-heritage-register",
-      "atlas_id": "b4f5f4ab73f3734f",
-      "title": "Victorian Heritage Register places, Victoria",
-      "licence_class": "open"
-     },
-     {
-      "atlas_slug": "au-qld-heritage-register",
-      "atlas_id": "b19cd3b661b2c825",
-      "title": "Queensland heritage register boundaries, Queensland",
-      "licence_class": "stated"
-     },
-     {
-      "atlas_slug": "au-wa-state-heritage-register",
-      "atlas_id": "3b3efd78f912f886",
-      "title": "State Register of Heritage Places, Western Australia",
-      "licence_class": "open"
-     },
-     {
-      "atlas_slug": "au-tas-heritage-register",
-      "atlas_id": "6683cee900a98c5d",
-      "title": "Tasmanian Heritage Register places, Tasmania",
-      "licence_class": "stated"
-     }
+    "gap": "download_only",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   },
+   {
+    "id": "au.heritage.listed-buildings.not-looked-yet-northern-territory-australian-capital-territory-other-territories",
+    "region": "Northern Territory, Australian Capital Territory, Other Territories",
+    "pending": "Tobler hasn't looked for an Australian source yet (the national and Commonwealth lists answer everywhere)",
+    "in": [
+     "Northern Territory",
+     "Australian Capital Territory",
+     "Other Territories"
     ],
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
     "drafted_from": {
      "table": "au-nl-check-sources-2026-12-05"
     }
@@ -1736,40 +2638,22 @@
   ],
   "ground.council-records": [
    {
-    "id": "au.ground.council-records.waits-on-outlines-new-south-wales-victoria",
-    "region": "Australia",
-    "pending": "New South Wales and Victoria publish their own (Contaminated land notified to the EPA, New South Wales (NSW EPA), Contaminated land record of notices, New South Wales (NSW EPA), Priority Sites Register, Victoria (EPA Victoria) and Priority Sites Register areas, Victoria (EPA Victoria)), but Tobler can't yet tell which state a site is in; other states not looked yet",
-    "ask": "the state",
+    "id": "au.ground.council-records.not-looked-yet-elsewhere",
+    "region": "Queensland, South Australia, Western Australia, Tasmania, Northern Territory, Australian Capital Territory, Other Territories",
+    "pending": "Tobler hasn't looked for an Australian source yet",
+    "in": [
+     "Queensland",
+     "South Australia",
+     "Western Australia",
+     "Tasmania",
+     "Northern Territory",
+     "Australian Capital Territory",
+     "Other Territories"
+    ],
     "countries": [
      "Australia"
     ],
-    "gap": "waits_on_outlines",
-    "records": [
-     {
-      "atlas_slug": "au-nsw-epa-contaminated-notified",
-      "atlas_id": "72bdef1614fc2fda",
-      "title": "Contaminated land notified to the EPA, New South Wales (NSW EPA)",
-      "licence_class": "open"
-     },
-     {
-      "atlas_slug": "au-nsw-epa-clm-record-of-notices",
-      "atlas_id": "7c8ed69c4821d0ef",
-      "title": "Contaminated land record of notices, New South Wales (NSW EPA)",
-      "licence_class": "open"
-     },
-     {
-      "atlas_slug": "au-vic-epa-priority-sites",
-      "atlas_id": "ecfa7155cd9c6baf",
-      "title": "Priority Sites Register, Victoria (EPA Victoria)",
-      "licence_class": "open"
-     },
-     {
-      "atlas_slug": "au-vic-epa-priority-sites-areas",
-      "atlas_id": "ef7d25de438c6e16",
-      "title": "Priority Sites Register areas, Victoria (EPA Victoria)",
-      "licence_class": "open"
-     }
-    ],
+    "gap": "not_looked_yet",
     "drafted_from": {
      "table": "au-nl-check-sources-2026-12-05"
     }
@@ -1779,7 +2663,7 @@
  "gap_kinds": {
   "not_looked_yet": "Tobler hasn't looked for a source here yet",
   "no_source_found": "looked: no published source found (not_published where it isn't published as data at all)",
-  "waits_on_outlines": "a province's or state's layer exists, but Tobler can't yet tell which one a site is in (outlines are a new source: Rob's call)",
+  "licence_unconfirmed": "a source exists, but its licence isn't confirmed for commercial use; held until it is",
   "download_only": "published as a download only; hosting it is Rob's call",
   "meaning_differs": "a source exists but measures something else; see candidates"
  },
@@ -1806,37 +2690,37 @@
      "atlas_slug": "au-nntt-determinations",
      "atlas_id": "8fa7060f008aa060",
      "title": "Native title determinations (National Native Title Register), Australia",
-     "licence_class": "stated"
+     "licence_class": "open"
     },
     {
      "atlas_slug": "au-nntt-determination-outcomes",
      "atlas_id": "f64cc3f15f3d5ccf",
      "title": "Native title determination outcomes, Australia",
-     "licence_class": "stated"
+     "licence_class": "open"
     },
     {
      "atlas_slug": "au-nntt-claims-register",
      "atlas_id": "8e8b8467f00e0865",
      "title": "Register of Native Title Claims, Australia",
-     "licence_class": "stated"
+     "licence_class": "open"
     },
     {
      "atlas_slug": "au-nntt-applications-schedule",
      "atlas_id": "a4ccc0c74f6aafd7",
      "title": "Schedule of native title determination applications, Australia",
-     "licence_class": "stated"
+     "licence_class": "open"
     },
     {
      "atlas_slug": "au-nntt-iluas",
      "atlas_id": "8c6257abf59b7e80",
      "title": "Indigenous Land Use Agreements, Australia",
-     "licence_class": "stated"
+     "licence_class": "open"
     },
     {
      "atlas_slug": "au-nntt-rntbcs",
      "atlas_id": "f32bb82f084dbb6b",
      "title": "Registered Native Title Bodies Corporate (prescribed bodies corporate), Australia",
-     "licence_class": "stated"
+     "licence_class": "open"
     }
    ],
    "why": "whether native title exists, is claimed or is under an agreement, and who holds it; the Tribunal says it isn't for cultural heritage matters",
@@ -1878,7 +2762,7 @@
      "atlas_slug": "au-nsw-bushfire-prone-land",
      "atlas_id": "ea5f8d6f9aebcc29",
      "title": "Bush fire prone land, New South Wales",
-     "licence_class": "stated"
+     "licence_class": "open"
     },
     {
      "atlas_slug": "au-vic-bushfire-prone-areas",
@@ -1890,7 +2774,7 @@
      "atlas_slug": "au-wa-bushfire-prone-areas",
      "atlas_id": "dff89fa939732600",
      "title": "Bush fire prone areas (OBRM-026), Western Australia",
-     "licence_class": "stated"
+     "licence_class": "open"
     }
    ],
    "why": "state layers only (needs state outlines); Queensland's and South Australia's not found as services",
@@ -1935,7 +2819,7 @@
      "atlas_slug": "au-indigenous-protected-areas",
      "atlas_id": "868a2b1a726ec1d0",
      "title": "Indigenous Protected Areas (dedicated), Australia",
-     "licence_class": "stated"
+     "licence_class": "open"
     }
    ],
    "why": "could join bio.national-sites; CC BY 3.0",
@@ -2109,7 +2993,8 @@
   {
    "check": "heritage.scheduled-monuments",
    "must": true,
-   "state": "gap"
+   "state": "layer",
+   "partly": true
   },
   {
    "check": "heritage.listed-buildings",
@@ -2215,7 +3100,8 @@
   {
    "check": "ground.council-records",
    "must": false,
-   "state": "gap"
+   "state": "layer",
+   "partly": true
   },
   {
    "check": "ground.ni-land-use",

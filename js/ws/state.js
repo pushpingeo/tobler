@@ -2,6 +2,7 @@
 // the reference data, the places and the runs. No map engine here.
 import * as R from "../reference.js";
 import * as U from "../units.js";
+import { REGION_FILES } from "../ukareas.js";
 import { activity } from "./chat.js";
 // The page's shared state that changes: one object, read and written in place as W.name, never copied into a
 // variable that outlives the call (a copy goes stale). Maps that are only ever filled and emptied (places, runs)
@@ -62,7 +63,7 @@ export let ref;
 
 export function initReference() {
   ref = R.createReference(async (name) => {
-    activity(`Loading ${name === "places" ? "towns and cities" : name === "uk-areas" ? "UK nation and council outlines" : name}…`, true);
+    activity(`Loading ${name === "places" ? "towns and cities" : (REGION_FILES.find((r) => r.layer === name)?.label || name)}…`, true);
     const r = await fetch(asset(`data/ref/${name}.json`));
     if (!r.ok) throw new Error(`Couldn't load the ${name} layer (${r.status}).`);
     return r.json();

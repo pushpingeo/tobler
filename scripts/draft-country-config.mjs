@@ -8,11 +8,14 @@
 //                      does. Taken from the atlas chat's table of 5 Dec and its pack replies of 30 Nov.
 //   atlas-records.json the atlas's curated records (id by the atlas's own rule, title, publisher, licence as stated),
 //                      written by extract-atlas-records.py from the atlas repo's vocab/seeds.
-//   evidence.json      live reads of each layer (fields and values seen), from the atlas-probe Action.
+//   evidence.json      live reads of each layer (fields and values seen), from the atlas-probe Action
+//                      (read-probe-log.mjs turns a probe's log into entries).
+// And the region outlines, data/ref/<part>-areas.json (scripts/build-region-areas.mjs, 7 Dec): a layer or gap for some
+// provinces or states says which (in, or not_in for the rest), and the names are checked against the outlines.
 // What it writes is labelled line by line: every layer says which pack, table and atlas record it came from, its
 // licence as stated, and what the live read saw. No distance is set: practice stays empty, so every reach and must is
 // Tobler's default (taken from UK practice where its why says so), and practice_notes says so per check. Gaps are lines
-// with a kind: not looked yet, no source found, waits on region outlines, a download only, or a source whose meaning
+// with a kind: not looked yet, no source found, a download only, a licence not yet confirmed, or a source whose meaning
 // differs from the check's. Status draft: not reviewed, not evaluated (configuration rule 6).
 // Idempotent: run it twice and nothing changes. Edit map.json and rerun, rather than editing nl.json or au.json by hand,
 // while they're drafts.
@@ -52,12 +55,24 @@ function from(r, slugName, extra = {}) {
   const lic = licenceText(r);
   return { pack: r.file, atlas_slug: slugName, table: map.table, licence_class: classifyLicence(lic).class, ...extra };
 }
+// The outlines a country's regions are matched on (invariant 2). A name in a line must be one of them.
+const regionNames = (part) => {
+  try { return JSON.parse(readFileSync(`data/ref/${part}-areas.json`, "utf8")).features.map((f) => f.properties.name); }
+  catch { return []; }
+};
+function regionsOf(part, cc, x, what) {
+  if (!x.in && !x.not_in) return null;
+  const all = regionNames(part);
+  for (const n of [...(x.in || []), ...(x.not_in || [])]) if (!all.includes(n)) fail(`${what}: ${n} isn't one of ${cc.country}'s outlines (data/ref/${part}-areas.json)`);
+  return x.in || all.filter((n) => !x.not_in.includes(n));
+}
 // What the live read saw for a layer, kept to the fields its line uses.
 function evidenceFor(atlasId, used) {
   const reads = evidence.layers[atlasId];
   if (!reads) return null;
+  const runs = [...new Set(reads.map((e) => e.run || evidence.run))];
   return {
-    probe: `atlas-probe run ${evidence.run}, ${evidence.on}`,
+    probe: `atlas-probe run${runs.length > 1 ? "s" : ""} ${runs.join(", ")}, ${evidence.on}`,
     reads: reads.map((e) => ({ box: e.box, returned: e.returned, read: e.read, ...(e.answer_cut ? { answer_cut: true } : {}),
       fields_missing: used.filter((f) => e.read && !e.fields_seen.includes(f)),
       values_seen: Object.fromEntries(used.filter((f) => e.values_seen[f]).map((f) => [f, e.values_seen[f]])) })),
@@ -69,19 +84,22 @@ function layerLine(part, cc, checkId, L, n) {
   const used = [L.fields?.name, L.fields?.code, L.fields?.class, ...(L.fields?.keep || []), L.filter?.field].filter(Boolean);
   const ev = evidenceFor(r.atlas_id, [...new Set(used)]);
   if (ev) for (const x of ev.reads) if (x.fields_missing.length) fail(`${checkId}: ${L.record} was read live without ${x.fields_missing.join(", ")}`);
-  const id = `${part}.${checkId}.${n > 1 ? slug(L.record.replace(new RegExp(`^${part}-`), "")) : slug(cc.country)}`;
+  const regions = regionsOf(part, cc, L, `${checkId}: ${L.record}`);
+  const id = `${part}.${checkId}.${n > 1 ? slug(L.record.replace(new RegExp(`^${part}-`), "")) : slug(regions ? regions.join(" ") : cc.country)}`;
   return {
-    id, region: cc.country, atlas_id: r.atlas_id,
+    id, region: regions ? regions.join(", ") : cc.country, atlas_id: r.atlas_id,
     record: { title: r.title, publisher: r.publisher, licence: licenceText(r), as_of: ON },
     fields: L.fields,
     ...(L.filter ? { filter: L.filter } : {}),
+    // A province's or state's layer answers only where the site's reach touches that region's outline (7 Dec).
+    ...(regions ? { in: regions } : {}),
     countries: [cc.country],
     // At sea a site has no country yet, so the record's own box decides there (as the UK's offshore layers' extent).
     ...(L.sea ? { where: r.bbox } : {}),
     // Data traits, as the UK's layers carry them: dense (fetched only to the check's own reach), partial, coarse.
     ...Object.fromEntries(["dense", "partial", "coarse"].filter((k) => L[k]).map((k) => [k, true])),
     role: "primary",
-    drafted_from: from(r, L.record, L.note ? { note: L.note } : {}),
+    drafted_from: from(r, L.record, { ...(L.note ? { note: L.note } : {}), ...(r.terms ? { atlas_terms: r.terms } : {}) }),
     evidence: ev,
     approved: null,
   };
@@ -92,21 +110,19 @@ const KIND = {
   no_source_found: (cc, g) => g.text,
   download_only: (cc, g) => g.text,
   meaning_differs: (cc, g) => g.text,
-  waits_on_outlines: (cc, g) => {
-    const recs = g.records.map((s) => record(s).title);
-    const who = g.regions.length === 1 ? `${g.regions[0]} publishes ${recs.length > 1 ? "its own" : "one"}` : `${listWords(g.regions)} publish their own`;
-    return `${who} (${listWords(recs)}), but Tobler can't yet tell which ${cc.regions_word} a site is in${g.also ? `; ${g.also}` : ""}`;
-  },
+  licence_unconfirmed: (cc, g) => g.text,
 };
 function gapLine(part, cc, checkId, g) {
   if (!KIND[g.kind]) fail(`${checkId}: gap kind ${g.kind}`);
   const records = (g.records || []).map((s) => { const r = record(s); return { atlas_slug: s, atlas_id: r.atlas_id, title: r.title, licence_class: classifyLicence(licenceText(r)).class }; });
+  const regions = regionsOf(part, cc, g, `${checkId}: a ${g.kind} gap`);
   return {
-    id: `${part}.${checkId}.${g.kind.replace(/_/g, "-")}${g.regions ? `-${slug(g.regions.join(" "))}` : ""}`,
-    region: cc.country,
+    id: `${part}.${checkId}.${g.kind.replace(/_/g, "-")}${g.in ? `-${slug(g.in.join(" "))}` : g.not_in ? "-elsewhere" : ""}`,
+    region: regions ? regions.join(", ") : cc.country,
     pending: KIND[g.kind](cc, g),
     ...(g.not_published ? { not_published: true } : {}),
-    ask: g.ask || (g.kind === "waits_on_outlines" ? `the ${cc.regions_word}` : undefined),
+    ...(g.ask ? { ask: g.ask } : {}),
+    ...(regions ? { in: regions } : {}),
     countries: [cc.country],
     gap: g.kind,
     ...(records.length ? { records } : {}),
@@ -148,6 +164,18 @@ function widen(c, cc) {
   // A check for some UK councils only (in) keeps that limit for UK sites; elsewhere its own lines decide.
   if (a.in && !c.applies.in_for) { c.applies.in_for = ["United Kingdom"]; changes.push("in_for"); }
   return changes;
+}
+
+// What the country's regions are, for the file's reader (as uk.json's regions): which outlines, and what in means.
+function regionsAbout(part, cc) {
+  let about = null;
+  try { about = JSON.parse(readFileSync(`data/ref/${part}-areas.json`, "utf8")).about; } catch {}
+  if (!about) return null;
+  return {
+    about: `Which ${cc.regions_word}'s layers a site gets is decided on real outlines (invariant 2): data/ref/${part}-areas.json, ${about.source} (${about.editions.join("; ")}), ${about.simplified}, ${about.licence}, built by scripts/build-region-areas.mjs. in: the ${cc.regions_word === "province" ? "provinces" : "states and territories"} a line covers; it's used when the site's footprint, grown by the check's reach, touches one of them (js/ukareas.js). A site on land in ${cc.country} is always in one.`,
+    names: regionNames(part),
+    attribution: about.attribution,
+  };
 }
 
 const out = {};
@@ -198,11 +226,22 @@ for (const [part, cc] of Object.entries(map.countries)) {
   const runs = rows.filter((r) => !["not_here", "sea_not_drafted"].includes(r.state));
   const answered = runs.filter((r) => r.state !== "gap");
   const must = runs.filter((r) => r.must), mustAnswered = must.filter((r) => r.state !== "gap");
+  // Per province or state: a check has a layer there when one of this file's layers covers it (no in, or in naming it)
+  // or a world or European one does. The country's figure counts a layer anywhere in it.
+  const names = regionNames(part);
+  const ownIn = (id, n) => (bindings[id] || []).some((l) => !l.in || l.in.includes(n));
+  const by_region = Object.fromEntries(names.map((n) => {
+    const has = runs.filter((r) => r.state === "wider layer" || ownIn(r.check, n));
+    return [n, { with_layer: has.length, must_with_layer: has.filter((r) => r.must).length }];
+  }));
+  const span = (k) => { const v = Object.values(by_region).map((x) => x[k]); return Math.min(...v) === Math.max(...v) ? `${v[0]}` : `${Math.min(...v)} to ${Math.max(...v)}`; };
   const coverage = {
-    about: `checks that apply to a site on land in ${cc.country} (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one); a layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run`,
+    about: `checks that apply to a site on land in ${cc.country} (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one) somewhere in the country; by_region counts them for a site in each ${cc.regions_word}, since a ${cc.regions_word}'s layer answers only there. A layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run`,
     applies: runs.length, with_layer: answered.length, partly: runs.filter((r) => r.partly).length,
     must: must.length, must_with_layer: mustAnswered.length,
-    figure: `${answered.length} of ${runs.length} checks have a layer; ${mustAnswered.length} of ${must.length} must-checks`,
+    figure: `${answered.length} of ${runs.length} checks have a layer; ${mustAnswered.length} of ${must.length} must-checks`
+      + (names.length ? `; for a site in any one ${cc.regions_word}, ${span("with_layer")} of ${runs.length} and ${span("must_with_layer")} of ${must.length}` : ""),
+    ...(names.length ? { by_region } : {}),
   };
 
   // Practice: none. A note per check that runs here, saying where its distance and must come from.
@@ -228,7 +267,8 @@ for (const [part, cc] of Object.entries(map.countries)) {
     version: DRAFT_VERSION,
     status: "draft",
     how: `machine-made by scripts/draft-country-config.mjs from scripts/draft-config/ (the atlas's seed records at ${atlas.atlas_commit.slice(0, 7)}, the atlas chat's table of 5 Dec, live reads of ${ON}); not reviewed, not evaluated`,
-    drafted: { on: ON, by: "scripts/draft-country-config.mjs", atlas_commit: atlas.atlas_commit, table: map.table, probe_run: evidence.run },
+    drafted: { on: ON, by: "scripts/draft-country-config.mjs", atlas_commit: atlas.atlas_commit, table: map.table, probe_runs: evidence.runs || [evidence.run] },
+    regions: regionsAbout(part, cc),
     coverage,
     regime_note: cc.regime_note,
     practice: [],
@@ -239,7 +279,7 @@ for (const [part, cc] of Object.entries(map.countries)) {
     gap_kinds: {
       not_looked_yet: "Tobler hasn't looked for a source here yet",
       no_source_found: "looked: no published source found (not_published where it isn't published as data at all)",
-      waits_on_outlines: "a province's or state's layer exists, but Tobler can't yet tell which one a site is in (outlines are a new source: Rob's call)",
+      licence_unconfirmed: "a source exists, but its licence isn't confirmed for commercial use; held until it is",
       download_only: "published as a download only; hosting it is Rob's call",
       meaning_differs: "a source exists but measures something else; see candidates",
     },

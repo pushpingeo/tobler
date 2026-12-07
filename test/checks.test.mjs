@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import * as K from "../js/checks.js";
 import { LADDER } from "../js/reach.js";
 import * as turf from "../js/vendor/turf.js";
-import { areasNear } from "../js/ukareas.js";
+import { areasNear, REGION_FILES } from "../js/ukareas.js";
 import { settleDecision } from "../js/industry.js";
 
 let passed = 0;
@@ -14,10 +14,20 @@ import { OSM_KINDS } from "../js/osmchecks.js";
 import { readCatalogue } from "./catalogue.mjs";
 const cat = readCatalogue();
 const box = (lon, lat, d = 0.05) => [lon - d, lat - d, lon + d, lat + d];
-// UK nations and councils on their real outlines (data/ref/uk-areas.json), as the run measures them.
-const UK = JSON.parse(readFileSync(new URL("../data/ref/uk-areas.json", import.meta.url), "utf8"));
-const withAreas = (site) => ("areas" in site ? site : { ...site,
-  areas: areasNear(UK, turf.bboxPolygon(site.bbox), 60, { onLand: !site.offshore && (site.countries || []).includes("United Kingdom") }) });
+// UK nations and councils, Dutch provinces and Australian states on their real outlines (data/ref/*-areas.json), as
+// the run measures them (js/ukareas.js regionsNear, the same files merged, out to 60 km).
+const REGIONS = REGION_FILES.map((r) => ({ ...r, fc: JSON.parse(readFileSync(new URL(`../data/ref/${r.layer}.json`, import.meta.url), "utf8")) }));
+const UK = REGIONS[0].fc;
+const withAreas = (site) => {
+  if ("areas" in site) return site;
+  const g = K.growBox(site.bbox, 60), areas = {};
+  for (const r of REGIONS) {
+    const w = r.window;
+    if (g[2] < w[0] || g[0] > w[2] || g[3] < w[1] || g[1] > w[3]) continue;
+    Object.assign(areas, areasNear(r.fc, turf.bboxPolygon(site.bbox), 60, { onLand: !site.offshore && (site.countries || []).includes(r.country) }));
+  }
+  return { ...site, areas };
+};
 const P = (site, scale, opts) => K.planChecks(cat, withAreas(site), scale, opts);
 const ids = (plans) => plans.map((p) => p.check.id);
 
@@ -377,7 +387,8 @@ await test("the UK pack: where each check applies, and Northern Ireland's listed
   const dfc = lb.check.sources.find((x) => x.region === "Northern Ireland");
   const r = K.fromSources(lb, [{ source: dfc, features: [{ name: "A house", distance_km: 1, extra: { CurrentGra: "B+" } }, { name: "Record only", distance_km: 1.2, extra: { CurrentGra: "Record Only" } }], meta: {} }], LADDER);
   assert.equal(r.count, 1);
-  assert.ok(lb.check.sources.filter((x) => x.in).every((x) => x.dense), "the UK's listed buildings fetched only to their own reach");
+  // Every layer limited to a region (UK nations, AU states since 7 Dec); a gap line is never fetched.
+  assert.ok(lb.check.sources.filter((x) => x.in && !x.pending).every((x) => x.dense), "the UK's listed buildings fetched only to their own reach");
   assert.ok(lb.check.sources.find((x) => x.atlas_id === "c01b690926120ca5").dense, "the Rijksmonumenten too (about 60,000 points)");
 });
 
@@ -584,17 +595,20 @@ await test("in_for (7 Dec): a check for some UK councils keeps that limit for UK
   assert.ok(!P({ bbox: box(4.4, 50.85), countries: ["Belgium"], offshore: false, sea: false }, "local").some((x) => x.check.id === "ground.council-records"));
 });
 
-await test("the AU draft: Perth gets CAPAD for national sites, and the states' heritage registers as a gap beside the national lists", () => {
+await test("the AU draft: Perth gets CAPAD for national sites, and WA's own heritage register beside the national lists (outlines, 7 Dec)", () => {
   const pe = P({ bbox: box(115.86, -31.95), countries: ["Australia"], offshore: false, sea: true, coast_km: 10 }, "regional");
   assert.deepEqual(pe.find((x) => x.check.id === "bio.national-sites").sources.map((x) => x.atlas_id), ["2eebaf74780b369a"]);
   const lb = pe.find((x) => x.check.id === "heritage.listed-buildings").sources;
-  assert.deepEqual(lb.filter((x) => !x.pending).map((x) => x.atlas_id), ["392cae6cd0f61949", "aed8fd81aeede592"]);
-  assert.ok(lb.some((x) => x.pending && /Western Australia/.test(x.pending)), "the state registers wait on outlines, and say so");
+  assert.deepEqual(lb.filter((x) => !x.pending).map((x) => x.atlas_id), ["392cae6cd0f61949", "aed8fd81aeede592", "3b3efd78f912f886"]);
+  assert.ok(!lb.some((x) => x.pending), "no gap in Western Australia: the national lists and WA's register answer");
   assert.ok(!pe.some((x) => x.check.id === "bio.sac"), "no European checks in Australia");
 });
 
 await test("no layer for another country answers for a Dutch or Australian site (7 Dec: the UK's radon grid had only a box)", () => {
-  const own = (c) => (s) => !s.region || [c, "World", "Tropics"].includes(s.region) || /^(EU|Europe)/.test(s.region) || s.tool || s.osm;
+  // A province's or state's line is its country's own: its region names that country's outlines.
+  const mine = (c) => REGIONS.find((r) => r.country === c).fc.features.map((f) => f.properties.name);
+  const own = (c) => (s) => !s.region || [c, "World", "Tropics"].includes(s.region) || /^(EU|Europe)/.test(s.region) || s.tool || s.osm
+    || (s.in?.length && s.in.every((n) => mine(c).includes(n)));
   const sites = [[4.33, 51.75, "Netherlands"], [5.49, 52.22, "Netherlands"], [6.57, 53.22, "Netherlands"], [115.86, -31.95, "Australia"], [146.5, -38.2, "Australia"], [151.2, -33.87, "Australia"]];
   for (const [x, y, c] of sites) for (const sc of ["local", "regional", "global"]) for (const p of P({ bbox: box(x, y), countries: [c], offshore: false, sea: true, coast_km: 3 }, sc))
     for (const s of p.sources) assert.ok(own(c)(s), `${c} ${sc} ${p.check.id} ← ${s.region} ${s.id || ""}`);

@@ -3369,6 +3369,2034 @@
      ]
     }
    }
+  ],
+  "4c505f40f1311973": [
+   {
+    "box": [
+     4.4,
+     51.8,
+     4.9,
+     52.05
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "Onderverdeling",
+     "Oppervlakte"
+    ],
+    "values_seen": {
+     "Onderverdeling": [
+      "NatuurNetwerk Nederland: bestaande en nieuwe natuur"
+     ],
+     "Oppervlakte": [
+      "20.77514498",
+      "0.1205198",
+      "6.4034389",
+      "6.60530622",
+      "380.66858771",
+      "0.11129192"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "7f87520e311460a7": [
+   {
+    "box": [
+     4.4,
+     51.8,
+     4.9,
+     52.05
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "Created_Date",
+     "Geometry_Hash",
+     "Herziening",
+     "Onderverdeling",
+     "Programma",
+     "Symbool_Onderverdeling",
+     "Symbool_Werkingsgebied",
+     "UUID_Onderverdeling",
+     "UUID_Werkingsgebied",
+     "Verordening",
+     "Visie",
+     "Werkingsgebied"
+    ],
+    "values_seen": {
+     "Created_Date": [
+      "2026-06-25T08:54:00Z"
+     ],
+     "Geometry_Hash": [
+      "E80FE63024D0F52B3153341BBF4F7F8957072209AFDF3CEF83F13F3ED3C2E845"
+     ],
+     "Herziening": [
+      "Herziening 2025 - Vastgesteld PS"
+     ],
+     "Onderverdeling": [
+      "Gebied met hoge of zeer hoge bekende archeologische waarde"
+     ],
+     "Programma": [
+      "Nee"
+     ],
+     "Symbool_Onderverdeling": [
+      "S104"
+     ],
+     "Symbool_Werkingsgebied": [
+      "ES204"
+     ],
+     "UUID_Onderverdeling": [
+      "2714E61D-8060-4C32-B891-F2C852429D31"
+     ],
+     "UUID_Werkingsgebied": [
+      "2CDA4146-6C5F-4052-9A7B-693C81CED703"
+     ],
+     "Verordening": [
+      "Ja"
+     ],
+     "Visie": [
+      "Nee"
+     ],
+     "Werkingsgebied": [
+      "Gebied met hoge of zeer hoge bekende archeologische waarde"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "b2675ae9e3899f3a": [
+   {
+    "box": [
+     4.4,
+     51.8,
+     4.9,
+     52.05
+    ],
+    "returned": 11,
+    "read": 11,
+    "fields_seen": [
+     "Created_Date",
+     "Geometry_Hash",
+     "Herziening",
+     "Onderverdeling",
+     "Programma",
+     "Symbool_Onderverdeling",
+     "Symbool_Werkingsgebied",
+     "UUID_Onderverdeling",
+     "UUID_Werkingsgebied",
+     "Verordening",
+     "Visie",
+     "Werkingsgebied"
+    ],
+    "values_seen": {
+     "Created_Date": [
+      "2026-06-25T08:54:00Z"
+     ],
+     "Geometry_Hash": [
+      "7BA057D2795ADA07A453C3EFEA7AE9E7DFBF64F5CAB1C0DA045E071C630B119E"
+     ],
+     "Herziening": [
+      "Herziening 2025 - Vastgesteld PS"
+     ],
+     "Onderverdeling": [
+      "Stiltegebied"
+     ],
+     "Programma": [
+      "Nee"
+     ],
+     "Symbool_Onderverdeling": [
+      "ES035"
+     ],
+     "Symbool_Werkingsgebied": [
+      "ES209"
+     ],
+     "UUID_Onderverdeling": [
+      "DD2DA947-9E7B-4A35-A916-EB92C7A6F4F7"
+     ],
+     "UUID_Werkingsgebied": [
+      "29B5B601-8CC8-46E1-91E3-59D42BBA5D7C"
+     ],
+     "Verordening": [
+      "Ja"
+     ],
+     "Visie": [
+      "Nee"
+     ],
+     "Werkingsgebied": [
+      "Stiltegebied"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "1ca59aff62d63b99": [
+   {
+    "box": [
+     4.4,
+     51.8,
+     4.9,
+     52.05
+    ],
+    "returned": 15,
+    "read": 15,
+    "fields_seen": [
+     "Created_Date",
+     "Geometry_Hash",
+     "Herziening",
+     "Onderverdeling",
+     "Programma",
+     "Symbool_Onderverdeling",
+     "Symbool_Werkingsgebied",
+     "UUID_Onderverdeling",
+     "UUID_Werkingsgebied",
+     "Verordening",
+     "Visie",
+     "Werkingsgebied"
+    ],
+    "values_seen": {
+     "Created_Date": [
+      "2026-06-25T08:54:00Z"
+     ],
+     "Geometry_Hash": [
+      "2688415F71D364F514AF73B78A4BA727A30C5788CE9B4159D05877E2EB3E73DE"
+     ],
+     "Herziening": [
+      "Herziening 2025 - Vastgesteld PS"
+     ],
+     "Onderverdeling": [
+      "Veenweiden"
+     ],
+     "Programma": [
+      "Ja"
+     ],
+     "Symbool_Onderverdeling": [
+      "S212"
+     ],
+     "Symbool_Werkingsgebied": [
+      "S212"
+     ],
+     "UUID_Onderverdeling": [
+      "9F803857-91C5-44FE-96BE-6F1A56A54CB3"
+     ],
+     "UUID_Werkingsgebied": [
+      "9B052A56-7CB4-4141-B353-31BBFFB18108"
+     ],
+     "Verordening": [
+      "Ja"
+     ],
+     "Visie": [
+      "Ja"
+     ],
+     "Werkingsgebied": [
+      "Veenweiden"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "26aeef445477115c": [
+   {
+    "box": [
+     4.4,
+     51.8,
+     4.9,
+     52.05
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "Bodemclassificatie_code",
+     "Bodemclassificatie_naam",
+     "Bodemhelling",
+     "Bodemprofiel_code",
+     "Bodemprofiel_naam",
+     "Legenda",
+     "Legenda_versimpeld",
+     "vlak_ID"
+    ],
+    "values_seen": {
+     "Bodemclassificatie_code": [
+      "Mn35A",
+      "Mo20A",
+      "MOb75",
+      "Mn45A",
+      "Wg",
+      "Wo"
+     ],
+     "Bodemclassificatie_naam": [
+      "Kalkrijke poldervaaggronden; lichte klei, profielverloop 5",
+      "Kalkrijke nesvaaggronden; zware zavel",
+      "Gorsvaaggronden; zware zavel en klei; geen zand beginnend ondieper dan 0.8 m",
+      "Kalkrijke poldervaaggronden; zware klei, profielverloop 5",
+      "Moerige eerdgronden met een moerige bovengrond of moerige tussenlaag op gerijpte zavel of klei",
+      "Moerige eerdgronden met een moerige bovengrond of moerige tussenlaag op niet-gerijpte zavel of klei"
+     ],
+     "Bodemhelling": [
+      "Niet opgenomen"
+     ],
+     "Bodemprofiel_code": [
+      "eMn35A",
+      "Mo20A",
+      "MOb75",
+      "Mn45A",
+      "Wgl",
+      "Wol"
+     ],
+     "Bodemprofiel_naam": [
+      "Kalkrijke poldervaaggronden; lichte klei, profielverloop 5",
+      "Kalkrijke nesvaaggronden; zware zavel",
+      "Gorsvaaggronden; zware zavel en klei; geen zand beginnend ondieper dan 0.8 m",
+      "Kalkrijke poldervaaggronden; zware klei, profielverloop 5",
+      "Moerige eerdgronden met een moerige bovengrond of moerige tussenlaag op gerijpte zavel of klei",
+      "Moerige eerdgronden met een moerige bovengrond of moerige tussenlaag op niet-gerijpte zavel of klei"
+     ],
+     "Legenda": [
+      "Mn35A",
+      "Mo20A",
+      "MOb75",
+      "Mn45A",
+      "Wg",
+      "Wo"
+     ],
+     "Legenda_versimpeld": [
+      "Zeekleigronden",
+      "Niet-gerijpte Zeekleigronden",
+      "Moerige gronden",
+      "Zeeikleigronden",
+      "Veengronden"
+     ],
+     "vlak_ID": [
+      "V2025-1..soilarea.0000011990",
+      "V2025-1..soilarea.0000012076",
+      "V2025-1..soilarea.0000012097",
+      "V2025-1..soilarea.0000012180",
+      "V2025-1..soilarea.0000012203",
+      "V2025-1..soilarea.0000011565"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "b822efc24a0a7512": [
+   {
+    "box": [
+     3.5,
+     51.4,
+     4,
+     51.6
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "code",
+     "corsa",
+     "eindconclusie",
+     "gemeente",
+     "hyperlink",
+     "locatie",
+     "objectid",
+     "plaats",
+     "stuknummer"
+    ],
+    "values_seen": {
+     "code": [
+      "RMW0707510",
+      "ZE0450908",
+      "ZE1250909",
+      "ZE0200904",
+      "ZE0700905",
+      "ZE1250904"
+     ],
+     "corsa": [
+      "RMW0707510",
+      "RMW0709996",
+      "RMW0710220",
+      "RMW0710264",
+      "RMW0710043",
+      "RMW0710214"
+     ],
+     "eindconclusie": [
+      "5",
+      "3",
+      "1",
+      "2"
+     ],
+     "gemeente": [
+      "Kapelle",
+      "Kloetinge",
+      "Veere",
+      "Borsele",
+      "Mariekerke",
+      "Borssele"
+     ],
+     "hyperlink": [
+      "https://www.zeeland.nl/digitaal-archief/RMW0707510",
+      "https://www.zeeland.nl/digitaal-archief/RMW0709996",
+      "https://www.zeeland.nl/digitaal-archief/RMW0710220",
+      "https://www.zeeland.nl/digitaal-archief/RMW0710264",
+      "https://www.zeeland.nl/digitaal-archief/RMW0710043",
+      "https://www.zeeland.nl/digitaal-archief/RMW0710214"
+     ],
+     "locatie": [
+      "Biezelingseweg",
+      "Zomerweg",
+      "Hof Popkensburg",
+      "Zakpolder J. Huipjesweel",
+      "Rapernburgseweg",
+      "Kanaalweg westzijde"
+     ],
+     "objectid": [
+      "6",
+      "8",
+      "16",
+      "17",
+      "19",
+      "20"
+     ],
+     "plaats": [
+      "Biezelinge",
+      "Kloetinge",
+      "Sint Laurens",
+      "Ovezande",
+      "Meliskerke",
+      "Veere"
+     ],
+     "stuknummer": [
+      "RMW0707510",
+      "RMW0709996",
+      "RMW0710220",
+      "RMW0710264",
+      "RMW0710043",
+      "RMW0710214"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "56b77c065cb619e9": [
+   {
+    "box": [
+     4.6,
+     52.3,
+     5,
+     52.6
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "adres",
+     "gemeente_n",
+     "loc_code",
+     "loc_naam",
+     "n1",
+     "objectid",
+     "pcode",
+     "plaats",
+     "wbb_code",
+     "x",
+     "y"
+    ],
+    "values_seen": {
+     "adres": [
+      "Kraggeveenstraat",
+      "Van IJsendijkstraat",
+      "Purmerweg 11-17",
+      "Lagendijk",
+      "Heerenduinweg",
+      "Amsterdamseweg"
+     ],
+     "gemeente_n": [
+      "Purmerend",
+      "Uitgeest",
+      "Velsen",
+      "Waterland",
+      "Wormerland",
+      "Beemster"
+     ],
+     "loc_code": [
+      "NH043900004",
+      "NH043900002",
+      "NH043900003",
+      "NH045000001",
+      "NH045300005",
+      "NH045300001"
+     ],
+     "loc_naam": [
+      "Stortplaats Purmerringvaart",
+      "vml. stortplaats de Koog",
+      "Purmerweg 11-17",
+      "vml stortplaats LAGENDIJK",
+      "Stortplaats Gijzenvelt (EX SUB.L.335/00",
+      "Stortplaats Velsen"
+     ],
+     "n1": [
+      "161",
+      "162",
+      "163",
+      "172",
+      "178",
+      "179"
+     ],
+     "objectid": [
+      "1",
+      "2",
+      "3",
+      "12",
+      "18",
+      "19"
+     ],
+     "pcode": [
+      "1141MK",
+      "1442LC",
+      "1441RA",
+      "1911MT",
+      "1973XT",
+      " "
+     ],
+     "plaats": [
+      "1141MK PURMEREND",
+      "1442LC PURMEREND",
+      "1441RA PURMEREND",
+      "1911MT UITGEEST",
+      "1973XT IJMUIDEN",
+      "VELSEN-ZUID"
+     ],
+     "wbb_code": [
+      "2850004",
+      "2850002",
+      "1",
+      "3250001",
+      "3350005",
+      "3350001"
+     ],
+     "x": [
+      "126375",
+      "127803",
+      "126100",
+      "111500",
+      "101541",
+      "106774"
+     ],
+     "y": [
+      "501396",
+      "503420",
+      "502061",
+      "504428",
+      "496252",
+      "495719"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "dda78b96ce8f48f7": [
+   {
+    "box": [
+     150.8,
+     -33.95,
+     151.1,
+     -33.75
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "AccountablePartyID",
+     "AcountablePartyName",
+     "Address",
+     "EPL",
+     "EnvironmentalManagementCategory",
+     "LGA",
+     "LocationName",
+     "LotDPs",
+     "OBJECTID",
+     "Postcode",
+     "PrimaryFeeBasedActivity",
+     "PrimaryScheduledActivity",
+     "RiskLevel",
+     "State",
+     "Status",
+     "Suburb"
+    ],
+    "values_seen": {
+     "AccountablePartyID": [
+      "ORG-92"
+     ],
+     "AcountablePartyName": [
+      "GAMUDA ENGINEERING PTY LTD",
+      "BRANDOWN PTY. LIMITED",
+      "NULON PRODUCTS AUSTRALIA PTY LTD",
+      "SIMS GROUP AUSTRALIA HOLDINGS LIMITED",
+      "AUSSIE SKIPS RECYCLING PTY LTD",
+      "PAPER TRADE PROCESSING (AUST) PTY LTD"
+     ],
+     "Address": [
+      "THE BAYS WATER TREATMENT PLANT ,ROZELLE NSW 2039",
+      "90 RANGE ROAD CECIL PARK NSW 2178",
+      "17 Yulong Close",
+      "35-37 FRANK STREET",
+      "13 Bellfrog Street",
+      "49 Heathcote Road"
+     ],
+     "EPL": [
+      "22113",
+      "5186",
+      "20107",
+      "2950",
+      "21256",
+      "20887"
+     ],
+     "EnvironmentalManagementCategory": [
+      "B"
+     ],
+     "LGA": [
+      "INNER WEST",
+      "LIVERPOOL",
+      "FAIRFIELD",
+      "STRATHFIELD",
+      "CITY OF PARRAMATTA",
+      "CUMBERLAND"
+     ],
+     "LocationName": [
+      "BRANDOWN PTY LIMITED",
+      "Nulon Products Australia Pty Limited",
+      "ResourceCo",
+      "Aussie Recycling Greenacre",
+      "Paper Trade Processing (Aust) Pty Ltd",
+      "Mirotone Pty Ltd"
+     ],
+     "LotDPs": [
+      "50//DP1313694,382//DP1277236"
+     ],
+     "OBJECTID": [
+      "17593",
+      "17601",
+      "17605",
+      "17607",
+      "17609",
+      "17610"
+     ],
+     "Postcode": [
+      "2039",
+      "2178",
+      "2170",
+      "2164",
+      "2190",
+      "2144"
+     ],
+     "PrimaryFeeBasedActivity": [
+      "Other extractive activities",
+      "Petroleum products and fuel production (general)",
+      "Scrap metal processing",
+      "Waste storage - other types of waste",
+      "Recovery of general waste",
+      "Toxic substance production"
+     ],
+     "PrimaryScheduledActivity": [
+      "Miscellaneous licensed discharge to waters (at any time)",
+      "Extractive activities",
+      "Petroleum products and fuel production - Petroleum products and fuel production (general)",
+      "Metallurgical activities - Scrap metal processing",
+      "Waste storage",
+      "Resource recovery - Recovery of general waste"
+     ],
+     "RiskLevel": [
+      "h1",
+      "Level 2",
+      "Level 1",
+      "Level 3"
+     ],
+     "State": [
+      "NSW"
+     ],
+     "Status": [
+      "Active",
+      "Issued",
+      "Surrendered",
+      "Refused"
+     ],
+     "Suburb": [
+      "PYRMONT",
+      "KEMPS CREEK",
+      "MOOREBANK",
+      "WETHERILL PARK",
+      "GREENACRE",
+      "CHIPPING NORTON"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "0ae1001313dcb65a": [
+   {
+    "box": [
+     152.95,
+     -27.55,
+     153.1,
+     -27.42
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "adjacent",
+     "conditions_type",
+     "effective_date",
+     "era",
+     "era_category",
+     "era_threshold",
+     "grant_date",
+     "location_type",
+     "objectid",
+     "permit_link",
+     "permit_ref_no",
+     "permit_type",
+     "permit_version",
+     "primary_holder",
+     "site",
+     "site_modified",
+     "status"
+    ],
+    "values_seen": {
+     "adjacent": [
+      "No",
+      "Yes"
+     ],
+     "conditions_type": [
+      "Variation",
+      "Site-specific",
+      "Standard"
+     ],
+     "effective_date": [
+      "1758672000000",
+      "1383523200000",
+      "1695945600000",
+      "1616716800000",
+      "1283731200000",
+      "1289779200000"
+     ],
+     "era": [
+      "ERA 63 - Sewage Treatment",
+      "ERA 16 - Extraction and Screening",
+      "ERA 33 - Crushing, milling, grinding or screening",
+      "ERA 51 - Road tunnel ventilation stack operation",
+      "ERA 62 - Resource recovery and transfer facility operation",
+      "ERA 47 - Timber milling and woodchipping"
+     ],
+     "era_category": [
+      "Water treatment services",
+      "Extractive activities",
+      "Miscellaneous activities",
+      "Transport and maritime services",
+      "Waste management",
+      "Sawmilling, woodchipping, and timber and laminated product manufacturing"
+     ],
+     "era_threshold": [
+      "2 - Operating a sewage pumping station mentioned in subsection (1)(b)",
+      "2(a) - Extracting, other than by dredging, in a year, the following quantity of material - 5,000t to 100,000t",
+      "3(a) - Screening, in a year, the following quantity of material - 5,000t to 100,000t",
+      "Crushing, grinding, milling or screening more than 5000t of material in a year",
+      "Operating a road tunnel ventilation stack",
+      "1(a) - Operating a facility for receiving and sorting, dismantling, baling or temporarily storing scrap metal, non-putrescible waste or green waste only"
+     ],
+     "grant_date": [
+      "1758672000000",
+      "1669248000000",
+      "1695945600000",
+      "1616716800000",
+      "1283731200000",
+      "1289779200000"
+     ],
+     "location_type": [
+      "Lot Plan",
+      "Address",
+      "Adjacent To Lot Plan"
+     ],
+     "objectid": [
+      "757",
+      "1569",
+      "2831",
+      "3110",
+      "3117",
+      "3159"
+     ],
+     "permit_link": [
+      "https://apps.des.qld.gov.au/public-register/results/ea.php?reference=EA0001209",
+      "https://apps.des.qld.gov.au/public-register/results/ea.php?reference=EPPR00952413",
+      "https://apps.des.qld.gov.au/public-register/results/ea.php?reference=EPPR02587314",
+      "https://apps.des.qld.gov.au/public-register/results/ea.php?reference=EA0002378",
+      "https://apps.des.qld.gov.au/public-register/results/ea.php?reference=EPPR00615713",
+      "https://apps.des.qld.gov.au/public-register/results/ea.php?reference=EPPR00371613"
+     ],
+     "permit_ref_no": [
+      "EA0001209",
+      "EPPR00952413",
+      "EPPR02587314",
+      "EA0002378",
+      "EPPR00615713",
+      "EPPR00371613"
+     ],
+     "permit_type": [
+      "Prescribed ERA"
+     ],
+     "permit_version": [
+      "14",
+      "2",
+      "5",
+      "1",
+      "3",
+      "6"
+     ],
+     "primary_holder": [
+      "CENTRAL SEQ DISTRIBUTOR-RETAILER AUTHORITY",
+      "BRISBANE CITY COUNCIL",
+      "QUEENSLAND MOTORWAYS SERVICES PTY LIMITED",
+      "BROKEN CAR COLLECTION PTY. LTD.",
+      "AUSTRAL PLYWOODS PTY. LTD.",
+      "DULUXGROUP (AUSTRALIA) PTY LTD"
+     ],
+     "site": [
+      "382/SL6788",
+      "6/RP13342",
+      "1/SP266267",
+      "50 Macbarry Pl, ROCKLEA, QLD 4106",
+      "3/RP172219",
+      "1/RP223672"
+     ],
+     "site_modified": [
+      "382SL6788",
+      "6RP13342",
+      "1SP266267",
+      "50 Macbarry ROCKLEA, QLD 4106",
+      "3RP172219",
+      "1RP223672"
+     ],
+     "status": [
+      "Granted",
+      "Suspended"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "36077cbc2b19b3af": [
+   {
+    "box": [
+     147.2,
+     -42.95,
+     147.4,
+     -42.8
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "ACTIVITY_CATEGORY",
+     "CLIENT_NAME",
+     "COMPANY_OR_BUSINESS_NO",
+     "EASTING",
+     "LIST_GUID",
+     "NORTHING",
+     "OBJECTID",
+     "PREMISES_NAME",
+     "SITEID"
+    ],
+    "values_seen": {
+     "ACTIVITY_CATEGORY": [
+      "Contaminated Sites (Currently Regulated)",
+      "Miscellaneous",
+      "Waste Treatment and Disposal",
+      "Food Production and Animal and Plant Processing",
+      "Materials Handling",
+      "Petroleum and Chemical Activities"
+     ],
+     "CLIENT_NAME": [
+      "TASMANIAN PORTS CORPORATION PTY LTD",
+      "ALPHA PTY LTD",
+      "MR KENNETH LANE",
+      "TASMANIAN WATER & SEWERAGE CORPORATION PTY LTD",
+      "SYMIC DEVELOPMENTS PTY LTD",
+      "REPROCESS TAS PTY LTD"
+     ],
+     "COMPANY_OR_BUSINESS_NO": [
+      "114 161 938",
+      "009 492 862",
+      "11 111 111 111",
+      "162 220 653",
+      "612 577 796",
+      "639 418 429"
+     ],
+     "EASTING": [
+      "527767",
+      "526312",
+      "529694",
+      "527698",
+      "522560",
+      "528467"
+     ],
+     "LIST_GUID": [
+      "{71d3c6c5-3f59-4a09-a1a0-a6bf73de4001}",
+      "{6d1b304f-7a0a-4384-973e-22a42daf711a}",
+      "{f31dd58e-ac03-4bd0-b146-a6856d6a6a3a}",
+      "{8c12f3d8-fc61-4210-be4e-534213ce0417}",
+      "{58ec5925-5148-4d63-b719-9ac0bf20c4ec}",
+      "{4e5897d8-5742-48dc-b793-dca48bdfe76e}"
+     ],
+     "NORTHING": [
+      "5252410",
+      "5252140",
+      "5253199",
+      "5252631",
+      "5256610",
+      "5260628"
+     ],
+     "OBJECTID": [
+      "62",
+      "63",
+      "65",
+      "66",
+      "86",
+      "91"
+     ],
+     "PREMISES_NAME": [
+      "Not provided",
+      "MACQUARIE POINT SEWAGE PUMPING STATION",
+      "SCOTTS ROAD WASTE RECYCLING DEPOT",
+      "GLENORCHY WASTE DEPOT",
+      "ANGLESEA BARRACKS",
+      "MCROBIES GULLY WASTE DEPOT"
+     ],
+     "SITEID": [
+      "5709",
+      "5651",
+      "5701",
+      "6889",
+      "6116",
+      "6863"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "5e29dc2787eb459d": [
+   {
+    "box": [
+     144.9,
+     -37.86,
+     145.02,
+     -37.77
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "HERITAGE_OBJECT",
+     "HERMES_NUM",
+     "ID",
+     "OBJECTID",
+     "SITE_NAME",
+     "Shape_Area",
+     "Shape_Length",
+     "UFI",
+     "UFI_CREATED",
+     "VDPID",
+     "VHI_NUM"
+    ],
+    "values_seen": {
+     "HERITAGE_OBJECT": [
+      "N"
+     ],
+     "HERMES_NUM": [
+      "9331",
+      "9794",
+      "9139",
+      "10348",
+      "9259",
+      "12140"
+     ],
+     "ID": [
+      "127411",
+      "128111",
+      "125594",
+      "158132",
+      "127876",
+      "157198"
+     ],
+     "OBJECTID": [
+      "1",
+      "16",
+      "17",
+      "21",
+      "24",
+      "33"
+     ],
+     "SITE_NAME": [
+      "181-183 KING STREET",
+      "25 ELIZABETH STREET",
+      "212-224 KING STREET",
+      "YARRA BEND PARK NORTHCOTE 1",
+      "231-233 RUSSELL STREET",
+      "WEST MELBOURNE RUBBISH TIPS AND DUDLEY FLATS SITE"
+     ],
+     "Shape_Area": [
+      "2.24102659593778e-8",
+      "1.3187201701771542e-8",
+      "5.728031639878208e-8",
+      "0.00014121724598997214",
+      "1.61873486696902e-8",
+      "0.00005597680194528743"
+     ],
+     "Shape_Length": [
+      "0.0007087070803111321",
+      "0.0005661889948588769",
+      "0.0009765508396361707",
+      "0.1440125912600983",
+      "0.000565795466969338",
+      "0.044727225892978464"
+     ],
+     "UFI": [
+      "1455555",
+      "1456259",
+      "1453735",
+      "1467559",
+      "1456024",
+      "1467685"
+     ],
+     "UFI_CREATED": [
+      "1587644774000",
+      "1587644776000",
+      "1587644768000",
+      "1768362242000",
+      "1587644775000",
+      "1774483705000"
+     ],
+     "VDPID": [
+      "15891",
+      "16593",
+      "13909",
+      "175",
+      "16358",
+      "347"
+     ],
+     "VHI_NUM": [
+      "H7822-1416",
+      "H7822-1880",
+      "H7822-1224",
+      "H7922-0142",
+      "H7822-1344",
+      "H7822-0312"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "55e692cc1e2515d7": [
+   {
+    "box": [
+     151.15,
+     -33.92,
+     151.25,
+     -33.84
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "ADDRESS",
+     "HOITEMID",
+     "ITEMNAME",
+     "LALC",
+     "LAST_CORPORATE_UPLOAD",
+     "LAST_UPDATE",
+     "LGA",
+     "LISTING",
+     "LISTINGNO",
+     "LISTING_DATE",
+     "OBJECTID",
+     "PLANNO",
+     "Shape.STArea()",
+     "Shape.STLength()",
+     "TYPE",
+     "VerDate"
+    ],
+    "values_seen": {
+     "ADDRESS": [
+      "1-3 Manning Street Potts Point",
+      "97 Elizabeth Bay Road Elizabeth Bay",
+      "102 Elizabeth Bay Road Elizabeth Bay",
+      "43 St Marks Road Randwick",
+      "66 Frenchmans Road Randwick",
+      "43 St Pauls Street Randwick"
+     ],
+     "HOITEMID": [
+      "5045157",
+      "5045193",
+      "5054714",
+      "5045400",
+      "5045459",
+      "5045406"
+     ],
+     "ITEMNAME": [
+      "Tusculum",
+      "Tresco, grounds and trees",
+      "Ashton and its grounds",
+      "Rathven",
+      "Venice",
+      "Ritz Theatre"
+     ],
+     "LALC": [
+      "LA PEROUSE"
+     ],
+     "LAST_CORPORATE_UPLOAD": [
+      "1795737600000"
+     ],
+     "LAST_UPDATE": [
+      "1770595200000"
+     ],
+     "LGA": [
+      "SYDNEY",
+      "RANDWICK",
+      "WOOLLAHRA"
+     ],
+     "LISTING": [
+      "SHR"
+     ],
+     "LISTINGNO": [
+      "00027",
+      "00780",
+      "01684",
+      "00139",
+      "00175",
+      "00348"
+     ],
+     "LISTING_DATE": [
+      "923011200000",
+      "1069200000000",
+      "961718400000",
+      "1100822400000",
+      "954115200000",
+      "942883200000"
+     ],
+     "OBJECTID": [
+      "628",
+      "630",
+      "631",
+      "633",
+      "634",
+      "635"
+     ],
+     "PLANNO": [
+      "178",
+      "1863",
+      "1919",
+      "497",
+      "428",
+      "832"
+     ],
+     "Shape.STArea()": [
+      "1.4343876900399334e-7",
+      "3.1898329778393313e-7",
+      "2.0295362853443944e-7",
+      "2.1076711504139698e-7",
+      "8.225316177976195e-8",
+      "5.65588122881819e-8"
+     ],
+     "Shape.STLength()": [
+      "0.0019538834155840255",
+      "0.0026837711853496342",
+      "0.002063175061886699",
+      "0.0019007008678125895",
+      "0.0011983979100129954",
+      "0.0010707962636045535"
+     ],
+     "TYPE": [
+      "Built",
+      "Complex / Group"
+     ],
+     "VerDate": [
+      "1796050834000"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "b4f5f4ab73f3734f": [
+   {
+    "box": [
+     144.9,
+     -37.86,
+     145.02,
+     -37.77
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "HERITAGE_OBJECT",
+     "HERMES_NUM",
+     "ID",
+     "OBJECTID",
+     "SITE_NAME",
+     "Shape_Area",
+     "Shape_Length",
+     "UFI",
+     "UFI_CREATED",
+     "VDPID",
+     "VHR_NUM"
+    ],
+    "values_seen": {
+     "HERITAGE_OBJECT": [
+      "N"
+     ],
+     "HERMES_NUM": [
+      "809",
+      "5968",
+      "708",
+      "13088",
+      "2764",
+      "770"
+     ],
+     "ID": [
+      "119343",
+      "156904",
+      "124382",
+      "112889",
+      "124067",
+      "123657"
+     ],
+     "OBJECTID": [
+      "13",
+      "14",
+      "16",
+      "24",
+      "34",
+      "44"
+     ],
+     "SITE_NAME": [
+      "PRINCES WALK VAULTS",
+      "YARRA BEND PARK",
+      "FORMER MELBOURNE TRAMWAY & OMNIBUS COMPANY BUILD",
+      "YAN YEAN WATER SUPPLY SYSTEM",
+      "NICHOLAS BUILDING",
+      "WELSH CHURCH & HALL"
+     ],
+     "Shape_Area": [
+      "4.5612164336247014e-7",
+      "0.0001300000760505791",
+      "9.417535987738829e-8",
+      "0.00003859589489638276",
+      "1.0308582135683023e-7",
+      "1.1317246444885915e-7"
+     ],
+     "Shape_Length": [
+      "0.004846454075107845",
+      "0.14076174178352116",
+      "0.0012977602442914786",
+      "0.19563616215370871",
+      "0.0013253623204412502",
+      "0.001467868978287025"
+     ],
+     "UFI": [
+      "1447455",
+      "1457013",
+      "1452516",
+      "1440962",
+      "1452199",
+      "1451787"
+     ],
+     "UFI_CREATED": [
+      "1587644750000",
+      "1617941066000",
+      "1587644765000",
+      "1587644729000",
+      "1587644764000",
+      "1587644762000"
+     ],
+     "VDPID": [
+      "7237",
+      "195",
+      "12546",
+      "442",
+      "12213",
+      "11824"
+     ],
+     "VHR_NUM": [
+      "H0646",
+      "H2398",
+      "H0785",
+      "H2333",
+      "H2119",
+      "H0536"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "b19cd3b661b2c825": [
+   {
+    "box": [
+     152.95,
+     -27.55,
+     153.1,
+     -27.42
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "accuracy",
+     "area_sqm",
+     "entrydate",
+     "objectid",
+     "place_id",
+     "placename",
+     "status"
+    ],
+    "values_seen": {
+     "accuracy": [
+      "actual",
+      "estimated"
+     ],
+     "area_sqm": [
+      "570",
+      "475",
+      "1876",
+      "29733",
+      "3044",
+      "671"
+     ],
+     "entrydate": [
+      "719625600000",
+      "881712000000",
+      "714355200000",
+      "1121126400000",
+      "1122854400000",
+      "1112745600000"
+     ],
+     "objectid": [
+      "2",
+      "4",
+      "5",
+      "9",
+      "10",
+      "14"
+     ],
+     "place_id": [
+      "600140",
+      "600071",
+      "600120",
+      "600124",
+      "600113",
+      "602539"
+     ],
+     "placename": [
+      "Regent Building",
+      "Ann Street Presbyterian Church",
+      "McDonnell & East Ltd Building",
+      "Brisbane Grammar School",
+      "Queensland Club",
+      "Norman Hotel"
+     ],
+     "status": [
+      "State heritage place"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "3b3efd78f912f886": [
+   {
+    "box": [
+     115.8,
+     -32,
+     115.92,
+     -31.9
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "cluster",
+     "date_modif",
+     "her_record",
+     "lga",
+     "location",
+     "more_info",
+     "objectid",
+     "place_name",
+     "place_no",
+     "shape_leng",
+     "st_area(shape)",
+     "st_perimeter(shape)"
+    ],
+    "values_seen": {
+     "cluster": [
+      "N",
+      "Y"
+     ],
+     "date_modif": [
+      "1339113600000",
+      "1340064000000",
+      "1423526400000",
+      "1343347200000",
+      "1438128000000",
+      "1344470400000"
+     ],
+     "her_record": [
+      "State Register Place",
+      "Child of State Register Place"
+     ],
+     "lga": [
+      "Bayswater",
+      "Vincent",
+      "Perth",
+      "Perth, Subiaco",
+      "Nedlands"
+     ],
+     "location": [
+      "90 Guildford Rd, Mount Lawley",
+      "12 & 22 Lindsay St, Perth",
+      "156-184 Lake St, Perth",
+      "132 William St, Perth",
+      "464-468 Murray St, Perth",
+      "491-493 Wellington St, Perth"
+     ],
+     "more_info": [
+      "https://inherit.dplh.wa.gov.au/public/p/669",
+      "https://inherit.dplh.wa.gov.au/public/p/996",
+      "https://inherit.dplh.wa.gov.au/public/p/1000",
+      "https://inherit.dplh.wa.gov.au/public/p/1178",
+      "https://inherit.dplh.wa.gov.au/public/p/1330",
+      "https://inherit.dplh.wa.gov.au/public/p/1627"
+     ],
+     "objectid": [
+      "241",
+      "397",
+      "398",
+      "472",
+      "533",
+      "597"
+     ],
+     "place_name": [
+      "Albany Bell Hatchery (fmr)",
+      "Lindsay Street Flour Mill & Bakery Complex",
+      "Baker's Terrace",
+      "Commercial Building",
+      "W D & H O Wills Warehouse (fmr)",
+      "Bairds Building (fmr)"
+     ],
+     "place_no": [
+      "669",
+      "996",
+      "1000",
+      "1178",
+      "1330",
+      "1627"
+     ],
+     "shape_leng": [
+      "0.00289428",
+      "0.0016454400000000002",
+      "0.00267429",
+      "0.00058424",
+      "0.00148425",
+      "0.0009457600000000001"
+     ],
+     "st_area(shape)": [
+      "3.0266558295069454e-7",
+      "1.2512984433145238e-7",
+      "3.0643917321347644e-7",
+      "1.6033310902457385e-8",
+      "1.3366677069760388e-7",
+      "4.9253341799925406e-8"
+     ],
+     "st_perimeter(shape)": [
+      "0.0028942810647006926",
+      "0.0016454359463454965",
+      "0.0026742921675935046",
+      "0.0005842445755573371",
+      "0.001484249798032428",
+      "0.0009457621944448959"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "6683cee900a98c5d": [
+   {
+    "box": [
+     147.2,
+     -42.95,
+     147.4,
+     -42.8
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "BDY_REF",
+     "CPR_REF",
+     "LIST_GUID",
+     "LOC_ADD",
+     "MUNICIPALITY",
+     "OBJECTID",
+     "REG_STATUS",
+     "SHAPE.AREA",
+     "SHAPE.LEN",
+     "THR_ID",
+     "THR_NAME",
+     "TITLE_REF"
+    ],
+    "values_seen": {
+     "BDY_REF": [
+      "Title Reference",
+      "CPR Plan"
+     ],
+     "CPR_REF": [
+      "CPR10599"
+     ],
+     "LIST_GUID": [
+      "{6be2697e-0aa1-46e3-86ae-d1d838bfdef1}",
+      "{5a5a8d73-e39c-45b1-a09f-edac09c7fc67}",
+      "{7deedfcc-e84c-4c80-b7d1-41c3a50409ba}",
+      "{7fe9d6a0-3086-4964-90a3-6fc6e430a048}",
+      "{95a5f7b1-b051-46f8-ab97-a39ce248a834}",
+      "{4ba6cf25-21e1-4b36-9a02-afbb7da2f252}"
+     ],
+     "LOC_ADD": [
+      "UNIT 4 165 CAMPBELL ST, HOBART, 7000",
+      "13 LETITIA ST, NORTH HOBART, 7000",
+      "131-133 MURRAY ST, HOBART, 7000",
+      "130 MACQUARIE ST, HOBART, 7000",
+      "247 ELIZABETH ST, HOBART, 7000",
+      "96 GOULBURN ST, HOBART, 7000"
+     ],
+     "MUNICIPALITY": [
+      "Hobart City Council"
+     ],
+     "OBJECTID": [
+      "5",
+      "9",
+      "12",
+      "13",
+      "14",
+      "15"
+     ],
+     "REG_STATUS": [
+      "Permanently Registered"
+     ],
+     "SHAPE.AREA": [
+      "114.079864235",
+      "270.081603",
+      "1467.2900644449999",
+      "448.41122409",
+      "2642.00402824",
+      "435.70972295"
+     ],
+     "SHAPE.LEN": [
+      "48.0711244721669",
+      "77.21373322123759",
+      "160.230403034121",
+      "87.0289551885584",
+      "245.59222703371103",
+      "98.4881630853377"
+     ],
+     "THR_ID": [
+      "2200",
+      "6392",
+      "2521",
+      "97",
+      "2324",
+      "6140"
+     ],
+     "THR_NAME": [
+      "Townhouse",
+      "Conjoined House",
+      "Commercial Retail",
+      "J. Walch and Son Building",
+      "House",
+      "Former Government Offices (including Water Police)"
+     ],
+     "TITLE_REF": [
+      "56218/4",
+      "54711/1",
+      "114063/1",
+      "139165/1",
+      "199061/1",
+      "166330/1"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "72bdef1614fc2fda": [
+   {
+    "box": [
+     150.8,
+     -33.95,
+     151.1,
+     -33.75
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "ContaminationActivityType",
+     "Latitude",
+     "Longitude",
+     "ManagementClass",
+     "OBJECTID",
+     "SiteLGA",
+     "SiteName",
+     "SiteStreet",
+     "Suburb",
+     "VerDate"
+    ],
+    "values_seen": {
+     "ContaminationActivityType": [
+      "Service Station",
+      "Chemical Industry",
+      "Other Industry",
+      "Unclassified",
+      "Landfill",
+      "Metal Industry"
+     ],
+     "Latitude": [
+      "-33.81423",
+      "-33.8109483",
+      "-33.78762398",
+      "-33.80498714",
+      "-33.89771626",
+      "-33.86244297"
+     ],
+     "Longitude": [
+      "151.055206",
+      "151.03281006",
+      "151.02794219",
+      "151.00561505",
+      "151.09991943",
+      "151.0932434"
+     ],
+     "ManagementClass": [
+      "Regulation under CLM Act not required",
+      "Contamination currently regulated under POEO Act",
+      "Contamination formerly regulated under the CLM Act",
+      "Contamination currently regulated under CLM Act"
+     ],
+     "OBJECTID": [
+      "76",
+      "77",
+      "78",
+      "81",
+      "85",
+      "88"
+     ],
+     "SiteLGA": [
+      "CITY OF PARRAMATTA COUNCIL",
+      "CITY OF PARRAMATTA",
+      "CANTERBURY-BANKSTOWN",
+      "CANADA BAY",
+      "CITY OF CANADA BAY COUNCIL",
+      "STRATHFIELD MUNICIPAL COUNCIL"
+     ],
+     "SiteName": [
+      "Caltex Ermington ",
+      "BP Service Station",
+      "Caltex Service Station Carlingford",
+      "Mobil Service Station",
+      "Former Caltex Service Station",
+      "Budget Service Station"
+     ],
+     "SiteStreet": [
+      "560-562 Victoria Rd (Cnr Lawson St) OTHER",
+      "265 Victoria  ROAD",
+      "131 Pennant Hills ROAD",
+      "435 Church STREET",
+      "334 Georges River ROAD",
+      "92a Concord ROAD"
+     ],
+     "Suburb": [
+      "ERMINGTON",
+      "RYDALMERE",
+      "CARLINGFORD",
+      "PARRAMATTA",
+      "CROYDON PARK",
+      "NORTH STRATHFIELD"
+     ],
+     "VerDate": [
+      "1795996800000"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "7c8ed69c4821d0ef": [
+   {
+    "box": [
+     150.8,
+     -33.95,
+     151.1,
+     -33.75
+    ],
+    "returned": 25,
+    "read": 25,
+    "fields_seen": [
+     "Accuracy",
+     "AccuracyCo",
+     "Act",
+     "Address",
+     "Area_No",
+     "Area_ha",
+     "Check_",
+     "DATENOTIFI",
+     "EPRD",
+     "First_Reg",
+     "LATITUDE",
+     "LGA",
+     "LONGITUDE",
+     "Last_Reg",
+     "Notice_Cou",
+     "OBJECTID",
+     "Occupier",
+     "Owner",
+     "Perimeter",
+     "PostCode",
+     "S12_ID",
+     "Shape.STArea()",
+     "Shape.STLength()",
+     "Site_Count",
+     "Site_Name",
+     "StatusName",
+     "Suburb",
+     "Topology",
+     "VERDATE"
+    ],
+    "values_seen": {
+     "Accuracy": [
+      "verif",
+      "site"
+     ],
+     "AccuracyCo": [
+      "1",
+      "2"
+     ],
+     "Act": [
+      "EHC Act",
+      "CLM Act"
+     ],
+     "Address": [
+      "Walker Street",
+      "161 Hume Highway",
+      "6-10 Grand Avenue",
+      "14 Grand Avenue",
+      "Devon/Colquhoun Street",
+      "39 Grand Avenue"
+     ],
+     "Area_No": [
+      "3066",
+      "3009",
+      "3017",
+      "3018",
+      "3019",
+      "3020"
+     ],
+     "Area_ha": [
+      "5.50131991",
+      "0.18898264",
+      "6.22409938",
+      "0.54735591",
+      "20.87167976",
+      "3.46655793"
+     ],
+     "Check_": [
+      "ok"
+     ],
+     "DATENOTIFI": [
+      "548467200000",
+      "1013385600000",
+      "607824000000",
+      "1113177600000",
+      "691372800000",
+      "556416000000"
+     ],
+     "EPRD": [
+      "Metro"
+     ],
+     "First_Reg": [
+      "548467200000",
+      "1070323200000",
+      "607824000000",
+      "647740800000",
+      "691372800000",
+      "622252800000"
+     ],
+     "LATITUDE": [
+      "-33.824664",
+      "-33.894427",
+      "-33.822412",
+      "-33.822422",
+      "-33.825301",
+      "-33.820449"
+     ],
+     "LGA": [
+      "Canada Bay City Council",
+      "Fairfield City Council",
+      "Parramatta City Council",
+      "Auburn Council",
+      "Holroyd City Council",
+      "Liverpool City Council"
+     ],
+     "LONGITUDE": [
+      "151.086933",
+      "150.957151",
+      "151.031923",
+      "151.044805",
+      "151.033894",
+      "151.04444"
+     ],
+     "Last_Reg": [
+      "977443200000",
+      "1252540800000",
+      "1335744000000",
+      "1147219200000",
+      "1179878400000",
+      "1405987200000"
+     ],
+     "Notice_Cou": [
+      "7",
+      "3",
+      "12",
+      "10",
+      "2",
+      "4"
+     ],
+     "OBJECTID": [
+      "1",
+      "4",
+      "6",
+      "7",
+      "8",
+      "9"
+     ],
+     "Occupier": [
+      " ",
+      "Vacant",
+      "Various",
+      "Hymix Australia Pty Ltd",
+      "James Hardie and Coy Pty Ltd",
+      "Patricks Logistics"
+     ],
+     "Owner": [
+      "Meriton",
+      "Modern Motels Pty Ltd",
+      "Akzo Chemicals Ltd",
+      "Hymix Australia Pty Ltd",
+      "James Hardie Australia Pty Limited",
+      "Asciano Properties Operations Pty Ltd"
+     ],
+     "Perimeter": [
+      "1092.14548085",
+      "179.02358395",
+      "1027.97020055",
+      "365.62268839",
+      "2176.0502712",
+      "867.18512025"
+     ],
+     "PostCode": [
+      "2138",
+      "2166",
+      "2142",
+      "2137",
+      "2127",
+      "2160"
+     ],
+     "S12_ID": [
+      "1009",
+      "1171",
+      "1086",
+      "1363",
+      "1003",
+      "1353"
+     ],
+     "Shape.STArea()": [
+      "0.00000536724827643636",
+      "1.84520187370957e-7",
+      "0.0000060722554188145816",
+      "5.340044183128706e-7",
+      "0.00002036317751365034",
+      "0.000003381921423470387"
+     ],
+     "Shape.STLength()": [
+      "0.010653664370645613",
+      "0.0018132151589318201",
+      "0.010015933998021967",
+      "0.0037771698869128937",
+      "0.02181799535862647",
+      "0.008427457599799132"
+     ],
+     "Site_Count": [
+      "1"
+     ],
+     "Site_Name": [
+      "Allied Feeds",
+      "Former Mobil Service Station",
+      "Akzo Nobel Chemicals",
+      "Hymix",
+      "James Hardie Landfill",
+      "Legacy Chromium Contamination"
+     ],
+     "StatusName": [
+      "Former",
+      "Current"
+     ],
+     "Suburb": [
+      "Rhodes",
+      "Lansvale",
+      "Camellia",
+      "Rosehill",
+      "Concord",
+      "Homebush Bay"
+     ],
+     "Topology": [
+      "Errors"
+     ],
+     "VERDATE": [
+      "1425945600000"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "ecfa7155cd9c6baf": [
+   {
+    "box": [
+     144.9,
+     -37.86,
+     145.02,
+     -37.77
+    ],
+    "returned": 9,
+    "read": 9,
+    "fields_seen": [
+     "address",
+     "data_extracted_on",
+     "issue",
+     "municipality",
+     "notice_number",
+     "psr_description",
+     "psr_management",
+     "suburb"
+    ],
+    "values_seen": {
+     "address": [
+      "369-381 William Street, West Melbourne, Victoria, 3003, Australia",
+      "233-239 Flemington Road North Melbourne 3051",
+      "46-52 Mackenzie Road, West Melbourne, Victoria, 3003",
+      "65-69 Keele Street Collingwood 3066",
+      "106 Dawson St, Brunswick, Melbourne, Victoria, 3056",
+      "225 Barkly St, Brunswick, Melbourne, Victoria, 3056, Australia"
+     ],
+     "data_extracted_on": [
+      "2026-12-07T06:30:00Z"
+     ],
+     "issue": [
+      "Former petroleum storage site. Requires assessment and/or clean up",
+      "Current Service Station. Requires assessment and/or clean up",
+      "Current industrial site. Requires assessment and/or clean up",
+      "Contaminated soil is retained and managed onsite. Requires assessment and/or clean up",
+      "Former Industrial Site. Requires ongoing management"
+     ],
+     "municipality": [
+      "Melbourne ",
+      "Yarra ",
+      "Moreland "
+     ],
+     "notice_number": [
+      "EAN-00006053",
+      "EAN-00009983-1",
+      "EAN-00010412",
+      "EAN-00010170",
+      "EAN-00007649-2",
+      "EAN-00008867-1"
+     ],
+     "psr_description": [
+      "Former petroleum storage site",
+      "Current Service Station",
+      "Current industrial site",
+      "Contaminated soil is retained and managed onsite",
+      "Former Industrial Site"
+     ],
+     "psr_management": [
+      "Requires assessment and/or clean up",
+      "Requires ongoing management"
+     ],
+     "suburb": [
+      "West Melbourne",
+      "North Melbourne",
+      "Collingwood",
+      "Brunswick",
+      "Richmond",
+      "Carlton"
+     ]
+    },
+    "run": 47773964897
+   }
+  ],
+  "ef7d25de438c6e16": [
+   {
+    "box": [
+     144.9,
+     -37.86,
+     145.02,
+     -37.77
+    ],
+    "returned": 4,
+    "read": 4,
+    "fields_seen": [
+     "address",
+     "data_extracted_on",
+     "issue",
+     "municipality",
+     "notice_number",
+     "psr_description",
+     "psr_management",
+     "suburb"
+    ],
+    "values_seen": {
+     "address": [
+      "17 Madden Grove Richmond 3121",
+      "65-69 Keele Street Collingwood 3066",
+      "46-52 Mackenzie Road, West Melbourne, Victoria, 3003",
+      "369-381 William Street, West Melbourne, Victoria, 3003, Australia"
+     ],
+     "data_extracted_on": [
+      "2026-12-07T06:30:00Z"
+     ],
+     "issue": [
+      "Current industrial site. Requires assessment and/or clean up",
+      "Current Service Station. Requires assessment and/or clean up",
+      "Former petroleum storage site. Requires assessment and/or clean up"
+     ],
+     "municipality": [
+      "Yarra ",
+      "Melbourne "
+     ],
+     "notice_number": [
+      "EAN-00011102",
+      "EAN-00010170",
+      "EAN-00010412",
+      "EAN-00006053"
+     ],
+     "psr_description": [
+      "Current industrial site",
+      "Current Service Station",
+      "Former petroleum storage site"
+     ],
+     "psr_management": [
+      "Requires assessment and/or clean up"
+     ],
+     "suburb": [
+      "Richmond",
+      "Collingwood",
+      "West Melbourne"
+     ]
+    },
+    "run": 47773964897
+   }
   ]
- }
+ },
+ "runs": [
+  47762945251,
+  47773964897
+ ]
 }

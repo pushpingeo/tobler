@@ -29,7 +29,37 @@ for path in sorted(glob.glob(os.path.join(atlas, "vocab/seeds/*.yaml"))):
         recs[s["id"]] = {"atlas_id": rid, "file": os.path.basename(path), "country": country, "title": s.get("title"),
             "publisher": s.get("publisher"), "licence": s.get("licence"), "bbox": s.get("bbox"),
             "nation": info.get("nation"), "info": {k: v for k, v in info.items() if k.endswith("_field") or k in ("nation", "completeness", "completeness_note", "units")}}
+# Licences, attribution lines and terms the atlas records by hand (vocab/licence_overrides.yaml), applied by the atlas
+# at publish (atlas/licences.py overrides), so the record says what fetch_features answers with. Missed on 7 Dec (step
+# b): four AU records kept their seed licence. A rule matches by an endpoint's host and, if given, its layer pattern
+# (on "<record id>:<layer>") and url pattern; first match wins; only_if_not_open keeps a licence that's already open.
+import re
+from urllib.parse import urlsplit
+OPEN = re.compile(r"\b(CC[ -]?BY|CC0|Creative Commons|Open Government|Public Domain|Publiek domein)", re.I)
+rules = (yaml.safe_load(open(os.path.join(atlas, "vocab/licence_overrides.yaml"))) or {}).get("rules") or []
+for path in sorted(glob.glob(os.path.join(atlas, "vocab/seeds/*.yaml"))):
+    doc = yaml.safe_load(open(path))
+    for s in doc.get("sources") or []:
+        if s.get("id") not in recs: continue
+        eps = s.get("endpoints") or []
+        for r in rules:
+            hit = any(urlsplit(e.get("url") or "").netloc.lower() == r["host"]
+                      and (not r.get("layers") or re.search(r["layers"], f"{s['id']}:{e.get('layer') or e.get('layer_name') or ''}"))
+                      and (not r.get("url") or re.search(r["url"], e.get("url") or "")) for e in eps)
+            if not hit: continue
+            rec = recs[s["id"]]
+            if r.get("licence") and not (r.get("only_if_not_open") and OPEN.search(rec["licence"] or "")):
+                rec["licence_seed"], rec["licence"] = rec["licence"], r["licence"]
+            for k in ("attribution", "terms"):
+                if r.get(k): rec[k] = " ".join(str(r[k]).split())
+            break
 import subprocess
 commit = subprocess.run(["git", "-C", atlas, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-json.dump({"atlas_commit": commit, "records": recs}, open(out, "w"), indent=1, ensure_ascii=False)
+# Kept to the records map.json names (it sits beside this script), sorted, so a refresh shows only what changed.
+named = set(json.dumps(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "map.json")))).split('"'))
+recs = {k: recs[k] for k in sorted(recs) if k in named}
+about = ("The atlas's curated records named in map.json, as extract-atlas-records.py read them from the atlas repo's vocab/seeds "
+         "(id by the atlas's own record_id rule), with the licences, attribution and terms the atlas records by hand "
+         "(vocab/licence_overrides.yaml; the seed's own licence kept as licence_seed where one replaced it). Snapshot; regenerate rather than edit.")
+json.dump({"about": about, "atlas_commit": commit, "records": recs}, open(out, "w"), indent=1, ensure_ascii=False)
 print(len(recs))

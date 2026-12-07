@@ -11,16 +11,87 @@
   "by": "scripts/draft-country-config.mjs",
   "atlas_commit": "ab98622389f56ee43cd4eb383f31344e6f384e6f",
   "table": "au-nl-check-sources-2026-12-05",
-  "probe_run": 47762945251
+  "probe_runs": [
+   47762945251,
+   47773964897
+  ]
+ },
+ "regions": {
+  "about": "Which province's layers a site gets is decided on real outlines (invariant 2): data/ref/nl-areas.json, CBS (Statistics Netherlands), CBS Gebiedsindelingen, via PDOK (Provincie gegeneraliseerd, 2026), to within 100 m (from the publisher's generalised outlines); islands under 0.5 km² left out, CC BY 4.0, built by scripts/build-region-areas.mjs. in: the provinces a line covers; it's used when the site's footprint, grown by the check's reach, touches one of them (js/ukareas.js). A site on land in Netherlands is always in one.",
+  "names": [
+   "Groningen",
+   "Fryslân",
+   "Drenthe",
+   "Overijssel",
+   "Flevoland",
+   "Gelderland",
+   "Utrecht",
+   "Noord-Holland",
+   "Zuid-Holland",
+   "Zeeland",
+   "Noord-Brabant",
+   "Limburg"
+  ],
+  "attribution": "Source: CBS Gebiedsindelingen (Statistics Netherlands, via PDOK), CC BY 4.0"
  },
  "coverage": {
-  "about": "checks that apply to a site on land in Netherlands (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one); a layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
+  "about": "checks that apply to a site on land in Netherlands (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one) somewhere in the country; by_region counts them for a site in each province, since a province's layer answers only there. A layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
   "applies": 39,
-  "with_layer": 24,
-  "partly": 0,
+  "with_layer": 29,
+  "partly": 5,
   "must": 10,
-  "must_with_layer": 4,
-  "figure": "24 of 39 checks have a layer; 4 of 10 must-checks"
+  "must_with_layer": 6,
+  "figure": "29 of 39 checks have a layer; 6 of 10 must-checks; for a site in any one province, 24 to 28 of 39 and 4 to 6 of 10",
+  "by_region": {
+   "Groningen": {
+    "with_layer": 24,
+    "must_with_layer": 4
+   },
+   "Fryslân": {
+    "with_layer": 24,
+    "must_with_layer": 4
+   },
+   "Drenthe": {
+    "with_layer": 24,
+    "must_with_layer": 4
+   },
+   "Overijssel": {
+    "with_layer": 24,
+    "must_with_layer": 4
+   },
+   "Flevoland": {
+    "with_layer": 24,
+    "must_with_layer": 4
+   },
+   "Gelderland": {
+    "with_layer": 24,
+    "must_with_layer": 4
+   },
+   "Utrecht": {
+    "with_layer": 24,
+    "must_with_layer": 4
+   },
+   "Noord-Holland": {
+    "with_layer": 25,
+    "must_with_layer": 4
+   },
+   "Zuid-Holland": {
+    "with_layer": 28,
+    "must_with_layer": 6
+   },
+   "Zeeland": {
+    "with_layer": 25,
+    "must_with_layer": 4
+   },
+   "Noord-Brabant": {
+    "with_layer": 24,
+    "must_with_layer": 4
+   },
+   "Limburg": {
+    "with_layer": 24,
+    "must_with_layer": 4
+   }
+  }
  },
  "regime_note": "Dutch practice is set by the assessment regime (voortoets and passende beoordeling for Natura 2000, m.e.r.-beoordeling) and the competent authority, often the province",
  "practice": [],
@@ -319,7 +390,7 @@
     "record": {
      "title": "Natura 2000 sites, Netherlands (RVO)",
      "publisher": "Rijksdienst voor Ondernemend Nederland (RVO)",
-     "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), as stated on the PDOK OGC API",
+     "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), stated on the PDOK OGC API",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -348,7 +419,7 @@
      "note": "RVO's own Natura 2000 layer; beschermin read live as HR or VR (sitecode_h and sitecode_v carry each directive's code), so 'contains HR' keeps sites under the Habitats Directive, combined ones included"
     },
     "evidence": {
-     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "probe": "atlas-probe runs 47762945251, 47767258308, 2026-12-07",
      "reads": [
       {
        "box": [
@@ -475,7 +546,7 @@
     "record": {
      "title": "Natura 2000 sites, Netherlands (RVO)",
      "publisher": "Rijksdienst voor Ondernemend Nederland (RVO)",
-     "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), as stated on the PDOK OGC API",
+     "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), stated on the PDOK OGC API",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -504,7 +575,7 @@
      "note": "as bio.sac, for the Birds Directive"
     },
     "evidence": {
-     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "probe": "atlas-probe runs 47762945251, 47767258308, 2026-12-07",
      "reads": [
       {
        "box": [
@@ -624,6 +695,58 @@
     "approved": null
    }
   ],
+  "bio.national-sites": [
+   {
+    "id": "nl.bio.national-sites.zuid-holland",
+    "region": "Zuid-Holland",
+    "atlas_id": "4c505f40f1311973",
+    "record": {
+     "title": "Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)",
+     "publisher": "Provincie Zuid-Holland",
+     "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "class": "Onderverdeling"
+    },
+    "in": [
+     "Zuid-Holland"
+    ],
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pack.yaml",
+     "atlas_slug": "nl-zh-natuurnetwerk",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "no site names: a flag lists the layer's title"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4.4,
+        51.8,
+        4.9,
+        52.05
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "Onderverdeling": [
+         "NatuurNetwerk Nederland: bestaande en nieuwe natuur"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
   "air.permitted-sites": [
    {
     "id": "nl.air.permitted-sites.netherlands",
@@ -687,6 +810,58 @@
          "000010042",
          "000010057",
          "000010058"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "heritage.scheduled-monuments": [
+   {
+    "id": "nl.heritage.scheduled-monuments.zuid-holland",
+    "region": "Zuid-Holland",
+    "atlas_id": "7f87520e311460a7",
+    "record": {
+     "title": "Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland)",
+     "publisher": "Provincie Zuid-Holland",
+     "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "class": "Onderverdeling"
+    },
+    "in": [
+     "Zuid-Holland"
+    ],
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pack.yaml",
+     "atlas_slug": "nl-zh-archaeology-high-value",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "the province's areas of high or very high known archaeological value; municipal archaeology maps still not checked"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4.4,
+        51.8,
+        4.9,
+        52.05
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "Onderverdeling": [
+         "Gebied met hoge of zeer hoge bekende archeologische waarde"
         ]
        }
       }
@@ -952,6 +1127,57 @@
     "approved": null
    }
   ],
+  "landscape.local-designations": [
+   {
+    "id": "nl.landscape.local-designations.zuid-holland",
+    "region": "Zuid-Holland",
+    "atlas_id": "b2675ae9e3899f3a",
+    "record": {
+     "title": "Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland)",
+     "publisher": "Provincie Zuid-Holland",
+     "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "class": "Onderverdeling"
+    },
+    "in": [
+     "Zuid-Holland"
+    ],
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pack.yaml",
+     "atlas_slug": "nl-zh-quiet-areas",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4.4,
+        51.8,
+        4.9,
+        52.05
+       ],
+       "returned": 11,
+       "read": 11,
+       "fields_missing": [],
+       "values_seen": {
+        "Onderverdeling": [
+         "Stiltegebied"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
   "water.source-protection": [
    {
     "id": "nl.water.source-protection.rivm-groundwater-protection-areas",
@@ -1174,6 +1400,210 @@
     "approved": null
    }
   ],
+  "ground.peat": [
+   {
+    "id": "nl.ground.peat.zuid-holland",
+    "region": "Zuid-Holland",
+    "atlas_id": "1ca59aff62d63b99",
+    "record": {
+     "title": "Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland)",
+     "publisher": "Provincie Zuid-Holland",
+     "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "class": "Onderverdeling"
+    },
+    "in": [
+     "Zuid-Holland"
+    ],
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pack.yaml",
+     "atlas_slug": "nl-zh-peat-meadows",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "peat meadow policy areas (veenweiden)"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4.4,
+        51.8,
+        4.9,
+        52.05
+       ],
+       "returned": 15,
+       "read": 15,
+       "fields_missing": [],
+       "values_seen": {
+        "Onderverdeling": [
+         "Veenweiden"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "ground.landfill": [
+   {
+    "id": "nl.ground.landfill.zeeland-former-landfills",
+    "region": "Zeeland",
+    "atlas_id": "b822efc24a0a7512",
+    "record": {
+     "title": "Former landfills, Zeeland (Provincie Zeeland)",
+     "publisher": "Provincie Zeeland",
+     "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated in the Nationaal Georegister record",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "locatie",
+     "code": "code",
+     "keep": [
+      "plaats"
+     ]
+    },
+    "in": [
+     "Zeeland"
+    ],
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pollution.yaml",
+     "atlas_slug": "nl-zeeland-former-landfills",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "the record's nation says Netherlands, but it covers Zeeland only (atlas request, 7 Dec)"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        3.5,
+        51.4,
+        4,
+        51.6
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "locatie": [
+         "Biezelingseweg",
+         "Zomerweg",
+         "Hof Popkensburg",
+         "Zakpolder J. Huipjesweel",
+         "Rapernburgseweg",
+         "Kanaalweg westzijde"
+        ],
+        "code": [
+         "RMW0707510",
+         "ZE0450908",
+         "ZE1250909",
+         "ZE0200904",
+         "ZE0700905",
+         "ZE1250904"
+        ],
+        "plaats": [
+         "Biezelinge",
+         "Kloetinge",
+         "Sint Laurens",
+         "Ovezande",
+         "Meliskerke",
+         "Veere"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "nl.ground.landfill.noord-holland-former-landfills",
+    "region": "Noord-Holland",
+    "atlas_id": "56b77c065cb619e9",
+    "record": {
+     "title": "Former landfills closed before 1996, Noord-Holland (NAVOS, Provincie Noord-Holland)",
+     "publisher": "Provincie Noord-Holland",
+     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "loc_naam",
+     "code": "loc_code",
+     "keep": [
+      "plaats"
+     ]
+    },
+    "in": [
+     "Noord-Holland"
+    ],
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pollution.yaml",
+     "atlas_slug": "nl-noord-holland-former-landfills",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "closed before 1996; the record's nation says Netherlands, but it covers Noord-Holland only"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47773964897, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4.6,
+        52.3,
+        5,
+        52.6
+       ],
+       "returned": 25,
+       "read": 25,
+       "fields_missing": [],
+       "values_seen": {
+        "loc_naam": [
+         "Stortplaats Purmerringvaart",
+         "vml. stortplaats de Koog",
+         "Purmerweg 11-17",
+         "vml stortplaats LAGENDIJK",
+         "Stortplaats Gijzenvelt (EX SUB.L.335/00",
+         "Stortplaats Velsen"
+        ],
+        "loc_code": [
+         "NH043900004",
+         "NH043900002",
+         "NH043900003",
+         "NH045000001",
+         "NH045300005",
+         "NH045300001"
+        ],
+        "plaats": [
+         "1141MK PURMEREND",
+         "1442LC PURMEREND",
+         "1441RA PURMEREND",
+         "1911MT UITGEEST",
+         "1973XT IJMUIDEN",
+         "VELSEN-ZUID"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
   "ground.council-records": [
    {
     "id": "nl.ground.council-records.netherlands",
@@ -1199,7 +1629,8 @@
      "atlas_slug": "nl-wkpb-wbb-serious-contamination",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "Soil Act decisions on serious contamination registered with the Kadaster (WKPB); partial: Bodemloket's wider investigations have no open service"
+     "note": "Soil Act decisions on serious contamination registered with the Kadaster (WKPB); partial: Bodemloket's wider investigations have no open service",
+     "atlas_terms": "A decision names the authority, not the owner. It records that serious contamination was found, not its state today (the site may since have been cleaned up)."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -1243,35 +1674,27 @@
   ],
   "bio.national-sites": [
    {
-    "id": "nl.bio.national-sites.download-only",
-    "region": "Netherlands",
-    "pending": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler",
+    "id": "nl.bio.national-sites.download-only-elsewhere",
+    "region": "Groningen, Fryslân, Drenthe, Overijssel, Flevoland, Gelderland, Utrecht, Noord-Holland, Zeeland, Noord-Brabant, Limburg",
+    "pending": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler; Zuid-Holland's own NNN layer answers there",
     "ask": "the province",
+    "in": [
+     "Groningen",
+     "Fryslân",
+     "Drenthe",
+     "Overijssel",
+     "Flevoland",
+     "Gelderland",
+     "Utrecht",
+     "Noord-Holland",
+     "Zeeland",
+     "Noord-Brabant",
+     "Limburg"
+    ],
     "countries": [
      "Netherlands"
     ],
     "gap": "download_only",
-    "drafted_from": {
-     "table": "au-nl-check-sources-2026-12-05"
-    }
-   },
-   {
-    "id": "nl.bio.national-sites.waits-on-outlines-zuid-holland",
-    "region": "Netherlands",
-    "pending": "Zuid-Holland publishes one (Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)), but Tobler can't yet tell which province a site is in",
-    "ask": "the province",
-    "countries": [
-     "Netherlands"
-    ],
-    "gap": "waits_on_outlines",
-    "records": [
-     {
-      "atlas_slug": "nl-zh-natuurnetwerk",
-      "atlas_id": "4c505f40f1311973",
-      "title": "Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)",
-      "licence_class": "open"
-     }
-    ],
     "drafted_from": {
      "table": "au-nl-check-sources-2026-12-05"
     }
@@ -1321,27 +1744,6 @@
     "drafted_from": {
      "table": "au-nl-check-sources-2026-12-05"
     }
-   },
-   {
-    "id": "nl.heritage.scheduled-monuments.waits-on-outlines-zuid-holland",
-    "region": "Netherlands",
-    "pending": "Zuid-Holland publishes one (Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland)), but Tobler can't yet tell which province a site is in",
-    "ask": "the province",
-    "countries": [
-     "Netherlands"
-    ],
-    "gap": "waits_on_outlines",
-    "records": [
-     {
-      "atlas_slug": "nl-zh-archaeology-high-value",
-      "atlas_id": "7f87520e311460a7",
-      "title": "Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland)",
-      "licence_class": "open"
-     }
-    ],
-    "drafted_from": {
-     "table": "au-nl-check-sources-2026-12-05"
-    }
    }
   ],
   "landscape.national-parks": [
@@ -1375,22 +1777,26 @@
   ],
   "landscape.local-designations": [
    {
-    "id": "nl.landscape.local-designations.waits-on-outlines-zuid-holland",
-    "region": "Netherlands",
-    "pending": "Zuid-Holland publishes one (Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland)), but Tobler can't yet tell which province a site is in",
-    "ask": "the province",
+    "id": "nl.landscape.local-designations.not-looked-yet-elsewhere",
+    "region": "Groningen, Fryslân, Drenthe, Overijssel, Flevoland, Gelderland, Utrecht, Noord-Holland, Zeeland, Noord-Brabant, Limburg",
+    "pending": "Tobler hasn't looked for a Dutch source yet (Zuid-Holland's quiet areas answer there; other provinces' omgevingsverordening layers not looked at)",
+    "in": [
+     "Groningen",
+     "Fryslân",
+     "Drenthe",
+     "Overijssel",
+     "Flevoland",
+     "Gelderland",
+     "Utrecht",
+     "Noord-Holland",
+     "Zeeland",
+     "Noord-Brabant",
+     "Limburg"
+    ],
     "countries": [
      "Netherlands"
     ],
-    "gap": "waits_on_outlines",
-    "records": [
-     {
-      "atlas_slug": "nl-zh-quiet-areas",
-      "atlas_id": "b2675ae9e3899f3a",
-      "title": "Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland)",
-      "licence_class": "open"
-     }
-    ],
+    "gap": "not_looked_yet",
     "drafted_from": {
      "table": "au-nl-check-sources-2026-12-05"
     }
@@ -1457,31 +1863,12 @@
    {
     "id": "nl.ground.peat.download-only",
     "region": "Netherlands",
-    "pending": "the national BRO soil map (its peat classes) is a download only (PDOK, CC0), not yet hosted for Tobler",
+    "pending": "the national BRO soil map (its peat classes) is a download only (PDOK, CC0), not yet hosted for Tobler; Zuid-Holland serves its part (listed here), not wired because its peat classes weren't seen in the live read, so no filter is guessed",
     "countries": [
      "Netherlands"
     ],
     "gap": "download_only",
-    "drafted_from": {
-     "table": "au-nl-check-sources-2026-12-05"
-    }
-   },
-   {
-    "id": "nl.ground.peat.waits-on-outlines-zuid-holland",
-    "region": "Netherlands",
-    "pending": "Zuid-Holland publishes its own (Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland) and Soil map 1:50,000 (BRO), Zuid-Holland (Provincie Zuid-Holland)), but Tobler can't yet tell which province a site is in",
-    "ask": "the province",
-    "countries": [
-     "Netherlands"
-    ],
-    "gap": "waits_on_outlines",
     "records": [
-     {
-      "atlas_slug": "nl-zh-peat-meadows",
-      "atlas_id": "1ca59aff62d63b99",
-      "title": "Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland)",
-      "licence_class": "open"
-     },
      {
       "atlas_slug": "nl-zh-soil-map",
       "atlas_id": "26aeef445477115c",
@@ -1496,28 +1883,25 @@
   ],
   "ground.landfill": [
    {
-    "id": "nl.ground.landfill.waits-on-outlines-zeeland-noord-holland",
-    "region": "Netherlands",
-    "pending": "Zeeland and Noord-Holland publish their own (Former landfills, Zeeland (Provincie Zeeland) and Former landfills closed before 1996, Noord-Holland (NAVOS, Provincie Noord-Holland)), but Tobler can't yet tell which province a site is in",
-    "ask": "the province",
+    "id": "nl.ground.landfill.not-looked-yet-elsewhere",
+    "region": "Groningen, Fryslân, Drenthe, Overijssel, Flevoland, Gelderland, Utrecht, Zuid-Holland, Noord-Brabant, Limburg",
+    "pending": "Tobler hasn't looked for a Dutch source yet (Zeeland's and Noord-Holland's former landfills answer there)",
+    "in": [
+     "Groningen",
+     "Fryslân",
+     "Drenthe",
+     "Overijssel",
+     "Flevoland",
+     "Gelderland",
+     "Utrecht",
+     "Zuid-Holland",
+     "Noord-Brabant",
+     "Limburg"
+    ],
     "countries": [
      "Netherlands"
     ],
-    "gap": "waits_on_outlines",
-    "records": [
-     {
-      "atlas_slug": "nl-zeeland-former-landfills",
-      "atlas_id": "b822efc24a0a7512",
-      "title": "Former landfills, Zeeland (Provincie Zeeland)",
-      "licence_class": "open"
-     },
-     {
-      "atlas_slug": "nl-noord-holland-former-landfills",
-      "atlas_id": "56b77c065cb619e9",
-      "title": "Former landfills closed before 1996, Noord-Holland (NAVOS, Provincie Noord-Holland)",
-      "licence_class": "open"
-     }
-    ],
+    "gap": "not_looked_yet",
     "drafted_from": {
      "table": "au-nl-check-sources-2026-12-05"
     }
@@ -1541,7 +1925,7 @@
  "gap_kinds": {
   "not_looked_yet": "Tobler hasn't looked for a source here yet",
   "no_source_found": "looked: no published source found (not_published where it isn't published as data at all)",
-  "waits_on_outlines": "a province's or state's layer exists, but Tobler can't yet tell which one a site is in (outlines are a new source: Rob's call)",
+  "licence_unconfirmed": "a source exists, but its licence isn't confirmed for commercial use; held until it is",
   "download_only": "published as a download only; hosting it is Rob's call",
   "meaning_differs": "a source exists but measures something else; see candidates"
  },
@@ -1761,7 +2145,8 @@
   {
    "check": "bio.national-sites",
    "must": true,
-   "state": "gap"
+   "state": "layer",
+   "partly": true
   },
   {
    "check": "bio.marine-protected",
@@ -1912,7 +2297,8 @@
   {
    "check": "heritage.scheduled-monuments",
    "must": true,
-   "state": "gap"
+   "state": "layer",
+   "partly": true
   },
   {
    "check": "heritage.listed-buildings",
@@ -1957,7 +2343,8 @@
   {
    "check": "landscape.local-designations",
    "must": false,
-   "state": "gap"
+   "state": "layer",
+   "partly": true
   },
   {
    "check": "water.flood-zones",
@@ -2002,12 +2389,14 @@
   {
    "check": "ground.peat",
    "must": false,
-   "state": "gap"
+   "state": "layer",
+   "partly": true
   },
   {
    "check": "ground.landfill",
    "must": false,
-   "state": "gap"
+   "state": "layer",
+   "partly": true
   },
   {
    "check": "ground.mining-waste",

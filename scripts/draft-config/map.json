@@ -68,21 +68,27 @@
           "gaps": [
             {
               "kind": "download_only",
-              "text": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler",
-              "ask": "the province"
-            },
-            {
-              "kind": "waits_on_outlines",
-              "regions": [
+              "text": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler; Zuid-Holland's own NNN layer answers there",
+              "ask": "the province",
+              "not_in": [
                 "Zuid-Holland"
-              ],
-              "records": [
-                "nl-zh-natuurnetwerk"
               ]
             }
           ],
           "touched_by": [
             "regime"
+          ],
+          "layers": [
+            {
+              "record": "nl-zh-natuurnetwerk",
+              "in": [
+                "Zuid-Holland"
+              ],
+              "fields": {
+                "class": "Onderverdeling"
+              },
+              "note": "no site names: a flag lists the layer's title"
+            }
           ]
         },
         "community.radon": {
@@ -121,15 +127,18 @@
               "not_published": true,
               "text": "national archaeology isn't published as data: the AMK hasn't been kept up since 2014 and has no service",
               "ask": "the municipality's archaeology map"
-            },
+            }
+          ],
+          "layers": [
             {
-              "kind": "waits_on_outlines",
-              "regions": [
+              "record": "nl-zh-archaeology-high-value",
+              "in": [
                 "Zuid-Holland"
               ],
-              "records": [
-                "nl-zh-archaeology-high-value"
-              ]
+              "fields": {
+                "class": "Onderverdeling"
+              },
+              "note": "the province's areas of high or very high known archaeological value; municipal archaeology maps still not checked"
             }
           ]
         },
@@ -205,13 +214,22 @@
         "landscape.local-designations": {
           "gaps": [
             {
-              "kind": "waits_on_outlines",
-              "regions": [
+              "kind": "not_looked_yet",
+              "not_in": [
                 "Zuid-Holland"
               ],
-              "records": [
-                "nl-zh-quiet-areas"
-              ]
+              "also": "Zuid-Holland's quiet areas answer there; other provinces' omgevingsverordening layers not looked at"
+            }
+          ],
+          "layers": [
+            {
+              "record": "nl-zh-quiet-areas",
+              "in": [
+                "Zuid-Holland"
+              ],
+              "fields": {
+                "class": "Onderverdeling"
+              }
             }
           ]
         },
@@ -278,32 +296,64 @@
           "gaps": [
             {
               "kind": "download_only",
-              "text": "the national BRO soil map (its peat classes) is a download only (PDOK, CC0), not yet hosted for Tobler"
-            },
-            {
-              "kind": "waits_on_outlines",
-              "regions": [
-                "Zuid-Holland"
-              ],
+              "text": "the national BRO soil map (its peat classes) is a download only (PDOK, CC0), not yet hosted for Tobler; Zuid-Holland serves its part (listed here), not wired because its peat classes weren't seen in the live read, so no filter is guessed",
               "records": [
-                "nl-zh-peat-meadows",
                 "nl-zh-soil-map"
               ]
+            }
+          ],
+          "layers": [
+            {
+              "record": "nl-zh-peat-meadows",
+              "in": [
+                "Zuid-Holland"
+              ],
+              "fields": {
+                "class": "Onderverdeling"
+              },
+              "note": "peat meadow policy areas (veenweiden)"
             }
           ]
         },
         "ground.landfill": {
           "gaps": [
             {
-              "kind": "waits_on_outlines",
-              "regions": [
+              "kind": "not_looked_yet",
+              "not_in": [
                 "Zeeland",
                 "Noord-Holland"
               ],
-              "records": [
-                "nl-zeeland-former-landfills",
-                "nl-noord-holland-former-landfills"
-              ]
+              "also": "Zeeland's and Noord-Holland's former landfills answer there"
+            }
+          ],
+          "layers": [
+            {
+              "record": "nl-zeeland-former-landfills",
+              "in": [
+                "Zeeland"
+              ],
+              "fields": {
+                "name": "locatie",
+                "code": "code",
+                "keep": [
+                  "plaats"
+                ]
+              },
+              "note": "the record's nation says Netherlands, but it covers Zeeland only (atlas request, 7 Dec)"
+            },
+            {
+              "record": "nl-noord-holland-former-landfills",
+              "in": [
+                "Noord-Holland"
+              ],
+              "fields": {
+                "name": "loc_naam",
+                "code": "loc_code",
+                "keep": [
+                  "plaats"
+                ]
+              },
+              "note": "closed before 1996; the record's nation says Netherlands, but it covers Noord-Holland only"
             }
           ]
         },
@@ -530,21 +580,57 @@
                 "class": "primary_anzsic_class_name"
               },
               "note": "the National Pollutant Inventory: facilities above its reporting thresholds, not every licensed site"
+            },
+            {
+              "record": "au-nsw-epa-licensed-premises",
+              "in": [
+                "New South Wales"
+              ],
+              "fields": {
+                "name": "LocationName",
+                "code": "EPL",
+                "class": "PrimaryScheduledActivity",
+                "keep": [
+                  "Status"
+                ]
+              },
+              "note": "environment protection licences, current and surrendered; AcountablePartyName left out (can name a person: atlas terms)"
+            },
+            {
+              "record": "au-qld-environmental-authorities",
+              "in": [
+                "Queensland"
+              ],
+              "fields": {
+                "name": "era",
+                "code": "permit_ref_no",
+                "class": "era_category",
+                "keep": [
+                  "status"
+                ]
+              },
+              "note": "named by the activity (era): primary_holder can name a person (atlas terms)"
             }
           ],
           "gaps": [
             {
-              "kind": "waits_on_outlines",
-              "regions": [
+              "kind": "licence_unconfirmed",
+              "in": [
+                "Tasmania"
+              ],
+              "records": [
+                "au-tas-epa-regulated-sites"
+              ],
+              "text": "Tasmania's EPA regulated sites are published, but the licence isn't stated, and commercial use needs a Land Tasmania data licence agreement; held until that's confirmed"
+            },
+            {
+              "kind": "not_looked_yet",
+              "not_in": [
                 "New South Wales",
                 "Queensland",
                 "Tasmania"
               ],
-              "records": [
-                "au-nsw-epa-licensed-premises",
-                "au-qld-environmental-authorities",
-                "au-tas-epa-regulated-sites"
-              ]
+              "also": "the national pollutant inventory answers everywhere; state licence registers not looked at here"
             }
           ]
         },
@@ -558,14 +644,25 @@
         "heritage.scheduled-monuments": {
           "gaps": [
             {
-              "kind": "waits_on_outlines",
-              "regions": [
+              "kind": "not_looked_yet",
+              "not_in": [
                 "Victoria"
               ],
-              "records": [
-                "au-vic-heritage-inventory"
+              "also": "Victoria's Heritage Inventory answers there"
+            }
+          ],
+          "layers": [
+            {
+              "record": "au-vic-heritage-inventory",
+              "in": [
+                "Victoria"
               ],
-              "also": "other states not looked yet"
+              "fields": {
+                "name": "SITE_NAME",
+                "code": "VHI_NUM"
+              },
+              "note": "historical archaeological sites",
+              "dense": true
             }
           ]
         },
@@ -586,26 +683,93 @@
                 "code": "PLACE_ID",
                 "class": "CLASS"
               }
+            },
+            {
+              "record": "au-nsw-state-heritage-register",
+              "in": [
+                "New South Wales"
+              ],
+              "fields": {
+                "name": "ITEMNAME",
+                "code": "LISTINGNO",
+                "class": "TYPE"
+              },
+              "dense": true
+            },
+            {
+              "record": "au-vic-heritage-register",
+              "in": [
+                "Victoria"
+              ],
+              "fields": {
+                "name": "SITE_NAME",
+                "code": "VHR_NUM"
+              },
+              "dense": true
+            },
+            {
+              "record": "au-qld-heritage-register",
+              "in": [
+                "Queensland"
+              ],
+              "fields": {
+                "name": "placename",
+                "code": "place_id",
+                "class": "status"
+              },
+              "dense": true
+            },
+            {
+              "record": "au-wa-state-heritage-register",
+              "in": [
+                "Western Australia"
+              ],
+              "fields": {
+                "name": "place_name",
+                "code": "place_no",
+                "class": "her_record"
+              },
+              "filter": {
+                "field": "her_record",
+                "values": [
+                  "State Register Place"
+                ]
+              },
+              "note": "a place's parts (Child of State Register Place) are left out, so a place is counted once; open on Rob's decision of 5 Dec (atlas terms)",
+              "dense": true
+            },
+            {
+              "record": "au-tas-heritage-register",
+              "in": [
+                "Tasmania"
+              ],
+              "fields": {
+                "name": "THR_NAME",
+                "code": "THR_ID",
+                "keep": [
+                  "REG_STATUS"
+                ]
+              },
+              "note": "LOC_ADD (street addresses of homes) left out",
+              "dense": true
             }
           ],
           "gaps": [
             {
-              "kind": "waits_on_outlines",
-              "regions": [
-                "New South Wales",
-                "Victoria",
-                "Queensland",
-                "Western Australia",
-                "Tasmania"
+              "kind": "download_only",
+              "in": [
+                "South Australia"
               ],
-              "records": [
-                "au-nsw-state-heritage-register",
-                "au-vic-heritage-register",
-                "au-qld-heritage-register",
-                "au-wa-state-heritage-register",
-                "au-tas-heritage-register"
+              "text": "South Australia's heritage register is published as a download only, not yet hosted for Tobler"
+            },
+            {
+              "kind": "not_looked_yet",
+              "in": [
+                "Northern Territory",
+                "Australian Capital Territory",
+                "Other Territories"
               ],
-              "also": "South Australia's is a download only; the NT's and the ACT's not looked yet"
+              "also": "the national and Commonwealth lists answer everywhere"
             }
           ],
           "touched_by": [
@@ -754,18 +918,62 @@
         "ground.council-records": {
           "gaps": [
             {
-              "kind": "waits_on_outlines",
-              "regions": [
+              "kind": "not_looked_yet",
+              "not_in": [
                 "New South Wales",
                 "Victoria"
+              ]
+            }
+          ],
+          "layers": [
+            {
+              "record": "au-nsw-epa-contaminated-notified",
+              "in": [
+                "New South Wales"
               ],
-              "records": [
-                "au-nsw-epa-contaminated-notified",
-                "au-nsw-epa-clm-record-of-notices",
-                "au-vic-epa-priority-sites",
-                "au-vic-epa-priority-sites-areas"
+              "fields": {
+                "name": "SiteName",
+                "class": "ManagementClass"
+              }
+            },
+            {
+              "record": "au-nsw-epa-clm-record-of-notices",
+              "in": [
+                "New South Wales"
               ],
-              "also": "other states not looked yet"
+              "fields": {
+                "name": "Site_Name",
+                "code": "Area_No",
+                "class": "StatusName"
+              },
+              "note": "Owner and Occupier left out (can name a person: atlas terms)"
+            },
+            {
+              "record": "au-vic-epa-priority-sites",
+              "in": [
+                "Victoria"
+              ],
+              "fields": {
+                "code": "notice_number",
+                "class": "psr_description",
+                "keep": [
+                  "psr_management"
+                ]
+              },
+              "note": "points; the areas layer holds some of the same notices, counted once by notice number"
+            },
+            {
+              "record": "au-vic-epa-priority-sites-areas",
+              "in": [
+                "Victoria"
+              ],
+              "fields": {
+                "code": "notice_number",
+                "class": "psr_description",
+                "keep": [
+                  "psr_management"
+                ]
+              }
             }
           ]
         }

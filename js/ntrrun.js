@@ -24,7 +24,7 @@ import { readDecision, settleDecision, settleScreen } from "./industry.js";
 import { gapWords } from "./gaps.js";
 import { relevanceOf, checkMaps, compareFlags, headlineOf, headlineText, relevanceLine, sourceNote, isRelevanceRun, flagWords, riskLine } from "./relevance.js";
 import * as K from "./checks.js";
-import { areasNear } from "./ukareas.js";
+import { areasNear, regionsNear } from "./ukareas.js";
 import { topicOf, TOPIC_IDS } from "./findings.js";
 import { osmAnswers } from "./osmchecks.js";
 import { overpassQuery } from "./gazetteer.js";
@@ -475,9 +475,10 @@ export async function gatherChecks(run, { preview = false } = {}) {
   const inScope = (id) => !studyChecks || studyChecks.has(id);
   const reachMax = Math.max(0, ...[...reaches].filter(([id]) => inScope(id)).map(([, r]) => r.km));
   const sea = offshore || (describe.coast_km != null && describe.coast_km <= reachMax);
-  // UK nations and councils, on their real outlines (invariant 2), out to the furthest reach any check could use.
-  const ukAreas = await ukAreasNear(host.ref, fp.feature, describe, reachMax);
-  const plans = K.planChecks(catalogue, { bbox: sb, countries: describe.countries || [], offshore, sea, coast_km: describe.coast_km ?? null, areas: ukAreas }, scale,
+  // UK nations and councils, Dutch provinces and Australian states, on their real outlines (invariant 2), out to the
+  // furthest reach any check could use.
+  const areas = await regionsNear((n) => host.ref.get(n), fp.feature, reachMax, { countries: describe.countries || [], offshore: !!describe.offshore });
+  const plans = K.planChecks(catalogue, { bbox: sb, countries: describe.countries || [], offshore, sea, coast_km: describe.coast_km ?? null, areas }, scale,
     { inside, skill: study?.id || "screen", reaches, practice: practiceIndex(config.practice, countries) })
     .filter((p) => inScope(p.check.id));
   const reachRec = reachRecord({ asset, scale, plans, reaches, changes: changeLines(said.search || [], plans, defaults), protection: said.protection || [], notUsed: said.not_used || [], inside, budget: !!budget });
@@ -1377,9 +1378,10 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
   };
 }
 
-// UK nations and councils near the site, on their real outlines (js/ukareas.js), out to the furthest reach any check
-// could use in this run (reachMax). Only near the UK (a loose box narrows it; the outlines decide). {} far from the
-// UK; null if the outlines couldn't be loaded, and then every nation's layers are asked (js/checks.js touches).
+// UK nations and councils near the site, on their real outlines (js/ukareas.js), out to reachMax. Only the developable
+// area's protection distances use it now (by UK nation); the screen reads every region file (regionsNear, 7 Dec).
+// Only near the UK (a loose box narrows it; the outlines decide). {} far from the UK; null if the outlines couldn't
+// be loaded, and then every nation's layers are asked (js/checks.js touches).
 const UK_WINDOW = [-14, 49, 3.5, 61.5];
 async function ukAreasNear(ref, feature, describe, reachMax) {
   const sb = turf.bbox(feature);

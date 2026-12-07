@@ -114,7 +114,8 @@ t("a new field on a layer survives", () => {
 // 4. The machine-made drafts (step b, 7 Dec: scripts/draft-country-config.mjs): every line says where it came from, no
 // figure is set without a source, gaps say which kind they are, and the files are what the script makes.
 const DRAFTS = CONFIG_PARTS.filter((p) => files[p].status === "draft" && files[p].country);
-const KINDS = ["not_looked_yet", "no_source_found", "waits_on_outlines", "download_only", "meaning_differs"];
+// waits_on_outlines went on 7 Dec (step b2): the outlines came, and those gaps became layers limited by in.
+const KINDS = ["not_looked_yet", "no_source_found", "download_only", "meaning_differs", "licence_unconfirmed"];
 t("the NL and AU drafts exist, as drafts", () => assert.deepEqual(DRAFTS, ["nl", "au"]));
 t("a drafted layer names its pack, table, atlas record and licence class, and what was read live", () => {
   for (const p of DRAFTS) for (const [id, list] of Object.entries(files[p].bindings)) for (const l of list) {
@@ -141,6 +142,18 @@ t("a draft's gap says its kind, and its words are fit for a card", () => {
     assert.ok(KINDS.includes(g.gap), `${g.id}: ${g.gap}`);
     assert.ok(g.pending && !/\bRob\b/.test(`${g.pending} ${g.ask || ""}`), `${g.id}: ${g.pending}`);
     if (g.not_published) assert.equal(g.gap, "no_source_found", g.id);
+  }
+});
+t("a province's or state's line names real outlines, and a held licence is never a layer", () => {
+  for (const p of DRAFTS) {
+    const names = new Set(json(`data/ref/${p}-areas.json`).features.map((f) => f.properties.name));
+    for (const l of [...Object.values(files[p].bindings).flat(), ...Object.values(files[p].gaps).flat()]) {
+      for (const n of l.in || []) assert.ok(names.has(n), `${l.id}: ${n}`);
+      if (l.in) assert.deepEqual(l.countries, [files[p].country], l.id);
+    }
+    for (const list of Object.values(files[p].gaps)) for (const g of list) assert.notEqual(g.gap, "waits_on_outlines", g.id);
+    const held = Object.values(files[p].gaps).flat().filter((g) => g.gap === "licence_unconfirmed").flatMap((g) => (g.records || []).map((r) => r.atlas_id));
+    for (const l of Object.values(files[p].bindings).flat()) assert.ok(!held.includes(l.atlas_id), `${l.id} is held for its licence`);
   }
 });
 t("every check that runs in a draft's country is counted, and the coverage figure adds up", () => {

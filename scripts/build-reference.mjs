@@ -67,4 +67,15 @@ Open Government Licence v3.0. Source: Office for National Statistics licensed un
 v.3.0. Contains OS data © Crown copyright and database right 2025. Built by \`scripts/build-uk-areas.mjs\`; re-run it
 when a check names a new council. The checks use it to decide which nation's or council's layers a site's reach
 touches (\`js/ukareas.js\`).
+
+## Dutch provinces and Australian states
+
+\`nl-areas.json\`: the Netherlands' twelve provinces, from CBS Gebiedsindelingen, "Provincie gegeneraliseerd" (the
+latest year), via PDOK's OGC API. CC BY 4.0. Source: CBS Gebiedsindelingen (Statistics Netherlands, via PDOK).
+\`au-areas.json\`: Australia's states and territories, from the Australian Bureau of Statistics' ASGS Edition 3 (2021),
+State and Territory, generalised (STE_GEN). CC BY 4.0. Source: Australian Bureau of Statistics. Both simplified to
+within 100 m; islands under 0.5 km² (NL) and 5 km² (AU) left out, and a site on land in either country always takes
+its nearest province or state. Built by \`scripts/build-region-areas.mjs\` in the "Build region outlines" Action (build
+chats can't reach PDOK or the ABS). The checks use them as they use \`uk-areas.json\`: a line's \`in\` names the provinces
+or states it covers (\`js/ukareas.js\`).
 `);
