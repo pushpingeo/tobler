@@ -1675,8 +1675,8 @@
   "bio.national-sites": [
    {
     "id": "nl.bio.national-sites.download-only-elsewhere",
-    "region": "Groningen, Fryslân, Drenthe, Overijssel, Flevoland, Gelderland, Utrecht, Noord-Holland, Zeeland, Noord-Brabant, Limburg",
-    "pending": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler; Zuid-Holland's own NNN layer answers there",
+    "region": "Netherlands",
+    "pending": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler",
     "ask": "the province",
     "in": [
      "Groningen",
@@ -1778,8 +1778,8 @@
   "landscape.local-designations": [
    {
     "id": "nl.landscape.local-designations.not-looked-yet-elsewhere",
-    "region": "Groningen, Fryslân, Drenthe, Overijssel, Flevoland, Gelderland, Utrecht, Noord-Holland, Zeeland, Noord-Brabant, Limburg",
-    "pending": "Tobler hasn't looked for a Dutch source yet (Zuid-Holland's quiet areas answer there; other provinces' omgevingsverordening layers not looked at)",
+    "region": "Netherlands",
+    "pending": "Tobler hasn't looked for a Dutch source yet (the province's own landscape layers)",
     "in": [
      "Groningen",
      "Fryslân",
@@ -1884,8 +1884,8 @@
   "ground.landfill": [
    {
     "id": "nl.ground.landfill.not-looked-yet-elsewhere",
-    "region": "Groningen, Fryslân, Drenthe, Overijssel, Flevoland, Gelderland, Utrecht, Zuid-Holland, Noord-Brabant, Limburg",
-    "pending": "Tobler hasn't looked for a Dutch source yet (Zeeland's and Noord-Holland's former landfills answer there)",
+    "region": "Netherlands",
+    "pending": "Tobler hasn't looked for a Dutch source yet (the province's former landfills)",
     "in": [
      "Groningen",
      "Fryslân",

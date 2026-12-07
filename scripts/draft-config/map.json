@@ -68,7 +68,7 @@
           "gaps": [
             {
               "kind": "download_only",
-              "text": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler; Zuid-Holland's own NNN layer answers there",
+              "text": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler",
               "ask": "the province",
               "not_in": [
                 "Zuid-Holland"
@@ -218,7 +218,7 @@
               "not_in": [
                 "Zuid-Holland"
               ],
-              "also": "Zuid-Holland's quiet areas answer there; other provinces' omgevingsverordening layers not looked at"
+              "also": "the province's own landscape layers"
             }
           ],
           "layers": [
@@ -323,7 +323,7 @@
                 "Zeeland",
                 "Noord-Holland"
               ],
-              "also": "Zeeland's and Noord-Holland's former landfills answer there"
+              "also": "the province's former landfills"
             }
           ],
           "layers": [
@@ -630,7 +630,7 @@
                 "Queensland",
                 "Tasmania"
               ],
-              "also": "the national pollutant inventory answers everywhere; state licence registers not looked at here"
+              "also": "the state's own licence register; the national pollutant inventory answers"
             }
           ]
         },
@@ -648,7 +648,7 @@
               "not_in": [
                 "Victoria"
               ],
-              "also": "Victoria's Heritage Inventory answers there"
+              "also": "the state's own archaeological inventory"
             }
           ],
           "layers": [
@@ -922,7 +922,8 @@
               "not_in": [
                 "New South Wales",
                 "Victoria"
-              ]
+              ],
+              "also": "the state EPA's contaminated land registers"
             }
           ],
           "layers": [

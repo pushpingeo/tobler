@@ -87,7 +87,8 @@ function layerLine(part, cc, checkId, L, n) {
   const regions = regionsOf(part, cc, L, `${checkId}: ${L.record}`);
   const id = `${part}.${checkId}.${n > 1 ? slug(L.record.replace(new RegExp(`^${part}-`), "")) : slug(regions ? regions.join(" ") : cc.country)}`;
   return {
-    id, region: regions ? regions.join(", ") : cc.country, atlas_id: r.atlas_id,
+    // The region a card shows in brackets: the province or state where there's one, else the country.
+    id, region: regions?.length === 1 ? regions[0] : cc.country, atlas_id: r.atlas_id,
     record: { title: r.title, publisher: r.publisher, licence: licenceText(r), as_of: ON },
     fields: L.fields,
     ...(L.filter ? { filter: L.filter } : {}),
@@ -118,7 +119,7 @@ function gapLine(part, cc, checkId, g) {
   const regions = regionsOf(part, cc, g, `${checkId}: a ${g.kind} gap`);
   return {
     id: `${part}.${checkId}.${g.kind.replace(/_/g, "-")}${g.in ? `-${slug(g.in.join(" "))}` : g.not_in ? "-elsewhere" : ""}`,
-    region: regions ? regions.join(", ") : cc.country,
+    region: regions?.length === 1 ? regions[0] : cc.country,
     pending: KIND[g.kind](cc, g),
     ...(g.not_published ? { not_published: true } : {}),
     ...(g.ask ? { ask: g.ask } : {}),

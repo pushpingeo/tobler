@@ -2446,8 +2446,8 @@
    },
    {
     "id": "au.air.permitted-sites.not-looked-yet-elsewhere",
-    "region": "Victoria, South Australia, Western Australia, Northern Territory, Australian Capital Territory, Other Territories",
-    "pending": "Tobler hasn't looked for an Australian source yet (the national pollutant inventory answers everywhere; state licence registers not looked at here)",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet (the state's own licence register; the national pollutant inventory answers)",
     "in": [
      "Victoria",
      "South Australia",
@@ -2482,8 +2482,8 @@
   "heritage.scheduled-monuments": [
    {
     "id": "au.heritage.scheduled-monuments.not-looked-yet-elsewhere",
-    "region": "New South Wales, Queensland, South Australia, Western Australia, Tasmania, Northern Territory, Australian Capital Territory, Other Territories",
-    "pending": "Tobler hasn't looked for an Australian source yet (Victoria's Heritage Inventory answers there)",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet (the state's own archaeological inventory)",
     "in": [
      "New South Wales",
      "Queensland",
@@ -2521,7 +2521,7 @@
    },
    {
     "id": "au.heritage.listed-buildings.not-looked-yet-northern-territory-australian-capital-territory-other-territories",
-    "region": "Northern Territory, Australian Capital Territory, Other Territories",
+    "region": "Australia",
     "pending": "Tobler hasn't looked for an Australian source yet (the national and Commonwealth lists answer everywhere)",
     "in": [
      "Northern Territory",
@@ -2639,8 +2639,8 @@
   "ground.council-records": [
    {
     "id": "au.ground.council-records.not-looked-yet-elsewhere",
-    "region": "Queensland, South Australia, Western Australia, Tasmania, Northern Territory, Australian Capital Territory, Other Territories",
-    "pending": "Tobler hasn't looked for an Australian source yet",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet (the state EPA's contaminated land registers)",
     "in": [
      "Queensland",
      "South Australia",
