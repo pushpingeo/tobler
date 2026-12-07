@@ -234,6 +234,8 @@ export function createDataTools(host) {
       };
     },
 
+    // name_missing: a layer's own words for an empty name field, so a name is never guessed from other fields (SEPA's
+    // water records are named by activity, never by holder or address; tidy 1a). Also for the run's checks only.
     // fields and name_field are for the run's checks, not the analyst (not in the tool's schema): attributes to keep on
     // every feature whatever they're called (a site code, a flood zone, a grade), and the field that holds the name.
     // limit: features per query for the checks (the atlas allows up to 500; the analyst's own calls keep 100).
@@ -241,7 +243,7 @@ export function createDataTools(host) {
     // filter { field, values }: keep only features whose field holds one of the values (a check source's filter), so
     // the rest never become candidates, evidence or anything the analyst reads (tidy, 6 Dec: SEPA's layer holds septic
     // tank registrations named by home address beside the industrial sites a check wants).
-    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, limit = 100, collect = null, filter = null }) {
+    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, name_missing = null, limit = 100, collect = null, filter = null }) {
       const lim = Math.max(1, Math.min(500, +limit || 100));
       const d = datasets.get(String(dataset).trim().toUpperCase());
       if (!d) throw new Error(`"${dataset}" isn't a dataset id from find_data in this conversation. Use find_data first.`);
@@ -287,7 +289,7 @@ export function createDataTools(host) {
         try {
           c = d.service
             ? candidate({ name: d.service.title.split(",")[0], type: d.title, geometry: f.geometry, source: { id: "trusted", key: d.service.key, title: d.title, publisher: d.publisher, licence: d.licence, authoritative: true } })
-            : atlasCandidate(f, d, tidyName((name_field && f.properties?.[name_field] != null && String(f.properties[name_field]).trim()) || pickName(f.properties || {}) || d.title));
+            : atlasCandidate(f, d, tidyName((name_field && f.properties?.[name_field] != null && String(f.properties[name_field]).trim()) || (name_field && name_missing) || pickName(f.properties || {}) || d.title));
         } catch { continue; }
         c.distance_km = round(dist, 2);
         const around = aroundSiteKm2(siteKm2, f.geometry, dist);

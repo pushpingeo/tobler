@@ -1540,4 +1540,29 @@ await test("one layer read by two checks: each fetch keeps only what its checks 
   assert.deepEqual(K.passes({ filter: { field: "regulatory_area", values: ["Water"] } }, { extra: { regulatory_area: "Water" } }), true);
 });
 
+await test("SEPA's water records with no activity are named by the layer's words, never guessed; same-named records each count (tidy 1a)", async () => {
+  const pt = (km, props) => ({ type: "Feature", properties: { regulatory_area: "Water", category: "Registration", authorisation_holder: "Mr A Person", ...props }, geometry: { type: "Point", coordinates: east(km) } });
+  const SEPA = [
+    pt(-1, { authorisation_description: "Rose Cottage, Ardross, IV17 0YE", authorisation_activity: "Sewage (Private) Primary", authorisation_no: "CAR/R/1" }),
+    pt(-1.1, { authorisation_description: "Ivy Cottage, Ardross, IV17 0YE", authorisation_activity: "Sewage (Private) Primary", authorisation_no: "CAR/R/2" }),
+    pt(-2, { authorisation_description: "Mill Farm, Ardross, IV17 0YF", authorisation_activity: null, authorisation_no: "CAR/R/3" }),
+  ];
+  const sepaAtlas = async (tool, args) => (tool === "fetch_features" && args.id === "sepa" ? { returned: SEPA.length, features: SEPA } : atlas(tool, args));
+  const rec = { title: "Granted authorisations (test)", publisher: "SEPA", licence: "Open Government Licence v3.0", as_of: "2026-12-07" };
+  const mk = (id, nf) => ({ id, topic: "water", label: id, answer: "count_by_band", reach_km: { local: 10, regional: 10, global: 10 }, applies: { setting: "any" }, must: false,
+    sources: [{ region: "World", where: [-180, -90, 180, 90], atlas_id: "sepa", record: rec, code_field: "authorisation_no", name_field: "authorisation_activity",
+      name_missing: "Water authorisation (activity not stated)", filter: { field: "regulatory_area", values: ["Water"] }, name_filter: nf }] });
+  const cat = { ...checksCat, checks: [mk("t.sewage", { include: "sewage" }), mk("t.other-water", { exclude: "sewage" })] };
+  const run = openRun(stageArgs(standardScript(), { broughtIn: [], host: { ...host(), atlas: sepaAtlas, checks: cat } }));
+  await gatherChecks(run);
+  await fetchChecks(run);
+  traceChecks(run);
+  const names = run.evidence.filter((f) => f.properties.dataset === rec.title).map((f) => f.properties.name).sort();
+  assert.deepEqual(names, ["Sewage (Private) Primary", "Sewage (Private) Primary", "Water authorisation (activity not stated)"]);
+  const text = JSON.stringify(run.evidence);
+  for (const w of ["Cottage", "Mill Farm", "Mr A Person"]) assert.ok(!text.includes(w), `${w} isn't in the evidence`);
+  const count = (id) => run.checkResults.find((r) => r.id === id)?.count;
+  assert.deepEqual([count("t.sewage"), count("t.other-water")], [2, 1], "two septic tanks 100 m apart with one name are two records");
+});
+
 console.log(`${passed} ntrrun tests passed`);
