@@ -25,23 +25,30 @@ export const gapWords = (line) => String(line ?? "").replace(/\s*\(([^()]*)\)/g,
 
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-// Sources the tools couldn't check go first under "couldn't check", unless the analyst already wrote a line
-// naming them (a line that contains the dataset's name, or the first few words of it).
+// Sources the tools couldn't check always go first under "couldn't check": the tools' record decides what wasn't
+// checked, never the analyst's wording (the query, 8 Dec; fault 78: a line such as "Natural England's SSSI data showed
+// nothing nearby" used to hide the tool's "not checked" for that dataset). An analyst's own "couldn't check" line that
+// names one of those datasets is the same fact twice, so it's dropped; any other line naming it stays, under its own
+// kind, so a contradiction shows rather than hides.
 // also: lines that go first under "couldn't check" (the topics nothing checks yet, from js/checks.js noCheckGap).
 export function groupGaps(dataGaps = [], checked = [], also = []) {
   const out = { couldnt: also.filter(Boolean), nodata: [], caveat: [] };
   const lines = dataGaps.map(gapWords).filter((g) => g.trim());
-  const said = lines.map(norm).join(" | ");
+  const names = [];
   for (const c of checked.filter((x) => x.result === "not checked")) {
     const name = norm(c.dataset);
     const head = name.split(" ").slice(0, 3).join(" ");
-    if (name && (said.includes(name) || (head.length >= 8 && said.includes(head)))) continue;
+    if (name) names.push(name, ...(head.length >= 8 ? [head] : []));
     // First sentence of the reason (not cut at "e.g."); the publisher only when the title doesn't already carry one.
     const why = c.why ? String(c.why).split(/(?<=\w{2}\.)\s+(?=[A-Z])/)[0] : "";
     const pub = c.publisher && !/\(/.test(c.dataset) ? ` (${c.publisher})` : "";
     out.couldnt.push(`${c.dataset}${pub}${why ? `: ${why.length > 160 ? `${why.slice(0, 159).trim()}…` : why}` : ""}`);
   }
-  for (const g of lines) out[gapKind(g)].push(g);
+  for (const g of lines) {
+    const kind = gapKind(g);
+    if (kind === "couldnt" && names.some((n) => norm(g).includes(n))) continue;
+    out[kind].push(g);
+  }
   return out;
 }
 

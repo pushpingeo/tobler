@@ -25,11 +25,18 @@ const g = groupGaps(
     { dataset: "Scheduled monuments", publisher: "Historic Environment Scotland", result: "not checked", why: "The publisher's service didn't answer: 500. Report it as not checked." },
     { dataset: "Natura 2000", result: "features", count: 3 },
   ]);
-assert.deepEqual(g.couldnt, ["Scheduled monuments (Historic Environment Scotland): The publisher's service didn't answer: 500.", "Key Biodiversity Areas not checked"], "tool failures first, not repeated when the analyst named them");
+// The tools' record decides what wasn't checked (fault 78, 8 Dec): the code's line stays, and the analyst's own
+// "not checked" line naming the same dataset is the same fact twice, so it goes.
+assert.deepEqual(g.couldnt, ["Key Biodiversity Areas: Service failed.", "Scheduled monuments (Historic Environment Scotland): The publisher's service didn't answer: 500."], "tool failures first, not repeated");
 assert.deepEqual(g.nodata, ["No Indigenous Peoples data in the catalogue for Portugal"]);
 assert.deepEqual(g.caveat, ["Stage assumed"]);
 assert.equal(gapSummary(g), "What still needs checking: 2 not checked, 1 no data, 1 caveat");
 assert.equal(gapSummary(groupGaps([], [])), "What still needs checking: nothing flagged");
+// A line that names a dataset the tools couldn't check, and says something else, doesn't hide the tools' line: both
+// show, so the contradiction is visible (fault 78).
+const contra = groupGaps(["Natural England's SSSI data showed nothing nearby"], [{ dataset: "Natural England's SSSI data", result: "not checked", why: "The publisher's service didn't answer: 504." }]);
+assert.deepEqual(contra.couldnt, ["Natural England's SSSI data: The publisher's service didn't answer: 504."]);
+assert.deepEqual(contra.caveat, ["Natural England's SSSI data showed nothing nearby"]);
 console.log("gap tests passed");
 
 // Evidence ids in the analyst's gap lines are dropped when shown (Rob's phone session, 6 Dec); only a bracket that
