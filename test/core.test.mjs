@@ -25,7 +25,7 @@ await test("loads every core file and the profile's skills: the conversation's, 
 
 await test("the check catalogue is put together from catalogue/config/ (the source since switch-over)", () => {
   assert.deepEqual(data.checks, readCatalogue());
-  assert.deepEqual(Object.keys(data.config).sort(), ["checks", "eu", "uk", "us", "world"]);
+  assert.deepEqual(Object.keys(data.config).sort(), ["au", "checks", "eu", "nl", "uk", "us", "world"]);
 });
 
 await test("the conversation loads only its own skills; the screen and studies stay sealed", () => {

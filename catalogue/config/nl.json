@@ -1,0 +1,1879 @@
+{
+ "schema": "tobler-config/1",
+ "about": "Netherlands: a machine-made draft (configuration step b). Layers keyed by where the data is, from the atlas's Netherlands records; no practice of its own yet, so every distance is Tobler's default.",
+ "part": "nl",
+ "country": "Netherlands",
+ "version": "0.1",
+ "status": "draft",
+ "how": "machine-made by scripts/draft-country-config.mjs from scripts/draft-config/ (the atlas's seed records at ab98622, the atlas chat's table of 5 Dec, live reads of 2026-12-07); not reviewed, not evaluated",
+ "drafted": {
+  "on": "2026-12-07",
+  "by": "scripts/draft-country-config.mjs",
+  "atlas_commit": "ab98622389f56ee43cd4eb383f31344e6f384e6f",
+  "table": "au-nl-check-sources-2026-12-05",
+  "probe_run": 47762945251
+ },
+ "coverage": {
+  "about": "checks that apply to a site on land in Netherlands (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one); a layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
+  "applies": 39,
+  "with_layer": 24,
+  "partly": 0,
+  "must": 10,
+  "must_with_layer": 4,
+  "figure": "24 of 39 checks have a layer; 4 of 10 must-checks"
+ },
+ "regime_note": "Dutch practice is set by the assessment regime (voortoets and passende beoordeling for Natura 2000, m.e.r.-beoordeling) and the competent authority, often the province",
+ "practice": [],
+ "practice_about": "No Dutch figure is set. Each check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: nitrogen (the NL nitrogen check in place of a 25 km reach) and regime (an optional assessment regime on practice rows). Both are Rob's to decide.",
+ "practice_notes": [
+  {
+   "check": "bio.sac",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "International sites: 10 km in UK practice (CIEEM preliminary ecological appraisal desk studies; wind and solar scoping reports)",
+   "dutch_source": "not looked yet",
+   "touched_by": [
+    "nitrogen",
+    "regime"
+   ]
+  },
+  {
+   "check": "bio.spa",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "International sites: 10 km in UK practice; bird SPAs further for wind (functional linkage), set by the asset type later with a reason",
+   "dutch_source": "not looked yet",
+   "touched_by": [
+    "nitrogen",
+    "regime"
+   ]
+  },
+  {
+   "check": "bio.ramsar",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "International sites: 10 km in UK practice (CIEEM desk studies)",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "bio.national-sites",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "National sites (SSSI and equivalents): 2 to 5 km in UK practice",
+   "dutch_source": "not looked yet",
+   "touched_by": [
+    "regime"
+   ]
+  },
+  {
+   "check": "community.homes",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "community.schools",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Sensitive receptors for noise, air quality and construction traffic. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "community.health-care",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Sensitive receptors for noise, air quality and emergency access. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "community.radon",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The land the site takes: in higher classes, new homes and workplaces need radon protection; class 2 and above, measurement is advised.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "air.permitted-sites",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Sources of emissions, odour and noise near the site, and of past contamination.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "hazards.active-faults",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Ground rupture on the fault itself, and shaking near it; a first look, not a seismic hazard assessment.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "material.power-lines",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Clearance and easements along the line, and the grid connection; most matter where they cross or skirt the site. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "material.substations",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The likely grid connection point for generation and storage, and a neighbour for housing. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "material.pipelines",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Easements and the consultation zones round major hazard pipelines, typically a few hundred metres. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "material.main-roads",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "material.railways",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Crossings, glint and glare for solar beside the line, and the railway's own safeguarding. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "material.buildings",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "What already stands on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "material.aerodromes",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "Aerodrome safeguarding (about 13 to 15 km round safeguarded aerodromes in the UK) and glint and glare; wind turbines are consulted on further out, for radar. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "material.aerodrome-safeguarding",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Whether the site is in an area safeguarded for an aerodrome, a radar or a navigation aid, read for the site itself. Tall structures and wind turbines there are consulted on. The aerodromes check gives the distances.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "material.wind-turbines",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Cumulative landscape and visual effects, and turbine spacing for new wind. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "topo.elevation",
+   "reach": "reads the site: no reach",
+   "taken_from": "Tobler's default, no source recorded",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "context.boundaries",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Transboundary effects and permitting: another country within reach changes who must be consulted",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "heritage.scheduled-monuments",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "Setting has no fixed distance (Historic England GPA3); wind scoping uses 10 km, solar 1 to 5 km for the most highly graded assets",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "heritage.listed-buildings",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Solar practice: 2 km for designated assets; kept short because towns have hundreds",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "heritage.world-heritage",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The most highly graded assets: settings reach further",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "heritage.whs-buffer",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Whether the site is inside a buffer zone; distance to the World Heritage Site itself is the check above",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "landscape.national-parks",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Wind scoping: designated landscapes named to 10 km and beyond; a full answer needs a ZTV",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "landscape.national-landscapes",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "As for National Parks",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "landscape.local-designations",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Local plan designations: the immediate setting",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "water.flood-zones",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The site and its immediate surroundings (access routes, drainage)",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "water.surface-water",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "As for flood zones",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "water.water-bodies",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Open water on the site and round it, as for flood zones: the site's drainage and run-off can reach it (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place; large lakes mapped as relations are read only by their centre.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "water.watercourses",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Watercourses across the site or round it, as for flood zones: crossings, run-off and pollution pathways (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "water.source-protection",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The land the site takes: works over a zone near a drinking water source need extra care with fuels, drainage and foundations.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "water.pollution-incidents",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Where pollution has reached water nearby: a pointer to sources and pathways.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "land.farmland-grade",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "The land the site takes; best and most versatile land is grades 1, 2 and 3a (England and Wales), classes 1 to 3.1 (Scotland)",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "ground.peat",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The land the site takes",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "ground.landfill",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Landfill gas and leachate can travel a few hundred metres; established practice screens to 250 m, and to 1 km for larger sites.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "ground.mining-waste",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Spoil heaps and tailings: instability and contaminated run-off near the site.",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "ground.council-records",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Councils' own records of possibly contaminated land. Only a few councils publish them, so the check applies only inside those councils (elsewhere the caveat's next step, a full environmental search, covers it), and inside them silence isn't a clear answer.",
+   "dutch_source": "not looked yet"
+  }
+ ],
+ "bindings": {
+  "bio.sac": [
+   {
+    "id": "nl.bio.sac.netherlands",
+    "region": "Netherlands",
+    "atlas_id": "9727d665d1fefb83",
+    "record": {
+     "title": "Natura 2000 sites, Netherlands (RVO)",
+     "publisher": "Rijksdienst voor Ondernemend Nederland (RVO)",
+     "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), as stated on the PDOK OGC API",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "naam_n2k",
+     "code": "sitecode_h"
+    },
+    "filter": {
+     "field": "beschermin",
+     "contains": "HR"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "where": [
+     2.5,
+     50.7,
+     7.3,
+     55.8
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "screening-zones.yaml",
+     "atlas_slug": "nl-rvo-natura2000",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "RVO's own Natura 2000 layer; beschermin read live as HR or VR (sitecode_h and sitecode_v carry each directive's code), so 'contains HR' keeps sites under the Habitats Directive, combined ones included"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4,
+        51.6,
+        4.7,
+        51.9
+       ],
+       "returned": 17,
+       "read": 0,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {}
+      },
+      {
+       "box": [
+        5.3,
+        52,
+        6.2,
+        52.5
+       ],
+       "returned": 11,
+       "read": 2,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {
+        "naam_n2k": [
+         "Arkemheen",
+         "Binnenveld"
+        ],
+        "sitecode_h": [
+         "NL2003006"
+        ],
+        "beschermin": [
+         "HR",
+         "VR"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "bio.spa": [
+   {
+    "id": "nl.bio.spa.netherlands",
+    "region": "Netherlands",
+    "atlas_id": "9727d665d1fefb83",
+    "record": {
+     "title": "Natura 2000 sites, Netherlands (RVO)",
+     "publisher": "Rijksdienst voor Ondernemend Nederland (RVO)",
+     "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), as stated on the PDOK OGC API",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "naam_n2k",
+     "code": "sitecode_v"
+    },
+    "filter": {
+     "field": "beschermin",
+     "contains": "VR"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "where": [
+     2.5,
+     50.7,
+     7.3,
+     55.8
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "screening-zones.yaml",
+     "atlas_slug": "nl-rvo-natura2000",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "as bio.sac, for the Birds Directive"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4,
+        51.6,
+        4.7,
+        51.9
+       ],
+       "returned": 17,
+       "read": 0,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {}
+      },
+      {
+       "box": [
+        5.3,
+        52,
+        6.2,
+        52.5
+       ],
+       "returned": 11,
+       "read": 2,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {
+        "naam_n2k": [
+         "Arkemheen",
+         "Binnenveld"
+        ],
+        "sitecode_v": [
+         "NL9802062"
+        ],
+        "beschermin": [
+         "HR",
+         "VR"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "air.permitted-sites": [
+   {
+    "id": "nl.air.permitted-sites.netherlands",
+    "region": "Netherlands",
+    "atlas_id": "73963d5137969e18",
+    "record": {
+     "title": "Industrial pollutant releases to air and water, Netherlands (RIVM, E-PRTR)",
+     "publisher": "RIVM (National Institute for Public Health and the Environment)",
+     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "productionsite_name",
+     "code": "nationalid"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pollution.yaml",
+     "atlas_slug": "nl-rivm-industrial-releases",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "E-PRTR releases: one row per pollutant and year, so a site repeats; the code field (nationalid) counts it once"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4,
+        51.85,
+        4.5,
+        51.98
+       ],
+       "returned": 50,
+       "read": 50,
+       "fields_missing": [],
+       "values_seen": {
+        "productionsite_name": [
+         "BP Raffinaderij Rotterdam B.V.",
+         "Climax Molybdenum BV",
+         "Huntsman Holland BV",
+         "Kemira Rotterdam B.V. - locatie Botlek",
+         "Lyondell Chemical Nederland Ltd.",
+         "Nobian Industrial Chemicals BV (Rotterdam)",
+         "Nouryon Performance Formulations b.v.",
+         "Shell Nederland Chemie BV (Pernis)",
+         "Shell Nederland Raffinaderij BV",
+         "Synres B.V."
+        ],
+        "nationalid": [
+         "000010001",
+         "000010002",
+         "000010003",
+         "000010004",
+         "000010006",
+         "000010016",
+         "000010018",
+         "000010042",
+         "000010057",
+         "000010058"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "heritage.listed-buildings": [
+   {
+    "id": "nl.heritage.listed-buildings.netherlands",
+    "region": "Netherlands",
+    "atlas_id": "c01b690926120ca5",
+    "record": {
+     "title": "Rijksmonumenten (national listed monuments), points, Netherlands (RCE)",
+     "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "code": "rijksmonument_nummer",
+     "class": "hoofdcategorie",
+     "keep": [
+      "subcategorie",
+      "kwaliteit_geometrie"
+     ]
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "dense": true,
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pack.yaml",
+     "atlas_slug": "nl-rce-rijksmonumenten",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "Rijksmonumenten, the national monuments, as points; no name field (the category stands in); municipal monuments not included"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4.28,
+        51.72,
+        4.38,
+        51.78
+       ],
+       "returned": 15,
+       "read": 15,
+       "fields_missing": [],
+       "values_seen": {
+        "rijksmonument_nummer": [
+         "17066",
+         "41069",
+         "41070",
+         "41071",
+         "41072",
+         "41073",
+         "525353",
+         "525354",
+         "525364",
+         "525365",
+         "525367",
+         "525368",
+         "525369",
+         "525370",
+         "526215"
+        ],
+        "hoofdcategorie": [
+         "Boerderijen, molens en bedrijven",
+         "Voorwerpen op pleinen en dergelijke",
+         "Weg- en waterbouwkundige werken",
+         "Woningen en woningbouwcomplexen"
+        ],
+        "subcategorie": [
+         "Boerderij (M)",
+         "Erfscheiding(D)",
+         "Industrie- en poldermolen",
+         "Kust- en oevermarkering",
+         "Waterkering en -doorlaat",
+         "Woonhuis(K)"
+        ],
+        "kwaliteit_geometrie": [
+         "exact",
+         "globaal"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "heritage.world-heritage": [
+   {
+    "id": "nl.heritage.world-heritage.netherlands",
+    "region": "Netherlands",
+    "atlas_id": "8c37bb367155f3c3",
+    "record": {
+     "title": "UNESCO World Heritage properties and buffer zones, Netherlands (RCE)",
+     "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "NAAM",
+     "code": "REF_NR"
+    },
+    "filter": {
+     "field": "WAARDE",
+     "values": [
+      "property"
+     ]
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pack.yaml",
+     "atlas_slug": "nl-rce-world-heritage",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "WAARDE read live: property or bufferzone"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4.55,
+        51.84,
+        4.7,
+        51.92
+       ],
+       "returned": 1,
+       "read": 1,
+       "fields_missing": [],
+       "values_seen": {
+        "NAAM": [
+         "Molens bij Kinderdijk-Elshout"
+        ],
+        "REF_NR": [
+         "818"
+        ],
+        "WAARDE": [
+         "property"
+        ]
+       }
+      },
+      {
+       "box": [
+        4.4,
+        51.9,
+        4.5,
+        51.95
+       ],
+       "returned": 2,
+       "read": 2,
+       "fields_missing": [],
+       "values_seen": {
+        "NAAM": [
+         "Van Nellefabriek"
+        ],
+        "REF_NR": [
+         "1441"
+        ],
+        "WAARDE": [
+         "bufferzone",
+         "property"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "heritage.whs-buffer": [
+   {
+    "id": "nl.heritage.whs-buffer.netherlands",
+    "region": "Netherlands",
+    "atlas_id": "8c37bb367155f3c3",
+    "record": {
+     "title": "UNESCO World Heritage properties and buffer zones, Netherlands (RCE)",
+     "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "NAAM",
+     "code": "REF_NR"
+    },
+    "filter": {
+     "field": "WAARDE",
+     "values": [
+      "bufferzone"
+     ]
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pack.yaml",
+     "atlas_slug": "nl-rce-world-heritage",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "WAARDE read live: property or bufferzone"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4.55,
+        51.84,
+        4.7,
+        51.92
+       ],
+       "returned": 1,
+       "read": 1,
+       "fields_missing": [],
+       "values_seen": {
+        "NAAM": [
+         "Molens bij Kinderdijk-Elshout"
+        ],
+        "REF_NR": [
+         "818"
+        ],
+        "WAARDE": [
+         "property"
+        ]
+       }
+      },
+      {
+       "box": [
+        4.4,
+        51.9,
+        4.5,
+        51.95
+       ],
+       "returned": 2,
+       "read": 2,
+       "fields_missing": [],
+       "values_seen": {
+        "NAAM": [
+         "Van Nellefabriek"
+        ],
+        "REF_NR": [
+         "1441"
+        ],
+        "WAARDE": [
+         "bufferzone",
+         "property"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "water.source-protection": [
+   {
+    "id": "nl.water.source-protection.rivm-groundwater-protection-areas",
+    "region": "Netherlands",
+    "atlas_id": "3405c2be84260997",
+    "record": {
+     "title": "Groundwater protection areas around drinking water abstractions, Netherlands (RIVM)",
+     "publisher": "RIVM (National Institute for Public Health and the Environment)",
+     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "pompstat",
+     "code": "sid",
+     "class": "label"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pollution.yaml",
+     "atlas_slug": "nl-rivm-groundwater-protection-areas",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        5.3,
+        52,
+        6,
+        52.4
+       ],
+       "returned": 18,
+       "read": 10,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {
+        "pompstat": [
+         "Amersfoort-Berg",
+         "Doorn",
+         "Driebergen",
+         "Harderbroek",
+         "Holk",
+         "Leersum",
+         "Soestduinen"
+        ],
+        "sid": [
+         "109",
+         "126",
+         "129",
+         "132",
+         "133",
+         "138",
+         "153",
+         "154",
+         "155",
+         "90"
+        ],
+        "label": [
+         "Grondwaterbeschermingsgebied"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "nl.water.source-protection.rivm-drinking-water-abstraction-areas",
+    "region": "Netherlands",
+    "atlas_id": "b668c500d2cd403f",
+    "record": {
+     "title": "Drinking water abstraction areas (waterwingebieden), Netherlands (RIVM)",
+     "publisher": "RIVM (National Institute for Public Health and the Environment)",
+     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "pompstat",
+     "code": "sid",
+     "class": "label"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pollution.yaml",
+     "atlas_slug": "nl-rivm-drinking-water-abstraction-areas",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        5.3,
+        52,
+        6,
+        52.4
+       ],
+       "returned": 26,
+       "read": 26,
+       "fields_missing": [],
+       "values_seen": {
+        "pompstat": [
+         "Amersfoort-Berg",
+         "Amersfoort-Koedijkerweg",
+         "Amersfoortseweg",
+         "De Haere",
+         "Doorn",
+         "Driebergen",
+         "Edese Bos",
+         "Eempolder",
+         "Epe",
+         "Fledite",
+         "Harderbroek",
+         "Harderwijk",
+         "Holk",
+         "La Cabine",
+         "Leersum"
+        ],
+        "sid": [
+         "156",
+         "157",
+         "159",
+         "160",
+         "165",
+         "168",
+         "169",
+         "170",
+         "171",
+         "184",
+         "185",
+         "209",
+         "210",
+         "211",
+         "213"
+        ],
+        "label": [
+         "Waterwingebied"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "nl.water.source-protection.rivm-bore-free-zones",
+    "region": "Netherlands",
+    "atlas_id": "5f87eb3c3010bb00",
+    "record": {
+     "title": "Bore-free zones for drinking water, Netherlands (RIVM)",
+     "publisher": "RIVM (National Institute for Public Health and the Environment)",
+     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "pompstat",
+     "code": "sid",
+     "class": "label"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pollution.yaml",
+     "atlas_slug": "nl-rivm-bore-free-zones",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        5.3,
+        52,
+        6,
+        52.4
+       ],
+       "returned": 9,
+       "read": 9,
+       "fields_missing": [],
+       "values_seen": {
+        "pompstat": [
+         "Amersfoort-Koedijkerweg",
+         "Cothen",
+         "Eempolder",
+         "Flevoland",
+         "Holk",
+         "Veenendaal",
+         "Woudenberg"
+        ],
+        "sid": [
+         "101",
+         "22",
+         "23",
+         "54",
+         "55",
+         "57",
+         "60",
+         "61",
+         "87"
+        ],
+        "label": [
+         "Boringsvrije zone"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "ground.council-records": [
+   {
+    "id": "nl.ground.council-records.netherlands",
+    "region": "Netherlands",
+    "atlas_id": "231d99a8a7586e28",
+    "record": {
+     "title": "Soil Protection Act decisions on serious contamination, Netherlands (Kadaster WKPB, Wbb)",
+     "publisher": "Kadaster",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on the PDOK OGC API and its Nationaal Georegister record",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "grondslag_omschrijving",
+     "code": "identificatie"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "partial": true,
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pollution.yaml",
+     "atlas_slug": "nl-wkpb-wbb-serious-contamination",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "Soil Act decisions on serious contamination registered with the Kadaster (WKPB); partial: Bodemloket's wider investigations have no open service"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        4.4,
+        51.85,
+        4.55,
+        51.95
+       ],
+       "returned": 1,
+       "read": 1,
+       "fields_missing": [],
+       "values_seen": {
+        "identificatie": [
+         "179213"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ]
+ },
+ "gaps": {
+  "bio.ramsar": [
+   {
+    "id": "nl.bio.ramsar.not-looked-yet",
+    "region": "Netherlands",
+    "pending": "Tobler hasn't looked for a Dutch source yet",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "bio.national-sites": [
+   {
+    "id": "nl.bio.national-sites.download-only",
+    "region": "Netherlands",
+    "pending": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler",
+    "ask": "the province",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "download_only",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   },
+   {
+    "id": "nl.bio.national-sites.waits-on-outlines-zuid-holland",
+    "region": "Netherlands",
+    "pending": "Zuid-Holland publishes one (Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)), but Tobler can't yet tell which province a site is in",
+    "ask": "the province",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "waits_on_outlines",
+    "records": [
+     {
+      "atlas_slug": "nl-zh-natuurnetwerk",
+      "atlas_id": "4c505f40f1311973",
+      "title": "Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)",
+      "licence_class": "open"
+     }
+    ],
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "community.radon": [
+   {
+    "id": "nl.community.radon.not-looked-yet",
+    "region": "Netherlands",
+    "pending": "Tobler hasn't looked for a Dutch source yet",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "material.aerodrome-safeguarding": [
+   {
+    "id": "nl.material.aerodrome-safeguarding.no-source-found",
+    "region": "Netherlands",
+    "pending": "not published as a national layer (the Omgevingsregeling has the maps; no open service found)",
+    "not_published": true,
+    "ask": "the aerodrome and the province",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "no_source_found",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "heritage.scheduled-monuments": [
+   {
+    "id": "nl.heritage.scheduled-monuments.no-source-found",
+    "region": "Netherlands",
+    "pending": "national archaeology isn't published as data: the AMK hasn't been kept up since 2014 and has no service",
+    "not_published": true,
+    "ask": "the municipality's archaeology map",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "no_source_found",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   },
+   {
+    "id": "nl.heritage.scheduled-monuments.waits-on-outlines-zuid-holland",
+    "region": "Netherlands",
+    "pending": "Zuid-Holland publishes one (Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland)), but Tobler can't yet tell which province a site is in",
+    "ask": "the province",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "waits_on_outlines",
+    "records": [
+     {
+      "atlas_slug": "nl-zh-archaeology-high-value",
+      "atlas_id": "7f87520e311460a7",
+      "title": "Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland)",
+      "licence_class": "open"
+     }
+    ],
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "landscape.national-parks": [
+   {
+    "id": "nl.landscape.national-parks.not-looked-yet",
+    "region": "Netherlands",
+    "pending": "Tobler hasn't looked for a Dutch source yet",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "landscape.national-landscapes": [
+   {
+    "id": "nl.landscape.national-landscapes.download-only",
+    "region": "Netherlands",
+    "pending": "national landscapes are no longer national policy; PDOK's compilation of the provinces' landscape policy (Provinciaal Landschapsbeleid) is a download only (CC BY 4.0), not yet hosted for Tobler",
+    "ask": "the province",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "download_only",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "landscape.local-designations": [
+   {
+    "id": "nl.landscape.local-designations.waits-on-outlines-zuid-holland",
+    "region": "Netherlands",
+    "pending": "Zuid-Holland publishes one (Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland)), but Tobler can't yet tell which province a site is in",
+    "ask": "the province",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "waits_on_outlines",
+    "records": [
+     {
+      "atlas_slug": "nl-zh-quiet-areas",
+      "atlas_id": "b2675ae9e3899f3a",
+      "title": "Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland)",
+      "licence_class": "open"
+     }
+    ],
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "water.flood-zones": [
+   {
+    "id": "nl.water.flood-zones.meaning-differs",
+    "region": "Netherlands",
+    "pending": "Dutch flood maps (ROR3, Rijkswaterstaat) show water depth if a defence fails, for set return periods, not likelihood zones; they don't map honestly onto this check, so a Dutch flood check is listed as a candidate",
+    "ask": "the water board",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "meaning_differs",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "water.surface-water": [
+   {
+    "id": "nl.water.surface-water.not-looked-yet",
+    "region": "Netherlands",
+    "pending": "Tobler hasn't looked for a Dutch source yet",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "water.pollution-incidents": [
+   {
+    "id": "nl.water.pollution-incidents.not-looked-yet",
+    "region": "Netherlands",
+    "pending": "Tobler hasn't looked for a Dutch source yet",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "land.farmland-grade": [
+   {
+    "id": "nl.land.farmland-grade.meaning-differs",
+    "region": "Netherlands",
+    "pending": "no national land grading found; the crop parcels (BRP) say what is grown, not how good the land is, so they don't answer this check",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "meaning_differs",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "ground.peat": [
+   {
+    "id": "nl.ground.peat.download-only",
+    "region": "Netherlands",
+    "pending": "the national BRO soil map (its peat classes) is a download only (PDOK, CC0), not yet hosted for Tobler",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "download_only",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   },
+   {
+    "id": "nl.ground.peat.waits-on-outlines-zuid-holland",
+    "region": "Netherlands",
+    "pending": "Zuid-Holland publishes its own (Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland) and Soil map 1:50,000 (BRO), Zuid-Holland (Provincie Zuid-Holland)), but Tobler can't yet tell which province a site is in",
+    "ask": "the province",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "waits_on_outlines",
+    "records": [
+     {
+      "atlas_slug": "nl-zh-peat-meadows",
+      "atlas_id": "1ca59aff62d63b99",
+      "title": "Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland)",
+      "licence_class": "open"
+     },
+     {
+      "atlas_slug": "nl-zh-soil-map",
+      "atlas_id": "26aeef445477115c",
+      "title": "Soil map 1:50,000 (BRO), Zuid-Holland (Provincie Zuid-Holland)",
+      "licence_class": "open"
+     }
+    ],
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "ground.landfill": [
+   {
+    "id": "nl.ground.landfill.waits-on-outlines-zeeland-noord-holland",
+    "region": "Netherlands",
+    "pending": "Zeeland and Noord-Holland publish their own (Former landfills, Zeeland (Provincie Zeeland) and Former landfills closed before 1996, Noord-Holland (NAVOS, Provincie Noord-Holland)), but Tobler can't yet tell which province a site is in",
+    "ask": "the province",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "waits_on_outlines",
+    "records": [
+     {
+      "atlas_slug": "nl-zeeland-former-landfills",
+      "atlas_id": "b822efc24a0a7512",
+      "title": "Former landfills, Zeeland (Provincie Zeeland)",
+      "licence_class": "open"
+     },
+     {
+      "atlas_slug": "nl-noord-holland-former-landfills",
+      "atlas_id": "56b77c065cb619e9",
+      "title": "Former landfills closed before 1996, Noord-Holland (NAVOS, Provincie Noord-Holland)",
+      "licence_class": "open"
+     }
+    ],
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "ground.mining-waste": [
+   {
+    "id": "nl.ground.mining-waste.not-looked-yet",
+    "region": "Netherlands",
+    "pending": "Tobler hasn't looked for a Dutch source yet",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ]
+ },
+ "gap_kinds": {
+  "not_looked_yet": "Tobler hasn't looked for a source here yet",
+  "no_source_found": "looked: no published source found (not_published where it isn't published as data at all)",
+  "waits_on_outlines": "a province's or state's layer exists, but Tobler can't yet tell which one a site is in (outlines are a new source: Rob's call)",
+  "download_only": "published as a download only; hosting it is Rob's call",
+  "meaning_differs": "a source exists but measures something else; see candidates"
+ },
+ "not_here": {
+  "bio.ancient-woodland": "a UK inventory; no Dutch twin assumed",
+  "bio.sssi-irz": "England's Impact Risk Zones",
+  "community.rights-of-way": "the UK's definitive maps",
+  "hazards.coal-mining": "the UK's Coal Authority",
+  "material.military-low-flying": "the UK Low Flying System",
+  "heritage.parks-gardens": "the UK's registers of parks and gardens",
+  "heritage.battlefields": "the UK's battlefield registers",
+  "landscape.wild-land": "Scotland's wild land areas",
+  "water.private-water-supplies": "the UK councils' registers",
+  "ground.ni-land-use": "Northern Ireland only"
+ },
+ "candidates": [
+  {
+   "id": "nl.nitrogen",
+   "label": "Nitrogen deposition on Natura 2000 habitat",
+   "answer": "value_at_site",
+   "records": [
+    {
+     "atlas_slug": "nl-aerius-total-deposition",
+     "atlas_id": "0943b3dd7ccc1f53",
+     "title": "Total nitrogen deposition by hexagon, Netherlands (AERIUS, RIVM)",
+     "licence_class": "open"
+    }
+   ],
+   "why": "what decides Dutch permits; AERIUS's hexagons cover nitrogen-sensitive habitat only, so an empty answer means 'needs an AERIUS calculation', never none. Rob's call (review F): in place of a 25 km reach",
+   "runs": false
+  },
+  {
+   "id": "nl.flood-depth",
+   "label": "Flood depth if defences fail (1 in 10 to 1 in 10,000)",
+   "answer": "classes",
+   "records": [
+    {
+     "atlas_slug": "nl-ror3-flood-depth-t10",
+     "atlas_id": "c9be2e5c9091c9cc",
+     "title": "Flood hazard map, maximum water depth, high probability (1 in 10 a year), Netherlands (Floods Directive, 3rd cycle)",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "nl-ror3-flood-depth-t100",
+     "atlas_id": "edb54a87113dd2bb",
+     "title": "Flood hazard map, maximum water depth, medium probability (1 in 100 a year), Netherlands (Floods Directive, 3rd cycle)",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "nl-ror3-flood-depth-t1000",
+     "atlas_id": "23f830af03a8b07d",
+     "title": "Flood hazard map, maximum water depth, low probability (1 in 1,000 a year), Netherlands (Floods Directive, 3rd cycle)",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "nl-ror3-flood-depth-t10000",
+     "atlas_id": "b11dc75c1d2aaa4c",
+     "title": "Flood hazard map, maximum water depth, very low probability (1 in 10,000 a year), Netherlands (Floods Directive, 3rd cycle)",
+     "licence_class": "open"
+    }
+   ],
+   "why": "depth bands per scenario, not likelihood zones (design E); many small polygons (10,271 in a 7 km box), so read near the site only",
+   "runs": false
+  },
+  {
+   "id": "nl.flood-defences",
+   "label": "Flood defences and their protection zones",
+   "answer": "count_by_band",
+   "records": [
+    {
+     "atlas_slug": "nl-primary-flood-defences-norms",
+     "atlas_id": "eaa82aacf611ec76",
+     "title": "Primary flood defences by dike section, with their legal standards, Netherlands",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "nl-regional-flood-defences",
+     "atlas_id": "4563cecca85eb8ee",
+     "title": "Regional flood defences, Netherlands (Floods Directive map)",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "nl-waterboards-flood-defences",
+     "atlas_id": "e5d917180e6b0ea9",
+     "title": "Flood defences managed by the water boards, Netherlands (IMWA)",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "nl-waterboards-protection-zones",
+     "atlas_id": "651b240144413f48",
+     "title": "Protection zones along water works, Netherlands (water boards, IMWA)",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "nl-rws-primary-defence-protection-zone",
+     "atlas_id": "3afdb03b529ce946",
+     "title": "Protection zones of primary flood defences managed by Rijkswaterstaat",
+     "licence_class": "open"
+    }
+   ],
+   "why": "building near a dike is restricted (keur); the water boards' layers are CC BY-SA 4.0 (share-alike)",
+   "runs": false
+  },
+  {
+   "id": "nl.townscapes",
+   "label": "Protected town- and villagescapes",
+   "answer": "count_by_band",
+   "records": [
+    {
+     "atlas_slug": "nl-rce-protected-townscapes",
+     "atlas_id": "38e3c6f56443a76f",
+     "title": "Protected townscapes and villagescapes (rijksbeschermde stads- en dorpsgezichten), Netherlands (RCE)",
+     "licence_class": "open"
+    }
+   ],
+   "why": "the national conservation areas; no UK check holds them",
+   "runs": false
+  },
+  {
+   "id": "nl.meadow-birds",
+   "label": "Meadow bird and goose rest areas",
+   "answer": "count_by_band",
+   "records": [
+    {
+     "atlas_slug": "nl-zh-meadow-bird-areas",
+     "atlas_id": "100577f938cfc1b0",
+     "title": "Important and promising meadow bird areas, Zuid-Holland (Provincie Zuid-Holland)",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "nl-zh-goose-rest-areas",
+     "atlas_id": "9772d2ee6febccbe",
+     "title": "Goose rest areas (ganzenrustgebieden), Zuid-Holland (Provincie Zuid-Holland)",
+     "licence_class": "open"
+    }
+   ],
+   "why": "Zuid-Holland only; nationally in BIJ12's Informatiekaart Natuur, which didn't answer cloud machines",
+   "runs": false
+  },
+  {
+   "id": "nl.homes",
+   "label": "Homes from the BAG, beside OpenStreetMap",
+   "answer": "count_by_band",
+   "records": [
+    {
+     "atlas_slug": "nl-bag-addressable-objects",
+     "atlas_id": "ff22b0891119a0ce",
+     "title": "Addressable units with their use (BAG verblijfsobjecten), Netherlands (Kadaster)",
+     "licence_class": "open"
+    }
+   ],
+   "why": "better than OSM for homes near a site; needs a rule for merging with the OSM copy, or homes count twice",
+   "runs": false
+  },
+  {
+   "id": "nl.power-lines",
+   "label": "High-voltage lines (RIVM), beside OpenStreetMap",
+   "answer": "count_by_band",
+   "records": [
+    {
+     "atlas_slug": "nl-rivm-overhead-power-lines",
+     "atlas_id": "b52247b4ddfd1745",
+     "title": "Overhead high-voltage lines with calculation distances (RIVM Netkaart), Netherlands",
+     "licence_class": "open"
+    }
+   ],
+   "why": "carries voltage and RIVM's calculation distance; needs a merge rule with the OSM copy",
+   "runs": false
+  },
+  {
+   "id": "nl.gas-pipelines",
+   "label": "Gasunie pipelines",
+   "answer": "count_by_band",
+   "records": [
+    {
+     "atlas_slug": "nl-zh-gasunie-pipelines",
+     "atlas_id": "bea8e6b649189434",
+     "title": "Gasunie gas transmission pipelines, Zuid-Holland (Provincie Zuid-Holland, 2024)",
+     "licence_class": "open"
+    }
+   ],
+   "why": "Zuid-Holland only; the national register of hazardous pipelines isn't open",
+   "runs": false
+  },
+  {
+   "id": "nl.elevation",
+   "label": "AHN heights, beside Tobler's elevation tool",
+   "answer": "value_at_site",
+   "records": [
+    {
+     "atlas_slug": "netherlands-ahn-dtm-featureinfo",
+     "atlas_id": "490f2f8b171bcb28",
+     "title": "Netherlands: AHN 50 cm terrain model (DTM) heights at a point",
+     "licence_class": "open"
+    }
+   ],
+   "why": "values at a point; the elevation tool would need to read it",
+   "runs": false
+  }
+ ],
+ "checks_here": [
+  {
+   "check": "bio.sac",
+   "must": true,
+   "state": "layer"
+  },
+  {
+   "check": "bio.spa",
+   "must": true,
+   "state": "layer"
+  },
+  {
+   "check": "bio.ramsar",
+   "must": true,
+   "state": "gap"
+  },
+  {
+   "check": "bio.national-sites",
+   "must": true,
+   "state": "gap"
+  },
+  {
+   "check": "bio.marine-protected",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "bio.ancient-woodland",
+   "state": "not_here",
+   "why": "a UK inventory; no Dutch twin assumed"
+  },
+  {
+   "check": "bio.sssi-irz",
+   "state": "not_here",
+   "why": "England's Impact Risk Zones"
+  },
+  {
+   "check": "bio.marine-mammal-areas",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "community.homes",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "community.schools",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "community.health-care",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "community.radon",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "community.rights-of-way",
+   "state": "not_here",
+   "why": "the UK's definitive maps"
+  },
+  {
+   "check": "air.permitted-sites",
+   "must": false,
+   "state": "layer"
+  },
+  {
+   "check": "hazards.coal-mining",
+   "state": "not_here",
+   "why": "the UK's Coal Authority"
+  },
+  {
+   "check": "hazards.active-faults",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.marpol-special-areas",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "material.vessel-traffic",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "material.power-lines",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.substations",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.pipelines",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.main-roads",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.railways",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.buildings",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.aerodromes",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.aerodrome-safeguarding",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "material.military-low-flying",
+   "state": "not_here",
+   "why": "the UK Low Flying System"
+  },
+  {
+   "check": "material.wind-turbines",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.offshore-installations",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "material.offshore-wind-farms",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "material.wind-leases",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "material.cables",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "material.subsea-pipelines",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "topo.elevation",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "context.boundaries",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "heritage.scheduled-monuments",
+   "must": true,
+   "state": "gap"
+  },
+  {
+   "check": "heritage.listed-buildings",
+   "must": true,
+   "state": "layer"
+  },
+  {
+   "check": "heritage.world-heritage",
+   "must": true,
+   "state": "layer"
+  },
+  {
+   "check": "heritage.whs-buffer",
+   "must": false,
+   "state": "layer"
+  },
+  {
+   "check": "heritage.parks-gardens",
+   "state": "not_here",
+   "why": "the UK's registers of parks and gardens"
+  },
+  {
+   "check": "heritage.battlefields",
+   "state": "not_here",
+   "why": "the UK's battlefield registers"
+  },
+  {
+   "check": "landscape.national-parks",
+   "must": true,
+   "state": "gap"
+  },
+  {
+   "check": "landscape.national-landscapes",
+   "must": true,
+   "state": "gap"
+  },
+  {
+   "check": "landscape.wild-land",
+   "state": "not_here",
+   "why": "Scotland's wild land areas"
+  },
+  {
+   "check": "landscape.local-designations",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "water.flood-zones",
+   "must": true,
+   "state": "gap"
+  },
+  {
+   "check": "water.surface-water",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "water.water-bodies",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "water.watercourses",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "water.source-protection",
+   "must": false,
+   "state": "layer"
+  },
+  {
+   "check": "water.private-water-supplies",
+   "state": "not_here",
+   "why": "the UK councils' registers"
+  },
+  {
+   "check": "water.pollution-incidents",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "land.farmland-grade",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "ground.peat",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "ground.landfill",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "ground.mining-waste",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "ground.council-records",
+   "must": false,
+   "state": "layer"
+  },
+  {
+   "check": "ground.ni-land-use",
+   "state": "not_here",
+   "why": "Northern Ireland only"
+  }
+ ]
+}

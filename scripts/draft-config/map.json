@@ -1,0 +1,863 @@
+{
+  "about": "Configuration step (b), 7 Dec 2026: the hand-made input to scripts/draft-country-config.mjs. Which atlas record answers which check in the Netherlands and Australia, and what is known about the checks with no record. Taken from the atlas chat's table (claude/au-nl-check-sources-2026-12-05.md in the claude.ai project) and its two pack replies of 30 Nov (claude/nl-data-pack-reply-2026-11-30.md, claude/au-data-pack-2026-11-30.md), adjusted where a live read (atlas-probe run 47762945251, 7 Dec) showed the fields or values. Records are named by their atlas slug; the script looks up id, title, publisher and licence in atlas-records.json. No distance is set here: every reach is Tobler's default (see practice_notes in the files the script writes).",
+  "table": "au-nl-check-sources-2026-12-05",
+  "countries": {
+    "nl": {
+      "country": "Netherlands",
+      "adjective": "Dutch",
+      "box": [
+        3.0,
+        50.7,
+        7.3,
+        53.7
+      ],
+      "box_why": "narrows the search before the country test on real outlines; the Netherlands with its coast",
+      "regions_word": "province",
+      "regime_note": "Dutch practice is set by the assessment regime (voortoets and passende beoordeling for Natura 2000, m.e.r.-beoordeling) and the competent authority, often the province",
+      "checks": {
+        "bio.sac": {
+          "layers": [
+            {
+              "record": "nl-rvo-natura2000",
+              "fields": {
+                "name": "naam_n2k",
+                "code": "sitecode_h"
+              },
+              "filter": {
+                "field": "beschermin",
+                "contains": "HR"
+              },
+              "sea": true,
+              "note": "RVO's own Natura 2000 layer; beschermin read live as HR or VR (sitecode_h and sitecode_v carry each directive's code), so 'contains HR' keeps sites under the Habitats Directive, combined ones included"
+            }
+          ],
+          "touched_by": [
+            "nitrogen",
+            "regime"
+          ]
+        },
+        "bio.spa": {
+          "layers": [
+            {
+              "record": "nl-rvo-natura2000",
+              "fields": {
+                "name": "naam_n2k",
+                "code": "sitecode_v"
+              },
+              "filter": {
+                "field": "beschermin",
+                "contains": "VR"
+              },
+              "sea": true,
+              "note": "as bio.sac, for the Birds Directive"
+            }
+          ],
+          "touched_by": [
+            "nitrogen",
+            "regime"
+          ]
+        },
+        "bio.ramsar": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "bio.national-sites": {
+          "gaps": [
+            {
+              "kind": "download_only",
+              "text": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler",
+              "ask": "the province"
+            },
+            {
+              "kind": "waits_on_outlines",
+              "regions": [
+                "Zuid-Holland"
+              ],
+              "records": [
+                "nl-zh-natuurnetwerk"
+              ]
+            }
+          ],
+          "touched_by": [
+            "regime"
+          ]
+        },
+        "community.radon": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "air.permitted-sites": {
+          "layers": [
+            {
+              "record": "nl-rivm-industrial-releases",
+              "fields": {
+                "name": "productionsite_name",
+                "code": "nationalid"
+              },
+              "note": "E-PRTR releases: one row per pollutant and year, so a site repeats; the code field (nationalid) counts it once"
+            }
+          ]
+        },
+        "material.aerodrome-safeguarding": {
+          "gaps": [
+            {
+              "kind": "no_source_found",
+              "not_published": true,
+              "text": "not published as a national layer (the Omgevingsregeling has the maps; no open service found)",
+              "ask": "the aerodrome and the province"
+            }
+          ]
+        },
+        "heritage.scheduled-monuments": {
+          "gaps": [
+            {
+              "kind": "no_source_found",
+              "not_published": true,
+              "text": "national archaeology isn't published as data: the AMK hasn't been kept up since 2014 and has no service",
+              "ask": "the municipality's archaeology map"
+            },
+            {
+              "kind": "waits_on_outlines",
+              "regions": [
+                "Zuid-Holland"
+              ],
+              "records": [
+                "nl-zh-archaeology-high-value"
+              ]
+            }
+          ]
+        },
+        "heritage.listed-buildings": {
+          "layers": [
+            {
+              "record": "nl-rce-rijksmonumenten",
+              "fields": {
+                "code": "rijksmonument_nummer",
+                "class": "hoofdcategorie",
+                "keep": [
+                  "subcategorie",
+                  "kwaliteit_geometrie"
+                ]
+              },
+              "note": "Rijksmonumenten, the national monuments, as points; no name field (the category stands in); municipal monuments not included",
+              "dense": true
+            }
+          ]
+        },
+        "heritage.world-heritage": {
+          "layers": [
+            {
+              "record": "nl-rce-world-heritage",
+              "fields": {
+                "name": "NAAM",
+                "code": "REF_NR"
+              },
+              "filter": {
+                "field": "WAARDE",
+                "values": [
+                  "property"
+                ]
+              },
+              "note": "WAARDE read live: property or bufferzone"
+            }
+          ]
+        },
+        "heritage.whs-buffer": {
+          "layers": [
+            {
+              "record": "nl-rce-world-heritage",
+              "fields": {
+                "name": "NAAM",
+                "code": "REF_NR"
+              },
+              "filter": {
+                "field": "WAARDE",
+                "values": [
+                  "bufferzone"
+                ]
+              },
+              "note": "WAARDE read live: property or bufferzone"
+            }
+          ]
+        },
+        "landscape.national-parks": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "landscape.national-landscapes": {
+          "gaps": [
+            {
+              "kind": "download_only",
+              "text": "national landscapes are no longer national policy; PDOK's compilation of the provinces' landscape policy (Provinciaal Landschapsbeleid) is a download only (CC BY 4.0), not yet hosted for Tobler",
+              "ask": "the province"
+            }
+          ]
+        },
+        "landscape.local-designations": {
+          "gaps": [
+            {
+              "kind": "waits_on_outlines",
+              "regions": [
+                "Zuid-Holland"
+              ],
+              "records": [
+                "nl-zh-quiet-areas"
+              ]
+            }
+          ]
+        },
+        "water.flood-zones": {
+          "gaps": [
+            {
+              "kind": "meaning_differs",
+              "text": "Dutch flood maps (ROR3, Rijkswaterstaat) show water depth if a defence fails, for set return periods, not likelihood zones; they don't map honestly onto this check, so a Dutch flood check is listed as a candidate",
+              "ask": "the water board"
+            }
+          ]
+        },
+        "water.surface-water": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "water.source-protection": {
+          "layers": [
+            {
+              "record": "nl-rivm-groundwater-protection-areas",
+              "fields": {
+                "name": "pompstat",
+                "code": "sid",
+                "class": "label"
+              }
+            },
+            {
+              "record": "nl-rivm-drinking-water-abstraction-areas",
+              "fields": {
+                "name": "pompstat",
+                "code": "sid",
+                "class": "label"
+              }
+            },
+            {
+              "record": "nl-rivm-bore-free-zones",
+              "fields": {
+                "name": "pompstat",
+                "code": "sid",
+                "class": "label"
+              }
+            }
+          ]
+        },
+        "water.pollution-incidents": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "land.farmland-grade": {
+          "gaps": [
+            {
+              "kind": "meaning_differs",
+              "text": "no national land grading found; the crop parcels (BRP) say what is grown, not how good the land is, so they don't answer this check"
+            }
+          ]
+        },
+        "ground.peat": {
+          "gaps": [
+            {
+              "kind": "download_only",
+              "text": "the national BRO soil map (its peat classes) is a download only (PDOK, CC0), not yet hosted for Tobler"
+            },
+            {
+              "kind": "waits_on_outlines",
+              "regions": [
+                "Zuid-Holland"
+              ],
+              "records": [
+                "nl-zh-peat-meadows",
+                "nl-zh-soil-map"
+              ]
+            }
+          ]
+        },
+        "ground.landfill": {
+          "gaps": [
+            {
+              "kind": "waits_on_outlines",
+              "regions": [
+                "Zeeland",
+                "Noord-Holland"
+              ],
+              "records": [
+                "nl-zeeland-former-landfills",
+                "nl-noord-holland-former-landfills"
+              ]
+            }
+          ]
+        },
+        "ground.mining-waste": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "ground.council-records": {
+          "layers": [
+            {
+              "record": "nl-wkpb-wbb-serious-contamination",
+              "fields": {
+                "name": "grondslag_omschrijving",
+                "code": "identificatie"
+              },
+              "note": "Soil Act decisions on serious contamination registered with the Kadaster (WKPB); partial: Bodemloket's wider investigations have no open service",
+              "partial": true
+            }
+          ]
+        }
+      },
+      "not_here": {
+        "bio.ancient-woodland": "a UK inventory; no Dutch twin assumed",
+        "bio.sssi-irz": "England's Impact Risk Zones",
+        "community.rights-of-way": "the UK's definitive maps",
+        "hazards.coal-mining": "the UK's Coal Authority",
+        "material.military-low-flying": "the UK Low Flying System",
+        "heritage.parks-gardens": "the UK's registers of parks and gardens",
+        "heritage.battlefields": "the UK's battlefield registers",
+        "landscape.wild-land": "Scotland's wild land areas",
+        "water.private-water-supplies": "the UK councils' registers",
+        "ground.ni-land-use": "Northern Ireland only"
+      },
+      "candidates": [
+        {
+          "id": "nl.nitrogen",
+          "label": "Nitrogen deposition on Natura 2000 habitat",
+          "answer": "value_at_site",
+          "records": [
+            "nl-aerius-total-deposition"
+          ],
+          "why": "what decides Dutch permits; AERIUS's hexagons cover nitrogen-sensitive habitat only, so an empty answer means 'needs an AERIUS calculation', never none. Rob's call (review F): in place of a 25 km reach"
+        },
+        {
+          "id": "nl.flood-depth",
+          "label": "Flood depth if defences fail (1 in 10 to 1 in 10,000)",
+          "answer": "classes",
+          "records": [
+            "nl-ror3-flood-depth-t10",
+            "nl-ror3-flood-depth-t100",
+            "nl-ror3-flood-depth-t1000",
+            "nl-ror3-flood-depth-t10000"
+          ],
+          "why": "depth bands per scenario, not likelihood zones (design E); many small polygons (10,271 in a 7 km box), so read near the site only"
+        },
+        {
+          "id": "nl.flood-defences",
+          "label": "Flood defences and their protection zones",
+          "answer": "count_by_band",
+          "records": [
+            "nl-primary-flood-defences-norms",
+            "nl-regional-flood-defences",
+            "nl-waterboards-flood-defences",
+            "nl-waterboards-protection-zones",
+            "nl-rws-primary-defence-protection-zone"
+          ],
+          "why": "building near a dike is restricted (keur); the water boards' layers are CC BY-SA 4.0 (share-alike)"
+        },
+        {
+          "id": "nl.townscapes",
+          "label": "Protected town- and villagescapes",
+          "answer": "count_by_band",
+          "records": [
+            "nl-rce-protected-townscapes"
+          ],
+          "why": "the national conservation areas; no UK check holds them"
+        },
+        {
+          "id": "nl.meadow-birds",
+          "label": "Meadow bird and goose rest areas",
+          "answer": "count_by_band",
+          "records": [
+            "nl-zh-meadow-bird-areas",
+            "nl-zh-goose-rest-areas"
+          ],
+          "why": "Zuid-Holland only; nationally in BIJ12's Informatiekaart Natuur, which didn't answer cloud machines"
+        },
+        {
+          "id": "nl.homes",
+          "label": "Homes from the BAG, beside OpenStreetMap",
+          "answer": "count_by_band",
+          "records": [
+            "nl-bag-addressable-objects"
+          ],
+          "why": "better than OSM for homes near a site; needs a rule for merging with the OSM copy, or homes count twice"
+        },
+        {
+          "id": "nl.power-lines",
+          "label": "High-voltage lines (RIVM), beside OpenStreetMap",
+          "answer": "count_by_band",
+          "records": [
+            "nl-rivm-overhead-power-lines"
+          ],
+          "why": "carries voltage and RIVM's calculation distance; needs a merge rule with the OSM copy"
+        },
+        {
+          "id": "nl.gas-pipelines",
+          "label": "Gasunie pipelines",
+          "answer": "count_by_band",
+          "records": [
+            "nl-zh-gasunie-pipelines"
+          ],
+          "why": "Zuid-Holland only; the national register of hazardous pipelines isn't open"
+        },
+        {
+          "id": "nl.elevation",
+          "label": "AHN heights, beside Tobler's elevation tool",
+          "answer": "value_at_site",
+          "records": [
+            "netherlands-ahn-dtm-featureinfo"
+          ],
+          "why": "values at a point; the elevation tool would need to read it"
+        }
+      ]
+    },
+    "au": {
+      "country": "Australia",
+      "adjective": "Australian",
+      "box": [
+        112.0,
+        -44.5,
+        154.5,
+        -9.0
+      ],
+      "box_why": "narrows the search before the country test on real outlines; the mainland and Tasmania with their coasts",
+      "regions_word": "state",
+      "regime_note": "Australian practice is set by the EPBC Act referral for matters of national environmental significance plus each state's own regime (effectively eight jurisdictions)",
+      "checks": {
+        "bio.ramsar": {
+          "layers": [
+            {
+              "record": "au-ramsar-wetlands",
+              "fields": {
+                "name": "RAMSAR_NAME",
+                "code": "REFCODE"
+              }
+            }
+          ],
+          "touched_by": [
+            "regime"
+          ]
+        },
+        "bio.national-sites": {
+          "layers": [
+            {
+              "record": "au-capad-terrestrial",
+              "fields": {
+                "name": "NAME",
+                "code": "PA_ID",
+                "class": "TYPE",
+                "keep": [
+                  "IUCN"
+                ]
+              },
+              "note": "CAPAD: every terrestrial protected area, national parks included; TYPE read live (Conservation Park, National Park, State Park, Nature Conservation Reserve…)"
+            }
+          ],
+          "touched_by": [
+            "regime"
+          ]
+        },
+        "bio.marine-protected": {
+          "layers": [
+            {
+              "record": "au-capad-marine",
+              "fields": {
+                "name": "NAME",
+                "code": "PA_PID",
+                "class": "TYPE"
+              },
+              "sea": true
+            },
+            {
+              "record": "au-marine-parks",
+              "fields": {
+                "name": "RESNAME",
+                "code": "POLYGONID",
+                "class": "ZONENAME"
+              },
+              "sea": true
+            },
+            {
+              "record": "au-gbrmp-zoning",
+              "fields": {
+                "name": "PART_DESC",
+                "code": "NAME",
+                "class": "ALT_ZONE"
+              },
+              "sea": true,
+              "note": "zones of the Great Barrier Reef Marine Park; PART_DESC names the zone (PERMIT_DESC, the seed's name field, was empty for most zones read live)"
+            }
+          ],
+          "touched_by": [
+            "regime"
+          ]
+        },
+        "community.radon": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "air.permitted-sites": {
+          "layers": [
+            {
+              "record": "au-npi-facilities",
+              "fields": {
+                "name": "facility_name",
+                "code": "facility_id",
+                "class": "primary_anzsic_class_name"
+              },
+              "note": "the National Pollutant Inventory: facilities above its reporting thresholds, not every licensed site"
+            }
+          ],
+          "gaps": [
+            {
+              "kind": "waits_on_outlines",
+              "regions": [
+                "New South Wales",
+                "Queensland",
+                "Tasmania"
+              ],
+              "records": [
+                "au-nsw-epa-licensed-premises",
+                "au-qld-environmental-authorities",
+                "au-tas-epa-regulated-sites"
+              ]
+            }
+          ]
+        },
+        "material.aerodrome-safeguarding": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "heritage.scheduled-monuments": {
+          "gaps": [
+            {
+              "kind": "waits_on_outlines",
+              "regions": [
+                "Victoria"
+              ],
+              "records": [
+                "au-vic-heritage-inventory"
+              ],
+              "also": "other states not looked yet"
+            }
+          ]
+        },
+        "heritage.listed-buildings": {
+          "layers": [
+            {
+              "record": "au-national-heritage-list",
+              "fields": {
+                "name": "NAME",
+                "code": "PLACE_ID",
+                "class": "CLASS"
+              }
+            },
+            {
+              "record": "au-commonwealth-heritage-list",
+              "fields": {
+                "name": "NAME",
+                "code": "PLACE_ID",
+                "class": "CLASS"
+              }
+            }
+          ],
+          "gaps": [
+            {
+              "kind": "waits_on_outlines",
+              "regions": [
+                "New South Wales",
+                "Victoria",
+                "Queensland",
+                "Western Australia",
+                "Tasmania"
+              ],
+              "records": [
+                "au-nsw-state-heritage-register",
+                "au-vic-heritage-register",
+                "au-qld-heritage-register",
+                "au-wa-state-heritage-register",
+                "au-tas-heritage-register"
+              ],
+              "also": "South Australia's is a download only; the NT's and the ACT's not looked yet"
+            }
+          ],
+          "touched_by": [
+            "regime"
+          ]
+        },
+        "heritage.world-heritage": {
+          "layers": [
+            {
+              "record": "au-world-heritage-areas",
+              "fields": {
+                "name": "NAME",
+                "code": "PLACE_ID"
+              },
+              "filter": {
+                "field": "STATUS",
+                "values": [
+                  "Declared property"
+                ]
+              },
+              "note": "STATUS read live: Declared property or Buffer zone"
+            }
+          ],
+          "touched_by": [
+            "regime"
+          ]
+        },
+        "heritage.whs-buffer": {
+          "layers": [
+            {
+              "record": "au-world-heritage-areas",
+              "fields": {
+                "name": "NAME",
+                "code": "PLACE_ID"
+              },
+              "filter": {
+                "field": "STATUS",
+                "values": [
+                  "Buffer zone"
+                ]
+              },
+              "note": "STATUS read live: Declared property or Buffer zone"
+            }
+          ]
+        },
+        "landscape.national-parks": {
+          "layers": [
+            {
+              "record": "au-capad-terrestrial",
+              "fields": {
+                "name": "NAME",
+                "code": "PA_ID"
+              },
+              "filter": {
+                "field": "TYPE",
+                "values": [
+                  "National Park"
+                ]
+              },
+              "note": "CAPAD where TYPE is National Park (read live); state and Commonwealth national parks alike"
+            }
+          ]
+        },
+        "landscape.local-designations": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "water.flood-zones": {
+          "gaps": [
+            {
+              "kind": "no_source_found",
+              "text": "no national flood service: each state, and many councils, publish their own",
+              "ask": "the council"
+            }
+          ]
+        },
+        "water.surface-water": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "water.source-protection": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet",
+              "also": "Western Australia's is under DataWA's terms"
+            }
+          ]
+        },
+        "water.pollution-incidents": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "land.farmland-grade": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet",
+              "also": "the national land use map (CLUM) says what land is used for, not its grade"
+            }
+          ]
+        },
+        "ground.peat": {
+          "gaps": [
+            {
+              "kind": "not_looked_yet"
+            }
+          ]
+        },
+        "ground.landfill": {
+          "layers": [
+            {
+              "record": "au-ga-waste-management-facilities",
+              "fields": {
+                "name": "facility_name",
+                "code": "unique_record_id",
+                "class": "facility_infrastructure_type"
+              },
+              "filter": {
+                "field": "facility_infrastructure_type",
+                "contains": "LANDFILL"
+              },
+              "note": "Geoscience Australia's waste facilities hold drop-off points and recycling too; facility_infrastructure_type read live ('LANDFILL – PUTRESCIBLE' among them), so only landfills are kept"
+            }
+          ]
+        },
+        "ground.mining-waste": {
+          "layers": [
+            {
+              "record": "au-ga-mine-waste",
+              "fields": {
+                "name": "MINE_WASTE_NAME",
+                "code": "ENO",
+                "class": "WASTE_TYPE"
+              }
+            }
+          ]
+        },
+        "ground.council-records": {
+          "gaps": [
+            {
+              "kind": "waits_on_outlines",
+              "regions": [
+                "New South Wales",
+                "Victoria"
+              ],
+              "records": [
+                "au-nsw-epa-contaminated-notified",
+                "au-nsw-epa-clm-record-of-notices",
+                "au-vic-epa-priority-sites",
+                "au-vic-epa-priority-sites-areas"
+              ],
+              "also": "other states not looked yet"
+            }
+          ]
+        }
+      },
+      "not_here": {
+        "bio.ancient-woodland": "a UK inventory",
+        "bio.sssi-irz": "England's Impact Risk Zones",
+        "community.rights-of-way": "the UK's definitive maps",
+        "hazards.coal-mining": "the UK's Coal Authority",
+        "material.military-low-flying": "the UK Low Flying System",
+        "heritage.parks-gardens": "the UK's registers of parks and gardens",
+        "heritage.battlefields": "the UK's battlefield registers",
+        "landscape.national-landscapes": "no Australian equivalent of the UK's national landscapes (the atlas pack)",
+        "landscape.wild-land": "Scotland's wild land areas",
+        "water.private-water-supplies": "the UK councils' registers",
+        "ground.ni-land-use": "Northern Ireland only"
+      },
+      "candidates": [
+        {
+          "id": "au.native-title",
+          "label": "Native title: determinations, claims and land use agreements",
+          "answer": "count_by_band",
+          "records": [
+            "au-nntt-determinations",
+            "au-nntt-determination-outcomes",
+            "au-nntt-claims-register",
+            "au-nntt-applications-schedule",
+            "au-nntt-iluas",
+            "au-nntt-rntbcs"
+          ],
+          "why": "whether native title exists, is claimed or is under an agreement, and who holds it; the Tribunal says it isn't for cultural heritage matters"
+        },
+        {
+          "id": "au.aboriginal-heritage",
+          "label": "Aboriginal cultural heritage",
+          "answer": "inside",
+          "records": [
+            "au-vic-aboriginal-heritage-sensitivity",
+            "au-vic-registered-aboriginal-parties",
+            "au-wa-aboriginal-heritage-register"
+          ],
+          "why": "Victoria's sensitivity areas decide whether a Cultural Heritage Management Plan is mandatory; WA's register is under custom terms (not open) and flags restricted places"
+        },
+        {
+          "id": "au.bushfire",
+          "label": "Bushfire prone land",
+          "answer": "inside",
+          "records": [
+            "au-nsw-bushfire-prone-land",
+            "au-vic-bushfire-prone-areas",
+            "au-wa-bushfire-prone-areas"
+          ],
+          "why": "state layers only (needs state outlines); Queensland's and South Australia's not found as services"
+        },
+        {
+          "id": "au.threatened-species",
+          "label": "Listed threatened and migratory species that may occur",
+          "answer": "count_by_band",
+          "records": [
+            "au-snes-species"
+          ],
+          "why": "modelled ranges (known, likely, may occur): count species, not features; the polygons are huge, so read without geometry"
+        },
+        {
+          "id": "au.epbc-referrals",
+          "label": "EPBC Act referrals nearby",
+          "answer": "count_by_band",
+          "records": [
+            "au-epbc-referrals"
+          ],
+          "why": "what has been proposed nearby and what was decided: context, like the UK's planning applications"
+        },
+        {
+          "id": "au.indigenous-protected-areas",
+          "label": "Indigenous Protected Areas",
+          "answer": "count_by_band",
+          "records": [
+            "au-indigenous-protected-areas"
+          ],
+          "why": "could join bio.national-sites; CC BY 3.0"
+        },
+        {
+          "id": "au.elevation",
+          "label": "Geoscience Australia heights, beside Tobler's elevation tool",
+          "answer": "value_at_site",
+          "records": [
+            "australia-ga-dem-lidar-5m",
+            "australia-ga-dem-1-second"
+          ],
+          "why": "values at a point; the elevation tool would need to read them"
+        }
+      ]
+    }
+  }
+}

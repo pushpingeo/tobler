@@ -14,8 +14,9 @@
 // the site is in, and records each step. The files were made once from the last checks.json by
 // scripts/switch-over-config.mjs; that checks.json is kept frozen in test/fixtures/.
 
-// The country and region files, in the order they're read.
-export const CONFIG_PARTS = ["uk", "world", "eu", "us"];
+// The country and region files, in the order they're read. nl and au are machine-made drafts (step b, 7 Dec:
+// scripts/draft-country-config.mjs).
+export const CONFIG_PARTS = ["uk", "world", "eu", "us", "nl", "au"];
 export const configPath = (part) => `catalogue/config/${part}.json`;
 export const CONFIG_CHECKS = "catalogue/config/checks.json";
 // Tobler's default on a check, as the files name it → the catalogue's old names.

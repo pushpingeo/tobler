@@ -6,6 +6,7 @@
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { dist as uDist, distBoth, localise } from "./units.js";
 import { isOnSite, whereWords, relationPart as relOf } from "./relation.js";
+import { filterKeeps } from "./layerfilter.js";
 
 export const STATES = { found: "found", none: "none found", not_checked: "not checked" };
 // Why a check wasn't checked. "no_check" is for a topic, not a check: nothing standard checks it yet.
@@ -85,8 +86,10 @@ const appliesHere = (a = {}, site, reach = 0) => {
   if (!inAny(a.where_any, site.bbox)) return false;
   // On land, a check for some countries only (the UK pack) applies only there; at sea the box decides.
   if (a.countries?.length && !site.offshore && site.countries?.length && !a.countries.some((c) => site.countries.includes(c))) return false;
-  // For some UK areas only (England's Impact Risk Zones, the councils that publish records): the site itself must touch one.
-  if (a.in && !touches(a.in, site.areas, 0)) return false;
+  // For some UK areas only (England's Impact Risk Zones, the councils that publish records): the site itself must touch
+  // one. in_for (7 Dec): the limit holds only for sites in those countries, so a check widened to another country (the
+  // Netherlands' soil decisions under ground.council-records) isn't switched off there by UK council names.
+  if (a.in && (!a.in_for || a.in_for.some((c) => (site.countries || []).includes(c))) && !touches(a.in, site.areas, 0)) return false;
   return true;
 };
 
@@ -312,7 +315,7 @@ function withPartial(r, ok) {
 // (World Heritage Site buffer zones apart from the sites themselves), case-insensitive.
 export function passes(source, x) {
   const f = source.filter;
-  if (f && !f.values.includes(String(x.extra?.[f.field] ?? x.details?.[f.field] ?? ""))) return false;
+  if (f && !filterKeeps(f, x.extra?.[f.field] ?? x.details?.[f.field])) return false;
   const n = source.name_filter;
   if (n?.include && !new RegExp(n.include, "i").test(x.name || "")) return false;
   if (n?.exclude && new RegExp(n.exclude, "i").test(x.name || "")) return false;

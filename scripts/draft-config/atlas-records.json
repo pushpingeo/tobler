@@ -1,0 +1,1661 @@
+{
+ "about": "The atlas's curated records named in map.json, as extract-atlas-records.py read them from the atlas repo's vocab/seeds (id by the atlas's own record_id rule). Snapshot; regenerate rather than edit.",
+ "atlas_commit": "ab98622389f56ee43cd4eb383f31344e6f384e6f",
+ "records": {
+  "au-capad-marine": {
+   "atlas_id": "630e5b048e552af7",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Marine protected areas (CAPAD, marine), Australia",
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "licence": "Australian Government Department of Climate Change, Energy, the Environment and Water 2025",
+   "bbox": [
+    60.8793,
+    -72.95,
+    170.3667,
+    -8.4734
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "NAME",
+    "code_field": "PA_PID",
+    "class_field": "TYPE",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-capad-terrestrial": {
+   "atlas_id": "2eebaf74780b369a",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Protected areas (CAPAD, terrestrial), Australia",
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "licence": "Australian Government Department of Climate Change, Energy, the Environment and Water 2025",
+   "bbox": [
+    60.8793,
+    -72.95,
+    170.3667,
+    -8.4734
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "NAME",
+    "code_field": "PA_ID",
+    "class_field": "TYPE",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-commonwealth-heritage-list": {
+   "atlas_id": "aed8fd81aeede592",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Commonwealth Heritage List places, Australia",
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "licence": "Australia, Commonwealth Heritage List - Spatial Database is copyright (c) Commonwealth of Australia, Heritage Branch of the Australian Government Department of Climate Change, Energy, the Environment and Water, 2024. All rights reserved.",
+   "bbox": [
+    -77.0632,
+    -67.6046,
+    167.975,
+    51.5132
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "NAME",
+    "code_field": "PLACE_ID",
+    "class_field": "CLASS",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-epbc-referrals": {
+   "atlas_id": "45338ab24233a8dd",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "EPBC Act referrals (proposed developments), Australia",
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "licence": "Where a derivative is generated or redistributed under Creative Commons license, the licensor must credit the Department of Climate Change, Energy, the Environment and Water and provide a link to the source (this will usually be to where the data was originally downloaded from).",
+   "bbox": [
+    62.7491,
+    -68.6681,
+    179.8365,
+    -0.0795
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "NAME",
+    "code_field": "REFERENCE_NUMBER",
+    "class_field": "STATUS_DESCRIPTION",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-ga-mine-waste": {
+   "atlas_id": "7d565ad35e8e82b5",
+   "file": "au-pollution.yaml",
+   "country": "AU",
+   "title": "Mine waste (tailings, waste rock), Australia (Geoscience Australia)",
+   "publisher": "Geoscience Australia",
+   "licence": "CC BY 4.0: \"Copyright Commonwealth of Australia (Geoscience Australia) 2022. This material is released free under the Creative Commons Attribution 4.0 International Licence.\"",
+   "bbox": [
+    113.0,
+    -44.0,
+    154.0,
+    -10.0
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "MINE_WASTE_NAME",
+    "code_field": "ENO",
+    "class_field": "WASTE_TYPE",
+    "level_field": "WASTE_STATUS",
+    "nation": "Australia",
+    "completeness": "partial",
+    "completeness_note": "mine waste stores Geoscience Australia has compiled, mostly at operating and recent mines; historic mine waste is largely not in it"
+   }
+  },
+  "au-ga-waste-management-facilities": {
+   "atlas_id": "3e2cf0ee7b684466",
+   "file": "au-pollution.yaml",
+   "country": "AU",
+   "title": "Waste management facilities, Australia (Geoscience Australia)",
+   "publisher": "Geoscience Australia",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0), © Commonwealth of Australia (Geoscience Australia)",
+   "bbox": [
+    96.82,
+    -43.33,
+    159.11,
+    -9.23
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "facility_name",
+    "code_field": "unique_record_id",
+    "class_field": "facility_infrastructure_type",
+    "level_field": "operational_status",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "every waste facility Geoscience Australia knows of, nationally; closed historic tips are mostly not in it"
+   }
+  },
+  "au-gbrmp-zoning": {
+   "atlas_id": "541ead1d03884da2",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Great Barrier Reef Marine Park zoning (GDA2020)",
+   "publisher": "Great Barrier Reef Marine Park Authority",
+   "licence": "© Great Barrier Reef Marine Park Authority 2023",
+   "bbox": [
+    142.5315,
+    -24.4985,
+    154.001,
+    -10.6819
+   ],
+   "nation": "Great Barrier Reef Marine Park",
+   "info": {
+    "name_field": "PERMIT_DESC",
+    "code_field": "NAME",
+    "class_field": "TYPE",
+    "nation": "Great Barrier Reef Marine Park",
+    "completeness": "complete",
+    "completeness_note": "the whole Marine Park; Queensland's own marine park zoning (state waters) is in CAPAD marine"
+   }
+  },
+  "au-indigenous-protected-areas": {
+   "atlas_id": "868a2b1a726ec1d0",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Indigenous Protected Areas (dedicated), Australia",
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW) and National Indigenous Australians Agency",
+   "licence": "When using this dataset for analysis or mapping you must always acknowledge the National Indigenous Australians Agency and the Department of Climate Change, Energy, the Environment and Water © Department of Climate Change, Energy, the Environment and Water and National Indigenous Australians Agency, 2025.",
+   "bbox": [
+    117.1633,
+    -43.1134,
+    153.4677,
+    -9.5119
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "NAME",
+    "code_field": "IPA_ID",
+    "class_field": "STATUS",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-marine-parks": {
+   "atlas_id": "f37a921726605439",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Australian Marine Parks (Commonwealth waters), with zones",
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW), Parks Australia",
+   "licence": "Australian Marine Parks © Commonwealth of Australia, Australian Government Department of Climate Change, Energy, the Environment and Water, 2025",
+   "bbox": [
+    67.0541,
+    -58.4495,
+    170.3667,
+    -8.4734
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "RESNAME",
+    "code_field": "POLYGONID",
+    "class_field": "ZONENAME",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-national-heritage-list": {
+   "atlas_id": "392cae6cd0f61949",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "National Heritage List places, Australia",
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "licence": "Department of the Environment, 2016",
+   "bbox": [
+    72.2462,
+    -67.0131,
+    167.9728,
+    -9.7995
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "NAME",
+    "code_field": "PLACE_ID",
+    "class_field": "CLASS",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-nntt-applications-schedule": {
+   "atlas_id": "a4ccc0c74f6aafd7",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Schedule of native title determination applications, Australia",
+   "publisher": "National Native Title Tribunal",
+   "licence": "National Native Title Tribunal, © Commonwealth of Australia",
+   "bbox": [
+    114.9307,
+    -39.1985,
+    153.6431,
+    -10.3151
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "Name",
+    "code_field": "Tribunal_ID",
+    "class_field": "Status",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-nntt-claims-register": {
+   "atlas_id": "8e8b8467f00e0865",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Register of Native Title Claims, Australia",
+   "publisher": "National Native Title Tribunal",
+   "licence": "National Native Title Tribunal, © Commonwealth of Australia",
+   "bbox": [
+    114.9307,
+    -38.6226,
+    153.6309,
+    -10.3151
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "Name",
+    "code_field": "Tribunal_ID",
+    "class_field": "Status",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-nntt-determination-outcomes": {
+   "atlas_id": "f64cc3f15f3d5ccf",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Native title determination outcomes, Australia",
+   "publisher": "National Native Title Tribunal",
+   "licence": "National Native Title Tribunal, © Commonwealth of Australia",
+   "bbox": [
+    112.9209,
+    -38.8593,
+    153.6374,
+    -9.088
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "Name",
+    "code_field": "Tribunal_ID",
+    "class_field": "Determined_Outcome",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-nntt-determinations": {
+   "atlas_id": "8fa7060f008aa060",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Native title determinations (National Native Title Register), Australia",
+   "publisher": "National Native Title Tribunal",
+   "licence": "National Native Title Tribunal, © Commonwealth of Australia",
+   "bbox": [
+    112.9209,
+    -38.8593,
+    153.6374,
+    -9.088
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "Name",
+    "code_field": "Tribunal_ID",
+    "class_field": "Determination_Type",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-nntt-iluas": {
+   "atlas_id": "8c6257abf59b7e80",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Indigenous Land Use Agreements, Australia",
+   "publisher": "National Native Title Tribunal",
+   "licence": "National Native Title Tribunal, © Commonwealth of Australia",
+   "bbox": [
+    112.9209,
+    -38.7888,
+    153.6388,
+    -9.142
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "Name",
+    "code_field": "Tribunal_ID",
+    "class_field": "Agreement_Status",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-nntt-rntbcs": {
+   "atlas_id": "f32bb82f084dbb6b",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Registered Native Title Bodies Corporate (prescribed bodies corporate), Australia",
+   "publisher": "National Native Title Tribunal",
+   "licence": "National Native Title Tribunal, © Commonwealth of Australia",
+   "bbox": [
+    112.9209,
+    -38.8593,
+    153.6343,
+    -9.1173
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "Corporation_Name",
+    "code_field": "ICN",
+    "class_field": "Related_Determination",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-npi-facilities": {
+   "atlas_id": "22b2d6f7fc349934",
+   "file": "files.yaml",
+   "country": "AU",
+   "title": "National Pollutant Inventory reporting facilities, Australia (DCCEEW)",
+   "publisher": "Department of Climate Change, Energy, the Environment and Water (National Pollutant Inventory)",
+   "licence": "Creative Commons Attribution 4.0 International (http://creativecommons.org/licenses/by/4.0), as stated on data.gov.au for the National Pollutant Inventory",
+   "bbox": [
+    96.8167,
+    -43.1677,
+    167.9612,
+    -9.2325
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "facility_name",
+    "code_field": "facility_id",
+    "class_field": "primary_anzsic_class_name",
+    "activity_field": "main_activities",
+    "date_field": "latest_report_year",
+    "link_field": "latest_report_url",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "every facility that has reported to the NPI (above the reporting thresholds for its substances), in all states and territories, including facilities that have since stopped reporting (see latest_report_year)"
+   }
+  },
+  "au-nsw-bushfire-prone-land": {
+   "atlas_id": "ea5f8d6f9aebcc29",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Bush fire prone land, New South Wales",
+   "publisher": "NSW Rural Fire Service",
+   "licence": "Data is a collaboration between NSW RFS and councils derived from a number of sources including, but not limited to, aerial imagery, vegetation type, vegetation formation and site observations.",
+   "bbox": [
+    140.999,
+    -37.5029,
+    153.6389,
+    -28.1561
+   ],
+   "nation": "New South Wales",
+   "info": {
+    "name_field": "d_Category",
+    "code_field": "Category",
+    "class_field": "d_Category",
+    "nation": "New South Wales",
+    "completeness": "complete",
+    "completeness_note": "the whole of New South Wales; the publisher's own dataset"
+   }
+  },
+  "au-nsw-epa-clm-record-of-notices": {
+   "atlas_id": "7c8ed69c4821d0ef",
+   "file": "au-pollution.yaml",
+   "country": "AU",
+   "title": "Contaminated land record of notices, New South Wales (NSW EPA)",
+   "publisher": "NSW Environment Protection Authority",
+   "licence": "Creative Commons Attribution (CC BY), stated on Data.NSW for \"Contaminated Land - Record of Notices\"; publisher NSW EPA",
+   "bbox": [
+    140.99,
+    -37.51,
+    153.64,
+    -28.15
+   ],
+   "nation": "New South Wales",
+   "info": {
+    "name_field": "Site_Name",
+    "code_field": "Area_No",
+    "class_field": "StatusName",
+    "date_field": "Last_Reg",
+    "nation": "New South Wales",
+    "completeness": "complete",
+    "completeness_note": "every site with a notice on the NSW EPA's CLM Act public register"
+   }
+  },
+  "au-nsw-epa-contaminated-notified": {
+   "atlas_id": "72bdef1614fc2fda",
+   "file": "au-pollution.yaml",
+   "country": "AU",
+   "title": "Contaminated land notified to the EPA, New South Wales (NSW EPA)",
+   "publisher": "NSW Environment Protection Authority",
+   "licence": "Creative Commons Attribution (CC BY), stated on Data.NSW for \"NSW Contaminated Sites notified to the EPA\"; publisher NSW EPA",
+   "bbox": [
+    140.99,
+    -37.51,
+    153.64,
+    -28.15
+   ],
+   "nation": "New South Wales",
+   "info": {
+    "name_field": "SiteName",
+    "class_field": "ManagementClass",
+    "activity_field": "ContaminationActivityType",
+    "date_field": "VerDate",
+    "nation": "New South Wales",
+    "completeness": "complete",
+    "completeness_note": "every site notified to the NSW EPA under s60 of the CLM Act; land that was never notified (most of it) isn't in it, and councils hold their own records"
+   }
+  },
+  "au-nsw-epa-licensed-premises": {
+   "atlas_id": "dda78b96ce8f48f7",
+   "file": "au-pollution.yaml",
+   "country": "AU",
+   "title": "Environment protection licences, New South Wales (NSW EPA)",
+   "publisher": "NSW Environment Protection Authority",
+   "licence": "Not stated: the service gives none and this register wasn't found on Data.NSW (the EPA's contaminated land registers there carry an attribution licence)",
+   "bbox": [
+    140.99,
+    -37.51,
+    153.64,
+    -28.15
+   ],
+   "nation": "New South Wales",
+   "info": {
+    "name_field": "LocationName",
+    "code_field": "EPL",
+    "class_field": "Status",
+    "level_field": "RiskLevel",
+    "activity_field": "PrimaryScheduledActivity",
+    "date_field": "StatusDate",
+    "nation": "New South Wales",
+    "completeness": "complete",
+    "completeness_note": "every premises with an environment protection licence in NSW, current and surrendered"
+   }
+  },
+  "au-nsw-state-heritage-register": {
+   "atlas_id": "55e692cc1e2515d7",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "State Heritage Register curtilages, New South Wales",
+   "publisher": "NSW Department of Climate Change, Energy, the Environment and Water (Heritage NSW)",
+   "licence": "Creative Commons Attribution, stated on Data.NSW (State Heritage Register - Curtilages)",
+   "bbox": [
+    141.3453,
+    -37.265,
+    159.2816,
+    -28.2336
+   ],
+   "nation": "New South Wales",
+   "info": {
+    "name_field": "ITEMNAME",
+    "code_field": "LISTINGNO",
+    "class_field": "LISTING",
+    "nation": "New South Wales",
+    "completeness": "complete",
+    "completeness_note": "the whole of New South Wales; the publisher's own dataset"
+   }
+  },
+  "au-qld-environmental-authorities": {
+   "atlas_id": "0ae1001313dcb65a",
+   "file": "au-pollution.yaml",
+   "country": "AU",
+   "title": "Environmental authority locations, Queensland (Department of Environment)",
+   "publisher": "Queensland Department of Environment, Tourism, Science and Innovation",
+   "licence": "CC BY 4.0, stated on the Queensland Government data portal: \"© State of Queensland (Department of Environment, Tourism, Science and Innovation), 2026\"",
+   "bbox": [
+    137.99,
+    -29.18,
+    153.55,
+    -9.14
+   ],
+   "nation": "Queensland",
+   "info": {
+    "name_field": "site",
+    "code_field": "permit_ref_no",
+    "class_field": "status",
+    "activity_field": "era",
+    "date_field": "effective_date",
+    "link_field": "permit_link",
+    "nation": "Queensland",
+    "completeness": "complete",
+    "completeness_note": "every environmental authority on Queensland's register"
+   }
+  },
+  "au-qld-heritage-register": {
+   "atlas_id": "b19cd3b661b2c825",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Queensland heritage register boundaries, Queensland",
+   "publisher": "Queensland Government (Department of Environment, Tourism, Science and Innovation)",
+   "licence": "© State of Queensland (Department of Environment and Science) 2023",
+   "bbox": [
+    137.9991,
+    -28.9991,
+    153.5465,
+    -9.38
+   ],
+   "nation": "Queensland",
+   "info": {
+    "name_field": "placename",
+    "code_field": "place_id",
+    "class_field": "status",
+    "nation": "Queensland",
+    "completeness": "complete",
+    "completeness_note": "the whole of Queensland; the publisher's own dataset"
+   }
+  },
+  "au-ramsar-wetlands": {
+   "atlas_id": "19cf6887948dea7f",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Ramsar wetlands, Australia",
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
+   "bbox": [
+    96.7999,
+    -42.8288,
+    159.2333,
+    -10.4662
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "RAMSAR_NAME",
+    "code_field": "REFCODE",
+    "class_field": "WETLAND_NAME",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-snes-species": {
+   "atlas_id": "b22a06982f5260d2",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Species of National Environmental Significance: modelled distributions, Australia",
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "licence": "CC BY 3.0 AU, stated on data.gov.au for the SNES Database (DCCEEW); the public grids are CC BY 4.0. The service states none: matched by title",
+   "bbox": [
+    39.686,
+    -71.255,
+    173.399,
+    -8.464
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "VERNACULAR_NAME",
+    "code_field": "MAP_TAXON_ID",
+    "class_field": "PRESENCE_CATEGORY",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "au-tas-epa-regulated-sites": {
+   "atlas_id": "36077cbc2b19b3af",
+   "file": "au-pollution.yaml",
+   "country": "AU",
+   "title": "EPA regulated sites, Tasmania (EPA Tasmania, the LIST)",
+   "publisher": "Environment Protection Authority Tasmania",
+   "licence": "Not specified (data.gov.au lists it as \"notspecified\"); the LIST's general terms apply",
+   "bbox": [
+    143.8,
+    -43.7,
+    148.5,
+    -39.5
+   ],
+   "nation": "Tasmania",
+   "info": {
+    "name_field": "PREMISES_NAME",
+    "code_field": "SITEID",
+    "class_field": "ACTIVITY_CATEGORY",
+    "nation": "Tasmania",
+    "completeness": "complete",
+    "completeness_note": "every site the Tasmanian EPA regulates directly; councils regulate smaller activities"
+   }
+  },
+  "au-tas-heritage-register": {
+   "atlas_id": "6683cee900a98c5d",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Tasmanian Heritage Register places, Tasmania",
+   "publisher": "Tasmanian Government (Heritage Tasmania, through the LIST)",
+   "licence": "Heritage Tasmania - the LIST © State of Tasmania",
+   "bbox": [
+    143.8392,
+    -43.6585,
+    148.3497,
+    -39.4497
+   ],
+   "nation": "Tasmania",
+   "info": {
+    "name_field": "THR_NAME",
+    "code_field": "THR_ID",
+    "class_field": "REG_STATUS",
+    "nation": "Tasmania",
+    "completeness": "complete",
+    "completeness_note": "the whole of Tasmania; the publisher's own dataset"
+   }
+  },
+  "au-vic-aboriginal-heritage-sensitivity": {
+   "atlas_id": "94fa3aef061c3fc8",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Areas of Aboriginal cultural heritage sensitivity, Victoria",
+   "publisher": "Victorian Government (First Peoples - State Relations)",
+   "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+   "bbox": [
+    140.6744,
+    -39.3403,
+    150.3907,
+    -33.8706
+   ],
+   "nation": "Victoria",
+   "info": {
+    "name_field": "sensitivity",
+    "code_field": "vdpid",
+    "class_field": "sensitivity",
+    "nation": "Victoria",
+    "completeness": "complete",
+    "completeness_note": "the whole of Victoria; the publisher's own dataset"
+   }
+  },
+  "au-vic-bushfire-prone-areas": {
+   "atlas_id": "57c249ab7014f1eb",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Designated bushfire prone areas, Victoria",
+   "publisher": "Victorian Government (Department of Transport and Planning)",
+   "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+   "bbox": [
+    140.6797,
+    -39.2375,
+    150.3214,
+    -33.8731
+   ],
+   "nation": "Victoria",
+   "info": {
+    "name_field": "lga_name",
+    "code_field": "plan_number",
+    "class_field": "lga_name",
+    "nation": "Victoria",
+    "completeness": "complete",
+    "completeness_note": "the whole of Victoria; the publisher's own dataset"
+   }
+  },
+  "au-vic-epa-priority-sites": {
+   "atlas_id": "ecfa7155cd9c6baf",
+   "file": "au-pollution.yaml",
+   "country": "AU",
+   "title": "Priority Sites Register, Victoria (EPA Victoria)",
+   "publisher": "Environment Protection Authority Victoria",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on DataVic; publisher Environment Protection Authority Victoria",
+   "bbox": [
+    140.96,
+    -39.2,
+    150.0,
+    -33.98
+   ],
+   "nation": "Victoria",
+   "info": {
+    "name_field": "psr_description",
+    "code_field": "notice_number",
+    "class_field": "psr_management",
+    "date_field": "data_extracted_on",
+    "nation": "Victoria",
+    "completeness": "complete",
+    "completeness_note": "every site on EPA Victoria's Priority Sites Register (sites under a current clean-up or management notice); not every contaminated site in Victoria"
+   }
+  },
+  "au-vic-epa-priority-sites-areas": {
+   "atlas_id": "ef7d25de438c6e16",
+   "file": "au-pollution.yaml",
+   "country": "AU",
+   "title": "Priority Sites Register areas, Victoria (EPA Victoria)",
+   "publisher": "Environment Protection Authority Victoria",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on DataVic; publisher Environment Protection Authority Victoria",
+   "bbox": [
+    140.96,
+    -39.2,
+    150.0,
+    -33.98
+   ],
+   "nation": "Victoria",
+   "info": {
+    "name_field": "psr_description",
+    "code_field": "notice_number",
+    "class_field": "psr_management",
+    "date_field": "data_extracted_on",
+    "nation": "Victoria",
+    "completeness": "partial",
+    "completeness_note": "about half the register's sites have a mapped area; the points layer lists them all"
+   }
+  },
+  "au-vic-heritage-inventory": {
+   "atlas_id": "5e29dc2787eb459d",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Victorian Heritage Inventory (historical archaeological sites), Victoria",
+   "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
+   "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+   "bbox": [
+    141.0034,
+    -39.131,
+    149.9166,
+    -34.0977
+   ],
+   "nation": "Victoria",
+   "info": {
+    "name_field": "SITE_NAME",
+    "code_field": "VHI_NUM",
+    "class_field": "HERITAGE_OBJECT",
+    "nation": "Victoria",
+    "completeness": "complete",
+    "completeness_note": "the whole of Victoria; the publisher's own dataset"
+   }
+  },
+  "au-vic-heritage-register": {
+   "atlas_id": "b4f5f4ab73f3734f",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Victorian Heritage Register places, Victoria",
+   "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
+   "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+   "bbox": [
+    140.9875,
+    -39.131,
+    149.9185,
+    -34.1666
+   ],
+   "nation": "Victoria",
+   "info": {
+    "name_field": "SITE_NAME",
+    "code_field": "VHR_NUM",
+    "class_field": "HERITAGE_OBJECT",
+    "nation": "Victoria",
+    "completeness": "complete",
+    "completeness_note": "the whole of Victoria; the publisher's own dataset"
+   }
+  },
+  "au-vic-registered-aboriginal-parties": {
+   "atlas_id": "db9039ba8a64b753",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Registered Aboriginal Parties (appointed areas), Victoria",
+   "publisher": "Victorian Government (First Peoples - State Relations)",
+   "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+   "bbox": [
+    140.6961,
+    -38.9749,
+    148.7868,
+    -33.91
+   ],
+   "nation": "Victoria",
+   "info": {
+    "name_field": "name",
+    "code_field": "id",
+    "class_field": "short_name",
+    "nation": "Victoria",
+    "completeness": "complete",
+    "completeness_note": "the whole of Victoria; the publisher's own dataset"
+   }
+  },
+  "au-wa-aboriginal-heritage-register": {
+   "atlas_id": "a79dc68d784ed6b8",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Aboriginal Cultural Heritage Register (registered places), Western Australia",
+   "publisher": "Government of Western Australia, Department of Planning, Lands and Heritage",
+   "licence": "\"Custom (Active Acceptance)\", stated on DataWA (DPLH non-commercial agreement); treated as open on Rob Dunfey's decision, 5 Dec 2026",
+   "bbox": [
+    112.8915,
+    -35.086,
+    129.0181,
+    -13.8482
+   ],
+   "nation": "Western Australia",
+   "info": {
+    "name_field": "name",
+    "code_field": "ach_identifier",
+    "class_field": "place_type",
+    "nation": "Western Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole of Western Australia; the publisher's own dataset"
+   }
+  },
+  "au-wa-bushfire-prone-areas": {
+   "atlas_id": "dff89fa939732600",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "Bush fire prone areas (OBRM-026), Western Australia",
+   "publisher": "Government of Western Australia, Department of Fire and Emergency Services",
+   "licence": "LANDGATE/OBRM",
+   "bbox": [
+    112.921,
+    -35.1348,
+    129.0019,
+    -13.7395
+   ],
+   "nation": "Western Australia",
+   "info": {
+    "name_field": "designation",
+    "code_field": "planningarea",
+    "class_field": "type",
+    "nation": "Western Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole of Western Australia; the publisher's own dataset"
+   }
+  },
+  "au-wa-state-heritage-register": {
+   "atlas_id": "3b3efd78f912f886",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "State Register of Heritage Places, Western Australia",
+   "publisher": "Government of Western Australia, Department of Planning, Lands and Heritage",
+   "licence": "© Government of Western Australia 2014. State Heritage Office. Licensed under a Creative Commons Attribution 3.0 Australia License.",
+   "bbox": [
+    112.9589,
+    -35.1861,
+    128.8885,
+    -15.6502
+   ],
+   "nation": "Western Australia",
+   "info": {
+    "name_field": "place_name",
+    "code_field": "place_no",
+    "class_field": "her_record",
+    "nation": "Western Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole of Western Australia; the publisher's own dataset"
+   }
+  },
+  "au-world-heritage-areas": {
+   "atlas_id": "61907761b95f5793",
+   "file": "au-pack.yaml",
+   "country": "AU",
+   "title": "World Heritage areas and buffer zones, Australia",
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "licence": "World Heritage Areas: Australia are copyright (c) Commonwealth of Australia, Australian Government Department of Climate Change, Energy, the Environment and Water 2024.",
+   "bbox": [
+    72.2462,
+    -55.3228,
+    167.9728,
+    -10.6819
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "NAME",
+    "code_field": "PLACE_ID",
+    "class_field": "STATUS",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "the whole country; the publisher's national dataset"
+   }
+  },
+  "australia-ga-dem-1-second": {
+   "atlas_id": "ba5a7a94ce2dd648",
+   "file": "values.yaml",
+   "country": "AU",
+   "title": "Australia: Geoscience Australia 1 second (30 m) national DEM",
+   "publisher": "Geoscience Australia",
+   "licence": "Not stated on the service (Geoscience Australia usually publishes under CC BY 4.0; check before commercial use)",
+   "bbox": [
+    112.9,
+    -43.7,
+    153.7,
+    -10.0
+   ],
+   "nation": null,
+   "info": {}
+  },
+  "australia-ga-dem-lidar-5m": {
+   "atlas_id": "cc91e7a6f623140a",
+   "file": "values.yaml",
+   "country": "AU",
+   "title": "Australia: Geoscience Australia 5 m lidar DEM (bare earth, populated and coastal areas)",
+   "publisher": "Geoscience Australia",
+   "licence": "CC BY 4.0 (stated for the 5 m DEM)",
+   "bbox": [
+    112.0,
+    -44.0,
+    154.0,
+    -10.0
+   ],
+   "nation": null,
+   "info": {}
+  },
+  "netherlands-ahn-dtm-featureinfo": {
+   "atlas_id": "490f2f8b171bcb28",
+   "file": "values.yaml",
+   "country": "NL",
+   "title": "Netherlands: AHN 50 cm terrain model (DTM) heights at a point",
+   "publisher": "Rijkswaterstaat / Het Waterschapshuis (AHN), served by PDOK",
+   "licence": "CC0 1.0 (AHN via PDOK)",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": null,
+   "info": {}
+  },
+  "nl-aerius-total-deposition": {
+   "atlas_id": "0943b3dd7ccc1f53",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Total nitrogen deposition by hexagon, Netherlands (AERIUS, RIVM)",
+   "publisher": "RIVM (AERIUS)",
+   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl (AERIUS totale stikstofdepositie, RIVM); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "code_field": "receptor_id",
+    "value_field": "total_deposition",
+    "date_field": "year",
+    "units": "mol N/ha/yr",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "hexagons over nitrogen-sensitive habitat in and around Natura 2000 areas; nothing elsewhere, so an empty answer away from Natura 2000 means not calculated, not zero"
+   }
+  },
+  "nl-bag-addressable-objects": {
+   "atlas_id": "ff22b0891119a0ce",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Addressable units with their use (BAG verblijfsobjecten), Netherlands (Kadaster)",
+   "publisher": "Kadaster (BAG; municipalities are the source holders)",
+   "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), as stated on the PDOK OGC API",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "code_field": "identificatie",
+    "class_field": "gebruiksdoel",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every addressable unit in the national BAG, updated daily"
+   }
+  },
+  "nl-noord-holland-former-landfills": {
+   "atlas_id": "56b77c065cb619e9",
+   "file": "nl-pollution.yaml",
+   "country": "NL",
+   "title": "Former landfills closed before 1996, Noord-Holland (NAVOS, Provincie Noord-Holland)",
+   "publisher": "Provincie Noord-Holland",
+   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+   "bbox": [
+    4.49,
+    52.16,
+    5.35,
+    53.2
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "loc_naam",
+    "code_field": "loc_code",
+    "nation": "Netherlands",
+    "completeness": "partial",
+    "completeness_note": "Noord-Holland only, landfills closed before 1996 that met the NAVOS selection criteria"
+   }
+  },
+  "nl-primary-flood-defences-norms": {
+   "atlas_id": "eaa82aacf611ec76",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Primary flood defences by dike section, with their legal standards, Netherlands",
+   "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "code_field": "TRAJECT_ID",
+    "value_field": "NORM_OG",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every primary defence section in the Waterwet / Omgevingswet annex"
+   }
+  },
+  "nl-rce-protected-townscapes": {
+   "atlas_id": "38e3c6f56443a76f",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Protected townscapes and villagescapes (rijksbeschermde stads- en dorpsgezichten), Netherlands (RCE)",
+   "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "NAAM",
+    "code_field": "BRON_ID",
+    "class_field": "JURSTATUS",
+    "date_field": "AANGEWEZEN",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every state-protected townscape; municipal protected townscapes are not in it"
+   }
+  },
+  "nl-rce-rijksmonumenten": {
+   "atlas_id": "c01b690926120ca5",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Rijksmonumenten (national listed monuments), points, Netherlands (RCE)",
+   "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "code_field": "rijksmonument_nummer",
+    "class_field": "hoofdcategorie",
+    "url_field": "rijksmonumenturl",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every rijksmonument in the register (municipal and provincial monuments are not in it)"
+   }
+  },
+  "nl-rce-world-heritage": {
+   "atlas_id": "8c37bb367155f3c3",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "UNESCO World Heritage properties and buffer zones, Netherlands (RCE)",
+   "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "NAAM",
+    "code_field": "REF_NR",
+    "class_field": "WAARDE",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every Dutch World Heritage property and buffer zone as the RCE maps it"
+   }
+  },
+  "nl-regional-flood-defences": {
+   "atlas_id": "4563cecca85eb8ee",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Regional flood defences, Netherlands (Floods Directive map)",
+   "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "class_field": "beheerder",
+    "value_field": "norm",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "the regional defences reported for the Floods Directive; each water board's legger is the legal source"
+   }
+  },
+  "nl-rivm-bore-free-zones": {
+   "atlas_id": "5f87eb3c3010bb00",
+   "file": "nl-pollution.yaml",
+   "country": "NL",
+   "title": "Bore-free zones for drinking water, Netherlands (RIVM)",
+   "publisher": "RIVM (National Institute for Public Health and the Environment)",
+   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+   "bbox": [
+    3.31,
+    50.75,
+    7.23,
+    53.56
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "pompstat",
+    "class_field": "label",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every zone the provinces have designated, as compiled by RIVM (Atlas Natuurlijk Kapitaal)"
+   }
+  },
+  "nl-rivm-drinking-water-abstraction-areas": {
+   "atlas_id": "b668c500d2cd403f",
+   "file": "nl-pollution.yaml",
+   "country": "NL",
+   "title": "Drinking water abstraction areas (waterwingebieden), Netherlands (RIVM)",
+   "publisher": "RIVM (National Institute for Public Health and the Environment)",
+   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+   "bbox": [
+    3.31,
+    50.75,
+    7.23,
+    53.56
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "pompstat",
+    "class_field": "label",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every zone the provinces have designated, as compiled by RIVM (Atlas Natuurlijk Kapitaal)"
+   }
+  },
+  "nl-rivm-groundwater-protection-areas": {
+   "atlas_id": "3405c2be84260997",
+   "file": "nl-pollution.yaml",
+   "country": "NL",
+   "title": "Groundwater protection areas around drinking water abstractions, Netherlands (RIVM)",
+   "publisher": "RIVM (National Institute for Public Health and the Environment)",
+   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+   "bbox": [
+    3.31,
+    50.75,
+    7.23,
+    53.56
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "pompstat",
+    "class_field": "label",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every zone the provinces have designated, as compiled by RIVM (Atlas Natuurlijk Kapitaal)"
+   }
+  },
+  "nl-rivm-industrial-releases": {
+   "atlas_id": "73963d5137969e18",
+   "file": "nl-pollution.yaml",
+   "country": "NL",
+   "title": "Industrial pollutant releases to air and water, Netherlands (RIVM, E-PRTR)",
+   "publisher": "RIVM (National Institute for Public Health and the Environment)",
+   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+   "bbox": [
+    3.31,
+    50.75,
+    7.23,
+    53.56
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "productionsite_name",
+    "code_field": "nationalid",
+    "class_field": "mediumcode",
+    "activity_field": "pollutant",
+    "date_field": "year",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every Dutch site above the E-PRTR reporting thresholds, latest reporting year; smaller installations aren't in it"
+   }
+  },
+  "nl-rivm-overhead-power-lines": {
+   "atlas_id": "b52247b4ddfd1745",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Overhead high-voltage lines with calculation distances (RIVM Netkaart), Netherlands",
+   "publisher": "RIVM (National Institute for Public Health and the Environment), from TenneT's register",
+   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl (Bovengrondse hoogspanningslijnen met rekenafstanden, RIVM)",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "naam_fe",
+    "code_field": "fe_code",
+    "class_field": "spanning__",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every overhead high-voltage line; not underground cables"
+   }
+  },
+  "nl-ror3-flood-depth-t10": {
+   "atlas_id": "c9be2e5c9091c9cc",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Flood hazard map, maximum water depth, high probability (1 in 10 a year), Netherlands (Floods Directive, 3rd cycle)",
+   "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "class_field": "legenda",
+    "code_field": "ror",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "the whole country for this scenario, as reported for the Floods Directive"
+   }
+  },
+  "nl-ror3-flood-depth-t100": {
+   "atlas_id": "edb54a87113dd2bb",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Flood hazard map, maximum water depth, medium probability (1 in 100 a year), Netherlands (Floods Directive, 3rd cycle)",
+   "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "class_field": "legenda",
+    "code_field": "ror",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "the whole country for this scenario, as reported for the Floods Directive"
+   }
+  },
+  "nl-ror3-flood-depth-t1000": {
+   "atlas_id": "23f830af03a8b07d",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Flood hazard map, maximum water depth, low probability (1 in 1,000 a year), Netherlands (Floods Directive, 3rd cycle)",
+   "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "class_field": "legenda",
+    "code_field": "ror",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "the whole country for this scenario, as reported for the Floods Directive"
+   }
+  },
+  "nl-ror3-flood-depth-t10000": {
+   "atlas_id": "b11dc75c1d2aaa4c",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Flood hazard map, maximum water depth, very low probability (1 in 10,000 a year), Netherlands (Floods Directive, 3rd cycle)",
+   "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "class_field": "legenda",
+    "code_field": "ror",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "the whole country for this scenario, as reported for the Floods Directive"
+   }
+  },
+  "nl-rvo-natura2000": {
+   "atlas_id": "9727d665d1fefb83",
+   "file": "screening-zones.yaml",
+   "country": "NL",
+   "title": "Natura 2000 sites, Netherlands (RVO)",
+   "publisher": "Rijksdienst voor Ondernemend Nederland (RVO)",
+   "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), as stated on the PDOK OGC API",
+   "bbox": [
+    2.5,
+    50.7,
+    7.3,
+    55.8
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "naam_n2k",
+    "code_field": "nr",
+    "class_field": "beschermin",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every Dutch Natura 2000 site, on land and at sea. Most boundaries are the final designation; a few follow a draft decision or what was reported to the European Commission (the status field says which)"
+   }
+  },
+  "nl-rws-primary-defence-protection-zone": {
+   "atlas_id": "3afdb03b529ce946",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Protection zones of primary flood defences managed by Rijkswaterstaat",
+   "publisher": "Rijkswaterstaat",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (RWS legger - waterstaatswerken); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "class_field": "zone",
+    "nation": "Netherlands",
+    "completeness": "partial",
+    "completeness_note": "Rijkswaterstaat-managed defences only"
+   }
+  },
+  "nl-waterboards-flood-defences": {
+   "atlas_id": "e5d917180e6b0ea9",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Flood defences managed by the water boards, Netherlands (IMWA)",
+   "publisher": "Het Waterschapshuis (all Dutch water boards)",
+   "licence": "Conflicting statements: the PDOK OGC API collections page says CC0 1.0; data.overheid.nl and the PDOK WMS/WFS say CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Treat as CC BY-SA 4.0 until resolved.",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "naam",
+    "code_field": "code",
+    "class_field": "categoriewaterkering",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every water board's defences; Rijkswaterstaat-managed defences are in nl-rws-primary-defence-protection-zone"
+   }
+  },
+  "nl-waterboards-protection-zones": {
+   "atlas_id": "651b240144413f48",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Protection zones along water works, Netherlands (water boards, IMWA)",
+   "publisher": "Het Waterschapshuis (all Dutch water boards)",
+   "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), as stated on the PDOK OGC API and data.overheid.nl",
+   "bbox": [
+    3.2,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "code_field": "code",
+    "class_field": "zoneringtype",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "every protection zone the water boards register; Rijkswaterstaat's own zones are in nl-rws-primary-defence-protection-zone"
+   }
+  },
+  "nl-wkpb-wbb-serious-contamination": {
+   "atlas_id": "231d99a8a7586e28",
+   "file": "nl-pollution.yaml",
+   "country": "NL",
+   "title": "Soil Protection Act decisions on serious contamination, Netherlands (Kadaster WKPB, Wbb)",
+   "publisher": "Kadaster",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on the PDOK OGC API and its Nationaal Georegister record",
+   "bbox": [
+    3.31,
+    50.75,
+    7.23,
+    53.56
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "grondslag_omschrijving",
+    "code_field": "identificatie",
+    "class_field": "grondslag_code",
+    "date_field": "datum_in_werking",
+    "nation": "Netherlands",
+    "completeness": "partial",
+    "completeness_note": "decisions registered on parcels under the Soil Protection Act, which ended on 1 January 2024; under the Environment and Planning Act soil cases are handled by municipalities and aren't registered this way, and many known contaminated sites never had a formal decision. Bodemloket holds the wider record of soil investigations, but not as an open service"
+   }
+  },
+  "nl-zeeland-former-landfills": {
+   "atlas_id": "b822efc24a0a7512",
+   "file": "nl-pollution.yaml",
+   "country": "NL",
+   "title": "Former landfills, Zeeland (Provincie Zeeland)",
+   "publisher": "Provincie Zeeland",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated in the Nationaal Georegister record",
+   "bbox": [
+    3.35,
+    51.2,
+    4.3,
+    51.85
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "locatie",
+    "code_field": "code",
+    "class_field": "eindconclusie",
+    "link_field": "hyperlink",
+    "nation": "Netherlands",
+    "completeness": "partial",
+    "completeness_note": "Zeeland only; most provinces don't publish a former landfill layer"
+   }
+  },
+  "nl-zh-archaeology-high-value": {
+   "atlas_id": "7f87520e311460a7",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland)",
+   "publisher": "Provincie Zuid-Holland",
+   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.8,
+    51.65,
+    5.2,
+    52.35
+   ],
+   "nation": "Zuid-Holland",
+   "info": {
+    "class_field": "Onderverdeling",
+    "date_field": "Herziening",
+    "nation": "Zuid-Holland",
+    "completeness": "complete",
+    "completeness_note": "the province's current map; municipalities' own archaeology maps (in their omgevingsplan) can be more detailed"
+   }
+  },
+  "nl-zh-gasunie-pipelines": {
+   "atlas_id": "bea8e6b649189434",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Gasunie gas transmission pipelines, Zuid-Holland (Provincie Zuid-Holland, 2024)",
+   "publisher": "Provincie Zuid-Holland (from Gasunie)",
+   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.8,
+    51.65,
+    5.2,
+    52.35
+   ],
+   "nation": "Zuid-Holland",
+   "info": {
+    "code_field": "Leiding",
+    "class_field": "StatusOper",
+    "nation": "Zuid-Holland",
+    "completeness": "partial",
+    "completeness_note": "Gasunie's lines in Zuid-Holland only, as of 2024"
+   }
+  },
+  "nl-zh-goose-rest-areas": {
+   "atlas_id": "9772d2ee6febccbe",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Goose rest areas (ganzenrustgebieden), Zuid-Holland (Provincie Zuid-Holland)",
+   "publisher": "Provincie Zuid-Holland",
+   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.8,
+    51.65,
+    5.2,
+    52.35
+   ],
+   "nation": "Zuid-Holland",
+   "info": {
+    "nation": "Zuid-Holland",
+    "completeness": "complete",
+    "completeness_note": "every goose rest area the province designates; other provinces publish their own"
+   }
+  },
+  "nl-zh-meadow-bird-areas": {
+   "atlas_id": "100577f938cfc1b0",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Important and promising meadow bird areas, Zuid-Holland (Provincie Zuid-Holland)",
+   "publisher": "Provincie Zuid-Holland",
+   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.8,
+    51.65,
+    5.2,
+    52.35
+   ],
+   "nation": "Zuid-Holland",
+   "info": {
+    "class_field": "Onderverdeling",
+    "date_field": "Herziening",
+    "nation": "Zuid-Holland",
+    "completeness": "complete",
+    "completeness_note": "every meadow bird area in the province's current rules; other provinces publish their own"
+   }
+  },
+  "nl-zh-natuurnetwerk": {
+   "atlas_id": "4c505f40f1311973",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)",
+   "publisher": "Provincie Zuid-Holland",
+   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.8,
+    51.65,
+    5.2,
+    52.35
+   ],
+   "nation": "Zuid-Holland",
+   "info": {
+    "class_field": "Onderverdeling",
+    "nation": "Zuid-Holland",
+    "completeness": "complete",
+    "completeness_note": "the whole Zuid-Holland NNN as the province maps it; other provinces aren't in it"
+   }
+  },
+  "nl-zh-peat-meadows": {
+   "atlas_id": "1ca59aff62d63b99",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland)",
+   "publisher": "Provincie Zuid-Holland",
+   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.8,
+    51.65,
+    5.2,
+    52.35
+   ],
+   "nation": "Zuid-Holland",
+   "info": {
+    "class_field": "Onderverdeling",
+    "date_field": "Herziening",
+    "nation": "Zuid-Holland",
+    "completeness": "complete",
+    "completeness_note": "the province's peat meadow area"
+   }
+  },
+  "nl-zh-quiet-areas": {
+   "atlas_id": "b2675ae9e3899f3a",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland)",
+   "publisher": "Provincie Zuid-Holland",
+   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.8,
+    51.65,
+    5.2,
+    52.35
+   ],
+   "nation": "Zuid-Holland",
+   "info": {
+    "class_field": "Onderverdeling",
+    "date_field": "Herziening",
+    "nation": "Zuid-Holland",
+    "completeness": "complete",
+    "completeness_note": "every quiet area in the province's current rules"
+   }
+  },
+  "nl-zh-soil-map": {
+   "atlas_id": "26aeef445477115c",
+   "file": "nl-pack.yaml",
+   "country": "NL",
+   "title": "Soil map 1:50,000 (BRO), Zuid-Holland (Provincie Zuid-Holland)",
+   "publisher": "Provincie Zuid-Holland (from the BRO Bodemkaart)",
+   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "bbox": [
+    3.8,
+    51.65,
+    5.2,
+    52.35
+   ],
+   "nation": "Zuid-Holland",
+   "info": {
+    "name_field": "Bodemclassificatie_naam",
+    "code_field": "Bodemclassificatie_code",
+    "class_field": "Legenda_versimpeld",
+    "nation": "Zuid-Holland",
+    "completeness": "complete",
+    "completeness_note": "the BRO soil map within Zuid-Holland"
+   }
+  }
+ }
+}

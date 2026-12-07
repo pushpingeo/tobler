@@ -4,6 +4,7 @@
 // checks.json (frozen in test/fixtures/) and putting it back gives it exactly.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { assembleCatalogue, configParts, CONFIG_PARTS, CONFIG_CHECKS, configPath, FIELD_NAMES, ROLES } from "../js/countryconfig.js";
 import { convert, FROZEN } from "../scripts/switch-over-config.mjs";
 
@@ -108,6 +109,60 @@ t("a new field on a layer survives", () => {
   const f = structuredClone(files);
   f.uk.bindings["bio.sac"][0].tidy_new_field = { x: 1 };
   assert.deepEqual(assembleCatalogue(checksFile, f).checks.find((c) => c.id === "bio.sac").sources[0].tidy_new_field, { x: 1 });
+});
+
+// 4. The machine-made drafts (step b, 7 Dec: scripts/draft-country-config.mjs): every line says where it came from, no
+// figure is set without a source, gaps say which kind they are, and the files are what the script makes.
+const DRAFTS = CONFIG_PARTS.filter((p) => files[p].status === "draft" && files[p].country);
+const KINDS = ["not_looked_yet", "no_source_found", "waits_on_outlines", "download_only", "meaning_differs"];
+t("the NL and AU drafts exist, as drafts", () => assert.deepEqual(DRAFTS, ["nl", "au"]));
+t("a drafted layer names its pack, table, atlas record and licence class, and what was read live", () => {
+  for (const p of DRAFTS) for (const [id, list] of Object.entries(files[p].bindings)) for (const l of list) {
+    const d = l.drafted_from;
+    assert.ok(d?.pack && d.atlas_slug && d.table && d.licence_class, `${l.id}: drafted_from`);
+    assert.ok("evidence" in l && "approved" in l, `${l.id}: evidence and approved are there, even when null`);
+    assert.deepEqual(l.countries, [files[p].country], `${l.id}: keyed by where the data is`);
+    assert.ok(l.id.startsWith(`${p}.${id}.`), l.id);
+  }
+});
+t("a draft sets no figure of its own: practice is empty, and every note says where its distance comes from", () => {
+  for (const p of DRAFTS) {
+    const f = files[p];
+    assert.deepEqual(f.practice, [], `${p}: no practice rows until a source is found`);
+    for (const n of f.practice_notes) {
+      assert.ok(["Tobler's default", "reads the site: no reach"].includes(n.reach), `${p} ${n.check}: ${n.reach}`);
+      assert.ok(["UK practice", "Tobler's default", "Tobler's default, no source recorded"].includes(n.taken_from), `${p} ${n.check}`);
+      assert.ok(!("reach_km" in n) && !("must" in n), `${p} ${n.check}: a note sets nothing`);
+    }
+  }
+});
+t("a draft's gap says its kind, and its words are fit for a card", () => {
+  for (const p of DRAFTS) for (const list of Object.values(files[p].gaps)) for (const g of list) {
+    assert.ok(KINDS.includes(g.gap), `${g.id}: ${g.gap}`);
+    assert.ok(g.pending && !/\bRob\b/.test(`${g.pending} ${g.ask || ""}`), `${g.id}: ${g.pending}`);
+    if (g.not_published) assert.equal(g.gap, "no_source_found", g.id);
+  }
+});
+t("every check that runs in a draft's country is counted, and the coverage figure adds up", () => {
+  for (const p of DRAFTS) {
+    const f = files[p], runs = f.checks_here.filter((r) => !["not_here", "sea_not_drafted"].includes(r.state));
+    assert.equal(f.coverage.applies, runs.length);
+    assert.equal(f.coverage.with_layer, runs.filter((r) => r.state !== "gap").length);
+    assert.equal(new Set(f.practice_notes.map((n) => n.check)).size, runs.length);
+  }
+});
+t("widening a check to a draft's country keeps the UK's box first, so UK sites are tested as before", () => {
+  const frozen = json(FROZEN).checks;
+  for (const c of checksFile.checks) {
+    const old = frozen.find((x) => x.id === c.id)?.applies || {};
+    if (c.applies?.where_any && old.where) assert.deepEqual(c.applies.where_any[0], old.where, c.id);
+    if (old.countries) assert.deepEqual(c.applies.countries.slice(0, old.countries.length), old.countries, c.id);
+    if (c.applies?.in_for) assert.deepEqual(c.applies.in_for, ["United Kingdom"], c.id);
+  }
+});
+t("the drafts are what the script makes from scripts/draft-config/ (edit map.json and rerun, not the files)", () => {
+  const r = spawnSync(process.execPath, ["scripts/draft-country-config.mjs", "--check"], { cwd: new URL("..", import.meta.url), encoding: "utf8" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 
 console.log(`countryconfig: ${n} passed`);

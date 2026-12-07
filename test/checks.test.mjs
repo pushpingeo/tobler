@@ -88,14 +88,19 @@ await test("checks for what isn't published as GIS data say so and name who to a
 });
 
 await test("selection by setting, region and scale; sources by country and box", () => {
-  // Onshore in the Netherlands, regional: the EU Natura layers, CDDA, US habitat and sea checks left out.
+  // Onshore in the Netherlands, regional. Since the NL draft (7 Dec, configuration step b: catalogue/config/nl.json) the
+  // UK-only checks with a Dutch layer or gap apply too, and RVO's Natura 2000 layer answers in place of the EEA's (which
+  // times out from cloud machines); US habitat and sea checks stay out. OpenStreetMap's infrastructure and receptors and
+  // the global active faults apply everywhere on land; Indigenous territories only where Native Land Digital maps them.
   const nl = P({ bbox: box(4.93, 51.49), countries: ["Netherlands"], offshore: false, sea: false }, "regional");
-  // Since the coverage drive (24 Nov), OpenStreetMap's infrastructure and receptors and the global active faults
-  // apply everywhere on land; Indigenous territories only where Native Land Digital maps them (not Europe).
-  assert.deepEqual(ids(nl), ["bio.sac", "bio.spa", "bio.national-sites", "community.homes", "community.schools", "community.health-care", "hazards.active-faults",
-    "material.power-lines", "material.substations", "material.pipelines", "material.main-roads", "material.railways", "material.aerodromes", "material.wind-turbines",
-    "topo.elevation", "context.boundaries", "water.water-bodies", "water.watercourses"], "no UK-only checks in the Netherlands; the water checks (OpenStreetMap) apply on land everywhere since 29 Nov");
-  assert.deepEqual(nl[0].sources.map((x) => x.atlas_id), ["2764f9d94e700980"]);
+  assert.deepEqual(ids(nl), ["bio.sac", "bio.spa", "bio.ramsar", "bio.national-sites", "community.homes", "community.schools", "community.health-care",
+    "community.radon", "air.permitted-sites", "hazards.active-faults", "material.power-lines", "material.substations", "material.pipelines",
+    "material.main-roads", "material.railways", "material.aerodromes", "material.aerodrome-safeguarding", "material.wind-turbines", "topo.elevation",
+    "context.boundaries", "heritage.scheduled-monuments", "heritage.listed-buildings", "heritage.world-heritage", "heritage.whs-buffer",
+    "landscape.national-parks", "landscape.national-landscapes", "landscape.local-designations", "water.flood-zones", "water.surface-water",
+    "water.water-bodies", "water.watercourses", "water.source-protection", "water.pollution-incidents", "land.farmland-grade", "ground.peat",
+    "ground.landfill", "ground.mining-waste", "ground.council-records"], "the NL draft's checks; still no UK-local ones (SSSI risk zones, coal mining, rights of way)");
+  assert.deepEqual(nl[0].sources.map((x) => x.atlas_id), ["9727d665d1fefb83"]);
   assert.equal(nl[0].reach_km, 10);
   const regions = (plans, id) => plans.find((p) => p.check.id === id).sources.map((x) => x.region);
   // Linlithgow, local: Scotland's layers only (England's are out of a 2 km reach; JNCC is for the sea; EU not in the UK).
@@ -372,7 +377,8 @@ await test("the UK pack: where each check applies, and Northern Ireland's listed
   const dfc = lb.check.sources.find((x) => x.region === "Northern Ireland");
   const r = K.fromSources(lb, [{ source: dfc, features: [{ name: "A house", distance_km: 1, extra: { CurrentGra: "B+" } }, { name: "Record only", distance_km: 1.2, extra: { CurrentGra: "Record Only" } }], meta: {} }], LADDER);
   assert.equal(r.count, 1);
-  assert.ok(lb.check.sources.every((x) => x.dense), "listed buildings fetched only to their own reach");
+  assert.ok(lb.check.sources.filter((x) => x.in).every((x) => x.dense), "the UK's listed buildings fetched only to their own reach");
+  assert.ok(lb.check.sources.find((x) => x.atlas_id === "c01b690926120ca5").dense, "the Rijksmonumenten too (about 60,000 points)");
 });
 
 await test("World Heritage Sites and their buffer zones apart; names tidied, not reworded; rows carry a grade", async () => {
@@ -547,6 +553,34 @@ await test("main roads: B roads too in the UK, never outside it (Rob, 27 Nov)", 
   const some = K.fromSources(plan, [{ source: a, features: [{ name: "A706", distance_km: 0.2 }], meta: {} }, { source: b, not_checked: "x", not_in_copy: true }]);
   assert.equal(some.state, "found");
   assert.equal(some.partly, "The B road layer isn't in Tobler's data yet");
+});
+
+await test("a layer's filter: exact values, or contains (design D, 7 Dec: RVO's beschermin, Geoscience Australia's landfill types)", async () => {
+  const { filterKeeps } = await import("../js/layerfilter.js");
+  assert.ok(filterKeeps({ field: "beschermin", contains: "HR" }, "VR+HR") && filterKeeps({ field: "beschermin", contains: "hr" }, "HR"));
+  assert.ok(!filterKeeps({ field: "beschermin", contains: "HR" }, "VR") && !filterKeeps({ field: "beschermin", contains: "HR" }, null));
+  assert.ok(filterKeeps({ field: "SITE_STATU", values: ["SAC"] }, "SAC") && !filterKeeps({ field: "SITE_STATU", values: ["SAC"] }, "SPA"));
+  assert.ok(filterKeeps(null, "anything"));
+  assert.ok(K.passes({ filter: { field: "t", contains: "LANDFILL" } }, { extra: { t: "LANDFILL – PUTRESCIBLE" } }));
+  assert.ok(!K.passes({ filter: { field: "t", contains: "LANDFILL" } }, { extra: { t: "TRANSFER STATION" } }));
+});
+
+await test("in_for (7 Dec): a check for some UK councils keeps that limit for UK sites; in the Netherlands its own layer decides", () => {
+  const derbyFar = P({ bbox: box(-1.476, 52.86, 0.003), countries: ["United Kingdom"], offshore: false, sea: false }, "local");
+  assert.ok(!derbyFar.some((x) => x.check.id === "ground.council-records"), "a UK site outside the four councils: as before");
+  const nl = P({ bbox: box(4.93, 51.49), countries: ["Netherlands"], offshore: false, sea: false }, "local");
+  assert.deepEqual(nl.find((x) => x.check.id === "ground.council-records").sources.map((x) => x.atlas_id), ["231d99a8a7586e28"]);
+  // A Belgian site gets neither the UK's councils nor the Dutch layer: the check doesn't apply there.
+  assert.ok(!P({ bbox: box(4.4, 50.85), countries: ["Belgium"], offshore: false, sea: false }, "local").some((x) => x.check.id === "ground.council-records"));
+});
+
+await test("the AU draft: Perth gets CAPAD for national sites, and the states' heritage registers as a gap beside the national lists", () => {
+  const pe = P({ bbox: box(115.86, -31.95), countries: ["Australia"], offshore: false, sea: true, coast_km: 10 }, "regional");
+  assert.deepEqual(pe.find((x) => x.check.id === "bio.national-sites").sources.map((x) => x.atlas_id), ["2eebaf74780b369a"]);
+  const lb = pe.find((x) => x.check.id === "heritage.listed-buildings").sources;
+  assert.deepEqual(lb.filter((x) => !x.pending).map((x) => x.atlas_id), ["392cae6cd0f61949", "aed8fd81aeede592"]);
+  assert.ok(lb.some((x) => x.pending && /Western Australia/.test(x.pending)), "the state registers wait on outlines, and say so");
+  assert.ok(!pe.some((x) => x.check.id === "bio.sac"), "no European checks in Australia");
 });
 
 console.log(`${passed} checks tests passed`);

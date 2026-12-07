@@ -1,0 +1,2231 @@
+{
+ "schema": "tobler-config/1",
+ "about": "Australia: a machine-made draft (configuration step b). Layers keyed by where the data is, from the atlas's Australia records; no practice of its own yet, so every distance is Tobler's default.",
+ "part": "au",
+ "country": "Australia",
+ "version": "0.1",
+ "status": "draft",
+ "how": "machine-made by scripts/draft-country-config.mjs from scripts/draft-config/ (the atlas's seed records at ab98622, the atlas chat's table of 5 Dec, live reads of 2026-12-07); not reviewed, not evaluated",
+ "drafted": {
+  "on": "2026-12-07",
+  "by": "scripts/draft-country-config.mjs",
+  "atlas_commit": "ab98622389f56ee43cd4eb383f31344e6f384e6f",
+  "table": "au-nl-check-sources-2026-12-05",
+  "probe_run": 47762945251
+ },
+ "coverage": {
+  "about": "checks that apply to a site on land in Australia (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one); a layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
+  "applies": 38,
+  "with_layer": 27,
+  "partly": 2,
+  "must": 8,
+  "must_with_layer": 6,
+  "figure": "27 of 38 checks have a layer; 6 of 8 must-checks"
+ },
+ "regime_note": "Australian practice is set by the EPBC Act referral for matters of national environmental significance plus each state's own regime (effectively eight jurisdictions)",
+ "practice": [],
+ "practice_about": "No Australian figure is set. Each check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: nitrogen (the NL nitrogen check in place of a 25 km reach) and regime (an optional assessment regime on practice rows). Both are Rob's to decide.",
+ "practice_notes": [
+  {
+   "check": "bio.ramsar",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "International sites: 10 km in UK practice (CIEEM desk studies)",
+   "australian_source": "not looked yet",
+   "touched_by": [
+    "regime"
+   ]
+  },
+  {
+   "check": "bio.national-sites",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "National sites (SSSI and equivalents): 2 to 5 km in UK practice",
+   "australian_source": "not looked yet",
+   "touched_by": [
+    "regime"
+   ]
+  },
+  {
+   "check": "bio.marine-protected",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "As for international sites. The UK's own marine layers (MCZ, NCMPA, NI MPAs, JNCC offshore) are open; WDPA adds sites outside the UK",
+   "australian_source": "not looked yet",
+   "touched_by": [
+    "regime"
+   ]
+  },
+  {
+   "check": "community.homes",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "community.schools",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Sensitive receptors for noise, air quality and construction traffic. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "community.health-care",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Sensitive receptors for noise, air quality and emergency access. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "community.radon",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The land the site takes: in higher classes, new homes and workplaces need radon protection; class 2 and above, measurement is advised.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "air.permitted-sites",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Sources of emissions, odour and noise near the site, and of past contamination.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "hazards.active-faults",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Ground rupture on the fault itself, and shaking near it; a first look, not a seismic hazard assessment.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "material.power-lines",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Clearance and easements along the line, and the grid connection; most matter where they cross or skirt the site. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "material.substations",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The likely grid connection point for generation and storage, and a neighbour for housing. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "material.pipelines",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Easements and the consultation zones round major hazard pipelines, typically a few hundred metres. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "material.main-roads",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "material.railways",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Crossings, glint and glare for solar beside the line, and the railway's own safeguarding. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "material.buildings",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "What already stands on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "material.aerodromes",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "Aerodrome safeguarding (about 13 to 15 km round safeguarded aerodromes in the UK) and glint and glare; wind turbines are consulted on further out, for radar. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "material.aerodrome-safeguarding",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Whether the site is in an area safeguarded for an aerodrome, a radar or a navigation aid, read for the site itself. Tall structures and wind turbines there are consulted on. The aerodromes check gives the distances.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "material.wind-turbines",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Cumulative landscape and visual effects, and turbine spacing for new wind. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "topo.elevation",
+   "reach": "reads the site: no reach",
+   "taken_from": "Tobler's default, no source recorded",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "context.boundaries",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Transboundary effects and permitting: another country within reach changes who must be consulted",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "heritage.scheduled-monuments",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "Setting has no fixed distance (Historic England GPA3); wind scoping uses 10 km, solar 1 to 5 km for the most highly graded assets",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "heritage.listed-buildings",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Solar practice: 2 km for designated assets; kept short because towns have hundreds",
+   "australian_source": "not looked yet",
+   "touched_by": [
+    "regime"
+   ]
+  },
+  {
+   "check": "heritage.world-heritage",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The most highly graded assets: settings reach further",
+   "australian_source": "not looked yet",
+   "touched_by": [
+    "regime"
+   ]
+  },
+  {
+   "check": "heritage.whs-buffer",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Whether the site is inside a buffer zone; distance to the World Heritage Site itself is the check above",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "landscape.national-parks",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Wind scoping: designated landscapes named to 10 km and beyond; a full answer needs a ZTV",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "landscape.local-designations",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Local plan designations: the immediate setting",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "water.flood-zones",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The site and its immediate surroundings (access routes, drainage)",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "water.surface-water",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "As for flood zones",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "water.water-bodies",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Open water on the site and round it, as for flood zones: the site's drainage and run-off can reach it (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place; large lakes mapped as relations are read only by their centre.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "water.watercourses",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Watercourses across the site or round it, as for flood zones: crossings, run-off and pollution pathways (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "water.source-protection",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The land the site takes: works over a zone near a drinking water source need extra care with fuels, drainage and foundations.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "water.pollution-incidents",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Where pollution has reached water nearby: a pointer to sources and pathways.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "land.farmland-grade",
+   "reach": "Tobler's default",
+   "taken_from": "UK practice",
+   "why": "The land the site takes; best and most versatile land is grades 1, 2 and 3a (England and Wales), classes 1 to 3.1 (Scotland)",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "ground.peat",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The land the site takes",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "ground.landfill",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Landfill gas and leachate can travel a few hundred metres; established practice screens to 250 m, and to 1 km for larger sites.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "ground.mining-waste",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Spoil heaps and tailings: instability and contaminated run-off near the site.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "ground.council-records",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Councils' own records of possibly contaminated land. Only a few councils publish them, so the check applies only inside those councils (elsewhere the caveat's next step, a full environmental search, covers it), and inside them silence isn't a clear answer.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "indigenous.territories",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "IFC PS7 and lender work start with whether the land is, or is near, Indigenous Peoples' territory. Indicative only: these are not legal boundaries. Native Land Digital maps the Americas, Australia and New Zealand well, so the check applies there only: elsewhere it would answer \"none\" for land it doesn't map.",
+   "australian_source": "not looked yet"
+  }
+ ],
+ "bindings": {
+  "bio.ramsar": [
+   {
+    "id": "au.bio.ramsar.australia",
+    "region": "Australia",
+    "atlas_id": "19cf6887948dea7f",
+    "record": {
+     "title": "Ramsar wetlands, Australia",
+     "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+     "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "RAMSAR_NAME",
+     "code": "REFCODE"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-ramsar-wetlands",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        147,
+        -38.3,
+        148.2,
+        -37.7
+       ],
+       "returned": 1,
+       "read": 1,
+       "fields_missing": [],
+       "values_seen": {
+        "RAMSAR_NAME": [
+         "Gippsland Lakes"
+        ],
+        "REFCODE": [
+         "269"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "bio.national-sites": [
+   {
+    "id": "au.bio.national-sites.australia",
+    "region": "Australia",
+    "atlas_id": "2eebaf74780b369a",
+    "record": {
+     "title": "Protected areas (CAPAD, terrestrial), Australia",
+     "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+     "licence": "Australian Government Department of Climate Change, Energy, the Environment and Water 2025",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "NAME",
+     "code": "PA_ID",
+     "class": "TYPE",
+     "keep": [
+      "IUCN"
+     ]
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-capad-terrestrial",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "stated",
+     "note": "CAPAD: every terrestrial protected area, national parks included; TYPE read live (Conservation Park, National Park, State Park, Nature Conservation Reserve…)"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        146.3,
+        -38.35,
+        146.7,
+        -38.1
+       ],
+       "returned": 9,
+       "read": 9,
+       "fields_missing": [],
+       "values_seen": {
+        "NAME": [
+         "Callignee W.R",
+         "Gormandale F.R",
+         "LaTrobe River, Tyers SS.R.",
+         "Moondarra",
+         "Morwell",
+         "Tanjil East G86 B.R",
+         "Traralgon South F.F.R.",
+         "Traralgon South F.R",
+         "Tyers Park"
+        ],
+        "PA_ID": [
+         "VIC_1627",
+         "VIC_164",
+         "VIC_296",
+         "VIC_2981",
+         "VIC_306",
+         "VIC_3302",
+         "VIC_3341",
+         "VIC_3370",
+         "VIC_651"
+        ],
+        "TYPE": [
+         "Conservation Park",
+         "National Park",
+         "Natural Features Reserve",
+         "Nature Conservation Reserve",
+         "State Park"
+        ],
+        "IUCN": [
+         "II",
+         "III",
+         "IV",
+         "Ia"
+        ]
+       }
+      },
+      {
+       "box": [
+        145.9,
+        -38,
+        146.5,
+        -37.6
+       ],
+       "returned": 25,
+       "read": 20,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {
+        "NAME": [
+         "Aberfeldy River",
+         "Baw Baw",
+         "Baw Baw Plateau",
+         "Bennie Creek",
+         "Bull Beef Creek N.C.R",
+         "Hawthorn Creek",
+         "LaTrobe & Loch Rivers, Noojee SS.R.",
+         "LaTrobe River, Noojee SS.R.",
+         "Moondarra",
+         "Mount Gregory",
+         "Mount Useful N.F.S.R.",
+         "Nayook B.R.",
+         "Neerim F.R",
+         "Neerim G206 B.R.",
+         "Noojee B.R"
+        ],
+        "PA_ID": [
+         "VIC_1611",
+         "VIC_1747",
+         "VIC_1748",
+         "VIC_217",
+         "VIC_2781",
+         "VIC_2782",
+         "VIC_2897",
+         "VIC_3341",
+         "VIC_3404",
+         "VIC_3513",
+         "VIC_3514",
+         "VIC_3516",
+         "VIC_3517",
+         "VIC_3518",
+         "VIC_3522"
+        ],
+        "TYPE": [
+         "Heritage River",
+         "Natural Features Reserve",
+         "Nature Conservation Reserve",
+         "Reference Area",
+         "Remote and Natural Area - Schedule 6, National Parks Act",
+         "State Park"
+        ],
+        "IUCN": [
+         "II",
+         "III",
+         "IV",
+         "Ia",
+         "V"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "bio.marine-protected": [
+   {
+    "id": "au.bio.marine-protected.capad-marine",
+    "region": "Australia",
+    "atlas_id": "630e5b048e552af7",
+    "record": {
+     "title": "Marine protected areas (CAPAD, marine), Australia",
+     "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+     "licence": "Australian Government Department of Climate Change, Energy, the Environment and Water 2025",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "NAME",
+     "code": "PA_PID",
+     "class": "TYPE"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "where": [
+     60.8793,
+     -72.95,
+     170.3667,
+     -8.4734
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-capad-marine",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "stated"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        151,
+        -24,
+        151.6,
+        -23.6
+       ],
+       "returned": 50,
+       "read": 16,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {
+        "NAME": [
+         "Colosseum Inlet",
+         "Great Barrier Reef",
+         "Great Barrier Reef Coast",
+         "Rodds Harbour"
+        ],
+        "PA_PID": [
+         "145_0001_M",
+         "184_0001_M",
+         "216_0316_M",
+         "216_0526_M",
+         "227_0635_M",
+         "227_0639_M",
+         "227_0648_M",
+         "227_0654_M",
+         "227_0655_M",
+         "227_0656_M",
+         "227_0661_M",
+         "227_0666_M",
+         "227_0704_M",
+         "227_1199_M"
+        ],
+        "TYPE": [
+         "Fish Habitat Area (A)",
+         "Marine Park"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.bio.marine-protected.marine-parks",
+    "region": "Australia",
+    "atlas_id": "f37a921726605439",
+    "record": {
+     "title": "Australian Marine Parks (Commonwealth waters), with zones",
+     "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW), Parks Australia",
+     "licence": "Australian Marine Parks © Commonwealth of Australia, Australian Government Department of Climate Change, Energy, the Environment and Water, 2025",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "RESNAME",
+     "code": "POLYGONID",
+     "class": "ZONENAME"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "where": [
+     67.0541,
+     -58.4495,
+     170.3667,
+     -8.4734
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-marine-parks",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "stated"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        150,
+        -36,
+        151,
+        -35
+       ],
+       "returned": 1,
+       "read": 1,
+       "fields_missing": [],
+       "values_seen": {
+        "RESNAME": [
+         "Jervis"
+        ],
+        "POLYGONID": [
+         "tejerspt01"
+        ],
+        "ZONENAME": [
+         "Special Purpose Zone (Trawl)"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.bio.marine-protected.gbrmp-zoning",
+    "region": "Australia",
+    "atlas_id": "541ead1d03884da2",
+    "record": {
+     "title": "Great Barrier Reef Marine Park zoning (GDA2020)",
+     "publisher": "Great Barrier Reef Marine Park Authority",
+     "licence": "© Great Barrier Reef Marine Park Authority 2023",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "PART_DESC",
+     "code": "NAME",
+     "class": "ALT_ZONE"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "where": [
+     142.5315,
+     -24.4985,
+     154.001,
+     -10.6819
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-gbrmp-zoning",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "stated",
+     "note": "zones of the Great Barrier Reef Marine Park; PART_DESC names the zone (PERMIT_DESC, the seed's name field, was empty for most zones read live)"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        151,
+        -24,
+        151.6,
+        -23.6
+       ],
+       "returned": 8,
+       "read": 8,
+       "fields_missing": [],
+       "values_seen": {
+        "PART_DESC": [
+         "Conservation Park Zone",
+         "General Use Zone",
+         "Habitat Protection Zone",
+         "Marine National Park Zone"
+        ],
+        "NAME": [
+         "CP-23-4109",
+         "GU-21-6016",
+         "HP-23-5365",
+         "HP-23-5367",
+         "HP-23-5369",
+         "HP-23-5370",
+         "HP-23-5374",
+         "MNP-23-1167"
+        ],
+        "ALT_ZONE": [
+         "Dark Blue Zone",
+         "Green Zone",
+         "Light Blue Zone",
+         "Yellow Zone"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "air.permitted-sites": [
+   {
+    "id": "au.air.permitted-sites.australia",
+    "region": "Australia",
+    "atlas_id": "22b2d6f7fc349934",
+    "record": {
+     "title": "National Pollutant Inventory reporting facilities, Australia (DCCEEW)",
+     "publisher": "Department of Climate Change, Energy, the Environment and Water (National Pollutant Inventory)",
+     "licence": "Creative Commons Attribution 4.0 International (http://creativecommons.org/licenses/by/4.0), as stated on data.gov.au for the National Pollutant Inventory",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "facility_name",
+     "code": "facility_id",
+     "class": "primary_anzsic_class_name"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "files.yaml",
+     "atlas_slug": "au-npi-facilities",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "the National Pollutant Inventory: facilities above its reporting thresholds, not every licensed site"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        146.3,
+        -38.35,
+        146.7,
+        -38.1
+       ],
+       "returned": 46,
+       "read": 46,
+       "fields_missing": [],
+       "values_seen": {
+        "facility_name": [
+         "AGL Loy Yang",
+         "AUSTRALIAN CHAR PTY LTD",
+         "BORAL BRICKS (VIC) LTD",
+         "Bega Dairy and Drinks, Morwell",
+         "CHH Morwell Sawmill",
+         "Churchill MS",
+         "ENGIE Hazelwood Power Station and Mine",
+         "Ecogen Jeeralang Power Station",
+         "Energy Brix Aust Corp P/L",
+         "EnergyAustralia Yallourn",
+         "FISHERS TIMBER PRESERVATION P/L",
+         "Fisher's Timber Preservation",
+         "Former ENGIE Hazelwood Power Station and Mine",
+         "GUILDTOWN PTY LTD",
+         "Gippsland Campus"
+        ],
+        "facility_id": [
+         "526764",
+         "526934",
+         "526972",
+         "527088",
+         "527122",
+         "528622",
+         "528632",
+         "528642",
+         "528676",
+         "529222",
+         "529420",
+         "529574",
+         "530226",
+         "531462",
+         "531832"
+        ],
+        "primary_anzsic_class_name": [
+         "Basic Inorganic Chemical Manufacturing",
+         "Cement and Lime Manufacturing",
+         "Cheese and Other Dairy Product Manufacturing",
+         "Clay Brick Manufacturing",
+         "Fossil Fuel Electricity Generation",
+         "Gas Supply",
+         "Higher Education",
+         "Hospitals (Except Psychiatric Hospitals)",
+         "Log Sawmilling",
+         "Other Construction Material Mining",
+         "Other Petroleum and Coal Product Manufacturing",
+         "Other Wood Product Manufacturing n.e.c.",
+         "Petroleum Product Wholesaling",
+         "Pulp, Paper and Paperboard Manufacturing",
+         "Reconstituted Wood Product Manufacturing"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "heritage.listed-buildings": [
+   {
+    "id": "au.heritage.listed-buildings.national-heritage-list",
+    "region": "Australia",
+    "atlas_id": "392cae6cd0f61949",
+    "record": {
+     "title": "National Heritage List places, Australia",
+     "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+     "licence": "Department of the Environment, 2016",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "NAME",
+     "code": "PLACE_ID",
+     "class": "CLASS"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-national-heritage-list",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "stated"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        147.2,
+        -42.95,
+        147.4,
+        -42.8
+       ],
+       "returned": 2,
+       "read": 2,
+       "fields_missing": [],
+       "values_seen": {
+        "NAME": [
+         "Cascades Female Factory",
+         "Cascades Female Factory Yard 4 North"
+        ],
+        "PLACE_ID": [
+         "105932",
+         "106060"
+        ],
+        "CLASS": [
+         "Historic"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.heritage.listed-buildings.commonwealth-heritage-list",
+    "region": "Australia",
+    "atlas_id": "aed8fd81aeede592",
+    "record": {
+     "title": "Commonwealth Heritage List places, Australia",
+     "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+     "licence": "Australia, Commonwealth Heritage List - Spatial Database is copyright (c) Commonwealth of Australia, Heritage Branch of the Australian Government Department of Climate Change, Energy, the Environment and Water, 2024. All rights reserved.",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "NAME",
+     "code": "PLACE_ID",
+     "class": "CLASS"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-commonwealth-heritage-list",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "stated"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        147.2,
+        -42.95,
+        147.4,
+        -42.8
+       ],
+       "returned": 4,
+       "read": 4,
+       "fields_missing": [],
+       "values_seen": {
+        "NAME": [
+         "Anglesea Barracks",
+         "Edward Braddon Commonwealth Law Courts",
+         "Hobart General Post Office",
+         "North Hobart Post Office"
+        ],
+        "PLACE_ID": [
+         "105465",
+         "105488",
+         "105538",
+         "106152"
+        ],
+        "CLASS": [
+         "Historic"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "heritage.world-heritage": [
+   {
+    "id": "au.heritage.world-heritage.australia",
+    "region": "Australia",
+    "atlas_id": "61907761b95f5793",
+    "record": {
+     "title": "World Heritage areas and buffer zones, Australia",
+     "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+     "licence": "World Heritage Areas: Australia are copyright (c) Commonwealth of Australia, Australian Government Department of Climate Change, Energy, the Environment and Water 2024.",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "NAME",
+     "code": "PLACE_ID"
+    },
+    "filter": {
+     "field": "STATUS",
+     "values": [
+      "Declared property"
+     ]
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-world-heritage-areas",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "stated",
+     "note": "STATUS read live: Declared property or Buffer zone"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        147.2,
+        -42.95,
+        147.4,
+        -42.8
+       ],
+       "returned": 2,
+       "read": 2,
+       "fields_missing": [],
+       "values_seen": {
+        "NAME": [
+         "Australian Convict Sites (Cascades Female Factory Buffer Zone)",
+         "Australian Convict Sites (Cascades Female Factory)"
+        ],
+        "PLACE_ID": [
+         "106209"
+        ],
+        "STATUS": [
+         "Buffer zone",
+         "Declared property"
+        ]
+       }
+      },
+      {
+       "box": [
+        151.1,
+        -33.9,
+        151.3,
+        -33.8
+       ],
+       "returned": 6,
+       "read": 6,
+       "fields_missing": [],
+       "values_seen": {
+        "NAME": [
+         "Australian Convict Sites (Cockatoo Island Convict Site Buffer Zone)",
+         "Australian Convict Sites (Cockatoo Island Convict Site)",
+         "Australian Convict Sites (Hyde Park Barracks Buffer Zone)",
+         "Australian Convict Sites (Hyde Park Barracks)",
+         "Sydney Opera House",
+         "Sydney Opera House - Buffer Zone"
+        ],
+        "PLACE_ID": [
+         "105914",
+         "106209"
+        ],
+        "STATUS": [
+         "Buffer zone",
+         "Declared property"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "heritage.whs-buffer": [
+   {
+    "id": "au.heritage.whs-buffer.australia",
+    "region": "Australia",
+    "atlas_id": "61907761b95f5793",
+    "record": {
+     "title": "World Heritage areas and buffer zones, Australia",
+     "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+     "licence": "World Heritage Areas: Australia are copyright (c) Commonwealth of Australia, Australian Government Department of Climate Change, Energy, the Environment and Water 2024.",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "NAME",
+     "code": "PLACE_ID"
+    },
+    "filter": {
+     "field": "STATUS",
+     "values": [
+      "Buffer zone"
+     ]
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-world-heritage-areas",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "stated",
+     "note": "STATUS read live: Declared property or Buffer zone"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        147.2,
+        -42.95,
+        147.4,
+        -42.8
+       ],
+       "returned": 2,
+       "read": 2,
+       "fields_missing": [],
+       "values_seen": {
+        "NAME": [
+         "Australian Convict Sites (Cascades Female Factory Buffer Zone)",
+         "Australian Convict Sites (Cascades Female Factory)"
+        ],
+        "PLACE_ID": [
+         "106209"
+        ],
+        "STATUS": [
+         "Buffer zone",
+         "Declared property"
+        ]
+       }
+      },
+      {
+       "box": [
+        151.1,
+        -33.9,
+        151.3,
+        -33.8
+       ],
+       "returned": 6,
+       "read": 6,
+       "fields_missing": [],
+       "values_seen": {
+        "NAME": [
+         "Australian Convict Sites (Cockatoo Island Convict Site Buffer Zone)",
+         "Australian Convict Sites (Cockatoo Island Convict Site)",
+         "Australian Convict Sites (Hyde Park Barracks Buffer Zone)",
+         "Australian Convict Sites (Hyde Park Barracks)",
+         "Sydney Opera House",
+         "Sydney Opera House - Buffer Zone"
+        ],
+        "PLACE_ID": [
+         "105914",
+         "106209"
+        ],
+        "STATUS": [
+         "Buffer zone",
+         "Declared property"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "landscape.national-parks": [
+   {
+    "id": "au.landscape.national-parks.australia",
+    "region": "Australia",
+    "atlas_id": "2eebaf74780b369a",
+    "record": {
+     "title": "Protected areas (CAPAD, terrestrial), Australia",
+     "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+     "licence": "Australian Government Department of Climate Change, Energy, the Environment and Water 2025",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "NAME",
+     "code": "PA_ID"
+    },
+    "filter": {
+     "field": "TYPE",
+     "values": [
+      "National Park"
+     ]
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-capad-terrestrial",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "stated",
+     "note": "CAPAD where TYPE is National Park (read live); state and Commonwealth national parks alike"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        146.3,
+        -38.35,
+        146.7,
+        -38.1
+       ],
+       "returned": 9,
+       "read": 9,
+       "fields_missing": [],
+       "values_seen": {
+        "NAME": [
+         "Callignee W.R",
+         "Gormandale F.R",
+         "LaTrobe River, Tyers SS.R.",
+         "Moondarra",
+         "Morwell",
+         "Tanjil East G86 B.R",
+         "Traralgon South F.F.R.",
+         "Traralgon South F.R",
+         "Tyers Park"
+        ],
+        "PA_ID": [
+         "VIC_1627",
+         "VIC_164",
+         "VIC_296",
+         "VIC_2981",
+         "VIC_306",
+         "VIC_3302",
+         "VIC_3341",
+         "VIC_3370",
+         "VIC_651"
+        ],
+        "TYPE": [
+         "Conservation Park",
+         "National Park",
+         "Natural Features Reserve",
+         "Nature Conservation Reserve",
+         "State Park"
+        ]
+       }
+      },
+      {
+       "box": [
+        145.9,
+        -38,
+        146.5,
+        -37.6
+       ],
+       "returned": 25,
+       "read": 20,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {
+        "NAME": [
+         "Aberfeldy River",
+         "Baw Baw",
+         "Baw Baw Plateau",
+         "Bennie Creek",
+         "Bull Beef Creek N.C.R",
+         "Hawthorn Creek",
+         "LaTrobe & Loch Rivers, Noojee SS.R.",
+         "LaTrobe River, Noojee SS.R.",
+         "Moondarra",
+         "Mount Gregory",
+         "Mount Useful N.F.S.R.",
+         "Nayook B.R.",
+         "Neerim F.R",
+         "Neerim G206 B.R.",
+         "Noojee B.R"
+        ],
+        "PA_ID": [
+         "VIC_1611",
+         "VIC_1747",
+         "VIC_1748",
+         "VIC_217",
+         "VIC_2781",
+         "VIC_2782",
+         "VIC_2897",
+         "VIC_3341",
+         "VIC_3404",
+         "VIC_3513",
+         "VIC_3514",
+         "VIC_3516",
+         "VIC_3517",
+         "VIC_3518",
+         "VIC_3522"
+        ],
+        "TYPE": [
+         "Heritage River",
+         "Natural Features Reserve",
+         "Nature Conservation Reserve",
+         "Reference Area",
+         "Remote and Natural Area - Schedule 6, National Parks Act",
+         "State Park"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "ground.landfill": [
+   {
+    "id": "au.ground.landfill.australia",
+    "region": "Australia",
+    "atlas_id": "3e2cf0ee7b684466",
+    "record": {
+     "title": "Waste management facilities, Australia (Geoscience Australia)",
+     "publisher": "Geoscience Australia",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0), © Commonwealth of Australia (Geoscience Australia)",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "facility_name",
+     "code": "unique_record_id",
+     "class": "facility_infrastructure_type"
+    },
+    "filter": {
+     "field": "facility_infrastructure_type",
+     "contains": "LANDFILL"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pollution.yaml",
+     "atlas_slug": "au-ga-waste-management-facilities",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "Geoscience Australia's waste facilities hold drop-off points and recycling too; facility_infrastructure_type read live ('LANDFILL – PUTRESCIBLE' among them), so only landfills are kept"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        146.3,
+        -38.35,
+        146.7,
+        -38.1
+       ],
+       "returned": 33,
+       "read": 33,
+       "fields_missing": [],
+       "values_seen": {
+        "facility_name": [
+         "AUSTRALIAN PAPER",
+         "COLES SUPERMARKET",
+         "DASMA MRF",
+         "DOC SHOP",
+         "G AND J CROSBY CONTRACTORS PTY LTD",
+         "GARY RYAN",
+         "GIPPSLAND CONCRETE RECYCLERS",
+         "HYLAND HIGHWAY LANDFILL",
+         "INDUSTRIAL METAL RECYCLERS",
+         "KENNEDY QUARRY",
+         "LATROBE VALLEY ENTERPRISES",
+         "LATROBE VALLEY RECYCLERS",
+         "LIFELINE GIPPSLAND",
+         "MADDEN STREET SCRAP AND RECYCLING",
+         "MOE TRANSFER STATION"
+        ],
+        "unique_record_id": [
+         "WASTVIC1159",
+         "WASTVIC1160",
+         "WASTVIC1161",
+         "WASTVIC1162",
+         "WASTVIC1163",
+         "WASTVIC1164",
+         "WASTVIC1165",
+         "WASTVIC1166",
+         "WASTVIC1167",
+         "WASTVIC1168",
+         "WASTVIC1169",
+         "WASTVIC1170",
+         "WASTVIC1306",
+         "WASTVIC248",
+         "WASTVIC564"
+        ],
+        "facility_infrastructure_type": [
+         "C&D WASTE RECYCLING FACILITY",
+         "E-WASTE DROP-OFF FACILITY",
+         "LANDFILL – PUTRESCIBLE",
+         "MATERIALS RECOVERY FACILITY (MRF)",
+         "METALS RECOVERY FACILITY",
+         "ORGANICS RECYCLING FACILITY",
+         "PAPER AND CARDBOARD RECYCLING FACILITY",
+         "REUSE SHOP",
+         "SOFT PLASTICS DROP-OFF FACILITY",
+         "TEXTILE RECYCLING FACILITY",
+         "TRANSFER STATION"
+        ]
+       }
+      },
+      {
+       "box": [
+        115.8,
+        -32.2,
+        116.2,
+        -31.8
+       ],
+       "returned": 100,
+       "read": 66,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {
+        "facility_name": [
+         "ARMADALE LANDFILL AND RECYCLING FACILITY",
+         "ASPHALTECH PTY LTD",
+         "BALCATTA RECYCLING CENTRE",
+         "BAYSWATER TRANSFER STATION",
+         "CANNING LANDFILL",
+         "CARNEY ROAD, WELSHPOOL PACKAGED WASTE HANDLING AND",
+         "CLEAN DRUM",
+         "COLES SUPERMARKET",
+         "DELTA CORPORATION LTD",
+         "EARTHCARE RECYCLING MIDDLE SWAN",
+         "ECO RESOURCES",
+         "ENCORE RECYCLING AND RESOURCE RECOVERY",
+         "FORRESTDALE RECYCLING",
+         "HARVEY NORMAN",
+         "HAZELMERE RESOURCE RECOVERY PARK"
+        ],
+        "unique_record_id": [
+         "WASTWA1030",
+         "WASTWA1034",
+         "WASTWA1119",
+         "WASTWA1121",
+         "WASTWA1140",
+         "WASTWA1143",
+         "WASTWA1145",
+         "WASTWA1148",
+         "WASTWA1158",
+         "WASTWA1224",
+         "WASTWA19",
+         "WASTWA218",
+         "WASTWA220",
+         "WASTWA224",
+         "WASTWA225"
+        ],
+        "facility_infrastructure_type": [
+         "C&D WASTE RECYCLING FACILITY",
+         "E-WASTE DROP-OFF FACILITY",
+         "GLASS BENEFICIATION FACILITY",
+         "LANDFILL – PUTRESCIBLE",
+         "MATERIALS RECOVERY FACILITY (MRF)",
+         "METALS RECOVERY FACILITY",
+         "OTHER METALS REPROCESSING FACILITY",
+         "OTHER WASTE FACILITY",
+         "PAPER AND CARDBOARD RECYCLING FACILITY",
+         "REPROCESSING",
+         "RUBBER RECYCLING FACILITY",
+         "SOFT PLASTICS DROP-OFF FACILITY",
+         "TRANSFER STATION"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "ground.mining-waste": [
+   {
+    "id": "au.ground.mining-waste.australia",
+    "region": "Australia",
+    "atlas_id": "7d565ad35e8e82b5",
+    "record": {
+     "title": "Mine waste (tailings, waste rock), Australia (Geoscience Australia)",
+     "publisher": "Geoscience Australia",
+     "licence": "CC BY 4.0: \"Copyright Commonwealth of Australia (Geoscience Australia) 2022. This material is released free under the Creative Commons Attribution 4.0 International Licence.\"",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "MINE_WASTE_NAME",
+     "code": "ENO",
+     "class": "WASTE_TYPE"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pollution.yaml",
+     "atlas_slug": "au-ga-mine-waste",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 47762945251, 2026-12-07",
+     "reads": [
+      {
+       "box": [
+        146.3,
+        -38.35,
+        146.7,
+        -38.1
+       ],
+       "returned": 9,
+       "read": 9,
+       "fields_missing": [],
+       "values_seen": {
+        "MINE_WASTE_NAME": [
+         "Hazelwood Ash Pond 1",
+         "Hazelwood Ash Pond 2",
+         "Hazelwood Ash Pond 3A & 3B",
+         "Hazelwood Ash Pond 4",
+         "Hazelwood Ash Retention Area",
+         "Hazelwood Eastern Overburden Dump",
+         "Loy Yang",
+         "Yallourn",
+         "Yallourn North"
+        ],
+        "ENO": [
+         "866480",
+         "866483",
+         "866484",
+         "868204",
+         "868205",
+         "868206",
+         "868207",
+         "868208",
+         "868209"
+        ],
+        "WASTE_TYPE": [
+         "fly ash",
+         "general mine waste",
+         "wastes from mineral excavation"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
+  ]
+ },
+ "gaps": {
+  "community.radon": [
+   {
+    "id": "au.community.radon.not-looked-yet",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "air.permitted-sites": [
+   {
+    "id": "au.air.permitted-sites.waits-on-outlines-new-south-wales-queensland-tasmania",
+    "region": "Australia",
+    "pending": "New South Wales, Queensland and Tasmania publish their own (Environment protection licences, New South Wales (NSW EPA), Environmental authority locations, Queensland (Department of Environment) and EPA regulated sites, Tasmania (EPA Tasmania, the LIST)), but Tobler can't yet tell which state a site is in",
+    "ask": "the state",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "waits_on_outlines",
+    "records": [
+     {
+      "atlas_slug": "au-nsw-epa-licensed-premises",
+      "atlas_id": "dda78b96ce8f48f7",
+      "title": "Environment protection licences, New South Wales (NSW EPA)",
+      "licence_class": "stated"
+     },
+     {
+      "atlas_slug": "au-qld-environmental-authorities",
+      "atlas_id": "0ae1001313dcb65a",
+      "title": "Environmental authority locations, Queensland (Department of Environment)",
+      "licence_class": "open"
+     },
+     {
+      "atlas_slug": "au-tas-epa-regulated-sites",
+      "atlas_id": "36077cbc2b19b3af",
+      "title": "EPA regulated sites, Tasmania (EPA Tasmania, the LIST)",
+      "licence_class": "stated"
+     }
+    ],
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "material.aerodrome-safeguarding": [
+   {
+    "id": "au.material.aerodrome-safeguarding.not-looked-yet",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "heritage.scheduled-monuments": [
+   {
+    "id": "au.heritage.scheduled-monuments.waits-on-outlines-victoria",
+    "region": "Australia",
+    "pending": "Victoria publishes one (Victorian Heritage Inventory (historical archaeological sites), Victoria), but Tobler can't yet tell which state a site is in; other states not looked yet",
+    "ask": "the state",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "waits_on_outlines",
+    "records": [
+     {
+      "atlas_slug": "au-vic-heritage-inventory",
+      "atlas_id": "5e29dc2787eb459d",
+      "title": "Victorian Heritage Inventory (historical archaeological sites), Victoria",
+      "licence_class": "open"
+     }
+    ],
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "heritage.listed-buildings": [
+   {
+    "id": "au.heritage.listed-buildings.waits-on-outlines-new-south-wales-victoria-queensland-western-australia-tasmania",
+    "region": "Australia",
+    "pending": "New South Wales, Victoria, Queensland, Western Australia and Tasmania publish their own (State Heritage Register curtilages, New South Wales, Victorian Heritage Register places, Victoria, Queensland heritage register boundaries, Queensland, State Register of Heritage Places, Western Australia and Tasmanian Heritage Register places, Tasmania), but Tobler can't yet tell which state a site is in; South Australia's is a download only; the NT's and the ACT's not looked yet",
+    "ask": "the state",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "waits_on_outlines",
+    "records": [
+     {
+      "atlas_slug": "au-nsw-state-heritage-register",
+      "atlas_id": "55e692cc1e2515d7",
+      "title": "State Heritage Register curtilages, New South Wales",
+      "licence_class": "open"
+     },
+     {
+      "atlas_slug": "au-vic-heritage-register",
+      "atlas_id": "b4f5f4ab73f3734f",
+      "title": "Victorian Heritage Register places, Victoria",
+      "licence_class": "open"
+     },
+     {
+      "atlas_slug": "au-qld-heritage-register",
+      "atlas_id": "b19cd3b661b2c825",
+      "title": "Queensland heritage register boundaries, Queensland",
+      "licence_class": "stated"
+     },
+     {
+      "atlas_slug": "au-wa-state-heritage-register",
+      "atlas_id": "3b3efd78f912f886",
+      "title": "State Register of Heritage Places, Western Australia",
+      "licence_class": "open"
+     },
+     {
+      "atlas_slug": "au-tas-heritage-register",
+      "atlas_id": "6683cee900a98c5d",
+      "title": "Tasmanian Heritage Register places, Tasmania",
+      "licence_class": "stated"
+     }
+    ],
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "landscape.local-designations": [
+   {
+    "id": "au.landscape.local-designations.not-looked-yet",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "water.flood-zones": [
+   {
+    "id": "au.water.flood-zones.no-source-found",
+    "region": "Australia",
+    "pending": "no national flood service: each state, and many councils, publish their own",
+    "ask": "the council",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "no_source_found",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "water.surface-water": [
+   {
+    "id": "au.water.surface-water.not-looked-yet",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "water.source-protection": [
+   {
+    "id": "au.water.source-protection.not-looked-yet",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet (Western Australia's is under DataWA's terms)",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "water.pollution-incidents": [
+   {
+    "id": "au.water.pollution-incidents.not-looked-yet",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "land.farmland-grade": [
+   {
+    "id": "au.land.farmland-grade.not-looked-yet",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet (the national land use map (CLUM) says what land is used for, not its grade)",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "ground.peat": [
+   {
+    "id": "au.ground.peat.not-looked-yet",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "ground.council-records": [
+   {
+    "id": "au.ground.council-records.waits-on-outlines-new-south-wales-victoria",
+    "region": "Australia",
+    "pending": "New South Wales and Victoria publish their own (Contaminated land notified to the EPA, New South Wales (NSW EPA), Contaminated land record of notices, New South Wales (NSW EPA), Priority Sites Register, Victoria (EPA Victoria) and Priority Sites Register areas, Victoria (EPA Victoria)), but Tobler can't yet tell which state a site is in; other states not looked yet",
+    "ask": "the state",
+    "countries": [
+     "Australia"
+    ],
+    "gap": "waits_on_outlines",
+    "records": [
+     {
+      "atlas_slug": "au-nsw-epa-contaminated-notified",
+      "atlas_id": "72bdef1614fc2fda",
+      "title": "Contaminated land notified to the EPA, New South Wales (NSW EPA)",
+      "licence_class": "open"
+     },
+     {
+      "atlas_slug": "au-nsw-epa-clm-record-of-notices",
+      "atlas_id": "7c8ed69c4821d0ef",
+      "title": "Contaminated land record of notices, New South Wales (NSW EPA)",
+      "licence_class": "open"
+     },
+     {
+      "atlas_slug": "au-vic-epa-priority-sites",
+      "atlas_id": "ecfa7155cd9c6baf",
+      "title": "Priority Sites Register, Victoria (EPA Victoria)",
+      "licence_class": "open"
+     },
+     {
+      "atlas_slug": "au-vic-epa-priority-sites-areas",
+      "atlas_id": "ef7d25de438c6e16",
+      "title": "Priority Sites Register areas, Victoria (EPA Victoria)",
+      "licence_class": "open"
+     }
+    ],
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ]
+ },
+ "gap_kinds": {
+  "not_looked_yet": "Tobler hasn't looked for a source here yet",
+  "no_source_found": "looked: no published source found (not_published where it isn't published as data at all)",
+  "waits_on_outlines": "a province's or state's layer exists, but Tobler can't yet tell which one a site is in (outlines are a new source: Rob's call)",
+  "download_only": "published as a download only; hosting it is Rob's call",
+  "meaning_differs": "a source exists but measures something else; see candidates"
+ },
+ "not_here": {
+  "bio.ancient-woodland": "a UK inventory",
+  "bio.sssi-irz": "England's Impact Risk Zones",
+  "community.rights-of-way": "the UK's definitive maps",
+  "hazards.coal-mining": "the UK's Coal Authority",
+  "material.military-low-flying": "the UK Low Flying System",
+  "heritage.parks-gardens": "the UK's registers of parks and gardens",
+  "heritage.battlefields": "the UK's battlefield registers",
+  "landscape.national-landscapes": "no Australian equivalent of the UK's national landscapes (the atlas pack)",
+  "landscape.wild-land": "Scotland's wild land areas",
+  "water.private-water-supplies": "the UK councils' registers",
+  "ground.ni-land-use": "Northern Ireland only"
+ },
+ "candidates": [
+  {
+   "id": "au.native-title",
+   "label": "Native title: determinations, claims and land use agreements",
+   "answer": "count_by_band",
+   "records": [
+    {
+     "atlas_slug": "au-nntt-determinations",
+     "atlas_id": "8fa7060f008aa060",
+     "title": "Native title determinations (National Native Title Register), Australia",
+     "licence_class": "stated"
+    },
+    {
+     "atlas_slug": "au-nntt-determination-outcomes",
+     "atlas_id": "f64cc3f15f3d5ccf",
+     "title": "Native title determination outcomes, Australia",
+     "licence_class": "stated"
+    },
+    {
+     "atlas_slug": "au-nntt-claims-register",
+     "atlas_id": "8e8b8467f00e0865",
+     "title": "Register of Native Title Claims, Australia",
+     "licence_class": "stated"
+    },
+    {
+     "atlas_slug": "au-nntt-applications-schedule",
+     "atlas_id": "a4ccc0c74f6aafd7",
+     "title": "Schedule of native title determination applications, Australia",
+     "licence_class": "stated"
+    },
+    {
+     "atlas_slug": "au-nntt-iluas",
+     "atlas_id": "8c6257abf59b7e80",
+     "title": "Indigenous Land Use Agreements, Australia",
+     "licence_class": "stated"
+    },
+    {
+     "atlas_slug": "au-nntt-rntbcs",
+     "atlas_id": "f32bb82f084dbb6b",
+     "title": "Registered Native Title Bodies Corporate (prescribed bodies corporate), Australia",
+     "licence_class": "stated"
+    }
+   ],
+   "why": "whether native title exists, is claimed or is under an agreement, and who holds it; the Tribunal says it isn't for cultural heritage matters",
+   "runs": false
+  },
+  {
+   "id": "au.aboriginal-heritage",
+   "label": "Aboriginal cultural heritage",
+   "answer": "inside",
+   "records": [
+    {
+     "atlas_slug": "au-vic-aboriginal-heritage-sensitivity",
+     "atlas_id": "94fa3aef061c3fc8",
+     "title": "Areas of Aboriginal cultural heritage sensitivity, Victoria",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "au-vic-registered-aboriginal-parties",
+     "atlas_id": "db9039ba8a64b753",
+     "title": "Registered Aboriginal Parties (appointed areas), Victoria",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "au-wa-aboriginal-heritage-register",
+     "atlas_id": "a79dc68d784ed6b8",
+     "title": "Aboriginal Cultural Heritage Register (registered places), Western Australia",
+     "licence_class": "non-commercial"
+    }
+   ],
+   "why": "Victoria's sensitivity areas decide whether a Cultural Heritage Management Plan is mandatory; WA's register is under custom terms (not open) and flags restricted places",
+   "runs": false
+  },
+  {
+   "id": "au.bushfire",
+   "label": "Bushfire prone land",
+   "answer": "inside",
+   "records": [
+    {
+     "atlas_slug": "au-nsw-bushfire-prone-land",
+     "atlas_id": "ea5f8d6f9aebcc29",
+     "title": "Bush fire prone land, New South Wales",
+     "licence_class": "stated"
+    },
+    {
+     "atlas_slug": "au-vic-bushfire-prone-areas",
+     "atlas_id": "57c249ab7014f1eb",
+     "title": "Designated bushfire prone areas, Victoria",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "au-wa-bushfire-prone-areas",
+     "atlas_id": "dff89fa939732600",
+     "title": "Bush fire prone areas (OBRM-026), Western Australia",
+     "licence_class": "stated"
+    }
+   ],
+   "why": "state layers only (needs state outlines); Queensland's and South Australia's not found as services",
+   "runs": false
+  },
+  {
+   "id": "au.threatened-species",
+   "label": "Listed threatened and migratory species that may occur",
+   "answer": "count_by_band",
+   "records": [
+    {
+     "atlas_slug": "au-snes-species",
+     "atlas_id": "b22a06982f5260d2",
+     "title": "Species of National Environmental Significance: modelled distributions, Australia",
+     "licence_class": "open"
+    }
+   ],
+   "why": "modelled ranges (known, likely, may occur): count species, not features; the polygons are huge, so read without geometry",
+   "runs": false
+  },
+  {
+   "id": "au.epbc-referrals",
+   "label": "EPBC Act referrals nearby",
+   "answer": "count_by_band",
+   "records": [
+    {
+     "atlas_slug": "au-epbc-referrals",
+     "atlas_id": "45338ab24233a8dd",
+     "title": "EPBC Act referrals (proposed developments), Australia",
+     "licence_class": "open"
+    }
+   ],
+   "why": "what has been proposed nearby and what was decided: context, like the UK's planning applications",
+   "runs": false
+  },
+  {
+   "id": "au.indigenous-protected-areas",
+   "label": "Indigenous Protected Areas",
+   "answer": "count_by_band",
+   "records": [
+    {
+     "atlas_slug": "au-indigenous-protected-areas",
+     "atlas_id": "868a2b1a726ec1d0",
+     "title": "Indigenous Protected Areas (dedicated), Australia",
+     "licence_class": "stated"
+    }
+   ],
+   "why": "could join bio.national-sites; CC BY 3.0",
+   "runs": false
+  },
+  {
+   "id": "au.elevation",
+   "label": "Geoscience Australia heights, beside Tobler's elevation tool",
+   "answer": "value_at_site",
+   "records": [
+    {
+     "atlas_slug": "australia-ga-dem-lidar-5m",
+     "atlas_id": "cc91e7a6f623140a",
+     "title": "Australia: Geoscience Australia 5 m lidar DEM (bare earth, populated and coastal areas)",
+     "licence_class": "open"
+    },
+    {
+     "atlas_slug": "australia-ga-dem-1-second",
+     "atlas_id": "ba5a7a94ce2dd648",
+     "title": "Australia: Geoscience Australia 1 second (30 m) national DEM",
+     "licence_class": "open"
+    }
+   ],
+   "why": "values at a point; the elevation tool would need to read them",
+   "runs": false
+  }
+ ],
+ "checks_here": [
+  {
+   "check": "bio.ramsar",
+   "must": true,
+   "state": "layer"
+  },
+  {
+   "check": "bio.national-sites",
+   "must": true,
+   "state": "layer"
+  },
+  {
+   "check": "bio.marine-protected",
+   "must": true,
+   "state": "layer"
+  },
+  {
+   "check": "bio.ancient-woodland",
+   "state": "not_here",
+   "why": "a UK inventory"
+  },
+  {
+   "check": "bio.sssi-irz",
+   "state": "not_here",
+   "why": "England's Impact Risk Zones"
+  },
+  {
+   "check": "bio.marine-mammal-areas",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "bio.coral-reefs",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "community.homes",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "community.schools",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "community.health-care",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "community.radon",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "community.rights-of-way",
+   "state": "not_here",
+   "why": "the UK's definitive maps"
+  },
+  {
+   "check": "air.permitted-sites",
+   "must": false,
+   "state": "layer",
+   "partly": true
+  },
+  {
+   "check": "hazards.coal-mining",
+   "state": "not_here",
+   "why": "the UK's Coal Authority"
+  },
+  {
+   "check": "hazards.active-faults",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.marpol-special-areas",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "material.vessel-traffic",
+   "state": "sea_not_drafted"
+  },
+  {
+   "check": "material.power-lines",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.substations",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.pipelines",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.main-roads",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.railways",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.buildings",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.aerodromes",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "material.aerodrome-safeguarding",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "material.military-low-flying",
+   "state": "not_here",
+   "why": "the UK Low Flying System"
+  },
+  {
+   "check": "material.wind-turbines",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "topo.elevation",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "context.boundaries",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "heritage.scheduled-monuments",
+   "must": true,
+   "state": "gap"
+  },
+  {
+   "check": "heritage.listed-buildings",
+   "must": true,
+   "state": "layer",
+   "partly": true
+  },
+  {
+   "check": "heritage.world-heritage",
+   "must": true,
+   "state": "layer"
+  },
+  {
+   "check": "heritage.whs-buffer",
+   "must": false,
+   "state": "layer"
+  },
+  {
+   "check": "heritage.parks-gardens",
+   "state": "not_here",
+   "why": "the UK's registers of parks and gardens"
+  },
+  {
+   "check": "heritage.battlefields",
+   "state": "not_here",
+   "why": "the UK's battlefield registers"
+  },
+  {
+   "check": "landscape.national-parks",
+   "must": true,
+   "state": "layer"
+  },
+  {
+   "check": "landscape.national-landscapes",
+   "state": "not_here",
+   "why": "no Australian equivalent of the UK's national landscapes (the atlas pack)"
+  },
+  {
+   "check": "landscape.wild-land",
+   "state": "not_here",
+   "why": "Scotland's wild land areas"
+  },
+  {
+   "check": "landscape.local-designations",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "water.flood-zones",
+   "must": true,
+   "state": "gap"
+  },
+  {
+   "check": "water.surface-water",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "water.water-bodies",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "water.watercourses",
+   "must": false,
+   "state": "wider layer"
+  },
+  {
+   "check": "water.source-protection",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "water.private-water-supplies",
+   "state": "not_here",
+   "why": "the UK councils' registers"
+  },
+  {
+   "check": "water.pollution-incidents",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "land.farmland-grade",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "ground.peat",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "ground.landfill",
+   "must": false,
+   "state": "layer"
+  },
+  {
+   "check": "ground.mining-waste",
+   "must": false,
+   "state": "layer"
+  },
+  {
+   "check": "ground.council-records",
+   "must": false,
+   "state": "gap"
+  },
+  {
+   "check": "ground.ni-land-use",
+   "state": "not_here",
+   "why": "Northern Ireland only"
+  },
+  {
+   "check": "indigenous.territories",
+   "must": false,
+   "state": "wider layer"
+  }
+ ]
+}

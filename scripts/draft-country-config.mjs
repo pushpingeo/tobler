@@ -1,0 +1,258 @@
+// Configuration step (b), 7 Dec 2026: machine-made draft templates for the Netherlands and Australia
+// (design: claude/configuration-design.md, sections C, D and G, in the claude.ai project).
+//   node scripts/draft-country-config.mjs           write catalogue/config/nl.json and au.json, and the lines they need
+//                                                    in checks.json (where a check applies, bound_in) and eu.json
+//   node scripts/draft-country-config.mjs --check   change nothing; fail if any file would change
+// Inputs, all in scripts/draft-config/:
+//   map.json           the one hand-made input: which atlas record answers which check, and what is known where none
+//                      does. Taken from the atlas chat's table of 5 Dec and its pack replies of 30 Nov.
+//   atlas-records.json the atlas's curated records (id by the atlas's own rule, title, publisher, licence as stated),
+//                      written by extract-atlas-records.py from the atlas repo's vocab/seeds.
+//   evidence.json      live reads of each layer (fields and values seen), from the atlas-probe Action.
+// What it writes is labelled line by line: every layer says which pack, table and atlas record it came from, its
+// licence as stated, and what the live read saw. No distance is set: practice stays empty, so every reach and must is
+// Tobler's default (taken from UK practice where its why says so), and practice_notes says so per check. Gaps are lines
+// with a kind: not looked yet, no source found, waits on region outlines, a download only, or a source whose meaning
+// differs from the check's. Status draft: not reviewed, not evaluated (configuration rule 6).
+// Idempotent: run it twice and nothing changes. Edit map.json and rerun, rather than editing nl.json or au.json by hand,
+// while they're drafts.
+import { readFileSync, writeFileSync } from "node:fs";
+import { classifyLicence } from "../js/licence.js";
+
+const DIR = "scripts/draft-config";
+const read = (p) => JSON.parse(readFileSync(p, "utf8"));
+const map = read(`${DIR}/map.json`);
+const atlas = read(`${DIR}/atlas-records.json`);
+const evidence = read(`${DIR}/evidence.json`);
+const CHECKS = "catalogue/config/checks.json";
+const checksFile = read(CHECKS);
+const eu = read("catalogue/config/eu.json");
+const world = read("catalogue/config/world.json");
+const byId = new Map(checksFile.checks.map((c) => [c.id, c]));
+const ON = "2026-12-07";
+const DRAFT_VERSION = "0.1";
+
+const slug = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const listWords = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+const overlaps = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+const contains = (a, b) => a[0] <= b[0] && a[1] <= b[1] && a[2] >= b[2] && a[3] >= b[3];
+const fail = (m) => { throw new Error(`draft-country-config: ${m}`); };
+
+function record(slugName) {
+  const r = atlas.records[slugName];
+  if (!r) fail(`map.json names ${slugName}, which isn't in atlas-records.json`);
+  return r;
+}
+// A licence as the atlas quotes it, cut to its first sentence where that keeps the licence's name.
+function licenceText(r) {
+  const t = String(r.licence || "").trim();
+  return t || "not stated";
+}
+function from(r, slugName, extra = {}) {
+  const lic = licenceText(r);
+  return { pack: r.file, atlas_slug: slugName, table: map.table, licence_class: classifyLicence(lic).class, ...extra };
+}
+// What the live read saw for a layer, kept to the fields its line uses.
+function evidenceFor(atlasId, used) {
+  const reads = evidence.layers[atlasId];
+  if (!reads) return null;
+  return {
+    probe: `atlas-probe run ${evidence.run}, ${evidence.on}`,
+    reads: reads.map((e) => ({ box: e.box, returned: e.returned, read: e.read, ...(e.answer_cut ? { answer_cut: true } : {}),
+      fields_missing: used.filter((f) => e.read && !e.fields_seen.includes(f)),
+      values_seen: Object.fromEntries(used.filter((f) => e.values_seen[f]).map((f) => [f, e.values_seen[f]])) })),
+  };
+}
+
+function layerLine(part, cc, checkId, L, n) {
+  const r = record(L.record);
+  const used = [L.fields?.name, L.fields?.code, L.fields?.class, ...(L.fields?.keep || []), L.filter?.field].filter(Boolean);
+  const ev = evidenceFor(r.atlas_id, [...new Set(used)]);
+  if (ev) for (const x of ev.reads) if (x.fields_missing.length) fail(`${checkId}: ${L.record} was read live without ${x.fields_missing.join(", ")}`);
+  const id = `${part}.${checkId}.${n > 1 ? slug(L.record.replace(new RegExp(`^${part}-`), "")) : slug(cc.country)}`;
+  return {
+    id, region: cc.country, atlas_id: r.atlas_id,
+    record: { title: r.title, publisher: r.publisher, licence: licenceText(r), as_of: ON },
+    fields: L.fields,
+    ...(L.filter ? { filter: L.filter } : {}),
+    countries: [cc.country],
+    // At sea a site has no country yet, so the record's own box decides there (as the UK's offshore layers' extent).
+    ...(L.sea ? { where: r.bbox } : {}),
+    // Data traits, as the UK's layers carry them: dense (fetched only to the check's own reach), partial, coarse.
+    ...Object.fromEntries(["dense", "partial", "coarse"].filter((k) => L[k]).map((k) => [k, true])),
+    role: "primary",
+    drafted_from: from(r, L.record, L.note ? { note: L.note } : {}),
+    evidence: ev,
+    approved: null,
+  };
+}
+
+const KIND = {
+  not_looked_yet: (cc, g) => `Tobler hasn't looked for ${/^[aeiou]/i.test(cc.adjective) ? "an" : "a"} ${cc.adjective} source yet${g.also ? ` (${g.also})` : ""}`,
+  no_source_found: (cc, g) => g.text,
+  download_only: (cc, g) => g.text,
+  meaning_differs: (cc, g) => g.text,
+  waits_on_outlines: (cc, g) => {
+    const recs = g.records.map((s) => record(s).title);
+    const who = g.regions.length === 1 ? `${g.regions[0]} publishes ${recs.length > 1 ? "its own" : "one"}` : `${listWords(g.regions)} publish their own`;
+    return `${who} (${listWords(recs)}), but Tobler can't yet tell which ${cc.regions_word} a site is in${g.also ? `; ${g.also}` : ""}`;
+  },
+};
+function gapLine(part, cc, checkId, g) {
+  if (!KIND[g.kind]) fail(`${checkId}: gap kind ${g.kind}`);
+  const records = (g.records || []).map((s) => { const r = record(s); return { atlas_slug: s, atlas_id: r.atlas_id, title: r.title, licence_class: classifyLicence(licenceText(r)).class }; });
+  return {
+    id: `${part}.${checkId}.${g.kind.replace(/_/g, "-")}${g.regions ? `-${slug(g.regions.join(" "))}` : ""}`,
+    region: cc.country,
+    pending: KIND[g.kind](cc, g),
+    ...(g.not_published ? { not_published: true } : {}),
+    ask: g.ask || (g.kind === "waits_on_outlines" ? `the ${cc.regions_word}` : undefined),
+    countries: [cc.country],
+    gap: g.kind,
+    ...(records.length ? { records } : {}),
+    drafted_from: { table: map.table },
+  };
+}
+
+// Does a check apply on land somewhere in this country, by where it applies (a box only narrows; the country test is
+// on real outlines at run time)? US- and UK-only checks don't, unless the draft widens them.
+function appliesIn(c, cc) {
+  const a = c.applies || {};
+  if (a.setting === "offshore") return false;
+  if (a.countries?.length && !a.countries.includes(cc.country)) return false;
+  if (a.where && !overlaps(a.where, cc.box)) return false;
+  if (a.where_any && !a.where_any.some((b) => overlaps(b, cc.box))) return false;
+  return true;
+}
+// Does a line in world.json or eu.json answer for this country (on land)?
+function wideLineFits(l, cc) {
+  if (l.not_countries?.includes(cc.country)) return false;
+  if (l.countries?.length && !l.countries.includes(cc.country)) return false;
+  if (l.where && !overlaps(l.where, cc.box)) return false;
+  if (l.setting === "offshore") return false;
+  return true;
+}
+
+// Widen a check to a country the draft gives it lines in: the country joins applies.countries, and its box joins
+// where it applies (a single where becomes where_any, the old box first, which is the same test for every site the
+// old box let in).
+function widen(c, cc) {
+  const a = c.applies;
+  const changes = [];
+  if (a.countries?.length && !a.countries.includes(cc.country)) { a.countries.push(cc.country); changes.push("countries"); }
+  if (a.where && !contains(a.where, cc.box)) {
+    const { where, ...rest } = a;
+    c.applies = { ...rest, where_any: [where, cc.box] };
+    changes.push("where_any");
+  } else if (a.where_any && !a.where_any.some((b) => contains(b, cc.box))) { a.where_any.push(cc.box); changes.push("where_any"); }
+  // A check for some UK councils only (in) keeps that limit for UK sites; elsewhere its own lines decide.
+  if (a.in && !c.applies.in_for) { c.applies.in_for = ["United Kingdom"]; changes.push("in_for"); }
+  return changes;
+}
+
+const out = {};
+const log = [];
+// The wider layers the Netherlands no longer reads: the EEA's Natura 2000 and CDDA services time out from cloud
+// machines (fault 20); RVO's layer answers for the Netherlands instead (Rob, 7 Dec).
+const SKIP = { Netherlands: ["eu.bio.sac.eu-not-uk-since-2021", "eu.bio.spa.eu-not-uk-since-2021", "eu.bio.national-sites.europe-outside-the-uk-cdda"] };
+for (const [country, ids] of Object.entries(SKIP)) for (const id of ids) {
+  const line = Object.values(eu.bindings).flat().find((l) => l.id === id) || fail(`eu.json has no ${id}`);
+  line.not_countries = line.not_countries || [];
+  if (!line.not_countries.includes(country)) { line.not_countries.push(country); log.push(`${id}: not ${country}`); }
+}
+
+for (const [part, cc] of Object.entries(map.countries)) {
+  const bindings = {}, gaps = {};
+  for (const [checkId, m] of Object.entries(cc.checks)) {
+    const c = byId.get(checkId) || fail(`${checkId} isn't a check`);
+    const layers = m.layers || [];
+    if (layers.length) bindings[checkId] = layers.map((L) => layerLine(part, cc, checkId, L, layers.length));
+    if (m.gaps?.length) gaps[checkId] = m.gaps.map((g) => gapLine(part, cc, checkId, g));
+    const changed = widen(c, cc);
+    if (changed.length) log.push(`${checkId}: widened to ${cc.country} (${changed.join(", ")})`);
+    if (!c.bound_in.includes(part)) { c.bound_in.push(part); log.push(`${checkId}: bound_in + ${part}`); }
+  }
+  for (const id of Object.keys(cc.not_here)) if (cc.checks[id]) fail(`${id} is both mapped and not here in ${part}`);
+
+  // Every check that applies here: answered by this file, by world.json or eu.json, a gap, or not here.
+  const rows = [];
+  for (const c of checksFile.checks) {
+    if (cc.not_here[c.id]) { rows.push({ check: c.id, state: "not_here", why: cc.not_here[c.id] }); continue; }
+    if (!appliesIn(c, cc)) continue;
+    // Sea checks aren't drafted unless map.json gives them lines: a site at sea has no country yet (plan, Next 1).
+    if (["sea", "offshore"].includes(c.applies?.setting) && !cc.checks[c.id]) { rows.push({ check: c.id, state: "sea_not_drafted" }); continue; }
+    const own = bindings[c.id]?.length ? "layer" : null;
+    const wide = [world, eu].some((f) => (f.bindings[c.id] || []).some((l) => wideLineFits(l, cc))) ? "wider layer" : null;
+    const gap = gaps[c.id]?.length ? "gap" : null;
+    if (!own && !wide && !gap) fail(`${c.id} applies in ${cc.country} with nothing in map.json, world.json or eu.json: give it a gap or say it's not here`);
+    rows.push({ check: c.id, must: !!c.default?.must, state: own ? "layer" : wide ? "wider layer" : "gap", ...(own && gap ? { partly: true } : {}) });
+  }
+  const runs = rows.filter((r) => !["not_here", "sea_not_drafted"].includes(r.state));
+  const answered = runs.filter((r) => r.state !== "gap");
+  const must = runs.filter((r) => r.must), mustAnswered = must.filter((r) => r.state !== "gap");
+  const coverage = {
+    about: `checks that apply to a site on land in ${cc.country} (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one); a layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run`,
+    applies: runs.length, with_layer: answered.length, partly: runs.filter((r) => r.partly).length,
+    must: must.length, must_with_layer: mustAnswered.length,
+    figure: `${answered.length} of ${runs.length} checks have a layer; ${mustAnswered.length} of ${must.length} must-checks`,
+  };
+
+  // Practice: none. A note per check that runs here, saying where its distance and must come from.
+  const practice_notes = runs.map((r) => {
+    const c = byId.get(r.check);
+    const why = c.default?.why || null;
+    const touched = cc.checks[r.check]?.touched_by;
+    return {
+      check: r.check,
+      reach: c.answer === "value_at_site" ? "reads the site: no reach" : "Tobler's default",
+      taken_from: !why ? "Tobler's default, no source recorded" : /\bUK\b|CIEEM|Scotland|Scottish|England|Wales|British|NatureScot|Historic England/.test(why) ? "UK practice" : "Tobler's default",
+      ...(why ? { why } : {}),
+      [`${cc.adjective.toLowerCase()}_source`]: "not looked yet",
+      ...(touched ? { touched_by: touched } : {}),
+    };
+  });
+
+  out[part] = {
+    schema: "tobler-config/1",
+    about: `${cc.country}: a machine-made draft (configuration step b). Layers keyed by where the data is, from the atlas's ${cc.country} records; no practice of its own yet, so every distance is Tobler's default.`,
+    part,
+    country: cc.country,
+    version: DRAFT_VERSION,
+    status: "draft",
+    how: `machine-made by scripts/draft-country-config.mjs from scripts/draft-config/ (the atlas's seed records at ${atlas.atlas_commit.slice(0, 7)}, the atlas chat's table of 5 Dec, live reads of ${ON}); not reviewed, not evaluated`,
+    drafted: { on: ON, by: "scripts/draft-country-config.mjs", atlas_commit: atlas.atlas_commit, table: map.table, probe_run: evidence.run },
+    coverage,
+    regime_note: cc.regime_note,
+    practice: [],
+    practice_about: `No ${cc.adjective} figure is set. Each check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: nitrogen (the NL nitrogen check in place of a 25 km reach) and regime (an optional assessment regime on practice rows). Both are Rob's to decide.`,
+    practice_notes,
+    bindings,
+    gaps,
+    gap_kinds: {
+      not_looked_yet: "Tobler hasn't looked for a source here yet",
+      no_source_found: "looked: no published source found (not_published where it isn't published as data at all)",
+      waits_on_outlines: "a province's or state's layer exists, but Tobler can't yet tell which one a site is in (outlines are a new source: Rob's call)",
+      download_only: "published as a download only; hosting it is Rob's call",
+      meaning_differs: "a source exists but measures something else; see candidates",
+    },
+    not_here: cc.not_here,
+    candidates: cc.candidates.map((k) => ({ ...k, records: k.records.map((s) => ({ atlas_slug: s, atlas_id: record(s).atlas_id, title: record(s).title, licence_class: classifyLicence(licenceText(record(s))).class })), runs: false })),
+    checks_here: rows,
+  };
+}
+
+const check = process.argv.includes("--check");
+const files = { [CHECKS]: checksFile, "catalogue/config/eu.json": eu, ...Object.fromEntries(Object.entries(out).map(([p, f]) => [`catalogue/config/${p}.json`, f])) };
+let differ = 0;
+for (const [path, obj] of Object.entries(files)) {
+  const text = JSON.stringify(obj, null, 1) + "\n";
+  let old = null;
+  try { old = readFileSync(path, "utf8"); } catch {}
+  if (old === text) continue;
+  differ++;
+  if (check) console.log(`would change ${path}`);
+  else writeFileSync(path, text);
+}
+for (const l of log) console.log(l);
+for (const [p, f] of Object.entries(out)) console.log(`${p}: ${f.coverage.figure}; ${Object.values(f.bindings).flat().length} layers, ${Object.values(f.gaps).flat().length} gaps, ${f.candidates.length} candidates`);
+if (check && differ) process.exit(1);

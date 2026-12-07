@@ -1,0 +1,3097 @@
+{
+ "about": "Live reads of the layers drafted into nl.json and au.json: atlas-probe run 47762945251 (pushpingeo/tobler, 7 Dec 2026, about 06:20 UTC), fetch_features through the atlas MCP from GitHub's runners. answer_cut: the log keeps 60 kB of an answer, so only the properties in it were read.",
+ "run": 47762945251,
+ "on": "2026-12-07",
+ "layers": {
+  "9727d665d1fefb83": [
+   {
+    "box": [
+     4,
+     51.6,
+     4.7,
+     51.9
+    ],
+    "returned": 17,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {}
+   },
+   {
+    "box": [
+     5.3,
+     52,
+     6.2,
+     52.5
+    ],
+    "returned": 11,
+    "read": 2,
+    "answer_cut": true,
+    "fields_seen": [
+     "beschermin",
+     "kadaster",
+     "naam_n2k",
+     "nr",
+     "objectid",
+     "shape_area",
+     "shape_len",
+     "sitecode_h",
+     "sitecode_v",
+     "staatscour",
+     "status",
+     "vhn_new"
+    ],
+    "values_seen": {
+     "beschermin": [
+      "HR",
+      "VR"
+     ],
+     "kadaster": [
+      "OZ4 59694/21",
+      "OZ4 64267/20"
+     ],
+     "naam_n2k": [
+      "Arkemheen",
+      "Binnenveld"
+     ],
+     "nr": [
+      "56",
+      "65"
+     ],
+     "objectid": [
+      "235",
+      "324"
+     ],
+     "shape_area": [
+      "1112945.21263217",
+      "14219670.3163935"
+     ],
+     "shape_len": [
+      "27768.0547333737",
+      "6618.41317227335"
+     ],
+     "sitecode_h": [
+      "NL2003006"
+     ],
+     "sitecode_v": [
+      "NL9802062"
+     ],
+     "staatscour": [
+      "2009/13516",
+      "2014/12056"
+     ],
+     "status": [
+      "Natura 2000-besluit 2010",
+      "Natura 2000-besluit 30 april 2014"
+     ],
+     "vhn_new": [
+      "1",
+      "2"
+     ]
+    }
+   }
+  ],
+  "2edf9cd303464f05": [
+   {
+    "box": [
+     4,
+     51.6,
+     4.7,
+     51.9
+    ],
+    "returned": 13,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {}
+   }
+  ],
+  "c01b690926120ca5": [
+   {
+    "box": [
+     4.28,
+     51.72,
+     4.38,
+     51.78
+    ],
+    "returned": 15,
+    "read": 15,
+    "answer_cut": false,
+    "fields_seen": [
+     "aard_monument",
+     "complex_nummer",
+     "herkomst",
+     "hoofdcategorie",
+     "id",
+     "juridische_status",
+     "kwaliteit_geometrie",
+     "rijksmonument_nummer",
+     "rijksmonumenturl",
+     "subcategorie"
+    ],
+    "values_seen": {
+     "aard_monument": [
+      "onroerend gebouwd"
+     ],
+     "complex_nummer": [
+      "525352",
+      "525363",
+      "525366"
+     ],
+     "herkomst": [
+      "BAG",
+      "BRK",
+      "RCE handmatig",
+      "divers"
+     ],
+     "hoofdcategorie": [
+      "Boerderijen, molens en bedrijven",
+      "Voorwerpen op pleinen en dergelijke",
+      "Weg- en waterbouwkundige werken",
+      "Woningen en woningbouwcomplexen"
+     ],
+     "id": [
+      "17550",
+      "19480",
+      "42251",
+      "43119",
+      "45367",
+      "46303",
+      "49188",
+      "50169",
+      "56278",
+      "57277",
+      "61613",
+      "65405",
+      "66396",
+      "66645",
+      "73614"
+     ],
+     "juridische_status": [
+      "rijksmonument"
+     ],
+     "kwaliteit_geometrie": [
+      "exact",
+      "globaal"
+     ],
+     "rijksmonument_nummer": [
+      "17066",
+      "41069",
+      "41070",
+      "41071",
+      "41072",
+      "41073",
+      "525353",
+      "525354",
+      "525364",
+      "525365",
+      "525367",
+      "525368",
+      "525369",
+      "525370",
+      "526215"
+     ],
+     "rijksmonumenturl": [
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/17066",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/41069",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/41070",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/41071",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/41072",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/41073",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/525353",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/525354",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/525364",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/525365",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/525367",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/525368",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/525369",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/525370",
+      "https://monumentenregister.cultureelerfgoed.nl/monumenten/526215"
+     ],
+     "subcategorie": [
+      "Boerderij (M)",
+      "Erfscheiding(D)",
+      "Industrie- en poldermolen",
+      "Kust- en oevermarkering",
+      "Waterkering en -doorlaat",
+      "Woonhuis(K)"
+     ]
+    }
+   }
+  ],
+  "8c37bb367155f3c3": [
+   {
+    "box": [
+     4.55,
+     51.84,
+     4.7,
+     51.92
+    ],
+    "returned": 1,
+    "read": 1,
+    "answer_cut": false,
+    "fields_seen": [
+     "JAAR",
+     "NAAM",
+     "OPPERV_HA",
+     "OPPERV_KM2",
+     "OPPERV_M2",
+     "REF_NR",
+     "STATUS",
+     "TYPE",
+     "URL",
+     "WAARDE"
+    ],
+    "values_seen": {
+     "JAAR": [
+      "1997"
+     ],
+     "NAAM": [
+      "Molens bij Kinderdijk-Elshout"
+     ],
+     "OPPERV_HA": [
+      "321.9"
+     ],
+     "OPPERV_KM2": [
+      "3.22"
+     ],
+     "OPPERV_M2": [
+      "3219426"
+     ],
+     "REF_NR": [
+      "818"
+     ],
+     "STATUS": [
+      "Werelderfgoed"
+     ],
+     "TYPE": [
+      "cultuurlandschap"
+     ],
+     "URL": [
+      "https://whc.unesco.org/en/list/818"
+     ],
+     "WAARDE": [
+      "property"
+     ]
+    }
+   },
+   {
+    "box": [
+     4.4,
+     51.9,
+     4.5,
+     51.95
+    ],
+    "returned": 2,
+    "read": 2,
+    "answer_cut": false,
+    "fields_seen": [
+     "JAAR",
+     "NAAM",
+     "OPPERV_HA",
+     "OPPERV_KM2",
+     "OPPERV_M2",
+     "REF_NR",
+     "STATUS",
+     "TYPE",
+     "URL",
+     "WAARDE"
+    ],
+    "values_seen": {
+     "JAAR": [
+      "2014"
+     ],
+     "NAAM": [
+      "Van Nellefabriek"
+     ],
+     "OPPERV_HA": [
+      "6.9",
+      "87.6"
+     ],
+     "OPPERV_KM2": [
+      "0.07",
+      "0.88"
+     ],
+     "OPPERV_M2": [
+      "69447",
+      "875674"
+     ],
+     "REF_NR": [
+      "1441"
+     ],
+     "STATUS": [
+      "Werelderfgoed"
+     ],
+     "TYPE": [
+      "gebouwd erfgoed"
+     ],
+     "URL": [
+      "https://whc.unesco.org/en/list/1441"
+     ],
+     "WAARDE": [
+      "bufferzone",
+      "property"
+     ]
+    }
+   }
+  ],
+  "3405c2be84260997": [
+   {
+    "box": [
+     5.3,
+     52,
+     6,
+     52.4
+    ],
+    "returned": 18,
+    "read": 10,
+    "answer_cut": true,
+    "fields_seen": [
+     "kwetsbaarh",
+     "label",
+     "omschrijvi",
+     "pompstat",
+     "sid"
+    ],
+    "values_seen": {
+     "label": [
+      "Grondwaterbeschermingsgebied"
+     ],
+     "omschrijvi": [
+      "Grondwaterbeschermingsgebied",
+      "grondwaterbeschermingsgebied"
+     ],
+     "pompstat": [
+      "Amersfoort-Berg",
+      "Doorn",
+      "Driebergen",
+      "Harderbroek",
+      "Holk",
+      "Leersum",
+      "Soestduinen"
+     ],
+     "sid": [
+      "109",
+      "126",
+      "129",
+      "132",
+      "133",
+      "138",
+      "153",
+      "154",
+      "155",
+      "90"
+     ]
+    }
+   }
+  ],
+  "b668c500d2cd403f": [
+   {
+    "box": [
+     5.3,
+     52,
+     6,
+     52.4
+    ],
+    "returned": 26,
+    "read": 26,
+    "answer_cut": false,
+    "fields_seen": [
+     "bedrijf",
+     "kwetsbaar",
+     "label",
+     "pompstat",
+     "sid"
+    ],
+    "values_seen": {
+     "bedrijf": [
+      "030"
+     ],
+     "label": [
+      "Waterwingebied"
+     ],
+     "pompstat": [
+      "Amersfoort-Berg",
+      "Amersfoort-Koedijkerweg",
+      "Amersfoortseweg",
+      "De Haere",
+      "Doorn",
+      "Driebergen",
+      "Edese Bos",
+      "Eempolder",
+      "Epe",
+      "Fledite",
+      "Harderbroek",
+      "Harderwijk",
+      "Holk",
+      "La Cabine",
+      "Leersum"
+     ],
+     "sid": [
+      "156",
+      "157",
+      "159",
+      "160",
+      "165",
+      "168",
+      "169",
+      "170",
+      "171",
+      "184",
+      "185",
+      "209",
+      "210",
+      "211",
+      "213"
+     ]
+    }
+   }
+  ],
+  "5f87eb3c3010bb00": [
+   {
+    "box": [
+     5.3,
+     52,
+     6,
+     52.4
+    ],
+    "returned": 9,
+    "read": 9,
+    "answer_cut": false,
+    "fields_seen": [
+     "diepte",
+     "label",
+     "pompstat",
+     "sid"
+    ],
+    "values_seen": {
+     "diepte": [
+      "0"
+     ],
+     "label": [
+      "Boringsvrije zone"
+     ],
+     "pompstat": [
+      "Amersfoort-Koedijkerweg",
+      "Cothen",
+      "Eempolder",
+      "Flevoland",
+      "Holk",
+      "Veenendaal",
+      "Woudenberg"
+     ],
+     "sid": [
+      "101",
+      "22",
+      "23",
+      "54",
+      "55",
+      "57",
+      "60",
+      "61",
+      "87"
+     ]
+    }
+   }
+  ],
+  "231d99a8a7586e28": [
+   {
+    "box": [
+     4.4,
+     51.85,
+     4.55,
+     51.95
+    ],
+    "returned": 1,
+    "read": 1,
+    "answer_cut": false,
+    "fields_seen": [
+     "code_groep",
+     "datum_aanbieding",
+     "datum_beeindiging",
+     "datum_in_werking",
+     "datum_kenbaarheid",
+     "domein",
+     "gebaseerd_op_stuk",
+     "grondslag_code",
+     "grondslag_omschrijving",
+     "identificatie",
+     "meerdere_brondocumenten_ingeschreven",
+     "monumentnummer",
+     "naam_groep",
+     "organisatie_informatie_nummer_oin",
+     "statutaire_naam_rechtspersoon",
+     "tijdstip_inschrijven_kadaster",
+     "type_beperkingsgebied"
+    ],
+    "values_seen": {
+     "code_groep": [
+      "WBB"
+     ],
+     "datum_aanbieding": [
+      "2022-08-26"
+     ],
+     "datum_in_werking": [
+      "2022-08-15"
+     ],
+     "datum_kenbaarheid": [
+      "2022-08-15"
+     ],
+     "domein": [
+      "NL.IMKAD.PubliekrechtelijkeBeperking"
+     ],
+     "gebaseerd_op_stuk": [
+      "HYP4 84873/149"
+     ],
+     "grondslag_code": [
+      "WBA"
+     ],
+     "identificatie": [
+      "179213"
+     ],
+     "meerdere_brondocumenten_ingeschreven": [
+      "Nee"
+     ],
+     "monumentnummer": [
+      "n.v.t."
+     ],
+     "naam_groep": [
+      "Wet Bodembescherming"
+     ],
+     "organisatie_informatie_nummer_oin": [
+      "00000001002306608000"
+     ],
+     "statutaire_naam_rechtspersoon": [
+      "Provincie Zuid-Holland"
+     ],
+     "tijdstip_inschrijven_kadaster": [
+      "2022-08-29T09:00:00Z"
+     ],
+     "type_beperkingsgebied": [
+      "Handmatig ingetekende geometrie"
+     ]
+    }
+   }
+  ],
+  "73963d5137969e18": [
+   {
+    "box": [
+     4,
+     51.85,
+     4.5,
+     51.98
+    ],
+    "returned": 50,
+    "read": 50,
+    "answer_cut": false,
+    "fields_seen": [
+     "accidentalpollutantquantitykg",
+     "furtherdetails",
+     "inspireid",
+     "mediumcode",
+     "methodclassification",
+     "methodcode",
+     "nationalid",
+     "pollutant",
+     "productionsite_name",
+     "totalpollutantquantitykg",
+     "year"
+    ],
+    "values_seen": {
+     "accidentalpollutantquantitykg": [
+      "0",
+      "5170",
+      "5630"
+     ],
+     "inspireid": [
+      "https://data.rivm.nl/geo/inspire/so/pf/polrel-location/000010001",
+      "https://data.rivm.nl/geo/inspire/so/pf/polrel-location/000010002",
+      "https://data.rivm.nl/geo/inspire/so/pf/polrel-location/000010003",
+      "https://data.rivm.nl/geo/inspire/so/pf/polrel-location/000010004",
+      "https://data.rivm.nl/geo/inspire/so/pf/polrel-location/000010006",
+      "https://data.rivm.nl/geo/inspire/so/pf/polrel-location/000010016",
+      "https://data.rivm.nl/geo/inspire/so/pf/polrel-location/000010018",
+      "https://data.rivm.nl/geo/inspire/so/pf/polrel-location/000010042",
+      "https://data.rivm.nl/geo/inspire/so/pf/polrel-location/000010057",
+      "https://data.rivm.nl/geo/inspire/so/pf/polrel-location/000010058"
+     ],
+     "mediumcode": [
+      "AIR",
+      "WATER"
+     ],
+     "methodclassification": [
+      "ALT",
+      "CEN-ISO",
+      "ETS",
+      "NRB",
+      "OTH",
+      "PER"
+     ],
+     "methodcode": [
+      "C",
+      "E",
+      "M"
+     ],
+     "nationalid": [
+      "000010001",
+      "000010002",
+      "000010003",
+      "000010004",
+      "000010006",
+      "000010016",
+      "000010018",
+      "000010042",
+      "000010057",
+      "000010058"
+     ],
+     "pollutant": [
+      "ASANDCOMPOUNDS",
+      "BENZENE",
+      "CH4",
+      "CHLORIDES",
+      "CHLORINEANDINORGANICCOMPOUNDS",
+      "CO",
+      "CO2",
+      "CRANDCOMPOUNDS",
+      "CUANDCOMPOUNDS",
+      "FLUORIDES",
+      "HCN",
+      "HFCS",
+      "N2O",
+      "NIANDCOMPOUNDS",
+      "NMVOC"
+     ],
+     "productionsite_name": [
+      "BP Raffinaderij Rotterdam B.V.",
+      "Climax Molybdenum BV",
+      "Huntsman Holland BV",
+      "Kemira Rotterdam B.V. - locatie Botlek",
+      "Lyondell Chemical Nederland Ltd.",
+      "Nobian Industrial Chemicals BV (Rotterdam)",
+      "Nouryon Performance Formulations b.v.",
+      "Shell Nederland Chemie BV (Pernis)",
+      "Shell Nederland Raffinaderij BV",
+      "Synres B.V."
+     ],
+     "totalpollutantquantitykg": [
+      "102000000",
+      "12500",
+      "130",
+      "133000",
+      "137",
+      "14100",
+      "1430000",
+      "1520000",
+      "158",
+      "167000",
+      "171",
+      "173000",
+      "174",
+      "1810000",
+      "20600"
+     ],
+     "year": [
+      "2023"
+     ]
+    }
+   }
+  ],
+  "2eebaf74780b369a": [
+   {
+    "box": [
+     146.3,
+     -38.35,
+     146.7,
+     -38.1
+    ],
+    "returned": 9,
+    "read": 9,
+    "answer_cut": false,
+    "fields_seen": [
+     "AUTHORITY",
+     "COMMENTS",
+     "DATASOURCE",
+     "ENVIRON",
+     "EPBC",
+     "GAZ_AREA",
+     "GAZ_DATE",
+     "GIS_AREA",
+     "GOVERNANCE",
+     "IUCN",
+     "LATEST_GAZ",
+     "LATITUDE",
+     "LONGITUDE",
+     "MGT_PLAN",
+     "NAME",
+     "NRS_MPA",
+     "NRS_PA",
+     "OBJECTID",
+     "OVERLAP",
+     "PA_ID",
+     "PA_PID",
+     "PA_SYSTEM",
+     "RES_NUMBER",
+     "STATE",
+     "Shape__Area",
+     "Shape__Length",
+     "TYPE",
+     "TYPE_ABBR",
+     "ZONE_TYPE"
+    ],
+    "values_seen": {
+     "AUTHORITY": [
+      "VIC_DEECA"
+     ],
+     "COMMENTS": [
+      "Update  Shape 2024"
+     ],
+     "DATASOURCE": [
+      "VIC_DEECA"
+     ],
+     "ENVIRON": [
+      "T"
+     ],
+     "EPBC": [
+      "State"
+     ],
+     "GAZ_AREA": [
+      "1.572",
+      "1854.672",
+      "2.8280000000000003",
+      "30.315",
+      "34.387",
+      "44.9",
+      "565.4680000000001",
+      "6362.8330000000005",
+      "848.479"
+     ],
+     "GAZ_DATE": [
+      "-97585200000",
+      "164293200000",
+      "457020000000",
+      "472136400000",
+      "567954000000",
+      "682005600000",
+      "866469600000"
+     ],
+     "GIS_AREA": [
+      "1.57177896",
+      "1854.87724688",
+      "2.8276371300000003",
+      "30.31233699",
+      "34.38153838",
+      "44.88963302",
+      "565.32265058",
+      "6362.65994284",
+      "848.3002204"
+     ],
+     "GOVERNANCE": [
+      "G"
+     ],
+     "IUCN": [
+      "II",
+      "III",
+      "IV",
+      "Ia"
+     ],
+     "LATEST_GAZ": [
+      "1369663200000",
+      "164293200000",
+      "296143200000",
+      "457020000000",
+      "472136400000",
+      "506610000000",
+      "682005600000",
+      "866469600000"
+     ],
+     "LATITUDE": [
+      "-38.0204592",
+      "-38.11806997",
+      "-38.13577438",
+      "-38.15747906",
+      "-38.26339756",
+      "-38.29285734",
+      "-38.30276063",
+      "-38.33898456",
+      "-38.36627131"
+     ],
+     "LONGITUDE": [
+      "146.2978851",
+      "146.34300532",
+      "146.39068659",
+      "146.39770931",
+      "146.43488956",
+      "146.53968235",
+      "146.57685872",
+      "146.62476815",
+      "146.69377216"
+     ],
+     "MGT_PLAN": [
+      "M",
+      "N"
+     ],
+     "NAME": [
+      "Callignee W.R",
+      "Gormandale F.R",
+      "LaTrobe River, Tyers SS.R.",
+      "Moondarra",
+      "Morwell",
+      "Tanjil East G86 B.R",
+      "Traralgon South F.F.R.",
+      "Traralgon South F.R",
+      "Tyers Park"
+     ],
+     "NRS_PA": [
+      "Y"
+     ],
+     "OBJECTID": [
+      "10992",
+      "11356",
+      "12093",
+      "15595",
+      "2385",
+      "3222",
+      "5931",
+      "6450",
+      "7731"
+     ],
+     "OVERLAP": [
+      "1"
+     ],
+     "PA_ID": [
+      "VIC_1627",
+      "VIC_164",
+      "VIC_296",
+      "VIC_2981",
+      "VIC_306",
+      "VIC_3302",
+      "VIC_3341",
+      "VIC_3370",
+      "VIC_651"
+     ],
+     "PA_PID": [
+      "VIC_1627",
+      "VIC_164",
+      "VIC_296",
+      "VIC_2981",
+      "VIC_306",
+      "VIC_3302",
+      "VIC_3341",
+      "VIC_3370",
+      "VIC_651"
+     ],
+     "PA_SYSTEM": [
+      "NRS"
+     ],
+     "RES_NUMBER": [
+      "1627",
+      "164",
+      "296",
+      "2981",
+      "306",
+      "3302",
+      "3341",
+      "3370",
+      "651"
+     ],
+     "STATE": [
+      "VIC"
+     ],
+     "Shape__Area": [
+      "0.000582733957487885",
+      "0.00087369084976906",
+      "0.0019056459524120202",
+      "0.00653016713985547",
+      "1.618614036068e-06",
+      "2.9065481920070002e-06",
+      "3.1149320578965496e-05",
+      "3.53919945003345e-05",
+      "4.6256629967829e-05"
+     ],
+     "Shape__Length": [
+      "0.00722133768383912",
+      "0.00851377340097802",
+      "0.022419420152157598",
+      "0.0387361338290077",
+      "0.059165597101482004",
+      "0.24376897970984",
+      "0.243802613411855",
+      "0.414410602972936",
+      "1.2878154672239799"
+     ],
+     "TYPE": [
+      "Conservation Park",
+      "National Park",
+      "Natural Features Reserve",
+      "Nature Conservation Reserve",
+      "State Park"
+     ],
+     "TYPE_ABBR": [
+      "CP",
+      "NCR",
+      "NFR",
+      "NP",
+      "SP"
+     ]
+    }
+   },
+   {
+    "box": [
+     145.9,
+     -38,
+     146.5,
+     -37.6
+    ],
+    "returned": 25,
+    "read": 20,
+    "answer_cut": true,
+    "fields_seen": [
+     "AUTHORITY",
+     "COMMENTS",
+     "DATASOURCE",
+     "ENVIRON",
+     "EPBC",
+     "GAZ_AREA",
+     "GAZ_DATE",
+     "GIS_AREA",
+     "GOVERNANCE",
+     "IUCN",
+     "LATEST_GAZ",
+     "LATITUDE",
+     "LONGITUDE",
+     "MGT_PLAN",
+     "NAME",
+     "NRS_MPA",
+     "NRS_PA",
+     "OBJECTID",
+     "OVERLAP",
+     "PA_ID",
+     "PA_PID",
+     "PA_SYSTEM",
+     "RES_NUMBER",
+     "STATE",
+     "Shape__Area",
+     "Shape__Length",
+     "TYPE",
+     "TYPE_ABBR",
+     "ZONE_TYPE"
+    ],
+    "values_seen": {
+     "AUTHORITY": [
+      "VIC_DEECA"
+     ],
+     "COMMENTS": [
+      "Update  Shape 2024"
+     ],
+     "DATASOURCE": [
+      "VIC_DEECA"
+     ],
+     "ENVIRON": [
+      "T"
+     ],
+     "EPBC": [
+      "State"
+     ],
+     "GAZ_AREA": [
+      "0",
+      "1446.58",
+      "2.261",
+      "2.6270000000000002",
+      "3.7870000000000004",
+      "6.623",
+      "600.576",
+      "6362.8330000000005",
+      "66.919",
+      "8.883000000000001"
+     ],
+     "GAZ_DATE": [
+      "290696400000",
+      "312987600000",
+      "414162000000",
+      "430495200000",
+      "472136400000",
+      "608220000000",
+      "645804000000",
+      "709826400000",
+      "716047200000",
+      "866469600000",
+      "898696800000"
+     ],
+     "GIS_AREA": [
+      "0.00023096",
+      "0.62079933",
+      "1.9318436700000001",
+      "142.07193143",
+      "1446.5729385",
+      "190.208624",
+      "2.26142518",
+      "2.62685046",
+      "3.78673431",
+      "416.83895039",
+      "6.623111",
+      "600.67159859",
+      "611.55903236",
+      "6362.65994284",
+      "6509.21089415"
+     ],
+     "GOVERNANCE": [
+      "G"
+     ],
+     "IUCN": [
+      "II",
+      "III",
+      "IV",
+      "Ia",
+      "V"
+     ],
+     "LATEST_GAZ": [
+      "312987600000",
+      "414162000000",
+      "430495200000",
+      "472136400000",
+      "608220000000",
+      "617896800000",
+      "645804000000",
+      "709826400000",
+      "716047200000",
+      "866469600000",
+      "898696800000"
+     ],
+     "LATITUDE": [
+      "-37.62161328",
+      "-37.6832321",
+      "-37.69178701",
+      "-37.82460644",
+      "-37.83339421",
+      "-37.83567889",
+      "-37.83647801",
+      "-37.85214133",
+      "-37.85927641",
+      "-37.88187232",
+      "-37.89138389",
+      "-37.89462144",
+      "-37.89976908",
+      "-37.91057282",
+      "-37.92801253"
+     ],
+     "LONGITUDE": [
+      "145.90611386",
+      "145.94129168",
+      "145.95135593",
+      "145.96800759",
+      "145.99992568",
+      "146.00315604",
+      "146.00459514",
+      "146.02290256",
+      "146.06431201",
+      "146.09881405",
+      "146.21645495",
+      "146.22254979",
+      "146.24934833",
+      "146.29330484",
+      "146.3100548"
+     ],
+     "MGT_PLAN": [
+      "M",
+      "N"
+     ],
+     "NAME": [
+      "Aberfeldy River",
+      "Baw Baw",
+      "Baw Baw Plateau",
+      "Bennie Creek",
+      "Bull Beef Creek N.C.R",
+      "Hawthorn Creek",
+      "LaTrobe & Loch Rivers, Noojee SS.R.",
+      "LaTrobe River, Noojee SS.R.",
+      "Moondarra",
+      "Mount Gregory",
+      "Mount Useful N.F.S.R.",
+      "Nayook B.R.",
+      "Neerim F.R",
+      "Neerim G206 B.R.",
+      "Noojee B.R"
+     ],
+     "NRS_PA": [
+      "Y"
+     ],
+     "OBJECTID": [
+      "10518",
+      "10628",
+      "10992",
+      "15114",
+      "16516",
+      "16945",
+      "18091",
+      "1919",
+      "2",
+      "2397",
+      "2741",
+      "3889",
+      "4032",
+      "4061",
+      "636"
+     ],
+     "OVERLAP": [
+      "1",
+      "2"
+     ],
+     "PA_ID": [
+      "VIC_1611",
+      "VIC_1747",
+      "VIC_1748",
+      "VIC_217",
+      "VIC_2781",
+      "VIC_2782",
+      "VIC_2897",
+      "VIC_3341",
+      "VIC_3404",
+      "VIC_3513",
+      "VIC_3514",
+      "VIC_3516",
+      "VIC_3517",
+      "VIC_3518",
+      "VIC_3522"
+     ],
+     "PA_PID": [
+      "VIC_1611",
+      "VIC_1747",
+      "VIC_1748",
+      "VIC_217",
+      "VIC_2781",
+      "VIC_2782",
+      "VIC_2897",
+      "VIC_3341",
+      "VIC_3404",
+      "VIC_3513",
+      "VIC_3514",
+      "VIC_3516",
+      "VIC_3517",
+      "VIC_3518",
+      "VIC_3522"
+     ],
+     "PA_SYSTEM": [
+      "NRS"
+     ],
+     "RES_NUMBER": [
+      "1611",
+      "1747",
+      "1748",
+      "217",
+      "2781",
+      "2782",
+      "2897",
+      "3341",
+      "3404",
+      "3513",
+      "3514",
+      "3516",
+      "3517",
+      "3518",
+      "3522"
+     ],
+     "STATE": [
+      "VIC"
+     ],
+     "Shape__Area": [
+      "0.000145441094094981",
+      "0.000194650415599558",
+      "0.000427053512388963",
+      "0.000613581270204769",
+      "0.000626393615187242",
+      "0.000790711101534818",
+      "0.000902165235193757",
+      "0.000934245015947941",
+      "0.00148412681201228",
+      "0.00653016713985547",
+      "0.006662032305470531",
+      "1.97649400749e-06",
+      "2.318302833314e-06",
+      "2.36866203e-10",
+      "2.6905487571349997e-06"
+     ],
+     "Shape__Length": [
+      "0.0005894058317538611",
+      "0.006308317995446581",
+      "0.011783163480611801",
+      "0.0126120957167985",
+      "0.0145118737581153",
+      "0.019830270530392",
+      "0.0258859271790978",
+      "0.0463777696364804",
+      "0.059292302663045096",
+      "0.0602088947929635",
+      "0.0957859355212579",
+      "0.10528333701330501",
+      "0.147510743804205",
+      "0.158617446650593",
+      "0.191747111932645"
+     ],
+     "TYPE": [
+      "Heritage River",
+      "Natural Features Reserve",
+      "Nature Conservation Reserve",
+      "Reference Area",
+      "Remote and Natural Area - Schedule 6, National Parks Act",
+      "State Park"
+     ],
+     "TYPE_ABBR": [
+      "HR",
+      "NCR",
+      "NFR",
+      "RA",
+      "RNAS6",
+      "SP"
+     ]
+    }
+   }
+  ],
+  "630e5b048e552af7": [
+   {
+    "box": [
+     151,
+     -24,
+     151.6,
+     -23.6
+    ],
+    "returned": 50,
+    "read": 16,
+    "answer_cut": true,
+    "fields_seen": [
+     "AUTHORITY",
+     "COMMENTS",
+     "DATASOURCE",
+     "ENVIRON",
+     "EPBC",
+     "GAZ_AREA",
+     "GAZ_DATE",
+     "GIS_AREA",
+     "GOVERNANCE",
+     "IUCN",
+     "LATEST_GAZ",
+     "LATITUDE",
+     "LONGITUDE",
+     "MGT_PLAN",
+     "NAME",
+     "NRS_MPA",
+     "NRS_PA",
+     "OBJECTID",
+     "OVERLAP",
+     "PA_ID",
+     "PA_PID",
+     "PA_SYSTEM",
+     "RES_NUMBER",
+     "STATE",
+     "Shape__Area",
+     "Shape__Length",
+     "TYPE",
+     "TYPE_ABBR",
+     "ZONE_TYPE"
+    ],
+    "values_seen": {
+     "AUTHORITY": [
+      "GBRMPA",
+      "QLD_DES"
+     ],
+     "COMMENTS": [
+      "CP-23-4109",
+      "MNP-23-1167",
+      "previously Colosseum and Innes FHA's",
+      "previously Rodds Harbour FHA & Bustard FHA"
+     ],
+     "DATASOURCE": [
+      "GBRMPA",
+      "QLD_DES"
+     ],
+     "ENVIRON": [
+      "M"
+     ],
+     "EPBC": [
+      "Commonwealth",
+      "State"
+     ],
+     "GAZ_AREA": [
+      "0",
+      "13254",
+      "282"
+     ],
+     "GAZ_DATE": [
+      "1082469600000",
+      "1099573200000",
+      "438008400000"
+     ],
+     "GIS_AREA": [
+      "0.07465818",
+      "0.10419067",
+      "0.17706001",
+      "0.31663484000000003",
+      "0.44754311",
+      "0.7617328",
+      "18.39512971",
+      "18.49117004",
+      "25.47909147",
+      "282.15107876",
+      "343.89002916",
+      "50.54899775",
+      "530.2226009999999",
+      "78.05465112",
+      "8514.18615469"
+     ],
+     "GOVERNANCE": [
+      "G"
+     ],
+     "IUCN": [
+      "II",
+      "IV",
+      "VI"
+     ],
+     "LATEST_GAZ": [
+      "1071752400000",
+      "1082469600000",
+      "1099573200000"
+     ],
+     "LATITUDE": [
+      "-23.59669407",
+      "-23.643002",
+      "-23.64432491",
+      "-23.661967830000002",
+      "-23.66600402",
+      "-23.71132226",
+      "-23.72348661",
+      "-23.73388842",
+      "-23.75145505",
+      "-23.83258264",
+      "-23.98011076",
+      "-23.99452225",
+      "-24.01422086",
+      "-24.01592113",
+      "-24.02376022"
+     ],
+     "LONGITUDE": [
+      "151.10342609",
+      "151.14518839",
+      "151.21519447",
+      "151.22488118",
+      "151.2460537",
+      "151.2530822",
+      "151.25481988",
+      "151.26653487",
+      "151.30668352",
+      "151.38153769",
+      "151.38783337",
+      "151.41594937",
+      "151.52461884",
+      "151.52532221",
+      "151.54769357"
+     ],
+     "MGT_PLAN": [
+      "M",
+      "S"
+     ],
+     "NAME": [
+      "Colosseum Inlet",
+      "Great Barrier Reef",
+      "Great Barrier Reef Coast",
+      "Rodds Harbour"
+     ],
+     "NRS_MPA": [
+      "Y"
+     ],
+     "OBJECTID": [
+      "1360",
+      "160",
+      "1665",
+      "2067",
+      "2321",
+      "3029",
+      "327",
+      "3489",
+      "3503",
+      "36",
+      "3671",
+      "3689",
+      "490",
+      "502",
+      "571"
+     ],
+     "OVERLAP": [
+      "1",
+      "2"
+     ],
+     "PA_ID": [
+      "145",
+      "184",
+      "216",
+      "227"
+     ],
+     "PA_PID": [
+      "145_0001_M",
+      "184_0001_M",
+      "216_0316_M",
+      "216_0526_M",
+      "227_0635_M",
+      "227_0639_M",
+      "227_0648_M",
+      "227_0654_M",
+      "227_0655_M",
+      "227_0656_M",
+      "227_0661_M",
+      "227_0666_M",
+      "227_0704_M",
+      "227_1199_M"
+     ],
+     "PA_SYSTEM": [
+      "NRSMPA"
+     ],
+     "RES_NUMBER": [
+      "231167",
+      "234109"
+     ],
+     "STATE": [
+      "COM",
+      "QLD"
+     ],
+     "Shape__Area": [
+      "0.000249694577921744",
+      "0.00030452840921097303",
+      "0.000470591420519678",
+      "0.007554288886451031",
+      "1.56896019287e-07",
+      "1.6278602974445e-05",
+      "1.64117741318135e-05",
+      "2.25580561979775e-05",
+      "3.0067261524400003e-07",
+      "3.96073442811e-07",
+      "4.48717372822575e-05",
+      "6.72742151475e-08",
+      "6.738965370375e-07",
+      "6.91158254046255e-05",
+      "8.1899309797145e-05"
+     ],
+     "Shape__Length": [
+      "0.0120358146022593",
+      "0.0172361300113676",
+      "0.0227727329401071",
+      "0.036959799549509",
+      "0.0524384791501663",
+      "0.0634479020505254",
+      "0.08900248176366339",
+      "0.104007085280722",
+      "0.114215870273922",
+      "0.133497186436457",
+      "0.17292311484038",
+      "0.218546318176577",
+      "0.288940604505997",
+      "0.43044994902752604",
+      "0.484401919514658"
+     ],
+     "TYPE": [
+      "Fish Habitat Area (A)",
+      "Marine Park"
+     ],
+     "TYPE_ABBR": [
+      "FHAA",
+      "MP"
+     ]
+    }
+   }
+  ],
+  "f37a921726605439": [
+   {
+    "box": [
+     150,
+     -36,
+     151,
+     -35
+    ],
+    "returned": 1,
+    "read": 1,
+    "answer_cut": false,
+    "fields_seen": [
+     "AREA_KM2",
+     "NATLEGEND",
+     "NETNAME",
+     "OBJECTID",
+     "POLYGONID",
+     "RESNAME",
+     "Shape__Area",
+     "Shape__Length",
+     "ZONEIUCN",
+     "ZONENAME"
+    ],
+    "values_seen": {
+     "AREA_KM2": [
+      "508.22359993"
+     ],
+     "NATLEGEND": [
+      "Special Purpose Zone (Trawl) (IUCN VI)"
+     ],
+     "NETNAME": [
+      "Temperate East"
+     ],
+     "OBJECTID": [
+      "55"
+     ],
+     "POLYGONID": [
+      "tejerspt01"
+     ],
+     "RESNAME": [
+      "Jervis"
+     ],
+     "Shape__Area": [
+      "0.050298310964941396"
+     ],
+     "Shape__Length": [
+      "1.00001041019199"
+     ],
+     "ZONEIUCN": [
+      "VI"
+     ],
+     "ZONENAME": [
+      "Special Purpose Zone (Trawl)"
+     ]
+    }
+   }
+  ],
+  "541ead1d03884da2": [
+   {
+    "box": [
+     151,
+     -24,
+     151.6,
+     -23.6
+    ],
+    "returned": 8,
+    "read": 8,
+    "answer_cut": false,
+    "fields_seen": [
+     "ALT_ZONE",
+     "AREA_TYPE",
+     "AUTHORITY",
+     "CODE",
+     "DATE",
+     "ENVIRON",
+     "GROUP_ID",
+     "GlobalID",
+     "IUCN",
+     "LEG_NAME",
+     "NAME",
+     "NRS_PA",
+     "OBJECTID",
+     "PART_DESC",
+     "PART_NO",
+     "PERMIT_DESC",
+     "RES_NO",
+     "SCHED_DESC",
+     "SCHED_NO",
+     "STATE",
+     "Shape__Area",
+     "Shape__Length",
+     "TYPE",
+     "X_COORD",
+     "Y_COORD"
+    ],
+    "values_seen": {
+     "ALT_ZONE": [
+      "Dark Blue Zone",
+      "Green Zone",
+      "Light Blue Zone",
+      "Yellow Zone"
+     ],
+     "AREA_TYPE": [
+      "GBRMP Zoning"
+     ],
+     "AUTHORITY": [
+      "GBRMPA"
+     ],
+     "CODE": [
+      "10",
+      "12",
+      "14",
+      "9"
+     ],
+     "DATE": [
+      "Gazetted 2004"
+     ],
+     "ENVIRON": [
+      "M"
+     ],
+     "GROUP_ID": [
+      "CPZ",
+      "GUZ",
+      "HPZ",
+      "MPZ"
+     ],
+     "GlobalID": [
+      "0c2917cb-d9ea-4844-9695-00db757ce8a4",
+      "0e0adb8a-d0f4-4ccd-937d-1fee32836c48",
+      "7f46779a-9388-429a-b12c-108bc0c4a3ff",
+      "9843b849-4dd2-430c-8b6f-d5e4251054e2",
+      "a9837b8c-13f4-4df3-bdde-d5742bb4befa",
+      "bcc1cf66-5e5b-4a75-9727-9bd9ebc1b316",
+      "d55d3a05-61c8-4f65-9d19-fb3a34985b42",
+      "e2958729-bf48-47cd-a900-c4a87a8663d7"
+     ],
+     "IUCN": [
+      "II",
+      "IV",
+      "VI"
+     ],
+     "LEG_NAME": [
+      "Great Barrier Reef Marine Park Zoning Plan 2003"
+     ],
+     "NAME": [
+      "CP-23-4109",
+      "GU-21-6016",
+      "HP-23-5365",
+      "HP-23-5367",
+      "HP-23-5369",
+      "HP-23-5370",
+      "HP-23-5374",
+      "MNP-23-1167"
+     ],
+     "NRS_PA": [
+      "Y"
+     ],
+     "OBJECTID": [
+      "129",
+      "20",
+      "23",
+      "24",
+      "86",
+      "93",
+      "95",
+      "96"
+     ],
+     "PART_DESC": [
+      "Conservation Park Zone",
+      "General Use Zone",
+      "Habitat Protection Zone",
+      "Marine National Park Zone"
+     ],
+     "PART_NO": [
+      "1",
+      "2",
+      "3",
+      "6"
+     ],
+     "PERMIT_DESC": [
+      "Creek Rocks (24-001)",
+      "Curtis Island",
+      "Curtis Island - eastern coastal strip",
+      "Curtis Island - south coastal area",
+      "Facing Island Reef (23-061) coastal area",
+      "Rock Cod Shoal (23-072)",
+      "Seal Rocks (23-067a, b and c)"
+     ],
+     "RES_NO": [
+      "216016",
+      "231167",
+      "234109",
+      "235365",
+      "235367",
+      "235369",
+      "235370",
+      "235374"
+     ],
+     "SCHED_DESC": [
+      "Amalgamated Great Barrier Reef Section - descriptions of Zones and Areas"
+     ],
+     "SCHED_NO": [
+      "1"
+     ],
+     "STATE": [
+      "QLD"
+     ],
+     "Shape__Area": [
+      "0.00013841083773513674",
+      "0.0002496949498436152",
+      "0.0005518012599168287",
+      "0.0007400638362469181",
+      "0.0012464810904475598",
+      "0.0013505940967206698",
+      "0.011728667781653712",
+      "3.249549511272562"
+     ],
+     "Shape__Length": [
+      "0.045042584127519124",
+      "0.11522749964821458",
+      "0.13330154653612572",
+      "0.13776421266256134",
+      "0.1410999987586704",
+      "0.22574862740806642",
+      "0.4807806831850261",
+      "23.769612293412614"
+     ],
+     "TYPE": [
+      "Conservation Park",
+      "General Use",
+      "Habitat Protection",
+      "Marine National Park"
+     ],
+     "X_COORD": [
+      "151.2481124",
+      "151.29107696",
+      "151.31838813",
+      "151.38464632",
+      "151.48698132",
+      "151.51433028",
+      "151.62233989",
+      "152.27800876"
+     ],
+     "Y_COORD": [
+      "-23.20980102",
+      "-23.63054199",
+      "-23.64585747",
+      "-23.68074017",
+      "-23.74699293",
+      "-23.82359991",
+      "-23.96187442",
+      "-24.0068085"
+     ]
+    }
+   }
+  ],
+  "19cf6887948dea7f": [
+   {
+    "box": [
+     147,
+     -38.3,
+     148.2,
+     -37.7
+    ],
+    "returned": 1,
+    "read": 1,
+    "answer_cut": false,
+    "fields_seen": [
+     "AREA_HA",
+     "DESIGNATION_DATE",
+     "GAZETTED_AREA_HA",
+     "JURISDICTION",
+     "METADATA_URL",
+     "OBJECTID",
+     "RAMSAR_NAME",
+     "REFCODE",
+     "SOURCE",
+     "STATE",
+     "Shape__Area",
+     "Shape__Length",
+     "TOTAL_SITE_AREA_HA",
+     "WETLANDSDB_URL",
+     "WETLAND_NAME"
+    ],
+    "values_seen": {
+     "AREA_HA": [
+      "61150.77985034"
+     ],
+     "DESIGNATION_DATE": [
+      "408758400000"
+     ],
+     "GAZETTED_AREA_HA": [
+      "60015"
+     ],
+     "JURISDICTION": [
+      "VIC"
+     ],
+     "OBJECTID": [
+      "12"
+     ],
+     "RAMSAR_NAME": [
+      "Gippsland Lakes"
+     ],
+     "REFCODE": [
+      "269"
+     ],
+     "STATE": [
+      "VIC"
+     ],
+     "Shape__Area": [
+      "0.06273653417654"
+     ],
+     "Shape__Length": [
+      "8.315883355781489"
+     ],
+     "TOTAL_SITE_AREA_HA": [
+      "61150.77985034"
+     ],
+     "WETLAND_NAME": [
+      "Gippsland Lakes"
+     ]
+    }
+   }
+  ],
+  "61907761b95f5793": [
+   {
+    "box": [
+     147.2,
+     -42.95,
+     147.4,
+     -42.8
+    ],
+    "returned": 2,
+    "read": 2,
+    "answer_cut": false,
+    "fields_seen": [
+     "ADDRESS",
+     "BIOGEOPROV",
+     "CULTURAL",
+     "FILE_",
+     "HECTARES",
+     "INSCRIBED",
+     "IUCN_MGT",
+     "NAME",
+     "NATURAL",
+     "OBJECTID",
+     "PLACE_ID",
+     "STATE",
+     "STATUS",
+     "Shape__Area",
+     "Shape__Length"
+    ],
+    "values_seen": {
+     "ADDRESS": [
+      "8,16,18 Degraves St, South Hobart TAS"
+     ],
+     "BIOGEOPROV": [
+      "Not applicable"
+     ],
+     "CULTURAL": [
+      "iv,vi"
+     ],
+     "FILE_": [
+      "6/01/004/0020"
+     ],
+     "HECTARES": [
+      "0.71705417",
+      "7.14198314"
+     ],
+     "INSCRIBED": [
+      "2010"
+     ],
+     "IUCN_MGT": [
+      "Unassigned"
+     ],
+     "NAME": [
+      "Australian Convict Sites (Cascades Female Factory Buffer Zone)",
+      "Australian Convict Sites (Cascades Female Factory)"
+     ],
+     "OBJECTID": [
+      "30",
+      "31"
+     ],
+     "PLACE_ID": [
+      "106209"
+     ],
+     "STATE": [
+      "TAS"
+     ],
+     "STATUS": [
+      "Buffer zone",
+      "Declared property"
+     ],
+     "Shape__Area": [
+      "7.870775358408001e-06",
+      "7.902272191795e-07"
+     ],
+     "Shape__Length": [
+      "0.0039152164699852",
+      "0.016419828203118002"
+     ]
+    }
+   },
+   {
+    "box": [
+     151.1,
+     -33.9,
+     151.3,
+     -33.8
+    ],
+    "returned": 6,
+    "read": 6,
+    "answer_cut": false,
+    "fields_seen": [
+     "ADDRESS",
+     "BIOGEOPROV",
+     "CULTURAL",
+     "FILE_",
+     "HECTARES",
+     "INSCRIBED",
+     "IUCN_MGT",
+     "NAME",
+     "NATURAL",
+     "OBJECTID",
+     "PLACE_ID",
+     "STATE",
+     "STATUS",
+     "Shape__Area",
+     "Shape__Length"
+    ],
+    "values_seen": {
+     "ADDRESS": [
+      "2 Circular Quay east, Sydney NSW",
+      "Cockatoo Island, Rozelle NSW",
+      "Queens Square/10 Macquarie St, Sydney NSW"
+     ],
+     "BIOGEOPROV": [
+      "Not applicable"
+     ],
+     "CULTURAL": [
+      "i",
+      "iv,vi"
+     ],
+     "FILE_": [
+      "1/12/022/0089",
+      "1/12/036/0015",
+      "1/12/036/0449"
+     ],
+     "HECTARES": [
+      "0.50898144",
+      "20.00695943",
+      "3.8317275",
+      "433.04962549",
+      "47.2156074",
+      "5.79341334"
+     ],
+     "INSCRIBED": [
+      "2007",
+      "2010"
+     ],
+     "IUCN_MGT": [
+      "Unassigned"
+     ],
+     "NAME": [
+      "Australian Convict Sites (Cockatoo Island Convict Site Buffer Zone)",
+      "Australian Convict Sites (Cockatoo Island Convict Site)",
+      "Australian Convict Sites (Hyde Park Barracks Buffer Zone)",
+      "Australian Convict Sites (Hyde Park Barracks)",
+      "Sydney Opera House",
+      "Sydney Opera House - Buffer Zone"
+     ],
+     "OBJECTID": [
+      "12",
+      "13",
+      "6",
+      "7",
+      "8",
+      "9"
+     ],
+     "PLACE_ID": [
+      "105914",
+      "106209"
+     ],
+     "STATE": [
+      "NSW"
+     ],
+     "STATUS": [
+      "Buffer zone",
+      "Declared property"
+     ],
+     "Shape__Area": [
+      "0.000421884642309379",
+      "1.9489461577175e-05",
+      "3.733031909183e-06",
+      "4.59942917999585e-05",
+      "4.95940133975e-07",
+      "5.6449943192365e-06"
+     ],
+     "Shape__Length": [
+      "0.0030952785722551503",
+      "0.0104842429896416",
+      "0.0147213193790198",
+      "0.0185478885027346",
+      "0.0483233373020368",
+      "0.15200236083868401"
+     ]
+    }
+   }
+  ],
+  "392cae6cd0f61949": [
+   {
+    "box": [
+     147.2,
+     -42.95,
+     147.4,
+     -42.8
+    ],
+    "returned": 2,
+    "read": 2,
+    "answer_cut": false,
+    "fields_seen": [
+     "ADDRESS",
+     "AREA_HA",
+     "CLASS",
+     "FILE_",
+     "NAME",
+     "OBJECTID",
+     "PLACE_ID",
+     "REGISTER_DATE",
+     "SOURCE",
+     "STATE",
+     "STATUS",
+     "Shape__Area",
+     "Shape__Length",
+     "UPDATED",
+     "URL"
+    ],
+    "values_seen": {
+     "ADDRESS": [
+      "8,16,18 Degraves St, South Hobart TAS",
+      "Symes St, South Hobart TAS"
+     ],
+     "AREA_HA": [
+      "0.15317465",
+      "0.56386717"
+     ],
+     "CLASS": [
+      "Historic"
+     ],
+     "FILE_": [
+      "6/01/004/0038"
+     ],
+     "NAME": [
+      "Cascades Female Factory",
+      "Cascades Female Factory Yard 4 North"
+     ],
+     "OBJECTID": [
+      "21",
+      "54"
+     ],
+     "PLACE_ID": [
+      "105932",
+      "106060"
+     ],
+     "REGISTER_DATE": [
+      "1185926400000",
+      "1249344000000"
+     ],
+     "SOURCE": [
+      "CadLite"
+     ],
+     "STATE": [
+      "TAS"
+     ],
+     "STATUS": [
+      "Listed place"
+     ],
+     "Shape__Area": [
+      "1.68805159481e-07",
+      "6.21408458311e-07"
+     ],
+     "Shape__Length": [
+      "0.0019317629755317802",
+      "0.0041623871125440505"
+     ],
+     "UPDATED": [
+      "1154476800000",
+      "1205798400000"
+     ]
+    }
+   }
+  ],
+  "aed8fd81aeede592": [
+   {
+    "box": [
+     147.2,
+     -42.95,
+     147.4,
+     -42.8
+    ],
+    "returned": 4,
+    "read": 4,
+    "answer_cut": false,
+    "fields_seen": [
+     "ADDRESS",
+     "AREA_HA",
+     "CLASS",
+     "FILE_",
+     "NAME",
+     "OBJECTID",
+     "PLACE_ID",
+     "REGISTER",
+     "STATE",
+     "STATUS",
+     "Shape__Area",
+     "Shape__Length",
+     "UPDATE_"
+    ],
+    "values_seen": {
+     "ADDRESS": [
+      "39-41 Davey St, Hobart TAS",
+      "412-414 Elizabeth St, North Hobart TAS",
+      "9 Elizabeth St, Hobart TAS",
+      "Davey St, Battery Point TAS"
+     ],
+     "AREA_HA": [
+      "0.08908458",
+      "0.18204183000000002",
+      "0.23127793",
+      "5.76816314"
+     ],
+     "CLASS": [
+      "Historic"
+     ],
+     "FILE_": [
+      "6/01/004/0011",
+      "6/01/004/0182",
+      "6/01/004/0264",
+      "6/01/004/0349"
+     ],
+     "NAME": [
+      "Anglesea Barracks",
+      "Edward Braddon Commonwealth Law Courts",
+      "Hobart General Post Office",
+      "North Hobart Post Office"
+     ],
+     "OBJECTID": [
+      "159",
+      "280",
+      "298",
+      "320"
+     ],
+     "PLACE_ID": [
+      "105465",
+      "105488",
+      "105538",
+      "106152"
+     ],
+     "REGISTER": [
+      "1089849600000",
+      "1320710400000",
+      "1322611200000"
+     ],
+     "STATE": [
+      "TAS"
+     ],
+     "STATUS": [
+      "Listed place"
+     ],
+     "Shape__Area": [
+      "2.00591125248e-07",
+      "2.54831838736e-07",
+      "6.3563330173360004e-06",
+      "9.8141626743e-08"
+     ],
+     "Shape__Length": [
+      "0.00128198783655095",
+      "0.0019655967283709803",
+      "0.00272652489581828",
+      "0.012013655445801802"
+     ],
+     "UPDATE_": [
+      "1111104000000",
+      "1268352000000",
+      "1298419200000"
+     ]
+    }
+   }
+  ],
+  "3e2cf0ee7b684466": [
+   {
+    "box": [
+     146.3,
+     -38.35,
+     146.7,
+     -38.1
+    ],
+    "returned": 33,
+    "read": 33,
+    "answer_cut": false,
+    "fields_seen": [
+     "address",
+     "authority",
+     "capture_method",
+     "co_located",
+     "facility_infrastructure_type",
+     "facility_management_type",
+     "facility_name",
+     "facility_owner",
+     "featuretype",
+     "ga_id",
+     "gnaf_address_detail_pid",
+     "gnaf_confidence",
+     "gnaf_date_created",
+     "gnaf_date_last_modified",
+     "gnaf_date_retired",
+     "gnaf_formatted_address",
+     "gnaf_postcode",
+     "gnaf_suburb",
+     "licence_no",
+     "objectid",
+     "operational_status",
+     "postcode",
+     "spatial_confidence",
+     "state",
+     "suburb",
+     "unique_record_id",
+     "unique_site_id"
+    ],
+    "values_seen": {
+     "address": [
+      "1 WEST PLACE",
+      "116 HOTHAM STREET",
+      "14-28 DUNBAR ROAD",
+      "149 ARGYLE STREET",
+      "166 FRANKLIN STREET",
+      "24-44 ROCLA ROAD",
+      "29-35 ROCLA ROAD",
+      "300 MONASH WAY",
+      "48-50 COMMERCIAL ROAD",
+      "547 PRINCES STREET",
+      "55 MADDEN STREET",
+      "57-79 ROCLA ROAD",
+      "66 EASTERN ROAD",
+      "70-74 EASTERN ROAD",
+      "72-82 PRINCES DRIVE"
+     ],
+     "authority": [
+      "EPA VIC"
+     ],
+     "capture_method": [
+      "GNAF ADDRESS MATCH",
+      "MANUALLY LOCATED – GNAF MATCH",
+      "SPATIAL AS RECEIVED – NO GNAF MATCH"
+     ],
+     "co_located": [
+      "YES"
+     ],
+     "facility_infrastructure_type": [
+      "C&D WASTE RECYCLING FACILITY",
+      "E-WASTE DROP-OFF FACILITY",
+      "LANDFILL – PUTRESCIBLE",
+      "MATERIALS RECOVERY FACILITY (MRF)",
+      "METALS RECOVERY FACILITY",
+      "ORGANICS RECYCLING FACILITY",
+      "PAPER AND CARDBOARD RECYCLING FACILITY",
+      "REUSE SHOP",
+      "SOFT PLASTICS DROP-OFF FACILITY",
+      "TEXTILE RECYCLING FACILITY",
+      "TRANSFER STATION"
+     ],
+     "facility_management_type": [
+      "DISPOSAL",
+      "DROP-OFF",
+      "RECYCLING"
+     ],
+     "facility_name": [
+      "AUSTRALIAN PAPER",
+      "COLES SUPERMARKET",
+      "DASMA MRF",
+      "DOC SHOP",
+      "G AND J CROSBY CONTRACTORS PTY LTD",
+      "GARY RYAN",
+      "GIPPSLAND CONCRETE RECYCLERS",
+      "HYLAND HIGHWAY LANDFILL",
+      "INDUSTRIAL METAL RECYCLERS",
+      "KENNEDY QUARRY",
+      "LATROBE VALLEY ENTERPRISES",
+      "LATROBE VALLEY RECYCLERS",
+      "LIFELINE GIPPSLAND",
+      "MADDEN STREET SCRAP AND RECYCLING",
+      "MOE TRANSFER STATION"
+     ],
+     "facility_owner": [
+      "COLES",
+      "DASMA ENVIRONMENTAL SOLUTIONS",
+      "DOC SHOP",
+      "G AND J CROSBY CONTRACTORS PTY LTD",
+      "GARY RYAN",
+      "GIPPSLAND CONCRETE RECYCLERS",
+      "INDUSTRIAL METAL RECYCLERS",
+      "KENNEDY HAULAGE",
+      "LATROBE CITY COUNCIL",
+      "LATROBE VALLEY ENTERPRISES",
+      "LATROBE VALLEY RECYCLERS",
+      "LIFELINE GIPPSLAND",
+      "MADDEN STREET SCRAP AND RECYCLING",
+      "OFFICEWORKS",
+      "OPAL"
+     ],
+     "featuretype": [
+      "Waste Management Facility"
+     ],
+     "gnaf_address_detail_pid": [
+      "GAVIC414687250",
+      "GAVIC419769084",
+      "GAVIC419960957",
+      "GAVIC419965104",
+      "GAVIC420148941",
+      "GAVIC420665519",
+      "GAVIC421879440",
+      "GAVIC422284934",
+      "GAVIC424044343",
+      "GAVIC424689477",
+      "GAVIC424721250",
+      "GAVIC425244604"
+     ],
+     "gnaf_confidence": [
+      "0",
+      "1"
+     ],
+     "gnaf_date_created": [
+      "1351728000000",
+      "1485907200000",
+      "1564963200000",
+      "1628899200000"
+     ],
+     "gnaf_date_last_modified": [
+      "1625616000000",
+      "1627862400000",
+      "1627948800000",
+      "1628121600000"
+     ],
+     "gnaf_formatted_address": [
+      "1 WEST PLACE",
+      "116 HOTHAM STREET",
+      "14-28 DUNBAR ROAD",
+      "149 ARGYLE STREET",
+      "166 FRANKLIN STREET",
+      "24-44 ROCLA ROAD",
+      "300 MONASH WAY",
+      "48-50 COMMERCIAL ROAD",
+      "55 MADDEN STREET",
+      "72-82 PRINCES DRIVE",
+      "98-102 GEORGE STREET",
+      "LOT 4 SOUTHERN CIRCUIT"
+     ],
+     "gnaf_postcode": [
+      "3840",
+      "3842",
+      "3844"
+     ],
+     "gnaf_suburb": [
+      "CHURCHILL",
+      "MORWELL",
+      "TRARALGON",
+      "TRARALGON EAST"
+     ],
+     "licence_no": [
+      "25565"
+     ],
+     "objectid": [
+      "1115",
+      "1287",
+      "1648",
+      "1669",
+      "1994",
+      "2193",
+      "2227",
+      "2404",
+      "2420",
+      "2490",
+      "2642",
+      "2687",
+      "3046",
+      "4068",
+      "4070"
+     ],
+     "operational_status": [
+      "OPERATIONAL"
+     ],
+     "postcode": [
+      "3825",
+      "3840",
+      "3842",
+      "3844"
+     ],
+     "spatial_confidence": [
+      "1",
+      "3",
+      "4"
+     ],
+     "state": [
+      "VIC"
+     ],
+     "suburb": [
+      "CHURCHILL",
+      "HAZELWOOD NORTH",
+      "LOY YANG",
+      "MARYVALE",
+      "MORWELL",
+      "TRARALGON",
+      "TRARALGON EAST",
+      "YALLOURN",
+      "YALLOURN NORTH"
+     ],
+     "unique_record_id": [
+      "WASTVIC1159",
+      "WASTVIC1160",
+      "WASTVIC1161",
+      "WASTVIC1162",
+      "WASTVIC1163",
+      "WASTVIC1164",
+      "WASTVIC1165",
+      "WASTVIC1166",
+      "WASTVIC1167",
+      "WASTVIC1168",
+      "WASTVIC1169",
+      "WASTVIC1170",
+      "WASTVIC1306",
+      "WASTVIC248",
+      "WASTVIC564"
+     ],
+     "unique_site_id": [
+      "VIC00225",
+      "VIC00497",
+      "VIC00503",
+      "VIC00623",
+      "VIC00650",
+      "VIC00729",
+      "VIC00730",
+      "VIC00731",
+      "VIC00732",
+      "VIC00733",
+      "VIC00734",
+      "VIC00735",
+      "VIC00736",
+      "VIC00737",
+      "VIC00738"
+     ]
+    }
+   },
+   {
+    "box": [
+     115.8,
+     -32.2,
+     116.2,
+     -31.8
+    ],
+    "returned": 100,
+    "read": 66,
+    "answer_cut": true,
+    "fields_seen": [
+     "address",
+     "authority",
+     "capture_method",
+     "co_located",
+     "facility_infrastructure_type",
+     "facility_management_type",
+     "facility_name",
+     "facility_owner",
+     "featuretype",
+     "ga_id",
+     "gnaf_address_detail_pid",
+     "gnaf_confidence",
+     "gnaf_date_created",
+     "gnaf_date_last_modified",
+     "gnaf_date_retired",
+     "gnaf_formatted_address",
+     "gnaf_postcode",
+     "gnaf_suburb",
+     "licence_no",
+     "objectid",
+     "operational_status",
+     "postcode",
+     "spatial_confidence",
+     "state",
+     "suburb",
+     "unique_record_id",
+     "unique_site_id"
+    ],
+    "values_seen": {
+     "address": [
+      "1 FELSPAR STREET",
+      "100 ST GEORGES TERRACE",
+      "1094 TOODYAY ROAD",
+      "11-13 DUFFY STREET",
+      "113 DALISON AVENUE",
+      "113 EWING STREET",
+      "115 FURNISS ROAD",
+      "116 KURNALL ROAD",
+      "1272 ARMADALE ROAD",
+      "13 KEATES ROAD",
+      "1363 ALBANY HIGHWAY",
+      "145 HOPKINSON ROAD",
+      "15 ATTWELL STREET",
+      "153-155 WELSHPOOL ROAD",
+      "199 THELMA STREET"
+     ],
+     "authority": [
+      "DWER WA"
+     ],
+     "capture_method": [
+      "GNAF ADDRESS MATCH",
+      "MANUALLY LOCATED – GNAF MATCH",
+      "SPATIAL AS RECEIVED – NO GNAF MATCH"
+     ],
+     "co_located": [
+      "YES"
+     ],
+     "facility_infrastructure_type": [
+      "C&D WASTE RECYCLING FACILITY",
+      "E-WASTE DROP-OFF FACILITY",
+      "GLASS BENEFICIATION FACILITY",
+      "LANDFILL – PUTRESCIBLE",
+      "MATERIALS RECOVERY FACILITY (MRF)",
+      "METALS RECOVERY FACILITY",
+      "OTHER METALS REPROCESSING FACILITY",
+      "OTHER WASTE FACILITY",
+      "PAPER AND CARDBOARD RECYCLING FACILITY",
+      "REPROCESSING",
+      "RUBBER RECYCLING FACILITY",
+      "SOFT PLASTICS DROP-OFF FACILITY",
+      "TRANSFER STATION"
+     ],
+     "facility_management_type": [
+      "DISPOSAL",
+      "DROP-OFF",
+      "NOT CLASSIFIED",
+      "RECYCLING"
+     ],
+     "facility_name": [
+      "ARMADALE LANDFILL AND RECYCLING FACILITY",
+      "ASPHALTECH PTY LTD",
+      "BALCATTA RECYCLING CENTRE",
+      "BAYSWATER TRANSFER STATION",
+      "CANNING LANDFILL",
+      "CARNEY ROAD, WELSHPOOL PACKAGED WASTE HANDLING AND",
+      "CLEAN DRUM",
+      "COLES SUPERMARKET",
+      "DELTA CORPORATION LTD",
+      "EARTHCARE RECYCLING MIDDLE SWAN",
+      "ECO RESOURCES",
+      "ENCORE RECYCLING AND RESOURCE RECOVERY",
+      "FORRESTDALE RECYCLING",
+      "HARVEY NORMAN",
+      "HAZELMERE RESOURCE RECOVERY PARK"
+     ],
+     "facility_owner": [
+      "A1 WASTE MANAGEMENT PTY LTD",
+      "ARMADALE CITY COUNCIL",
+      "ASPHALTECH PTY LTD",
+      "BAYSWATER CITY COUNCIL",
+      "CANNING CITY COUNCIL",
+      "CELL 6 PTY LTD",
+      "CLEAN DRUM CO WA PTY LTD",
+      "COLES",
+      "DELTA CORPORATION LTD",
+      "EARTHCARE RECYCLING PTY LTD",
+      "EASTERN METROPOLITAN REGIONAL COUNCIL",
+      "ECO RESOURCES PTY LTD",
+      "ELECTRICITY NETWORKS CORPORATION",
+      "G AND G CORP PTY LTD",
+      "HARVEY NORMAN"
+     ],
+     "featuretype": [
+      "Waste Management Facility"
+     ],
+     "ga_id": [
+      "719",
+      "722",
+      "724"
+     ],
+     "gnaf_address_detail_pid": [
+      "GAWA_146575037",
+      "GAWA_146665498",
+      "GAWA_146676604",
+      "GAWA_146688301",
+      "GAWA_146700008",
+      "GAWA_146706775",
+      "GAWA_146708125",
+      "GAWA_146708660",
+      "GAWA_146738181",
+      "GAWA_146816521",
+      "GAWA_146877804",
+      "GAWA_146902939",
+      "GAWA_147075672",
+      "GAWA_147087060",
+      "GAWA_147104340"
+     ],
+     "gnaf_confidence": [
+      "0",
+      "1",
+      "2"
+     ],
+     "gnaf_date_created": [
+      "1351728000000",
+      "1415145600000",
+      "1423094400000",
+      "1462060800000",
+      "1493596800000",
+      "1509148800000",
+      "1517702400000",
+      "1541462400000",
+      "1564963200000",
+      "1580601600000",
+      "1596499200000",
+      "1604620800000",
+      "1619481600000"
+     ],
+     "gnaf_date_last_modified": [
+      "1625616000000",
+      "1627257600000",
+      "1627776000000",
+      "1627948800000",
+      "1628121600000",
+      "1628467200000",
+      "1628812800000",
+      "1636329600000"
+     ],
+     "gnaf_formatted_address": [
+      "1 FELSPAR STREET",
+      "100 ST GEORGES TERRACE",
+      "1094 TOODYAY ROAD",
+      "11-13 DUFFY STREET",
+      "113 DALISON AVENUE",
+      "113 EWING STREET",
+      "115 FURNISS ROAD",
+      "116 KURNALL ROAD",
+      "1272 ARMADALE ROAD",
+      "13 KEATES ROAD",
+      "1363 ALBANY HIGHWAY",
+      "145 HOPKINSON ROAD",
+      "15 ATTWELL STREET",
+      "153-155 WELSHPOOL ROAD",
+      "199 THELMA STREET"
+     ],
+     "gnaf_postcode": [
+      "6000",
+      "6021",
+      "6024",
+      "6053",
+      "6055",
+      "6056",
+      "6057",
+      "6058",
+      "6060",
+      "6061",
+      "6062",
+      "6064",
+      "6065",
+      "6066",
+      "6076"
+     ],
+     "gnaf_suburb": [
+      "ALEXANDER HEIGHTS",
+      "ARMADALE",
+      "BALCATTA",
+      "BALLAJURA",
+      "BAYSWATER",
+      "CANNING VALE",
+      "CANNINGTON",
+      "COCKBURN CENTRAL",
+      "COMO",
+      "DARCH",
+      "FORRESTDALE",
+      "FORRESTFIELD",
+      "HAZELMERE",
+      "HERNE HILL",
+      "HIGH WYCOMBE"
+     ],
+     "objectid": [
+      "1000",
+      "1013",
+      "102",
+      "1027",
+      "1035",
+      "1070",
+      "1075",
+      "1092",
+      "1144",
+      "1199",
+      "1213",
+      "1251",
+      "1252",
+      "1270",
+      "1279"
+     ],
+     "operational_status": [
+      "OPERATIONAL"
+     ],
+     "postcode": [
+      "6000",
+      "6021",
+      "6024",
+      "6053",
+      "6055",
+      "6056",
+      "6057",
+      "6058",
+      "6060",
+      "6061",
+      "6062",
+      "6064",
+      "6065",
+      "6066",
+      "6076"
+     ],
+     "spatial_confidence": [
+      "1",
+      "3",
+      "4"
+     ],
+     "state": [
+      "WA"
+     ],
+     "suburb": [
+      "ALEXANDER HEIGHTS",
+      "ARMADALE",
+      "BALCATTA",
+      "BALLAJURA",
+      "BAYSWATER",
+      "CANNING VALE",
+      "CANNINGTON",
+      "COMO",
+      "DARCH",
+      "FORRESTDALE",
+      "FORRESTFIELD",
+      "HAZELMERE",
+      "HERNE HILL",
+      "HIGH WYCOMBE",
+      "HILBERT"
+     ],
+     "unique_record_id": [
+      "WASTWA1030",
+      "WASTWA1034",
+      "WASTWA1119",
+      "WASTWA1121",
+      "WASTWA1140",
+      "WASTWA1143",
+      "WASTWA1145",
+      "WASTWA1148",
+      "WASTWA1158",
+      "WASTWA1224",
+      "WASTWA19",
+      "WASTWA218",
+      "WASTWA220",
+      "WASTWA224",
+      "WASTWA225"
+     ],
+     "unique_site_id": [
+      "WA00017",
+      "WA00022",
+      "WA00023",
+      "WA00036",
+      "WA00038",
+      "WA00044",
+      "WA00057",
+      "WA00058",
+      "WA00059",
+      "WA00159",
+      "WA00161",
+      "WA00164",
+      "WA00165",
+      "WA00201",
+      "WA00238"
+     ]
+    }
+   }
+  ],
+  "7d565ad35e8e82b5": [
+   {
+    "box": [
+     146.3,
+     -38.35,
+     146.7,
+     -38.1
+    ],
+    "returned": 9,
+    "read": 9,
+    "answer_cut": false,
+    "fields_seen": [
+     "ASSOCIATED_MINES_AND_DEPOSITS",
+     "ASSOCIATED_PROCESSING_PLANTS",
+     "BACKFILL",
+     "COMMENTS",
+     "CURRENT_VOLUME",
+     "DEPOSIT_COMMODITIES",
+     "DEPOSIT_MODELS",
+     "ENO",
+     "ENVIRONMENTAL_DESCRIPTION",
+     "GROUPED_DEPOSIT_COMMODITIES",
+     "HEIGHT_UNITS",
+     "LATITUDE_GDA94",
+     "LOCATION_DESCRIPTION",
+     "LONGITUDE_GDA94",
+     "MINERAL_LIBERATION",
+     "MINE_WASTE_HEIGHT",
+     "MINE_WASTE_NAME",
+     "MINING_PROCESSING_PERIOD",
+     "PLANNED_VOLUME",
+     "REFERENCES",
+     "REHABILITATED",
+     "REHABILITATION_DESCRIPTION",
+     "STATE",
+     "STORAGE_TYPE",
+     "VOLUME_UNITS",
+     "WASTE_COMMODITIES",
+     "WASTE_MINERALOGY",
+     "WASTE_STATUS",
+     "WASTE_STRUCTURE",
+     "WASTE_TYPE"
+    ],
+    "values_seen": {
+     "ASSOCIATED_MINES_AND_DEPOSITS": [
+      "Hazelwood Mine",
+      "Loy Yang Mine",
+      "Yallourn"
+     ],
+     "BACKFILL": [
+      "N",
+      "Y"
+     ],
+     "DEPOSIT_COMMODITIES": [
+      "Coal - brown"
+     ],
+     "ENO": [
+      "866480",
+      "866483",
+      "866484",
+      "868204",
+      "868205",
+      "868206",
+      "868207",
+      "868208",
+      "868209"
+     ],
+     "GROUPED_DEPOSIT_COMMODITIES": [
+      "Coal"
+     ],
+     "LATITUDE_GDA94": [
+      "-38.16508911",
+      "-38.20569978",
+      "-38.25065",
+      "-38.25979",
+      "-38.26425",
+      "-38.26782",
+      "-38.27077",
+      "-38.27221",
+      "-38.27512"
+     ],
+     "LONGITUDE_GDA94": [
+      "146.3462464",
+      "146.3758832",
+      "146.39825",
+      "146.39954",
+      "146.40263",
+      "146.40536",
+      "146.40998",
+      "146.41315",
+      "146.58767"
+     ],
+     "MINE_WASTE_NAME": [
+      "Hazelwood Ash Pond 1",
+      "Hazelwood Ash Pond 2",
+      "Hazelwood Ash Pond 3A & 3B",
+      "Hazelwood Ash Pond 4",
+      "Hazelwood Ash Retention Area",
+      "Hazelwood Eastern Overburden Dump",
+      "Loy Yang",
+      "Yallourn",
+      "Yallourn North"
+     ],
+     "REHABILITATED": [
+      "no",
+      "yes"
+     ],
+     "STATE": [
+      "VIC"
+     ],
+     "STORAGE_TYPE": [
+      "covered",
+      "surface"
+     ],
+     "WASTE_STATUS": [
+      "currently used",
+      "not in use"
+     ],
+     "WASTE_STRUCTURE": [
+      "in-pit",
+      "unknown",
+      "waste rock dump"
+     ],
+     "WASTE_TYPE": [
+      "fly ash",
+      "general mine waste",
+      "wastes from mineral excavation"
+     ]
+    }
+   }
+  ],
+  "22b2d6f7fc349934": [
+   {
+    "box": [
+     146.3,
+     -38.35,
+     146.7,
+     -38.1
+    ],
+    "returned": 46,
+    "read": 46,
+    "answer_cut": false,
+    "fields_seen": [
+     "facility_id",
+     "facility_name",
+     "first_report_year",
+     "jurisdiction_code",
+     "jurisdiction_facility_id",
+     "latest_report_url",
+     "latest_report_year",
+     "main_activities",
+     "primary_anzsic_class_code",
+     "primary_anzsic_class_name",
+     "reports",
+     "state",
+     "suburb"
+    ],
+    "values_seen": {
+     "facility_id": [
+      "526764",
+      "526934",
+      "526972",
+      "527088",
+      "527122",
+      "528622",
+      "528632",
+      "528642",
+      "528676",
+      "529222",
+      "529420",
+      "529574",
+      "530226",
+      "531462",
+      "531832"
+     ],
+     "facility_name": [
+      "AGL Loy Yang",
+      "AUSTRALIAN CHAR PTY LTD",
+      "BORAL BRICKS (VIC) LTD",
+      "Bega Dairy and Drinks, Morwell",
+      "CHH Morwell Sawmill",
+      "Churchill MS",
+      "ENGIE Hazelwood Power Station and Mine",
+      "Ecogen Jeeralang Power Station",
+      "Energy Brix Aust Corp P/L",
+      "EnergyAustralia Yallourn",
+      "FISHERS TIMBER PRESERVATION P/L",
+      "Fisher's Timber Preservation",
+      "Former ENGIE Hazelwood Power Station and Mine",
+      "GUILDTOWN PTY LTD",
+      "Gippsland Campus"
+     ],
+     "first_report_year": [
+      "1998/1999",
+      "1999/2000",
+      "2000/2001",
+      "2001/2002",
+      "2002/2003",
+      "2003/2004",
+      "2004/2005",
+      "2008/2009",
+      "2010/2011",
+      "2013/2014",
+      "2014/2015",
+      "2016/2017",
+      "2018/2019",
+      "2019/2020",
+      "2020/2021"
+     ],
+     "jurisdiction_code": [
+      "VIC"
+     ],
+     "jurisdiction_facility_id": [
+      "00004321",
+      "00004337",
+      "00004339",
+      "00004346",
+      "00004348",
+      "00004611",
+      "00004612",
+      "00004613",
+      "00004617",
+      "00004715",
+      "00004732",
+      "00004746",
+      "00004814",
+      "00006844",
+      "00006944"
+     ],
+     "latest_report_year": [
+      "2001/2002",
+      "2002/2003",
+      "2007/2008",
+      "2010/2011",
+      "2012/2013",
+      "2013/2014",
+      "2014/2015",
+      "2017/2018",
+      "2018/2019",
+      "2019/2020",
+      "2022/2023",
+      "2023/2024",
+      "2024/2025"
+     ],
+     "primary_anzsic_class_code": [
+      "0919",
+      "1133",
+      "1411",
+      "1413",
+      "1494",
+      "1499",
+      "1510",
+      "1709",
+      "1813",
+      "2021",
+      "2031",
+      "2611",
+      "2700",
+      "2812",
+      "2921"
+     ],
+     "primary_anzsic_class_name": [
+      "Basic Inorganic Chemical Manufacturing",
+      "Cement and Lime Manufacturing",
+      "Cheese and Other Dairy Product Manufacturing",
+      "Clay Brick Manufacturing",
+      "Fossil Fuel Electricity Generation",
+      "Gas Supply",
+      "Higher Education",
+      "Hospitals (Except Psychiatric Hospitals)",
+      "Log Sawmilling",
+      "Other Construction Material Mining",
+      "Other Petroleum and Coal Product Manufacturing",
+      "Other Wood Product Manufacturing n.e.c.",
+      "Petroleum Product Wholesaling",
+      "Pulp, Paper and Paperboard Manufacturing",
+      "Reconstituted Wood Product Manufacturing"
+     ],
+     "reports": [
+      "1",
+      "10",
+      "11",
+      "12",
+      "14",
+      "15",
+      "17",
+      "19",
+      "2",
+      "20",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26"
+     ],
+     "state": [
+      "VIC"
+     ],
+     "suburb": [
+      "Churchill",
+      "Flynn",
+      "Glengarry West",
+      "Hazelwood",
+      "Hazelwood North",
+      "Hazelwood North",
+      "Loy Yang",
+      "Loy Yang",
+      "Maryvale",
+      "Morwell",
+      "Newborough",
+      "Traralgon",
+      "Traralgon East",
+      "Yallourn North"
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -26,7 +26,7 @@ export const CONFIG = {
   // holding <market>.json manifests, ending in /. Empty: off, and every OpenStreetMap check goes to Overpass.
   // Markets are tried in order; each manifest's outline says what it covers. nl published by the atlas 27 Nov.
   osmSnapshotBase: `${HOSTED}osm/`,
-  osmSnapshotMarkets: ["uk", "nl"],
+  osmSnapshotMarkets: ["uk", "nl", "au"],
   // The briefing's voice (Kokoro-82M, 8-bit, Apache 2.0), hosted by the atlas on 2 Dec night: one folder per version,
   // whose files never change, with a manifest of sizes and SHA-256. Empty: no voice, and briefings play silent.
   voiceBase: `${HOSTED}voice/kokoro-82m-v1.0/`,

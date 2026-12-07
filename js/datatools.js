@@ -10,6 +10,7 @@ import { themeFor, TOPIC_IDS } from "./findings.js";
 import { nearestKm } from "./nearness.js";
 import { relationFields, isOnSite } from "./relation.js";
 import { minOf } from "./arrays.js";
+import { filterKeeps } from "./layerfilter.js";
 
 // Fault 63: the atlas's fetch_features (ArcGIS REST) simplifies to a thousandth of the box's width in degrees. These
 // estimate it in metres (north–south, the larger) until the atlas says what it used (docs/atlas-requests.md, 5 Dec).
@@ -279,7 +280,7 @@ export function createDataTools(host) {
       const siteKm2 = /Polygon/.test(p.feature.geometry.type) ? turf.area(p.feature) / 1e6 : 0;
       for (const f of g.features || []) {
         if (!f.geometry) continue;
-        if (filter?.field && !(filter.values || []).includes(String(f.properties?.[filter.field] ?? ""))) continue;
+        if (!filterKeeps(filter, f.properties?.[filter?.field])) continue;
         const dist = geometryDistanceKm(p.feature.geometry, f.geometry);
         if (dist == null || dist > within) continue;
         let c;
