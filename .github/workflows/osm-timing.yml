@@ -43,6 +43,16 @@ jobs:
               echo "## Preflight (OPTIONS, Range header, Origin ${O})"
               curl -sS -D - -o /dev/null -X OPTIONS -H "Origin: ${O}" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: range" "${BASE}${F}" | tr -d '\r' | grep -i -E '^HTTP|^access-control'
             done
+            # Edge caching (7 Dec, web/worker.js IMMUTABLE): through tobler-web a dated release file is kept at
+            # Cloudflare's edge. Read the same range twice, then the largest file under 512 MB: expect MISS then HIT, and
+            # time the first read (on a miss Cloudflare may pull the whole file first).
+            BIG=$(python3 -c "import json;m=json.load(open('uk.json'));fs=[f for r in m['regions'] for f in r['files'].values() if f.get('bytes',0)<512*2**20];print(max(fs,key=lambda f:f.get('bytes',0))['path'])")
+            for G in "$F" "$BIG"; do
+              for i in 1 2 3; do
+                echo; echo "## Edge cache, read $i: ${BASE}${G} (bytes 0-65535)"
+                curl -sS -D - -o /dev/null -r 0-65535 -w 'time_total %{time_total} s\n' -H "Origin: https://asktobler.com" "${BASE}${G}" | tr -d '\r' | grep -i -E '^HTTP|^cf-cache-status|^age|^content-range|^time_total'
+              done
+            done
           } | tee data/osm-extracts/http-check-uk.txt
       - run: npm ci --no-audit --no-fund
       - name: Time lookups, the copy against Overpass
