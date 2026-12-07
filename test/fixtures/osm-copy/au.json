@@ -1,0 +1,58 @@
+{
+ "about": "Test fixture: an empty au market with a small outline far from the test sites (browser-osmcopy), so a site outside every market reads three manifests and goes to Overpass as 'outside', not 'couldn't be read'. Tobler's own copy of OpenStreetMap (ODbL 1.0, \u00a9 OpenStreetMap contributors), built from Geofabrik extracts by scripts/osm-extract. Files are FlatGeobuf with a spatial index; GeoParquet copies sit beside them where built.",
+ "version": 1,
+ "spec_version": 1,
+ "market": "au",
+ "kind_groups": {
+  "power line": "utilities",
+  "substation": "utilities",
+  "pipeline": "utilities",
+  "wind turbine": "utilities",
+  "main road": "transport",
+  "b road": "transport",
+  "railway": "transport",
+  "aerodrome": "transport",
+  "homes": "landuse",
+  "school": "community",
+  "health care": "community",
+  "building": "buildings",
+  "water body": "water",
+  "watercourse": "water"
+ },
+ "release": "2026-11-25",
+ "built_at": "2026-11-25T08:24:32Z",
+ "base": "",
+ "data_as_of": {
+  "oldest": null,
+  "newest": null
+ },
+ "outline": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     138.5,
+     -35.0
+    ],
+    [
+     138.5,
+     -34.8
+    ],
+    [
+     138.7,
+     -34.8
+    ],
+    [
+     138.7,
+     -35.0
+    ],
+    [
+     138.5,
+     -35.0
+    ]
+   ]
+  ]
+ },
+ "regions": [],
+ "missing": []
+}
