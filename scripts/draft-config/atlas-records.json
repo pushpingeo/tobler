@@ -1,6 +1,6 @@
 {
  "about": "The atlas's curated records named in map.json, as extract-atlas-records.py read them from the atlas repo's vocab/seeds (id by the atlas's own record_id rule), with the licences, attribution and terms the atlas records by hand (vocab/licence_overrides.yaml; the seed's own licence kept as licence_seed where one replaced it). Snapshot; regenerate rather than edit.",
- "atlas_commit": "ab98622389f56ee43cd4eb383f31344e6f384e6f",
+ "atlas_commit": "40512346f73da457e17e559c649f7aed73880a94",
  "records": {
   "au-capad-marine": {
    "atlas_id": "630e5b048e552af7",
@@ -650,6 +650,33 @@
    "licence_seed": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
    "attribution": "Australian Government Department of Climate Change, Energy, the Environment and Water, with the state and territory wetland agencies"
   },
+  "au-sa-heritage-places": {
+   "atlas_id": "d2a9190e12581225",
+   "file": "files.yaml",
+   "country": "AU",
+   "title": "Heritage places, South Australia (State, Local and Contributory)",
+   "publisher": "Government of South Australia, Department for Housing and Urban Development",
+   "licence": "Creative Commons Attribution 4.0 (data.sa.gov.au \"SA Heritage Places\"; the download's License.txt says CC BY 3.0 AU)",
+   "bbox": [
+    129.8265,
+    -38.0565,
+    141.003,
+    -26.0776
+   ],
+   "nation": "Australia",
+   "info": {
+    "name_field": "details",
+    "code_field": "heritagenr",
+    "class_field": "heritage_1",
+    "date_field": "shrstatusd",
+    "nation": "Australia",
+    "completeness": "complete",
+    "completeness_note": "every heritage place in South Australia's register: State Heritage Places (heritage_1 \"State\"), Local Heritage Places (\"Local\") and Contributory items in historic area overlays (\"Contributory\", not listed one by one). A place with two classes gives the second in heritage_3. Outlines are land parcels or building footprints (polygont_1); accuracyde gives the location confidence. State Heritage Areas are a separate dataset, not in this one."
+   },
+   "licence_seed": "Creative Commons Attribution 4.0 (data.sa.gov.au \"SA Heritage Places\"; the download's License.txt says CC BY 3.0 AU)",
+   "attribution": "SA Heritage Places, Government of South Australia (Department for Housing and Urban Development). CC BY 4.0.",
+   "terms": "Street addresses, parcel and valuation numbers are left out of the atlas copy (most places are private houses)."
+  },
   "au-snes-species": {
    "atlas_id": "b22a06982f5260d2",
    "file": "au-pack.yaml",
@@ -1105,6 +1132,58 @@
    "licence_seed": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), as stated on the PDOK OGC API",
    "attribution": "Kadaster"
   },
+  "nl-bro-soil-map": {
+   "atlas_id": "1974a617115df3b0",
+   "file": "files.yaml",
+   "country": "NL",
+   "title": "Soil map of the Netherlands 1:50,000 (BRO Bodemkaart), national (Wageningen Environmental Research, via PDOK)",
+   "publisher": "Wageningen Environmental Research, for the Basisregistratie Ondergrond (BRO)",
+   "licence": "Creative Commons Attribution 4.0 (Nationaal Georegister dataset record; the PDOK atom feed says CC0)",
+   "bbox": [
+    3.3586,
+    50.7506,
+    7.2278,
+    53.5536
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "soil_name",
+    "code_field": "soil_code",
+    "class_field": "soil_class",
+    "link_field": "legend_url",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "the whole country at 1:50,000, mapped between the 1960s and 1995 and partly updated since (maparea_collection says how each area was mapped). Built-up areas, water and dug or raised ground are mostly not classified. Peat: soil_class \"Veengronden\" (peat soils) and \"Moerige gronden\" (soils with a thin peat layer); peat has shrunk since mapping, so a mapped peat area may now be thinner or gone. A 1:50,000 map: read it at the scale of a field, not a plot."
+   },
+   "licence_seed": "Creative Commons Attribution 4.0 (Nationaal Georegister dataset record; the PDOK atom feed says CC0)",
+   "attribution": "Wageningen Environmental Research (2025). Bodemkaart van Nederland. https://www.pdok.nl/",
+   "terms": "The publisher asks for this citation with the date consulted (\"geraadpleegd op\"); the record's data_date is that date."
+  },
+  "nl-nnn-national": {
+   "atlas_id": "fc9f45c1e7d37e4e",
+   "file": "files.yaml",
+   "country": "NL",
+   "title": "Natuurnetwerk Nederland (NNN), national, from the provinces (Interprovinciaal Overleg, via PDOK)",
+   "publisher": "Interprovinciaal Overleg (IPO), for the twelve provinces",
+   "licence": "Creative Commons Attribution 4.0 (PDOK atom feed; the Nationaal Georegister record also states Public Domain Mark)",
+   "bbox": [
+    3.3079,
+    50.7514,
+    7.2174,
+    53.5764
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "code_field": "localId",
+    "class_field": "text",
+    "date_field": "legalFoundationDate",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "all twelve provinces' parts of the NNN in one national layer, as harmonised for INSPIRE. The class (text) is each province's own label, such as \"bestaande natuur\" or \"Gelders natuurnetwerk\"; about half the parcels have none. There is no name or province field: it is a network of parcels, not named sites. The provinces' own layers can be newer between PDOK updates."
+   },
+   "licence_seed": "Creative Commons Attribution 4.0 (PDOK atom feed; the Nationaal Georegister record also states Public Domain Mark)",
+   "attribution": "Natuurnetwerk Nederland, provincies (Interprovinciaal Overleg), via PDOK. CC BY 4.0."
+  },
   "nl-noord-holland-former-landfills": {
    "atlas_id": "56b77c065cb619e9",
    "file": "nl-pollution.yaml",
@@ -1152,6 +1231,31 @@
    },
    "licence_seed": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
    "attribution": "Rijkswaterstaat (LIWO)"
+  },
+  "nl-provincial-landscape-policy": {
+   "atlas_id": "69aaa1a9a875ff64",
+   "file": "files.yaml",
+   "country": "NL",
+   "title": "Provinciaal Landschapsbeleid (formerly Nationale Landschappen), Netherlands (Interprovinciaal Overleg, via PDOK)",
+   "publisher": "Interprovinciaal Overleg (IPO), for the provinces",
+   "licence": "Public Domain Mark 1.0 (PDOK atom feed and Nationaal Georegister record), which also names attribution (CC BY 4.0); recorded as CC BY 4.0",
+   "bbox": [
+    4.2133,
+    50.7504,
+    7.0728,
+    53.3213
+   ],
+   "nation": "Netherlands",
+   "info": {
+    "name_field": "text",
+    "code_field": "localId",
+    "date_field": "legalFoundationDate",
+    "nation": "Netherlands",
+    "completeness": "complete",
+    "completeness_note": "the provinces' landscape areas that carry on the former Nationale Landschappen (35 areas, such as Groene Hart, Hoeksche Waard, Nieuwe Hollandse Waterlinie, Veluwe). Since 2012 these are provincial policy, so the rules, and any newer provincial landscape designations, are in each province's omgevingsverordening, not here. Three areas have no name in the source."
+   },
+   "licence_seed": "Public Domain Mark 1.0 (PDOK atom feed and Nationaal Georegister record), which also names attribution (CC BY 4.0); recorded as CC BY 4.0",
+   "attribution": "Provinciaal Landschapsbeleid (voorheen Nationale Landschappen), provincies (Interprovinciaal Overleg), via PDOK."
   },
   "nl-rce-protected-townscapes": {
    "atlas_id": "38e3c6f56443a76f",
@@ -1790,31 +1894,6 @@
     "nation": "Zuid-Holland",
     "completeness": "complete",
     "completeness_note": "every quiet area in the province's current rules"
-   },
-   "licence_seed": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
-   "attribution": "Provincie Zuid-Holland"
-  },
-  "nl-zh-soil-map": {
-   "atlas_id": "26aeef445477115c",
-   "file": "nl-pack.yaml",
-   "country": "NL",
-   "title": "Soil map 1:50,000 (BRO), Zuid-Holland (Provincie Zuid-Holland)",
-   "publisher": "Provincie Zuid-Holland (from the BRO Bodemkaart)",
-   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
-   "bbox": [
-    3.8,
-    51.65,
-    5.2,
-    52.35
-   ],
-   "nation": "Zuid-Holland",
-   "info": {
-    "name_field": "Bodemclassificatie_naam",
-    "code_field": "Bodemclassificatie_code",
-    "class_field": "Legenda_versimpeld",
-    "nation": "Zuid-Holland",
-    "completeness": "complete",
-    "completeness_note": "the BRO soil map within Zuid-Holland"
    },
    "licence_seed": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
    "attribution": "Provincie Zuid-Holland"

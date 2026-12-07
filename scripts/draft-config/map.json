@@ -65,16 +65,6 @@
           ]
         },
         "bio.national-sites": {
-          "gaps": [
-            {
-              "kind": "download_only",
-              "text": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler",
-              "ask": "the province",
-              "not_in": [
-                "Zuid-Holland"
-              ]
-            }
-          ],
           "touched_by": [
             "regime"
           ],
@@ -88,6 +78,18 @@
                 "class": "Onderverdeling"
               },
               "note": "no site names: a flag lists the layer's title"
+            },
+            {
+              "record": "nl-nnn-national",
+              "not_in": [
+                "Zuid-Holland"
+              ],
+              "fields": {
+                "code": "localId",
+                "class": "text"
+              },
+              "dense": true,
+              "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features"
             }
           ]
         },
@@ -203,11 +205,14 @@
           ]
         },
         "landscape.national-landscapes": {
-          "gaps": [
+          "layers": [
             {
-              "kind": "download_only",
-              "text": "national landscapes are no longer national policy; PDOK's compilation of the provinces' landscape policy (Provinciaal Landschapsbeleid) is a download only (CC BY 4.0), not yet hosted for Tobler",
-              "ask": "the province"
+              "record": "nl-provincial-landscape-policy",
+              "fields": {
+                "name": "text",
+                "code": "localId"
+              },
+              "note": "the 35 former Nationale Landschappen; provincial policy since 2012, so the rules are in each province's omgevingsverordening, not this layer; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features"
             }
           ]
         },
@@ -293,15 +298,6 @@
           ]
         },
         "ground.peat": {
-          "gaps": [
-            {
-              "kind": "download_only",
-              "text": "the national BRO soil map (its peat classes) is a download only (PDOK, CC0), not yet hosted for Tobler; Zuid-Holland serves its part (listed here), not wired because its peat classes weren't seen in the live read, so no filter is guessed",
-              "records": [
-                "nl-zh-soil-map"
-              ]
-            }
-          ],
           "layers": [
             {
               "record": "nl-zh-peat-meadows",
@@ -312,6 +308,26 @@
                 "class": "Onderverdeling"
               },
               "note": "peat meadow policy areas (veenweiden)"
+            },
+            {
+              "record": "nl-bro-soil-map",
+              "fields": {
+                "name": "soil_name",
+                "code": "soil_code",
+                "class": "soil_class"
+              },
+              "filter": {
+                "field": "soil_class",
+                "values": [
+                  "Veengronden",
+                  "Moerige gronden"
+                ]
+              },
+              "classes": {
+                "Veengronden": "Mapped as peat soil (veengronden; soil map 1:50,000, surveyed partly 1960s to 1995)",
+                "Moerige gronden": "Mapped as soil with a thin peat layer (moerige gronden; soil map 1:50,000, surveyed partly 1960s to 1995)"
+              },
+              "note": "mapped as peat, not peat today: peat has shrunk since the survey; only the two peat classes are kept; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features"
             }
           ]
         },
@@ -752,16 +768,29 @@
               },
               "note": "LOC_ADD (street addresses of homes) left out",
               "dense": true
-            }
-          ],
-          "gaps": [
+            },
             {
-              "kind": "download_only",
+              "record": "au-sa-heritage-places",
               "in": [
                 "South Australia"
               ],
-              "text": "South Australia's heritage register is published as a download only, not yet hosted for Tobler"
-            },
+              "fields": {
+                "name": "details",
+                "code": "heritagenr",
+                "class": "heritage_1"
+              },
+              "filter": {
+                "field": "heritage_1",
+                "values": [
+                  "State",
+                  "Local"
+                ]
+              },
+              "dense": true,
+              "note": "State and Local heritage places; Contributory items (parts of historic areas, not listed one by one) are left out; street addresses left out; State Heritage Areas are a separate dataset; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features"
+            }
+          ],
+          "gaps": [
             {
               "kind": "not_looked_yet",
               "in": [

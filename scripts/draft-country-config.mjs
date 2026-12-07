@@ -92,6 +92,8 @@ function layerLine(part, cc, checkId, L, n) {
     record: { title: r.title, publisher: r.publisher, licence: licenceText(r), as_of: ON },
     fields: L.fields,
     ...(L.filter ? { filter: L.filter } : {}),
+    // A class field's values put into words (as the UK's peat layers): values not named are left out (js/checks.js).
+    ...(L.classes ? { classes: L.classes } : {}),
     // A province's or state's layer answers only where the site's reach touches that region's outline (7 Dec).
     ...(regions ? { in: regions } : {}),
     countries: [cc.country],
