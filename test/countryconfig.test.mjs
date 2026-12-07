@@ -158,10 +158,11 @@ t("a province's or state's line names real outlines, and a held licence is never
 });
 t("every check that runs in a draft's country is counted, and the coverage figure adds up", () => {
   for (const p of DRAFTS) {
-    const f = files[p], runs = f.checks_here.filter((r) => !["not_here", "sea_not_drafted"].includes(r.state));
+    // Sea checks aren't counted, with lines or without (step c, 7 Dec); one with lines still runs, so keeps its note.
+    const f = files[p], runs = f.checks_here.filter((r) => !["not_here", "sea", "sea_not_drafted"].includes(r.state));
     assert.equal(f.coverage.applies, runs.length);
     assert.equal(f.coverage.with_layer, runs.filter((r) => r.state !== "gap").length);
-    assert.equal(new Set(f.practice_notes.map((n) => n.check)).size, runs.length);
+    assert.equal(new Set(f.practice_notes.map((n) => n.check)).size, runs.length + f.checks_here.filter((r) => r.state === "sea").length);
   }
 });
 t("widening a check to a draft's country keeps the UK's box first, so UK sites are tested as before", () => {

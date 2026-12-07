@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tobler: what's checked, country by country</title>
+<link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<!-- The read-only screen view (configuration step c, 7 Dec 2026; claude/configuration-design.md, G step 3). Everything
+     on this page is worked out in the browser from catalogue/config/, the files a run reads, by js/configview.js; no
+     figure is typed here. Linked from help/flags.html, not yet from the workspace (Rob, 7 Dec). For "show it": a
+     consultant reads their own country and says what they'd change. -->
+<style>
+  main { max-width: 56rem; margin: 0 auto; padding: 24px 20px 64px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 8px 0 10px; }
+  h2 { font-size: 19px; margin: 32px 0 8px; }
+  h3 { font-size: 16px; margin: 24px 0 6px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+  p, li { font-size: 16px; }
+  .lead { font-size: 17px; color: var(--ink-2); margin-top: 0; }
+  .quiet { color: var(--ink-2); font-size: 14px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 4px; }
+  .tabs a { padding: 7px 14px; border: 1px solid var(--rule); border-radius: 10px; background: #fff; color: var(--ink); text-decoration: none; font-size: 15px; }
+  .tabs a[aria-current="page"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .draft { background: #fff8e6; border-left: 4px solid var(--warn); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  .draft strong { color: var(--warn); }
+  .approved { background: #fff; border-left: 4px solid var(--sea); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  .summary { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  .figure { font-size: 22px; font-weight: 700; margin: 4px 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 8px 0 0; font-size: 15px; }
+  select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--rule); background: #fff; color: var(--ink); max-width: 100%; }
+  details.check { background: #fff; border: 1px solid var(--rule); border-radius: 10px; margin: 6px 0; }
+  details.check > summary { list-style: none; cursor: pointer; padding: 10px 14px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; }
+  details.check > summary::-webkit-details-marker { display: none; }
+  details.check > summary::before { content: "▸"; position: absolute; left: 10px; top: 12px; color: var(--ink-2); font-size: 12px; }
+  details.check[open] > summary::before { content: "▾"; }
+  details.check > summary { position: relative; padding-left: 26px; }
+  .name { font-weight: 600; }
+  .sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 14px; }
+  .body { padding: 0 14px 12px 26px; font-size: 15px; }
+  .body p { font-size: 15px; margin: 6px 0; }
+  .badge { justify-self: start; display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; }
+  .b-layer { background: #e7f2f5; color: var(--sea); }
+  .b-partly { background: #fff3d6; color: var(--warn); }
+  .b-gap { background: #fff; color: var(--ink-2); border-color: var(--rule); border-style: dashed; }
+  .b-na { background: var(--paper); color: var(--ink-2); }
+  .must { font-size: 12px; font-weight: 700; color: var(--ink); border: 1px solid var(--ink); border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 1px; }
+  .line { border-top: 1px solid var(--rule); padding: 8px 0; }
+  .line:first-of-type { border-top: none; }
+  .line .t { font-weight: 600; }
+  .lic-open { color: var(--sea); }
+  .lic-muted { color: var(--ink-2); }
+  .lic-off { color: var(--alert); }
+  dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 4px 0; font-size: 14px; }
+  dl.kv dt { color: var(--ink-2); }
+  dl.kv dd { margin: 0; }
+  ul.plain { padding-left: 18px; }
+  .err { color: var(--alert); }
+  @media (max-width: 560px) {
+    h1 { font-size: 24px; } main { padding: 18px 14px 48px; }
+    details.check > summary { grid-template-columns: 1fr; }
+    dl.kv { grid-template-columns: 1fr; } dl.kv dt { margin-top: 4px; }
+  }
+</style>
+</head>
+<body>
+<header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<main>
+<h1>What Tobler checks, country by country</h1>
+<p class="lead">Every check is a spatial query against one published layer. This page lists, for one country, each check Tobler runs there, the layer that answers it, who publishes it and on what licence, and where there's no layer yet. It's read straight from the configuration a screen uses.</p>
+<nav class="tabs" aria-label="Country" id="tabs"></nav>
+<div id="view"><p class="quiet">Loading the configuration…</p></div>
+</main>
+<script type="module">
+import { countryView, linesFor, VIEW_COUNTRIES } from "../js/configview.js";
+
+const PARTS = ["checks", "uk", "world", "eu", "us", "nl", "au"];
+const NAMES = { uk: "United Kingdom", nl: "Netherlands", au: "Australia" };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const q = new URLSearchParams(location.search);
+const part = VIEW_COUNTRIES[q.get("country")] ? q.get("country") : "uk";
+
+document.getElementById("tabs").innerHTML = Object.keys(VIEW_COUNTRIES).map((p) =>
+  `<a href="?country=${p}"${p === part ? ' aria-current="page"' : ""}>${NAMES[p]}</a>`).join("");
+
+const LIC = {
+  open: ["open licence", "lic-open"],
+  stated: ["licence stated, not a standard open one: check before commercial use", "lic-muted"],
+  unknown: ["licence not stated by the publisher", "lic-muted"],
+  "non-commercial": ["non-commercial only: left out of screens unless switched on", "lic-off"],
+  "esri-mla": ["Esri licence holders only: left out of screens unless switched on", "lic-off"],
+};
+const STATE = { layer: ["Has a layer", "b-layer"], "wider layer": ["Has a layer", "b-layer"], partly: ["Partly", "b-partly"], gap: ["Not checked", "b-gap"], "doesn't apply": ["Doesn't apply here", "b-na"] };
+const badge = (s) => { const [w, c] = STATE[s] || [s, "b-na"]; return `<span class="badge ${c}">${esc(w)}</span>`; };
+const km = (x) => (x == null ? "—" : x < 1 ? `${Math.round(x * 1000)} m` : `${x} km`);
+
+function reachWords(r, answer) {
+  if (answer === "value_at_site" || r.no_reach) return "Reads the site itself: no search distance.";
+  const k = r.reach_km || {};
+  const ladder = ["local", "regional", "global"].map((s) => `${km(k[s])} ${s}`).join(" · ");
+  let from = r.from;
+  if (r.from === "Tobler's default" && r.taken_from) from = r.taken_from === "UK practice" ? "Tobler's default, taken from UK practice" : r.taken_from;
+  if (r.same_as_default) from += " (the same as Tobler's default)";
+  return `Search distance: ${ladder}. From ${esc(from)}.`;
+}
+
+function layerHtml(l) {
+  const [lw, lc] = LIC[l.licence_class] || [l.licence_class, "lic-muted"];
+  const ev = l.evidence
+    ? `${l.evidence.features_read} features read live in ${l.evidence.reads} test ${l.evidence.reads === 1 ? "read" : "reads"}${l.evidence.fields_missing.length ? `; fields missing: ${esc(l.evidence.fields_missing.join(", "))}` : "; every field the check uses was there"}`
+    : l.file === "uk" ? "Not read per layer: the UK screen was approved as a whole by the replay gate" : "Not recorded";
+  return `<div class="line">
+    <div class="t">${esc(l.title)}${l.role === "supplementary" ? ' <span class="quiet">(supplementary)</span>' : ""}</div>
+    <dl class="kv">
+      <dt>Covers</dt><dd>${esc(l.scope)}</dd>
+      ${l.publisher ? `<dt>Publisher</dt><dd>${esc(l.publisher)}</dd>` : ""}
+      <dt>Licence</dt><dd>${esc(l.licence)}<br><span class="${lc}">${esc(lw)}</span></dd>
+      ${l.as_of ? `<dt>Record as of</dt><dd>${esc(l.as_of)}</dd>` : ""}
+      ${l.filter ? `<dt>Filter</dt><dd>${esc(l.filter.field)} ${l.filter.contains ? `contains “${esc(l.filter.contains)}”` : l.filter.values ? `is ${esc(l.filter.values.join(", "))}` : ""}</dd>` : ""}
+      <dt>Evidence</dt><dd>${ev}</dd>
+      ${l.note ? `<dt>Note</dt><dd>${esc(l.note)}</dd>` : ""}
+    </dl></div>`;
+}
+function gapHtml(g) {
+  return `<div class="line"><div class="t">Not checked in ${esc(g.scope)}: ${esc(g.kind_words)}</div>
+    <p>${esc(g.reason)}${g.ask ? ` <span class="quiet">Who to ask: ${esc(g.ask)}.</span>` : ""}</p></div>`;
+}
+
+function checkHtml(c, region) {
+  const state = region ? c.by_region?.[region] ?? c.state : c.partly ? "partly" : c.state;
+  const layers = linesFor(c.layers, region), gaps = linesFor(c.gaps, region);
+  const first = layers[0];
+  const sub = first ? `${esc(first.publisher || first.title)}${layers.length > 1 ? ` and ${layers.length - 1} more` : ""}` : gaps[0] ? esc(gaps[0].kind_words[0].toUpperCase() + gaps[0].kind_words.slice(1)) : "";
+  return `<details class="check" data-state="${esc(state)}">
+    <summary><span class="name">${esc(c.label)}${c.must ? '<span class="must" title="must-check">MUST</span>' : ""}</span>${badge(state)}
+      <span class="sub">${sub}</span></summary>
+    <div class="body">
+      <p>${reachWords(c.reach, c.answer)}${c.reach.local_source ? ` ${{ nl: "Dutch", au: "Australian" }[part] || ""} source: ${esc(c.reach.local_source)}.` : ""}</p>
+      ${c.reach.source ? `<p class="quiet">Source: ${esc(c.reach.source)}</p>` : ""}
+      ${layers.map(layerHtml).join("")}${gaps.map(gapHtml).join("")}
+    </div></details>`;
+}
+
+let view;
+function render(region, onlyGaps) {
+  const v = view;
+  const draft = v.status === "draft";
+  const cov = region ? v.coverage.by_region[region] : v.coverage;
+  const where = region ? `for a site in ${region}` : `somewhere in ${part === "uk" ? "the UK" : part === "nl" ? "the Netherlands" : v.country}`;
+  const byTopic = new Map();
+  for (const c of v.checks) {
+    const s = region ? c.by_region[region] : c.partly ? "partly" : c.state;
+    if (region && s === "doesn't apply") continue;
+    if (onlyGaps && !["gap", "partly"].includes(s)) continue;
+    if (!byTopic.has(c.topic_label)) byTopic.set(c.topic_label, []);
+    byTopic.get(c.topic_label).push(c);
+  }
+  document.getElementById("view").innerHTML = `
+    ${draft
+      ? `<div class="draft"><strong>Draft, not evaluated.</strong> Made by machine from the atlas's records for ${esc(part === "nl" ? "the Netherlands" : v.country)} (version ${esc(v.version)}, ${esc(v.drafted?.on || "")}). Nobody has checked it against real ${esc(v.country === "Australia" ? "Australian" : "Dutch")} projects yet, and every distance is Tobler's default, mostly taken from UK practice. ${esc((v.regime_note || "").replace(/([^.])$/, "$1."))}</div>`
+      : `<div class="approved">Reviewed by hand and tested with a replay gate of real UK projects (version ${esc(v.version)}). Distances are UK practice.</div>`}
+    <div class="summary">
+      <div class="figure">${cov.with_layer} of ${cov.applies} checks have a layer ${esc(where)}</div>
+      <div>${cov.must_with_layer} of ${cov.must} must-checks.${cov.partly ? ` ${cov.partly} answered only in part.` : ""}</div>
+      <p class="quiet">A count of what has a layer, not a test of the answers. Checks at sea are listed apart and not counted. Local, regional and global are the screen's scales, picked from what's being built; a dash means the check doesn't run at that scale.${region ? "" : ` A layer for one ${esc(v.regions_word)} counts here, so pick a ${esc(v.regions_word)} to see what one site gets.`}</p>
+      <div class="controls">
+        <label>${esc(v.regions_word[0].toUpperCase() + v.regions_word.slice(1))}: <select id="region"><option value="">Whole country</option>${v.regions.map((r) => `<option${r === region ? " selected" : ""}>${esc(r)}</option>`).join("")}</select></label>
+        <label><input type="checkbox" id="gaps"${onlyGaps ? " checked" : ""}> Only what isn't fully checked</label>
+      </div>
+    </div>
+    ${[...byTopic].map(([t, cs]) => `<h3>${esc(t)}</h3>${cs.map((c) => checkHtml(c, region)).join("")}`).join("") || '<p class="quiet">Nothing to show.</p>'}
+    ${v.sea.length ? `<h2>At sea and on the coast</h2><p class="quiet">These run for a site at sea, or on land with the coast within reach. Not counted above: a site at sea isn't matched to a country yet.</p>${v.sea.map((c) => checkHtml(c, null)).join("")}` : ""}
+    ${v.local.length ? `<h2>Only in some places</h2>${v.local.map((c) => `<p><strong>${esc(c.label)}</strong>: only for a site in ${esc(c.applies_in.join(", "))}.</p>`).join("")}` : ""}
+    ${v.not_here.length ? `<h2>Not run here</h2><p class="quiet">UK checks with no twin in ${esc(v.country)}.</p><ul class="plain">${v.not_here.map((c) => `<li><strong>${esc(c.label)}</strong>: ${esc(c.why)}</li>`).join("")}</ul>` : ""}
+    ${v.candidates.length ? `<h2>Candidates, not run yet</h2><p class="quiet">Checks that matter in ${esc(v.country)} but have no UK equivalent. Each needs designing before it runs.</p><ul class="plain">${v.candidates.map((k) => `<li><strong>${esc(k.label)}</strong>${k.why ? `: ${esc(k.why)}` : ""}${k.records?.length ? ` <span class="quiet">(${esc(k.records.map((r) => r.title).join("; "))})</span>` : ""}</li>`).join("")}</ul>` : ""}
+    <h2>About this page</h2>
+    <p class="quiet">Worked out in your browser from Tobler's configuration files (${esc(part)}.json version ${esc(v.version)}, with the world and European layers). Check names are the UK's for now, so a Dutch or Australian layer may sit under a UK label: the layer's own title says what it is. ${v.practice_about && draft ? esc(v.practice_about.replace(/Both are Rob's to decide\.?/, "Both are still open.")) : ""}</p>`;
+  document.getElementById("region").onchange = (e) => render(e.target.value || null, document.getElementById("gaps").checked);
+  document.getElementById("gaps").onchange = (e) => render(document.getElementById("region").value || null, e.target.checked);
+}
+
+try {
+  const files = Object.fromEntries(await Promise.all(PARTS.map(async (p) => {
+    const r = await fetch(`../catalogue/config/${p}.json`, { cache: "no-cache" });
+    if (!r.ok) throw new Error(`${p}.json: ${r.status}`);
+    return [p, await r.json()];
+  })));
+  view = countryView(files, part);
+  document.title = `Tobler: what's checked in ${NAMES[part]}`;
+  render(null, false);
+} catch (e) {
+  document.getElementById("view").innerHTML = `<p class="err">Couldn't read the configuration: ${esc(e.message)}</p>`;
+}
+</script>
+</body>
+</html>

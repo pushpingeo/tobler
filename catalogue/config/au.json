@@ -33,48 +33,48 @@
  },
  "coverage": {
   "about": "checks that apply to a site on land in Australia (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one) somewhere in the country; by_region counts them for a site in each state, since a state's layer answers only there. A layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
-  "applies": 38,
-  "with_layer": 29,
+  "applies": 37,
+  "with_layer": 28,
   "partly": 4,
-  "must": 8,
-  "must_with_layer": 7,
-  "figure": "29 of 38 checks have a layer; 7 of 8 must-checks; for a site in any one state, 27 to 29 of 38 and 6 to 7 of 8",
+  "must": 7,
+  "must_with_layer": 6,
+  "figure": "28 of 37 checks have a layer; 6 of 7 must-checks; for a site in any one state, 26 to 28 of 37 and 5 to 6 of 7",
   "by_region": {
    "New South Wales": {
+    "with_layer": 27,
+    "must_with_layer": 5
+   },
+   "Victoria": {
     "with_layer": 28,
     "must_with_layer": 6
    },
-   "Victoria": {
-    "with_layer": 29,
-    "must_with_layer": 7
-   },
    "Queensland": {
-    "with_layer": 27,
-    "must_with_layer": 6
+    "with_layer": 26,
+    "must_with_layer": 5
    },
    "South Australia": {
-    "with_layer": 27,
-    "must_with_layer": 6
+    "with_layer": 26,
+    "must_with_layer": 5
    },
    "Western Australia": {
-    "with_layer": 27,
-    "must_with_layer": 6
+    "with_layer": 26,
+    "must_with_layer": 5
    },
    "Tasmania": {
-    "with_layer": 27,
-    "must_with_layer": 6
+    "with_layer": 26,
+    "must_with_layer": 5
    },
    "Northern Territory": {
-    "with_layer": 27,
-    "must_with_layer": 6
+    "with_layer": 26,
+    "must_with_layer": 5
    },
    "Australian Capital Territory": {
-    "with_layer": 27,
-    "must_with_layer": 6
+    "with_layer": 26,
+    "must_with_layer": 5
    },
    "Other Territories": {
-    "with_layer": 27,
-    "must_with_layer": 6
+    "with_layer": 26,
+    "must_with_layer": 5
    }
   }
  },
@@ -2861,7 +2861,7 @@
   {
    "check": "bio.marine-protected",
    "must": true,
-   "state": "layer"
+   "state": "sea"
   },
   {
    "check": "bio.ancient-woodland",

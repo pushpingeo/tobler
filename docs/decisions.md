@@ -2,6 +2,39 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 7 Dec 2026 (~10:00): configuration step (c), the read-only screen view per country
+
+Rob, 09:26: plan agreed; link it from help, not from the workspace yet; UK per-nation coverage fine; Tasmania's held
+licence needs nothing special.
+- **The page:** `help/checks.html?country=uk|nl|au` (asktobler.com/help/checks.html), linked from `help/flags.html`.
+  For each country: the draft banner (NL, AU) or the UK's gate note; the coverage figure for the whole country or one
+  nation, province or state (a picker); each check by topic with its must, search distance and where it comes from,
+  the layers that answer it (coverage, publisher, licence and its class, as of, filter, evidence read) and its gaps
+  (kind, reason, who to ask); a filter for what isn't fully checked; then checks at sea, checks for a few places only,
+  UK checks not run here, and candidates. Nothing on it is typed by hand.
+- **One derivation, from the files a run reads** (`js/configview.js` `countryView`), not the drafts' stored
+  `checks_here` and `coverage`: the UK file has neither, and one function treats the three countries alike.
+  `test/configview.test.mjs` holds it to the NL and AU drafts' own counts, check by check and per region, so the
+  two can't drift apart unseen.
+- **Sea checks aren't counted, with lines or without.** The AU draft had counted marine protected areas (its own
+  lines), against its own coverage note; NL's sea checks weren't. `scripts/draft-country-config.mjs` now lists a sea
+  check with lines as `sea` (keeping its practice note: it still runs for a site at sea or near the coast). **AU's
+  figure moves: 28 of 37 checks, 6 of 7 must-checks; 26 to 28 and 5 to 6 per state** (was 29 of 38, 7 of 8; 27 to 29
+  and 6 to 7). NL unchanged. Counting only: the catalogue, practice and regions a run reads are identical (compared
+  with the file hashes left out); the screen config version moves because it hashes each file whole.
+- **UK figures, new:** 44 of 48 land checks have a layer somewhere in the UK, 10 of 10 must-checks. Per nation:
+  England 37 of 48, Scotland 37 of 46, Wales 36 of 47, Northern Ireland 30 of 46 (must 8 of 10). A count of what has
+  a layer, like the drafts'; the UK's must-checks here are the 10 on land (the gate's 11 include marine). The four
+  councils' own records are listed apart ("only in some places"), not counted.
+- **Wording calls:** check labels stay the UK's, with the layer's own title shown; distances read "Tobler's default,
+  taken from UK practice" with "Dutch (Australian) source: not looked yet"; a non-commercial or Esri layer says it's
+  left out of screens unless switched on; an unstated licence says so.
+- **Tested:** root `npm test` (with `configview.test.mjs`, 10, and `countryconfig.test.mjs` updated for the sea
+  rule), `web/` (the page is in `dist`), `worker/` (24); new `browser-checks-view` 40/40 (three countries, desktop
+  and phone: figure, banner, a region, the gaps filter, an opened check, no console errors, the flags link);
+  `browser-loading` 24/24, `browser-fixtures` 47/47. No gate: nothing a run reads changed. Not tested: the live page
+  after deploy on a real phone.
+
 ## 7 Dec 2026 (~09:00): configuration step (b2), NL province and AU state outlines; province and state layers
 
 Rob, 06:16: outlines next; 07:41: "Yes, run it", and WA's two registers as read (the Aboriginal heritage register and

@@ -216,15 +216,17 @@ for (const [part, cc] of Object.entries(map.countries)) {
   for (const c of checksFile.checks) {
     if (cc.not_here[c.id]) { rows.push({ check: c.id, state: "not_here", why: cc.not_here[c.id] }); continue; }
     if (!appliesIn(c, cc)) continue;
-    // Sea checks aren't drafted unless map.json gives them lines: a site at sea has no country yet (plan, Next 1).
-    if (["sea", "offshore"].includes(c.applies?.setting) && !cc.checks[c.id]) { rows.push({ check: c.id, state: "sea_not_drafted" }); continue; }
+    // Sea checks aren't counted, with lines or without: the figure is for a site on land, and a site at sea has no
+    // country yet (plan, Next 1). One with lines in map.json is listed as "sea" (7 Dec, step c: AU's marine protected
+    // areas had been counted, against this file's own coverage note; js/configview.js counts the same way).
+    if (["sea", "offshore"].includes(c.applies?.setting)) { rows.push({ check: c.id, ...(cc.checks[c.id] ? { must: !!c.default?.must, state: "sea" } : { state: "sea_not_drafted" }) }); continue; }
     const own = bindings[c.id]?.length ? "layer" : null;
     const wide = [world, eu].some((f) => (f.bindings[c.id] || []).some((l) => wideLineFits(l, cc))) ? "wider layer" : null;
     const gap = gaps[c.id]?.length ? "gap" : null;
     if (!own && !wide && !gap) fail(`${c.id} applies in ${cc.country} with nothing in map.json, world.json or eu.json: give it a gap or say it's not here`);
     rows.push({ check: c.id, must: !!c.default?.must, state: own ? "layer" : wide ? "wider layer" : "gap", ...(own && gap ? { partly: true } : {}) });
   }
-  const runs = rows.filter((r) => !["not_here", "sea_not_drafted"].includes(r.state));
+  const runs = rows.filter((r) => !["not_here", "sea", "sea_not_drafted"].includes(r.state));
   const answered = runs.filter((r) => r.state !== "gap");
   const must = runs.filter((r) => r.must), mustAnswered = must.filter((r) => r.state !== "gap");
   // Per province or state: a check has a layer there when one of this file's layers covers it (no in, or in naming it)
@@ -246,7 +248,8 @@ for (const [part, cc] of Object.entries(map.countries)) {
   };
 
   // Practice: none. A note per check that runs here, saying where its distance and must come from.
-  const practice_notes = runs.map((r) => {
+  // Sea checks with lines still run (for a site at sea, or on land near the coast), so they keep their note.
+  const practice_notes = [...runs, ...rows.filter((r) => r.state === "sea")].sort((a, b) => rows.indexOf(a) - rows.indexOf(b)).map((r) => {
     const c = byId.get(r.check);
     const why = c.default?.why || null;
     const touched = cc.checks[r.check]?.touched_by;
