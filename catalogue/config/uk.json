@@ -1556,6 +1556,9 @@
      "5": "Class 5 (10–30%)",
      "6": "Class 6 (over 30%)"
     },
+    "countries": [
+     "United Kingdom"
+    ],
     "role": "primary"
    }
   ],

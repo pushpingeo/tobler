@@ -387,6 +387,80 @@
          "VR"
         ]
        }
+      },
+      {
+       "box": [
+        4,
+        51.6,
+        4.7,
+        51.9
+       ],
+       "returned": 17,
+       "read": 17,
+       "fields_missing": [],
+       "values_seen": {
+        "naam_n2k": [
+         "Biesbosch",
+         "Boezems Kinderdijk",
+         "Duinen Goeree & Kwade Hoek",
+         "Grevelingen",
+         "Haringvliet",
+         "Hollands Diep",
+         "Krammer-Volkerak",
+         "Oosterschelde",
+         "Oude Maas",
+         "Oudeland van Strijen",
+         "Voordelta",
+         "Voornes Duin"
+        ],
+        "sitecode_h": [
+         "NL1000015",
+         "NL1000021",
+         "NL2003021",
+         "NL2003037",
+         "NL3000040",
+         "NL3009016",
+         "NL4000017",
+         "NL4000021",
+         "NL9801079",
+         "NL9803077"
+        ],
+        "beschermin": [
+         "HR",
+         "VR",
+         "VR+HR"
+        ]
+       }
+      },
+      {
+       "box": [
+        4.36,
+        51.77,
+        12
+       ],
+       "returned": 8,
+       "read": 8,
+       "fields_missing": [],
+       "values_seen": {
+        "naam_n2k": [
+         "Haringvliet",
+         "Hollands Diep",
+         "Krammer-Volkerak",
+         "Oude Maas",
+         "Oudeland van Strijen"
+        ],
+        "sitecode_h": [
+         "NL1000015",
+         "NL1000021",
+         "NL2003021",
+         "NL2003037"
+        ],
+        "beschermin": [
+         "HR",
+         "VR",
+         "VR+HR"
+        ]
+       }
       }
      ]
     },
@@ -467,6 +541,81 @@
         "beschermin": [
          "HR",
          "VR"
+        ]
+       }
+      },
+      {
+       "box": [
+        4,
+        51.6,
+        4.7,
+        51.9
+       ],
+       "returned": 17,
+       "read": 17,
+       "fields_missing": [],
+       "values_seen": {
+        "naam_n2k": [
+         "Biesbosch",
+         "Boezems Kinderdijk",
+         "Duinen Goeree & Kwade Hoek",
+         "Grevelingen",
+         "Haringvliet",
+         "Hollands Diep",
+         "Krammer-Volkerak",
+         "Oosterschelde",
+         "Oude Maas",
+         "Oudeland van Strijen",
+         "Voordelta",
+         "Voornes Duin"
+        ],
+        "sitecode_v": [
+         "NL1000015",
+         "NL1000021",
+         "NL2000006",
+         "NL2002017",
+         "NL3009002",
+         "NL3009016",
+         "NL4000017",
+         "NL4000021",
+         "NL9802019",
+         "NL9802099",
+         "NL9802103"
+        ],
+        "beschermin": [
+         "HR",
+         "VR",
+         "VR+HR"
+        ]
+       }
+      },
+      {
+       "box": [
+        4.36,
+        51.77,
+        12
+       ],
+       "returned": 8,
+       "read": 8,
+       "fields_missing": [],
+       "values_seen": {
+        "naam_n2k": [
+         "Haringvliet",
+         "Hollands Diep",
+         "Krammer-Volkerak",
+         "Oude Maas",
+         "Oudeland van Strijen"
+        ],
+        "sitecode_v": [
+         "NL1000015",
+         "NL1000021",
+         "NL9802019",
+         "NL9802103"
+        ],
+        "beschermin": [
+         "HR",
+         "VR",
+         "VR+HR"
         ]
        }
       }

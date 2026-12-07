@@ -168,6 +168,14 @@ for (const [part, cc] of Object.entries(map.countries)) {
     const layers = m.layers || [];
     if (layers.length) bindings[checkId] = layers.map((L) => layerLine(part, cc, checkId, L, layers.length));
     if (m.gaps?.length) gaps[checkId] = m.gaps.map((g) => gapLine(part, cc, checkId, g));
+    // A check widened to a new country must not let another country's land layer answer there: every line in its other
+    // files says where it applies by outline (in, countries), or is a sea or wider layer (radon's UK grid had neither, 7 Dec).
+    for (const f of c.bound_in.filter((x) => x !== part && !["world", "eu"].includes(x))) {
+      const other = read(`catalogue/config/${f}.json`);
+      for (const l of [...(other.bindings[checkId] || []), ...(other.gaps[checkId] || [])])
+        if (!l.in && !l.countries?.length && !l.not_countries?.length && !["sea", "offshore"].includes(l.setting) && !(c.applies?.setting === "sea"))
+          fail(`${l.id} says nothing about where it applies but its box; widening ${checkId} to ${cc.country} would let it answer there`);
+    }
     const changed = widen(c, cc);
     if (changed.length) log.push(`${checkId}: widened to ${cc.country} (${changed.join(", ")})`);
     if (!c.bound_in.includes(part)) { c.bound_in.push(part); log.push(`${checkId}: bound_in + ${part}`); }

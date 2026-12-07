@@ -1,5 +1,5 @@
 {
- "about": "Live reads of the layers drafted into nl.json and au.json: atlas-probe run 47762945251 (pushpingeo/tobler, 7 Dec 2026, about 06:20 UTC), fetch_features through the atlas MCP from GitHub's runners. answer_cut: the log keeps 60 kB of an answer, so only the properties in it were read.",
+ "about": "Live reads of the layers drafted into nl.json and au.json: atlas-probe run 47762945251 (pushpingeo/tobler, 7 Dec 2026, about 06:20 UTC), fetch_features through the atlas MCP from GitHub's runners. answer_cut: the log keeps 60 kB of an answer, so only the properties in it were read. Reads marked run 47767258308 are a second probe the same morning (properties without geometry, RVO's Natura 2000 layer near the Haringvliet).",
  "run": 47762945251,
  "on": "2026-12-07",
  "layers": {
@@ -89,6 +89,283 @@
       "2"
      ]
     }
+   },
+   {
+    "box": [
+     4,
+     51.6,
+     4.7,
+     51.9
+    ],
+    "returned": 17,
+    "read": 17,
+    "fields_seen": [
+     "beschermin",
+     "kadaster",
+     "naam_n2k",
+     "nr",
+     "objectid",
+     "shape_area",
+     "shape_len",
+     "sitecode_h",
+     "sitecode_v",
+     "staatscour",
+     "status",
+     "vhn_new"
+    ],
+    "values_seen": {
+     "beschermin": [
+      "HR",
+      "VR",
+      "VR+HR"
+     ],
+     "kadaster": [
+      "OZ4 57922/141",
+      "OZ4 57922/143",
+      "OZ4 57922/27",
+      "OZ4 59683/109",
+      "OZ4 61814/165",
+      "OZ4 63282/152",
+      "OZ4 63282/153",
+      "OZ4 63282/154",
+      "OZ4 63816/187",
+      "OZ4 66044/63",
+      "OZ4 66296/200",
+      "p.m."
+     ],
+     "naam_n2k": [
+      "Biesbosch",
+      "Boezems Kinderdijk",
+      "Duinen Goeree & Kwade Hoek",
+      "Grevelingen",
+      "Haringvliet",
+      "Hollands Diep",
+      "Krammer-Volkerak",
+      "Oosterschelde",
+      "Oude Maas",
+      "Oudeland van Strijen",
+      "Voordelta",
+      "Voornes Duin"
+     ],
+     "nr": [
+      "100",
+      "101",
+      "106",
+      "108",
+      "109",
+      "110",
+      "111",
+      "112",
+      "113",
+      "114",
+      "115",
+      "118"
+     ],
+     "objectid": [
+      "322",
+      "326",
+      "366",
+      "367",
+      "387",
+      "391",
+      "392",
+      "394",
+      "395",
+      "396",
+      "413",
+      "458",
+      "460",
+      "463",
+      "506",
+      "507",
+      "508"
+     ],
+     "shape_area": [
+      "109881514.072092",
+      "12729894.2988697",
+      "137527835.201907",
+      "15684481.5012865",
+      "1588602.78756142",
+      "2081347.06092579",
+      "3311898.65908348",
+      "36341172.0018851",
+      "369756027.880418",
+      "4735787.6074513",
+      "5050132.47161244",
+      "60806251.0865139",
+      "7982752.6576608",
+      "8260638.1362684",
+      "835337630.596653",
+      "854951.76338705",
+      "94775056.9659008"
+     ],
+     "shape_len": [
+      "10562.9060121903",
+      "119590.956609827",
+      "14539.8707548025",
+      "17882.9775633076",
+      "197412.665193801",
+      "25461.4934061643",
+      "32739.3487096334",
+      "348175.420708124",
+      "41188.1157717146",
+      "46002.090301008",
+      "52432.8619659721",
+      "57506.3568520422",
+      "6225.04006755438",
+      "66011.3590015776",
+      "7769.63134006971",
+      "88890.1232929726",
+      "88916.4559836248"
+     ],
+     "sitecode_h": [
+      "NL1000015",
+      "NL1000021",
+      "NL2003021",
+      "NL2003037",
+      "NL3000040",
+      "NL3009016",
+      "NL4000017",
+      "NL4000021",
+      "NL9801079",
+      "NL9803077"
+     ],
+     "sitecode_v": [
+      "NL1000015",
+      "NL1000021",
+      "NL2000006",
+      "NL2002017",
+      "NL3009002",
+      "NL3009016",
+      "NL4000017",
+      "NL4000021",
+      "NL9802019",
+      "NL9802099",
+      "NL9802103"
+     ],
+     "staatscour": [
+      "2009/19769",
+      "2010/2236",
+      "2011/4458",
+      "2013/19978",
+      "2015/11211",
+      "2019/33738",
+      "p.m."
+     ],
+     "vhn_new": [
+      "1",
+      "2",
+      "3"
+     ]
+    },
+    "run": 47767258308
+   },
+   {
+    "box": [
+     4.36,
+     51.77,
+     12
+    ],
+    "returned": 8,
+    "read": 8,
+    "fields_seen": [
+     "beschermin",
+     "kadaster",
+     "naam_n2k",
+     "nr",
+     "objectid",
+     "shape_area",
+     "shape_len",
+     "sitecode_h",
+     "sitecode_v",
+     "staatscour",
+     "status",
+     "vhn_new"
+    ],
+    "values_seen": {
+     "beschermin": [
+      "HR",
+      "VR",
+      "VR+HR"
+     ],
+     "kadaster": [
+      "OZ4 61814/165",
+      "OZ4 63282/152",
+      "OZ4 66044/63",
+      "OZ4 66296/200",
+      "p.m."
+     ],
+     "naam_n2k": [
+      "Haringvliet",
+      "Hollands Diep",
+      "Krammer-Volkerak",
+      "Oude Maas",
+      "Oudeland van Strijen"
+     ],
+     "nr": [
+      "108",
+      "109",
+      "110",
+      "111",
+      "114"
+     ],
+     "objectid": [
+      "391",
+      "392",
+      "394",
+      "395",
+      "396",
+      "413",
+      "460",
+      "463"
+     ],
+     "shape_area": [
+      "109881514.072092",
+      "15684481.5012865",
+      "2081347.06092579",
+      "36341172.0018851",
+      "4735787.6074513",
+      "5050132.47161244",
+      "60806251.0865139",
+      "854951.76338705"
+     ],
+     "shape_len": [
+      "14539.8707548025",
+      "25461.4934061643",
+      "32739.3487096334",
+      "46002.090301008",
+      "52432.8619659721",
+      "57506.3568520422",
+      "6225.04006755438",
+      "88916.4559836248"
+     ],
+     "sitecode_h": [
+      "NL1000015",
+      "NL1000021",
+      "NL2003021",
+      "NL2003037"
+     ],
+     "sitecode_v": [
+      "NL1000015",
+      "NL1000021",
+      "NL9802019",
+      "NL9802103"
+     ],
+     "staatscour": [
+      "2009/19769",
+      "2011/4458",
+      "2013/19978",
+      "2015/11211",
+      "2019/33738",
+      "p.m."
+     ],
+     "vhn_new": [
+      "1",
+      "2",
+      "3"
+     ]
+    },
+    "run": 47767258308
    }
   ],
   "2edf9cd303464f05": [

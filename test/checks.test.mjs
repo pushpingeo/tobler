@@ -563,6 +563,16 @@ await test("a layer's filter: exact values, or contains (design D, 7 Dec: RVO's 
   assert.ok(filterKeeps(null, "anything"));
   assert.ok(K.passes({ filter: { field: "t", contains: "LANDFILL" } }, { extra: { t: "LANDFILL – PUTRESCIBLE" } }));
   assert.ok(!K.passes({ filter: { field: "t", contains: "LANDFILL" } }, { extra: { t: "TRANSFER STATION" } }));
+  // The fetch for a layer several checks share keeps what any of them wants (7 Dec: a union of values alone kept nothing
+  // for RVO's layer, so the first live NL run said no Natura 2000 site within 10 km of the Haringvliet).
+  const { fetchFilter } = await import("../js/ntrrun.js");
+  const rvo = cat.checks.filter((c) => ["bio.sac", "bio.spa"].includes(c.id)).flatMap((c) => c.sources.filter((x) => x.atlas_id === "9727d665d1fefb83"));
+  assert.equal(rvo.length, 2);
+  const both = fetchFilter(rvo);
+  for (const v of ["HR", "VR", "VR+HR"]) assert.ok(filterKeeps(both, v), v);
+  assert.ok(!filterKeeps(both, "") && !filterKeeps(both, "other"));
+  // Exact values still union as before (JNCC's offshore layer for SAC, SPA and marine sites).
+  assert.deepEqual(fetchFilter([{ filter: { field: "S", values: ["SAC"] } }, { filter: { field: "S", values: ["SPA"] } }]), { field: "S", values: ["SAC", "SPA"] });
 });
 
 await test("in_for (7 Dec): a check for some UK councils keeps that limit for UK sites; in the Netherlands its own layer decides", () => {
@@ -581,6 +591,15 @@ await test("the AU draft: Perth gets CAPAD for national sites, and the states' h
   assert.deepEqual(lb.filter((x) => !x.pending).map((x) => x.atlas_id), ["392cae6cd0f61949", "aed8fd81aeede592"]);
   assert.ok(lb.some((x) => x.pending && /Western Australia/.test(x.pending)), "the state registers wait on outlines, and say so");
   assert.ok(!pe.some((x) => x.check.id === "bio.sac"), "no European checks in Australia");
+});
+
+await test("no layer for another country answers for a Dutch or Australian site (7 Dec: the UK's radon grid had only a box)", () => {
+  const own = (c) => (s) => !s.region || [c, "World", "Tropics"].includes(s.region) || /^(EU|Europe)/.test(s.region) || s.tool || s.osm;
+  const sites = [[4.33, 51.75, "Netherlands"], [5.49, 52.22, "Netherlands"], [6.57, 53.22, "Netherlands"], [115.86, -31.95, "Australia"], [146.5, -38.2, "Australia"], [151.2, -33.87, "Australia"]];
+  for (const [x, y, c] of sites) for (const sc of ["local", "regional", "global"]) for (const p of P({ bbox: box(x, y), countries: [c], offshore: false, sea: true, coast_km: 3 }, sc))
+    for (const s of p.sources) assert.ok(own(c)(s), `${c} ${sc} ${p.check.id} ← ${s.region} ${s.id || ""}`);
+  // And the UK's radon grid still answers for a UK site.
+  assert.ok(P({ bbox: box(-3.6, 55.97), countries: ["United Kingdom"], offshore: false, sea: false }, "local").find((p) => p.check.id === "community.radon").sources.some((s) => s.atlas_id === "3f1f871836efd2da"));
 });
 
 console.log(`${passed} checks tests passed`);

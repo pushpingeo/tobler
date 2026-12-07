@@ -343,6 +343,8 @@ const keyOf = (x) => (x.atlas_id ? `${x.atlas_id}|${x.name_field || ""}` : x.osm
 export function fetchFilter(sources = []) {
   const fs = sources.map((x) => x.filter || null);
   if (!fs.length || fs.some((f) => !f?.field) || new Set(fs.map((f) => f.field)).size > 1) return null;
+  // A contains filter (7 Dec) has no values to union: keep what any one source's filter keeps (js/layerfilter.js).
+  if (fs.some((f) => f.contains != null)) return { field: fs[0].field, any: fs };
   return { field: fs[0].field, values: [...new Set(fs.flatMap((f) => f.values || []))] };
 }
 
