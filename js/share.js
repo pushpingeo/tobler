@@ -73,7 +73,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
       // The nearest ten of each check's features travel in a link, by name (the shapes behind the flags travel anyway).
       ...(c.features?.length ? { features: c.features.slice(0, 10).map((f) => pick(f, ["name", "distance_km", "around", "coverage", "detail", "publisher", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"])), features_total: c.features.length } : {}),
       ...(c.why ? { why: String(c.why).slice(0, 160) } : {}), ...(c.source ? { source: pick(c.source, ["atlas_id", "tool", "dataset", "publisher", "licence", "checked_at"]) } : {}),
-      ...(c.sources?.length ? { sources: c.sources.map((x) => pick(x, ["region", "atlas_id", "dataset", "publisher", "licence", "checked_at", "state"])) } : {}) })),
+      ...(c.sources?.length ? { sources: c.sources.map((x) => pick(x, ["region", "atlas_id", "dataset", "publisher", "licence", "checked_at", "state", "completeness"])) } : {}) })),
       checks_scale: r.checks_scale, ...pick(r, ["checks_version", "checks_merge_shapes", "no_check_topics", "topic_labels"]) } : {}),
     data_gaps: r.data_gaps, summary: r.summary, disclaimer: r.disclaimer,
     ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.out_of_date ? { out_of_date: r.out_of_date } : {}),
