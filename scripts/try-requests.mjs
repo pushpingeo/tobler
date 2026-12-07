@@ -114,6 +114,8 @@ for (const conv of convs) {
       console.log(`     DECISION: ${r.decision ? `${r.decision.value} (${r.decision.why})` : "none given"}${r.headline ? ` | HEADLINE: ${headlineText(r.headline)}` : ""}`);
       for (const f of r.flags) console.log(`     ${f.id} ${f.relevance ? f.relevance.class.toUpperCase() : `${f.severity ? `sev ${f.severity}, ` : ""}${String(f.confidence || "").toUpperCase()}`} [${f.theme}]${f.next_step ? ` next: ${f.next_step} |` : ""} ${f.risk} | nearest ${f.nearest_km} km | evidence ${f.traced} traced, ${f.untraced} not traced: ${f.evidence.map((e) => `${e.name} ${e.distance_km} km${e.traced ? "" : " (untraced)"}`).join("; ").slice(0, 400)}`);
       console.log(`     checked: ${r.checked.map((c) => `${c.dataset} → ${c.result}${c.count ? ` ${c.count}` : ""}`).join("; ").slice(0, 900)}`);
+      // Every check's answer, in full, so two runs can be compared check by check (7 Dec).
+      console.log(`     CHECKS ${JSON.stringify((r.checks || []).map((c) => ({ id: c.id, state: c.state, reach_km: c.reach_km ?? null, count: c.count ?? null, nearest: c.nearest?.distance_km ?? null, reason: c.reason || null, partly: c.partly || null, sources: (c.sources || []).map((x) => `${x.region || "?"}:${x.state || "?"}`) })))}`);
       console.log(`     gaps: ${r.data_gaps.join(" | ").slice(0, 600)}`);
       console.log(`     evidence features: ${evidenceOf(rec).length}; tokens ${r.usage.input_tokens} in / ${r.usage.output_tokens} out${r.parse_error ? `; PROBLEM ${r.parse_error}` : ""}`);
       console.log(`     summary: ${r.summary.replace(/\s+/g, " ").slice(0, 700)}`);
