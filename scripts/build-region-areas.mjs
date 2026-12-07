@@ -25,7 +25,7 @@ const getJson = async (url) => {
 
 export const REGION_FILES = {
   nl: {
-    country: "Netherlands", kind: "province",
+    country: "Netherlands", kind: "province", islands_km2: 0.5,
     source: "CBS (Statistics Netherlands), CBS Gebiedsindelingen, via PDOK",
     licence: "CC BY 4.0",
     attribution: "Source: CBS Gebiedsindelingen (Statistics Netherlands, via PDOK), CC BY 4.0",
@@ -46,6 +46,9 @@ export const REGION_FILES = {
   },
   au: {
     country: "Australia", kind: "state",
+    // Australia's coast has thousands of small islands; under 5 km² they go, which halves the file. A site on land in
+    // Australia always takes its nearest state, however far (js/ukareas.js), so a lost island still has one.
+    islands_km2: 5,
     source: "Australian Bureau of Statistics, Australian Statistical Geography Standard (ASGS) Edition 3",
     licence: "CC BY 4.0",
     attribution: "Source: Australian Bureau of Statistics, ASGS Edition 3 (2021) State and Territory boundaries, CC BY 4.0",
@@ -54,7 +57,10 @@ export const REGION_FILES = {
       const url = "https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/STE/MapServer/1/query?where=1%3D1"
         + "&outFields=STATE_CODE_2021,STATE_NAME_2021&outSR=4326&f=geojson&geometryPrecision=6&maxAllowableOffset=0.0005";
       const fc = await getJson(url);
-      const out = fc.features.filter((f) => f.geometry).map((f) => ({ geometry: f.geometry, name: f.properties.STATE_NAME_2021, code: String(f.properties.STATE_CODE_2021) }));
+      // STE_GEN answers with lower-case field names (STE answers upper-case): read either.
+      const prop = (f, k) => f.properties[k] ?? f.properties[k.toLowerCase()];
+      const out = fc.features.filter((f) => f.geometry).map((f) => ({ geometry: f.geometry, name: prop(f, "STATE_NAME_2021"), code: String(prop(f, "STATE_CODE_2021")) }));
+      if (out.some((g) => !g.name)) throw new Error("au: a state without a name");
       if (out.length < 8) throw new Error(`au: ${out.length} states and territories, expected at least 8`);
       return out;
     },
@@ -70,14 +76,16 @@ for (const part of wanted.length ? wanted : Object.keys(REGION_FILES)) {
     properties: { name: g.name, code: g.code, kind: spec.kind, country: spec.country } })) }));
   const out = `data/ref/${part}-areas.json`;
   // As uk-areas.json: within 100 m (the checks allow 100 m of slack for it); keep every part; islands under 0.5 km² go
-  // (a site on one gets its nearest region within 5 km: js/ukareas.js).
-  execFileSync("npx", ["mapshaper", raw, "-simplify", "interval=100", "keep-shapes", "-filter-islands", "min-area=500000", "remove-empty",
+  // (a site on land in the country gets its nearest region: js/ukareas.js).
+  execFileSync("npx", ["mapshaper", raw, "-simplify", "interval=100", "keep-shapes", "-filter-islands", `min-area=${spec.islands_km2 * 1e6}`, "remove-empty",
     "-o", out, "format=geojson", "geojson-type=FeatureCollection", "precision=0.0001"], { stdio: "inherit" });
   const fc = JSON.parse(readFileSync(out, "utf8"));
   fc.about = {
     country: spec.country, kind: spec.kind, source: spec.source, editions: [spec.edition], licence: spec.licence,
     attribution: spec.attribution,
-    simplified: "to within 100 m (from the publisher's generalised outlines); islands under 0.5 km² left out",
+    simplified: `to within 100 m (from the publisher's generalised outlines); islands under ${spec.islands_km2} km² left out`,
+    // Every site on land in this country is in one of these (the nearest, if simplification lost its island or sliver).
+    nearest_on_land: true,
     built: new Date().toISOString().slice(0, 10),
   };
   writeFileSync(out, JSON.stringify(fc));
