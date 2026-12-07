@@ -2,6 +2,67 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 7 Dec 2026 (~09:00): configuration step (b2), NL province and AU state outlines; province and state layers
+
+Rob, 06:16: outlines next; 07:41: "Yes, run it", and WA's two registers as read (the Aboriginal heritage register and
+the one under DataWA's terms stay as they are; the State Heritage Register is wired).
+- **Outlines** (`data/ref/nl-areas.json`, `au-areas.json`), both CC BY 4.0, built by `scripts/build-region-areas.mjs`
+  in the new by-hand Action "Build region outlines" (build chats can't reach PDOK or the ABS):
+  - NL: CBS Gebiedsindelingen, Provincie gegeneraliseerd 2026 (PDOK OGC API), 12 provinces, 129 kB.
+  - AU: ABS ASGS Edition 3 (2021) STE_GEN, 8 states and territories plus Other Territories, 2.0 MB (islands under
+    5 km² left out; NL keeps the UK's 0.5 km²).
+  - Simplified to within 100 m like `uk-areas.json`. Served in WGS 84 by PDOK and the ABS from ETRS89 and GDA2020
+    (under 2 m), well inside the 100 m slack, so nothing picks a datum transformation (invariant 1).
+- **Matching** (`js/ukareas.js`): `regionsNear` merges every region file whose window the site's reach meets (each
+  loaded only then) into the one `site.areas` the checks already read, so `in` works for provinces and states as for
+  UK nations and councils. A site on land in NL or AU always takes its nearest province or state (`about.nearest_on_land`);
+  the UK keeps its 5 km. The developable area's protection distances still read UK nations only. A name is in one
+  file only (`test/regions.test.mjs`).
+- **The nine `waits_on_outlines` gaps are now layers** (20 records, all read live: atlas-probe 47773964897; fields
+  from that read, in `evidence.json` via the new `read-probe-log.mjs`), each limited by `in`, with a gap line for the
+  rest of the country (`not_in` in `map.json`). The gap kind `waits_on_outlines` is gone.
+  - NL: Zuid-Holland's NNN, archaeology (high value), quiet areas and peat meadows; Zeeland's and Noord-Holland's
+    former landfills. Zuid-Holland's BRO soil map is listed under the national soil map gap, not wired: its peat
+    classes weren't in the read, so no filter is guessed.
+  - AU: NSW and Queensland licence registers; heritage registers of NSW, Victoria, Queensland, WA (parts of a place
+    left out by filter, so a place counts once) and Tasmania; Victoria's Heritage Inventory; NSW's and Victoria's
+    contaminated land registers (Victoria's points and areas counted once by notice number). Heritage layers `dense`.
+  - Held: **Tasmania's EPA regulated sites**, new gap kind `licence_unconfirmed` (licence not stated; commercial use
+    needs a Land Tasmania agreement). Fields the atlas's terms say can name a person are never kept.
+- **Licences: the drafts now read the atlas's `vocab/licence_overrides.yaml`** (`extract-atlas-records.py`), which step
+  (b) missed. The nine AU national records classed "stated" (CAPAD, marine parks, GBRMP, the heritage lists, World
+  Heritage) carry the publisher-stated CC BY 3.0 or 4.0 the atlas already serves, and so do four state records (NSW
+  licences, Queensland and Tasmania heritage, WA's register on Rob's 5 Dec decision). This is the atlas's own record,
+  not Tobler upgrading a licence; no answer changes ("stated" was never left out). The 7 Dec atlas request 1 is
+  answered by it.
+- **Coverage, per province or state** (`coverage.by_region`): NL 24 of 39 checks and 4 of 10 must in most provinces,
+  25 in Zeeland and Noord-Holland, 28 and 6 of 10 in Zuid-Holland; AU 27 of 38 and 6 of 8 in most states, 28 in NSW, 29
+  and 7 of 8 in Victoria. Country-wide (a layer anywhere): NL 29 of 39, 6 of 10; AU 29 of 38, 7 of 8. Not evaluated.
+- **Found by the live replay and fixed:** a gap's words said "Victoria's Heritage Inventory answers there"; read at
+  Goulburn the model took it as applying in NSW. Gap words now speak only of the site's own region, and a line
+  covering several regions shows the country in its brackets.
+- **Tested:** root `npm test` (new `regions.test.mjs`: UK areas identical to the old function on 15 sites at four
+  reaches), `worker/` (24), `web/`, `mcp/test/engine.test.mjs`; `browser-loading` 24/24, `browser-fixtures` 47/47,
+  `browser-run-card`, `browser-web` 33/33 against `wrangler dev`. Gates `gate-outlines-1` (`ba5bedc`) and
+  `gate-outlines-2` (`1773d75`) against `gate-outlines-base` (`1cf3174`): top lines unchanged (60 of 60 with a check,
+  93 must facts, no regressions), and 373 of 373 UK check results identical in reach, must, sources, state, count,
+  nearest and reason; the screen config version moves (`10.1.2-7335d738` to `10.1.2-0cd65a9f`). Live replays
+  (try-requests 47779535116 on main plus a print-only line, 47779552351 on the branch), 20 ha solar unless said:
+  - Zuid-Beijerland (Zuid-Holland): not checked 15 → 12 of 39. NNN crosses the site edge (about 4%); three
+    high-value archaeology areas (nearest 2.7 km, with the national gap kept, so "partly"); a quiet area 1.9 km;
+    peat meadows none on site, partly (the national soil map gap).
+  - Barneveld (Gelderland, no provincial layers): 15 of 38 not checked, as before; scheduled monuments now say
+    "not published as data" alone (the Zuid-Holland gap no longer shows there).
+  - Goulburn (NSW): 13 → 10 of 36. Two state heritage places 1.4 and 1.6 km; licences and contaminated land answer
+    (none in reach).
+  - Ballarat (VIC): 12 → 9 of 36. 135 inventory sites within 5 km, a historic gold mining site crossing about 2% of the
+    site's edge; nine heritage places, nearest 240 m; contaminated land none in reach.
+  - Bullsbrook (WA, 100 ha): 13 → 12 of 36. WA's register answers (none within 2 km).
+- **Found, not changed:** the place label "Ashmore and Cartier Is." for Goulburn and Ballarat (main as well; from the
+  towns layer, not this change). The NNN and other layers with no name field: features with the same title within
+  500 m are merged when counted, so "8 within 5 km" at Zuid-Beijerland was 67 parcels (as Rijksmonumenten already
+  do). Both for Rob.
+
 ## 7 Dec 2026 (~08:00): configuration step (b), machine-made NL and AU drafts
 
 Rob, 06:10: plan first; 06:16 (cards): draft first and outlines next; RVO in place of the EEA for the Netherlands; `au`

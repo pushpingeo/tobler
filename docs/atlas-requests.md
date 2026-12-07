@@ -6,12 +6,14 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
 
 - **7 Dec (morning): from the NL and AU drafts (configuration step b).** Tobler now reads 23 of the atlas's NL and AU
   records as check layers (`catalogue/config/nl.json`, `au.json`; records named in `scripts/draft-config/map.json`).
-  1. **Licence text on nine AU records.** CAPAD (terrestrial and marine), Australian Marine Parks, GBRMP zoning, the
+  1. **Answered (7 Dec, b2): the atlas already had them** in `vocab/licence_overrides.yaml`; Tobler's extractor didn't
+     read that file. It does now. Original ask: **Licence text on nine AU records.** CAPAD (terrestrial and marine), Australian Marine Parks, GBRMP zoning, the
      National and Commonwealth Heritage Lists and World Heritage areas quote a copyright line in the seed's `licence`
      ("Australian Government Department of …, 2025"), so Tobler classes them "stated" (not confirmed for commercial
      use). The 30 Nov pack reply says CC BY 4.0 or CC BY 3.0 from each publisher's catalogue record. Could the record
      quote the licence as the publisher's catalogue states it? Tobler won't upgrade a licence itself.
-  2. **NL and AU province and state outlines** are a call for Rob (new sources). If yes: ABS ASGS 2021 states and
+  2. **Done in Tobler (7 Dec, b2), nothing for the atlas:** `data/ref/nl-areas.json` and `au-areas.json`. Original:
+     **NL and AU province and state outlines** are a call for Rob (new sources). If yes: ABS ASGS 2021 states and
      territories, CBS/PDOK provinces (both CC BY 4.0), generalised like `data/ref/uk-areas.json`. Until then about
      20 state and province layers are gaps in the drafts, not wired by box.
   3. **A `nation` that says the province:** `nl-zeeland-former-landfills` and `nl-noord-holland-former-landfills` say

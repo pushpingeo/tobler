@@ -87,6 +87,8 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    decided with real outlines, never boxes or centre points; a box may only narrow a search before the real test.
    *Checked by review and the place tests.* UK nations and councils are matched on ONS outlines
    (`data/ref/uk-areas.json`, `js/ukareas.js`) since 26 Nov; the boxes that missed England's border strip are gone.
+   Dutch provinces and Australian states likewise since 7 Dec (`nl-areas.json`, `au-areas.json`, CBS and ABS,
+   `scripts/build-region-areas.mjs` in its Action); `regionsNear` merges them, and a name is in one file only.
 3. **The model never does geometry** (*tested*: tool inputs and the summaries it reads). The analyst sees names,
    sizes and at most a centre, never coordinate lists. All geometry is done by tools in code. The one exception is `transform.points`: numbers the
    person typed, copied as given.
@@ -221,7 +223,8 @@ The dated history and reasons are in `docs/decisions.md`; these shape daily work
 
 - **Checks** report found, none found or not checked. A source that doesn't cover a place never answers for it. UK
   nations and councils are matched on ONS outlines (a source's `in`, touched by the site grown by the check's reach;
-  a new council needs `node scripts/build-uk-areas.mjs`); `extent` boxes only at sea. A sea check applies on land
+  a new council needs `node scripts/build-uk-areas.mjs`); NL provinces and AU states the same way (7 Dec); `extent`
+  boxes only at sea. A sea check applies on land
   only with the coast within its reach plus 1 km.
 - **Runs are sealed.** The first run of a skill on a place waits for its plan (1 Dec): one card, in code, saying the
   site, what's planned and what will be checked and how far, from the run's own preview; its button or a pick runs
