@@ -15,6 +15,41 @@ feature with the same dataset title. So two checks can read one layer by differe
 JNCC's three designation filters still share one fetch. Not fixed: the shared 500-feature limit, which can still fill
 with water records before the filter (an atlas request for a server-side `where`, `docs/atlas-requests.md`). Evidence
 shrinks wherever a layer held records no check wanted; counts shouldn't move.
+## 7 Dec 2026 (~00:30): configuration switch-over, `catalogue/config/` is the source (no answer change)
+
+Rob, 22:40: go, with Tidy paused; 23:05 (cards): move `checks.json` to a frozen test copy, and the renames as described.
+- **`catalogue/config/` is edited by hand from now on.** The last `catalogue/checks.json` (version 9) is
+  `test/fixtures/checks-before-switch-over.json`, never edited. `scripts/build-config.mjs` became the one-off
+  `scripts/switch-over-config.mjs`, which made the files from it; `stamp.mjs` no longer generates anything.
+- **Renames (design D):** a check's `reach_km`, `must` and `reach_why` are `default: { reach_km, must, why }`
+  (Tobler's default); a layer's `name_field`, `code_field`, `class_field` and `keep_fields` are `fields: { name, code,
+  class, keep }`; every layer has `role`: `primary`, or `supplementary` for the two marked so (no fallback exists yet,
+  so none is called that). A gap keeps its lines as they were (no role; `supplementary` kept where it was).
+- **No line numbers.** A check's lines are read in its `bound_in` order, each file's layers then its gaps. This gives
+  today's order exactly (the one check with world before UK, `material.main-roads`, says so in its `bound_in`); the
+  converter refuses to write files that wouldn't.
+- **Code is unchanged:** `js/countryconfig.js` puts the files back into the old shape in memory, and refuses what
+  doesn't fit (a `bound_in` file with no lines, lines in a file not in `bound_in`, an unknown field or role, a pending
+  layer, two lines with one id, a region in two files, practice for a non-check). Tests read the catalogue the same way
+  (`test/catalogue.mjs`); `scripts/build-uk-areas.mjs` too.
+- **Versions:** each file has a `version` label, starting at "1", plus a `hash` the run records next to it (`config`
+  in the record), so an edit without a new label still shows. The catalogue is version "10"; the screen config
+  `10.1.2-65a4327e` (from `9.1.2-23c255ce`: the version, key order and practice's source text, no answer).
+- **Proof:** the committed files put back together equal the frozen copy (key order aside); a permanent test converts
+  the frozen copy and puts it back exactly.
+- **Not changed:** `catalogue/assets.json` (its `about` still names `catalogue/checks.json`; Rob asked for the file to
+  be left alone), `docs/decisions.md` history, `docs/atlas-requests.md`.
+- **Tidy:** rules updated in `CLAUDE.md`, the plan and `claude/tidy-brief.md`. Item 1a's check lines, if not yet
+  pushed, go into `catalogue/config/uk.json` (bindings) in the new shape.
+- **Tested:** root `npm test`, `worker/` (24), `web/`, `mcp/test/engine.test.mjs`; `browser-fixtures` 47/47,
+  `browser-run-card`, `browser-loading`, `browser-sheet`, `browser-web` 33/33 against `wrangler dev` (it serves
+  `catalogue/config/*`; `catalogue/checks.json` now 404s). Gate on main `5fe06b9` (`gate-switch-over-base`) and on the
+  branch (`gate-switch-over-1`): the same top lines (60 of 60 with a check; 93 must facts; no regressions). Of 373 check
+  results, every reach and every plan is the same; 364 differ only in practice's reworded source text in
+  `reach_steps`; R6's aerodromes and wind turbines were not checked in the branch run because public Overpass failed
+  (same plan and reach; fault 16); R17's water bodies tie at 0 m and the run named the other as nearest; R17's three
+  live-Overpass checks failed in both runs with different wording.
+
 ## 6 Dec 2026 (~23:30): configuration step 1b, practice applied at run time (no UK answer change)
 
 Rob, 22:40: go, as recommended (design B; `claude/configuration-design.md` in the claude.ai project).
