@@ -2,6 +2,66 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 7 Dec 2026 (~08:00): configuration step (b), machine-made NL and AU drafts
+
+Rob, 06:10: plan first; 06:16 (cards): draft first and outlines next; RVO in place of the EEA for the Netherlands; `au`
+into the OSM copy's markets; new country-only checks listed as candidates, not run.
+- **`catalogue/config/nl.json` and `au.json`, status draft, version 0.1,** written by
+  `scripts/draft-country-config.mjs` from `scripts/draft-config/`. Edit `map.json` and rerun; `npm test` fails if the
+  files aren't what the script makes. Inputs:
+  - `atlas-records.json`: the atlas's seed records read by `extract-atlas-records.py`, with ids worked out by the
+    atlas's own rule (all 68 ids the atlas chat quoted on 5 Dec came out the same), at atlas `ab98622`.
+  - `map.json`: the one hand-made input (which record answers which check, and the gaps), from the atlas chat's table
+    of 5 Dec and the 30 Nov pack replies.
+  - `evidence.json`: live reads of every layer bound (atlas-probe runs 47762945251 and 47767258308): fields and the
+    values seen for each filter and class field. Two of the table's guesses changed on reading: RVO's `beschermin`
+    is HR, VR or VR+HR, and GA's waste facilities hold drop-off shops beside landfills.
+- **Every line says where it came from:** a layer's `drafted_from` (pack, atlas slug, table, licence class) and
+  `evidence`; `approved: null`. Bindings keyed by where the data is (`countries` on the outlines Tobler already has;
+  the record's box at sea, the existing rule).
+- **No Dutch or Australian figure.** `practice` is empty, so every reach and must is Tobler's default; `practice_notes`
+  says so per check (taken from UK practice where the default's why says so). `touched_by` marks the rows the open
+  calls would change: `nitrogen` (bio.sac, bio.spa) and `regime`.
+- **Gaps say their kind:** not looked yet, no source found (`not_published` where it isn't data at all), waits on
+  region outlines, a download only, or a source that measures something else (NL flood depth, the BRP crop parcels).
+  Province and state layers wait on outlines, never a box (invariant 2). New checks (nitrogen, flood depth and
+  defences, native title, bushfire, threatened species, EPBC referrals…) are listed as `candidates`, `runs: false`.
+- **Coverage, counted by the script:** NL 24 of 39 checks that apply on land have a layer, 4 of 10 must-checks; AU 27
+  of 38, 6 of 8 (two partly: state registers missing beside the national ones). Sea checks not counted.
+- **What else changed:**
+  - `checks.json`: 21 checks widened to NL and/or AU. Each country joins `applies.countries`, and its box joins
+    `where_any` behind the UK's (the same test for any site the UK box let in). `ground.council-records` gains
+    `in_for: ["United Kingdom"]`, so its four UK councils still limit UK sites only (`js/checks.js`). `bound_in` gains
+    `nl`, `au`; `CONFIG_PARTS` too.
+  - `eu.json`: the EEA's Natura 2000 and CDDA lines skip the Netherlands (they time out from cloud machines).
+  - `uk.json`: the UK radon grid gains `countries: ["United Kingdom"]`. It had only a box, and once radon was
+    widened it answered for Dutch and Australian sites (the first branch replay showed it). No UK answer changes. A
+    test now checks no other country's layer answers for an NL or AU site, and the script refuses to widen past one.
+  - `js/layerfilter.js`: a filter may be `contains` (design D), shared by the check's count and the fetch.
+    `fetchFilter` keeps what any one filter keeps when they include `contains`; a values-only union kept nothing, and
+    the first live NL run said no Natura 2000 site within 10 km of the Haringvliet (fixed and tested before merging).
+  - `js/config.js`: `au` in `osmSnapshotMarkets`. Every kind the checks use sits in a group every AU region had at
+    spec v1, so the states still on v1 until 8 Dec hold them.
+- **Not changed:** UK practice, `catalogue/assets.json` (the wind extensions), offshore matching to a country's
+  waters, fallback bindings (rule 7), the EEA lines for other EU countries.
+- **Licences kept as the atlas gives them:** nine AU layers class "stated" (copyright lines in the seed), not open;
+  asked of the atlas (`docs/atlas-requests.md`, 7 Dec).
+- **Tested:** root `npm test`, `worker/` (24), `web/`, `mcp/test/engine.test.mjs`; `browser-loading` 24/24,
+  `browser-fixtures` 47/47, `browser-run-card`, `browser-web` 33/33 against `wrangler dev` (it serves `nl.json` and
+  `au.json`). Gate on `9e8dfe4` (`gate-nl-au-base`), on the branch's first commit (`gate-nl-au-1`) and its last
+  (`gate-nl-au-2`, `0a24ca1`): the same top lines (60 of 60 with a check; 93 must facts; no regressions), and 373 of
+  373 UK check results identical in reach, must, sources, state, count, nearest and reason; only the screen config
+  version moves (`10.1.2-65a4327e` to `10.1.2-7335d738`). Live replays (try-requests) of a 20 ha solar site 1 km NE of
+  Zuid-Beijerland and a 100 ha one 2 km NE of Bullsbrook, on main and the branch:
+  - **Zuid-Beijerland:** before, 3 of 19 checks unanswered: the EEA's SAC, SPA and CDDA services answered 503, so
+    biodiversity was "insufficient evidence". After, 15 of 39 unanswered (the NL gaps, 6 of them must), but the
+    Haringvliet is found 1.8 km away as SAC and SPA (with Hollands Diep and Krammer-Volkerak), and three
+    Rijksmonumenten within 2 km.
+  - **Bullsbrook:** before, 1 of 17 unanswered (CAPAD's must-check had no source). After, 13 of 36 unanswered, but
+    CAPAD finds a protected area crossing the site and Walyunga National Park 4.8 km away; the national heritage
+    lists answer, the state registers are a gap.
+  - Overpass was down in both before-runs; the OSM copy answered for both NL runs and the AU after-run.
+
 ## 6 Dec 2026 (~22:15): tidy, Found: home addresses in the evidence (branch `tidy/found-evidence-filter`, gated)
 
 Found while starting 1a. `air.permitted-sites` fetched SEPA's whole "Granted authorisations" layer and dropped the

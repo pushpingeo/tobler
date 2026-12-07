@@ -4,6 +4,23 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **7 Dec (morning): from the NL and AU drafts (configuration step b).** Tobler now reads 23 of the atlas's NL and AU
+  records as check layers (`catalogue/config/nl.json`, `au.json`; records named in `scripts/draft-config/map.json`).
+  1. **Licence text on nine AU records.** CAPAD (terrestrial and marine), Australian Marine Parks, GBRMP zoning, the
+     National and Commonwealth Heritage Lists and World Heritage areas quote a copyright line in the seed's `licence`
+     ("Australian Government Department of …, 2025"), so Tobler classes them "stated" (not confirmed for commercial
+     use). The 30 Nov pack reply says CC BY 4.0 or CC BY 3.0 from each publisher's catalogue record. Could the record
+     quote the licence as the publisher's catalogue states it? Tobler won't upgrade a licence itself.
+  2. **NL and AU province and state outlines** are a call for Rob (new sources). If yes: ABS ASGS 2021 states and
+     territories, CBS/PDOK provinces (both CC BY 4.0), generalised like `data/ref/uk-areas.json`. Until then about
+     20 state and province layers are gaps in the drafts, not wired by box.
+  3. **A `nation` that says the province:** `nl-zeeland-former-landfills` and `nl-noord-holland-former-landfills` say
+     `nation: Netherlands` but cover one province each. Tobler treats them as provincial.
+  4. **Still downloads only, a call for Rob:** the national NNN, the BRO soil map and Provinciaal Landschapsbeleid
+     (30 Nov). They're NL must-check gaps (`bio.national-sites`, `ground.peat`, `landscape.national-landscapes`).
+  5. **`fetch_features` answers over 60 kB** (RVO's Natura 2000, CAPAD) cut off in Tobler's probe log;
+     `include_geometry: false` read them whole. Nothing to change, noted for whoever probes next.
+
 - **6 Dec (night): an attribute filter on `fetch_features`.** Several Tobler checks read one layer and keep a part of
   it (JNCC's offshore sites by designation; SEPA's "Granted authorisations" by `regulatory_area`). Tobler filters after
   fetching, so the 500-feature limit is spent on records no check wants. SEPA's layer is 114,727 water records
