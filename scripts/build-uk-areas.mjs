@@ -2,7 +2,8 @@
 // from the Office for National Statistics' Open Geography Portal (Open Government Licence v3.0). The checks use them to
 // decide which nation's or council's layers a site's reach touches (invariant 2: real outlines, never boxes).
 // Usage: node scripts/build-uk-areas.mjs
-// Councils: every name in an `in` list in catalogue/checks.json that isn't a nation.
+// Councils: every name in an `in` list in the checks' layers (catalogue/config/, put together by js/countryconfig.js)
+// that isn't a nation.
 //
 // Source editions: Countries (December 2025) Boundaries UK BGC, and Local Authority Districts (May 2025) Boundaries
 // UK BGC: generalised to 20 m and clipped to the coastline (mean high water). The portal stores them in British
@@ -11,6 +12,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { catalogueSync } from "../js/countryconfig.js";
 
 const BASE = "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services";
 const NATIONS = { service: "Countries_December_2025_Boundaries_UK_BGC", code: "CTRY25CD", name: "CTRY25NM", edition: "Countries (December 2025) Boundaries UK BGC" };
@@ -20,7 +22,7 @@ export const NATION_NAMES = ["England", "Wales", "Scotland", "Northern Ireland"]
 const tmp = "/tmp/uk-areas";
 mkdirSync(tmp, { recursive: true });
 
-const checks = JSON.parse(readFileSync("catalogue/checks.json", "utf8"));
+const { catalogue: checks } = catalogueSync((p) => JSON.parse(readFileSync(p, "utf8")));
 const named = new Set();
 for (const c of checks.checks) {
   for (const n of c.applies?.in || []) named.add(n);

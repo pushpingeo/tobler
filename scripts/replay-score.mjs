@@ -24,7 +24,7 @@
 // and beyond_reach. not_checked, check_not_run and no_check are counted apart, so a gap is never scored as a pass
 // or hidden as a miss.
 
-// Expected kind → the checks that should find it (catalogue/checks.json ids), and how a match is made: by name, or
+// Expected kind → the checks that should find it (catalogue/config/checks.json ids), and how a match is made: by name, or
 // by class (any feature the check returns, for kinds that are a class rather than a named feature).
 export const KIND_CHECKS = [
   [/^(potential )?SPA$/i, ["bio.spa"], "name"],

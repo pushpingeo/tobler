@@ -1,5 +1,5 @@
 // Search distance (package A, 26 Nov 2026): each check's reach is the only search distance. The check owns its
-// default (catalogue/checks.json, by scale); the asset extends it where there's a stated reason
+// default (catalogue/config/checks.json, by scale); the asset extends it where there's a stated reason
 // (catalogue/assets.json); the person's own distances override both. One reporting ladder for every check, the map's
 // rings and the card's slider. Replaces near/close/wider (catalogue/distances.json), which old runs still carry and
 // still open with (read, not re-run). Pure, no DOM: the run, the page, the scripts and the tests share it.

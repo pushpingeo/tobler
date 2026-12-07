@@ -31,7 +31,7 @@ export function licenceLabel(text, cls) {
   return clip(t, 60);
 }
 
-// A check's search words: its own (catalogue/checks.json "search"), or its label without the brackets.
+// A check's search words: its own (catalogue/config/checks.json "search"), or its label without the brackets.
 export function wordsForCheck(check) {
   if (Array.isArray(check?.search) && check.search.length) return check.search.slice(0, MAX_WORDS);
   const label = String(check?.label || "").replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim();

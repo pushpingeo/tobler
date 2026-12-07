@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
 import { gapsToSearch, wordsForCheck, licenceLabel, namesEnough, latestEditions, pickLayer, offerFor, offerLines, offerSummary, bringIn, bringInReply, plainWhy } from "../js/bringin.js";
+import { readCatalogue } from "./catalogue.mjs";
 
-const checksCat = JSON.parse(readFileSync(new URL("../catalogue/checks.json", import.meta.url), "utf8"));
+const checksCat = readCatalogue();
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
 

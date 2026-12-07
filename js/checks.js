@@ -1,5 +1,5 @@
 // Checks (plan item 1): which checks apply to a site, how far each looks, and how each answer is read, all from
-// catalogue/checks.json. A check is a measurement, not a judgement: it comes back as found, none found, or not checked
+// catalogue/config/checks.json. A check is a measurement, not a judgement: it comes back as found, none found, or not checked
 // with the reason, and the analyst judges what it means. Pure (no DOM, no fetching), so the run, the card, the report
 // and the tests share it. The run (js/ntrrun.js) does the fetching with the existing tools and hands the outputs here.
 

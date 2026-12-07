@@ -1,5 +1,5 @@
 // The screen config (work package R, step 2; 30 Nov 2026): what a screen is, as one versioned input. Today it's built
-// in code from the files that already hold it (catalogue/checks.json, catalogue/assets.json, the industry profile), so
+// in code from the files that already hold it (catalogue/config/, put together by js/countryconfig.js; catalogue/assets.json, the industry profile), so
 // nothing changes for any answer; the run record names it (screen_config: { id, version }). The shape is the one Rob
 // agreed on 30 Nov, with the asset parts in it from the start, so a country's reference screen (the Netherlands next)
 // and an account's variant of one are the same kind of document. Design: claude/configurable-screens-and-mcp-2026-11-30.md.
@@ -21,7 +21,7 @@ function hash8(text) {
   return h.toString(16).padStart(8, "0");
 }
 
-// checks: catalogue/checks.json; assets: catalogue/assets.json; profile: the industry profile (energy.json).
+// checks: the catalogue (catalogue/config/, put together by js/countryconfig.js); assets: catalogue/assets.json; profile: the industry profile (energy.json).
 // rules: what the run holds fixed (the flag limit, the ladder, the furthest fetch), passed in by js/ntrrun.js so the
 // numbers stay where they are defined.
 // files: catalogue/config/'s parts as read (js/countryconfig.js); with them the config carries each country's practice
@@ -49,7 +49,7 @@ export function buildScreenConfig({ checks, assets, profile, rules = {}, id = "d
   const config = {
     schema: SCREEN_CONFIG_SCHEMA, id, version, markets,
     label: profile?.label ? `${profile.label} screen` : "Screen",
-    built_from: { checks: `catalogue/checks.json@${checks.version ?? "?"}`, assets: `catalogue/assets.json@${assets.version ?? "?"}`, profile: profile ? `${profile.id}@${profile.version ?? "?"}` : null },
+    built_from: { checks: `catalogue/config/checks.json@${checks.version ?? "?"}`, assets: `catalogue/assets.json@${assets.version ?? "?"}`, profile: profile ? `${profile.id}@${profile.version ?? "?"}` : null },
     ...body,
   };
   // The files' own notes (about, fields) aren't part of what's screened, but code that still reads the old shapes

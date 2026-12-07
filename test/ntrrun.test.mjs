@@ -17,6 +17,7 @@ import { laeaInverse } from "../js/areabudget.js";
 import { budgetRules, resolveDeductions, classMatches } from "../js/developable.js";
 import { BUDGET_RULE_IDS, BUDGET_ASSETS } from "../js/placetools.js";
 import { finishTurn } from "../js/runreply.js";
+import { readCatalogue } from "./catalogue.mjs";
 // The plan comes first (plan step 2, 1 Dec): a first run of a skill on a place is held with what it would do, and
 // the card's button sends it. This is that button; anything that isn't a plan comes back as it is.
 const go = async (t, tool, input) => { const o = await t.exec(tool, input); if (o?.held !== "plan") return o; t.approvePending(input.place); return t.exec(tool, input); };
@@ -28,7 +29,7 @@ const test = async (name, fn) => { await fn(); passed++; console.log("ok", name)
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const table = JSON.parse(read("../catalogue/assets.json"));
 const trusted = JSON.parse(read("../catalogue/trusted.json"));
-const checksCat = JSON.parse(read("../catalogue/checks.json"));
+const checksCat = readCatalogue();
 const BASELINE_IDS = new Set(checksCat.checks.flatMap((c) => c.sources.map((s) => s.atlas_id)).filter(Boolean));
 // The screen's skill is private (B3): the page has its name and version from tobler-api's /skills (a stand-in here).
 const MANIFEST = JSON.parse(read("fixtures/skills-manifest.json")).skills;

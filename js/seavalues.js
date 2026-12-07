@@ -1,7 +1,7 @@
 // Values read off rasters at sea, done in code as part of a screen's baseline (not left to the analyst's searches):
 // - water depth over the site: the shared elevation tool (js/elevation.js) shown as depth (depth = -elevation).
 // - vessel traffic from AIS, from EMODnet Human Activities' vessel density (hours per km² a month, 1 km cells, EU waters
-//   and neighbours), read with WMS GetFeatureInfo: at the site, and on two rings out to the traffic check's read_km (catalogue/checks.json), so a lane
+//   and neighbours), read with WMS GetFeatureInfo: at the site, and on two rings out to the traffic check's read_km (catalogue/config/checks.json), so a lane
 //   just off the site still shows. 2023 is asked for explicitly: EMODnet's default year, 2024, lost satellite AIS data
 //   from June (its own note).
 // Both services send CORS headers, so the page calls them directly. Sources, licences and URLs: catalogue/trusted.json

@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import * as turf from "../js/vendor/turf.js";
 import { osmAnswers, osmQuery, OSM_KINDS, elementGeometry } from "../js/osmchecks.js";
+import { readCatalogue } from "./catalogue.mjs";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
@@ -153,7 +154,7 @@ await test("minor roads stay out of the main roads check: their own kind, group 
   for (const t of ["tertiary", "unclassified", "residential", "service", "track"]) {
     assert.ok(!OSM_KINDS["main road"].match({ highway: t }) && !OSM_KINDS["b road"].match({ highway: t }), t);
   }
-  const checks = JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(new URL("../catalogue/checks.json", import.meta.url), "utf8")));
+  const checks = readCatalogue();
   for (const c of checks.checks) {
     const kinds = c.sources.map((x) => x.osm).filter(Boolean);
     if (kinds.some((k) => /^(main|b) road$/.test(k))) assert.ok(!kinds.includes("minor road"), `${c.id}: a main roads check never reads minor roads`);

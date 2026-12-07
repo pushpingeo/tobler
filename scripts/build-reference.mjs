@@ -60,7 +60,7 @@ coastline is accurate to roughly a kilometre, so site-scale work uses OpenStreet
 
 ## UK nations and councils
 
-\`uk-areas.json\`: the four nations and the councils that \`catalogue/checks.json\` names (\`in\`), from the Office for
+\`uk-areas.json\`: the four nations and the councils that the checks' layers (\`catalogue/config/\`) name (\`in\`), from the Office for
 National Statistics' Open Geography Portal: Countries (December 2025) and Local Authority Districts (May 2025),
 generalised (BGC) outlines clipped to the coastline, simplified to within 100 m, islands under 0.5 km² left out.
 Open Government Licence v3.0. Source: Office for National Statistics licensed under the Open Government Licence

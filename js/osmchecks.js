@@ -7,7 +7,7 @@ import * as turf from "./vendor/turf.js";
 import { geometryDistanceKm } from "./datatools.js";
 import { relationFieldsAll } from "./relation.js";
 
-// The kinds a check can ask for (catalogue/checks.json "osm"). sel: Overpass selectors (the bbox is added);
+// The kinds a check can ask for (catalogue/config/checks.json "osm"). sel: Overpass selectors (the bbox is added);
 // match: the same rule on a feature's tags, to sort one combined answer back into kinds; name: a fallback name.
 export const OSM_KINDS = {
   "power line": { sel: ['way["power"="line"]'], match: (t) => t.power === "line", name: (t) => `Power line${t.voltage ? ` (${kv(t.voltage)})` : ""}`, line: true },

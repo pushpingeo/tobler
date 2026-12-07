@@ -45,8 +45,8 @@ await test("the analyst is told the industry and what's coming; energy's checks 
   assert.match(line, /^Industry: Environment and Energy \(screening method: environmental constraints and E&S risk/);
   assert.match(line, /Coming soon: Construction; Infrastructure; Property; Mining; Data centres\./);
   assert.equal(industryNote(null, index), "");
-  assert.equal(energy.checks.from, "catalogue/checks.json");
-  assert.equal(trusted.baseline, undefined, "the baseline layers moved to catalogue/checks.json");
+  assert.equal(energy.checks.from, "catalogue/config/");
+  assert.equal(trusted.baseline, undefined, "the baseline layers moved to the checks (catalogue/config/ since 7 Dec)");
   assert.deepEqual(readDecision("MAJOR ISSUE", ""), { value: "major issue", why: "" });
 });
 

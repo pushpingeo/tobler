@@ -11,7 +11,8 @@ import { settleDecision } from "../js/industry.js";
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
 import { OSM_KINDS } from "../js/osmchecks.js";
-const cat = JSON.parse(readFileSync(new URL("../catalogue/checks.json", import.meta.url), "utf8"));
+import { readCatalogue } from "./catalogue.mjs";
+const cat = readCatalogue();
 const box = (lon, lat, d = 0.05) => [lon - d, lat - d, lon + d, lat + d];
 // UK nations and councils on their real outlines (data/ref/uk-areas.json), as the run measures them.
 const UK = JSON.parse(readFileSync(new URL("../data/ref/uk-areas.json", import.meta.url), "utf8"));
@@ -23,7 +24,7 @@ const ids = (plans) => plans.map((p) => p.check.id);
 await test("the catalogue: twelve topics plus Indigenous Peoples for global work; every check sound", () => {
   const topics = cat.topics.map((t) => t.id);
   assert.equal(topics.filter((t) => t !== "indigenous").length, 12);
-  assert.equal(cat.version, "9");
+  assert.equal(cat.version, "10", "10 since switch-over (7 Dec): the configuration files are the source");
   assert.ok(topics.includes("topography") && topics.includes("hazards"));
   assert.equal(cat.scales, undefined, "one ladder for every check (js/reach.js), not a band set per scale");
   const seen = new Set();

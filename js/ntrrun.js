@@ -449,7 +449,7 @@ export async function gatherChecks(run, { preview = false } = {}) {
   const offshore = !!describe.offshore;
   // The one coordinate system every output of this run shows (invariant 10), chosen while the checks run. Never throws.
   const presentationP = preview ? null : presentationCrs({ feature: fp.feature, ref: host.ref, grids: host.grids || null, epsg: host.epsg || null });
-  // Checks, in code, before the analyst starts (catalogue/checks.json; js/checks.js): every check that applies to
+  // Checks, in code, before the analyst starts (catalogue/config/checks.json; js/checks.js): every check that applies to
   // this site, at this scale, comes back found, none found or not checked with the reason, so the essentials never
   // depend on a lucky catalogue search and a topic with no data shows as a gap, never as silence.
   const config = configFor(host);

@@ -1,65 +1,107 @@
-// Configuration, step 1 (6 Dec 2026; design: claude/configuration-design.md, sections A to D and G). The catalogue in
-// three parts, as files under catalogue/config/:
-//   checks.json  the check, global: what it means, its answer, where it applies, and Tobler's default reach and must
-//                (reach_km, must, reach_why: today's values, most from UK practice, and labelled so).
+// Configuration (design: claude/configuration-design.md, sections A to D and G). The catalogue in three parts, as the
+// files under catalogue/config/, which are the source since switch-over (7 Dec 2026; edit these):
+//   checks.json  the check, global: what it means, its answer, where it applies, and Tobler's default
+//                (default: { reach_km, must, why }; most taken from UK practice, and labelled so).
 //   <country>.json, one per country or wider region (uk, world, eu, us):
 //     practice   keyed by where the site is: reach and must per check, each with its why and source (uk only today).
-//     bindings   keyed by where the data is: the layer that answers a check, its record, coverage and fields.
-//     gaps       a check's region with no layer yet (today's "pending" sources), with the reason and who to ask.
-// Until switch-over day the files are generated from catalogue/checks.json by scripts/build-config.mjs (run by
-// scripts/stamp.mjs), so lines can still be added there in today's format. This file puts them back together into
-// today's catalogue, exactly: test/countryconfig.test.mjs checks the result is byte-identical to checks.json, so the
-// screen config's version, and every answer, are unchanged. Since step 1b (6 Dec) practice is applied at run time:
-// js/reach.js resolveReaches takes it second, after Tobler's default, by the countries the site is in, and records each
-// step; the test checks UK practice equals the default it replaces, so no UK answer changed.
+//     bindings   keyed by where the data is: the layer that answers a check, its record, coverage, fields
+//                ({ name, code, class, keep }) and role (primary, or supplementary).
+//     gaps       a check's region with no layer yet, with the reason and who to ask.
+// A check's bound_in lists the files that hold its lines, in the order they're read: each file's layers, then its
+// gaps. This file puts them back into the catalogue's old shape in memory (sources on the check; reach_km, must and
+// reach_why; name_field and the rest), so the code that reads the catalogue didn't change at switch-over. Practice is
+// applied at run time (step 1b): js/reach.js resolveReaches takes it second, after Tobler's default, by the countries
+// the site is in, and records each step. The files were made once from the last checks.json by
+// scripts/switch-over-config.mjs; that checks.json is kept frozen in test/fixtures/.
 
-// The country and region files, in the order they're read. A check's `bound_in` names the ones that hold its layers.
+// The country and region files, in the order they're read.
 export const CONFIG_PARTS = ["uk", "world", "eu", "us"];
 export const configPath = (part) => `catalogue/config/${part}.json`;
 export const CONFIG_CHECKS = "catalogue/config/checks.json";
+// Tobler's default on a check, as the files name it → the catalogue's old names.
+export const CHECK_DEFAULT = { reach_km: "reach_km", must: "must", why: "reach_why" };
+// A layer's fields, as the files name them → the catalogue's old names.
+export const FIELD_NAMES = { name: "name_field", code: "code_field", class: "class_field", keep: "keep_fields" };
+export const ROLES = ["primary", "supplementary"];
 
-// Fields the generator adds to a binding or gap, taken off when the catalogue is put back together.
-const ADDED = new Set(["id", "order"]);
-const strip = (b) => Object.fromEntries(Object.entries(b).filter(([k]) => !ADDED.has(k)));
+// A layer or gap line back in the old shape: no id, fields unfolded where they were, supplementary from the role.
+function fromLine(line, where) {
+  const out = {};
+  for (const [k, v] of Object.entries(line)) {
+    if (k === "id" || k === "role") continue;
+    if (k === "fields") {
+      for (const [f, x] of Object.entries(v || {})) {
+        if (!(f in FIELD_NAMES)) throw new Error(`configuration: ${line.id} has a field "${f}" (known: ${Object.keys(FIELD_NAMES).join(", ")})`);
+        out[FIELD_NAMES[f]] = x;
+      }
+      continue;
+    }
+    out[k] = v;
+  }
+  if (where === "bindings") {
+    if (!ROLES.includes(line.role)) throw new Error(`configuration: ${line.id} has role ${JSON.stringify(line.role)} (known: ${ROLES.join(", ")})`);
+    if (line.pending) throw new Error(`configuration: ${line.id} is pending: it belongs in gaps`);
+    if (line.role === "supplementary") out.supplementary = true;
+  } else if (!line.pending) throw new Error(`configuration: ${line.id} is in gaps but isn't pending`);
+  return out;
+}
 
 // checksFile: catalogue/config/checks.json; parts: { uk, world, eu, us } (the parsed files). Returns the catalogue in
-// checks.json's shape. Throws if a check's layers aren't where its bound_in says, or two lines claim one position.
+// its old shape. Throws, rather than guessing, if a check's lines aren't where its bound_in says, a line names no
+// check, or two lines share an id.
 export function assembleCatalogue(checksFile, parts) {
-  const lines = new Map(); // check id → [{ order, line, part }]
+  const lines = new Map(); // `${part} ${check id}` → { bindings, gaps }
+  const ids = new Set();
   for (const name of CONFIG_PARTS) {
     const f = parts?.[name];
     if (!f) throw new Error(`configuration: ${configPath(name)} is missing`);
     for (const kind of ["bindings", "gaps"]) {
       for (const [id, list] of Object.entries(f[kind] || {})) {
+        const key = `${name} ${id}`;
+        if (!lines.has(key)) lines.set(key, { bindings: [], gaps: [], used: false });
         for (const line of list) {
-          if (!lines.has(id)) lines.set(id, []);
-          lines.get(id).push({ order: line.order, line: strip(line), part: name });
+          if (!line.id || ids.has(line.id)) throw new Error(`configuration: ${configPath(name)} has ${line.id ? `two lines ${line.id}` : `a line for ${id} with no id`}`);
+          ids.add(line.id);
+          lines.get(key)[kind].push(fromLine(line, kind));
         }
       }
     }
   }
   const known = new Set(checksFile.checks.map((c) => c.id));
-  for (const id of lines.keys()) if (!known.has(id)) throw new Error(`configuration: layers for ${id}, which isn't a check`);
+  for (const key of lines.keys()) { const id = key.split(" ")[1]; if (!known.has(id)) throw new Error(`configuration: layers for ${id}, which isn't a check`); }
   const out = {};
   for (const [k, v] of Object.entries(checksFile)) {
-    if (k === "generated_from" || k === "schema") continue;
+    if (k === "schema" || k === "about_files") continue;
     if (k === "areas_in") { out.areas = parts[v]?.regions ?? null; continue; }
     if (k !== "checks") { out[k] = v; continue; }
     out.checks = v.map((c) => {
-      const mine = (lines.get(c.id) || []).sort((a, b) => a.order - b.order);
-      mine.forEach((m, i) => { if (m.order !== i) throw new Error(`configuration: ${c.id} has layers out of order (${mine.map((x) => x.order).join(", ")})`); });
-      const where = [...new Set(mine.map((m) => m.part))];
-      const said = c.bound_in || [];
-      if (where.length !== said.length || where.some((p) => !said.includes(p))) throw new Error(`configuration: ${c.id} says its layers are in ${said.join(", ") || "none"}, found in ${where.join(", ") || "none"}`);
       const check = {};
       for (const [k, x] of Object.entries(c)) {
-        if (k === "bound_in") check.sources = mine.map((m) => m.line);
-        else check[k] = x;
+        if (k === "default") { for (const [d, y] of Object.entries(x || {})) { if (!(d in CHECK_DEFAULT)) throw new Error(`configuration: ${c.id}'s default has "${d}"`); check[CHECK_DEFAULT[d]] = y; } continue; }
+        if (k !== "bound_in") { check[k] = x; continue; }
+        check.sources = x.flatMap((p) => {
+          const got = lines.get(`${p} ${c.id}`);
+          if (!got || (!got.bindings.length && !got.gaps.length)) throw new Error(`configuration: ${c.id} says its layers are in ${p}, found none there`);
+          got.used = true;
+          return [...got.bindings, ...got.gaps];
+        });
       }
       return check;
     });
   }
+  for (const [key, got] of lines) if (!got.used && (got.bindings.length || got.gaps.length)) {
+    const [p, id] = key.split(" ");
+    throw new Error(`configuration: ${id} has layers in ${p}, which its bound_in doesn't list`);
+  }
   return out;
+}
+
+// A stable 8-character hash of a file as read (FNV-1a over its JSON), the same in Node and the browser: what a run
+// records next to a file's version label, so an edit without a new label still shows.
+function hash8(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, "0");
 }
 
 // What the run needs from the files beyond the catalogue (step 1b, 6 Dec): each file's version and status, the practice
@@ -71,9 +113,13 @@ export function configParts(files) {
   const parts = {}, practice = {}, regions = {};
   for (const p of CONFIG_PARTS) {
     const f = files[p];
-    parts[p] = { version: f.version ?? null, status: f.status ?? null, ...(f.country ? { country: f.country } : {}) };
+    parts[p] = { version: f.version ?? null, hash: hash8(JSON.stringify(f)), status: f.status ?? null, ...(f.country ? { country: f.country } : {}) };
     if (f.country && f.practice?.length) practice[f.country] = { part: p, version: f.version ?? null, status: f.status ?? null, rows: f.practice };
-    for (const kind of ["bindings", "gaps"]) for (const list of Object.values(f[kind] || {})) for (const b of list) if (b.region != null) regions[b.region] = p;
+    for (const kind of ["bindings", "gaps"]) for (const list of Object.values(f[kind] || {})) for (const b of list) {
+      if (b.region == null) continue;
+      if (regions[b.region] && regions[b.region] !== p) throw new Error(`configuration: the region "${b.region}" is in both ${regions[b.region]} and ${p}`);
+      regions[b.region] = p;
+    }
   }
   return { parts, practice, regions };
 }
@@ -88,7 +134,13 @@ export function configUsed(cp, { countries = [], regions = [] } = {}) {
   for (const c of countries) if (cp.practice[c]) add(cp.practice[c].part, "practice");
   for (const r of regions) if (cp.regions[r]) add(cp.regions[r], "layers");
   return CONFIG_PARTS.filter((p) => use.has(p)).map((p) => ({ country: p, ...(cp.parts[p].country ? { name: cp.parts[p].country } : {}),
-    version: cp.parts[p].version, status: cp.parts[p].status, for: ["practice", "layers"].filter((w) => use.get(p).has(w)) }));
+    version: cp.parts[p].version, hash: cp.parts[p].hash, status: cp.parts[p].status, for: ["practice", "layers"].filter((w) => use.get(p).has(w)) }));
+}
+
+// The same from a reader that returns parsed JSON at once (Node scripts and tests): read(path) → object.
+export function catalogueSync(read) {
+  const files = Object.fromEntries(CONFIG_PARTS.map((p) => [p, read(configPath(p))]));
+  return { catalogue: assembleCatalogue(read(CONFIG_CHECKS), files), files: { checks: read(CONFIG_CHECKS), ...files } };
 }
 
 // Read everything with read(path, "json") and put the catalogue together: what js/core.js's loadCore calls.

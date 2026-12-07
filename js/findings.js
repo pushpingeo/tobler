@@ -1,4 +1,4 @@
-// How findings are drawn: by topic (the neutral topics in catalogue/checks.json), with distance as emphasis, big
+// How findings are drawn: by topic (the neutral topics in catalogue/config/checks.json), with distance as emphasis, big
 // areas kept quiet underneath, and labels only where they help. No DOM, so it's testable; the page draws with it.
 //
 // Colours (24 Nov, revised 26 Nov): a map puts every colour beside every other, and no set of more than three hues
@@ -10,7 +10,7 @@
 // before; teal and magenta are close only for deuteranopes (ΔE 5.2, normal 27.6).
 const GREEN = "#008300", BLUE = "#2a78d6", OCHRE = "#c98500", YELLOW = "#d4b000", TEAL = "#0f9e9e", MAGENTA = "#d55181", VIOLET = "#6250d6", GREY = "#5f6b73";
 
-// Labels match catalogue/checks.json (a test keeps them in step); short names are for the run card's flags.
+// Labels match catalogue/config/checks.json (a test keeps them in step); short names are for the run card's flags.
 export const TOPICS = {
   biodiversity: { label: "Biodiversity", short: "Biodiversity", colour: GREEN },
   "landscape-visual": { label: "Landscape and visual", short: "Landscape", colour: GREEN },

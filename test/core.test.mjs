@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { loadCore, loadProfile, createCore, skillNamesFor, conversationSkillNames, CORE_FILES } from "../js/core.js";
 import { SKILLS_MANIFEST, isSkillMarker } from "../js/skillref.js";
 import { catalogueOf } from "../js/screenconfig.js";
+import { readCatalogue } from "./catalogue.mjs";
 
 // The skills the model reads are named by tobler-api's /skills (B3); here, its stand-in.
 const read = async (path, kind) => (path === SKILLS_MANIFEST ? JSON.parse(readFileSync("test/fixtures/skills-manifest.json", "utf8"))
@@ -22,8 +23,8 @@ await test("loads every core file and the profile's skills: the conversation's, 
   assert.deepEqual(skillNamesFor(data.profile).sort(), Object.keys(data.skills).sort());
 });
 
-await test("the check catalogue is put together from catalogue/config/, byte for byte today's checks.json (configuration step 1)", () => {
-  assert.equal(JSON.stringify(data.checks), JSON.stringify(json("catalogue/checks.json")));
+await test("the check catalogue is put together from catalogue/config/ (the source since switch-over)", () => {
+  assert.deepEqual(data.checks, readCatalogue());
   assert.deepEqual(Object.keys(data.config).sort(), ["checks", "eu", "uk", "us", "world"]);
 });
 
@@ -87,7 +88,7 @@ await test("createCore: the host gets the files, the config and the screening, o
   assert.deepEqual(host.anchors, json("catalogue/anchors.json").sources);
   assert.deepEqual(host.trusted, json("catalogue/trusted.json"));
   assert.equal(host.profile().id, "energy");
-  assert.deepEqual(catalogueOf(host.config()), json("catalogue/checks.json"));
+  assert.deepEqual(catalogueOf(host.config()), readCatalogue());
   assert.equal(host.config().id, "default");
   assert.equal(typeof host.screening.screen, "function");
   assert.equal(host.screening.assetTable().assets.solar.label, json("catalogue/assets.json").assets.solar.label);

@@ -1,10 +1,9 @@
 {
- "schema": "tobler-config/0",
+ "schema": "tobler-config/1",
  "about": "The United Kingdom: its practice (keyed by where the site is) and the layers that answer checks for its nations, councils and waters (keyed by where the data is).",
- "generated_from": "catalogue/checks.json@9 sha1:bf9aefb1",
  "part": "uk",
  "country": "United Kingdom",
- "version": "9-bf9aefb1",
+ "version": "1",
  "status": "evaluated",
  "how": "the replay gate, as a whole (8 sites, 60 of 93 must facts); not reviewed binding by binding",
  "regions": {
@@ -23,7 +22,7 @@
    "must": true,
    "why": "International sites: 10 km in UK practice (CIEEM preliminary ecological appraisal desk studies; wind and solar scoping reports)",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -37,7 +36,7 @@
    "must": true,
    "why": "International sites: 10 km in UK practice; bird SPAs further for wind (functional linkage), set by the asset type later with a reason",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -51,7 +50,7 @@
    "must": true,
    "why": "International sites: 10 km in UK practice (CIEEM desk studies)",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -65,7 +64,7 @@
    "must": true,
    "why": "National sites (SSSI and equivalents): 2 to 5 km in UK practice",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -79,7 +78,7 @@
    "must": true,
    "why": "As for international sites. The UK's own marine layers (MCZ, NCMPA, NI MPAs, JNCC offshore) are open; WDPA adds sites outside the UK",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -93,7 +92,7 @@
    "must": false,
    "why": "Irreplaceable habitat: 1 km in CIEEM practice for ancient woodland and priority habitats",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -107,7 +106,7 @@
    "must": false,
    "why": "Natural England's zones say which developments need consulting on, read for the site itself",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -121,7 +120,7 @@
    "must": false,
    "why": "Wide-ranging species: underwater noise and vessel effects reach tens of kilometres",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -135,7 +134,7 @@
    "must": false,
    "why": "Sediment plumes and spill reach",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -149,7 +148,7 @@
    "must": false,
    "why": "As for international sites",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -163,7 +162,7 @@
    "must": false,
    "why": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -177,7 +176,7 @@
    "must": false,
    "why": "Sensitive receptors for noise, air quality and construction traffic. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -191,7 +190,7 @@
    "must": false,
    "why": "Sensitive receptors for noise, air quality and emergency access. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -205,7 +204,7 @@
    "must": false,
    "why": "The land the site takes: in higher classes, new homes and workplaces need radon protection; class 2 and above, measurement is advised.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -219,7 +218,7 @@
    "must": false,
    "why": "Footpaths and bridleways across or beside the site: a diversion or closure needs an order, and walkers are visual receptors.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -233,7 +232,7 @@
    "must": false,
    "why": "Sources of emissions, odour and noise near the site, and of past contamination.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -247,7 +246,7 @@
    "must": false,
    "why": "The land the site takes: in a high risk area, a coal mining risk assessment goes with a planning application.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -261,7 +260,7 @@
    "must": false,
    "why": "Ground rupture on the fault itself, and shaking near it; a first look, not a seismic hazard assessment.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -275,7 +274,7 @@
    "must": false,
    "why": "Rules for ships apply inside the area; distance doesn't matter",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -285,7 +284,7 @@
    "must": false,
    "why": "Read on the site and out to read_km, by scale (the former close band); not a search distance",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -299,7 +298,7 @@
    "must": false,
    "why": "Clearance and easements along the line, and the grid connection; most matter where they cross or skirt the site. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -313,7 +312,7 @@
    "must": false,
    "why": "The likely grid connection point for generation and storage, and a neighbour for housing. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -327,7 +326,7 @@
    "must": false,
    "why": "Easements and the consultation zones round major hazard pipelines, typically a few hundred metres. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -341,7 +340,7 @@
    "must": false,
    "why": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -355,7 +354,7 @@
    "must": false,
    "why": "Crossings, glint and glare for solar beside the line, and the railway's own safeguarding. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -369,7 +368,7 @@
    "must": false,
    "why": "What already stands on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -383,7 +382,7 @@
    "must": false,
    "why": "Aerodrome safeguarding (about 13 to 15 km round safeguarded aerodromes in the UK) and glint and glare; wind turbines are consulted on further out, for radar. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -397,7 +396,7 @@
    "must": false,
    "why": "Whether the site is in an area safeguarded for an aerodrome, a radar or a navigation aid, read for the site itself. Tall structures and wind turbines there are consulted on. The aerodromes check gives the distances.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -411,7 +410,7 @@
    "must": false,
    "why": "Whether the site is in a low flying area or tactical training area, read for the site itself. Tall structures there may need lighting, or draw an objection.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -425,7 +424,7 @@
    "must": false,
    "why": "Cumulative landscape and visual effects, and turbine spacing for new wind. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -439,7 +438,7 @@
    "must": false,
    "why": "Platforms and their 500 m safety zones, helicopter routes and decommissioning.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -453,7 +452,7 @@
    "must": false,
    "why": "Cumulative effects and wake losses between neighbouring wind farms.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -467,7 +466,7 @@
    "must": false,
    "why": "Seabed already let or agreed for wind, and its export cable routes.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -482,7 +481,7 @@
    "must": false,
    "why": "Crossing agreements and separation distances for new cables, foundations and anchoring.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -507,7 +506,7 @@
    "must": false,
    "why": "Transboundary effects and permitting: another country within reach changes who must be consulted",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -521,7 +520,7 @@
    "must": true,
    "why": "Setting has no fixed distance (Historic England GPA3); wind scoping uses 10 km, solar 1 to 5 km for the most highly graded assets",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -535,7 +534,7 @@
    "must": true,
    "why": "Solar practice: 2 km for designated assets; kept short because towns have hundreds",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -549,7 +548,7 @@
    "must": true,
    "why": "The most highly graded assets: settings reach further",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -563,7 +562,7 @@
    "must": false,
    "why": "Whether the site is inside a buffer zone; distance to the World Heritage Site itself is the check above",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -578,7 +577,7 @@
    "must": false,
    "why": "As for scheduled monuments",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -592,7 +591,7 @@
    "must": true,
    "why": "Wind scoping: designated landscapes named to 10 km and beyond; a full answer needs a ZTV",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -606,7 +605,7 @@
    "must": true,
    "why": "As for National Parks",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -620,7 +619,7 @@
    "must": false,
    "why": "Scottish policy (NPF4) protects their qualities; wind reaches them from outside",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -634,7 +633,7 @@
    "must": false,
    "why": "Local plan designations: the immediate setting",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -648,7 +647,7 @@
    "must": true,
    "why": "The site and its immediate surroundings (access routes, drainage)",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -662,7 +661,7 @@
    "must": false,
    "why": "As for flood zones",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -676,7 +675,7 @@
    "must": false,
    "why": "Open water on the site and round it, as for flood zones: the site's drainage and run-off can reach it (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place; large lakes mapped as relations are read only by their centre.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -690,7 +689,7 @@
    "must": false,
    "why": "Watercourses across the site or round it, as for flood zones: crossings, run-off and pollution pathways (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -704,7 +703,7 @@
    "must": false,
    "why": "The land the site takes: works over a zone near a drinking water source need extra care with fuels, drainage and foundations.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -718,7 +717,7 @@
    "must": false,
    "why": "Springs, wells and boreholes that serve homes and farms, which works can cut off or pollute. A first cut: wind farm assessments often look about 1 km round turbines and tracks.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -732,7 +731,7 @@
    "must": false,
    "why": "Where pollution has reached water nearby: a pointer to sources and pathways.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -746,7 +745,7 @@
    "must": false,
    "why": "The land the site takes; best and most versatile land is grades 1, 2 and 3a (England and Wales), classes 1 to 3.1 (Scotland)",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -760,7 +759,7 @@
    "must": false,
    "why": "The land the site takes",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -774,7 +773,7 @@
    "must": false,
    "why": "Landfill gas and leachate can travel a few hundred metres; established practice screens to 250 m, and to 1 km for larger sites.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -788,7 +787,7 @@
    "must": false,
    "why": "Spoil heaps and tailings: instability and contaminated run-off near the site.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -802,7 +801,7 @@
    "must": false,
    "why": "Councils' own records of possibly contaminated land. Only a few councils publish them, so the check applies only inside those councils (elsewhere the caveat's next step, a full environmental search, covers it), and inside them silence isn't a clear answer.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -816,7 +815,7 @@
    "must": false,
    "why": "Past industrial and other uses that can leave contamination; a list of past uses, not of contamination.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   },
   {
    "checks": [
@@ -830,14 +829,13 @@
    "must": false,
    "why": "IFC PS7 and lender work start with whether the land is, or is near, Indigenous Peoples' territory. Indicative only: these are not legal boundaries. Native Land Digital maps the Americas, Australia and New Zealand well, so the check applies there only: elsewhere it would answer \"none\" for land it doesn't map.",
    "basis": null,
-   "source": "as written in why (catalogue/checks.json reach_why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified"
   }
  ],
  "bindings": {
   "bio.sac": [
    {
     "id": "uk.bio.sac.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "a9cad137cd6e2466",
     "record": {
@@ -846,8 +844,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "SAC_NAME",
-    "code_field": "SAC_CODE",
+    "fields": {
+     "name": "SAC_NAME",
+     "code": "SAC_CODE"
+    },
     "in": [
      "England"
     ],
@@ -856,11 +856,11 @@
      49.82,
      3.61,
      55.85
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.sac.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "7d382e1686a08bff",
     "record": {
@@ -869,8 +869,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "NAME",
-    "code_field": "PA_CODE",
+    "fields": {
+     "name": "NAME",
+     "code": "PA_CODE"
+    },
     "in": [
      "Scotland"
     ],
@@ -879,11 +881,11 @@
      53.66,
      1.71,
      60.77
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.sac.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "f1f2acb0cb971df9",
     "record": {
@@ -892,8 +894,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "SAC_name",
-    "code_field": "Site_code",
+    "fields": {
+     "name": "SAC_name",
+     "code": "Site_code"
+    },
     "in": [
      "Wales"
     ],
@@ -902,11 +906,11 @@
      50.24,
      -2.36,
      53.92
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.sac.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "atlas_id": "da17adda6e50b6da",
     "record": {
@@ -915,8 +919,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "name",
-    "code_field": "reference",
+    "fields": {
+     "name": "name",
+     "code": "reference"
+    },
     "in": [
      "Northern Ireland"
     ],
@@ -925,11 +931,11 @@
      53.95,
      -5.3,
      55.45
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.sac.uk-offshore-beyond-12-nm",
-    "order": 4,
     "region": "UK offshore, beyond 12 nm",
     "where": [
      -19.25,
@@ -944,21 +950,23 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "SITE_NAME",
-    "code_field": "SITE_CODE",
+    "fields": {
+     "name": "SITE_NAME",
+     "code": "SITE_CODE"
+    },
     "filter": {
      "field": "SITE_STATU",
      "values": [
       "SAC"
      ]
     },
-    "setting": "sea"
+    "setting": "sea",
+    "role": "primary"
    }
   ],
   "bio.spa": [
    {
     "id": "uk.bio.spa.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "8b28077c10e3e057",
     "record": {
@@ -967,8 +975,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "SPA_NAME",
-    "code_field": "SPA_CODE",
+    "fields": {
+     "name": "SPA_NAME",
+     "code": "SPA_CODE"
+    },
     "in": [
      "England"
     ],
@@ -977,11 +987,11 @@
      49.85,
      2.63,
      55.67
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.spa.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "b10cb9d7a2892f7f",
     "record": {
@@ -990,8 +1000,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "NAME",
-    "code_field": "PA_CODE",
+    "fields": {
+     "name": "NAME",
+     "code": "PA_CODE"
+    },
     "in": [
      "Scotland"
     ],
@@ -1000,11 +1012,11 @@
      54.38,
      -0.72,
      60.88
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.spa.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "0f71127c51a2172c",
     "record": {
@@ -1013,8 +1025,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "SPA_Name",
-    "code_field": "SPA_code",
+    "fields": {
+     "name": "SPA_Name",
+     "code": "SPA_code"
+    },
     "in": [
      "Wales"
     ],
@@ -1023,11 +1037,11 @@
      51.16,
      -2.38,
      54.01
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.spa.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "atlas_id": "7571a1f57be683da",
     "record": {
@@ -1036,8 +1050,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "name",
-    "code_field": "reference",
+    "fields": {
+     "name": "name",
+     "code": "reference"
+    },
     "in": [
      "Northern Ireland"
     ],
@@ -1046,11 +1062,11 @@
      53.95,
      -5.3,
      55.45
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.spa.uk-offshore-beyond-12-nm",
-    "order": 4,
     "region": "UK offshore, beyond 12 nm",
     "where": [
      -19.25,
@@ -1065,21 +1081,23 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "SITE_NAME",
-    "code_field": "SITE_CODE",
+    "fields": {
+     "name": "SITE_NAME",
+     "code": "SITE_CODE"
+    },
     "filter": {
      "field": "SITE_STATU",
      "values": [
       "SPA"
      ]
     },
-    "setting": "sea"
+    "setting": "sea",
+    "role": "primary"
    }
   ],
   "bio.ramsar": [
    {
     "id": "uk.bio.ramsar.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "fc67624f3bd09663",
     "record": {
@@ -1088,8 +1106,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "NAME",
-    "code_field": "CODE",
+    "fields": {
+     "name": "NAME",
+     "code": "CODE"
+    },
     "in": [
      "England"
     ],
@@ -1098,11 +1118,11 @@
      49.86,
      2,
      55.69
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.ramsar.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "b2f1c178d39c0d0e",
     "record": {
@@ -1111,8 +1131,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "NAME",
-    "code_field": "PA_CODE",
+    "fields": {
+     "name": "NAME",
+     "code": "PA_CODE"
+    },
     "in": [
      "Scotland"
     ],
@@ -1121,11 +1143,11 @@
      54.69,
      -1.34,
      60.59
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.ramsar.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "a6fa6c34e1ffe4c1",
     "record": {
@@ -1134,8 +1156,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "RAM_name",
-    "code_field": "RAM_code",
+    "fields": {
+     "name": "RAM_name",
+     "code": "RAM_code"
+    },
     "in": [
      "Wales"
     ],
@@ -1144,11 +1168,11 @@
      51.16,
      -2.38,
      53.39
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.ramsar.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "atlas_id": "a13d205bd42efeb8",
     "record": {
@@ -1157,8 +1181,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "name",
-    "code_field": "reference",
+    "fields": {
+     "name": "name",
+     "code": "reference"
+    },
     "in": [
      "Northern Ireland"
     ],
@@ -1167,13 +1193,13 @@
      53.95,
      -5.3,
      55.45
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "bio.national-sites": [
    {
     "id": "uk.bio.national-sites.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "0c53cecc65701f0c",
     "record": {
@@ -1182,8 +1208,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "NAME",
-    "code_field": "REF_CODE",
+    "fields": {
+     "name": "NAME",
+     "code": "REF_CODE"
+    },
     "in": [
      "England"
     ],
@@ -1192,11 +1220,11 @@
      49.86,
      2.06,
      55.74
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.national-sites.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "c6e90f0435ff9097",
     "record": {
@@ -1205,8 +1233,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "NAME",
-    "code_field": "PA_CODE",
+    "fields": {
+     "name": "NAME",
+     "code": "PA_CODE"
+    },
     "in": [
      "Scotland"
     ],
@@ -1215,11 +1245,11 @@
      54.19,
      -0.76,
      60.86
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.national-sites.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "0761e0de1e55f269",
     "record": {
@@ -1228,8 +1258,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "SSSI_Name",
-    "code_field": "SSSI_Code",
+    "fields": {
+     "name": "SSSI_Name",
+     "code": "SSSI_Code"
+    },
     "in": [
      "Wales"
     ],
@@ -1238,11 +1270,11 @@
      51.32,
      -2.64,
      53.45
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.national-sites.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "atlas_id": "e4d3902ce86a9334",
     "record": {
@@ -1251,8 +1283,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "name",
-    "code_field": "reference",
+    "fields": {
+     "name": "name",
+     "code": "reference"
+    },
     "in": [
      "Northern Ireland"
     ],
@@ -1261,13 +1295,13 @@
      53.95,
      -5.3,
      55.45
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "bio.marine-protected": [
    {
     "id": "uk.bio.marine-protected.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "2470b667af95db9c",
     "record": {
@@ -1276,8 +1310,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "MCZ_NAME",
-    "code_field": "MCZ_CODE",
+    "fields": {
+     "name": "MCZ_NAME",
+     "code": "MCZ_CODE"
+    },
     "in": [
      "England"
     ],
@@ -1286,11 +1322,11 @@
      48.15,
      3.24,
      56.58
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.marine-protected.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "f682edebaabd1b8b",
     "record": {
@@ -1299,8 +1335,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "NAME",
-    "code_field": "PA_CODE",
+    "fields": {
+     "name": "NAME",
+     "code": "PA_CODE"
+    },
     "in": [
      "Scotland"
     ],
@@ -1309,11 +1347,11 @@
      54.3,
      2.62,
      63.82
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.marine-protected.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "10f54cd67c434aa8",
     "record": {
@@ -1322,8 +1360,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "MNR_Name",
-    "code_field": "MNR_Code",
+    "fields": {
+     "name": "MNR_Name",
+     "code": "MNR_Code"
+    },
     "in": [
      "Wales"
     ],
@@ -1332,11 +1372,11 @@
      51.72,
      -5.22,
      51.75
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.marine-protected.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "atlas_id": "6f8ffc3a4d831d53",
     "record": {
@@ -1345,8 +1385,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "NAME",
-    "code_field": "Site_Code",
+    "fields": {
+     "name": "NAME",
+     "code": "Site_Code"
+    },
     "in": [
      "Northern Ireland"
     ],
@@ -1355,11 +1397,11 @@
      53.74,
      -4.87,
      55.38
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.marine-protected.uk-offshore-beyond-12-nm",
-    "order": 4,
     "region": "UK offshore, beyond 12 nm",
     "where": [
      -19.25,
@@ -1374,8 +1416,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "SITE_NAME",
-    "code_field": "SITE_CODE",
+    "fields": {
+     "name": "SITE_NAME",
+     "code": "SITE_CODE"
+    },
     "setting": "sea",
     "filter": {
      "field": "SITE_STATU",
@@ -1385,13 +1429,13 @@
       "HPMA (MCZ)",
       "MPA"
      ]
-    }
+    },
+    "role": "primary"
    }
   ],
   "bio.ancient-woodland": [
    {
     "id": "uk.bio.ancient-woodland.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "4d20427c9827e672",
     "record": {
@@ -1400,7 +1444,9 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "NAME",
+    "fields": {
+     "name": "NAME"
+    },
     "in": [
      "England"
     ],
@@ -1409,11 +1455,11 @@
      50.03,
      2.04,
      55.71
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.ancient-woodland.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "83edcb984cbc578d",
     "record": {
@@ -1422,7 +1468,9 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "SITE_NAME",
+    "fields": {
+     "name": "SITE_NAME"
+    },
     "in": [
      "Scotland"
     ],
@@ -1431,11 +1479,11 @@
      54.64,
      -1.82,
      58.65
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.bio.ancient-woodland.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "dae5eef189e09f22",
     "record": {
@@ -1444,7 +1492,9 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-22"
     },
-    "name_field": "CATEGORY_NAME",
+    "fields": {
+     "name": "CATEGORY_NAME"
+    },
     "in": [
      "Wales"
     ],
@@ -1453,13 +1503,13 @@
      51.35,
      -2.64,
      53.44
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "bio.sssi-irz": [
    {
     "id": "uk.bio.sssi-irz.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "05ca97cc51458e33",
     "record": {
@@ -1468,7 +1518,9 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "code_field": "IRZURL",
+    "fields": {
+     "code": "IRZURL"
+    },
     "in": [
      "England"
     ],
@@ -1477,13 +1529,13 @@
      49.77,
      2.24,
      55.83
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "community.radon": [
    {
     "id": "uk.community.radon.uk",
-    "order": 0,
     "region": "UK",
     "atlas_id": "3f1f871836efd2da",
     "coarse": true,
@@ -1493,7 +1545,9 @@
      "licence": "Open Government Licence (accepted, Rob, 24 Nov 2026)",
      "as_of": "2026-11-24"
     },
-    "class_field": "CLASS_MAX",
+    "fields": {
+     "class": "CLASS_MAX"
+    },
     "classes": {
      "1": "Class 1 (under 1% of homes at or above the Action Level)",
      "2": "Class 2 (1–3%)",
@@ -1501,13 +1555,13 @@
      "4": "Class 4 (5–10%)",
      "5": "Class 5 (10–30%)",
      "6": "Class 6 (over 30%)"
-    }
+    },
+    "role": "primary"
    }
   ],
   "air.permitted-sites": [
    {
     "id": "uk.air.permitted-sites.scotland",
-    "order": 0,
     "region": "Scotland",
     "atlas_id": "b32daeca2c368112",
     "record": {
@@ -1516,11 +1570,13 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-24"
     },
-    "name_field": "authorisation_description",
-    "code_field": "authorisation_no",
-    "keep_fields": [
-     "authorisation_level"
-    ],
+    "fields": {
+     "name": "authorisation_description",
+     "code": "authorisation_no",
+     "keep": [
+      "authorisation_level"
+     ]
+    },
     "filter": {
      "field": "regulatory_area",
      "values": [
@@ -1531,13 +1587,13 @@
     },
     "in": [
      "Scotland"
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "hazards.coal-mining": [
    {
     "id": "uk.hazards.coal-mining.great-britain",
-    "order": 0,
     "region": "Great Britain",
     "atlas_id": "ec38ddbef814026b",
     "record": {
@@ -1550,13 +1606,13 @@
      "England",
      "Wales",
      "Scotland"
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "material.main-roads": [
    {
     "id": "uk.material.main-roads.united-kingdom",
-    "order": 1,
     "region": "United Kingdom",
     "in": [
      "England",
@@ -1565,13 +1621,13 @@
      "Northern Ireland"
     ],
     "label": "The B road layer (OpenStreetMap)",
-    "osm": "b road"
+    "osm": "b road",
+    "role": "primary"
    }
   ],
   "material.wind-leases": [
    {
     "id": "uk.material.wind-leases.scotland-s-seas",
-    "order": 0,
     "region": "Scotland's seas",
     "where": [
      -14,
@@ -1586,11 +1642,13 @@
      "licence": "Open Government Licence",
      "as_of": "2026-11-24"
     },
-    "name_field": "Property_Description"
+    "fields": {
+     "name": "Property_Description"
+    },
+    "role": "primary"
    },
    {
     "id": "uk.material.wind-leases.england-wales-and-northern-ireland-seas",
-    "order": 1,
     "region": "England, Wales and Northern Ireland seas",
     "where": [
      -11,
@@ -1605,11 +1663,13 @@
      "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
      "as_of": "2026-11-24"
     },
-    "name_field": "Name_Prop"
+    "fields": {
+     "name": "Name_Prop"
+    },
+    "role": "primary"
    },
    {
     "id": "uk.material.wind-leases.scotland-s-seas-2",
-    "order": 2,
     "region": "Scotland's seas",
     "where": [
      -14,
@@ -1624,14 +1684,16 @@
      "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
      "as_of": "2026-11-24"
     },
-    "name_field": "Lead_App",
-    "keep_fields": [
-     "Technology"
-    ]
+    "fields": {
+     "name": "Lead_App",
+     "keep": [
+      "Technology"
+     ]
+    },
+    "role": "primary"
    },
    {
     "id": "uk.material.wind-leases.scotland-s-seas-3",
-    "order": 3,
     "region": "Scotland's seas",
     "where": [
      -14,
@@ -1646,14 +1708,16 @@
      "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
      "as_of": "2026-11-24"
     },
-    "name_field": "Lead_App",
-    "keep_fields": [
-     "Technology"
-    ]
+    "fields": {
+     "name": "Lead_App",
+     "keep": [
+      "Technology"
+     ]
+    },
+    "role": "primary"
    },
    {
     "id": "uk.material.wind-leases.england-wales-and-northern-ireland-seas-2",
-    "order": 4,
     "region": "England, Wales and Northern Ireland seas",
     "where": [
      -11,
@@ -1668,13 +1732,15 @@
      "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
      "as_of": "2026-11-24"
     },
-    "name_field": "Name"
+    "fields": {
+     "name": "Name"
+    },
+    "role": "primary"
    }
   ],
   "material.cables": [
    {
     "id": "uk.material.cables.uk-waters",
-    "order": 0,
     "region": "UK waters",
     "where": [
      -14,
@@ -1688,11 +1754,11 @@
      "publisher": "EMODnet Human Activities",
      "licence": "Creative Commons Attribution 4.0",
      "as_of": "2026-11-24"
-    }
+    },
+    "role": "primary"
    },
    {
     "id": "uk.material.cables.england-wales-and-northern-ireland-seas",
-    "order": 1,
     "region": "England, Wales and Northern Ireland seas",
     "where": [
      -11,
@@ -1707,14 +1773,16 @@
      "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
      "as_of": "2026-11-24"
     },
-    "name_field": "Name_Prop",
-    "keep_fields": [
-     "Infra_Stat"
-    ]
+    "fields": {
+     "name": "Name_Prop",
+     "keep": [
+      "Infra_Stat"
+     ]
+    },
+    "role": "primary"
    },
    {
     "id": "uk.material.cables.scotland-s-seas",
-    "order": 2,
     "region": "Scotland's seas",
     "where": [
      -14,
@@ -1729,13 +1797,15 @@
      "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
      "as_of": "2026-11-24"
     },
-    "name_field": "Lease_Description"
+    "fields": {
+     "name": "Lease_Description"
+    },
+    "role": "primary"
    }
   ],
   "material.subsea-pipelines": [
    {
     "id": "uk.material.subsea-pipelines.scotland-s-seas",
-    "order": 0,
     "region": "Scotland's seas",
     "where": [
      -14,
@@ -1750,11 +1820,13 @@
      "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
      "as_of": "2026-11-24"
     },
-    "name_field": "Lease_Description"
+    "fields": {
+     "name": "Lease_Description"
+    },
+    "role": "primary"
    },
    {
     "id": "uk.material.subsea-pipelines.england-wales-and-northern-ireland-seas",
-    "order": 1,
     "region": "England, Wales and Northern Ireland seas",
     "where": [
      -11,
@@ -1769,13 +1841,15 @@
      "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
      "as_of": "2026-11-24"
     },
-    "name_field": "Name_Prop"
+    "fields": {
+     "name": "Name_Prop"
+    },
+    "role": "primary"
    }
   ],
   "heritage.scheduled-monuments": [
    {
     "id": "uk.heritage.scheduled-monuments.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "3ab45d9b3f6c7b62",
     "record": {
@@ -1784,8 +1858,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Name",
-    "code_field": "ListEntry",
+    "fields": {
+     "name": "Name",
+     "code": "ListEntry"
+    },
     "in": [
      "England"
     ],
@@ -1794,11 +1870,11 @@
      49.87,
      2.02,
      55.72
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.heritage.scheduled-monuments.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "a6136b469d7f05be",
     "record": {
@@ -1807,8 +1883,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "DES_TITLE",
-    "code_field": "DES_REF",
+    "fields": {
+     "name": "DES_TITLE",
+     "code": "DES_REF"
+    },
     "in": [
      "Scotland"
     ],
@@ -1817,11 +1895,11 @@
      54.52,
      -0.76,
      60.83
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.heritage.scheduled-monuments.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "2a620f0931d8f136",
     "record": {
@@ -1830,8 +1908,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Name",
-    "code_field": "SAMNumber",
+    "fields": {
+     "name": "Name",
+     "code": "SAMNumber"
+    },
     "in": [
      "Wales"
     ],
@@ -1840,11 +1920,11 @@
      51.37,
      -2.65,
      53.44
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.heritage.scheduled-monuments.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "atlas_id": "bd19212dd9c5657b",
     "record": {
@@ -1853,8 +1933,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "TOWNLAND",
-    "code_field": "SMNO",
+    "fields": {
+     "name": "TOWNLAND",
+     "code": "SMNO"
+    },
     "in": [
      "Northern Ireland"
     ],
@@ -1863,13 +1945,13 @@
      54.01,
      -5.41,
      55.32
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "heritage.listed-buildings": [
    {
     "id": "uk.heritage.listed-buildings.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "983f6d4fe0ad19b7",
     "record": {
@@ -1878,11 +1960,13 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Name",
-    "code_field": "ListEntry",
-    "keep_fields": [
-     "Grade"
-    ],
+    "fields": {
+     "name": "Name",
+     "code": "ListEntry",
+     "keep": [
+      "Grade"
+     ]
+    },
     "dense": true,
     "in": [
      "England"
@@ -1893,11 +1977,11 @@
      2.06,
      55.72
     ],
-    "detail_prefix": "Grade "
+    "detail_prefix": "Grade ",
+    "role": "primary"
    },
    {
     "id": "uk.heritage.listed-buildings.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "11286ed717adf1b6",
     "record": {
@@ -1906,11 +1990,13 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "DES_TITLE",
-    "code_field": "DES_REF",
-    "keep_fields": [
-     "CATEGORY"
-    ],
+    "fields": {
+     "name": "DES_TITLE",
+     "code": "DES_REF",
+     "keep": [
+      "CATEGORY"
+     ]
+    },
     "dense": true,
     "in": [
      "Scotland"
@@ -1921,11 +2007,11 @@
      -0.71,
      60.85
     ],
-    "detail_prefix": "Category "
+    "detail_prefix": "Category ",
+    "role": "primary"
    },
    {
     "id": "uk.heritage.listed-buildings.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "80195c0f4b64266b",
     "record": {
@@ -1934,11 +2020,13 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Name",
-    "code_field": "RecordNumber",
-    "keep_fields": [
-     "Grade"
-    ],
+    "fields": {
+     "name": "Name",
+     "code": "RecordNumber",
+     "keep": [
+      "Grade"
+     ]
+    },
     "dense": true,
     "in": [
      "Wales"
@@ -1949,11 +2037,11 @@
      -2.65,
      53.44
     ],
-    "detail_prefix": "Grade "
+    "detail_prefix": "Grade ",
+    "role": "primary"
    },
    {
     "id": "uk.heritage.listed-buildings.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "atlas_id": "f88428f3ab779e89",
     "record": {
@@ -1962,11 +2050,13 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Address",
-    "code_field": "HB_ref",
-    "keep_fields": [
-     "CurrentGra"
-    ],
+    "fields": {
+     "name": "Address",
+     "code": "HB_ref",
+     "keep": [
+      "CurrentGra"
+     ]
+    },
     "filter": {
      "field": "CurrentGra",
      "values": [
@@ -1987,13 +2077,13 @@
      -5.39,
      55.32
     ],
-    "detail_prefix": "Grade "
+    "detail_prefix": "Grade ",
+    "role": "primary"
    }
   ],
   "heritage.world-heritage": [
    {
     "id": "uk.heritage.world-heritage.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "88dd85f584df67eb",
     "record": {
@@ -2002,8 +2092,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Name",
-    "code_field": "ListEntry",
+    "fields": {
+     "name": "Name",
+     "code": "ListEntry"
+    },
     "in": [
      "England"
     ],
@@ -2015,11 +2107,11 @@
     ],
     "name_filter": {
      "exclude": "buffer zone"
-    }
+    },
+    "role": "primary"
    },
    {
     "id": "uk.heritage.world-heritage.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "0d622d81aa3431a4",
     "record": {
@@ -2028,8 +2120,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "DES_TITLE",
-    "code_field": "DES_REF",
+    "fields": {
+     "name": "DES_TITLE",
+     "code": "DES_REF"
+    },
     "in": [
      "Scotland"
     ],
@@ -2041,11 +2135,11 @@
     ],
     "name_filter": {
      "exclude": "buffer zone"
-    }
+    },
+    "role": "primary"
    },
    {
     "id": "uk.heritage.world-heritage.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "4af8b44459c04866",
     "record": {
@@ -2054,8 +2148,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Name",
-    "code_field": "UNESCO_Ref",
+    "fields": {
+     "name": "Name",
+     "code": "UNESCO_Ref"
+    },
     "in": [
      "Wales"
     ],
@@ -2067,11 +2163,11 @@
     ],
     "name_filter": {
      "exclude": "buffer zone"
-    }
+    },
+    "role": "primary"
    },
    {
     "id": "uk.heritage.world-heritage.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "atlas_id": "916bd027a2130550",
     "record": {
@@ -2080,8 +2176,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "name_whs",
-    "code_field": "site_code",
+    "fields": {
+     "name": "name_whs",
+     "code": "site_code"
+    },
     "in": [
      "Northern Ireland"
     ],
@@ -2093,13 +2191,13 @@
     ],
     "name_filter": {
      "exclude": "buffer zone"
-    }
+    },
+    "role": "primary"
    }
   ],
   "heritage.whs-buffer": [
    {
     "id": "uk.heritage.whs-buffer.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "88dd85f584df67eb",
     "record": {
@@ -2108,8 +2206,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Name",
-    "code_field": "ListEntry",
+    "fields": {
+     "name": "Name",
+     "code": "ListEntry"
+    },
     "in": [
      "England"
     ],
@@ -2121,11 +2221,11 @@
     ],
     "name_filter": {
      "include": "buffer zone"
-    }
+    },
+    "role": "primary"
    },
    {
     "id": "uk.heritage.whs-buffer.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "0d622d81aa3431a4",
     "record": {
@@ -2134,8 +2234,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "DES_TITLE",
-    "code_field": "DES_REF",
+    "fields": {
+     "name": "DES_TITLE",
+     "code": "DES_REF"
+    },
     "in": [
      "Scotland"
     ],
@@ -2147,11 +2249,11 @@
     ],
     "name_filter": {
      "include": "buffer zone"
-    }
+    },
+    "role": "primary"
    },
    {
     "id": "uk.heritage.whs-buffer.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "4af8b44459c04866",
     "record": {
@@ -2160,8 +2262,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Name",
-    "code_field": "UNESCO_Ref",
+    "fields": {
+     "name": "Name",
+     "code": "UNESCO_Ref"
+    },
     "in": [
      "Wales"
     ],
@@ -2173,11 +2277,11 @@
     ],
     "name_filter": {
      "include": "buffer zone"
-    }
+    },
+    "role": "primary"
    },
    {
     "id": "uk.heritage.whs-buffer.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "atlas_id": "916bd027a2130550",
     "record": {
@@ -2186,8 +2290,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "name_whs",
-    "code_field": "site_code",
+    "fields": {
+     "name": "name_whs",
+     "code": "site_code"
+    },
     "in": [
      "Northern Ireland"
     ],
@@ -2199,13 +2305,13 @@
     ],
     "name_filter": {
      "include": "buffer zone"
-    }
+    },
+    "role": "primary"
    }
   ],
   "heritage.parks-gardens": [
    {
     "id": "uk.heritage.parks-gardens.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "cb837def8797354a",
     "record": {
@@ -2214,11 +2320,13 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Name",
-    "code_field": "ListEntry",
-    "keep_fields": [
-     "Grade"
-    ],
+    "fields": {
+     "name": "Name",
+     "code": "ListEntry",
+     "keep": [
+      "Grade"
+     ]
+    },
     "in": [
      "England"
     ],
@@ -2228,11 +2336,11 @@
      2.05,
      55.62
     ],
-    "detail_prefix": "Grade "
+    "detail_prefix": "Grade ",
+    "role": "primary"
    },
    {
     "id": "uk.heritage.parks-gardens.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "34e3e976f1938536",
     "record": {
@@ -2241,8 +2349,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "DES_TITLE",
-    "code_field": "DES_REF",
+    "fields": {
+     "name": "DES_TITLE",
+     "code": "DES_REF"
+    },
     "in": [
      "Scotland"
     ],
@@ -2251,11 +2361,11 @@
      54.69,
      -0.93,
      60.69
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.heritage.parks-gardens.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "72b425ef6d5c8d27",
     "record": {
@@ -2264,11 +2374,13 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "site_name_en",
-    "code_field": "reference_number",
-    "keep_fields": [
-     "grade_gradd"
-    ],
+    "fields": {
+     "name": "site_name_en",
+     "code": "reference_number",
+     "keep": [
+      "grade_gradd"
+     ]
+    },
     "in": [
      "Wales"
     ],
@@ -2278,11 +2390,11 @@
      -2.65,
      53.44
     ],
-    "detail_prefix": "Grade "
+    "detail_prefix": "Grade ",
+    "role": "primary"
    },
    {
     "id": "uk.heritage.parks-gardens.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "atlas_id": "950ab4ea78ffb5d6",
     "record": {
@@ -2291,11 +2403,13 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "SITE",
-    "code_field": "REF_NO",
-    "keep_fields": [
-     "Grade"
-    ],
+    "fields": {
+     "name": "SITE",
+     "code": "REF_NO",
+     "keep": [
+      "Grade"
+     ]
+    },
     "in": [
      "Northern Ireland"
     ],
@@ -2305,13 +2419,13 @@
      -5.43,
      55.31
     ],
-    "detail_prefix": "Grade "
+    "detail_prefix": "Grade ",
+    "role": "primary"
    }
   ],
   "heritage.battlefields": [
    {
     "id": "uk.heritage.battlefields.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "eeddb3a335fe89ac",
     "record": {
@@ -2320,8 +2434,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Name",
-    "code_field": "ListEntry",
+    "fields": {
+     "name": "Name",
+     "code": "ListEntry"
+    },
     "in": [
      "England"
     ],
@@ -2330,11 +2446,11 @@
      50.36,
      0.99,
      55.77
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.heritage.battlefields.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "f4cbbfd5efdb9163",
     "record": {
@@ -2343,8 +2459,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "DES_TITLE",
-    "code_field": "DES_REF",
+    "fields": {
+     "name": "DES_TITLE",
+     "code": "DES_REF"
+    },
     "in": [
      "Scotland"
     ],
@@ -2353,11 +2471,11 @@
      54.94,
      -2.32,
      57.95
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.heritage.battlefields.northern-ireland",
-    "order": 2,
     "region": "Northern Ireland",
     "atlas_id": "94d72c520a2f4a38",
     "record": {
@@ -2366,8 +2484,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "BATTLE",
-    "code_field": "MAIN_REF",
+    "fields": {
+     "name": "BATTLE",
+     "code": "MAIN_REF"
+    },
     "in": [
      "Northern Ireland"
     ],
@@ -2376,13 +2496,13 @@
      54.03,
      -5.46,
      55.31
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "landscape.national-parks": [
    {
     "id": "uk.landscape.national-parks.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "e6b26569ae936cbc",
     "record": {
@@ -2391,8 +2511,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "NAME",
-    "code_field": "CODE",
+    "fields": {
+     "name": "NAME",
+     "code": "CODE"
+    },
     "in": [
      "England"
     ],
@@ -2401,11 +2523,11 @@
      50.35,
      2,
      55.57
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.landscape.national-parks.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "2c64c45082dde4d4",
     "record": {
@@ -2422,11 +2544,11 @@
      56.74,
      -2.8,
      57.41
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.landscape.national-parks.scotland-2",
-    "order": 2,
     "region": "Scotland",
     "atlas_id": "31c64df372cb3cc8",
     "record": {
@@ -2443,11 +2565,11 @@
      55.98,
      -4.08,
      56.48
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.landscape.national-parks.wales",
-    "order": 3,
     "region": "Wales",
     "atlas_id": "b92f5c5c3588e51d",
     "record": {
@@ -2456,8 +2578,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "NP_NAME",
-    "code_field": "ISIS_ID",
+    "fields": {
+     "name": "NP_NAME",
+     "code": "ISIS_ID"
+    },
     "in": [
      "Wales"
     ],
@@ -2466,13 +2590,13 @@
      51.6,
      -2.95,
      53.29
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "landscape.national-landscapes": [
    {
     "id": "uk.landscape.national-landscapes.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "516acf7fb62329d4",
     "record": {
@@ -2481,8 +2605,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "NAME",
-    "code_field": "CODE",
+    "fields": {
+     "name": "NAME",
+     "code": "CODE"
+    },
     "in": [
      "England"
     ],
@@ -2491,11 +2617,11 @@
      49.85,
      2.04,
      55.68
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.landscape.national-landscapes.scotland",
-    "order": 1,
     "region": "Scotland",
     "atlas_id": "cab9ecdbc9a0d348",
     "record": {
@@ -2504,8 +2630,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "nsaname",
-    "code_field": "nsacode",
+    "fields": {
+     "name": "nsaname",
+     "code": "nsacode"
+    },
     "in": [
      "Scotland"
     ],
@@ -2514,11 +2642,11 @@
      54.8,
      -0.83,
      60.86
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.landscape.national-landscapes.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "c36dc458130de6ad",
     "record": {
@@ -2527,8 +2655,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "AONB_NAME",
-    "code_field": "ISIS_ID",
+    "fields": {
+     "name": "AONB_NAME",
+     "code": "ISIS_ID"
+    },
     "in": [
      "Wales"
     ],
@@ -2537,11 +2667,11 @@
      51.53,
      -2.53,
      53.44
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.landscape.national-landscapes.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "atlas_id": "e592ebe2d66ea421",
     "record": {
@@ -2550,8 +2680,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "name",
-    "code_field": "id_ref",
+    "fields": {
+     "name": "name",
+     "code": "id_ref"
+    },
     "in": [
      "Northern Ireland"
     ],
@@ -2560,13 +2692,13 @@
      54.04,
      -5.39,
      55.3
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "landscape.wild-land": [
    {
     "id": "uk.landscape.wild-land.scotland",
-    "order": 0,
     "region": "Scotland",
     "atlas_id": "e3aaad523213b9e5",
     "record": {
@@ -2575,8 +2707,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "NAME",
-    "code_field": "ID",
+    "fields": {
+     "name": "NAME",
+     "code": "ID"
+    },
     "in": [
      "Scotland"
     ],
@@ -2585,13 +2719,13 @@
      55,
      -1.36,
      60.6
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "landscape.local-designations": [
    {
     "id": "uk.landscape.local-designations.wales",
-    "order": 0,
     "region": "Wales",
     "atlas_id": "59dcdad44dc244ad",
     "record": {
@@ -2600,7 +2734,9 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "SLA_Name",
+    "fields": {
+     "name": "SLA_Name"
+    },
     "in": [
      "Wales"
     ],
@@ -2609,11 +2745,11 @@
      51.37,
      -2.73,
      53.41
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.landscape.local-designations.wales-2",
-    "order": 1,
     "region": "Wales",
     "atlas_id": "f4a9ac905085b8bb",
     "record": {
@@ -2622,8 +2758,10 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "name_field": "Name",
-    "code_field": "RecordNumber",
+    "fields": {
+     "name": "Name",
+     "code": "RecordNumber"
+    },
     "in": [
      "Wales"
     ],
@@ -2632,13 +2770,13 @@
      51.37,
      -2.65,
      53.44
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "water.flood-zones": [
    {
     "id": "uk.water.flood-zones.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "5ffe9c81924b8082",
     "record": {
@@ -2647,7 +2785,9 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "class_field": "flood_zone",
+    "fields": {
+     "class": "flood_zone"
+    },
     "classes": {
      "FZ2": "Flood Zone 2",
      "FZ3": "Flood Zone 3",
@@ -2662,11 +2802,11 @@
      49.86,
      1.76,
      55.81
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.water.flood-zones.wales",
-    "order": 1,
     "region": "Wales",
     "atlas_id": "9474dd68603a995c",
     "record": {
@@ -2675,7 +2815,9 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "class_field": "risk",
+    "fields": {
+     "class": "risk"
+    },
     "classes": {
      "FZ2": "Flood Zone 2 (rivers)",
      "FZ3": "Flood Zone 3 (rivers)",
@@ -2690,11 +2832,11 @@
      51.37,
      -2.65,
      53.44
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.water.flood-zones.wales-2",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "56805a5239c6052a",
     "record": {
@@ -2703,7 +2845,9 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "class_field": "risk",
+    "fields": {
+     "class": "risk"
+    },
     "classes": {
      "FZ2": "Flood Zone 2 (sea)",
      "FZ3": "Flood Zone 3 (sea)",
@@ -2718,11 +2862,11 @@
      51.37,
      -2.65,
      53.44
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.water.flood-zones.scotland",
-    "order": 3,
     "region": "Scotland",
     "atlas_id": "f267f1d11983d686",
     "record": {
@@ -2740,11 +2884,11 @@
      54.66,
      -0.78,
      60.83
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.water.flood-zones.scotland-2",
-    "order": 4,
     "region": "Scotland",
     "atlas_id": "e65fa9c5834c9d96",
     "record": {
@@ -2762,11 +2906,11 @@
      54.66,
      -0.78,
      60.83
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.water.flood-zones.scotland-3",
-    "order": 5,
     "region": "Scotland",
     "atlas_id": "b998a526249919d6",
     "record": {
@@ -2784,11 +2928,11 @@
      54.63,
      -0.72,
      60.87
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.water.flood-zones.scotland-4",
-    "order": 6,
     "region": "Scotland",
     "atlas_id": "53dde745af4ecbd8",
     "record": {
@@ -2806,13 +2950,13 @@
      54.63,
      -0.72,
      60.87
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "water.surface-water": [
    {
     "id": "uk.water.surface-water.scotland",
-    "order": 0,
     "region": "Scotland",
     "atlas_id": "874a454456a0df96",
     "record": {
@@ -2830,11 +2974,11 @@
      54.63,
      -0.72,
      60.87
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.water.surface-water.wales",
-    "order": 1,
     "region": "Wales",
     "atlas_id": "75b9c6058f651588",
     "record": {
@@ -2843,7 +2987,9 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "class_field": "risk",
+    "fields": {
+     "class": "risk"
+    },
     "classes": {
      "FZ2": "Flood Zone 2 (surface water)",
      "FZ3": "Flood Zone 3 (surface water)",
@@ -2858,13 +3004,13 @@
      51.37,
      -2.65,
      53.44
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "water.source-protection": [
    {
     "id": "uk.water.source-protection.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "6c3e0babf56f294e",
     "record": {
@@ -2873,7 +3019,9 @@
      "licence": "Open Government Licence",
      "as_of": "2026-11-24"
     },
-    "class_field": "number",
+    "fields": {
+     "class": "number"
+    },
     "classes": {
      "1": "Zone 1 (inner)",
      "2": "Zone 2 (outer)",
@@ -2885,11 +3033,11 @@
     },
     "in": [
      "England"
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.water.source-protection.wales",
-    "order": 1,
     "region": "Wales",
     "atlas_id": "5d4037034edc4d37",
     "record": {
@@ -2898,7 +3046,9 @@
      "licence": "Open Government Licence",
      "as_of": "2026-11-24"
     },
-    "class_field": "NUMBER",
+    "fields": {
+     "class": "NUMBER"
+    },
     "classes": {
      "1": "Zone 1 (inner)",
      "2": "Zone 2 (outer)",
@@ -2906,13 +3056,13 @@
     },
     "in": [
      "Wales"
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "water.pollution-incidents": [
    {
     "id": "uk.water.pollution-incidents.northern-ireland",
-    "order": 0,
     "region": "Northern Ireland",
     "atlas_id": "ca262452381e06c6",
     "record": {
@@ -2921,19 +3071,21 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-24"
     },
-    "code_field": "gridsq",
-    "keep_fields": [
-     "totals"
-    ],
+    "fields": {
+     "code": "gridsq",
+     "keep": [
+      "totals"
+     ]
+    },
     "in": [
      "Northern Ireland"
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "land.farmland-grade": [
    {
     "id": "uk.land.farmland-grade.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "5e7c583217c03078",
     "record": {
@@ -2942,11 +3094,13 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "code_field": "JOB_NUMBER",
-    "keep_fields": [
-     "ALC_GRADE"
-    ],
-    "class_field": "ALC_GRADE",
+    "fields": {
+     "code": "JOB_NUMBER",
+     "class": "ALC_GRADE",
+     "keep": [
+      "ALC_GRADE"
+     ]
+    },
     "classes": {
      "Grade 1": "Grade 1",
      "Grade 2": "Grade 2",
@@ -2967,11 +3121,11 @@
      2.05,
      55.74
     ],
-    "detail_prefix": "Grade "
+    "detail_prefix": "Grade ",
+    "role": "primary"
    },
    {
     "id": "uk.land.farmland-grade.england-2",
-    "order": 1,
     "region": "England",
     "atlas_id": "13092572fa28c747",
     "coarse": true,
@@ -2981,10 +3135,12 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "keep_fields": [
-     "ALC_GRADE"
-    ],
-    "class_field": "ALC_GRADE",
+    "fields": {
+     "class": "ALC_GRADE",
+     "keep": [
+      "ALC_GRADE"
+     ]
+    },
     "classes": {
      "Grade 1": "Grade 1 (provisional map)",
      "Grade 2": "Grade 2 (provisional map)",
@@ -3005,11 +3161,11 @@
      2.08,
      55.74
     ],
-    "detail_prefix": "Grade "
+    "detail_prefix": "Grade ",
+    "role": "primary"
    },
    {
     "id": "uk.land.farmland-grade.wales",
-    "order": 2,
     "region": "Wales",
     "atlas_id": "ad19381cfa5083b1",
     "coarse": true,
@@ -3019,10 +3175,12 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-23"
     },
-    "keep_fields": [
-     "predictive"
-    ],
-    "class_field": "predictive",
+    "fields": {
+     "class": "predictive",
+     "keep": [
+      "predictive"
+     ]
+    },
     "classes": {
      "1": "Grade 1 (predictive map)",
      "2": "Grade 2 (predictive map)",
@@ -3042,11 +3200,11 @@
      -2.65,
      53.44
     ],
-    "detail_prefix": "Grade "
+    "detail_prefix": "Grade ",
+    "role": "primary"
    },
    {
     "id": "uk.land.farmland-grade.scotland",
-    "order": 3,
     "region": "Scotland",
     "atlas_id": "339b7b656d0df917",
     "coarse": true,
@@ -3056,7 +3214,9 @@
      "licence": "The James Hutton Institute Open Data Licence (read by Rob, 24 Nov 2026: no limits on public use)",
      "as_of": "2026-11-23"
     },
-    "class_field": "LCCODE",
+    "fields": {
+     "class": "LCCODE"
+    },
     "class_prefix": "Class ",
     "class_names": {
      "888": "Built-up land (not classed)",
@@ -3072,13 +3232,13 @@
      54.63,
      -0.72,
      60.86
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "ground.peat": [
    {
     "id": "uk.ground.peat.scotland",
-    "order": 0,
     "region": "Scotland",
     "atlas_id": "c083949b58058a10",
     "coarse": true,
@@ -3088,7 +3248,9 @@
      "licence": "Available under the UK Non-Commercial Government Licence - https://www.nationalarchives.gov.uk/doc/non-commercial-government-licence/version/2/",
      "as_of": "2026-11-23"
     },
-    "class_field": "IMPORTANCE",
+    "fields": {
+     "class": "IMPORTANCE"
+    },
     "classes": {
      "1": "Class 1 (nationally important carbon-rich soils, deep peat and priority peatland habitat)",
      "2": "Class 2 (nationally important carbon-rich soils, deep peat and priority peatland habitat, likely of high conservation value)",
@@ -3103,13 +3265,13 @@
      54.55,
      -0.72,
      60.85
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "ground.landfill": [
    {
     "id": "uk.ground.landfill.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "3a4c49302d01deb3",
     "record": {
@@ -3118,15 +3280,17 @@
      "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by Nov 2027)",
      "as_of": "2026-11-24"
     },
-    "name_field": "site_name",
-    "code_field": "hld_ref",
+    "fields": {
+     "name": "site_name",
+     "code": "hld_ref"
+    },
     "in": [
      "England"
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.ground.landfill.england-2",
-    "order": 1,
     "region": "England",
     "atlas_id": "7c9fa9e8c48a162a",
     "record": {
@@ -3135,20 +3299,22 @@
      "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by Nov 2027)",
      "as_of": "2026-11-24"
     },
-    "name_field": "site_name",
-    "code_field": "lic_nmbr",
-    "keep_fields": [
-     "status"
-    ],
+    "fields": {
+     "name": "site_name",
+     "code": "lic_nmbr",
+     "keep": [
+      "status"
+     ]
+    },
     "in": [
      "England"
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "ground.mining-waste": [
    {
     "id": "uk.ground.mining-waste.england",
-    "order": 0,
     "region": "England",
     "atlas_id": "7719defbb5b780ef",
     "record": {
@@ -3157,18 +3323,20 @@
      "licence": "Licence not stated by the publisher",
      "as_of": "2026-11-24"
     },
-    "name_field": "name",
-    "code_field": "urn",
-    "keep_fields": [
-     "mine_type"
-    ],
+    "fields": {
+     "name": "name",
+     "code": "urn",
+     "keep": [
+      "mine_type"
+     ]
+    },
     "in": [
      "England"
-    ]
+    ],
+    "role": "primary"
    },
    {
     "id": "uk.ground.mining-waste.wales",
-    "order": 1,
     "region": "Wales",
     "atlas_id": "4f4d8e01d0678a76",
     "record": {
@@ -3177,20 +3345,22 @@
      "licence": "Open Government Licence",
      "as_of": "2026-11-24"
     },
-    "name_field": "NAME",
-    "code_field": "URN",
-    "keep_fields": [
-     "MINE_TYPE"
-    ],
+    "fields": {
+     "name": "NAME",
+     "code": "URN",
+     "keep": [
+      "MINE_TYPE"
+     ]
+    },
     "in": [
      "Wales"
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "ground.council-records": [
    {
     "id": "uk.ground.council-records.derby",
-    "order": 0,
     "region": "Derby",
     "in": [
      "Derby"
@@ -3202,14 +3372,16 @@
      "licence": "Licence not stated by the publisher",
      "as_of": "2026-11-24"
     },
-    "keep_fields": [
-     "Land_Use"
-    ],
-    "partial": "Derby City Council's potentially contaminated sites"
+    "fields": {
+     "keep": [
+      "Land_Use"
+     ]
+    },
+    "partial": "Derby City Council's potentially contaminated sites",
+    "role": "primary"
    },
    {
     "id": "uk.ground.council-records.lambeth",
-    "order": 1,
     "region": "Lambeth",
     "in": [
      "Lambeth"
@@ -3221,15 +3393,17 @@
      "licence": "Licence not stated by the publisher",
      "as_of": "2026-11-24"
     },
-    "name_field": "ADDRESS_1",
-    "keep_fields": [
-     "DESCRIPTION"
-    ],
-    "partial": "Lambeth's possible contaminated land"
+    "fields": {
+     "name": "ADDRESS_1",
+     "keep": [
+      "DESCRIPTION"
+     ]
+    },
+    "partial": "Lambeth's possible contaminated land",
+    "role": "primary"
    },
    {
     "id": "uk.ground.council-records.lambeth-2",
-    "order": 2,
     "region": "Lambeth",
     "in": [
      "Lambeth"
@@ -3241,11 +3415,11 @@
      "licence": "Licence not stated by the publisher",
      "as_of": "2026-11-24"
     },
-    "partial": "Lambeth's historic landfill"
+    "partial": "Lambeth's historic landfill",
+    "role": "primary"
    },
    {
     "id": "uk.ground.council-records.sheffield",
-    "order": 3,
     "region": "Sheffield",
     "in": [
      "Sheffield"
@@ -3257,12 +3431,14 @@
      "licence": "Ordnance Survey INSPIRE end user licence",
      "as_of": "2026-11-24"
     },
-    "name_field": "site_name",
-    "partial": "Sheffield's contaminated land register"
+    "fields": {
+     "name": "site_name"
+    },
+    "partial": "Sheffield's contaminated land register",
+    "role": "primary"
    },
    {
     "id": "uk.ground.council-records.clackmannanshire",
-    "order": 4,
     "region": "Clackmannanshire",
     "in": [
      "Clackmannanshire"
@@ -3274,13 +3450,13 @@
      "licence": "Licence not stated by the publisher",
      "as_of": "2026-11-24"
     },
-    "partial": "Clackmannanshire Council's potentially contaminated land"
+    "partial": "Clackmannanshire Council's potentially contaminated land",
+    "role": "primary"
    }
   ],
   "ground.ni-land-use": [
    {
     "id": "uk.ground.ni-land-use.northern-ireland",
-    "order": 0,
     "region": "Northern Ireland",
     "atlas_id": "ecea8189ad7c042f",
     "record": {
@@ -3289,11 +3465,14 @@
      "licence": "Open Government Licence v3.0",
      "as_of": "2026-11-24"
     },
-    "name_field": "Descriptio",
-    "code_field": "Site_ID",
+    "fields": {
+     "name": "Descriptio",
+     "code": "Site_ID"
+    },
     "in": [
      "Northern Ireland"
-    ]
+    ],
+    "role": "primary"
    }
   ]
  },
@@ -3301,7 +3480,6 @@
   "bio.ancient-woodland": [
    {
     "id": "uk.bio.ancient-woodland.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "pending": "no Northern Ireland ancient woodland layer in Tobler's data",
     "in": [
@@ -3312,7 +3490,6 @@
   "community.rights-of-way": [
    {
     "id": "uk.community.rights-of-way.england-and-wales",
-    "order": 0,
     "region": "England and Wales",
     "pending": "no national layer: the definitive map is each highway authority's, and only some publish a copy",
     "ask": "the highway authority (the county or unitary council)",
@@ -3325,7 +3502,6 @@
   "air.permitted-sites": [
    {
     "id": "uk.air.permitted-sites.england",
-    "order": 1,
     "region": "England",
     "pending": "the Environment Agency publishes permits only as downloads, not as a service",
     "in": [
@@ -3334,7 +3510,6 @@
    },
    {
     "id": "uk.air.permitted-sites.wales",
-    "order": 2,
     "region": "Wales",
     "pending": "Natural Resources Wales doesn't grant re-use of its full data (a redacted copy under its own licence): not used until Rob decides",
     "in": [
@@ -3343,7 +3518,6 @@
    },
    {
     "id": "uk.air.permitted-sites.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "pending": "no permitted-sites layer for Northern Ireland in Tobler's data (trade discharge consents aren't used yet)",
     "in": [
@@ -3354,7 +3528,6 @@
   "hazards.coal-mining": [
    {
     "id": "uk.hazards.coal-mining.northern-ireland",
-    "order": 1,
     "region": "Northern Ireland",
     "pending": "no coal mining risk layer for Northern Ireland in Tobler's data (abandoned mines: GSNI)",
     "in": [
@@ -3365,7 +3538,6 @@
   "material.aerodrome-safeguarding": [
    {
     "id": "uk.material.aerodrome-safeguarding.united-kingdom",
-    "order": 0,
     "region": "United Kingdom",
     "pending": "no national layer: each aerodrome lodges its safeguarding map with the council, and NATS and the MOD don't publish theirs as data",
     "ask": "the aerodromes nearby, NATS and the MOD's safeguarding team (DIO)",
@@ -3380,7 +3552,6 @@
   "material.military-low-flying": [
    {
     "id": "uk.material.military-low-flying.united-kingdom",
-    "order": 0,
     "region": "United Kingdom",
     "pending": "not published as GIS data (the UK Low Flying System is published as charts in the UK AIP)",
     "not_published": true,
@@ -3396,7 +3567,6 @@
   "material.cables": [
    {
     "id": "uk.material.cables.uk-power-cables-interconnectors",
-    "order": 3,
     "region": "UK power cables (interconnectors)",
     "pending": "UK interconnectors outside Crown Estate agreements aren't in Tobler's data yet; asked of the atlas",
     "where": [
@@ -3411,7 +3581,6 @@
   "material.subsea-pipelines": [
    {
     "id": "uk.material.subsea-pipelines.uk-oil-and-gas-pipelines",
-    "order": 2,
     "region": "UK oil and gas pipelines",
     "pending": "the North Sea Transition Authority's pipelines aren't in Tobler's data yet; asked of the atlas",
     "where": [
@@ -3425,7 +3594,6 @@
   "heritage.battlefields": [
    {
     "id": "uk.heritage.battlefields.wales",
-    "order": 3,
     "region": "Wales",
     "pending": "no layer of Cadw's battlefields found",
     "in": [
@@ -3436,7 +3604,6 @@
   "landscape.local-designations": [
    {
     "id": "uk.landscape.local-designations.scotland",
-    "order": 2,
     "region": "Scotland",
     "pending": "Scotland's Local Landscape Areas aren't in Tobler's data (on the Spatial Hub)",
     "in": [
@@ -3445,7 +3612,6 @@
    },
    {
     "id": "uk.landscape.local-designations.england",
-    "order": 3,
     "region": "England",
     "pending": "England's local landscape designations are council by council, not in Tobler's data",
     "in": [
@@ -3454,7 +3620,6 @@
    },
    {
     "id": "uk.landscape.local-designations.northern-ireland",
-    "order": 4,
     "region": "Northern Ireland",
     "pending": "no Northern Ireland local landscape layer in Tobler's data",
     "in": [
@@ -3465,7 +3630,6 @@
   "water.flood-zones": [
    {
     "id": "uk.water.flood-zones.northern-ireland",
-    "order": 7,
     "region": "Northern Ireland",
     "pending": "no Northern Ireland flood map in Tobler's data",
     "in": [
@@ -3476,7 +3640,6 @@
   "water.surface-water": [
    {
     "id": "uk.water.surface-water.england",
-    "order": 2,
     "region": "England",
     "pending": "England's surface water map isn't in Tobler's data yet",
     "in": [
@@ -3485,7 +3648,6 @@
    },
    {
     "id": "uk.water.surface-water.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "pending": "no Northern Ireland flood map in Tobler's data",
     "in": [
@@ -3496,7 +3658,6 @@
   "water.source-protection": [
    {
     "id": "uk.water.source-protection.scotland",
-    "order": 2,
     "region": "Scotland",
     "pending": "Scotland has no equivalent zones in Tobler's data (SEPA protects drinking water protected areas instead)",
     "in": [
@@ -3505,7 +3666,6 @@
    },
    {
     "id": "uk.water.source-protection.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "pending": "no Northern Ireland source protection zones in Tobler's data",
     "in": [
@@ -3516,7 +3676,6 @@
   "water.private-water-supplies": [
    {
     "id": "uk.water.private-water-supplies.england-and-wales",
-    "order": 0,
     "region": "England and Wales",
     "pending": "not published as GIS data (councils keep the registers)",
     "not_published": true,
@@ -3528,7 +3687,6 @@
    },
    {
     "id": "uk.water.private-water-supplies.scotland",
-    "order": 1,
     "region": "Scotland",
     "pending": "a Scottish Government layer exists, but its licence isn't stated and it may hold addresses, so it isn't used",
     "ask": "the council's environmental health team",
@@ -3538,7 +3696,6 @@
    },
    {
     "id": "uk.water.private-water-supplies.northern-ireland",
-    "order": 2,
     "region": "Northern Ireland",
     "pending": "DAERA's register of private supplies isn't in Tobler's data yet",
     "ask": "the Drinking Water Inspectorate (DAERA)",
@@ -3550,7 +3707,6 @@
   "water.pollution-incidents": [
    {
     "id": "uk.water.pollution-incidents.england",
-    "order": 1,
     "region": "England",
     "pending": "the Environment Agency publishes incidents only as downloads",
     "in": [
@@ -3559,7 +3715,6 @@
    },
    {
     "id": "uk.water.pollution-incidents.wales",
-    "order": 2,
     "region": "Wales",
     "pending": "Natural Resources Wales publishes incidents only as a download",
     "in": [
@@ -3568,7 +3723,6 @@
    },
    {
     "id": "uk.water.pollution-incidents.scotland",
-    "order": 3,
     "region": "Scotland",
     "pending": "no pollution incident layer for Scotland",
     "in": [
@@ -3579,7 +3733,6 @@
   "land.farmland-grade": [
    {
     "id": "uk.land.farmland-grade.northern-ireland",
-    "order": 4,
     "region": "Northern Ireland",
     "pending": "no Northern Ireland farmland classification in Tobler's data",
     "in": [
@@ -3590,7 +3743,6 @@
   "ground.peat": [
    {
     "id": "uk.ground.peat.england-and-wales",
-    "order": 1,
     "region": "England and Wales",
     "pending": "England's and Wales's peat maps aren't in Tobler's data yet",
     "in": [
@@ -3600,7 +3752,6 @@
    },
    {
     "id": "uk.ground.peat.northern-ireland",
-    "order": 2,
     "region": "Northern Ireland",
     "pending": "no Northern Ireland peat map in Tobler's data",
     "in": [
@@ -3611,7 +3762,6 @@
   "ground.landfill": [
    {
     "id": "uk.ground.landfill.wales",
-    "order": 2,
     "region": "Wales",
     "pending": "Natural Resources Wales doesn't grant re-use of its full data (a redacted copy under its own licence): not used until Rob decides",
     "in": [
@@ -3620,7 +3770,6 @@
    },
    {
     "id": "uk.ground.landfill.scotland",
-    "order": 3,
     "region": "Scotland",
     "pending": "Scotland has no national landfill layer (SEPA's permits are under permitted sites)",
     "in": [
@@ -3629,7 +3778,6 @@
    },
    {
     "id": "uk.ground.landfill.northern-ireland",
-    "order": 4,
     "region": "Northern Ireland",
     "pending": "no national landfill layer for Northern Ireland (see historical land use)",
     "in": [
@@ -3640,7 +3788,6 @@
   "ground.mining-waste": [
    {
     "id": "uk.ground.mining-waste.scotland",
-    "order": 2,
     "region": "Scotland",
     "pending": "no closed mining waste inventory for Scotland in Tobler's data",
     "in": [
@@ -3649,7 +3796,6 @@
    },
    {
     "id": "uk.ground.mining-waste.northern-ireland",
-    "order": 3,
     "region": "Northern Ireland",
     "pending": "no closed mining waste inventory for Northern Ireland in Tobler's data",
     "in": [

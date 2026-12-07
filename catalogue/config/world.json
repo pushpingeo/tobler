@@ -1,9 +1,8 @@
 {
- "schema": "tobler-config/0",
+ "schema": "tobler-config/1",
  "about": "Layers with worldwide or tropical coverage (OpenStreetMap, global datasets). No practice: a wider region has none.",
- "generated_from": "catalogue/checks.json@9 sha1:bf9aefb1",
  "part": "world",
- "version": "9-bf9aefb1",
+ "version": "1",
  "status": "draft",
  "how": "layers used by UK gate sites; not reviewed for other countries",
  "practice": [],
@@ -11,7 +10,6 @@
   "bio.marine-mammal-areas": [
    {
     "id": "world.bio.marine-mammal-areas.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -25,13 +23,13 @@
      "publisher": "UN Environment Programme World Conservation Monitoring Centre",
      "licence": "IUCN Joint SSC/WCPA Marine Mammal Protected Areas Task Force: check terms before commercial use",
      "as_of": "2026-11-18"
-    }
+    },
+    "role": "primary"
    }
   ],
   "bio.coral-reefs": [
    {
     "id": "world.bio.coral-reefs.tropics",
-    "order": 0,
     "region": "Tropics",
     "where": [
      -180,
@@ -45,13 +43,13 @@
      "publisher": "UN Environment Programme World Conservation Monitoring Centre",
      "licence": "UNEP-WCMC (2003): check terms before commercial use",
      "as_of": "2026-11-18"
-    }
+    },
+    "role": "primary"
    }
   ],
   "community.homes": [
    {
     "id": "world.community.homes.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -59,13 +57,13 @@
      180,
      90
     ],
-    "osm": "homes"
+    "osm": "homes",
+    "role": "primary"
    }
   ],
   "community.schools": [
    {
     "id": "world.community.schools.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -73,13 +71,13 @@
      180,
      90
     ],
-    "osm": "school"
+    "osm": "school",
+    "role": "primary"
    }
   ],
   "community.health-care": [
    {
     "id": "world.community.health-care.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -87,13 +85,13 @@
      180,
      90
     ],
-    "osm": "health care"
+    "osm": "health care",
+    "role": "primary"
    }
   ],
   "hazards.active-faults": [
    {
     "id": "world.hazards.active-faults.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -108,16 +106,18 @@
      "licence": "Creative Commons Attribution 4.0 International",
      "as_of": "2026-11-24"
     },
-    "name_field": "name",
-    "keep_fields": [
-     "slip_type"
-    ]
+    "fields": {
+     "name": "name",
+     "keep": [
+      "slip_type"
+     ]
+    },
+    "role": "primary"
    }
   ],
   "material.marpol-special-areas": [
    {
     "id": "world.material.marpol-special-areas.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -131,13 +131,13 @@
      "publisher": "UN Environment Programme World Conservation Monitoring Centre (data: IMO)",
      "licence": "International Maritime Organization: check terms before commercial use",
      "as_of": "2026-11-18"
-    }
+    },
+    "role": "primary"
    }
   ],
   "material.power-lines": [
    {
     "id": "world.material.power-lines.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -145,13 +145,13 @@
      180,
      90
     ],
-    "osm": "power line"
+    "osm": "power line",
+    "role": "primary"
    }
   ],
   "material.substations": [
    {
     "id": "world.material.substations.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -159,13 +159,13 @@
      180,
      90
     ],
-    "osm": "substation"
+    "osm": "substation",
+    "role": "primary"
    }
   ],
   "material.pipelines": [
    {
     "id": "world.material.pipelines.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -173,13 +173,13 @@
      180,
      90
     ],
-    "osm": "pipeline"
+    "osm": "pipeline",
+    "role": "primary"
    }
   ],
   "material.main-roads": [
    {
     "id": "world.material.main-roads.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -187,13 +187,13 @@
      180,
      90
     ],
-    "osm": "main road"
+    "osm": "main road",
+    "role": "primary"
    }
   ],
   "material.railways": [
    {
     "id": "world.material.railways.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -201,13 +201,13 @@
      180,
      90
     ],
-    "osm": "railway"
+    "osm": "railway",
+    "role": "primary"
    }
   ],
   "material.buildings": [
    {
     "id": "world.material.buildings.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -215,13 +215,13 @@
      180,
      90
     ],
-    "osm": "building"
+    "osm": "building",
+    "role": "primary"
    }
   ],
   "material.aerodromes": [
    {
     "id": "world.material.aerodromes.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -229,13 +229,13 @@
      180,
      90
     ],
-    "osm": "aerodrome"
+    "osm": "aerodrome",
+    "role": "primary"
    }
   ],
   "material.wind-turbines": [
    {
     "id": "world.material.wind-turbines.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -243,13 +243,13 @@
      180,
      90
     ],
-    "osm": "wind turbine"
+    "osm": "wind turbine",
+    "role": "primary"
    }
   ],
   "topo.elevation": [
    {
     "id": "world.topo.elevation.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -257,13 +257,13 @@
      180,
      90
     ],
-    "tool": "elevation"
+    "tool": "elevation",
+    "role": "primary"
    }
   ],
   "topo.water-depth": [
    {
     "id": "world.topo.water-depth.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -271,13 +271,13 @@
      180,
      90
     ],
-    "tool": "depth"
+    "tool": "depth",
+    "role": "primary"
    }
   ],
   "context.boundaries": [
    {
     "id": "world.context.boundaries.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -285,13 +285,13 @@
      180,
      90
     ],
-    "tool": "boundaries"
+    "tool": "boundaries",
+    "role": "primary"
    }
   ],
   "water.water-bodies": [
    {
     "id": "world.water.water-bodies.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -299,13 +299,13 @@
      180,
      90
     ],
-    "osm": "water body"
+    "osm": "water body",
+    "role": "primary"
    }
   ],
   "water.watercourses": [
    {
     "id": "world.water.watercourses.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -313,13 +313,13 @@
      180,
      90
     ],
-    "osm": "watercourse"
+    "osm": "watercourse",
+    "role": "primary"
    }
   ],
   "indigenous.territories": [
    {
     "id": "world.indigenous.territories.world",
-    "order": 0,
     "region": "World",
     "where": [
      -180,
@@ -334,7 +334,10 @@
      "licence": "Creative Commons 0 (public domain); indicative, not legal or authoritative boundaries",
      "as_of": "2026-11-24"
     },
-    "name_field": "Name"
+    "fields": {
+     "name": "Name"
+    },
+    "role": "primary"
    }
   ]
  },

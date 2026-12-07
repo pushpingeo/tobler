@@ -1,9 +1,8 @@
 {
- "schema": "tobler-config/0",
+ "schema": "tobler-config/1",
  "about": "Layers covering the United States. No practice yet: US checks use Tobler's default.",
- "generated_from": "catalogue/checks.json@9 sha1:bf9aefb1",
  "part": "us",
- "version": "9-bf9aefb1",
+ "version": "1",
  "status": "draft",
  "how": "never evaluated",
  "practice": [],
@@ -11,7 +10,6 @@
   "bio.us-critical-habitat": [
    {
     "id": "us.bio.us-critical-habitat.us-waters-and-coasts",
-    "order": 0,
     "region": "US waters and coasts",
     "where": [
      -180,
@@ -25,13 +23,13 @@
      "publisher": "NOAA (National Marine Fisheries Service)",
      "licence": "US federal government work: public domain",
      "as_of": "2026-11-18"
-    }
+    },
+    "role": "primary"
    }
   ],
   "air.us-emission-sources": [
    {
     "id": "us.air.us-emission-sources.united-states",
-    "order": 0,
     "region": "United States",
     "where": [
      -180,
@@ -46,12 +44,14 @@
      "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
      "as_of": "2026-11-24"
     },
-    "name_field": "PRIMARY_NAME",
-    "code_field": "REGISTRY_ID"
+    "fields": {
+     "name": "PRIMARY_NAME",
+     "code": "REGISTRY_ID"
+    },
+    "role": "primary"
    },
    {
     "id": "us.air.us-emission-sources.united-states-2",
-    "order": 1,
     "region": "United States",
     "where": [
      -180,
@@ -66,20 +66,22 @@
      "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
      "as_of": "2026-11-24"
     },
-    "name_field": "PRIMARY_NAME",
-    "code_field": "REGISTRY_ID",
+    "fields": {
+     "name": "PRIMARY_NAME",
+     "code": "REGISTRY_ID"
+    },
     "filter": {
      "field": "INTEREST_TYPE",
      "values": [
       "AIR MAJOR"
      ]
-    }
+    },
+    "role": "primary"
    }
   ],
   "water.us-discharges": [
    {
     "id": "us.water.us-discharges.united-states",
-    "order": 0,
     "region": "United States",
     "where": [
      -180,
@@ -94,14 +96,16 @@
      "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
      "as_of": "2026-11-24"
     },
-    "name_field": "PRIMARY_NAME",
-    "code_field": "REGISTRY_ID"
+    "fields": {
+     "name": "PRIMARY_NAME",
+     "code": "REGISTRY_ID"
+    },
+    "role": "primary"
    }
   ],
   "ground.us-superfund": [
    {
     "id": "us.ground.us-superfund.united-states",
-    "order": 0,
     "region": "United States",
     "where": [
      -180,
@@ -116,18 +120,20 @@
      "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
      "as_of": "2026-11-24"
     },
-    "name_field": "PRIMARY_NAME",
-    "code_field": "REGISTRY_ID",
-    "keep_fields": [
-     "INTEREST_TYPE"
-    ],
-    "partial": "EPA's federal records (state cleanup sites aren't in them)"
+    "fields": {
+     "name": "PRIMARY_NAME",
+     "code": "REGISTRY_ID",
+     "keep": [
+      "INTEREST_TYPE"
+     ]
+    },
+    "partial": "EPA's federal records (state cleanup sites aren't in them)",
+    "role": "primary"
    }
   ],
   "ground.us-cleanup": [
    {
     "id": "us.ground.us-cleanup.united-states",
-    "order": 0,
     "region": "United States",
     "where": [
      -180,
@@ -142,12 +148,14 @@
      "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
      "as_of": "2026-11-24"
     },
-    "name_field": "PRIMARY_NAME",
-    "code_field": "REGISTRY_ID"
+    "fields": {
+     "name": "PRIMARY_NAME",
+     "code": "REGISTRY_ID"
+    },
+    "role": "primary"
    },
    {
     "id": "us.ground.us-cleanup.united-states-2",
-    "order": 1,
     "region": "United States",
     "where": [
      -180,
@@ -162,13 +170,15 @@
      "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
      "as_of": "2026-11-24"
     },
-    "name_field": "PRIMARY_NAME",
-    "code_field": "REGISTRY_ID",
-    "partial": "EPA-funded brownfields only"
+    "fields": {
+     "name": "PRIMARY_NAME",
+     "code": "REGISTRY_ID"
+    },
+    "partial": "EPA-funded brownfields only",
+    "role": "primary"
    },
    {
     "id": "us.ground.us-cleanup.united-states-3",
-    "order": 2,
     "region": "United States",
     "where": [
      -180,
@@ -183,9 +193,12 @@
      "licence": "Public domain (US federal work; U.S. Environmental Protection Agency)",
      "as_of": "2026-11-24"
     },
-    "name_field": "HANDLER_NAME",
-    "code_field": "HANDLER_ID",
-    "partial": "RCRA boundaries for EPA Regions 1, 3, 4, 7 and 10 only"
+    "fields": {
+     "name": "HANDLER_NAME",
+     "code": "HANDLER_ID"
+    },
+    "partial": "RCRA boundaries for EPA Regions 1, 3, 4, 7 and 10 only",
+    "role": "primary"
    }
   ]
  },

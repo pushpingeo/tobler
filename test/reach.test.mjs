@@ -9,11 +9,12 @@ import { toKm } from "../js/units.js";
 import { areasNear } from "../js/ukareas.js";
 import { budgetRules } from "../js/developable.js";
 import { parseSkill } from "../js/converse.js";
+import { readCatalogue } from "./catalogue.mjs";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
-const cat = read("../catalogue/checks.json");
+const cat = readCatalogue();
 const assets = read("../catalogue/assets.json");
 const UK = read("../data/ref/uk-areas.json");
 const rules = budgetRules(parseSkill(readFileSync(new URL("../skills/developable-area/SKILL.md", import.meta.url), "utf8")));

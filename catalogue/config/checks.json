@@ -1,8 +1,8 @@
 {
- "schema": "tobler-config-checks/0",
- "generated_from": "catalogue/checks.json@9 sha1:bf9aefb1",
+ "schema": "tobler-config-checks/1",
+ "about_files": "Tobler's configuration (switch-over, 7 Dec 2026): checks.json holds the checks (global); one file per country or wider region holds its practice (keyed by where the site is), its layers (bindings, keyed by where the data is) and its gaps. Edit these files; js/countryconfig.js reads them.",
  "about": "Checks as data (plan item 1; design note claude/checks-design.md, agreed by Rob 23 Nov 2026). A check is one line on the report: a neutral topic, the layers that answer it in each region, the kind of answer, and how far it looks at each scale. The run carries out every check that applies, in code, before the analyst starts, and each comes back as found, none found, or not checked with the reason. Replaces 'baseline' in trusted.json. Version 2 (24 Nov): the UK statutory sites from the atlas's fixed records (22 Nov). Version 3 (24 Nov): the UK pack (23 Nov): heritage, landscape, flood, farmland, peat and the SSSI Impact Risk Zones. Edit by hand; js/checks.js reads it and test/checks.test.mjs and the invariants test check it. Version 4 (24 Nov): checks fetch only to their own reach; World Heritage Site buffer zones apart from the sites. Version 5 (24 Nov): the coverage drive (claude/coverage-audit-2026-11-24.md): OpenStreetMap checks for infrastructure and community receptors everywhere; coal mining risk, active faults, source protection zones; offshore installations, wind farms, wind leases and cables; Indigenous territories (indicative). Version 6 (24 Nov, Rob's licence calls): contamination (landfill, closed mining waste, council records, NI past land use, permitted sites, pollution incidents, the US EPA layers), radon, more Crown Estate leases and agreements, subsea pipelines.",
- "version": "9",
+ "version": "10",
  "fields": {
   "search": "words that would be in the title of a layer for this check (a topic can have them too): after a run, Tobler searches the atlas with them for the checks that came back not checked and offers what it finds (js/bringin.js, 26 Nov). Without them, the label is used.",
   "answer": "count_by_band (features per distance band, plus the nearest), value_at_site (a reading over the site: elevation, depth, traffic) or inside (whether the site is inside or touching one), or classes (which classes are on the site, with the share they cover, and the nearest of each within reach: flood zones, farmland grade, peat)",
@@ -97,12 +97,15 @@
     "natura 2000"
    ],
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 2,
-    "regional": 10,
-    "global": 50
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 10,
+     "global": 50
+    },
+    "must": true,
+    "why": "International sites: 10 km in UK practice (CIEEM preliminary ecological appraisal desk studies; wind and solar scoping reports)"
    },
-   "reach_why": "International sites: 10 km in UK practice (CIEEM preliminary ecological appraisal desk studies; wind and solar scoping reports)",
    "applies": {
     "setting": "any",
     "where": [
@@ -112,7 +115,6 @@
      72
     ]
    },
-   "must": true,
    "bound_in": [
     "uk",
     "eu"
@@ -131,12 +133,15 @@
     "flight",
     "water"
    ],
-   "reach_km": {
-    "local": 2,
-    "regional": 10,
-    "global": 50
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 10,
+     "global": 50
+    },
+    "must": true,
+    "why": "International sites: 10 km in UK practice; bird SPAs further for wind (functional linkage), set by the asset type later with a reason"
    },
-   "reach_why": "International sites: 10 km in UK practice; bird SPAs further for wind (functional linkage), set by the asset type later with a reason",
    "applies": {
     "setting": "any",
     "where": [
@@ -146,7 +151,6 @@
      72
     ]
    },
-   "must": true,
    "bound_in": [
     "uk",
     "eu"
@@ -160,12 +164,15 @@
     "ramsar"
    ],
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 2,
-    "regional": 10,
-    "global": 50
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 10,
+     "global": 50
+    },
+    "must": true,
+    "why": "International sites: 10 km in UK practice (CIEEM desk studies)"
    },
-   "reach_why": "International sites: 10 km in UK practice (CIEEM desk studies)",
    "applies": {
     "setting": "any",
     "where": [
@@ -178,7 +185,6 @@
      "United Kingdom"
     ]
    },
-   "must": true,
    "bound_in": [
     "uk"
    ]
@@ -192,16 +198,18 @@
     "nature reserve"
    ],
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 2,
-    "regional": 5,
-    "global": 20
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 5,
+     "global": 20
+    },
+    "must": true,
+    "why": "National sites (SSSI and equivalents): 2 to 5 km in UK practice"
    },
-   "reach_why": "National sites (SSSI and equivalents): 2 to 5 km in UK practice",
    "applies": {
     "setting": "any"
    },
-   "must": true,
    "bound_in": [
     "uk",
     "eu"
@@ -218,16 +226,18 @@
    "reached_by": [
     "water"
    ],
-   "reach_km": {
-    "local": 2,
-    "regional": 10,
-    "global": 50
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 10,
+     "global": 50
+    },
+    "must": true,
+    "why": "As for international sites. The UK's own marine layers (MCZ, NCMPA, NI MPAs, JNCC offshore) are open; WDPA adds sites outside the UK"
    },
-   "reach_why": "As for international sites. The UK's own marine layers (MCZ, NCMPA, NI MPAs, JNCC offshore) are open; WDPA adds sites outside the UK",
    "applies": {
     "setting": "sea"
    },
-   "must": true,
    "bound_in": [
     "uk",
     "eu"
@@ -241,12 +251,15 @@
     "ancient woodland"
    ],
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 0.5,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Irreplaceable habitat: 1 km in CIEEM practice for ancient woodland and priority habitats"
    },
-   "reach_why": "Irreplaceable habitat: 1 km in CIEEM practice for ancient woodland and priority habitats",
    "applies": {
     "setting": "land",
     "where": [
@@ -259,7 +272,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -269,12 +281,15 @@
    "topic": "biodiversity",
    "label": "SSSI Impact Risk Zones",
    "answer": "inside",
-   "reach_km": {
-    "local": 0,
-    "regional": 0,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "Natural England's zones say which developments need consulting on, read for the site itself"
    },
-   "reach_why": "Natural England's zones say which developments need consulting on, read for the site itself",
    "applies": {
     "setting": "land",
     "where": [
@@ -290,7 +305,6 @@
      "England"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ],
@@ -307,16 +321,18 @@
    "reached_by": [
     "water"
    ],
-   "reach_km": {
-    "local": null,
-    "regional": 20,
-    "global": 50
+   "default": {
+    "reach_km": {
+     "local": null,
+     "regional": 20,
+     "global": 50
+    },
+    "must": false,
+    "why": "Wide-ranging species: underwater noise and vessel effects reach tens of kilometres"
    },
-   "reach_why": "Wide-ranging species: underwater noise and vessel effects reach tens of kilometres",
    "applies": {
     "setting": "sea"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -332,12 +348,15 @@
    "reached_by": [
     "water"
    ],
-   "reach_km": {
-    "local": null,
-    "regional": 10,
-    "global": 50
+   "default": {
+    "reach_km": {
+     "local": null,
+     "regional": 10,
+     "global": 50
+    },
+    "must": false,
+    "why": "Sediment plumes and spill reach"
    },
-   "reach_why": "Sediment plumes and spill reach",
    "applies": {
     "setting": "sea",
     "where": [
@@ -347,7 +366,6 @@
      35
     ]
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -357,12 +375,15 @@
    "topic": "biodiversity",
    "label": "US critical habitat (NMFS)",
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 2,
-    "regional": 10,
-    "global": 50
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 10,
+     "global": 50
+    },
+    "must": false,
+    "why": "As for international sites"
    },
-   "reach_why": "As for international sites",
    "applies": {
     "setting": "any",
     "where": [
@@ -372,7 +393,6 @@
      72
     ]
    },
-   "must": false,
    "bound_in": [
     "us"
    ]
@@ -386,16 +406,18 @@
     "sight",
     "road"
    ],
-   "reach_km": {
-    "local": 0.5,
-    "regional": 2,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 2,
+     "global": null
+    },
+    "must": false,
+    "why": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check."
    },
-   "reach_why": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -409,16 +431,18 @@
     "sight",
     "road"
    ],
-   "reach_km": {
-    "local": 1,
-    "regional": 2,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 1,
+     "regional": 2,
+     "global": null
+    },
+    "must": false,
+    "why": "Sensitive receptors for noise, air quality and construction traffic. OpenStreetMap's completeness varies by place, so this is never a must-check."
    },
-   "reach_why": "Sensitive receptors for noise, air quality and construction traffic. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -431,16 +455,18 @@
    "reached_by": [
     "road"
    ],
-   "reach_km": {
-    "local": 1,
-    "regional": 2,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 1,
+     "regional": 2,
+     "global": null
+    },
+    "must": false,
+    "why": "Sensitive receptors for noise, air quality and emergency access. OpenStreetMap's completeness varies by place, so this is never a must-check."
    },
-   "reach_why": "Sensitive receptors for noise, air quality and emergency access. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -456,12 +482,15 @@
    "reached_by": [
     "ground"
    ],
-   "reach_km": {
-    "local": 0,
-    "regional": 0,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "The land the site takes: in higher classes, new homes and workplaces need radon protection; class 2 and above, measurement is advised."
    },
-   "reach_why": "The land the site takes: in higher classes, new homes and workplaces need radon protection; class 2 and above, measurement is advised.",
    "applies": {
     "setting": "land",
     "where": [
@@ -474,7 +503,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -491,12 +519,15 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 0.5,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Footpaths and bridleways across or beside the site: a diversion or closure needs an order, and walkers are visual receptors."
    },
-   "reach_why": "Footpaths and bridleways across or beside the site: a diversion or closure needs an order, and walkers are visual receptors.",
    "applies": {
     "setting": "land",
     "where": [
@@ -513,7 +544,6 @@
      "Wales"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -527,12 +557,15 @@
     "waste site"
    ],
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 0.5,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Sources of emissions, odour and noise near the site, and of past contamination."
    },
-   "reach_why": "Sources of emissions, odour and noise near the site, and of past contamination.",
    "applies": {
     "setting": "land",
     "where": [
@@ -545,7 +578,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
    "bound_in": [
     "uk"
@@ -556,12 +588,15 @@
    "topic": "air-climate",
    "label": "Toxic release and major air emission sources (EPA)",
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 0.5,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Facilities reporting toxic releases or holding major air permits near the site."
    },
-   "reach_why": "Facilities reporting toxic releases or holding major air permits near the site.",
    "applies": {
     "setting": "land",
     "where": [
@@ -575,7 +610,6 @@
      "United States"
     ]
    },
-   "must": false,
    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
    "bound_in": [
     "us"
@@ -593,12 +627,15 @@
    "reached_by": [
     "ground"
    ],
-   "reach_km": {
-    "local": 0,
-    "regional": 0,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "The land the site takes: in a high risk area, a coal mining risk assessment goes with a planning application."
    },
-   "reach_why": "The land the site takes: in a high risk area, a coal mining risk assessment goes with a planning application.",
    "applies": {
     "setting": "land",
     "where": [
@@ -611,7 +648,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -627,16 +663,18 @@
    "reached_by": [
     "ground"
    ],
-   "reach_km": {
-    "local": 2,
-    "regional": 10,
-    "global": 50
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 10,
+     "global": 50
+    },
+    "must": false,
+    "why": "Ground rupture on the fault itself, and shaking near it; a first look, not a seismic hazard assessment."
    },
-   "reach_why": "Ground rupture on the fault itself, and shaking near it; a first look, not a seismic hazard assessment.",
    "applies": {
     "setting": "any"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -646,16 +684,18 @@
    "topic": "material-assets",
    "label": "MARPOL special areas",
    "answer": "inside",
-   "reach_km": {
-    "local": null,
-    "regional": 0,
-    "global": 0
+   "default": {
+    "reach_km": {
+     "local": null,
+     "regional": 0,
+     "global": 0
+    },
+    "must": false,
+    "why": "Rules for ships apply inside the area; distance doesn't matter"
    },
-   "reach_why": "Rules for ships apply inside the area; distance doesn't matter",
    "applies": {
     "setting": "sea"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -665,17 +705,19 @@
    "topic": "material-assets",
    "label": "Vessel traffic (AIS)",
    "answer": "value_at_site",
-   "reach_km": null,
+   "default": {
+    "reach_km": null,
+    "must": false,
+    "why": "Read on the site and out to read_km, by scale (the former close band); not a search distance"
+   },
    "read_km": {
     "local": 2,
     "regional": 5,
     "global": 10
    },
-   "reach_why": "Read on the site and out to read_km, by scale (the former close band); not a search distance",
    "applies": {
     "setting": "sea"
    },
-   "must": false,
    "bound_in": [
     "eu"
    ]
@@ -685,16 +727,18 @@
    "topic": "material-assets",
    "label": "Overhead power lines",
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 0.5,
-    "regional": 2,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 2,
+     "global": null
+    },
+    "must": false,
+    "why": "Clearance and easements along the line, and the grid connection; most matter where they cross or skirt the site. OpenStreetMap's completeness varies by place, so this is never a must-check."
    },
-   "reach_why": "Clearance and easements along the line, and the grid connection; most matter where they cross or skirt the site. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -704,16 +748,18 @@
    "topic": "material-assets",
    "label": "Substations",
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 2,
-    "regional": 5,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 5,
+     "global": null
+    },
+    "must": false,
+    "why": "The likely grid connection point for generation and storage, and a neighbour for housing. OpenStreetMap's completeness varies by place, so this is never a must-check."
    },
-   "reach_why": "The likely grid connection point for generation and storage, and a neighbour for housing. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -723,16 +769,18 @@
    "topic": "material-assets",
    "label": "Pipelines",
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 0.5,
-    "regional": 2,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 2,
+     "global": null
+    },
+    "must": false,
+    "why": "Easements and the consultation zones round major hazard pipelines, typically a few hundred metres. OpenStreetMap's completeness varies by place, so this is never a must-check."
    },
-   "reach_why": "Easements and the consultation zones round major hazard pipelines, typically a few hundred metres. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -745,16 +793,18 @@
    "reached_by": [
     "road"
    ],
-   "reach_km": {
-    "local": 0.5,
-    "regional": 2,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 2,
+     "global": null
+    },
+    "must": false,
+    "why": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check."
    },
-   "reach_why": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world",
     "uk"
@@ -765,16 +815,18 @@
    "topic": "material-assets",
    "label": "Railways",
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 0.5,
-    "regional": 2,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 2,
+     "global": null
+    },
+    "must": false,
+    "why": "Crossings, glint and glare for solar beside the line, and the railway's own safeguarding. OpenStreetMap's completeness varies by place, so this is never a must-check."
    },
-   "reach_why": "Crossings, glint and glare for solar beside the line, and the railway's own safeguarding. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -784,19 +836,21 @@
    "topic": "material-assets",
    "label": "Buildings on the site",
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 0,
-    "regional": 0,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "What already stands on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, so this is never a must-check."
    },
-   "reach_why": "What already stands on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "used_by": [
     "developable-area"
    ],
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -810,16 +864,18 @@
     "flight",
     "sight"
    ],
-   "reach_km": {
-    "local": 5,
-    "regional": 15,
-    "global": 30
+   "default": {
+    "reach_km": {
+     "local": 5,
+     "regional": 15,
+     "global": 30
+    },
+    "must": false,
+    "why": "Aerodrome safeguarding (about 13 to 15 km round safeguarded aerodromes in the UK) and glint and glare; wind turbines are consulted on further out, for radar. OpenStreetMap's completeness varies by place, so this is never a must-check."
    },
-   "reach_why": "Aerodrome safeguarding (about 13 to 15 km round safeguarded aerodromes in the UK) and glint and glare; wind turbines are consulted on further out, for radar. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "applies": {
     "setting": "land_or_coast"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -836,12 +892,15 @@
    "reached_by": [
     "flight"
    ],
-   "reach_km": {
-    "local": 0,
-    "regional": 0,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "Whether the site is in an area safeguarded for an aerodrome, a radar or a navigation aid, read for the site itself. Tall structures and wind turbines there are consulted on. The aerodromes check gives the distances."
    },
-   "reach_why": "Whether the site is in an area safeguarded for an aerodrome, a radar or a navigation aid, read for the site itself. Tall structures and wind turbines there are consulted on. The aerodromes check gives the distances.",
    "applies": {
     "setting": "land",
     "where": [
@@ -854,7 +913,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -870,12 +928,15 @@
    "reached_by": [
     "flight"
    ],
-   "reach_km": {
-    "local": 0,
-    "regional": 0,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "Whether the site is in a low flying area or tactical training area, read for the site itself. Tall structures there may need lighting, or draw an objection."
    },
-   "reach_why": "Whether the site is in a low flying area or tactical training area, read for the site itself. Tall structures there may need lighting, or draw an objection.",
    "applies": {
     "setting": "land",
     "where": [
@@ -888,7 +949,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -901,16 +961,18 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 2,
-    "regional": 10,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 10,
+     "global": null
+    },
+    "must": false,
+    "why": "Cumulative landscape and visual effects, and turbine spacing for new wind. OpenStreetMap's completeness varies by place, so this is never a must-check."
    },
-   "reach_why": "Cumulative landscape and visual effects, and turbine spacing for new wind. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "applies": {
     "setting": "any"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -924,12 +986,15 @@
     "offshore installation"
    ],
    "answer": "count_by_band",
-   "reach_km": {
-    "local": null,
-    "regional": 5,
-    "global": 20
+   "default": {
+    "reach_km": {
+     "local": null,
+     "regional": 5,
+     "global": 20
+    },
+    "must": false,
+    "why": "Platforms and their 500 m safety zones, helicopter routes and decommissioning."
    },
-   "reach_why": "Platforms and their 500 m safety zones, helicopter routes and decommissioning.",
    "applies": {
     "setting": "sea",
     "where": [
@@ -939,7 +1004,6 @@
      85
     ]
    },
-   "must": false,
    "bound_in": [
     "eu"
    ]
@@ -949,12 +1013,15 @@
    "topic": "material-assets",
    "label": "Offshore wind farms",
    "answer": "count_by_band",
-   "reach_km": {
-    "local": null,
-    "regional": 10,
-    "global": 50
+   "default": {
+    "reach_km": {
+     "local": null,
+     "regional": 10,
+     "global": 50
+    },
+    "must": false,
+    "why": "Cumulative effects and wake losses between neighbouring wind farms."
    },
-   "reach_why": "Cumulative effects and wake losses between neighbouring wind farms.",
    "applies": {
     "setting": "sea",
     "where": [
@@ -964,7 +1031,6 @@
      85
     ]
    },
-   "must": false,
    "bound_in": [
     "eu"
    ]
@@ -978,12 +1044,15 @@
     "offshore wind"
    ],
    "answer": "count_by_band",
-   "reach_km": {
-    "local": null,
-    "regional": 10,
-    "global": 50
+   "default": {
+    "reach_km": {
+     "local": null,
+     "regional": 10,
+     "global": 50
+    },
+    "must": false,
+    "why": "Seabed already let or agreed for wind, and its export cable routes."
    },
-   "reach_why": "Seabed already let or agreed for wind, and its export cable routes.",
    "applies": {
     "setting": "sea",
     "where": [
@@ -993,7 +1062,6 @@
      62
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -1006,12 +1074,15 @@
     "cable"
    ],
    "answer": "count_by_band",
-   "reach_km": {
-    "local": null,
-    "regional": 2,
-    "global": 10
+   "default": {
+    "reach_km": {
+     "local": null,
+     "regional": 2,
+     "global": 10
+    },
+    "must": false,
+    "why": "Crossing agreements and separation distances for new cables, foundations and anchoring."
    },
-   "reach_why": "Crossing agreements and separation distances for new cables, foundations and anchoring.",
    "applies": {
     "setting": "sea",
     "where": [
@@ -1021,7 +1092,6 @@
      62
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -1034,12 +1104,15 @@
     "pipeline"
    ],
    "answer": "count_by_band",
-   "reach_km": {
-    "local": null,
-    "regional": 2,
-    "global": 10
+   "default": {
+    "reach_km": {
+     "local": null,
+     "regional": 2,
+     "global": 10
+    },
+    "must": false,
+    "why": "Crossing agreements and separation distances for new cables, foundations and anchoring."
    },
-   "reach_why": "Crossing agreements and separation distances for new cables, foundations and anchoring.",
    "applies": {
     "setting": "sea",
     "where": [
@@ -1049,7 +1122,6 @@
      62
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -1059,11 +1131,13 @@
    "topic": "topography",
    "label": "Elevation",
    "answer": "value_at_site",
-   "reach_km": null,
+   "default": {
+    "reach_km": null,
+    "must": false
+   },
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -1073,11 +1147,13 @@
    "topic": "topography",
    "label": "Water depth",
    "answer": "value_at_site",
-   "reach_km": null,
+   "default": {
+    "reach_km": null,
+    "must": false
+   },
    "applies": {
     "setting": "offshore"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -1087,16 +1163,18 @@
    "topic": "context",
    "label": "National and maritime boundaries",
    "answer": "count_by_band",
-   "reach_km": {
-    "local": 2,
-    "regional": 20,
-    "global": 100
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 20,
+     "global": 100
+    },
+    "must": false,
+    "why": "Transboundary effects and permitting: another country within reach changes who must be consulted"
    },
-   "reach_why": "Transboundary effects and permitting: another country within reach changes who must be consulted",
    "applies": {
     "setting": "any"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -1112,12 +1190,15 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 0.5,
-    "regional": 5,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 5,
+     "global": null
+    },
+    "must": true,
+    "why": "Setting has no fixed distance (Historic England GPA3); wind scoping uses 10 km, solar 1 to 5 km for the most highly graded assets"
    },
-   "reach_why": "Setting has no fixed distance (Historic England GPA3); wind scoping uses 10 km, solar 1 to 5 km for the most highly graded assets",
    "applies": {
     "setting": "land_or_coast",
     "where": [
@@ -1130,7 +1211,6 @@
      "United Kingdom"
     ]
    },
-   "must": true,
    "bound_in": [
     "uk"
    ]
@@ -1146,12 +1226,15 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 0.25,
-    "regional": 2,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 2,
+     "global": null
+    },
+    "must": true,
+    "why": "Solar practice: 2 km for designated assets; kept short because towns have hundreds"
    },
-   "reach_why": "Solar practice: 2 km for designated assets; kept short because towns have hundreds",
    "applies": {
     "setting": "land_or_coast",
     "where": [
@@ -1164,7 +1247,6 @@
      "United Kingdom"
     ]
    },
-   "must": true,
    "bound_in": [
     "uk"
    ]
@@ -1180,12 +1262,15 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 2,
-    "regional": 10,
-    "global": 20
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 10,
+     "global": 20
+    },
+    "must": true,
+    "why": "The most highly graded assets: settings reach further"
    },
-   "reach_why": "The most highly graded assets: settings reach further",
    "applies": {
     "setting": "land_or_coast",
     "where": [
@@ -1198,7 +1283,6 @@
      "United Kingdom"
     ]
    },
-   "must": true,
    "bound_in": [
     "uk"
    ]
@@ -1211,12 +1295,15 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 0,
-    "regional": 0,
-    "global": 0
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": 0
+    },
+    "must": false,
+    "why": "Whether the site is inside a buffer zone; distance to the World Heritage Site itself is the check above"
    },
-   "reach_why": "Whether the site is inside a buffer zone; distance to the World Heritage Site itself is the check above",
    "applies": {
     "setting": "land_or_coast",
     "where": [
@@ -1229,7 +1316,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -1246,12 +1332,15 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 0.5,
-    "regional": 5,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 5,
+     "global": null
+    },
+    "must": false,
+    "why": "As for scheduled monuments"
    },
-   "reach_why": "As for scheduled monuments",
    "applies": {
     "setting": "land_or_coast",
     "where": [
@@ -1264,7 +1353,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -1280,12 +1368,15 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 0.5,
-    "regional": 5,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 5,
+     "global": null
+    },
+    "must": false,
+    "why": "As for scheduled monuments"
    },
-   "reach_why": "As for scheduled monuments",
    "applies": {
     "setting": "land_or_coast",
     "where": [
@@ -1298,7 +1389,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -1314,12 +1404,15 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 2,
-    "regional": 10,
-    "global": 20
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 10,
+     "global": 20
+    },
+    "must": true,
+    "why": "Wind scoping: designated landscapes named to 10 km and beyond; a full answer needs a ZTV"
    },
-   "reach_why": "Wind scoping: designated landscapes named to 10 km and beyond; a full answer needs a ZTV",
    "applies": {
     "setting": "land_or_coast",
     "where": [
@@ -1332,7 +1425,6 @@
      "United Kingdom"
     ]
    },
-   "must": true,
    "bound_in": [
     "uk"
    ]
@@ -1349,12 +1441,15 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 2,
-    "regional": 10,
-    "global": 20
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 10,
+     "global": 20
+    },
+    "must": true,
+    "why": "As for National Parks"
    },
-   "reach_why": "As for National Parks",
    "applies": {
     "setting": "land_or_coast",
     "where": [
@@ -1367,7 +1462,6 @@
      "United Kingdom"
     ]
    },
-   "must": true,
    "bound_in": [
     "uk"
    ]
@@ -1383,12 +1477,15 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 2,
-    "regional": 10,
-    "global": 20
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 10,
+     "global": 20
+    },
+    "must": false,
+    "why": "Scottish policy (NPF4) protects their qualities; wind reaches them from outside"
    },
-   "reach_why": "Scottish policy (NPF4) protects their qualities; wind reaches them from outside",
    "applies": {
     "setting": "land_or_coast",
     "where": [
@@ -1401,7 +1498,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -1418,12 +1514,15 @@
    "reached_by": [
     "sight"
    ],
-   "reach_km": {
-    "local": 1,
-    "regional": 5,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 1,
+     "regional": 5,
+     "global": null
+    },
+    "must": false,
+    "why": "Local plan designations: the immediate setting"
    },
-   "reach_why": "Local plan designations: the immediate setting",
    "applies": {
     "setting": "land_or_coast",
     "where": [
@@ -1436,7 +1535,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -1453,12 +1551,15 @@
    "reached_by": [
     "water"
    ],
-   "reach_km": {
-    "local": 0.25,
-    "regional": 0.5,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 0.5,
+     "global": null
+    },
+    "must": true,
+    "why": "The site and its immediate surroundings (access routes, drainage)"
    },
-   "reach_why": "The site and its immediate surroundings (access routes, drainage)",
    "applies": {
     "setting": "land",
     "where": [
@@ -1471,7 +1572,6 @@
      "United Kingdom"
     ]
    },
-   "must": true,
    "bound_in": [
     "uk"
    ],
@@ -1496,12 +1596,15 @@
    "reached_by": [
     "water"
    ],
-   "reach_km": {
-    "local": 0.25,
-    "regional": 0.5,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 0.5,
+     "global": null
+    },
+    "must": false,
+    "why": "As for flood zones"
    },
-   "reach_why": "As for flood zones",
    "applies": {
     "setting": "land",
     "where": [
@@ -1514,7 +1617,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ],
@@ -1532,16 +1634,18 @@
    "reached_by": [
     "water"
    ],
-   "reach_km": {
-    "local": 0.25,
-    "regional": 0.5,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 0.5,
+     "global": null
+    },
+    "must": false,
+    "why": "Open water on the site and round it, as for flood zones: the site's drainage and run-off can reach it (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place; large lakes mapped as relations are read only by their centre."
    },
-   "reach_why": "Open water on the site and round it, as for flood zones: the site's drainage and run-off can reach it (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place; large lakes mapped as relations are read only by their centre.",
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -1554,16 +1658,18 @@
    "reached_by": [
     "water"
    ],
-   "reach_km": {
-    "local": 0.25,
-    "regional": 0.5,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 0.5,
+     "global": null
+    },
+    "must": false,
+    "why": "Watercourses across the site or round it, as for flood zones: crossings, run-off and pollution pathways (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers."
    },
-   "reach_why": "Watercourses across the site or round it, as for flood zones: crossings, run-off and pollution pathways (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers.",
    "applies": {
     "setting": "land"
    },
-   "must": false,
    "bound_in": [
     "world"
    ]
@@ -1580,12 +1686,15 @@
     "water",
     "ground"
    ],
-   "reach_km": {
-    "local": 0,
-    "regional": 0,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "The land the site takes: works over a zone near a drinking water source need extra care with fuels, drainage and foundations."
    },
-   "reach_why": "The land the site takes: works over a zone near a drinking water source need extra care with fuels, drainage and foundations.",
    "applies": {
     "setting": "land",
     "where": [
@@ -1598,7 +1707,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -1616,12 +1724,15 @@
     "water",
     "ground"
    ],
-   "reach_km": {
-    "local": 1,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 1,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Springs, wells and boreholes that serve homes and farms, which works can cut off or pollute. A first cut: wind farm assessments often look about 1 km round turbines and tracks."
    },
-   "reach_why": "Springs, wells and boreholes that serve homes and farms, which works can cut off or pollute. A first cut: wind farm assessments often look about 1 km round turbines and tracks.",
    "applies": {
     "setting": "land",
     "where": [
@@ -1634,7 +1745,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ]
@@ -1650,12 +1760,15 @@
    "reached_by": [
     "water"
    ],
-   "reach_km": {
-    "local": 0.5,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Where pollution has reached water nearby: a pointer to sources and pathways."
    },
-   "reach_why": "Where pollution has reached water nearby: a pointer to sources and pathways.",
    "applies": {
     "setting": "land",
     "where": [
@@ -1668,7 +1781,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
    "bound_in": [
     "uk"
@@ -1682,12 +1794,15 @@
    "reached_by": [
     "water"
    ],
-   "reach_km": {
-    "local": 0.5,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Permitted discharges to water near the site."
    },
-   "reach_why": "Permitted discharges to water near the site.",
    "applies": {
     "setting": "land",
     "where": [
@@ -1701,7 +1816,6 @@
      "United States"
     ]
    },
-   "must": false,
    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
    "bound_in": [
     "us"
@@ -1719,12 +1833,15 @@
    "reached_by": [
     "ground"
    ],
-   "reach_km": {
-    "local": 0,
-    "regional": 0,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "The land the site takes; best and most versatile land is grades 1, 2 and 3a (England and Wales), classes 1 to 3.1 (Scotland)"
    },
-   "reach_why": "The land the site takes; best and most versatile land is grades 1, 2 and 3a (England and Wales), classes 1 to 3.1 (Scotland)",
    "applies": {
     "setting": "land",
     "where": [
@@ -1737,7 +1854,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ],
@@ -1764,12 +1880,15 @@
    "reached_by": [
     "ground"
    ],
-   "reach_km": {
-    "local": 0,
-    "regional": 0,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "The land the site takes"
    },
-   "reach_why": "The land the site takes",
    "applies": {
     "setting": "land",
     "where": [
@@ -1782,7 +1901,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "bound_in": [
     "uk"
    ],
@@ -1805,12 +1923,15 @@
     "ground",
     "water"
    ],
-   "reach_km": {
-    "local": 0.25,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Landfill gas and leachate can travel a few hundred metres; established practice screens to 250 m, and to 1 km for larger sites."
    },
-   "reach_why": "Landfill gas and leachate can travel a few hundred metres; established practice screens to 250 m, and to 1 km for larger sites.",
    "applies": {
     "setting": "land",
     "where": [
@@ -1823,7 +1944,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
    "bound_in": [
     "uk"
@@ -1842,12 +1962,15 @@
     "ground",
     "water"
    ],
-   "reach_km": {
-    "local": 0.25,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Spoil heaps and tailings: instability and contaminated run-off near the site."
    },
-   "reach_why": "Spoil heaps and tailings: instability and contaminated run-off near the site.",
    "applies": {
     "setting": "land",
     "where": [
@@ -1860,7 +1983,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
    "bound_in": [
     "uk"
@@ -1878,12 +2000,15 @@
     "ground",
     "water"
    ],
-   "reach_km": {
-    "local": 0.25,
-    "regional": 0.5,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 0.5,
+     "global": null
+    },
+    "must": false,
+    "why": "Councils' own records of possibly contaminated land. Only a few councils publish them, so the check applies only inside those councils (elsewhere the caveat's next step, a full environmental search, covers it), and inside them silence isn't a clear answer."
    },
-   "reach_why": "Councils' own records of possibly contaminated land. Only a few councils publish them, so the check applies only inside those councils (elsewhere the caveat's next step, a full environmental search, covers it), and inside them silence isn't a clear answer.",
    "applies": {
     "setting": "land",
     "in": [
@@ -1896,7 +2021,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
    "bound_in": [
     "uk"
@@ -1911,12 +2035,15 @@
     "ground",
     "water"
    ],
-   "reach_km": {
-    "local": 0.25,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Past industrial and other uses that can leave contamination; a list of past uses, not of contamination."
    },
-   "reach_why": "Past industrial and other uses that can leave contamination; a list of past uses, not of contamination.",
    "applies": {
     "setting": "land",
     "where": [
@@ -1929,7 +2056,6 @@
      "United Kingdom"
     ]
    },
-   "must": false,
    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
    "bound_in": [
     "uk"
@@ -1944,12 +2070,15 @@
     "ground",
     "water"
    ],
-   "reach_km": {
-    "local": 0.25,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Federal cleanup sites near the site; state cleanup lists aren't in EPA's records."
    },
-   "reach_why": "Federal cleanup sites near the site; state cleanup lists aren't in EPA's records.",
    "applies": {
     "setting": "land",
     "where": [
@@ -1963,7 +2092,6 @@
      "United States"
     ]
    },
-   "must": false,
    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
    "bound_in": [
     "us"
@@ -1978,12 +2106,15 @@
     "ground",
     "water"
    ],
-   "reach_km": {
-    "local": 0.25,
-    "regional": 1,
-    "global": null
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Brownfields, RCRA corrective action and hazardous waste facilities near the site."
    },
-   "reach_why": "Brownfields, RCRA corrective action and hazardous waste facilities near the site.",
    "applies": {
     "setting": "land",
     "where": [
@@ -1997,7 +2128,6 @@
      "United States"
     ]
    },
-   "must": false,
    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
    "bound_in": [
     "us"
@@ -2011,12 +2141,15 @@
     "indigenous"
    ],
    "answer": "count_by_band",
-   "reach_km": {
-    "local": null,
-    "regional": 5,
-    "global": 20
+   "default": {
+    "reach_km": {
+     "local": null,
+     "regional": 5,
+     "global": 20
+    },
+    "must": false,
+    "why": "IFC PS7 and lender work start with whether the land is, or is near, Indigenous Peoples' territory. Indicative only: these are not legal boundaries. Native Land Digital maps the Americas, Australia and New Zealand well, so the check applies there only: elsewhere it would answer \"none\" for land it doesn't map."
    },
-   "reach_why": "IFC PS7 and lender work start with whether the land is, or is near, Indigenous Peoples' territory. Indicative only: these are not legal boundaries. Native Land Digital maps the Americas, Australia and New Zealand well, so the check applies there only: elsewhere it would answer \"none\" for land it doesn't map.",
    "applies": {
     "setting": "land",
     "where_any": [
@@ -2034,7 +2167,6 @@
      ]
     ]
    },
-   "must": false,
    "bound_in": [
     "world"
    ]

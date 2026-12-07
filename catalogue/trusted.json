@@ -45,7 +45,7 @@
       "Bureau of Ocean Energy Management", "\\bBOEM\\b", "Natural England", "NatureScot", "Joint Nature Conservation", "\\bJNCC\\b", "Marine Scotland", "Ordnance Survey"
     ]
   },
-  "values_about": "Raster services the screening checks read values from (catalogue/checks.json: topo.elevation, topo.water-depth, material.vessel-traffic) (js/elevation.js, js/seavalues.js): elevation (shown as water depth at sea) and AIS vessel traffic. Called directly from the page (both send CORS headers). Added 19 Nov 2026; to be swapped for atlas records once the atlas tags value-returning services (request in docs/atlas-requests.md).",
+  "values_about": "Raster services the screening checks read values from (catalogue/config/checks.json: topo.elevation, topo.water-depth, material.vessel-traffic) (js/elevation.js, js/seavalues.js): elevation (shown as water depth at sea) and AIS vessel traffic. Called directly from the page (both send CORS headers). Added 19 Nov 2026; to be swapped for atlas records once the atlas tags value-returning services (request in docs/atlas-requests.md).",
   "values": {
     "about_elevation": "Elevation sources, finest first. Every value is turned into metres positive up (js/elevation.js) using each source's sign (up: values are elevations; down: values are depths), units and vertical datum. Water depth is shown as -elevation at sea. Since 24 Nov: national lidar first (England 1 m, US 3DEP), then EMODnet bathymetry at sea, then NOAA's global mosaic. Each source has `where` (the box it covers) and `serves` (land, sea, or both when absent); a source with no value at a place falls through to the next. resolution_units: m where the service reports cell size in metres.",
     "elevation": [

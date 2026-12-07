@@ -8,6 +8,7 @@ import { createPlaceTools } from "../js/placetools.js";
 import { keyAttributes, geometryDistanceKm } from "../js/datatools.js";
 import { rateConfidence } from "../js/confidence.js";
 import * as G from "../js/geometry.js";
+import { readCatalogue } from "./catalogue.mjs";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
@@ -389,9 +390,9 @@ await test("keyAttributes and geometryDistanceKm", () => {
 
 await test("topics: names match the checks catalogue; old themes and PS codes read as topics, with the same colours", async () => {
   const F = await import("../js/findings.js");
-  const cat = JSON.parse(readFileSync(new URL("../catalogue/checks.json", import.meta.url)));
+  const cat = readCatalogue();
   assert.deepEqual(cat.topics.map((t) => [t.id, t.label]).sort(), Object.entries(F.TOPICS).map(([k, t]) => [k, t.label]).sort(),
-    "js/findings.js and catalogue/checks.json name the same topics");
+    "js/findings.js and catalogue/config/checks.json name the same topics");
   for (const [old, topic] of [["land", "land-use"], ["community", "community-health"], ["indigenous", "indigenous"], ["PS4", "community-health"],
     ["ps8", "heritage"], ["PS6", "biodiversity"], ["context", "context"], ["something else", "context"], [undefined, "context"]]) assert.equal(F.topicOf(old), topic, String(old));
   // The map's colour expression gives old records the colour of their topic.

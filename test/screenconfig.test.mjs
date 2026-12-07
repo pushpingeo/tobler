@@ -5,9 +5,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildScreenConfig, catalogueOf, assetTableOf, irzKeysFor, configRef, screenConfigSource } from "../js/screenconfig.js";
 import { configFor, SCREEN_RULES, FLAG_LIMIT } from "../js/ntrrun.js";
+import { readCatalogue } from "./catalogue.mjs";
 
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
-const checks = json("catalogue/checks.json"), assets = json("catalogue/assets.json"), profile = json("catalogue/industries/energy.json");
+const checks = readCatalogue(), assets = json("catalogue/assets.json"), profile = json("catalogue/industries/energy.json");
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok ${name}`); };
 

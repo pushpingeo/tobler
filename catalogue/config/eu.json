@@ -1,9 +1,8 @@
 {
- "schema": "tobler-config/0",
+ "schema": "tobler-config/1",
  "about": "Layers covering the EU or European seas. No practice yet.",
- "generated_from": "catalogue/checks.json@9 sha1:bf9aefb1",
  "part": "eu",
- "version": "9-bf9aefb1",
+ "version": "1",
  "status": "draft",
  "how": "layers used by UK gate sites at sea; not reviewed for other countries",
  "practice": [],
@@ -11,7 +10,6 @@
   "bio.sac": [
    {
     "id": "eu.bio.sac.eu-not-uk-since-2021",
-    "order": 5,
     "region": "EU (not UK since 2021)",
     "not_countries": [
      "United Kingdom"
@@ -28,13 +26,13 @@
      "publisher": "European Environment Agency",
      "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
      "as_of": "2026-11-18"
-    }
+    },
+    "role": "primary"
    }
   ],
   "bio.spa": [
    {
     "id": "eu.bio.spa.eu-not-uk-since-2021",
-    "order": 5,
     "region": "EU (not UK since 2021)",
     "not_countries": [
      "United Kingdom"
@@ -51,13 +49,13 @@
      "publisher": "European Environment Agency",
      "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
      "as_of": "2026-11-18"
-    }
+    },
+    "role": "primary"
    }
   ],
   "bio.national-sites": [
    {
     "id": "eu.bio.national-sites.europe-outside-the-uk-cdda",
-    "order": 4,
     "region": "Europe outside the UK (CDDA)",
     "where": [
      -32,
@@ -74,13 +72,13 @@
     },
     "not_countries": [
      "United Kingdom"
-    ]
+    ],
+    "role": "primary"
    }
   ],
   "bio.marine-protected": [
    {
     "id": "eu.bio.marine-protected.european-seas-and-coasts-wdpa-via-emodnet",
-    "order": 5,
     "region": "European seas and coasts (WDPA via EMODnet)",
     "where": [
      -45,
@@ -96,13 +94,12 @@
      "as_of": "2026-11-18"
     },
     "note": "Non-commercial: not checked unless non-commercial data is switched on in Settings. Supplementary where the UK's own layers cover the site, so its absence doesn't stop a 'none found' there.",
-    "supplementary": true
+    "role": "supplementary"
    }
   ],
   "material.vessel-traffic": [
    {
     "id": "eu.material.vessel-traffic.eu-waters-and-neighbouring-seas",
-    "order": 0,
     "region": "EU waters and neighbouring seas",
     "where": [
      -45,
@@ -110,13 +107,13 @@
      50,
      85
     ],
-    "tool": "traffic"
+    "tool": "traffic",
+    "role": "primary"
    }
   ],
   "material.offshore-installations": [
    {
     "id": "eu.material.offshore-installations.european-seas",
-    "order": 0,
     "region": "European seas",
     "where": [
      -45,
@@ -130,13 +127,13 @@
      "publisher": "EMODnet Human Activities",
      "licence": "Creative Commons Attribution 4.0",
      "as_of": "2026-11-24"
-    }
+    },
+    "role": "primary"
    }
   ],
   "material.offshore-wind-farms": [
    {
     "id": "eu.material.offshore-wind-farms.european-seas",
-    "order": 0,
     "region": "European seas",
     "where": [
      -45,
@@ -150,7 +147,8 @@
      "publisher": "EMODnet Human Activities",
      "licence": "Creative Commons Attribution 4.0",
      "as_of": "2026-11-24"
-    }
+    },
+    "role": "primary"
    }
   ]
  },
