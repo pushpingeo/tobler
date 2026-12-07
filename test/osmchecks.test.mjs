@@ -117,6 +117,12 @@ await test("B roads come from Tobler's copy alone: never Overpass, and 'not chec
   assert.equal(asked.length, 1);
   assert.doesNotMatch(asked[0], /secondary/);
   assert.match(got.get("b road").not_checked, /copy of OpenStreetMap couldn't be read/);
+  // Overpass is told the copy failed, so a run can keep its wait short (7 Dec).
+  let opts = null;
+  await osmAnswers({ wants: new Map([["main road", 2]]), site, query: async (q, o) => { opts = o; return json; }, snapshot: async () => { throw new Error("timed out after 45 s"); } });
+  assert.deepEqual(opts, { copyFailed: true });
+  await osmAnswers({ wants: new Map([["main road", 2]]), site, query: async (q, o) => { opts = o; return json; } });
+  assert.deepEqual(opts, { copyFailed: false }, "no copy (outside it, or switched off) isn't a failure");
   // The copy's own error isn't wrapped a second time (30 Nov).
   got = await osmAnswers({ wants: new Map([["b road", 2]]), site, query, snapshot: async () => { throw new Error("Tobler's copy of OpenStreetMap couldn't be read (403)"); } });
   assert.equal(got.get("b road").not_checked, "Tobler's copy of OpenStreetMap couldn't be read (403)");

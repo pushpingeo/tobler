@@ -16,7 +16,14 @@ import { checkCode, runIdOf, RUN_ID, MAX_CODE } from "../js/storedruns.js";
 const UPSTREAM = "https://data.asktobler.com/";
 const FOLDERS = /^(osm|voice)\/[A-Za-z0-9._\-/]+$/;
 const PASS_IN = ["range", "if-none-match", "if-modified-since", "if-range"];
-const PASS_OUT = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified", "cache-control"];
+const PASS_OUT = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified", "cache-control", "cf-cache-status"];
+// Files that never change once published, so Cloudflare's edge may keep them (7 Dec: every range read of the copy went
+// back to the bucket, cf-cache-status DYNAMIC, and a big Central Belt read timed out at 20 s): the OpenStreetMap copy's
+// dated release folders (osm/2026-11-29/…) and the voice's versioned folders (voice/kokoro-82m-v1.0/…). The market
+// manifests (osm/uk.json) change with each release and are never kept. Files over Cloudflare's cacheable size (512 MB
+// on this plan: Scotland's buildings) pass through uncached, as before.
+export const IMMUTABLE = /^(osm\/\d{4}-\d{2}-\d{2}\/|voice\/[^/]+-v\d[^/]*\/)/;
+const KEEP_S = 30 * 24 * 3600;
 
 export async function hosted(request, fetchFn = fetch) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
@@ -27,7 +34,8 @@ export async function hosted(request, fetchFn = fetch) {
   for (const k of PASS_IN) { const v = request.headers.get(k); if (v) headers.set(k, v); }
   let res;
   try {
-    res = await fetchFn(UPSTREAM + path + url.search, { method: request.method, headers });
+    res = await fetchFn(UPSTREAM + path + url.search, { method: request.method, headers,
+      ...(IMMUTABLE.test(path) && !url.search ? { cf: { cacheEverything: true, cacheTtl: KEEP_S } } : {}) });
   } catch {
     return new Response("The hosted copy didn't answer", { status: 502 });
   }

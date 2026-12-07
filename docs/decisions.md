@@ -2,6 +2,30 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 7 Dec 2026 (~15:00): the OpenStreetMap copy in runs: a longer wait, edge caching (from the 7 Dec digest)
+Cam's UK wind-farm screen timed out today; the 30 Nov to 6 Dec digest shows why the copy failed in the browser.
+- **The 403s and "Failed to fetch" were all the github.io address** (365 failed reads, 6 visitors, 30 Nov to 4 Dec,
+  none after the 4 Dec 23:48 redirect to tobler-web). asktobler.com: 280 reads answered, 39 timed out at 20 s (38 one
+  visitor, Central Belt sites), 24 Safari "Load failed" (one visitor). The public Overpass servers were down on
+  7 Dec (kumi and private.coffee: database not running; overpass-api.de: no connection), so the fallback added waiting,
+  not answers. The redirect stays on workers.dev (Rob: his work network blocks asktobler.com as a new domain).
+- **A run waits 45 s for the copy** (`RUN_COPY_WAIT_MS`, `js/ntrrun.js`; was the 20 s default). A dense Central Belt
+  read at 15 km took 6.4 s on a fast server and the page's device decodes the features. The place search keeps 20 s.
+- **After the copy fails, Overpass gets the quick wait** (15 s) even in a study (`osmAnswers` tells `query`
+  `copyFailed`). Worst case for a study: 45 + 15 s, not 20 + 55 s plus a retry.
+- **tobler-web keeps the copy's dated release files and the voice's versioned files at Cloudflare's edge for 30 days**
+  (`IMMUTABLE`, `web/worker.js`; `cf: { cacheEverything, cacheTtl }`). Before, every range read went back to the
+  bucket (`cf-cache-status: DYNAMIC`). Manifests (`osm/uk.json`) and anything with a query string aren't kept;
+  `cf-cache-status` is passed on so a deploy can be checked. Files over 512 MB (Scotland's buildings, 649 MB) pass
+  through uncached. No cost: edge cache is free on this plan.
+- **Tested:** `npm test`, `web/` tests (new: what is kept, what isn't, the range still goes up, cf-cache-status passed
+  on), `osmchecks` (new: `copyFailed`). Copy reads timed in Node from the workspace (UK sites 2 to 7 s; wind-farm
+  reaches 4 to 6 s). **Not tested:** the gate, browser checks, a live deploy, whether a cached range read on a first
+  miss is slower (Cloudflare may fetch the whole file first; check `cf-cache-status` and timings on asktobler.com and
+  workers.dev after deploy).
+- **Left for later:** the atlas splitting Scotland into smaller regions; a server-side query of the copy (DuckDB on
+  the GeoParquet copies in the MCP container) if the digest still shows timeouts.
+
 ## 7 Dec 2026 (~13:05): Rob's "To decide" list, by cards
 
 Two cards, four questions each. Also in the claude.ai project (`claude/plan-answered-2026-12.md`).

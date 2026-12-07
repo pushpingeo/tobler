@@ -134,7 +134,7 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
   left = left.filter((x) => !OSM_KINDS[x].copyOnly);
   if (left.length) {
     onOverpass();
-    try { parts.push({ kinds: left, json: await query(osmQuery(left, boxOf, { timeoutS })), via: "overpass", source: { via: "overpass", ...(snapErr ? { copy_failed: snapErr.slice(0, 160) } : {}) } }); }
+    try { parts.push({ kinds: left, json: await query(osmQuery(left, boxOf, { timeoutS }), { copyFailed: !!snapErr }), via: "overpass", source: { via: "overpass", ...(snapErr ? { copy_failed: snapErr.slice(0, 160) } : {}) } }); }
     catch (e) {
       const why = String(e.message || e).slice(0, 200);
       for (const k of left) out.set(k, { not_checked: snapErr ? `${snapErr.slice(0, 120)}; then ${why}` : why });

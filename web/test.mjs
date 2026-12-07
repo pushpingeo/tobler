@@ -34,6 +34,19 @@ assert.equal(await r.text(), "body");
 
 r = await hosted(req("/hosted/voice/kokoro-82m-v1.0/onnx/model_quantized.onnx"), fake);
 assert.equal(seen.url, "https://data.asktobler.com/voice/kokoro-82m-v1.0/onnx/model_quantized.onnx");
+assert.deepEqual(seen.init.cf, { cacheEverything: true, cacheTtl: 2592000 }, "a versioned voice file is kept at the edge");
+
+// Edge caching (7 Dec): dated release files and versioned voice files are kept; manifests and anything with a query
+// string are not; cf-cache-status is passed on so a deploy can be checked.
+r = await hosted(req("/hosted/osm/2026-11-29/scotland/landuse.fgb", { headers: { range: "bytes=0-12943" } }), fake);
+assert.deepEqual(seen.init.cf, { cacheEverything: true, cacheTtl: 2592000 }, "a dated release file is kept");
+assert.equal(seen.init.headers.get("range"), "bytes=0-12943", "the range still goes up");
+for (const p of ["/hosted/osm/uk.json", "/hosted/osm/nl.json", "/hosted/osm/2026-11-29/scotland/landuse.fgb?x=1", "/hosted/voice/manifest.json", "/hosted/osm/latest/uk/landuse.fgb"]) {
+  await hosted(req(p), fake);
+  assert.equal(seen.init.cf, undefined, `${p} is not kept`);
+}
+r = await hosted(req("/hosted/osm/2026-11-29/scotland/landuse.fgb"), async () => new Response("x", { headers: { "cf-cache-status": "HIT" } }));
+assert.equal(r.headers.get("cf-cache-status"), "HIT");
 
 for (const bad of ["/hosted/", "/hosted/other/x.json", "/hosted/osm/../secret", "/hosted/osm/%2e%2e/x", "/hosted/osm/a b"]) {
   seen = null;

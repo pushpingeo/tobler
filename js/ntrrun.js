@@ -29,6 +29,8 @@ import { topicOf, TOPIC_IDS } from "./findings.js";
 import { osmAnswers } from "./osmchecks.js";
 import { overpassQuery } from "./gazetteer.js";
 import { osmSnapshot } from "./osmsnapshot.js";
+// How long a run waits for Tobler's copy of OpenStreetMap (7 Dec; was the 20 s default of js/osmsnapshot.js).
+export const RUN_COPY_WAIT_MS = 45000;
 import { offerFor } from "./bringin.js";
 import { areaBudget, budgetLines } from "./areabudget.js";
 import { budgetRules, resolveDeductions, reachByCheck, classMatches, budgetSummary, netWords } from "./developable.js";
@@ -622,13 +624,18 @@ export async function fetchLayers(run) {
     onEvent({ type: "tool_start", name: "openstreetmap", input: { kinds } });
     // Tobler's own copy of OpenStreetMap first (js/osmsnapshot.js), Overpass when the site is outside it or it can't
     // be read. host.osmSnapshot: a test's own source, or null to go straight to Overpass.
-    const snapshot = host.osmSnapshot !== undefined ? host.osmSnapshot : osmSnapshot({ fetchFn: host.fetchFn || globalThis.fetch });
+    // The copy gets RUN_COPY_WAIT_MS in a run (7 Dec digest: 39 reads on asktobler.com timed out at the old 20 s, on
+    // dense Central Belt sites at wind-farm reach, where a read on a fast server takes 6 s; the page's own device
+    // decodes the features, so a slow laptop or phone needs longer). The place search keeps the 20 s default.
+    const snapshot = host.osmSnapshot !== undefined ? host.osmSnapshot : osmSnapshot({ fetchFn: host.fetchFn || globalThis.fetch, timeoutMs: RUN_COPY_WAIT_MS });
     // A study run is sealed and nobody waits on each step, so Overpass gets the patient wait (55 s, a retry); a
-    // constraints screen keeps the quick one (js/gazetteer.js OVERPASS_SPEEDS).
+    // constraints screen keeps the quick one (js/gazetteer.js OVERPASS_SPEEDS). After the copy has failed (it has
+    // already had its 45 s), Overpass gets the quick wait only: the public servers are a fallback, not a dependable
+    // second source (30 Nov to 5 Dec they were down whenever the copy failed), and a study shouldn't wait 100 s.
     const patient = !!study;
     const got = await osmAnswers({ wants: osmWants, site: fp.feature, snapshot, timeoutS: patient ? 50 : 25,
       onOverpass: () => onEvent({ type: "tool_start", name: "openstreetmap", input: { kinds, overpass: true, patient } }),
-      query: (q) => overpassQuery(q, host.fetchFn || globalThis.fetch, host.headers || {}, { patient }), now });
+      query: (q, { copyFailed = false } = {}) => overpassQuery(q, host.fetchFn || globalThis.fetch, host.headers || {}, { patient: patient && !copyFailed }), now });
     for (const [kind, a] of got) {
       layerAnswers.set(`osm:${kind}`, a);
       const plan = layerPlans.find((p) => p.sources.some((x) => x.osm === kind));
