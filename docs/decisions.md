@@ -642,6 +642,32 @@ Both reports are in the claude.ai project (`claude/architecture-audit-2026-12-07
   report page one writes its own lines, dropping "+", partial and partly.
 - Docs only; nothing a run reads changed. The identity and hosted-copies branches wait for the reworked route.
 
+## 7 Dec 2026 (~16:00): four atlas hosted copies bound (NL NNN, peat, landscape policy; SA heritage)
+The atlas's reply (`claude/hosted-copies-reply-2026-12-07.md`): four download-only sources are now hosted and answer
+`fetch_features`. Bound through `scripts/draft-config/map.json` and the draft script (nl.json and au.json are its
+output), with `atlas-records.json` regenerated from the atlas at 4051234 (only these four records changed).
+- **NNN national** (`fc9f45c1e7d37e4e`) answers in the 11 provinces the gap covered; Zuid-Holland keeps its own layer.
+  No names: a flag lists the layer's title. `dense`.
+- **Peat** (BRO soil map, `1974a617115df3b0`) nationally, beside Zuid-Holland's peat-meadow layer. Only `soil_class`
+  "Veengronden" and "Moerige gronden" are kept (filter), and each reads "Mapped as peat soil …" / "Mapped as soil with
+  a thin peat layer …, soil map 1:50,000, surveyed partly 1960s to 1995": mapped as peat, not peat today. The draft
+  script now carries a layer's `classes`, as the UK's peat layers have. Not marked `coarse` (1:50,000 is not the
+  1:250,000 that rule is for); an edge sliver will count as on the site.
+- **Landscape policy** (`69aaa1a9a875ff64`) nationally: the 35 former Nationale Landschappen.
+- **SA heritage** (`d2a9190e12581225`) in South Australia, `heritage_1` State and Local only: Contributory items are
+  parts of historic areas, not listed one by one (as WA leaves out a place's parts). `dense`. Easy to widen.
+- Licences as the atlas records them (NNN and landscape now CC BY 4.0, replacing the 30 Nov pack reply's CC0).
+- Side effect of the generator: with two layers on a check, line ids come from the record slug, so
+  `nl.bio.national-sites.zuid-holland` is now `…zh-natuurnetwerk`, `nl.ground.peat.zuid-holland` `…zh-peat-meadows`.
+  The gap that listed Zuid-Holland's unwired soil map has gone with it.
+- Coverage: NL 30 of 39 checks have a layer (was 29), must-checks 7 of 10 (was 6); AU unchanged in totals (SA's line
+  was a regional gap).
+- **Approximation that can change an answer:** hosted answers are a sample from the nearby tiles, not the nearest
+  features; the run already asks a near box first (`nearDetail`), but a wide reach in central Adelaide or dense NNN
+  can still be `capped`, and the record says so.
+- **Tested:** `npm test` (regions test now expects the national NNN in Gelderland, the peat filter, SA State and Local),
+  the draft script's `--check`, `browser-checks-view`, the gate (see the push note), an NL and AU live replay.
+
 ## 7 Dec 2026 (~15:00): the OpenStreetMap copy in runs: a longer wait, edge caching (from the 7 Dec digest)
 Cam's UK wind-farm screen timed out today; the 30 Nov to 6 Dec digest shows why the copy failed in the browser.
 - **The 403s and "Failed to fetch" were all the github.io address** (365 failed reads, 6 visitors, 30 Nov to 4 Dec,

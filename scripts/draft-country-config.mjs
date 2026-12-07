@@ -100,6 +100,8 @@ function layerLine(part, cc, checkId, L, n) {
     ...(L.id_scheme ? { id_scheme: L.id_scheme } : {}),
     ...(L.name_is_label ? { name_is_label: true } : {}),
     ...(L.filter ? { filter: L.filter } : {}),
+    // A class field's values put into words (as the UK's peat layers): values not named are left out (js/checks.js).
+    ...(L.classes ? { classes: L.classes } : {}),
     // A province's or state's layer answers only where the site's reach touches that region's outline (7 Dec).
     ...(regions ? { in: regions } : {}),
     countries: [cc.country],

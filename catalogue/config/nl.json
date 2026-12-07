@@ -5,11 +5,11 @@
  "country": "Netherlands",
  "version": "0.1",
  "status": "draft",
- "how": "machine-made by scripts/draft-country-config.mjs from scripts/draft-config/ (the atlas's seed records at ab98622, the atlas chat's table of 5 Dec, live reads of 2026-12-07); not reviewed, not evaluated",
+ "how": "machine-made by scripts/draft-country-config.mjs from scripts/draft-config/ (the atlas's seed records at 4051234, the atlas chat's table of 5 Dec, live reads of 2026-12-07); not reviewed, not evaluated",
  "drafted": {
   "on": "2026-12-07",
   "by": "scripts/draft-country-config.mjs",
-  "atlas_commit": "ab98622389f56ee43cd4eb383f31344e6f384e6f",
+  "atlas_commit": "40512346f73da457e17e559c649f7aed73880a94",
   "table": "au-nl-check-sources-2026-12-05",
   "probe_runs": [
    47762945251,
@@ -37,59 +37,59 @@
  "coverage": {
   "about": "checks that apply to a site on land in Netherlands (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one) somewhere in the country; by_region counts them for a site in each province, since a province's layer answers only there. A layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
   "applies": 39,
-  "with_layer": 29,
-  "partly": 5,
+  "with_layer": 30,
+  "partly": 3,
   "must": 10,
-  "must_with_layer": 6,
-  "figure": "29 of 39 checks have a layer; 6 of 10 must-checks; for a site in any one province, 24 to 28 of 39 and 4 to 6 of 10",
+  "must_with_layer": 7,
+  "figure": "30 of 39 checks have a layer; 7 of 10 must-checks; for a site in any one province, 27 to 29 of 39 and 6 to 7 of 10",
   "by_region": {
    "Groningen": {
-    "with_layer": 24,
-    "must_with_layer": 4
+    "with_layer": 27,
+    "must_with_layer": 6
    },
    "Fryslân": {
-    "with_layer": 24,
-    "must_with_layer": 4
+    "with_layer": 27,
+    "must_with_layer": 6
    },
    "Drenthe": {
-    "with_layer": 24,
-    "must_with_layer": 4
+    "with_layer": 27,
+    "must_with_layer": 6
    },
    "Overijssel": {
-    "with_layer": 24,
-    "must_with_layer": 4
+    "with_layer": 27,
+    "must_with_layer": 6
    },
    "Flevoland": {
-    "with_layer": 24,
-    "must_with_layer": 4
+    "with_layer": 27,
+    "must_with_layer": 6
    },
    "Gelderland": {
-    "with_layer": 24,
-    "must_with_layer": 4
+    "with_layer": 27,
+    "must_with_layer": 6
    },
    "Utrecht": {
-    "with_layer": 24,
-    "must_with_layer": 4
+    "with_layer": 27,
+    "must_with_layer": 6
    },
    "Noord-Holland": {
-    "with_layer": 25,
-    "must_with_layer": 4
-   },
-   "Zuid-Holland": {
     "with_layer": 28,
     "must_with_layer": 6
    },
+   "Zuid-Holland": {
+    "with_layer": 29,
+    "must_with_layer": 7
+   },
    "Zeeland": {
-    "with_layer": 25,
-    "must_with_layer": 4
+    "with_layer": 28,
+    "must_with_layer": 6
    },
    "Noord-Brabant": {
-    "with_layer": 24,
-    "must_with_layer": 4
+    "with_layer": 27,
+    "must_with_layer": 6
    },
    "Limburg": {
-    "with_layer": 24,
-    "must_with_layer": 4
+    "with_layer": 27,
+    "must_with_layer": 6
    }
   }
  },
@@ -697,7 +697,7 @@
   ],
   "bio.national-sites": [
    {
-    "id": "nl.bio.national-sites.zuid-holland",
+    "id": "nl.bio.national-sites.zh-natuurnetwerk",
     "region": "Zuid-Holland",
     "atlas_id": "4c505f40f1311973",
     "record": {
@@ -745,6 +745,49 @@
       }
      ]
     },
+    "approved": null
+   },
+   {
+    "id": "nl.bio.national-sites.nnn-national",
+    "region": "Netherlands",
+    "atlas_id": "fc9f45c1e7d37e4e",
+    "record": {
+     "title": "Natuurnetwerk Nederland (NNN), national, from the provinces (Interprovinciaal Overleg, via PDOK)",
+     "publisher": "Interprovinciaal Overleg (IPO), for the twelve provinces",
+     "licence": "Creative Commons Attribution 4.0 (PDOK atom feed; the Nationaal Georegister record also states Public Domain Mark)",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "code": "localId",
+     "class": "text"
+    },
+    "kind": "network",
+    "in": [
+     "Groningen",
+     "Fryslân",
+     "Drenthe",
+     "Overijssel",
+     "Flevoland",
+     "Gelderland",
+     "Utrecht",
+     "Noord-Holland",
+     "Zeeland",
+     "Noord-Brabant",
+     "Limburg"
+    ],
+    "countries": [
+     "Netherlands"
+    ],
+    "dense": true,
+    "role": "primary",
+    "drafted_from": {
+     "pack": "files.yaml",
+     "atlas_slug": "nl-nnn-national",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features"
+    },
+    "evidence": null,
     "approved": null
    }
   ],
@@ -1129,6 +1172,36 @@
     "approved": null
    }
   ],
+  "landscape.national-landscapes": [
+   {
+    "id": "nl.landscape.national-landscapes.netherlands",
+    "region": "Netherlands",
+    "atlas_id": "69aaa1a9a875ff64",
+    "record": {
+     "title": "Provinciaal Landschapsbeleid (formerly Nationale Landschappen), Netherlands (Interprovinciaal Overleg, via PDOK)",
+     "publisher": "Interprovinciaal Overleg (IPO), for the provinces",
+     "licence": "Public Domain Mark 1.0 (PDOK atom feed and Nationaal Georegister record), which also names attribution (CC BY 4.0); recorded as CC BY 4.0",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "text",
+     "code": "localId"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "files.yaml",
+     "atlas_slug": "nl-provincial-landscape-policy",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "the 35 former Nationale Landschappen; provincial policy since 2012, so the rules are in each province's omgevingsverordening, not this layer; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features"
+    },
+    "evidence": null,
+    "approved": null
+   }
+  ],
   "landscape.local-designations": [
    {
     "id": "nl.landscape.local-designations.zuid-holland",
@@ -1405,7 +1478,7 @@
   ],
   "ground.peat": [
    {
-    "id": "nl.ground.peat.zuid-holland",
+    "id": "nl.ground.peat.zh-peat-meadows",
     "region": "Zuid-Holland",
     "atlas_id": "1ca59aff62d63b99",
     "record": {
@@ -1452,6 +1525,47 @@
       }
      ]
     },
+    "approved": null
+   },
+   {
+    "id": "nl.ground.peat.bro-soil-map",
+    "region": "Netherlands",
+    "atlas_id": "1974a617115df3b0",
+    "record": {
+     "title": "Soil map of the Netherlands 1:50,000 (BRO Bodemkaart), national (Wageningen Environmental Research, via PDOK)",
+     "publisher": "Wageningen Environmental Research, for the Basisregistratie Ondergrond (BRO)",
+     "licence": "Creative Commons Attribution 4.0 (Nationaal Georegister dataset record; the PDOK atom feed says CC0)",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "soil_name",
+     "code": "soil_code",
+     "class": "soil_class"
+    },
+    "filter": {
+     "field": "soil_class",
+     "values": [
+      "Veengronden",
+      "Moerige gronden"
+     ]
+    },
+    "classes": {
+     "Veengronden": "Mapped as peat soil (veengronden; soil map 1:50,000, surveyed partly 1960s to 1995)",
+     "Moerige gronden": "Mapped as soil with a thin peat layer (moerige gronden; soil map 1:50,000, surveyed partly 1960s to 1995)"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "files.yaml",
+     "atlas_slug": "nl-bro-soil-map",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "mapped as peat, not peat today: peat has shrunk since the survey; only the two peat classes are kept; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features",
+     "atlas_terms": "The publisher asks for this citation with the date consulted (\"geraadpleegd op\"); the record's data_date is that date."
+    },
+    "evidence": null,
     "approved": null
    }
   ],
@@ -1676,34 +1790,6 @@
     }
    }
   ],
-  "bio.national-sites": [
-   {
-    "id": "nl.bio.national-sites.download-only-elsewhere",
-    "region": "Netherlands",
-    "pending": "the national Natuurnetwerk Nederland (NNN) is published as a download only (PDOK, CC0), not yet hosted for Tobler",
-    "ask": "the province",
-    "in": [
-     "Groningen",
-     "Fryslân",
-     "Drenthe",
-     "Overijssel",
-     "Flevoland",
-     "Gelderland",
-     "Utrecht",
-     "Noord-Holland",
-     "Zeeland",
-     "Noord-Brabant",
-     "Limburg"
-    ],
-    "countries": [
-     "Netherlands"
-    ],
-    "gap": "download_only",
-    "drafted_from": {
-     "table": "au-nl-check-sources-2026-12-05"
-    }
-   }
-  ],
   "community.radon": [
    {
     "id": "nl.community.radon.not-looked-yet",
@@ -1759,21 +1845,6 @@
      "Netherlands"
     ],
     "gap": "not_looked_yet",
-    "drafted_from": {
-     "table": "au-nl-check-sources-2026-12-05"
-    }
-   }
-  ],
-  "landscape.national-landscapes": [
-   {
-    "id": "nl.landscape.national-landscapes.download-only",
-    "region": "Netherlands",
-    "pending": "national landscapes are no longer national policy; PDOK's compilation of the provinces' landscape policy (Provinciaal Landschapsbeleid) is a download only (CC BY 4.0), not yet hosted for Tobler",
-    "ask": "the province",
-    "countries": [
-     "Netherlands"
-    ],
-    "gap": "download_only",
     "drafted_from": {
      "table": "au-nl-check-sources-2026-12-05"
     }
@@ -1858,28 +1929,6 @@
      "Netherlands"
     ],
     "gap": "meaning_differs",
-    "drafted_from": {
-     "table": "au-nl-check-sources-2026-12-05"
-    }
-   }
-  ],
-  "ground.peat": [
-   {
-    "id": "nl.ground.peat.download-only",
-    "region": "Netherlands",
-    "pending": "the national BRO soil map (its peat classes) is a download only (PDOK, CC0), not yet hosted for Tobler; Zuid-Holland serves its part (listed here), not wired because its peat classes weren't seen in the live read, so no filter is guessed",
-    "countries": [
-     "Netherlands"
-    ],
-    "gap": "download_only",
-    "records": [
-     {
-      "atlas_slug": "nl-zh-soil-map",
-      "atlas_id": "26aeef445477115c",
-      "title": "Soil map 1:50,000 (BRO), Zuid-Holland (Provincie Zuid-Holland)",
-      "licence_class": "open"
-     }
-    ],
     "drafted_from": {
      "table": "au-nl-check-sources-2026-12-05"
     }
@@ -2149,8 +2198,7 @@
   {
    "check": "bio.national-sites",
    "must": true,
-   "state": "layer",
-   "partly": true
+   "state": "layer"
   },
   {
    "check": "bio.marine-protected",
@@ -2337,7 +2385,7 @@
   {
    "check": "landscape.national-landscapes",
    "must": true,
-   "state": "gap"
+   "state": "layer"
   },
   {
    "check": "landscape.wild-land",
@@ -2393,8 +2441,7 @@
   {
    "check": "ground.peat",
    "must": false,
-   "state": "layer",
-   "partly": true
+   "state": "layer"
   },
   {
    "check": "ground.landfill",

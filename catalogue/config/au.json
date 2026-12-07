@@ -5,11 +5,11 @@
  "country": "Australia",
  "version": "0.1",
  "status": "draft",
- "how": "machine-made by scripts/draft-country-config.mjs from scripts/draft-config/ (the atlas's seed records at ab98622, the atlas chat's table of 5 Dec, live reads of 2026-12-07); not reviewed, not evaluated",
+ "how": "machine-made by scripts/draft-country-config.mjs from scripts/draft-config/ (the atlas's seed records at 4051234, the atlas chat's table of 5 Dec, live reads of 2026-12-07); not reviewed, not evaluated",
  "drafted": {
   "on": "2026-12-07",
   "by": "scripts/draft-country-config.mjs",
-  "atlas_commit": "ab98622389f56ee43cd4eb383f31344e6f384e6f",
+  "atlas_commit": "40512346f73da457e17e559c649f7aed73880a94",
   "table": "au-nl-check-sources-2026-12-05",
   "probe_runs": [
    47762945251,
@@ -1578,6 +1578,47 @@
      ]
     },
     "approved": null
+   },
+   {
+    "id": "au.heritage.listed-buildings.sa-heritage-places",
+    "region": "South Australia",
+    "atlas_id": "d2a9190e12581225",
+    "record": {
+     "title": "Heritage places, South Australia (State, Local and Contributory)",
+     "publisher": "Government of South Australia, Department for Housing and Urban Development",
+     "licence": "Creative Commons Attribution 4.0 (data.sa.gov.au \"SA Heritage Places\"; the download's License.txt says CC BY 3.0 AU)",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "details",
+     "code": "heritagenr",
+     "class": "heritage_1"
+    },
+    "filter": {
+     "field": "heritage_1",
+     "values": [
+      "State",
+      "Local"
+     ]
+    },
+    "in": [
+     "South Australia"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "dense": true,
+    "role": "primary",
+    "drafted_from": {
+     "pack": "files.yaml",
+     "atlas_slug": "au-sa-heritage-places",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "State and Local heritage places; Contributory items (parts of historic areas, not listed one by one) are left out; street addresses left out; State Heritage Areas are a separate dataset; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features",
+     "atlas_terms": "Street addresses, parcel and valuation numbers are left out of the atlas copy (most places are private houses)."
+    },
+    "evidence": null,
+    "approved": null
    }
   ],
   "heritage.world-heritage": [
@@ -2507,21 +2548,6 @@
    }
   ],
   "heritage.listed-buildings": [
-   {
-    "id": "au.heritage.listed-buildings.download-only-south-australia",
-    "region": "South Australia",
-    "pending": "South Australia's heritage register is published as a download only, not yet hosted for Tobler",
-    "in": [
-     "South Australia"
-    ],
-    "countries": [
-     "Australia"
-    ],
-    "gap": "download_only",
-    "drafted_from": {
-     "table": "au-nl-check-sources-2026-12-05"
-    }
-   },
    {
     "id": "au.heritage.listed-buildings.not-looked-yet-northern-territory-australian-capital-territory-other-territories",
     "region": "Australia",

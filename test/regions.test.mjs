@@ -118,11 +118,21 @@ await test("a province's or state's layers answer only there; the rest of the co
   const zh = await plan(4.37, 51.79, ["Netherlands"]);
   const nnn = zh.find((p) => p.check.id === "bio.national-sites").sources;
   assert.ok(nnn.some((s) => s.atlas_id && /Zuid-Holland/.test(s.record?.title)), "Zuid-Holland's NNN answers there");
-  assert.ok(!nnn.some((s) => /download only/.test(s.pending || "")), "the national NNN gap doesn't, in Zuid-Holland at 5 km");
+  // The national NNN (hosted by the atlas, 7 Dec) answers where Zuid-Holland's own layer doesn't.
+  assert.ok(!nnn.some((s) => s.atlas_id === "fc9f45c1e7d37e4e"), "the national NNN doesn't, in Zuid-Holland at 5 km");
   const gld = await plan(5.62, 52.15, ["Netherlands"]);
   const nnnG = gld.find((p) => p.check.id === "bio.national-sites").sources;
   assert.ok(!nnnG.some((s) => s.atlas_id && /Zuid-Holland/.test(s.record?.title || "")), "not in Gelderland");
-  assert.ok(nnnG.some((s) => /download only/.test(s.pending || "")), "Gelderland gets the national NNN gap");
+  assert.ok(nnnG.some((s) => s.atlas_id === "fc9f45c1e7d37e4e"), "Gelderland gets the national NNN");
+  assert.ok(!nnnG.some((s) => s.pending), "and no gap line");
+  // Peat anywhere in the Netherlands: the national soil map, its two peat classes only (7 Dec).
+  const peat = gld.find((p) => p.check.id === "ground.peat")?.sources || [];
+  assert.deepEqual(peat.find((s) => s.atlas_id === "1974a617115df3b0")?.filter, { field: "soil_class", values: ["Veengronden", "Moerige gronden"] });
+  // Adelaide: South Australia's places, State and Local, not Contributory (7 Dec); the gap line is gone.
+  const sa = await plan(138.6, -34.92, ["Australia"], "local");
+  const herSA = sa.find((p) => p.check.id === "heritage.listed-buildings").sources;
+  assert.deepEqual(herSA.find((s) => s.atlas_id === "d2a9190e12581225")?.filter, { field: "heritage_1", values: ["State", "Local"] });
+  assert.ok(!herSA.some((s) => /download only/.test(s.pending || "")), JSON.stringify(ids(sa, "heritage.listed-buildings")));
   // Perth: WA's register (its parts left out), never NSW's or Victoria's.
   const wa = await plan(116.0, -31.62, ["Australia"]);
   const her = wa.find((p) => p.check.id === "heritage.listed-buildings").sources;
