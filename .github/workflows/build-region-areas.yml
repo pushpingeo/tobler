@@ -1,0 +1,32 @@
+name: Build region outlines
+# Downloads the Netherlands' province outlines (CBS, via PDOK) and Australia's state and territory outlines (ABS ASGS
+# 2021), both CC BY 4.0, and builds data/ref/nl-areas.json and au-areas.json with scripts/build-region-areas.mjs, then
+# re-stamps the pages and commits to the branch it ran on. By hand only: the editions change once a year at most.
+# Build chats can't reach PDOK or the ABS, so this is how the outlines are made.
+on:
+  workflow_dispatch:
+    inputs:
+      parts: { description: 'nl, au or both (space-separated)', required: false, default: 'nl au' }
+permissions:
+  contents: write
+concurrency: build-region-areas-${{ github.ref }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - name: Build the outlines
+        run: node scripts/build-region-areas.mjs ${{ inputs.parts }}
+      - name: Re-stamp
+        run: node scripts/stamp.mjs
+      - name: Commit the outlines
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/ref/nl-areas.json data/ref/au-areas.json ./*.html
+          git diff --cached --quiet || git commit -m "Region outlines: NL provinces (CBS) and AU states (ABS ASGS 2021), CC BY 4.0"
+          git pull --rebase && git push
