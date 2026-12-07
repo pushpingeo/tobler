@@ -4,6 +4,14 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **7 Dec (~20:00): `fetch_features`' limit and `may_be_more` in the contract.** Read from the atlas Worker at
+  `4051234` (read only): `limit` is up to 500 (`Math.min(a.limit || 100, 500)`), and every answer carries
+  `may_be_more` (the limit reached, an ArcGIS server's `exceededTransferLimit` after paging, or a hosted copy read in
+  part, with `matched_is_partial`). `docs/mcp-tools.md` still lists `limit` as 50–100 and doesn't list `may_be_more`.
+  Since branch `identity-counting`, Tobler asks for 500 and marks a layer capped (its counts show "+") on
+  `may_be_more`, for the wide box and the near one. Asked: put both in the contract, so a change to either is noted
+  there first.
+
 - **7 Dec (~13:05): host copies of four download-only sources (Rob's yes).** The national NNN, the BRO soil map and
   Provinciaal Landschapsbeleid (NL; three must-check gaps: `bio.national-sites`, `ground.peat`,
   `landscape.national-landscapes`) and SA heritage (AU) have no live service. Rob: host copies, all four. Asked of the
