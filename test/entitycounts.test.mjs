@@ -98,33 +98,30 @@ await test("Shieldhill: two unnamed reservoirs 11 m apart are two (4 Dec)", () =
 // Sutherland (fault 56, 5 Dec; review section 3): two 132 kV lines across the site, and the same lines off it.
 const site = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-4.40, 57.98], [-4.36, 57.98], [-4.36, 58.00], [-4.40, 58.00], [-4.40, 57.98]]] } };
 const way = (id, tags, coords) => ({ type: "way", id, tags, geometry: coords.map(([lon, lat]) => ({ lon, lat })) });
-await later("lines", "Sutherland: unnamed lines are told apart everywhere in reach, not only on the site", async () => {
-  const L = { power: "line", voltage: "132000" };
-  const els = { elements: [
-    // Two lines across the site, each in two ways that meet end to end.
-    way(11, L, [[-4.42, 57.985], [-4.38, 57.985]]), way(12, L, [[-4.38, 57.985], [-4.34, 57.985]]),
-    way(21, L, [[-4.42, 57.995], [-4.38, 57.995]]), way(22, L, [[-4.38, 57.995], [-4.34, 57.995]]),
-    // Three more off the site, about 0.6, 1.2 and 1.8 km north: before 7 Dec these were one row, "Power line (132 kV)".
-    way(31, L, [[-4.42, 58.0055], [-4.34, 58.0055]]), way(41, L, [[-4.42, 58.011], [-4.34, 58.011]]),
-    way(51, L, [[-4.42, 58.0165], [-4.38, 58.0165]]), way(52, L, [[-4.38, 58.0165], [-4.34, 58.0165]]),
-    // A named line in two places that never meet: two lines (rule 4), and a dual carriageway's two ways 25 m apart: one.
-    way(61, { power: "line", voltage: "275000", name: "Beauly–Dounreay" }, [[-4.42, 57.975], [-4.39, 57.975]]),
-    way(62, { power: "line", voltage: "275000", name: "Beauly–Dounreay" }, [[-4.37, 57.970], [-4.34, 57.970]]),
+await later("lines", "Sutherland: unnamed streams are told apart everywhere in reach; named ones where they touch; power lines keep fault 56's rule", async () => {
+  const W = { waterway: "stream" }, L = { power: "line", voltage: "132000" };
+  const pieces = (tags, base) => [
+    // Two across the site, each in two ways that meet end to end.
+    way(base + 11, tags, [[-4.42, 57.985], [-4.38, 57.985]]), way(base + 12, tags, [[-4.38, 57.985], [-4.34, 57.985]]),
+    way(base + 21, tags, [[-4.42, 57.995], [-4.38, 57.995]]), way(base + 22, tags, [[-4.38, 57.995], [-4.34, 57.995]]),
+    // Three more off the site, about 0.6, 1.2 and 1.8 km north.
+    way(base + 31, tags, [[-4.42, 58.0055], [-4.34, 58.0055]]), way(base + 41, tags, [[-4.42, 58.011], [-4.34, 58.011]]),
+    way(base + 51, tags, [[-4.42, 58.0165], [-4.38, 58.0165]]), way(base + 52, tags, [[-4.38, 58.0165], [-4.34, 58.0165]]),
+  ];
+  const els = { elements: [...pieces(W, 0), ...pieces(L, 100),
+    // A named burn in two places that never meet: two (rule 4).
+    way(61, { waterway: "stream", name: "Allt Mòr" }, [[-4.42, 57.975], [-4.39, 57.975]]),
+    way(62, { waterway: "stream", name: "Allt Mòr" }, [[-4.37, 57.970], [-4.34, 57.970]]),
   ] };
-  const got = await osmAnswers({ wants: new Map([["power line", 2]]), site, query: async () => els });
-  const rows = got.get("power line").features;
-  const unnamed = rows.filter((f) => f.unnamed);
-  assert.equal(unnamed.length, 5, `five unnamed 132 kV lines: ${unnamed.map((f) => f.distance_km).join(", ")}`);
-  assert.equal(unnamed.filter((f) => f.distance_km === 0).length, 2, "two on the site");
-  assert.ok(unnamed.filter((f) => f.distance_km === 0).every((f) => f.pieces?.length === 1), "each in two ways, joined end to end");
-  assert.equal(rows.filter((f) => f.name === "Beauly–Dounreay").length, 2, "one name, two lines that don't touch");
-  const roads = await osmAnswers({ wants: new Map([["main road", 2]]), site, query: async () => ({ elements: [
-    way(71, { highway: "trunk", ref: "A9" }, [[-4.42, 57.99], [-4.34, 57.99]]), way(72, { highway: "trunk", ref: "A9" }, [[-4.42, 57.9902], [-4.34, 57.9902]]),
-  ] }) });
-  assert.equal(roads.get("main road").features.length, 1, "a dual carriageway is one road");
-  // Through the check: still five, then the named ones.
-  const pl = plan("material.power-lines", 2);
-  const r = K.fromSources(pl, [{ source: pl.check.sources[0], features: rows, meta: meta("OSM power lines", 2) }], LADDER);
+  const got = await osmAnswers({ wants: new Map([["watercourse", 2], ["power line", 2]]), site, query: async () => els });
+  const streams = got.get("watercourse").features;
+  assert.equal(streams.filter((f) => f.unnamed).length, 5, "five unnamed streams, three of them off the site");
+  assert.ok(streams.filter((f) => f.unnamed && f.distance_km === 0).every((f) => f.pieces?.length === 1), "each in two ways, joined end to end");
+  assert.equal(streams.filter((f) => f.name === "Allt Mòr").length, 2, "one name, two burns that don't touch");
+  const lines = got.get("power line").features;
+  assert.equal(lines.length, 3, "two on the site told apart; the three off it one row, as before (fault 56)");
+  const wc = plan("water.watercourses", 2);
+  const r = K.fromSources(wc, [{ source: wc.check.sources.find((x) => x.osm), features: streams, meta: meta("OSM streams", 2) }], LADDER);
   assert.equal(r.count, 7);
 });
 

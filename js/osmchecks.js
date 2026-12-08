@@ -30,7 +30,10 @@ export const OSM_KINDS = {
   // every piece kept for the budget's geometry.
   building: { sel: ['way["building"]'], match: (t) => !!t.building && t.building !== "no", name: () => "Buildings", byName: true },
   "water body": { sel: ['way["natural"="water"]', 'way["landuse"~"^(reservoir|basin)$"]'], match: (t) => t.natural === "water" || /^(reservoir|basin)$/.test(t.landuse || ""), name: (t) => cap(t.water || "water body") },
-  watercourse: { sel: ['way["waterway"~"^(river|stream|canal|ditch|drain)$"]'], match: (t) => /^(river|stream|canal|ditch|drain)$/.test(t.waterway || ""), name: (t) => cap(t.waterway), line: true },
+  // apart: each unnamed stream is told apart everywhere in reach, and a named one is one only where its pieces touch
+  // (Rob, 8 Dec, the entity step 5). Other line kinds keep fault 56's rule until Rob decides (gate c4: substation spans
+  // and an above-ground pipe installation's short ways, which share no node, read as dozens of lines).
+  watercourse: { sel: ['way["waterway"~"^(river|stream|canal|ditch|drain)$"]'], match: (t) => /^(river|stream|canal|ditch|drain)$/.test(t.waterway || ""), name: (t) => cap(t.waterway), line: true, apart: true },
   // For the CAP skill (communication, access, proximity; agreed with the atlas 2 Dec, docs/cap-data-reply in the
   // project). A telecoms mast is a mast or tower that says it's for communication, or anything that says it carries
   // mobile phone antennas: man_made=mast alone also catches lighting and monitoring masts.
@@ -162,7 +165,7 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
       const geometry = elementGeometry(el, def.line);
       if (!geometry) continue;
       if (def.line && !(t.name || t["name:en"] || t.ref)) allUnnamed.push({ geometry, key: `${el.type}/${el.id}` });
-      else if (def.line) { const nm = String(t.name || t["name:en"] || def.name(t)).toLowerCase(); (allNamed.get(nm) || allNamed.set(nm, []).get(nm)).push({ geometry, key: `${el.type}/${el.id}` }); }
+      else if (def.apart) { const nm = String(t.name || t["name:en"] || def.name(t)).toLowerCase(); (allNamed.get(nm) || allNamed.set(nm, []).get(nm)).push({ geometry, key: `${el.type}/${el.id}` }); }
       let d;
       try { d = geometryDistanceKm(site.geometry, geometry); } catch { continue; }
       if (d == null || d > within + 1e-9) continue;
@@ -180,13 +183,14 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
     if (def.line || def.byName) {
       // An unnamed line's stock name ("Power line (132 kV)") says what it is, not which one (fault 56, 5 Dec: two
       // 132 kV lines across a Sutherland site were one row, "8.71 km of it on site", on a circle 4.84 km across). So
-      // each unnamed line is told apart, its pieces joined where they meet (js/identity.js strandsOf), everywhere in
-      // reach (the entity, step 5; Rob, 8 Dec: off the site too, so three 132 kV lines within 2 km are three, not "1").
+      // each unnamed line that reaches the site is told apart, its pieces joined where they meet (js/identity.js strandsOf),
+      // and keeps its own length on the site. For streams (apart) every unnamed one in reach is told apart too, and a
+      // named one is one stream only where its pieces touch, so two burns called Allt Mor are two (Rob, 8 Dec). Other
+      // kinds stay one row per name off the site, so a substation's short spans aren't many lines.
       const strands = def.line ? strandsOf(allUnnamed) : new Map();
-      const strand = new Map(features.filter((f) => f.unnamed && strands.has(f.osm)).map((f) => [f, strands.get(f.osm)]));
-      // A named line is one line where its pieces touch (a proper name and touching), so two burns both called Allt Mòr
-      // are two, and a dual carriageway's two ways are one. Homes and buildings stay one row per name.
-      if (def.line) for (const [nm, pieces] of allNamed) {
+      const onSite = new Set(features.filter((f) => f.unnamed && f.distance_km === 0 && strands.has(f.osm)).map((f) => strands.get(f.osm)));
+      const strand = new Map(features.filter((f) => f.unnamed && strands.has(f.osm) && (def.apart || onSite.has(strands.get(f.osm)))).map((f) => [f, strands.get(f.osm)]));
+      if (def.apart) for (const [nm, pieces] of allNamed) {
         const g = lineGroups(pieces);
         for (const f of features) if (!f.unnamed && f.name.toLowerCase() === nm && g.has(f.osm)) strand.set(f, `n${g.get(f.osm)}`);
       }
