@@ -280,6 +280,45 @@ export function relationFieldsAll(site, geometries, distKm = null) {
   return { relation: on.length === each.length && on.every((x) => x.relation === "within") ? "within" : "crosses" };
 }
 
+// One entity's relation from all its parts (the statement step; step 6's debt: an OpenStreetMap line read the whole
+// line's relation, an atlas strand or a designation in parts its head piece's). parts: the entity's features, head
+// first, each already measured (relation, distance_km, length_inside_km, site_share, parts, parts_on_site, geometry,
+// layer). Within one layer the parts are pieces of the thing: their lengths add up. Across layers they are copies of it
+// (one SAC from two publishers, one river in two layers): the longest line is taken, and areas are unioned, never
+// summed (zonesAtSite: each piece of the site counted once). Off the site: the head's own fields (it's the nearest).
+export function entityRelation(site, parts = []) {
+  const head = parts[0] || {};
+  if (parts.length < 2) return relationPart(head);
+  const on = parts.filter(isOnSite);
+  if (!on.length) return relationPart(head);
+  const kind = (g) => String(g?.type || "").replace(/^Multi/, "");
+  const kinds = new Set(on.map((p) => kind(p.geometry)).filter(Boolean));
+  const out = {};
+  const allWithin = parts.every((p) => p.relation === "within");
+  if (kinds.size === 1 && kinds.has("LineString")) {
+    const byLayer = new Map();
+    for (const p of on) byLayer.set(p.layer ?? "", (byLayer.get(p.layer ?? "") || 0) + (p.length_inside_km || 0));
+    const len = Math.max(...byLayer.values());
+    if (len > 0) out.length_inside_km = Math.round(len * 1e6) / 1e6;
+    out.relation = allWithin ? "within" : "crosses";
+  } else if (kinds.size === 1 && kinds.has("Polygon") && geomOf(site) && isArea(geomOf(site))) {
+    let z = null;
+    try { z = zonesAtSite(site, on.map((p) => ({ geometry: p.geometry }))); } catch { z = null; }
+    const share = z ? z.site_share : Math.max(...on.map((p) => p.site_share || 0));
+    if (share) out.site_share = share;
+    out.relation = on.some((p) => p.relation === "covers") || z?.wholly ? "covers" : allWithin ? "within" : "crosses";
+  } else {
+    out.relation = allWithin ? "within" : "crosses";
+  }
+  // A designation in parts says how many of its own parts are on the site (its head's layer: copies elsewhere aren't
+  // parts of it).
+  // A line's pieces are pieces, not parts (step 5: "one line in N pieces").
+  const same = parts.filter((p) => (p.layer ?? "") === (head.layer ?? ""));
+  const n = same.reduce((a, p) => a + (p.parts || 1), 0);
+  if (n > 1 && !kinds.has("LineString")) { out.parts = n; out.parts_on_site = same.reduce((a, p) => a + (p.parts_on_site ?? (isOnSite(p) ? 1 : 0)), 0); }
+  return out;
+}
+
 // Where a feature is, in a few words, for the card, the map, the report and the replies. dist formats a distance in
 // the person's units. Null for a feature off the site and not next to it: the caller writes its distance as usual.
 const pct = (v) => (v >= 0.995 ? "all" : v >= 0.01 ? `${Math.round(v * 100)}%` : "under 1%");

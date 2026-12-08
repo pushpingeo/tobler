@@ -69,6 +69,8 @@ await test("a line kind keeps its other pieces' shapes with its one row", async 
   const pieces = json.elements.filter((e) => e.tags?.highway && (e.tags.ref === road.name)).length;
   assert.equal(1 + (road.pieces?.length || 0), pieces);
   for (const p of road.pieces || []) assert.ok(p.geometry?.type);
+  // Each piece keeps its own name (the statement step: R1's headwater streams aren't called "River").
+  for (const p of road.pieces || []) assert.ok(p.name);
 });
 await test("two unnamed lines of the same voltage are two things; one line's pieces, joined end to end, are one (fault 56)", async () => {
   // Two parallel 132 kV lines across the site, each in two ways that meet end to end.
