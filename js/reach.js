@@ -123,7 +123,7 @@ export function plannedFor(table, planned) {
 const ALL = /^(all|every(thing| check)?|all checks|everything)$/i;
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const words = (s) => norm(s).split(" ").filter(Boolean).map((w) => w.replace(/s$/, ""));
-// Do all of what's words appear in a label (singular or plural)? "homes" in "Nearest homes" (the residential land check also lists "homes" in its search words).
+// Do all of what's words appear in a label (singular or plural)? "homes" in "Nearest homes" (residential land, 8 Dec, is reached by its said_as words instead).
 const wordsIn = (what, label) => { const w = words(what), l = new Set(words(label)); return w.length > 0 && w.every((x) => l.has(x)); };
 
 // The person's distances, as said: [{ what, value, unit }]. what: "all", a topic, a check, or (in the developable

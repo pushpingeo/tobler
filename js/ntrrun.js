@@ -796,10 +796,12 @@ export async function fetchLayers(run) {
         if (!f.bbox && f.geometry) { try { f.bbox = turf.bbox({ type: "Feature", properties: {}, geometry: f.geometry }); } catch { /* no box: measured as before */ } }
       }
       const src = (x) => ({ title: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, url: `https://www.openstreetmap.org/${x.osm}` });
+      // The layer's precision (every OpenStreetMap binding, 50 m; 8 Dec): every reader words a near distance the same way.
+      const prec = plan?.sources.find((x) => x.osm === kind)?.precision_m ? { precision_m: plan.sources.find((x) => x.osm === kind).precision_m } : {};
       capture(a.features.flatMap((f) => [
-        { name: f.name, type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f), osm: f.osm_key, source: src(f) },
+        { name: f.name, type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f), ...prec, osm: f.osm_key, source: src(f) },
         // A piece's own relation (measured in js/osmchecks.js), not the whole line's.
-        ...(isLine ? (f.pieces || []).filter((p) => p.osm_key).map((p) => ({ name: p.name || f.name, type: kind, geometry: p.geometry, distance_km: p.distance_km, extra: f.extra, ...relationPart(p), osm: p.osm_key, source: src(p) })) : []),
+        ...(isLine ? (f.pieces || []).filter((p) => p.osm_key).map((p) => ({ name: p.name || f.name, type: kind, geometry: p.geometry, distance_km: p.distance_km, extra: f.extra, ...relationPart(p), ...prec, osm: p.osm_key, source: src(p) })) : []),
       ]), { theme: topicOf(plan.check.topic), query });
     }
     onEvent({ type: "tool", name: "openstreetmap", input: { kinds }, ms: Date.now() - t0, baseline: true,
@@ -974,7 +976,7 @@ export function traceChecks(run) {
       // Every source the check used (a UK check may read four nations' layers and JNCC's), titles only.
       const srcs = (r.sources?.length ? r.sources : r.source ? [r.source] : []).filter((x) => x.dataset);
       const src = r.answer === "value_at_site" && r.state === "found" ? "" : srcs.length ? ` [${srcs.map((x) => `${x.dataset}${x.state === "not_checked" ? ": not checked" : ""}`).join("; ")}]` : "";
-      baselineLines.push(`- [${r.id}] ${r.label}${r.must ? " (must)" : ""}: ${K.checkLine(r, { nearest: !near.length })}${near.length ? `; nearest ${near.join("; ")}` : ""}${r.partly ? ` (partly: ${r.partly})` : ""}${src}`);
+      baselineLines.push(`- [${r.id}] ${r.label}${r.must ? " (must)" : ""}: ${K.checkLine(r, { nearest: !near.length, caveat: true })}${near.length ? `; nearest ${near.join("; ")}` : ""}${r.partly ? ` (partly: ${r.partly})` : ""}${src}`);
       if (r.irz) for (const z of r.irz.filter((y) => y.consult)) baselineLines.push(`  - Natural England's wording, ${z.category}: ${z.texts.join(" | ")}`);
     }
   }

@@ -403,6 +403,7 @@ const UNION_MAX = 150;
 // A network layer's presence (the statement step). net: the network layers' features; ok: the answers (for the
 // layer's dataset and whether it was a sample). Returns [{ name, why, dataset, layer, on_site, site_share, at_least,
 // nearest_km, nearest_name, member }], one per layer with something in reach.
+const PARTS_MAX = 2000;
 function presenceOf(net, ok, reachKm, site, edges = LADDER) {
   const byLayer = new Map();
   for (const x of net) (byLayer.get(x.layer) || byLayer.set(x.layer, []).get(x.layer)).push(x);
@@ -427,15 +428,23 @@ function presenceOf(net, ok, reachKm, site, edges = LADDER) {
     const off = inReach.filter((x) => !x.around_site && !isOnSite(x)).sort((p, q) => p.distance_km - q.distance_km)[0] || null;
     // The bands it's present in off the site (Rob, 8 Dec: present or absent per band, not "out to"): every parcel, every
     // piece of a merged row and every part of a parcel in several parts, each at its own distance (js/relation.js).
-    const offKm = [];
-    for (const x of inReach.filter((y) => !y.around_site)) {
-      for (const sh of [{ geometry: x.own_geometry || x.geometry, distance_km: x.distance_km }, ...(x.pieces || [])]) {
-        const ds = site && /^Multi/.test(sh.geometry?.type || "") ? partDistancesKm(site, sh.geometry) : null;
-        for (const d of ds?.length ? ds : [sh.distance_km]) if (d > 0 && d <= reachKm + 1e-9) offKm.push(d);
-      }
+    // Cheap first (Fable, finished step: 3,000 parcels of 4 parts cost seconds): every shape's own distance, then parts
+    // of multipart shapes only while some band is still empty, nearest shapes first, at most PARTS_MAX parts measured.
+    const tops = bandsFor(edges, reachKm);
+    const inBand = (d) => tops.findIndex((to, i) => (i === 0 || d > tops[i - 1]) && d <= to + 1e-9);
+    const offKm = [], filled = new Set();
+    const add = (d) => { if (d > 0 && d <= reachKm + 1e-9) { offKm.push(d); filled.add(inBand(d)); } };
+    const shapes = inReach.filter((y) => !y.around_site).flatMap((x) => [{ geometry: x.own_geometry || x.geometry, distance_km: x.distance_km }, ...(x.pieces || [])]);
+    for (const sh of shapes) add(sh.distance_km);
+    let measured = 0;
+    for (const sh of shapes.filter((y) => site && /^Multi/.test(y.geometry?.type || "")).sort((p, q) => (p.distance_km ?? 0) - (q.distance_km ?? 0))) {
+      if (filled.size >= tops.length || measured >= PARTS_MAX) break;
+      const ds = partDistancesKm(site, sh.geometry) || [];
+      measured += ds.length;
+      for (const d of ds) add(d);
     }
-    const present = (tops) => tops.map((to, i) => ({ from_km: i ? tops[i - 1] : 0, to_km: to })).filter((b) => offKm.some((d) => (b.from_km === 0 || d > b.from_km) && d <= b.to_km + 1e-9));
-    const bands = present(bandsFor(edges, reachKm)).map((b) => ({ ...b, label: bandLabel(b.from_km, b.to_km) }));
+    const present = (ts) => ts.map((to, i) => ({ from_km: i ? ts[i - 1] : 0, to_km: to })).filter((b) => offKm.some((d) => (b.from_km === 0 || d > b.from_km) && d <= b.to_km + 1e-9));
+    const bands = present(tops).map((b) => ({ ...b, label: bandLabel(b.from_km, b.to_km) }));
     const bandsImp = edges === LADDER ? present(bandsFor(ladderFor("imperial"), reachKm)).map((b) => ({ ...b, label: bandLabel(b.from_km, b.to_km, "imperial") })) : null;
     const title = String(a?.source?.record?.title || a?.meta?.dataset || "").trim();
     const osm = layer.startsWith("osm:");
@@ -450,8 +459,9 @@ function presenceOf(net, ok, reachKm, site, edges = LADDER) {
     out.push({ name, why: osm ? "is mapped as patches" : "is a network of parcels", dataset: title, layer, on_site: on.length > 0,
       ...(share != null ? { site_share: share } : {}), ...(sampled ? { at_least: true } : {}), ...(sampled && siteClear ? { site_clear: true } : {}), ...(off ? { off_site: true } : {}),
       ...(off ? { nearest_km: off.distance_km, ...(off.unnamed || !off.name ? {} : { nearest_name: off.name }) } : {}),
-      ...(bands.length ? { bands, ...(bandsImp?.length ? { bands_imperial: bandsImp } : {}) } : {}),
-      ...(sampled && closeKm != null ? { whole_within_km: closeKm } : {}), ...(inReach[0].precision_m ? { precision_m: inReach[0].precision_m } : {}), member });
+      // Always written on a new run, empty when it's on the site alone, so an empty list isn't read as an old record.
+      bands, ...(bandsImp ? { bands_imperial: bandsImp } : {}), bands_of: tops.length,
+      ...(closeKm != null ? { whole_within_km: closeKm } : {}), ...(inReach[0].precision_m ? { precision_m: inReach[0].precision_m } : {}), member });
   }
   return out;
 }
@@ -517,12 +527,12 @@ function classesFrom(plan, ok, missing, sources, edges) {
       : x.relation ? isOnSite(x) : !(x.distance_km > 0) && (x.coverage == null || x.coverage > 0);
     const c = by.get(label) || { label, on_site: false, coverage: 0, nearest_km: null };
     if (onSite) { c.on_site = true; if (x.coverage != null) c.coverage = Math.min(1, c.coverage + x.coverage); }
-    else { const d = x.distance_km > 0 ? x.distance_km : 0; if (c.nearest_km == null || d < c.nearest_km) c.nearest_km = d; }
+    else { const d = x.distance_km > 0 ? x.distance_km : 0; if (c.nearest_km == null || d < c.nearest_km) { c.nearest_km = d; c.nearest_sampled = sampledAnswers([a]).length > 0; } }
     by.set(label, c);
   }
   const order = plan.check.class_order || [];
   const rank = (l) => { const i = order.findIndex((o) => l.startsWith(o)); return i < 0 ? 99 : i; };
-  const classes = [...by.values()].map((c) => ({ ...c, coverage: c.coverage ? Math.round(c.coverage * 1000) / 1000 : null }))
+  const classes = [...by.values()].map(({ nearest_sampled, ...c }) => ({ ...c, coverage: c.coverage ? Math.round(c.coverage * 1000) / 1000 : null, ...(nearest_sampled && !c.on_site ? { sampled: true } : {}) }))
     .sort((a, b) => rank(a.label) - rank(b.label) || a.label.localeCompare(b.label));
   const fetched = ok.map((a) => a.meta?.fetched_km).filter((v) => v != null);
   const r = { ...base(plan), reach_km: fetched.length ? Math.min(reach, ...fetched) : reach, classes, count: classes.length,
