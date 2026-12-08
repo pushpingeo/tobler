@@ -606,7 +606,6 @@ export async function gatherChecks(run, { preview = false } = {}) {
   const reach = inside ? 0 : reachRec.furthest_km;
   const runLike = { reach: reachRec };
   const results = new Map();
-  const featsOf = new Map(); // check id → the evidence properties it counted, for the analyst's nearest names
   for (const p of plans) {
     const u = K.unsourced(p);
     if (!u) continue;
@@ -618,7 +617,7 @@ export async function gatherChecks(run, { preview = false } = {}) {
   // The configuration files this run used (design C): its country's practice and the file of every layer it planned.
   const configUsed = CC.configUsed(config.practice ? { practice: config.practice, ...config.config_files } : null,
     { countries, regions: plans.flatMap((p) => p.sources.filter((x) => !x.pending).map((x) => x.region)) });
-  return Object.assign(run, { describe, offshore, presentationP, config, catalogue, flagLimit, budget, scale, edges, plans, reachRec, reach, runLike, results, featsOf, sea, configUsed });
+  return Object.assign(run, { describe, offshore, presentationP, config, catalogue, flagLimit, budget, scale, edges, plans, reachRec, reach, runLike, results, sea, configUsed });
 }
 
 // Stage 2, fetch: each check's sources, once each. Boundaries first; then the atlas layers, OpenStreetMap and the
@@ -634,7 +633,7 @@ export async function fetchChecks(run) {
 
 // Borders and maritime boundaries (js/boundaries.js), for the check that asks for them.
 export async function fetchBoundaries(run) {
-  const { host, fp, plans, results, featsOf, evidence, checked, capture, sea, edges, now, onEvent } = run;
+  const { host, fp, plans, results, evidence, checked, capture, sea, edges, now, onEvent } = run;
   const toolPlan = (tool) => planFor(plans, results, tool);
   const fetchKm = (p) => Math.min(MAX_KM, Math.max(0, p.reach_km || 0));
   const asFeats = (list) => list.map((x) => ({ name: x.name, distance_km: x.distance_km, around_site: !!(x.surrounds || x.around_site) }));
@@ -666,7 +665,11 @@ export async function fetchBoundaries(run) {
         if (failed.length) r.partly = failed.map((c) => `${c.dataset}: not checked (${c.why})`).join("; ");
         r.sources = bSources;
         results.set(bp.check.id, r);
-        featsOf.set(bp.check.id, evidence.filter((f) => boundaryFids.includes(f.properties.fid)).map((f) => f.properties));
+        // Each boundary row is its own entity (no identity, no merge), by its map id: the card, the map and the analyst
+        // read the check's members like any count check's (the entity, step 6; featsOf and onceEach are gone).
+        r.members = evidence.filter((f) => boundaryFids.includes(f.properties.fid) && (f.properties.surrounds || f.properties.distance_km <= (r.reach_km ?? 0) + 1e-9))
+          .map((f) => f.properties).sort((a, b) => a.distance_km - b.distance_km)
+          .map((p) => ({ fid: p.fid, name: p.name, distance_km: p.distance_km, ...(p.surrounds ? { around_site: true } : {}), ...(p.details?.sides ? { detail: p.details.sides } : {}) }));
       }
     } catch (e) {
       checked.push({ evidence: "transboundary", dataset: "boundaries", result: "not checked", why: String(e.message || e).slice(0, 160), check: bp.check.id });
@@ -835,7 +838,7 @@ export async function fetchLayers(run) {
 
 // Each layer check's answer from its sources' answers (js/checks.js), with the IRZ reading and the zone answer.
 export function answerLayerChecks(run) {
-  const { host, fp, inputs, config, layerPlans, layerAnswers, mergeShapes, edges, results, featsOf, evidence, checked, searchArea, idFid } = run;
+  const { host, fp, inputs, config, layerPlans, layerAnswers, mergeShapes, edges, results, checked, searchArea } = run;
   for (const p of layerPlans) {
     const answers = p.sources.map((x) => (x.pending ? { source: x } : { source: x, ...(layerAnswers.get(keyOf(x)) || { not_checked: "not fetched" }) }));
     const r = K.fromSources(p, answers, edges, { ...(mergeShapes ? { sameShape } : {}), setAside: run.idsSetAside });
@@ -862,18 +865,6 @@ export function answerLayerChecks(run) {
       }
     }
     results.set(p.check.id, r);
-    // The analyst's nearest names: the features this check counted, from its own sources (after each source's filter).
-    // Joined by candidate id or OSM id (the entity, steps 2 and 3): each feature this check's sources kept, as the
-    // evidence it became. A feature with neither (an OSM element without an id) is met by its answer's query id (step 4),
-    // never by dataset title.
-    const keep = (a) => (f) => (f.queries || []).includes(a.query) && K.passes(a.source, f);
-    const ev = evidence.map((f) => f.properties);
-    const fids = new Set(), byQuery = [];
-    for (const a of answers.filter((y) => y.meta?.dataset && !y.not_checked)) {
-      for (const f of (a.features || []).filter((x) => K.passes(a.source, x))) { const fid = partFid(idFid, f); if (fid) fids.add(fid); }
-      if (a.query && (a.features || []).some((x) => !x.cid && !x.osm_key)) byQuery.push(a);
-    }
-    featsOf.set(p.check.id, ev.filter((f) => fids.has(f.fid) || byQuery.some((a) => keep(a)(f))));
     // A pending source beside answered ones is still a gap to list.
     for (const a of answers.filter((y) => y.source.pending)) checked.push({ evidence: p.check.topic, dataset: `${p.check.label} (${a.source.region})`, result: "not checked", why: K.pendingWhy(a.source), check: p.check.id });
   }
@@ -920,7 +911,7 @@ const nameOf = (f) => `${f.fid ? `${f.fid} ` : ""}${plainName(f)}`;
 // Stage 3, trace: the checks' answers in plan order, each tied to its evidence on the map by id, and the lines the
 // analyst will read. No network and no model.
 export function traceChecks(run) {
-  const { site, study, plans, results, featsOf, evidence, calls, catalogue, scale, searchArea, boundaryFids, seaRes, brought, reach, inside } = run;
+  const { site, study, plans, results, evidence, calls, catalogue, scale, searchArea, seaRes, brought, reach, inside } = run;
   // In plan order (the catalogue's order), only checks that ran or were found wanting: a value check that didn't
   // apply here (no sea within reach, inside only) is left out, as checks that don't apply are.
   const checkResults = plans.map((p) => results.get(p.check.id)).filter(Boolean);
@@ -933,18 +924,16 @@ export function traceChecks(run) {
   // A layer whose publisher ids weren't unique this run says so on its query (step 3's idsSetAside).
   for (const r of checkResults) for (const x of r.sources || []) if (x.atlas_id && run.idsSetAside?.has(x.atlas_id)) x.ids_set_aside = true;
   // Each check's features as map ids, nearest first, so the card can list them and drive the map (24 Nov).
-  // A member with no candidate or OSM id is met by its answer's query id, name and distance (step 4; never by title).
-  const fidOf = new Map(evidence.flatMap((f) => (f.properties.queries || []).map((q) => [`${q}|${norm(f.properties.name)}|${round(f.properties.distance_km, 3)}`, f.properties])));
+  // A member is met by its own map id (boundaries), its candidate id or its OSM id; one with none is listed without a map
+  // id (the entity, step 6: the name-and-distance fallback is gone with featsOf).
   const rowByFid = new Map(evidence.map((f) => [f.properties.fid, f.properties]));
-  const fromMembers = new Set(); // checks whose features are the entities they counted
   for (const r of checkResults) {
     if (r.members) {
-      fromMembers.add(r.id);
       r.features = r.members.map((m, i) => {
-        // By candidate id or OSM id (the entity, steps 2 and 3): two same-named points at one distance are two rows. A
-        // member with neither falls back to title, name and distance.
-        const byCid = partFid(run.idFid, m);
-        const p = byCid ? { fid: byCid } : m.query ? fidOf.get(`${m.query}|${norm(m.name)}|${round(m.distance_km, 3)}`) : null;
+        // By its own map id (boundaries), candidate id or OSM id (the entity, steps 2, 3 and 6): two same-named points at
+        // one distance are two rows.
+        const byId = m.fid || partFid(run.idFid, m);
+        const p = byId ? { fid: byId } : null;
         // A counted row with no publisher or OSM id still stands alone on the card: it gets a row id (never folded by name).
         const entity = entityOf(m.part_keys, run.idsSetAside) || `row:${r.id}#${i}`;
         // The entity's other parts, by their map ids (the entity, step 5): a flag citing a part cites the entity once,
@@ -958,27 +947,21 @@ export function traceChecks(run) {
           ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}) };
       });
       delete r.members;
-    } else if (r.id === "context.boundaries" && r.state === "found") {
-      r.features = evidence.filter((f) => boundaryFids.includes(f.properties.fid) && (f.properties.surrounds || f.properties.distance_km <= (r.reach_km ?? 0) + 1e-9))
-        .sort((a, b) => a.properties.distance_km - b.properties.distance_km)
-        .map((f) => ({ fid: f.properties.fid, name: f.properties.name, distance_km: f.properties.distance_km, ...(f.properties.details?.sides ? { detail: f.properties.details.sides } : {}) }));
     }
   }
   // A study's report is by its own groups, not topics, so "topics with no check" is a screen's line only.
   const noCheck = study ? [] : K.uncheckedTopics(catalogue, checkResults, scale);
   // The analyst's lines, by topic: each check's answer, with the nearest few by name, and the values' full lines.
-  // The same feature from two sources (NatureScot's and JNCC's SAC) is listed once, under the first one's id.
-  const onceEach = (fs) => { const seenName = new Set(); return fs.filter((f) => { const k = plainName(f); if (seenName.has(k)) return false; seenName.add(k); return true; }); };
   const baselineLines = [`Scale of this screen: ${scale}. Each check looks out to its own reach and reports on one ladder of bands (within the site, 0–100 m, 100–250 m, 250–500 m, 500 m–1 km, 1–2, 2–5, 5–10, 10–20, 20–30, 30–50 km); bands are for reporting, not risk.`];
   for (const g of K.byTopic(catalogue, checkResults)) {
     baselineLines.push(`${g.label}:`);
     for (const r of g.results) {
-      // The entities the check counted, once each, nearest first (the entity, step 5; fault 64: the Garvary judgement read
-      // an SPA's second part as a second SPA). Every evidence row only where a check has no list of what it counted.
-      const counted = fromMembers.has(r.id) && r.features?.length && r.features.every((f) => f.fid) ? r.features.map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), more_parts: f.more_parts, parts_are: f.parts_are })) : null;
+      // The entities the check counted, once each, nearest first (the entity, steps 5 and 6; fault 64: the Garvary judgement
+      // read an SPA's second part as a second SPA). A member with no map id is named without one.
+      const sidesOf = (f) => { const d = f.fid && rowByFid.get(f.fid)?.details; return d?.sides ? { details: { sides: d.sides, ...(d.line_type ? { line_type: d.line_type } : {}) } } : {}; };
+      const counted = (r.features || []).map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), ...sidesOf(f), more_parts: f.more_parts, parts_are: f.parts_are }));
       const parts = (f) => (f.more_parts ? ` (${f.parts_are === "pieces" ? "one line" : "one site"} in ${f.more_parts + 1}${r.capped ? " or more" : ""} ${f.parts_are === "pieces" ? "pieces" : "parts"}; this is the nearest)` : "");
-      const near = r.state === "found" && r.answer === "count_by_band" ? (counted || onceEach((featsOf.get(r.id) || []).filter((f) => f.distance_km <= (r.reach_km ?? 0) + 1e-9 || f.surrounds)
-        .sort((a, b) => a.distance_km - b.distance_km))).map((f) => `${nameOf(f)}${parts(f)}`).slice(0, 3) : [];
+      const near = r.state === "found" && r.answer === "count_by_band" ? counted.map((f) => `${nameOf(f)}${parts(f)}`).slice(0, 3) : [];
       // Every source the check used (a UK check may read four nations' layers and JNCC's), titles only.
       const srcs = (r.sources?.length ? r.sources : r.source ? [r.source] : []).filter((x) => x.dataset);
       const src = r.answer === "value_at_site" && r.state === "found" ? "" : srcs.length ? ` [${srcs.map((x) => `${x.dataset}${x.state === "not_checked" ? ": not checked" : ""}`).join("; ")}]` : "";

@@ -1627,6 +1627,8 @@ await test("the entity, step 2, end to end: every counted feature has an evidenc
   assert.equal(new Set(fids).size, 2, `two tanks, two map ids: ${fids.join(", ")}`);  assert.ok(!JSON.stringify(run.checkResults).includes('"cid"'), "the candidate id is a join, not part of the record");
 });
 
+// The evidence ids a check counted, from its members' candidate and OSM ids (featsOf's reading, gone in step 6).
+const countedFids = (run, id) => [...new Set(run.results.get(id).members.flatMap((m) => [m, ...(m.part_refs || [])]).map((x) => run.idFid.get(x.cid) || run.idFid.get(`osm:${x.osm_key}`)).filter(Boolean))];
 await test("the entity, step 2: a check's features join the evidence by candidate id, never by dataset title (fault 11's shape)", () => {
   // Two layers with one title ("Listed Buildings": England's and Wales's), each with its own check. Before, each
   // check's nearest names were every evidence row with that title, the other nation's too.
@@ -1637,14 +1639,14 @@ await test("the entity, step 2: a check's features join the evidence by candidat
   const pe = plan("heritage.england", "Listed Buildings"), pw = plan("heritage.wales", "Listed Buildings");
   const ans = (features) => ({ features, meta: { dataset: "Listed Buildings", completeness: "complete" } });
   const layerAnswers = new Map([
-    ["heritage.england|", ans([{ cid: "C1", name: "Old Mill", distance_km: 0.4 }, { cid: "C4", name: "Old Mill", distance_km: 0.4 }, { cid: "C2", name: "Kirk", distance_km: 0.9 }])],
+    ["heritage.england|", ans([{ cid: "C1", part: "atlas:heritage.england|ID=1", name: "Old Mill", distance_km: 0.4 }, { cid: "C4", part: "atlas:heritage.england|ID=1", name: "Old Mill", distance_km: 0.4 }, { cid: "C2", name: "Kirk", distance_km: 0.9 }])],
     ["heritage.wales|", ans([{ cid: "C3", name: "Tower", distance_km: 1.2 }])],
   ]);
   const run = { host: {}, fp: { feature: { type: "Feature", geometry: { type: "Point", coordinates: [0, 0] } } }, inputs: {}, config: {}, layerPlans: [pe, pw], layerAnswers,
-    mergeShapes: false, edges: undefined, results: new Map(), featsOf: new Map(), evidence, checked: [], searchArea: false, idFid };
+    mergeShapes: false, edges: undefined, results: new Map(), evidence, checked: [], searchArea: false, idFid };
   answerLayerChecks(run);
-  assert.deepEqual(run.featsOf.get("heritage.england").map((f) => f.fid), ["E1", "E2"], "England's own, once each (C1 and C4 are one evidence row)");
-  assert.deepEqual(run.featsOf.get("heritage.wales").map((f) => f.fid), ["E3"]);
+  assert.deepEqual(countedFids(run, "heritage.england"), ["E1", "E2"], "England's own, once each (C1 and C4 are one evidence row)");
+  assert.deepEqual(countedFids(run, "heritage.wales"), ["E3"]);
   // Parity: every feature a check counted resolves to an evidence id (fault 64's join).
   for (const [, a] of layerAnswers) for (const f of a.features) assert.ok(idFid.has(f.cid), f.cid);
 });
@@ -1704,9 +1706,9 @@ await test("the entity, step 3: OpenStreetMap features join the evidence by OSM 
   const plan = { check: { id: "t.water", topic: "water", label: "t.water", answer: "count_by_band", must: false }, reach_km: 1.5, sources: [{ osm: "water", region: "World", role: "primary" }] };
   const layerAnswers = new Map([["osm:water", { features: [{ osm: "way/1", osm_key: "water|way/1", name: "Reservoir", unnamed: true, distance_km: 1 }, { osm: "way/2", osm_key: "water|way/2", name: "Reservoir", unnamed: true, distance_km: 1 }], meta: { dataset: "OpenStreetMap: water", completeness: "complete" } }]]);
   const run = { host: {}, fp: { feature: { type: "Feature", geometry: { type: "Point", coordinates: [0, 0] } } }, inputs: {}, config: {}, layerPlans: [plan], layerAnswers,
-    mergeShapes: false, edges: undefined, results: new Map(), featsOf: new Map(), evidence, checked: [], searchArea: false, idFid };
+    mergeShapes: false, edges: undefined, results: new Map(), evidence, checked: [], searchArea: false, idFid };
   answerLayerChecks(run);
-  assert.deepEqual(run.featsOf.get("t.water").map((f) => f.fid), ["E1", "E2"], "its own two ponds, not the loch beyond its reach that shares the title");
+  assert.deepEqual(countedFids(run, "t.water"), ["E1", "E2"], "its own two ponds, not the loch beyond its reach that shares the title");
 });
 
 
@@ -1896,8 +1898,8 @@ await test("the entity, step 4: two layers with one title (England's and Wales's
   await gatherChecks(run);
   await fetchChecks(run);
   traceChecks(run);
-  assert.deepEqual(run.featsOf.get("t.eng").map((f) => f.name), ["Old Mill"]);
-  assert.deepEqual(run.featsOf.get("t.wal").map((f) => f.name), ["Tower"]);
+  assert.deepEqual(run.checkResults.find((c) => c.id === "t.eng").features.map((f) => f.name), ["Old Mill"]);
+  assert.deepEqual(run.checkResults.find((c) => c.id === "t.wal").features.map((f) => f.name), ["Tower"]);
   const line = (id) => run.baselineLines.find((l) => l.startsWith(`- [${id}]`));
   assert.match(line("t.eng"), /Old Mill/); assert.doesNotMatch(line("t.eng"), /Tower/);
   assert.match(line("t.wal"), /Tower/); assert.doesNotMatch(line("t.wal"), /Old Mill/);
