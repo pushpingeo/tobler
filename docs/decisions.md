@@ -18,6 +18,9 @@ Judgement calls made while building, newest first. Bigger product decisions live
   double click zooms at rest, not while drawing, and again after. `browser-ux` dropped its point at a fixed screen
   corner (Siberia on the old world view, the North Sea now); it now drops it on Linlithgow, where its faked address
   lookup says it is.
+- **WebKit (Safari's engine) in the workspace:** `scripts/route-local.mjs` now routes WebKit as well as Chromium
+  (`node node_modules/playwright-core/cli.js install webkit` once per fresh workspace, matching the repo's
+  Playwright). `ENGINE=webkit` runs `browser-startview` in it: 39 of 39. Other checks still launch Chromium only.
 
 ## 8 Dec 2026 (~17:45): the entity, step 6: OpenStreetMap entities, a stable nearest, outputs by entity (merged to main on Rob's go, ~17:45, fast-forward)
 Design, both Fable reviews and what changed: `claude/entity-step6-design-2026-12-08.md`. Eight commits from `d5ea84e`,
