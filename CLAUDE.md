@@ -244,7 +244,7 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 
 ## Decisions that stand
 
-The dated history and reasons are in `docs/decisions.md`; these shape daily work.
+The dated history and reasons are in `docs/decisions.md` (before 1 Dec: `docs/decisions-archive.md`); these shape daily work.
 
 - **Checks** report found, none found or not checked. A source that doesn't cover a place never answers for it. UK
   nations and councils are matched on ONS outlines (a source's `in`, touched by the site grown by the check's reach;
