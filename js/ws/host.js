@@ -38,7 +38,10 @@ export const conversationSkills = () => conversationSkillNames(W.profile, Object
 // wording and examples on the page. Called at start and when Settings → Industry changes.
 // The skills' manifest comes from tobler-api (B3); everything else is one of the site's own files.
 const read = (path, kind) => fetch(path === SKILLS_MANIFEST ? `${CONFIG.proxyUrl.replace(/\/$/, "")}/skills` : asset(path)).then((r) => {
-  if (!r.ok) throw new Error(`${path === SKILLS_MANIFEST ? "Tobler's list of skills" : path} answered ${r.status}`);
+  const what = path === SKILLS_MANIFEST ? "Tobler's list of skills" : path;
+  if (!r.ok) throw new Error(`${what} answered ${r.status}`);
+  // A host that answers a missing file with a web page and 200 (fault 22): never read a page as a skill or a catalogue.
+  if (/text\/html/i.test(r.headers.get("content-type") || "")) throw new Error(`${what} answered with a web page, not the file`);
   return kind === "text" ? r.text() : r.json();
 });
 export async function loadIndustry(stored) {

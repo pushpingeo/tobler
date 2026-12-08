@@ -4,6 +4,10 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 ## 8 Dec 2026: tidy small items (A4 and group C)
 One line per item, newest first.
+- **`read` refuses a web page (C10, fault 22).** The status check was already there (`9d946a0`); what was left was a host
+  that answers a missing file with a page and 200, which `read(..., "text")` would load as a skill. `js/ws/host.js` now
+  refuses any `text/html` answer, so the skill is reported as not loaded, as a 404 is. Checked in the browser with a
+  skill answered by a page: "Part of the analyst's method didn't load (developable area)", no errors.
 - **No WebGL, a plain message (C9, fault 10).** Before, MapLibre threw while making the map and every later part of the
   page failed to start (a blank screen). Now `initMap` tests for WebGL first and catches the throw: a box where the map
   would be says the map can't be shown, why, and what to try; the rest of the page starts; the message box is off and
