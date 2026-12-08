@@ -7,7 +7,7 @@ import * as R from "../js/reference.js";
 import { createPlaceTools } from "../js/placetools.js";
 import { parseSkill } from "../js/converse.js";
 import { chooseAsset, readDistances, runBand, runDistancesLine, ladderBand, runRings } from "../js/reach.js";
-import { answerLayerChecks, runScreening, openRun, gatherChecks, fetchChecks, traceChecks, judge, settleRecord, createScreening, evidenceWithin, nearestByTheme, flagBeyond, reassess, parseResult, traceFlags, traceResult, notRaisedGap, footprintOf, headline, RUN_SCHEMA } from "../js/ntrrun.js";
+import { answerLayerChecks, evidenceKey, runScreening, openRun, gatherChecks, fetchChecks, traceChecks, judge, settleRecord, createScreening, evidenceWithin, nearestByTheme, flagBeyond, reassess, parseResult, traceFlags, traceResult, notRaisedGap, footprintOf, headline, RUN_SCHEMA } from "../js/ntrrun.js";
 import * as G from "../js/geometry.js";
 import { siteChange, rerunInput, runLines, outOfDateText } from "../js/outofdate.js";
 import * as K from "../js/checks.js";
@@ -1606,7 +1606,7 @@ await test("the entity, step 2, end to end: every counted feature has an evidenc
   await gatherChecks(run);
   await fetchChecks(run);
   traceChecks(run);
-  for (const [, a] of run.layerAnswers) for (const f of a.features || []) assert.ok(run.cidFid.get(f.cid), `${f.name} (${f.cid}) has no evidence id`);
+  for (const [, a] of run.layerAnswers) for (const f of a.features || []) assert.ok(run.idFid.get(f.cid), `${f.name} (${f.cid}) has no evidence id`);
   const r = run.checkResults.find((x) => x.id === "t.sewage");
   assert.equal(r.count, 2);
   const fids = r.features.map((f) => f.fid);
@@ -1618,7 +1618,7 @@ await test("the entity, step 2: a check's features join the evidence by candidat
   // check's nearest names were every evidence row with that title, the other nation's too.
   const ev = (fid, name, d, dataset) => ({ type: "Feature", geometry: null, properties: { role: "evidence", fid, name, distance_km: d, dataset } });
   const evidence = [ev("E1", "Old Mill", 0.4, "Listed Buildings"), ev("E2", "Kirk", 0.9, "Listed Buildings"), ev("E3", "Tower", 1.2, "Listed Buildings")];
-  const cidFid = new Map([["C1", "E1"], ["C2", "E2"], ["C3", "E3"], ["C4", "E1"]]);
+  const idFid = new Map([["C1", "E1"], ["C2", "E2"], ["C3", "E3"], ["C4", "E1"]]);
   const plan = (id, title) => ({ check: { id, topic: "heritage", label: id, answer: "count_by_band", must: false }, reach_km: 2, sources: [{ atlas_id: id, title, region: id, role: "primary" }] });
   const pe = plan("heritage.england", "Listed Buildings"), pw = plan("heritage.wales", "Listed Buildings");
   const ans = (features) => ({ features, meta: { dataset: "Listed Buildings", completeness: "complete" } });
@@ -1627,12 +1627,97 @@ await test("the entity, step 2: a check's features join the evidence by candidat
     ["heritage.wales|", ans([{ cid: "C3", name: "Tower", distance_km: 1.2 }])],
   ]);
   const run = { host: {}, fp: { feature: { type: "Feature", geometry: { type: "Point", coordinates: [0, 0] } } }, inputs: {}, config: {}, layerPlans: [pe, pw], layerAnswers,
-    mergeShapes: false, edges: undefined, results: new Map(), featsOf: new Map(), evidence, checked: [], searchArea: false, cidFid };
+    mergeShapes: false, edges: undefined, results: new Map(), featsOf: new Map(), evidence, checked: [], searchArea: false, idFid };
   answerLayerChecks(run);
   assert.deepEqual(run.featsOf.get("heritage.england").map((f) => f.fid), ["E1", "E2"], "England's own, once each (C1 and C4 are one evidence row)");
   assert.deepEqual(run.featsOf.get("heritage.wales").map((f) => f.fid), ["E3"]);
   // Parity: every feature a check counted resolves to an evidence id (fault 64's join).
-  for (const [, a] of layerAnswers) for (const f of a.features) assert.ok(cidFid.has(f.cid), f.cid);
+  for (const [, a] of layerAnswers) for (const f of a.features) assert.ok(idFid.has(f.cid), f.cid);
+});
+
+
+await test("the entity, step 3, end to end: two parcels of one site with their own publisher ids are two map pins and still one count", async () => {
+  // Before, the evidence key was title, name and distance: two parcels both on the site were one pin.
+  const parcel = (bearing, id) => ({ ...G.squareAround(turf.destination(FIELD, 1, bearing).geometry.coordinates, 0.04, 0), properties: { OBJECTID: id, NAME: "Moss of Test" } });
+  const PARCELS = [parcel(90, 1), parcel(270, 2)];
+  const sssiAtlas = async (tool, args) => (tool === "fetch_features" && args.id === "sssi" ? { returned: PARCELS.length, features: PARCELS } : atlas(tool, args));
+  const rec = { title: "SSSIs (test)", publisher: "NatureScot", licence: "Open Government Licence v3.0", as_of: "2026-12-08" };
+  const cat = { ...checksCat, checks: [{ id: "t.sssi", topic: "biodiversity", label: "t.sssi", answer: "count_by_band", reach_km: { local: 10, regional: 10, global: 10 }, applies: { setting: "any" }, must: false,
+    sources: [{ region: "World", where: [-180, -90, 180, 90], atlas_id: "sssi", record: rec, name_field: "NAME" }] }] };
+  const run = openRun(stageArgs(standardScript(), { broughtIn: [], host: { ...host(), atlas: sssiAtlas, checks: cat } }));
+  await gatherChecks(run);
+  await fetchChecks(run);
+  traceChecks(run);
+  const rows = run.evidence.filter((f) => f.properties.dataset === rec.title);
+  assert.equal(rows.length, 2, "two parcels, two evidence rows");
+  const r = run.checkResults.find((x) => x.id === "t.sssi");
+  assert.equal(r.count, 1, "one site: the count doesn't move (identity is step 5's)");
+  for (const [, a] of run.layerAnswers) for (const f of a.features || []) assert.ok(run.idFid.get(f.cid), `${f.name} (${f.cid}) has no evidence id`);
+});
+
+await test("the entity, step 3: evidence is keyed by the feature itself (publisher id, OSM id), else by title, name and distance", () => {
+  const src = { id: "atlas", atlas_id: "L1", title: "Layer", publisher: "P", licence: "OGL" };
+  assert.equal(evidenceKey({ source: src, fid: { field: "OBJECTID", value: 7 } }), "atlas:L1|OBJECTID=7");
+  assert.equal(evidenceKey({ source: src, fid: { field: "OBJECTID", value: 0 } }), "atlas:L1|OBJECTID=0", "an id of 0 is an id");
+  assert.equal(evidenceKey({ source: src }), null, "no publisher id: the old key");
+  assert.equal(evidenceKey({ source: { id: "trusted", title: "T" }, fid: { field: "fid", value: 1 } }), null, "a trusted service keeps the old key");
+  assert.equal(evidenceKey({ osm: "way/12" }), "osm:way/12");
+  const run = openRun(stageArgs(standardScript(), { broughtIn: [] }));
+  const pt = (km) => ({ type: "Point", coordinates: east(km) });
+  const sq = G.squareAround(FIELD, 0.04, 0).geometry;
+  // One atlas feature fetched twice (the analyst's call at another reach, so another distance): one row, both ids.
+  run.capture([{ id: "C1", name: "Moss", geometry: sq, distance_km: 0, source: src, fid: { field: "OBJECTID", value: 7 } }]);
+  run.capture([{ id: "C2", name: "Moss SSSI", geometry: sq, distance_km: 0.004, source: src, fid: { field: "OBJECTID", value: 7 } }]);
+  // Two unnamed OSM ponds at one distance: two rows.
+  run.capture([{ name: "Reservoir", geometry: pt(1), distance_km: 1, osm: "way/1", source: { title: "OSM" } }, { name: "Reservoir", geometry: { type: "Polygon", coordinates: [[east(1), east(1.01), east(1.02), east(1)]] }, distance_km: 1, osm: "way/2", source: { title: "OSM" } }]);
+  // A feature with no id of its own, twice: one row (the old key).
+  run.capture([{ name: "Wreck", geometry: pt(2), distance_km: 2, source: { title: "Wrecks" } }, { name: "Wreck", geometry: pt(2), distance_km: 2, source: { title: "Wrecks" } }]);
+  const by = (ds) => run.evidence.filter((f) => f.properties.dataset === ds);
+  assert.equal(by("Layer").length, 1);
+  assert.equal(by("Layer")[0].properties.name, "Moss", "the first name captured");
+  assert.equal(run.idFid.get("C1"), run.idFid.get("C2"));
+  assert.equal(by("OSM").length, 2, "two ponds, two pins");
+  assert.notEqual(run.idFid.get("osm:way/1"), run.idFid.get("osm:way/2"));
+  assert.equal(by("Wrecks").length, 1);
+});
+
+await test("the entity, step 3: OpenStreetMap features join the evidence by OSM id, never by title", () => {
+  const ev = (fid, name, d, dataset) => ({ type: "Feature", geometry: null, properties: { role: "evidence", fid, name, distance_km: d, dataset } });
+  const evidence = [ev("E1", "Reservoir", 1, "OpenStreetMap: water"), ev("E2", "Reservoir", 1, "OpenStreetMap: water"), ev("E3", "Loch", 2, "OpenStreetMap: water")];
+  const idFid = new Map([["osm:water|way/1", "E1"], ["osm:water|way/2", "E2"], ["osm:water|way/3", "E3"]]);
+  const plan = { check: { id: "t.water", topic: "water", label: "t.water", answer: "count_by_band", must: false }, reach_km: 1.5, sources: [{ osm: "water", region: "World", role: "primary" }] };
+  const layerAnswers = new Map([["osm:water", { features: [{ osm: "way/1", osm_key: "water|way/1", name: "Reservoir", unnamed: true, distance_km: 1 }, { osm: "way/2", osm_key: "water|way/2", name: "Reservoir", unnamed: true, distance_km: 1 }], meta: { dataset: "OpenStreetMap: water", completeness: "complete" } }]]);
+  const run = { host: {}, fp: { feature: { type: "Feature", geometry: { type: "Point", coordinates: [0, 0] } } }, inputs: {}, config: {}, layerPlans: [plan], layerAnswers,
+    mergeShapes: false, edges: undefined, results: new Map(), featsOf: new Map(), evidence, checked: [], searchArea: false, idFid };
+  answerLayerChecks(run);
+  assert.deepEqual(run.featsOf.get("t.water").map((f) => f.fid), ["E1", "E2"], "its own two ponds, not the loch beyond its reach that shares the title");
+});
+
+
+await test("the entity, step 3: a publisher id on two features in different places is set aside, and a feature fetched twice reads the same whichever answer came first (Fable)", () => {
+  const src = { id: "atlas", atlas_id: "L2", title: "Layer two", publisher: "P", licence: "OGL" };
+  const sqAt = (km) => G.squareAround(east(km), 0.01, 0).geometry;
+  // A stale id column: FID 0 on two parcels 3 km apart. Two rows, and the layer's ids aren't trusted after that.
+  const a = openRun(stageArgs(standardScript(), { broughtIn: [] }));
+  a.capture([{ id: "C1", name: "Parcel", geometry: sqAt(1), distance_km: 1, source: src, fid: { field: "FID", value: 0 } }, { id: "C2", name: "Parcel", geometry: sqAt(4), distance_km: 4, source: src, fid: { field: "FID", value: 0 } }]);
+  assert.equal(a.evidence.length, 2, "one id, two places: two rows, not a lost pin");
+  assert.notEqual(a.idFid.get("C1"), a.idFid.get("C2"));
+  // One feature under two names (two name fields), the answers in either order: the same row.
+  const sq = sqAt(1);
+  const one = { source: { ...src, atlas_id: "L3" }, fid: { field: "OBJECTID", value: 9 }, geometry: sq };
+  const rows = [[{ ...one, id: "C1", name: "Zed", distance_km: 1.2 }, { ...one, id: "C2", name: "Alpha", distance_km: 1.2 }], [{ ...one, id: "C1", name: "Alpha", distance_km: 1.2 }, { ...one, id: "C2", name: "Zed", distance_km: 1.2 }]]
+    .map((order) => { const r = openRun(stageArgs(standardScript(), { broughtIn: [] })); for (const c of order) r.capture([c]); return r.evidence.map((f) => [f.properties.fid, f.properties.name, f.properties.distance_km]); });
+  assert.deepEqual(rows[0], rows[1]);
+  assert.deepEqual(rows[0], [["E1", "Alpha", 1.2]]);
+  // The nearer copy wins while the checks are fetched; after them (the analyst's calls) the row stands.
+  const b = openRun(stageArgs(standardScript(), { broughtIn: [] }));
+  b.capture([{ ...one, id: "C1", name: "Moss", distance_km: 1.25 }]);
+  b.capture([{ ...one, id: "C2", name: "Moss", distance_km: 1.2 }]);
+  assert.equal(b.evidence[0].properties.distance_km, 1.2);
+  b.checksSettled = true;
+  b.capture([{ ...one, id: "C3", name: "Moss", distance_km: 1.1 }]);
+  assert.equal(b.evidence[0].properties.distance_km, 1.2);
+  assert.equal(b.idFid.get("C3"), "E1");
 });
 
 console.log(`${passed} ntrrun tests passed`);

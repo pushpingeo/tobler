@@ -338,6 +338,21 @@ export async function runScreening(args) {
 
 // A check's plan that is answered by a tool (boundaries, depth, elevation, traffic) and has no answer yet.
 const planFor = (plans, results, tool) => plans.find((p) => p.source?.tool === tool && !results.has(p.check.id));
+// The key an evidence row is held by, from the feature itself (the entity, step 3), or null for the old key: an atlas
+// feature's layer and publisher id (js/atlasfeatures.js featureKey, on the candidate as fid), an OSM row's OSM id.
+export function evidenceKey(c = {}) {
+  if (c.source?.atlas_id && c.fid?.field && c.fid.value != null && c.fid.value !== "") return `atlas:${c.source.atlas_id}|${c.fid.field}=${c.fid.value}`;
+  if (c.osm) return `osm:${c.osm}`;
+  return null;
+}
+
+// A feature's evidence id by its own id: its candidate id, or its OSM id (the entity, steps 2 and 3).
+const partFid = (idFid, f) => (f?.cid && idFid?.get(f.cid)) || (f?.osm_key && idFid?.get(`osm:${f.osm_key}`)) || null;
+// A geometry's extent, and whether two extents are one place (they meet, give or take about 50 m): the same feature
+// fetched at two simplifications still meets itself; one id on two features far apart doesn't.
+const boxOf = (g) => { try { return g ? turf.bbox({ type: "Feature", properties: {}, geometry: g }) : null; } catch { return null; } };
+const sameSpot = (a, b, tol = 0.0005) => !a || !b || (a[0] - tol <= b[2] && b[0] - tol <= a[2] && a[1] - tol <= b[3] && b[1] - tol <= a[3]);
+
 // A layer's key in a run's answers: its atlas id, or osm:<kind>.
 // A check layer's fetch: one per atlas layer and name field, so two checks reading one layer by different names (SEPA's
 // authorisations: industrial sites by description, water ones by activity) each get their own features and names.
@@ -376,7 +391,10 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
   const rawFound = new Map(); // dataset title → every feature a tool returned, before de-duplication (for the checks)
   // Candidate id (C1, C2…, from get_data's keep) → the evidence id it became (E1…): the join between a check's own
   // features and the map, the analyst and flags, by id, never by dataset title (the entity, step 2; invariant 13).
-  const cidFid = new Map();
+  // Also an OSM row's kind and id (osm:<kind>|way/1) → its evidence id (step 3).
+  const idFid = new Map();
+  const untrusted = new Set(); // atlas layers whose publisher ids aren't unique in this run
+  const rowBox = new Map(); // evidence key → the row's extent, to tell a repeated id from a reused one
   const capture = (list, meta = {}) => {
     for (const c of list) {
       const ds = c.source?.title || meta.dataset || "";
@@ -388,29 +406,57 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
       // are both "Sewage (Private) Primary" at 0 km and must stay two points (tidy 1a, 7 Dec). The same record twice
       // (two fetches) has the same position and is still one. Shapes keep the old key (a designation in parts is one).
       const at = c.geometry?.type === "Point" ? `|${c.geometry.coordinates.map((v) => round(v, 6)).join(",")}` : "";
-      const key = `${norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}${at}`;
+      // The entity, step 3: a feature is keyed by itself where it says who it is. An atlas feature by its layer and the
+      // publisher's own id (featureKey: the same feature fetched twice is one row, two parcels called the same are two);
+      // an OpenStreetMap row by its OSM id. Anything else by title, name and distance, as before.
+      // A layer whose publisher ids aren't unique (one id on two features in different places: a stale OBJECTID column,
+      // a view) has them set aside for the run, and its features take the old key (Fable, step 3 review).
+      let own = evidenceKey(c);
+      if (own && c.source?.atlas_id && untrusted.has(c.source.atlas_id)) own = null;
+      if (own && seen.has(own) && !sameSpot(rowBox.get(own), boxOf(c.geometry))) { untrusted.add(c.source?.atlas_id); own = null; }
+      const key = own || `${norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}${at}`;
       // The analyst cites evidence by this id (E1, E2…), from its tool output and the checks: code fills in the rest.
-      if (seen.has(key)) { if (c.id) cidFid.set(c.id, seen.get(key)); continue; }
+      if (seen.has(key)) {
+        const had = seen.get(key);
+        if (c.id) idFid.set(c.id, had);
+        if (c.osm) idFid.set(`osm:${c.osm}`, had);
+        // One feature fetched twice while the checks are fetched (two name fields, parallel calls): which copy the row
+        // shows is decided by the copy, not by which answer came back first, so a site's map is the same each run.
+        // Nearest first, then by name. After the checks (the analyst's own calls), the first row stands.
+        const i = evidence.findIndex((f) => f.properties.fid === had);
+        const p0 = evidence[i]?.properties;
+        if (own && !run.checksSettled && p0 && (round(c.distance_km, 3) < p0.distance_km || (round(c.distance_km, 3) === p0.distance_km && String(c.name || "") < String(p0.name)))) {
+          evidence[i] = row(c, meta, had, around, dataset);
+          rowBox.set(key, boxOf(c.geometry));
+        }
+        continue;
+      }
       const fid = `E${evidence.length + 1}`;
       seen.set(key, fid);
-      if (c.id) cidFid.set(c.id, fid);
-      // Inside a search area: how much of it the feature covers, and where (equal-area, js/siterole.js).
-      let where = null;
-      if (searchArea && !around && c.geometry && !(c.distance_km > 0)) {
-        try { where = coverageIn(fp.feature, c.geometry); } catch { where = null; }
-        if (!where) where = { coverage: null, side: null };
-      }
-      evidence.push({ type: "Feature", geometry: c.geometry, properties: {
-        role: "evidence", fid, run: runId, name: c.name || c.type || "Unnamed feature", type: c.type || "", theme: meta.theme || "context",
-        // A feature that only touches the edge from outside is next to the site, in the first band, not "on site".
-        distance_km: round(c.distance_km, 3), band: around ? AROUND : where ? SEARCH_BAND : ladderBand(c.relation === "adjacent" ? Math.max(c.distance_km, 1e-9) : c.distance_km, run.reach || MAX_KM),
-        ...(around ? {} : relationPart(c)), area_km2: c.area_km2 ?? (around ? Math.round(around) : null),
-        ...(where ? { in_search_area: true, ...(where.coverage != null ? { coverage: Math.round(where.coverage * 1000) / 1000 } : {}), ...(where.side ? { side: where.side } : {}) } : {}),
-        ...(around ? { surrounds: true } : {}),
-        dataset, publisher: meta.publisher || c.source?.publisher || "", licence: c.source?.licence || "",
-        checked_at: now(), ...(c.extra && Object.keys(c.extra).length ? { details: c.extra } : {}),
-      } });
+      rowBox.set(key, boxOf(c.geometry));
+      if (c.id) idFid.set(c.id, fid);
+      if (c.osm) idFid.set(`osm:${c.osm}`, fid);
+      evidence.push(row(c, meta, fid, around, dataset));
     }
+  };
+  // One evidence row from a feature as captured (its fid given).
+  const row = (c, meta, fid, around, dataset) => {
+    // Inside a search area: how much of it the feature covers, and where (equal-area, js/siterole.js).
+    let where = null;
+    if (searchArea && !around && c.geometry && !(c.distance_km > 0)) {
+      try { where = coverageIn(fp.feature, c.geometry); } catch { where = null; }
+      if (!where) where = { coverage: null, side: null };
+    }
+    return { type: "Feature", geometry: c.geometry, properties: {
+      role: "evidence", fid, run: runId, name: c.name || c.type || "Unnamed feature", type: c.type || "", theme: meta.theme || "context",
+      // A feature that only touches the edge from outside is next to the site, in the first band, not "on site".
+      distance_km: round(c.distance_km, 3), band: around ? AROUND : where ? SEARCH_BAND : ladderBand(c.relation === "adjacent" ? Math.max(c.distance_km, 1e-9) : c.distance_km, run.reach || MAX_KM),
+      ...(around ? {} : relationPart(c)), area_km2: c.area_km2 ?? (around ? Math.round(around) : null),
+      ...(where ? { in_search_area: true, ...(where.coverage != null ? { coverage: Math.round(where.coverage * 1000) / 1000 } : {}), ...(where.side ? { side: where.side } : {}) } : {}),
+      ...(around ? { surrounds: true } : {}),
+      dataset, publisher: meta.publisher || c.source?.publisher || "", licence: c.source?.licence || "",
+      checked_at: now(), ...(c.extra && Object.keys(c.extra).length ? { details: c.extra } : {}),
+    } };
   };
   const sealedHost = {
     ...host,
@@ -451,7 +497,7 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
     }
   };
   return Object.assign(run, { host, site, inputs, asset, said, skill, study, callClaude, model, runId, onEvent, now, broughtIn,
-    started, fp, inside, screenPlace, siteKm2, role, searchArea, searchNote, evidence, rawFound, capture, cidFid, tools, exec, checked, calls, lastOut });
+    started, fp, inside, screenPlace, siteKm2, role, searchArea, searchNote, evidence, rawFound, capture, idFid, tools, exec, checked, calls, lastOut });
 }
 
 // Stage 1, gather the checks: where the site is, the screen config, every check that applies here with its reach
@@ -652,7 +698,10 @@ export async function fetchLayers(run) {
       const plan = layerPlans.find((p) => p.sources.some((x) => x.osm === kind));
       if (a.not_checked) { checked.push({ evidence: kind, dataset: `OpenStreetMap: ${kind}`, publisher: "OpenStreetMap contributors", result: "not checked", why: a.not_checked, check: plan.check.id }); continue; }
       checked.push({ evidence: kind, dataset: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, result: a.features.length ? "features" : a.meta.capped ? "not checked" : "none found", ...(!a.features.length && a.meta.capped ? { why: "Only a sample came back from OpenStreetMap here, and none of it is within reach, so this isn't a clear none." } : {}), count: a.features.length, within_km: a.meta.fetched_km, checked_at: a.meta.checked_at, via: a.meta.via, ...(a.meta.data_as_of ? { data_as_of: a.meta.data_as_of } : {}), check: plan.check.id });
-      capture(a.features.map((f) => ({ name: f.name, type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f),
+      // An OSM row is held by its kind and id: one element can be two kinds (a port and a ferry terminal), and the
+      // rows' titles still join a few outputs until step 4 (Fable, step 3 review).
+      for (const f of a.features || []) if (f.osm) f.osm_key = `${kind}|${f.osm}`;
+      capture(a.features.map((f) => ({ name: f.name, type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f), osm: f.osm_key,
         source: { title: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, url: `https://www.openstreetmap.org/${f.osm}` } })), { theme: topicOf(plan.check.topic) });
     }
     onEvent({ type: "tool", name: "openstreetmap", input: { kinds }, ms: Date.now() - t0, baseline: true,
@@ -692,7 +741,7 @@ export async function fetchLayers(run) {
 
 // Each layer check's answer from its sources' answers (js/checks.js), with the IRZ reading and the zone answer.
 export function answerLayerChecks(run) {
-  const { host, fp, inputs, config, layerPlans, layerAnswers, mergeShapes, edges, results, featsOf, evidence, checked, searchArea, cidFid } = run;
+  const { host, fp, inputs, config, layerPlans, layerAnswers, mergeShapes, edges, results, featsOf, evidence, checked, searchArea, idFid } = run;
   for (const p of layerPlans) {
     const answers = p.sources.map((x) => (x.pending ? { source: x } : { source: x, ...(layerAnswers.get(keyOf(x)) || { not_checked: "not fetched" }) }));
     const r = K.fromSources(p, answers, edges, mergeShapes ? { sameShape } : {});
@@ -726,8 +775,8 @@ export function answerLayerChecks(run) {
     const ev = evidence.map((f) => f.properties);
     const fids = new Set(), byTitle = [];
     for (const a of answers.filter((y) => y.meta?.dataset && !y.not_checked)) {
-      for (const f of (a.features || []).filter((x) => K.passes(a.source, x))) { const fid = f.cid && cidFid?.get(f.cid); if (fid) fids.add(fid); }
-      if ((a.features || []).some((x) => !x.cid)) byTitle.push(a);
+      for (const f of (a.features || []).filter((x) => K.passes(a.source, x))) { const fid = partFid(idFid, f); if (fid) fids.add(fid); }
+      if ((a.features || []).some((x) => !x.cid && !x.osm_key)) byTitle.push(a);
     }
     featsOf.set(p.check.id, ev.filter((f) => fids.has(f.fid) || byTitle.some((a) => keep(a)(f))));
     // A pending source beside answered ones is still a gap to list.
@@ -791,9 +840,9 @@ export function traceChecks(run) {
   for (const r of checkResults) {
     if (r.members) {
       r.features = r.members.map((m) => {
-        // By candidate id (the entity, step 2): two same-named points at one distance are two rows, each its own. A
-        // member without one (OpenStreetMap rows) falls back to title, name and distance.
-        const byCid = m.cid && run.cidFid?.get(m.cid);
+        // By candidate id or OSM id (the entity, steps 2 and 3): two same-named points at one distance are two rows. A
+        // member with neither falls back to title, name and distance.
+        const byCid = partFid(run.idFid, m);
         const p = byCid ? { fid: byCid } : fidOf.get(`${norm(m.dataset)}|${norm(m.name)}|${round(m.distance_km, 3)}`);
         return { ...(p ? { fid: p.fid } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
           ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}) };
@@ -851,6 +900,8 @@ export function traceChecks(run) {
 // Stage 4, judge: the one model call, behind one seam. A budget asks no model; a study and a screen ask once, with
 // no tools, and again for the JSON alone if the write-up was cut off (two tries: from a summary, then the history).
 export async function judge(run) {
+  // From here, a feature that arrives again (the analyst's own calls) leaves its evidence row as the checks made it.
+  run.checksSettled = true;
   const { site, inputs, skill, study, budget, callClaude, onEvent, plans, results, layerAnswers, catalogue, fp, describe, reachRec, baselineLines, inside, searchNote, flagLimit, checked, summarise, origin } = run;
   // An area budget asks no model: the rules are the skill's, the geometry is the area_budget tool's.
   const budgetOut = budget ? budgetFrom({ budget, plans, results, layerAnswers, keyOf, catalogue, site: fp.feature }) : null;
