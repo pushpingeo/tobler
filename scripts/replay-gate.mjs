@@ -16,6 +16,7 @@ import { withManifest, anthropicBody, PRIVATE_DIR } from "./private-skills.mjs";
 import { atlasCall } from "./atlas-client.mjs";
 import { firmsCall } from "./firms-client.mjs";
 import { CONFIG } from "../js/config.js";
+import { encodeRun, slimRun, shareCode } from "../js/share.js";
 import { scoreSite, regressions, gateReport, belowThreshold } from "./replay-score.mjs";
 import { trustChecks } from "./log-checks.mjs";
 import { judgeSite, judgementReport } from "./judgement-score.mjs";
@@ -123,7 +124,17 @@ for (const site of sites) {
     } else {
       console.log(`== ${site.id} ${site.name}`);
       const { record, events, ms } = await screenSite(site);
-      saved = { site: site.id, ms, model, record: slim(record), events };
+      // The share link's length, measured before the geometry is dropped (step 6: Rob asked how long a real link is).
+      // first: the link at the page's first simplification; final: what Copy link would give (it simplifies harder past
+      // the open limit). A failure here never stops the gate.
+      let link = null;
+      try {
+        const first = (await encodeRun(slimRun(record))).length, s = await shareCode(record);
+        const flags = record.tobler_run.flags.map((f) => ({ theme: f.theme, fids: (f.fids || []).length }));
+        link = { first, final: s.chars, long: s.long, tooLong: s.tooLong, flags };
+        console.log(`   share link: ${first} characters (${s.chars} as copied${s.long ? ", long to paste" : ""}${s.tooLong ? ", too long" : ""})`);
+      } catch (e) { link = { error: String(e.message || e).slice(0, 160) }; }
+      saved = { site: site.id, ms, model, record: slim(record), events, link };
       writeFileSync(path, JSON.stringify(saved));
       console.log(`   ${record.tobler_run.id}: ${(ms / 1000).toFixed(0)} s, ${record.tobler_run.flags.length} flags, ${record.features.filter((f) => f.properties.role === "evidence").length} evidence features`);
       const pc = record.tobler_run.presentation_crs;
