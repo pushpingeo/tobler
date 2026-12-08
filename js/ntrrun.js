@@ -24,6 +24,7 @@ import { elevationFrom, elevationSignificance, elevationLine, elevationShort } f
 import { readDecision, settleDecision, settleScreen } from "./industry.js";
 import { gapWords } from "./gaps.js";
 import { runJoins } from "./joins.js";
+import { lineKey } from "./lines.js";
 import { nearestOfEach } from "./nearestofeach.js";
 import { relevanceOf, checkMaps, compareFlags, headlineOf, headlineText, relevanceLine, sourceNote, isRelevanceRun, flagWords, riskLine } from "./relevance.js";
 import * as K from "./checks.js";
@@ -48,7 +49,9 @@ export const AROUND = "around the site";
 const bandOf = (p, run) => (p.surrounds ? AROUND : p.in_search_area && !(p.distance_km > 0) ? SEARCH_BAND : runBand(p.distance_km, run));
 
 // tobler-run/2 (23 Nov): adds the checks. Old share links (tobler-run/1, no checks) still open.
-export const RUN_SCHEMA = "tobler-run/2";
+// tobler-run/3 (8 Dec, the entity, step 4): query ids on answers, check sources, checked rows and evidence rows (queries),
+// entity ids on a check's features. Outputs join by them (js/joins.js); a /2 record joins by title, for good.
+export const RUN_SCHEMA = "tobler-run/3";
 // The most flags the screen's analyst may raise: 12 since 29 Nov (Rob: raise from 8 and measure with three gate runs;
 // keep it only if fewer found must facts are left out). Recorded on each screen, so the judgement score reads the
 // limit the run had.
@@ -369,7 +372,7 @@ const sameSpot = (a, b, tol = 0.003) => !a || !b || (a[0] - tol <= b[2] && b[0] 
 // authorisations: industrial sites by description, water ones by activity) each get their own features and names.
 const keyOf = (x) => (x.atlas_id ? `${x.atlas_id}|${x.name_field || ""}` : x.osm ? `osm:${x.osm}` : null);
 // A question's id in the run (the entity, step 4): one per answer as fetchLayers keys them (atlas_id|name_field,
-// osm:<kind>); brought-in layers q:in:<atlas_id>; sea values q:sea:<name>; boundaries q:boundaries; the analyst's own
+// osm:<kind>); brought-in layers q:in:<atlas_id>; sea values q:sea:<name>; boundaries q:boundaries:<title>; the analyst's own
 // q:an:<dataset id> and q:an:near:<feature type>. Ids only: the model never reads them.
 export const queryOf = (key) => (key ? `q:${key}` : null);
 // An entity's id under today's rules (step 4; the rules themselves are step 5): its lowest part key (an atlas layer and
@@ -633,14 +636,17 @@ export async function fetchBoundaries(run) {
       onEvent({ type: "tool", name: "nearest_boundaries", input: { within_km: fetchKm(bp), sea }, ms: Date.now() - tb, baseline: true,
         output: { found: nb.evidence.map((e) => `${e.name} (${e.type}) ${e.distance_km} km`), checked: nb.checked.map((c) => `${c.dataset}: ${c.result}${c.why ? ` (${c.why})` : ""}`) } });
       const e0 = evidence.length;
-      capture(nb.evidence, { theme: topicOf(bp.check.topic), query: "q:boundaries" });
+      // One question per source the boundaries tool asks (countries, maritime boundaries): q:boundaries:<title>. Not one
+      // query for all, which made every boundary dataset one source in the report and the pack (step 4's gate).
+      const bq = (title) => `q:boundaries:${title || "boundaries"}`;
+      for (const title of [...new Set(nb.evidence.map((e) => e.source?.title || ""))]) capture(nb.evidence.filter((e) => (e.source?.title || "") === title), { theme: topicOf(bp.check.topic), query: bq(title) });
       boundaryFids = evidence.slice(e0).map((f) => f.properties.fid);
-      for (const c of nb.checked) checked.push({ ...c, check: bp.check.id, query: "q:boundaries" });
+      for (const c of nb.checked) checked.push({ ...c, check: bp.check.id, query: bq(c.dataset) });
       const failed = nb.checked.filter((c) => c.result === "not checked");
-      if (nb.checked.length && failed.length === nb.checked.length) results.set(bp.check.id, K.notChecked(bp, failed.map((c) => `${c.dataset}: ${c.why}`).join("; "), { query: "q:boundaries" }));
+      if (nb.checked.length && failed.length === nb.checked.length) results.set(bp.check.id, K.notChecked(bp, failed.map((c) => `${c.dataset}: ${c.why}`).join("; ")));
       else {
         const r = K.fromFeatures(bp, asFeats(nb.evidence), edges, { dataset: nb.checked.map((c) => c.dataset).join("; "), publisher: [...new Set(nb.checked.map((c) => c.publisher).filter(Boolean))].join("; "),
-          licence: [...new Set(nb.checked.map((c) => c.licence).filter(Boolean))].join("; "), checked_at: now(), fetched_km: fetchKm(bp), query: "q:boundaries" });
+          licence: [...new Set(nb.checked.map((c) => c.licence).filter(Boolean))].join("; "), checked_at: now(), fetched_km: fetchKm(bp) });
         if (failed.length) r.partly = failed.map((c) => `${c.dataset}: not checked (${c.why})`).join("; ");
         results.set(bp.check.id, r);
         featsOf.set(bp.check.id, evidence.filter((f) => boundaryFids.includes(f.properties.fid)).map((f) => f.properties));
@@ -1190,9 +1196,8 @@ export function sameLines(ev) {
   }
   return [...by.values()];
 }
-// What makes two evidence rows read as one line: source, name, kind, band, where in a search area, details. Used by
-// re-assess and the run card's count only; both go when entities do (step 5), not a rule for "same thing".
-export const lineKey = (p) => JSON.stringify([p.dataset, p.name, p.type, p.band, p.in_search_area || null, p.details || null]);
+// What makes two evidence rows read as one line (js/lines.js).
+export { lineKey };
 
 // Re-assess on tap: the stored evidence within km, no new fetching, one model call without tools.
 export async function reassess({ record, km, skill, callClaude: call, now = () => new Date().toISOString() }) {

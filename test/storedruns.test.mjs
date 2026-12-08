@@ -12,6 +12,8 @@ const web = { hostname: "asktobler.com", origin: "https://asktobler.com" };
 await test("a run's code is taken; anything else, and runs with a secured service's data, are refused", async () => {
   const code = await encodeRun(run());
   assert.equal((await checkCode(code)).tobler_run.id, "run-1");
+  // tobler-run/3 (the entity, step 4) and /2 are both runs.
+  for (const schema of ["tobler-run/2", "tobler-run/3"]) assert.equal((await checkCode(await encodeRun({ ...run(), tobler_run: { ...run().tobler_run, schema } }))).tobler_run.schema, schema);
   for (const bad of ["", "hello", "v1.", "v1.!!!", "v2.abc", SHARE_PREFIX + "a".repeat(MAX_LINK)]) await assert.rejects(checkCode(bad));
   await assert.rejects(checkCode(await encodeRun({ hello: "world" })), /not a Tobler run/);
   await assert.rejects(checkCode(await encodeRun({ tobler_run: { schema: "other/1", id: "x" } })), /not a Tobler run/);

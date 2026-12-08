@@ -666,6 +666,13 @@ await test("offshore baseline also reads water depth and AIS vessel traffic, in 
     assert.ok(c, id); assert.equal(c.source?.query, q, id);
   }
   for (const f of rec.features.filter((x) => x.properties.role === "evidence" && /Vessel/i.test(x.properties.dataset || ""))) assert.deepEqual(f.properties.queries, ["q:sea:traffic"]);
+  // The boundaries tool asks each source on its own (step 4's gate: one query for all made them one source in the report).
+  const bRows = r.checked.filter((c) => c.check === "context.boundaries");
+  assert.ok(bRows.length >= 2, "countries and maritime boundaries");
+  for (const c of bRows) assert.equal(c.query, `q:boundaries:${c.dataset}`);
+  const { sourcesOf } = await import("../js/report.js");
+  const named = sourcesOf(rec).map((x) => x.dataset);
+  for (const c of bRows.filter((x) => x.result !== "not checked")) assert.ok(named.includes(c.dataset), c.dataset);
   // A flag on depth or traffic cites the value checks by id (there's no feature for depth).
   const t = traceFlags([{ risk: "Deepwater", theme: "context", confidence: "medium", evidence: ["[topo.water-depth]", "material.vessel-traffic", "E999"] }], rec.features.filter((f) => f.properties.role === "evidence"), d, { checks: r.checks, sea: r.sea });
   assert.equal(t[0].traced, 2);
@@ -989,11 +996,11 @@ await test("display units: conversions, text in km shown in miles or nautical mi
   assert.equal(U.unitsNote(), "");
 });
 
-await test("the run record (tobler-run/2) carries every check with its source, and the decision rule reads them", async () => {
+await test("the run record (tobler-run/3 since the entity, step 4) carries every check with its source, and the decision rule reads them", async () => {
   const d = chooseAsset(table, { asset_type: "oil-gas-field", offshore: true });
   const rec = await runScreening({ broughtIn: BROUGHT, host: host(), site, asset: d, skill, callClaude: standardScript(), inputs: { asset_type: "oil-gas-field", asset_label: "x" } });
   const r = rec.tobler_run;
-  assert.equal(r.schema, "tobler-run/2");
+  assert.equal(r.schema, "tobler-run/3");
   assert.equal(r.checks_scale, "global");
   const by = Object.fromEntries(r.checks.map((c) => [c.id, c]));
   assert.equal(by["bio.sac"].state, "found");

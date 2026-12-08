@@ -10,6 +10,9 @@ import { buildPack } from "../js/datapack.js";
 import { sourcesOf } from "../js/report.js";
 import * as S from "../js/mapsheet.js";
 import { fakeEpsg } from "./fake-epsg.mjs";
+import { slimRun, encodeRun, decodeRun } from "../js/share.js";
+import { runJoins } from "../js/joins.js";
+import { readdirSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 const SQL = await require("sql.js")();
@@ -82,6 +85,48 @@ await test("the data pack: each layer keeps its own licence rule (Rob, 8 Dec), i
   db.close();
   const readme = Object.entries(pack.files).find(([k]) => /README/i.test(k))?.[1];
   if (readme) assert.match(String(typeof readme === "string" ? readme : new TextDecoder().decode(readme)), /Listed Buildings: 1 feature \(not stated\)/);
+});
+
+// The share link (tobler-run/3): what travels keeps its query ids, and only the map ids whose shapes travel too.
+const viaLink = async (rec) => decodeRun(await encodeRun(slimRun(rec, { now: () => "2026-12-08T13:00:00Z" })));
+
+await test("through the share link, two same-title layers still never share a check, a source row or a licence rule", async () => {
+  const rec = { ...sameTitleRecord(), tobler_run: { ...sameTitleRecord().tobler_run, schema: "tobler-run/3" } };
+  const link = await viaLink(rec);
+  const r = link.tobler_run;
+  assert.equal(r.schema, "tobler-run/3");
+  assert.deepEqual(r.checked.map((c) => c.query), ["q:eng|", "q:wal|"], "checked rows keep their query");
+  assert.deepEqual(r.checks.map((c) => c.sources[0].query), ["q:eng|", "q:wal|"]);
+  assert.deepEqual(link.features.filter((f) => f.properties.role === "evidence").map((f) => [f.properties.fid, f.properties.queries]), [["E2", ["q:wal|"]]], "only the flagged row's shape travels, with its queries");
+  // A check's features keep a map id only where the shape travels: England's Old Mill (E1) isn't in the link.
+  assert.deepEqual(r.checks.map((c) => c.features.map((f) => f.fid ?? null)), [[null], ["E2"]]);
+  assert.ok(!JSON.stringify(link).includes('"entity"'), "no entity ids in a link (nothing there reads them)");
+  assert.equal(r.evidence_total, 3); assert.equal(r.evidence_lines, 3);
+  assert.equal(runJoins(link).legacy, false);
+  assert.equal(sourcesOf(link).length, 2);
+  const by = Object.fromEntries(S.sheetInputs(link, { kind: "around" }).evidence.map((f) => [f.properties.fid, f.properties]));
+  assert.equal(by.E2.legend_name, "Listed buildings (Wales)"); assert.equal(by.E2.flag, "F-01");
+  const pack = buildPack(link, { full: false, SQL, projector: P, grids, services: new Map(), now: "2026-12-08T13:00:00.000Z" });
+  assert.deepEqual(pack.summary.copied, 0, "Wales's tower: no licence stated, a link only, whatever England's layer says");
+  const db = new SQL.Database(pack.files[`${pack.name}/culham.gpkg`]);
+  assert.deepEqual(db.exec("SELECT publisher, features_copied FROM sources ORDER BY publisher")[0].values, [["Another body", "no"], ["Historic England", "yes"]]);
+  db.close();
+});
+
+await test("a link from before step 4 (tobler-run/2, real runs) opens the report, the sheets and the pack, joined by title as before", async () => {
+  const dir = new URL("./fixtures/runs/", import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "index.json");
+  assert.ok(files.length >= 3);
+  for (const f of files) {
+    let rec = JSON.parse(readFileSync(new URL(f, dir), "utf8")); rec = rec.record || rec;
+    assert.equal(rec.tobler_run.schema, "tobler-run/2", f);
+    const link = await viaLink(rec);
+    assert.equal(runJoins(link).legacy, true, `${f}: no query ids, so the title joins`);
+    assert.ok(sourcesOf(link).length > 0, f);
+    for (const kind of S.SHEET_KINDS.filter((k) => k !== "topic")) S.planSheet(S.sheetInputs(link, { kind }), P);
+    const pack = buildPack(link, { full: false, SQL, projector: null, why_no_projector: "test", services: new Map(), now: "2026-12-08T13:00:00.000Z" });
+    assert.ok(Object.keys(pack.files).some((k) => k.endsWith(".gpkg")), f);
+  }
 });
 
 console.log(`${passed} joins-at-the-far-end tests passed`);

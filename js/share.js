@@ -4,6 +4,8 @@
 // the decision, the summary, the distances and the method. Geometry is simplified for display only and coordinates
 // rounded to about a metre; the run download (GeoJSON) keeps everything. No DOM, so it can be tested.
 
+import { lineKey } from "./lines.js";
+
 export const SHARE_PREFIX = "v1.";
 export const LONG_LINK = 8000; // characters: fine to open, but some chat apps cut links this long
 export const MAX_LINK = 400000; // beyond this, browsers start to refuse; simplify harder or drop shapes
@@ -44,8 +46,9 @@ export function simplifyGeometry(g, tol) {
   }
 }
 
+// queries (tobler-run/3): every answer that held the row, so a link's outputs join by id as the run's do (js/joins.js).
 const KEEP_PROPS = ["role", "fid", "name", "type", "theme", "distance_km", "band", "dataset", "publisher", "licence", "checked_at", "surrounds", "in_search_area", "coverage", "side",
-  "part", "deduction", "label", "kind", "ha", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "net_bound"];
+  "part", "deduction", "label", "kind", "ha", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "net_bound", "queries"];
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] != null).map((k) => [k, o[k]]));
 
 // The run, slimmed for a link. tol: simplification in degrees (0.0002 ≈ 20 m).
@@ -65,20 +68,24 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
     flags: r.flags.map((f) => ({ id: f.id, risk: f.risk, theme: f.theme, ...(f.relevance ? { relevance: f.relevance } : { severity: f.severity ?? null, confidence: f.confidence }), why: f.why, next_step: f.next_step || "",
       nearest_km: f.nearest_km, fids: f.fids || [], ...pick(f, ["relation", "coverage", "confidence_capped", "linkage", "what", "concern", "analyst_words", "overruled"]),
       evidence: f.evidence.map((e) => pick(e, ["name", "distance_km", "band", "dataset", "publisher", "licence", "checked", "traced", "fid", "ref", "check", "from_values", "in_search_area", "coverage", "side", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"])) })),
-    checked: r.checked.map((c) => ({ ...pick(c, ["evidence", "dataset", "publisher", "licence", "checked_at", "result", "count", "outline_detail"]), ...(c.why ? { why: String(c.why).slice(0, 160) } : {}) })),
+    checked: r.checked.map((c) => ({ ...pick(c, ["evidence", "dataset", "publisher", "licence", "checked_at", "result", "count", "outline_detail", "query"]), ...(c.why ? { why: String(c.why).slice(0, 160) } : {}) })),
     ...(r.checks ? { checks: r.checks.map((c) => ({ ...pick(c, ["id", "topic", "label", "must", "answer", "scale", "reached_by", "reach_km", "reach_wanted_km", "reach_from", "reach_default_km", "reach_note", "state", "reason", "count", "bands", "bands_imperial", "around", "nearest", "inside", "text", "capped", "partly", "partial", "only_partial", "on_site_unclear", "none_within_km", "search_area", "classes", "irz_codes", "adjacent", "site_share", "zones", "next_to"]),
       ...(c.irz ? { irz: c.irz.map((z) => ({ key: z.key, category: z.category, consult: z.consult })) } : {}),
       // How each reach was arrived at, step by step (step 1b, 6 Dec): the steps travel, their long why stays in the run.
       ...(c.reach_steps ? { reach_steps: c.reach_steps.map((x) => pick(x, ["from", "km", "countries", "source", "said"])) } : {}),
-      // The nearest ten of each check's features travel in a link, by name (the shapes behind the flags travel anyway).
-      ...(c.features?.length ? { features: c.features.slice(0, 10).map((f) => pick(f, ["name", "distance_km", "around", "coverage", "detail", "publisher", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"])), features_total: c.features.length } : {}),
-      ...(c.why ? { why: String(c.why).slice(0, 160) } : {}), ...(c.source ? { source: pick(c.source, ["atlas_id", "tool", "dataset", "publisher", "licence", "checked_at"]) } : {}),
-      ...(c.sources?.length ? { sources: c.sources.map((x) => pick(x, ["region", "atlas_id", "dataset", "publisher", "licence", "checked_at", "state", "completeness"])) } : {}) })),
+      // The nearest ten of each check's features travel in a link, by name (the shapes behind the flags travel anyway),
+      // with the map id only where its shape travels too (a flag's evidence): a link's joins never point at a missing row.
+      // Entity ids stay in the run until something in a link reads them (Fable: they'd double a long link's size).
+      ...(c.features?.length ? { features: c.features.slice(0, 10).map((f) => ({ ...pick(f, ["name", "distance_km", "around", "coverage", "detail", "publisher", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"]), ...(f.fid && flagged.has(f.fid) ? { fid: f.fid } : {}) })), features_total: c.features.length } : {}),
+      ...(c.why ? { why: String(c.why).slice(0, 160) } : {}), ...(c.source ? { source: pick(c.source, ["atlas_id", "tool", "dataset", "publisher", "licence", "checked_at", "query"]) } : {}),
+      ...(c.sources?.length ? { sources: c.sources.map((x) => pick(x, ["region", "atlas_id", "dataset", "publisher", "licence", "checked_at", "state", "completeness", "query", "ids_set_aside"])) } : {}) })),
       checks_scale: r.checks_scale, ...pick(r, ["checks_version", "checks_merge_shapes", "no_check_topics", "topic_labels"]) } : {}),
     data_gaps: r.data_gaps, summary: r.summary, disclaimer: r.disclaimer,
     ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.follows ? { follows: r.follows } : {}), ...(r.out_of_date ? { out_of_date: r.out_of_date } : {}),
     assessments: (r.assessments || []).map((a) => ({ at: a.at, within_km: a.within_km, flags: a.flags?.length ?? 0, decision: a.decision?.value ?? null })),
-    evidence_total: evidence.length,
+    // Rows found (the map sheet and the report read it as rows); and how many lines they read as (one source, name,
+    // kind and band: radon's 1 km cells are one line), since step 3 made a feature's parts their own rows.
+    evidence_total: evidence.length, evidence_lines: new Set(evidence.map((f) => lineKey(f.properties))).size,
     shared: { at: now(), evidence: r.budget ? `the area budget's shapes, of ${evidence.length} features found; shapes simplified for display` : `the ${feats.length - 1} features behind the flags, of ${evidence.length} found; shapes simplified for display` },
   };
   return {
