@@ -2,6 +2,43 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026 (~17:45): the entity, step 6: OpenStreetMap entities, a stable nearest, outputs by entity (branch `entity-step6`, waiting for Rob's go)
+Design, both Fable reviews and what changed: `claude/entity-step6-design-2026-12-08.md`. Eight commits from `d5ea84e`,
+gated against the tip before each (`gate-2026-12-08-entity-step6-base`, `-c1`, `-c2`, `-c3b`, `-c4`, `-c4b`, `-c5`; c3's
+gate was replaced by c3b's while queued, so c3b covers both).
+- **Every way of an OpenStreetMap line is a part of its entity:** its own evidence row (the map draws the whole line, a
+  flag highlights all of it), in `part_keys`/`part_refs`/`part_fids`; the entity id is its lowest way. The row rules
+  moved to `js/identity.js` `osmRows` (on-site decided by the caller). Homes and buildings (network layers) unchanged.
+- **One key for "nearer"** (`js/checks.js` `nearer`): on the site, distance, most on the site (length, share), relation,
+  a proper name, name, lowest part key or box. The on-site nearest no longer flips with the copy's element order (the
+  base gate itself flipped R17's against step 5's c6; R5's stream was 3.1 km or 0.4 km on site by run).
+- **`featsOf` and `onceEach` gone;** boundaries are members grouped by the identity rules; the analyst's nearest list is
+  always the check's own features.
+- **Outputs by entity** (`js/joins.js` `entityGroups`, a partition): the data pack has one row per entity per layer, its
+  parts collected (never unioned), the card's relation and the parts' area, plus an `entity_parts` table and CSV; the
+  report and the map sheet label an entity once per finding; a share link carries a flagged entity as one shape per
+  layer under its head's id (flags, `relevance.ref`, check rows remapped); totals a reader sees count things, not rows;
+  re-assess no longer calls a line's ways features; the map key groups by entity (it had folded every unnamed
+  "Stream" of one answer into "N parts"); the card highlights every part. MCP's map view drops the furthest features
+  over its cap.
+- **Leftovers:** `strandsOf` stays "any shared vertex" (Fable agreeing; a test names the confluence case); dead code
+  out (`sameThing`, `opts.names`, `c.name_from`, `isGenericName`, `boundaryFids`); OSM layers not re-stranded in
+  `fromSources`.
+- **UK counts that moved, base to c5 (61 of 61 at base, c1, c3b, c5):** watercourses R1 7 to 6, R11 173 to 169, R17 54 to
+  51 (a stream's unnamed strand is one row whatever its ways' stock names: step 5 joined a drain and a stream only when
+  their nearest ways touched); R17 main roads 15 to 14 (Great North Road's main-road and B-road ways are one road: a
+  name with the whole lines touching). Nearest names changed where ties now break by most on the site, then name.
+  Evidence rows rose (R17 548 to 1,030; R11 2,479 to 2,748). R1 (OSM copy, c2 and c4) and R19 (HES timing out, c4b)
+  failed to read in some gates: rerun alone on c4b, both read and matched. NL (Nieuwkoop, by coordinates) and AU
+  (Adelaide, by coordinates): try-requests on main and the branch, 38 and 35 checks identical.
+- **Tests:** `npm test`; browser checks sheet, popups, run-card, cards, checks-view, ux, budget, search-area, mcp-map,
+  study. Not run: `worker/`, `web/` beyond its test, the phone, a real QGIS on the new pack.
+- **Approximations:** pieces are the ways within the check's reach; a stream entity is a connected network (a burn and
+  its tributaries are one); evidence rows and link length grow with long lines (a link with two flagged long lines
+  measured about 13,000 characters on a synthetic run: past the "long to paste" mark; stored short links are unaffected).
+  **Debt for the statement step:** atlas strands read the head piece's relation, OSM lines the whole line's; `lineKey`
+  reads a row's first entity while `entityGroups` chains; `before` in capture beside `nearer`.
+
 ## 8 Dec 2026 (~15:45): other OpenStreetMap lines off the site stay one row per name (Rob)
 Power lines, pipelines, roads and railways: told apart where they reach the site, one row per name off it (fault 56's
 rule, as since step 5's commit 4b). Not told apart like streams: off the site their pieces are substation spans,
@@ -43,8 +80,7 @@ the tip before it (`gate-2026-12-08-entity-step5-c1` … `-c6`).
   vertex, so streams meeting at a confluence node are one; a capped OSM answer can split a strand (the count reads "at
   least"); a gapped pipeline or road leaving reach and coming back is two (only streams are affected now);
   `name_is_label` is read per fetch; find_place's touching has no simplification allowance.
-- **Not done here (step 6 or the statement step):** OSM entities with every way as a part; `onceEach` and `featsOf`;
-  the data pack, report and map sheet show parts as rows with no entity column.
+- **Not done here:** OSM entities, `onceEach`/`featsOf` and outputs by entity were step 6 (entry above).
 
 ## 8 Dec 2026 (~14:30): the entity, step 4: query and entity ids; outputs join by id (merged to main with step 3 on Rob's go, ~13:45)
 Route: `claude/entity-step4-design-2026-12-08.md`, five commits plus fixes, from `a74b717`. Each that can move an answer
