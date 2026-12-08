@@ -159,7 +159,7 @@ export function readDistances(list, { catalogue = {}, deductions = null, budget 
       out.search.push({ what, said, km: Math.min(MAX_KM, km), scope: "check", ids: [c1.id], label: c1.label, ...(km > MAX_KM ? { capped: true } : {}) });
     } else if (t1) {
       out.search.push({ what, said, km: Math.min(MAX_KM, km), scope: "topic", topic: t1.id, ids: checks.filter((c) => c.topic === t1.id).map((c) => c.id), label: `${t1.label.toLowerCase()} checks`, ...(km > MAX_KM ? { capped: true } : {}) });
-    } else out.not_used.push({ what, said, why: ded ? "that's a developable-area deduction, not a check" : "no check or topic by that name" });
+    } else out.not_used.push({ what, said, why: ded ? "that's a developable-area deduction, not a check" : "no check or theme by that name" });
   }
   return out;
 }

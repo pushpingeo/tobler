@@ -763,7 +763,7 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   const names = {};
   for (const c of r.checks || []) for (const src of [c.source, ...(c.sources || [])]) if (src?.dataset && c.label && !(src.dataset in names)) names[src.dataset] = c.label;
   const notes = [];
-  if (kind === "topic" && !evidence.length) notes.push(`Nothing from this topic's checks is in this run's shared shapes.`);
+  if (kind === "topic" && !evidence.length) notes.push(`Nothing from this theme's checks is in this run's shared shapes.`);
   // From a link (js/share.js), only the shapes behind the findings travelled. Said on the sheet: not drawn isn't not found.
   if (r.shared && Number.isFinite(r.evidence_total) && r.evidence_total > all.length) notes.push(`Drawn from a shared link: ${all.length} of the ${r.evidence_total} features found (those the findings cite). Open the sheet from the run in Tobler for all of them.`);
   const skill = typeof r.skill === "string" ? r.skill : `${r.skill?.name || "ntr-screening"}${r.skill?.version ? ` ${r.skill.version}` : ""}`;

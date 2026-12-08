@@ -267,7 +267,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     const pdf = readFileSync(`${OUT}/series.pdf`), pages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
     check(pages === 5, `${label}: the series prints as five pages, a sheet on each (${pages} page(s), ${Math.round(pdf.length / 1024)} KB)`);
   }
-  // The report (step 2d), opened from the run: page 1 from the checks, a page per topic with findings, each with an
+  // The report (step 2d), opened from the run: page 1 from the checks, a page per theme with findings, each with an
   // engine map in the run's grid and its warped basemap; the download is the whole run.
   await page.goto(`http://localhost:8000/report.html?u=metric&p=p-test#${slimCode}`);
   await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
@@ -280,7 +280,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     `${label}: the report draws page 1's map and one per topic with the map engine, each with its basemap, no live maps left (${rep.error || rep.engine}; ${rep.svgs} maps; ${JSON.stringify(rep.plans)})`);
   // The lists after the summary under their own heading (Rob, 4 Dec: "Findings and distances").
   rep.h2 = rep.h2.filter((h) => h !== "Summary");
-  check(rep.h2.slice(0, 3).join("|") === "Findings and distances|On the site|Around the site" && /^Not checked: 1 of \d+ checks$/.test(rep.h2[3]) && rep.h2.includes("Water") && rep.h2.includes("Community and health") && rep.h2.includes("Material assets") && rep.h2.includes("Other topics checked") && rep.h2.includes("Appendix: sources and licences"),
+  check(rep.h2.slice(0, 3).join("|") === "Findings and distances|On the site|Around the site" && /^Not checked: 1 of \d+ checks$/.test(rep.h2[3]) && rep.h2.includes("Water") && rep.h2.includes("Community and health") && rep.h2.includes("Material assets") && rep.h2.includes("Maps by theme") && rep.h2.indexOf("Maps by theme") < rep.h2.indexOf("Water") && rep.h2.includes("Other themes checked") && rep.h2.includes("Appendix: sources and licences"),
     `${label}: page 1 (on the site, around, not checked), then topic pages, other topics and the sources appendix (${rep.h2.join(" | ")})`);
   check(/Overhead power lines: 1 on or crossing the site, among them Power line/.test(rep.on) && /Farmland grade: Grade 3 \(all of it\)/.test(rep.on) && /250–500 mSchools and nurseries: 1, nearest A school at 400 m/.test(rep.around) && /500 m–1 kmSchools and nurseries: 1/.test(rep.around) && /Peat and carbon-rich soils: not in Tobler's data yet/.test(rep.nc),
     `${label}: page 1's lines come from the checks (${rep.on.slice(0, 80)} | ${rep.around.slice(0, 90)} | ${rep.nc.slice(0, 60)})`);

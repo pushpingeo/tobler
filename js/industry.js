@@ -49,7 +49,7 @@ export function settleDecision(decision, { checked = [], flags = [], checks = nu
     const major = flags.some((f) => f.severity === "high" && (f.confidence === "high" || f.confidence === "medium"));
     const value = major ? "major issue" : "progress with targeted investigation";
     return { ...decision, value, changed: checks
-      ? "from insufficient evidence: every topic's must-checks were reached, so the sources that failed are listed as gaps instead"
+      ? "from insufficient evidence: every theme's must-checks were reached, so the sources that failed are listed as gaps instead"
       : "from insufficient evidence: biodiversity sources were checked, so the sources that failed are listed as gaps instead" };
   }
   if (short.length && (decision.value === "progress" || decision.value === "progress with targeted investigation")) {
