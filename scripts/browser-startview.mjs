@@ -2,10 +2,10 @@
 // zone points to (the UK for anywhere outside Tobler's markets), clear of the chat panel, and a double click (a double tap on a trackpad) zooms in while the map is at rest but not while a
 // shape is being drawn, where a double click belongs to the drawing tool. Desktop, a small laptop window and phone.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-startview.mjs [chrome path].
-import { chromium } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
-const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+const browser = process.env.ENGINE === "webkit" ? await webkit.launch() : await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 const results = [];
 const check = (ok, what) => results.push(`${ok ? "PASS" : "FAIL"} ${what}`);
 // Places that must be in view at the start, and whether the point sits in the map's clear area (not under the panel).

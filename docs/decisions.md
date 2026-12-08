@@ -20,6 +20,9 @@ Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-ar
   double click zooms at rest, not while drawing, and again after. `browser-ux` dropped its point at a fixed screen
   corner (Siberia on the old world view, the North Sea now); it now drops it on Linlithgow, where its faked address
   lookup says it is.
+- **WebKit (Safari's engine) in the workspace:** `scripts/route-local.mjs` now routes WebKit as well as Chromium
+  (`node node_modules/playwright-core/cli.js install webkit` once per fresh workspace, matching the repo's
+  Playwright). `ENGINE=webkit` runs `browser-startview` in it: 39 of 39. Other checks still launch Chromium only.
 
 
 ## 8 Dec 2026 (~19:30): the statement: one writer for a check's answer; the network answer (merged to main on Rob's go, ~19:30, rebased onto the tidy)

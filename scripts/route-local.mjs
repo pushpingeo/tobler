@@ -1,6 +1,6 @@
 // Browser checks without a local server: `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`.
 // Every context routes http://localhost:8000/* to the repo on disk (used 26 Nov when the server couldn't be started).
-import { chromium } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { extname } from "node:path";
@@ -18,12 +18,15 @@ const serve = async (route) => {
 const skills = async (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: await readFile(`${ROOT}/test/fixtures/skills-manifest.json`) });
 const SKILLS_URL = /tobler-api[^/]*\/skills$/;
 const routes = async (ctx) => { await ctx.route("http://localhost:8000/**", serve); await ctx.route(SKILLS_URL, skills); };
-const launch = chromium.launch.bind(chromium);
-chromium.launch = async (...a) => {
-  const b = await launch(...a);
-  const nc = b.newContext.bind(b);
-  b.newContext = async (...c) => { const ctx = await nc(...c); await routes(ctx); return ctx; };
-  const np = b.newPage.bind(b);
-  b.newPage = async (...c) => { const pg = await np(...c); await routes(pg.context()); return pg; };
-  return b;
-};
+// Chromium and WebKit (Safari's engine, 8 Dec) both get the local routes.
+for (const engine of [chromium, webkit]) {
+  const launch = engine.launch.bind(engine);
+  engine.launch = async (...a) => {
+    const b = await launch(...a);
+    const nc = b.newContext.bind(b);
+    b.newContext = async (...c) => { const ctx = await nc(...c); await routes(ctx); return ctx; };
+    const np = b.newPage.bind(b);
+    b.newPage = async (...c) => { const pg = await np(...c); await routes(pg.context()); return pg; };
+    return b;
+  };
+}
