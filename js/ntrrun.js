@@ -721,7 +721,7 @@ export function answerLayerChecks(run) {
     results.set(p.check.id, r);
     // The analyst's nearest names: the features this check counted, from its own sources (after each source's filter).
     // Joined by candidate id (the entity, step 2): each feature this check's sources kept, as the evidence it became.
-    // A feature without one (none today from get_data) falls back to the old join by dataset title.
+    // A feature without one (OpenStreetMap's, until its own step) falls back to the old join by dataset title.
     const keep = (a) => (f) => f.dataset === a.meta?.dataset && K.passes(a.source, f);
     const ev = evidence.map((f) => f.properties);
     const fids = new Set(), byTitle = [];
@@ -791,7 +791,10 @@ export function traceChecks(run) {
   for (const r of checkResults) {
     if (r.members) {
       r.features = r.members.map((m) => {
-        const p = fidOf.get(`${norm(m.dataset)}|${norm(m.name)}|${round(m.distance_km, 3)}`);
+        // By candidate id (the entity, step 2): two same-named points at one distance are two rows, each its own. A
+        // member without one (OpenStreetMap rows) falls back to title, name and distance.
+        const byCid = m.cid && run.cidFid?.get(m.cid);
+        const p = byCid ? { fid: byCid } : fidOf.get(`${norm(m.dataset)}|${norm(m.name)}|${round(m.distance_km, 3)}`);
         return { ...(p ? { fid: p.fid } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
           ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}) };
       });

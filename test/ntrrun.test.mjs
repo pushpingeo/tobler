@@ -1565,6 +1565,27 @@ await test("SEPA's water records with no activity are named by the layer's words
   assert.deepEqual([count("t.sewage"), count("t.other-water")], [2, 1], "two septic tanks 100 m apart with one name are two records");
 });
 
+await test("the entity, step 2, end to end: every counted feature has an evidence id, and two same-named points a metre apart keep their own (Fable)", async () => {
+  // Two septic tanks with one activity name, a metre apart, so the same distance to 3 dp: two evidence rows since tidy
+  // 1a (position in the key), but the card's list joined by title, name and distance gave both the second row's id.
+  const at = (km, dLat, no) => ({ type: "Feature", properties: { regulatory_area: "Water", authorisation_activity: "Sewage (Private) Primary", authorisation_no: no },
+    geometry: { type: "Point", coordinates: [east(km)[0], east(km)[1] + dLat] } });
+  const SEPA = [at(-1, 0, "CAR/R/1"), at(-1, 0.00001, "CAR/R/2")];
+  const sepaAtlas = async (tool, args) => (tool === "fetch_features" && args.id === "sepa" ? { returned: SEPA.length, features: SEPA } : atlas(tool, args));
+  const rec = { title: "Granted authorisations (test)", publisher: "SEPA", licence: "Open Government Licence v3.0", as_of: "2026-12-07" };
+  const cat = { ...checksCat, checks: [{ id: "t.sewage", topic: "water", label: "t.sewage", answer: "count_by_band", reach_km: { local: 10, regional: 10, global: 10 }, applies: { setting: "any" }, must: false,
+    sources: [{ region: "World", where: [-180, -90, 180, 90], atlas_id: "sepa", record: rec, code_field: "authorisation_no", name_field: "authorisation_activity" }] }] };
+  const run = openRun(stageArgs(standardScript(), { broughtIn: [], host: { ...host(), atlas: sepaAtlas, checks: cat } }));
+  await gatherChecks(run);
+  await fetchChecks(run);
+  traceChecks(run);
+  for (const [, a] of run.layerAnswers) for (const f of a.features || []) assert.ok(run.cidFid.get(f.cid), `${f.name} (${f.cid}) has no evidence id`);
+  const r = run.checkResults.find((x) => x.id === "t.sewage");
+  assert.equal(r.count, 2);
+  const fids = r.features.map((f) => f.fid);
+  assert.equal(new Set(fids).size, 2, `two tanks, two map ids: ${fids.join(", ")}`);  assert.ok(!JSON.stringify(run.checkResults).includes('"cid"'), "the candidate id is a join, not part of the record");
+});
+
 await test("the entity, step 2: a check's features join the evidence by candidate id, never by dataset title (fault 11's shape)", () => {
   // Two layers with one title ("Listed Buildings": England's and Wales's), each with its own check. Before, each
   // check's nearest names were every evidence row with that title, the other nation's too.
