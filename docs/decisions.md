@@ -4,7 +4,7 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
-## 8 Dec 2026 (~19:30): the statement: one writer for a check's answer; the network answer (branch `statement`, waiting for Rob's go)
+## 8 Dec 2026 (~19:30): the statement: one writer for a check's answer; the network answer (merged to main on Rob's go, ~19:30, rebased onto the tidy)
 Design, Fable's two reviews, Rob's answers: `claude/statement-design-2026-12-08.md`. Eight commits from `4dbb678`, each
 gated against the tip before it (`gate-2026-12-08-statement-base`, `-c1` … `-c8`; c3's own run hit an R1 OpenStreetMap
 outage, so c3 is judged through c4, which holds its code and read R1 fine; `-c3-r1-r6` hit the same outage).
