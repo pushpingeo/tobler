@@ -33,7 +33,9 @@ export function hasQueryIds(record) {
 //   flagOf(row)    { flag, flag_rank } of the first flag that cites it by fid, else the first that cites its check;
 //   sourceOf(row)  the source row (a check's sources[] entry) it came from, or for a layer no check names (brought in,
 //                  the analyst's), { atlas_id?, dataset, publisher, licence, query }; null when nothing says;
+//   sourceOfQuery(q)  the source a query asked (a checked[] row's query), or null;
 //   layerKey(src)  the key a source is one layer by: its atlas id, else tool and title (tools with no layer of their own);
+//                  in a record without ids, its title, everywhere, as before;
 //   legacy         true when the record has no query ids and these are title joins.
 export function runJoins(record) {
   if (!hasQueryIds(record)) return legacyTitleJoin(record);
@@ -63,6 +65,14 @@ export function runJoins(record) {
   const readBy = (row) => { const l = listed.get(up(row?.fid)) || []; return checks.map((c) => c.id).filter((id) => l.includes(id) || viaQuery(row).includes(id)); };
   const flagsOf = flagsBy(flags, readBy);
   const flagOf = firstFlag(flags, readBy);
+  // A query's own source: a check's sources[] row, or a layer no check names (q:in:<atlas id>).
+  const sourceOfQuery = (q) => {
+    if (!q) return null;
+    const hit = byQuery.get(q)?.[0];
+    if (hit) return hit.source;
+    const m = /^q:in:(.+)$/.exec(q);
+    return m ? { atlas_id: m[1], query: q } : null;
+  };
   const sourceOf = (row) => {
     for (const q of row?.queries || []) { const hit = byQuery.get(q)?.[0]; if (hit) return hit.source; }
     // A layer no check names: brought in (q:in:<atlas id>) or the analyst's own (q:an:<dataset id>, no atlas id here).
@@ -71,7 +81,7 @@ export function runJoins(record) {
     const m = /^q:in:(.+)$/.exec(q);
     return { ...(m ? { atlas_id: m[1] } : {}), dataset: row.dataset || "", publisher: row.publisher || "", licence: row.licence || "", query: q };
   };
-  return { legacy: false, checksOf, checkOf, rowsOf, flagsOf, flagOf, sourceOf, layerKey };
+  return { legacy: false, checksOf, checkOf, rowsOf, flagsOf, flagOf, sourceOf, sourceOfQuery, layerKey };
 }
 
 // The key a source is one layer by, for tables of sources and the licence rule: its atlas id; else, for a tool with no
@@ -95,7 +105,7 @@ function flagsBy(flags, readBy) {
 function firstFlag(flags, readBy) {
   const idOf = (fl, i) => fl.id || `F-${String(i + 1).padStart(2, "0")}`;
   return (row) => {
-    const i = flags.findIndex((fl) => (fl.fids || []).some((x) => up(x) === up(row?.fid)));
+    const i = flags.findIndex((fl) => (fl.fids || []).some((x) => up(x) === up(row?.fid)) || (fl.evidence || []).some((e) => e.fid && up(e.fid) === up(row?.fid)));
     if (i >= 0) return { flag_rank: i, flag: idOf(flags[i], i) };
     const mine = readBy(row);
     const j = flags.findIndex((fl) => (fl.evidence || []).some((e) => e.check && mine.includes(e.check)));
@@ -126,5 +136,6 @@ export function legacyTitleJoin(record) {
   const sourceOf = (row) => byTitle.get(row?.dataset)?.[0]?.source || (row?.dataset ? { dataset: row.dataset, publisher: row.publisher || "", licence: row.licence || "" } : null);
   // A flag citing a whole check took every feature of the check's datasets (mapsheet, data pack): rowsOf's reading.
   const readBy = (row) => [...new Set([...(listed.get(up(row?.fid)) || []), ...viaTitle(row)])];
-  return { legacy: true, checksOf, checkOf, rowsOf, flagsOf: flagsBy(flags, readBy), flagOf: firstFlag(flags, readBy), sourceOf, layerKey };
+  // A layer is its title here, everywhere (sources tables, the licence rule): one key for every reader of the record.
+  return { legacy: true, checksOf, checkOf, rowsOf, flagsOf: flagsBy(flags, readBy), flagOf: firstFlag(flags, readBy), sourceOf, sourceOfQuery: () => null, layerKey: (s) => `|${s?.dataset || ""}` };
 }

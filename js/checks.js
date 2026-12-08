@@ -157,7 +157,7 @@ const base = (plan) => {
 const srcOf = (plan, extra = {}, s = plan.source || {}) => {
   return { region: s.region || null, ...(s.atlas_id ? { atlas_id: s.atlas_id } : {}), ...(s.tool ? { tool: s.tool } : {}),
     dataset: extra.dataset || s.record?.title || null, publisher: extra.publisher || s.record?.publisher || null,
-    licence: extra.licence || s.record?.licence || null, ...(extra.checked_at ? { checked_at: extra.checked_at } : {}) };
+    licence: extra.licence || s.record?.licence || null, ...(extra.checked_at ? { checked_at: extra.checked_at } : {}), ...(extra.query ? { query: extra.query } : {}) };
 };
 
 // Why a pending source can't be used, with who to ask where the catalogue names them (a source that isn't published

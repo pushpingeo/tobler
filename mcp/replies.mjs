@@ -9,39 +9,11 @@ export const links = (base, id) => ({ report: `${base}/report?run=${id}`, briefi
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-// A flag can cite several kinds of thing (main roads and a railway; schools and a hospital), and its line gives the
-// nearest of them all. Said alone, that figure reads as true of each (fault 58, Rob's first MCP session: "the railway
-// at 1.09 km" was the A836; the railway was 1.3 km). So each kind's own nearest is listed too, from the evidence: a
-// name and a distance per dataset, nearest first. Count lines ("Main roads: 2 within 2 km…") are left out.
-const kindOf = (ds) => String(ds || "").split(";")[0].replace(/^OpenStreetMap:\s*/, "").replace(/\s*\(.*$/, "").replace(/,.*$/, "").trim();
-const COUNT_LINE = /:\s*(\d+ within|on the site:|none )/;
-// A flag cites only some features, so a kind's nearest cited feature isn't always its nearest: a count line from one
-// source names the nearest the check found, and wins when it's closer (grounding rerun, 6 Dec, R6: the check said
-// "nearest Laverhay Cottage, enclosure … (on site)", the flag's list said Poldean at 10 m, and the host flagged the
-// disagreement). A count line that joins sources ("main roads; B roads") can't say which kind its nearest is, so it
-// isn't used.
-const nearestNamed = (name) => {
-  const m = /;\s*nearest\s+(.+)$/.exec(String(name || ""));
-  return m ? m[1].replace(/\s*\([^()]*\)\s*$/, "").replace(/,\s*[\d.,]+\s*(?:m|km)\s*$/, "").trim() : "";
-};
-const oneSource = (ds) => !/;\s/.test(String(ds || "").replace(/\([^()]*\)/g, ""));
-export function nearestOfEach(flag) {
-  const best = new Map();
-  for (const e of flag?.evidence || []) {
-    if (e.traced === false || e.distance_km == null || !e.dataset || COUNT_LINE.test(e.name || "")) continue;
-    const k = kindOf(e.dataset);
-    if (!k) continue;
-    if (!best.has(k) || e.distance_km < best.get(k).distance_km) best.set(k, e);
-  }
-  for (const e of flag?.evidence || []) {
-    if (e.traced === false || e.distance_km == null || !COUNT_LINE.test(e.name || "") || !oneSource(e.dataset)) continue;
-    const k = kindOf(e.dataset), name = nearestNamed(e.name);
-    if (k && name && best.has(k) && e.distance_km < best.get(k).distance_km) best.set(k, { ...e, name });
-  }
-  if (best.size < 2) return "";
-  const km = (d) => (d === 0 ? "on or touching the site" : d < 1 ? `${Math.round(d * 1000)} m` : `${Math.round(d * 100) / 100} km`);
-  return [...best].sort((a, b) => a[1].distance_km - b[1].distance_km).map(([k, e]) => `${e.name}, ${km(e.distance_km)} (${k})`).join("; ");
-}
+// The nearest of each kind a flag cites (fault 58): written by the engine from the run's joins (js/nearestofeach.js,
+// js/ntrrun.js getRun) as nearest_of_each. A detail from an older engine has none, so it's worked out here as before,
+// by each evidence row's title.
+import { nearestOfEach } from "../js/nearestofeach.js";
+export { nearestOfEach };
 
 // A run's detail as an MCP host reads it (faults 57 and 61, 5 Dec). The page's run id ("R1", counted per
 // conversation) means nothing here, where every call starts afresh: the stored run_id is the run's name. And there
@@ -78,7 +50,7 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
   L.push("", flags.length ? `Flags (${flags.length}):` : "No flags.");
   for (const f of flags) {
     L.push(`- ${f.risk}${f.where ? ` (${f.where})` : ""}${f.source ? `. Source: ${String(f.source).replace(/^Source:\s*/, "")}` : ""}`);
-    const each = nearestOfEach(f);
+    const each = f.nearest_of_each ?? nearestOfEach(f);
     if (each) L.push(`  Nearest of each: ${each}.`);
   }
   const checked = d.checked || [];

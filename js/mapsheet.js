@@ -5,6 +5,7 @@
 //   planSheet(inputs, projector) → a plan: frame, scale, ticks, legend, north-arrow corner, paths in millimetres.
 //   sheetSvg(plan, { basemap }) → the sheet as an SVG string (millimetre units, A3 landscape).
 //   sheetInputs(record, { kind, topic }) → the inputs for planSheet from a run record (full or from a share link).
+import { runJoins } from "./joins.js";
 import * as turf from "./vendor/turf.js";
 import { topicOf, topicInfo } from "./findings.js";
 import { presentationLine, gridLabel, gridUnits, groupMetres } from "./presentation.js";
@@ -339,7 +340,7 @@ export function planSheet(inputs, projector) {
     const theme = topicOf(f.properties.theme);
     return { name: f.properties.name || "", theme, colour: topicInfo(theme).colour, dataset: f.properties.dataset || topicInfo(theme).label,
       publisher: f.properties.publisher || "", licence: f.properties.licence || "", checked_at: f.properties.checked_at || "", surrounds: !!f.properties.surrounds, label: f.properties.label || null, distance_km: f.properties.distance_km, type: f.properties.type || "",
-      flag: f.properties.flag || null, rank: Number.isFinite(f.properties.flag_rank) ? f.properties.flag_rank : Infinity, mm: mmOf(f.geometry) };
+      legend_name: f.properties.legend_name || null, layer: f.properties.layer || null, flag: f.properties.flag || null, rank: Number.isFinite(f.properties.flag_rank) ? f.properties.flag_rank : Infinity, mm: mmOf(f.geometry) };
   }).map((l) => ({ ...l, draws: drawsIn(l.mm, frame) }));
 
   // The legend: only what draws inside the frame (skill, section 4), site first, then bands, then each layer by source.
@@ -348,11 +349,12 @@ export function planSheet(inputs, projector) {
   if (ringsDrawn.length) legend.push({ kind: "band", label: `Distance from the site: ${ringsDrawn.map((r) => lengthText(r.km * 1000)).join(", ")}`, colour: INK });
   // One patch per topic (Rob, 28 Nov): the topic's colour, a mark for each kind of shape drawn, and the layers drawn
   // named after it in plain words (the check's own name where a check read the layer). Colour never carries it alone.
-  const names = inputs.names || {};
+  // A layer's name: the check's label (sheetInputs), else its title in plain words.
+  const nameOf = (l) => l.legend_name || plainName(l.dataset);
   const byTopic = new Map();
   for (const l of layers.filter((x) => x.draws)) {
     if (!byTopic.has(l.theme)) byTopic.set(l.theme, { kind: "topic", topic: topicInfo(l.theme).label, colour: l.colour, marks: new Set(), layers: [] });
-    const e = byTopic.get(l.theme), label = names[l.dataset] || plainName(l.dataset);
+    const e = byTopic.get(l.theme), label = nameOf(l);
     if (l.mm.polys.length) e.marks.add("area"); if (l.mm.lines.length) e.marks.add("line"); if (l.mm.points.length) e.marks.add("point");
     if (!e.layers.some((x) => x.toLowerCase() === label.toLowerCase())) e.layers.push(label);
   }
@@ -362,7 +364,8 @@ export function planSheet(inputs, projector) {
   // Sources: each layer drawn, with publisher, licence and the date it was queried (skill, section 3).
   const src = new Map();
   for (const l of layers.filter((x) => x.draws)) {
-    const k = `${l.dataset}|${l.publisher}`;
+    // One row per layer (its key from sheetInputs); evidence from elsewhere without one, per title and publisher.
+    const k = l.layer || `${l.dataset}|${l.publisher}`;
     const was = src.get(k);
     if (!was) src.set(k, { dataset: l.dataset, publisher: l.publisher, licence: l.licence, checked_at: l.checked_at });
     else { was.licence ||= l.licence; if (l.checked_at && (!was.checked_at || l.checked_at > was.checked_at)) was.checked_at = l.checked_at; }
@@ -373,7 +376,7 @@ export function planSheet(inputs, projector) {
   const arrow = arrowCorner(frame, { site: siteMm, drawn });
 
   const bar = inputs.frame ? barCorner(frame, { site: siteMm, drawn, arrow: arrow.corner }) : null;
-  const labels = placeLabels(layers.filter((l) => l.draws).map((l) => ({ ...l, layerName: names[l.dataset] || plainName(l.dataset) })), frame, [arrow.box, ...(bar ? [bar.box] : [])], inputs.label_mm || LABEL_MM);
+  const labels = placeLabels(layers.filter((l) => l.draws).map((l) => ({ ...l, layerName: nameOf(l) })), frame, [arrow.box, ...(bar ? [bar.box] : [])], inputs.label_mm || LABEL_MM);
 
   const interval = tickInterval(scale);
   const ticks = {
@@ -725,28 +728,21 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   const furthestOf = (fs) => Math.max(0, ...fs.map((f) => f.properties.distance_km ?? 0).filter(Number.isFinite));
   const furthestReach = r.reach?.furthest_km ?? r.fetched_to_km ?? 50;
   const t = topic ? topicOf(topic) : null;
-  // Which flag each feature is evidence for: the first (most relevant) in the card's order.
-  const rankOf = new Map();
-  (r.flags || []).forEach((fl, i) => {
-    const id = fl.id || `F-${String(i + 1).padStart(2, "0")}`;
-    for (const fid of [...(fl.fids || []), ...(fl.evidence || []).map((e) => e.fid || e.ref)].filter(Boolean)) if (!rankOf.has(fid)) rankOf.set(fid, { flag_rank: i, flag: id });
-  });
+  // Which flag each feature is evidence for: the first (most relevant) in the card's order that cites it; else the first
+  // that cites a check that read it, whose shapes it takes (only a full run holds those shapes; a link carries the ones
+  // cited by id). By id, never by title (js/joins.js).
+  const J = runJoins(record);
   // on_sheet: the flags this sheet is about (all of them, or the topic's own on a topic sheet); the key lists these
   // whether or not anything of theirs draws.
   const flags = (r.flags || []).map((fl, i) => ({ id: fl.id || `F-${String(i + 1).padStart(2, "0")}`, risk: String(riskLine(fl) || "").trim(), nearest_km: fl.nearest_km ?? null,
     on_sheet: kind !== "topic" || topicOf(fl.theme || fl.topic) === t }));
-  // A flag that cites a check's result (by the check's id, no features of its own: "surface water flooding in the
-  // search area") takes the shapes that check read, where no flag cites them one by one: matched by the check's
-  // source datasets. Only a full run holds those shapes; a link carries the ones cited by id.
-  const dsOf = new Map();
-  for (const c of r.checks || []) dsOf.set(c.id, [c.source, ...(c.sources || [])].map((x) => x?.dataset).filter(Boolean));
-  const rankByDataset = new Map();
-  (r.flags || []).forEach((fl, i) => {
-    const id = fl.id || `F-${String(i + 1).padStart(2, "0")}`;
-    for (const e of fl.evidence || []) for (const ds of dsOf.get(e.check) || []) if (!rankByDataset.has(ds)) rankByDataset.set(ds, { flag_rank: i, flag: id });
+  // Legend names: a check's own label for the layer a feature came from, so the legend says "Flood zones", not the
+  // service's title; and the layer itself, so two layers with one title are two sources.
+  const labelOf = (p) => { const id = J.checksOf(p)[0]; return id ? (r.checks || []).find((c) => c.id === id)?.label || null : null; };
+  const ranked = all.map((f) => {
+    const fl = J.flagOf(f.properties), legend_name = labelOf(f.properties), src = J.sourceOf(f.properties);
+    return { ...f, properties: { ...f.properties, ...(fl || {}), ...(legend_name ? { legend_name } : {}), layer: J.layerKey(src || f.properties) } };
   });
-  const flagOf = (p) => rankOf.get(p.fid) || rankByDataset.get(p.dataset) || null;
-  const ranked = all.map((f) => (flagOf(f.properties) ? { ...f, properties: { ...f.properties, ...flagOf(f.properties) } } : f));
   // A topic sheet draws its topic's own layers and everything its findings cite, whatever topic the citing check
   // files the feature under: F-06 (ground and soil) cites SEPA permits read by an air check (Edinburgh, 28 Nov).
   const onSheet = new Set(flags.filter((fl) => fl.on_sheet).map((fl) => fl.id));
@@ -759,16 +755,13 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   const place = s.name || "The site";
   const what = kind === "site" ? "on the site" : kind === "around" ? "around the site" : topicInfo(t).label.toLowerCase();
   const assetWord = s.asset_label && !s.asset_assumed ? ` ${s.asset_label}` : "";
-  // Legend names: a check's own label for the layers it read, so the legend says "Flood zones", not the service's title.
-  const names = {};
-  for (const c of r.checks || []) for (const src of [c.source, ...(c.sources || [])]) if (src?.dataset && c.label && !(src.dataset in names)) names[src.dataset] = c.label;
   const notes = [];
   if (kind === "topic" && !evidence.length) notes.push(`Nothing from this theme's checks is in this run's shared shapes.`);
   // From a link (js/share.js), only the shapes behind the findings travelled. Said on the sheet: not drawn isn't not found.
   if (r.shared && Number.isFinite(r.evidence_total) && r.evidence_total > all.length) notes.push(`Drawn from a shared link: ${all.length} of the ${r.evidence_total} features found (those the findings cite). Open the sheet from the run in Tobler for all of them.`);
   const skill = typeof r.skill === "string" ? r.skill : `${r.skill?.name || "ntr-screening"}${r.skill?.version ? ` ${r.skill.version}` : ""}`;
   return {
-    site, evidence, rings_km: rings, extent_km, pc: r.presentation_crs || null, locator, names, flags,
+    site, evidence, rings_km: rings, extent_km, pc: r.presentation_crs || null, locator, flags,
     // A search area (the site's outline wasn't found): dashed, and named for what it is (20 Nov).
     ...(s.role === "search_area" ? { site_label: "The search area", dashed_site: true } : {}),
     title: `${place}${assetWord}: ${what}`,

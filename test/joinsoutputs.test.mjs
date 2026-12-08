@@ -1,0 +1,87 @@
+// The entity, step 4, at the far end (lesson 8): two layers with one title ("Listed Buildings", one under the OGL, one
+// with no licence stated), each read by its own check, never share a check, a legend row, a source row or a licence
+// rule in the report, the map sheet or the data pack. Commit 5 runs the same through the share link.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import * as R from "../js/reference.js";
+import { presentationCrs, projectorFor } from "../js/presentation.js";
+import { buildPack } from "../js/datapack.js";
+import { sourcesOf } from "../js/report.js";
+import * as S from "../js/mapsheet.js";
+import { fakeEpsg } from "./fake-epsg.mjs";
+
+const require = createRequire(import.meta.url);
+const SQL = await require("sql.js")();
+let passed = 0;
+const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
+const ROOT = new URL("..", import.meta.url).pathname;
+const json = (p) => JSON.parse(readFileSync(ROOT + p, "utf8"));
+const grids = json("catalogue/grids.json");
+const ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
+const epsg = fakeEpsg();
+
+const sq = (w, s, e, n) => ({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
+const site = { type: "Feature", properties: { role: "site", name: "Culham" }, geometry: sq(-1.235, 51.652, -1.229, 51.655) };
+const pc = await presentationCrs({ feature: site, ref, grids, epsg });
+const P = await projectorFor(pc, { grids, epsg });
+const T = "Listed Buildings";
+const OGL = "Open Government Licence v3.0";
+const ev = (fid, lon, q, publisher, licence, name, d) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lon, 51.66] },
+  properties: { role: "evidence", fid, name, distance_km: d, band: "250–500 m", theme: "heritage", dataset: T, publisher, licence, checked_at: "2026-12-08T11:00:00Z", queries: [q] } });
+export const sameTitleRecord = () => ({ type: "FeatureCollection", features: [site,
+  ev("E1", -1.20, "q:eng|", "Historic England", OGL, "Old Mill", 0.4),
+  ev("E2", -1.21, "q:wal|", "Another body", "", "Tower", 0.45),
+  ev("E3", -1.19, "q:eng|", "Historic England", OGL, "Barn", 1.6)],
+  tobler_run: { id: "run-twins", schema: "tobler-run/2", started_at: "2026-12-08T11:59:00Z", finished_at: "2026-12-08T12:00:00Z", skill: { name: "ntr-screening", version: "1" },
+    site: { name: "Culham", area_km2: 0.2 }, presentation_crs: pc, reach: { furthest_km: 2, ladder: [0.5, 1, 2] }, topic_labels: { heritage: "Heritage" },
+    flags: [{ id: "F-01", theme: "heritage", risk: "A tower nearby", fids: ["E2"], relevance: { class: "in_range", ref: "E2" }, evidence: [{ fid: "E2", name: "Tower", distance_km: 0.45, dataset: T, traced: true }] },
+      { id: "F-02", theme: "heritage", risk: "Listed buildings round the site", fids: [], relevance: { class: "in_range" }, evidence: [{ check: "heritage.england", name: "Listed buildings (England): 1 within 1 km", dataset: T, traced: true, distance_km: 0.4 }] }],
+    checks: [
+      { id: "heritage.england", topic: "heritage", label: "Listed buildings (England)", state: "found", answer: "count_by_band", count: 1, reach_km: 1, nearest: { name: "Old Mill", distance_km: 0.4 },
+        sources: [{ atlas_id: "eng", dataset: T, publisher: "Historic England", licence: OGL, query: "q:eng|", state: "answered", checked_at: "2026-12-08T11:00:00Z" }], features: [{ fid: "E1", name: "Old Mill", distance_km: 0.4 }] },
+      { id: "heritage.wales", topic: "heritage", label: "Listed buildings (Wales)", state: "found", answer: "count_by_band", count: 1, reach_km: 1, nearest: { name: "Tower", distance_km: 0.45 },
+        sources: [{ atlas_id: "wal", dataset: T, publisher: "Another body", licence: "", query: "q:wal|", state: "answered", checked_at: "2026-12-08T11:00:00Z" }], features: [{ fid: "E2", name: "Tower", distance_km: 0.45 }] }],
+    checked: [
+      { dataset: T, publisher: "Historic England", licence: OGL, result: "features", count: 2, query: "q:eng|", checked_at: "2026-12-08T11:00:00Z" },
+      { dataset: T, publisher: "Another body", licence: "", result: "features", count: 1, query: "q:wal|", checked_at: "2026-12-08T11:00:00Z" }],
+  } });
+
+await test("the report's sources: one row per layer, so two layers with one title are two sources", () => {
+  const s = sourcesOf(sameTitleRecord());
+  assert.equal(s.length, 2);
+  assert.deepEqual(s.map((x) => x.publisher).sort(), ["Another body", "Historic England"]);
+  assert.deepEqual(s.map((x) => x.atlas_id).sort(), ["eng", "wal"]);
+});
+
+await test("the map sheet: each layer under its own check's name; a finding citing England's check takes England's shapes only", () => {
+  const inputs = S.sheetInputs(sameTitleRecord(), { kind: "around", printed: "2026-12-08T13:00:00Z" });
+  const by = Object.fromEntries(inputs.evidence.map((f) => [f.properties.fid, f.properties]));
+  assert.equal(by.E1.legend_name, "Listed buildings (England)");
+  assert.equal(by.E2.legend_name, "Listed buildings (Wales)");
+  assert.equal(by.E3.flag, "F-02", "read by England's check beyond its reach: the whole-check finding takes it");
+  assert.equal(by.E2.flag, "F-01", "Wales's tower: its own finding, never England's check's");
+  assert.notEqual(by.E1.layer, by.E2.layer);
+  const plan = S.planSheet(inputs, P);
+  const legend = plan.legend.find((l) => l.kind === "topic");
+  assert.match(legend.label, /Listed buildings \(England\)/);
+  assert.match(legend.label, /Listed buildings \(Wales\)/);
+  assert.equal(plan.sources.filter((x) => x.dataset === T).length, 2, "two layers, two source rows");
+});
+
+await test("the data pack: each layer keeps its own licence rule (Rob, 8 Dec), its own check and its own source row", () => {
+  const pack = buildPack(sameTitleRecord(), { full: true, SQL, projector: P, grids, services: new Map(), now: "2026-12-08T13:00:00.000Z" });
+  const db = new SQL.Database(pack.files[`${pack.name}/culham.gpkg`]);
+  const one = (q) => db.exec(q)[0]?.values || [];
+  // By title, both layers took the first one's rule (OGL): Wales's tower, with no licence stated, was copied.
+  assert.deepEqual(one("SELECT tobler_id, check_id FROM found_heritage_points ORDER BY tobler_id"), [["E1", "heritage.england"], ["E3", "heritage.england"]]);
+  assert.deepEqual(pack.summary.copied, 2); assert.deepEqual(pack.summary.notCopied, 1);
+  const src = one("SELECT layer, publisher, features_copied, used_by_checks FROM sources ORDER BY publisher");
+  assert.deepEqual(src, [[T, "Another body", "no", "heritage.wales"], [T, "Historic England", "yes", "heritage.england"]]);
+  assert.match(one("SELECT findings FROM found_heritage_points WHERE tobler_id = 'E3'")[0][0], /F-02/);
+  db.close();
+  const readme = Object.entries(pack.files).find(([k]) => /README/i.test(k))?.[1];
+  if (readme) assert.match(String(typeof readme === "string" ? readme : new TextDecoder().decode(readme)), /Listed Buildings: 1 feature \(not stated\)/);
+});
+
+console.log(`${passed} joins-at-the-far-end tests passed`);

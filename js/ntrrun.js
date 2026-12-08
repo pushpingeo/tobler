@@ -23,6 +23,8 @@ import { waterDepth, vesselTraffic, seaLines } from "./seavalues.js";
 import { elevationFrom, elevationSignificance, elevationLine, elevationShort } from "./elevation.js";
 import { readDecision, settleDecision, settleScreen } from "./industry.js";
 import { gapWords } from "./gaps.js";
+import { runJoins } from "./joins.js";
+import { nearestOfEach } from "./nearestofeach.js";
 import { relevanceOf, checkMaps, compareFlags, headlineOf, headlineText, relevanceLine, sourceNote, isRelevanceRun, flagWords, riskLine } from "./relevance.js";
 import * as K from "./checks.js";
 import { areasNear, regionsNear } from "./ukareas.js";
@@ -635,10 +637,10 @@ export async function fetchBoundaries(run) {
       boundaryFids = evidence.slice(e0).map((f) => f.properties.fid);
       for (const c of nb.checked) checked.push({ ...c, check: bp.check.id, query: "q:boundaries" });
       const failed = nb.checked.filter((c) => c.result === "not checked");
-      if (nb.checked.length && failed.length === nb.checked.length) results.set(bp.check.id, K.notChecked(bp, failed.map((c) => `${c.dataset}: ${c.why}`).join("; ")));
+      if (nb.checked.length && failed.length === nb.checked.length) results.set(bp.check.id, K.notChecked(bp, failed.map((c) => `${c.dataset}: ${c.why}`).join("; "), { query: "q:boundaries" }));
       else {
         const r = K.fromFeatures(bp, asFeats(nb.evidence), edges, { dataset: nb.checked.map((c) => c.dataset).join("; "), publisher: [...new Set(nb.checked.map((c) => c.publisher).filter(Boolean))].join("; "),
-          licence: [...new Set(nb.checked.map((c) => c.licence).filter(Boolean))].join("; "), checked_at: now(), fetched_km: fetchKm(bp) });
+          licence: [...new Set(nb.checked.map((c) => c.licence).filter(Boolean))].join("; "), checked_at: now(), fetched_km: fetchKm(bp), query: "q:boundaries" });
         if (failed.length) r.partly = failed.map((c) => `${c.dataset}: not checked (${c.why})`).join("; ");
         results.set(bp.check.id, r);
         featsOf.set(bp.check.id, evidence.filter((f) => boundaryFids.includes(f.properties.fid)).map((f) => f.properties));
@@ -689,12 +691,14 @@ export async function fetchLayers(run) {
   const fetchFn = host.fetchFn || globalThis.fetch;
   const seaVals = {};
   let elevation = null, elevSig = null;
-  const valueResult = (plan, got, ok) => {
+  // query: the value's question id (q:sea:<name>), on the check's source as on its checked row and evidence.
+  const valueResult = (plan, got, ok, query) => {
     if (!plan || !got) return;
-    if (got.checked.result === "not checked") { results.set(plan.check.id, K.notChecked(plan, got.checked.why, got.checked)); return; }
+    const meta = { ...got.checked, query };
+    if (got.checked.result === "not checked") { results.set(plan.check.id, K.notChecked(plan, got.checked.why, meta)); return; }
     const text = ok();
-    if (text) results.set(plan.check.id, K.fromValue(plan, { text, meta: got.checked }));
-    else results.set(plan.check.id, { ...K.notChecked(plan, got.checked.why || "no reading on the site", got.checked), reason: "failed" });
+    if (text) results.set(plan.check.id, K.fromValue(plan, { text, meta }));
+    else results.set(plan.check.id, { ...K.notChecked(plan, got.checked.why || "no reading on the site", meta), reason: "failed" });
   };
   const seaJob = (wantDepth || wantElev || wantTraffic) ? (async () => {
     const t0 = Date.now();
@@ -707,10 +711,10 @@ export async function fetchLayers(run) {
     if (e) { checked.push({ ...e.checked, check: elevPlan.check.id, query: "q:sea:elevation" }); if (e.elevation) { elevation = e.elevation; elevSig = elevationSignificance(elevation); } }
     if (t) { checked.push({ ...t.checked, check: trafficPlan.check.id, query: "q:sea:traffic" }); if (t.traffic) seaVals.traffic = t.traffic; capture(t.evidence, { theme: topicOf(trafficPlan.check.topic), query: "q:sea:traffic" }); }
     // The card's short line for each value (the source goes beside it, from the check's record).
-    valueResult(depthPlan, d, () => (seaVals.depth ? seaLines({ depth: seaVals.depth })[0].split(". ")[0].replace(/^Water depth /, "") : null));
-    valueResult(elevPlan, e, () => (elevation ? elevationShort(elevation, elevSig).replace(/ \(NOAA\)\.$/, "").replace(/^Elevation /, "") : null));
+    valueResult(depthPlan, d, () => (seaVals.depth ? seaLines({ depth: seaVals.depth })[0].split(". ")[0].replace(/^Water depth /, "") : null), "q:sea:depth");
+    valueResult(elevPlan, e, () => (elevation ? elevationShort(elevation, elevSig).replace(/ \(NOAA\)\.$/, "").replace(/^Elevation /, "") : null), "q:sea:elevation");
     const tv = seaVals.traffic;
-    valueResult(trafficPlan, t, () => (tv ? seaLines({ traffic: tv })[0].replace(` ${tv.dataset} (${tv.publisher}).`, "").replace(/\.$/, "").replace(/^Vessel traffic \(AIS, (\d{4} annual average)\): /, "$1: ") : null));
+    valueResult(trafficPlan, t, () => (tv ? seaLines({ traffic: tv })[0].replace(` ${tv.dataset} (${tv.publisher}).`, "").replace(/\.$/, "").replace(/^Vessel traffic \(AIS, (\d{4} annual average)\): /, "$1: ") : null), "q:sea:traffic");
     const lines = [...(elevSig ? [elevationLine(elevation, elevSig)] : []), ...seaLines(seaVals)];
     const notChecked = [d, t, e && e.checked.result === "not checked" ? e : null].filter((x) => x && x.checked.result !== "features")
       .map((x) => `${x.checked.dataset}: ${x.checked.result}${x.checked.why ? ` (${x.checked.why})` : ""}`);
@@ -1516,6 +1520,17 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       const rec = runs.get(String(id || "").trim().toUpperCase()) || [...runs.values()].at(-1);
       if (!rec) throw new Error("No screening runs yet in this conversation.");
       const r = rec.tobler_run;
+      // Each kind's nearest per flag, grouped by the layer each piece of evidence came from (js/joins.js), for the MCP
+      // reply (fault 58): a cited row by its query's layer; a cited check that read one layer, by that layer.
+      const J = runJoins(rec);
+      const rowOf = new Map(evidenceOf(rec).map((f) => [String(f.properties.fid).toUpperCase(), f.properties]));
+      const byId = new Map((r.checks || []).map((c) => [c.id, c]));
+      const groupOf = (e) => {
+        const row = e.fid ? rowOf.get(String(e.fid).toUpperCase()) : null;
+        if (row) { const src = J.sourceOf(row); return src ? J.layerKey(src) : null; }
+        const read = (byId.get(e.check)?.sources || []).filter((x) => x.state !== "not_checked");
+        return read.length === 1 ? J.layerKey(read[0]) : null;
+      };
       if (r.budget) return { ...budgetHeadline(rec), rows: [...r.budget.rows, ...r.budget.soft].map((x) => ({ label: x.label, kind: x.kind, state: x.state, ha: x.ha, buffer_m: x.buffer_m, reason: x.reason, ...(x.why ? { why: x.why } : {}) })),
         ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this run is out of date: the site was edited after it)` } : {}) };
       return {
@@ -1524,7 +1539,8 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         ...(r.decision ? { decision: r.decision } : {}), ...(isRelevanceRun(r) ? { headline: headlineText(r.headline) } : {}),
         // A screen's flags carry their class and its line, set in code (package E), in place of a rating.
         flags: r.flags.map((f) => ({ id: f.id, risk: riskLine(f, U.dist), theme: topicOf(f.theme), ...(f.relevance ? { relevance: f.relevance.class, where: relevanceLine(f.relevance, U.dist), source: sourceNote(f) } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), why: f.why, ...(f.next_step ? { next_step: f.next_step } : {}),
-          evidence: f.evidence.map((e) => ({ name: e.name, distance_km: e.distance_km, band: e.band, dataset: e.dataset, publisher: e.publisher, traced: e.traced })) })),
+          evidence: f.evidence.map((e) => ({ name: e.name, distance_km: e.distance_km, band: e.band, dataset: e.dataset, publisher: e.publisher, traced: e.traced })),
+          ...((each) => (each ? { nearest_of_each: each } : {}))(nearestOfEach(f, { groupOf })) })),
         checked: r.checked.map((c) => ({ dataset: c.dataset, publisher: c.publisher, result: c.result, ...(c.count ? { count: c.count } : {}), ...(c.why ? { why: c.why.slice(0, 160) } : {}) })),
         data_gaps: r.data_gaps.map(gapWords),
         // In the reader's units with the metric value beside each distance: the agent quotes, never converts (package C).

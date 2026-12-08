@@ -19,15 +19,15 @@ export const isOGL = (licence) => /open government licen[cs]e|\bOGL\b/i.test(lic
 const clean = (t) => String(t || "").replace(/\s+/g, " ").trim();
 const stop = (t) => (/[.!?]$/.test(t) ? t : `${t}.`);
 
-// sources: [{ dataset, publisher, licence, attribution? }]. attributions: Map(dataset → the publisher's statement), for
-// statements looked up after the run (the atlas). Returns [{ text, publishers: [..], from }] in a steady order:
+// sources: [{ dataset, publisher, licence, atlas_id?, attribution? }]. attributions: Map(atlas id → the publisher's
+// statement), for statements looked up after the run (the atlas): by the layer, never its title (the entity, step 4). Returns [{ text, publishers: [..], from }] in a steady order:
 // publishers' own statements, then OpenStreetMap, then the OGL line, then credits.
 export function attributionLines(sources, { attributions = null } = {}) {
   const own = new Map(), credits = new Map();
   let osm = false, oglBare = [];
   for (const s of sources || []) {
     const pub = clean(s.publisher);
-    const stated = clean(s.attribution || attributions?.get?.(s.dataset));
+    const stated = clean(s.attribution || (s.atlas_id ? attributions?.get?.(s.atlas_id) : null));
     if (stated) {
       const k = stop(stated);
       if (!own.has(k)) own.set(k, new Set());
@@ -82,7 +82,7 @@ export function mapCredits(sources, { max = 4 } = {}) {
 // The publishers' own statements, from the atlas (get_dataset's `attribution`, verbatim), for sources with an atlas id:
 // Map(dataset → statement). A source the atlas can't answer for keeps the licence's own wording (rules 2 to 4).
 export async function lookUpAttributions(sources, atlas, { n = 6, timeoutMs = 8000 } = {}) {
-  const want = (sources || []).filter((s) => s.atlas_id && s.dataset);
+  const want = [...new Map((sources || []).filter((s) => s.atlas_id).map((s) => [s.atlas_id, s])).values()];
   const out = new Map();
   let i = 0;
   const worker = async () => {
@@ -91,7 +91,7 @@ export async function lookUpAttributions(sources, atlas, { n = 6, timeoutMs = 80
       try {
         const d = await Promise.race([atlas("get_dataset", { id: s.atlas_id }), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), timeoutMs))]);
         const a = clean(d?.attribution);
-        if (a) out.set(s.dataset, a);
+        if (a) out.set(s.atlas_id, a);
       } catch { /* the licence's own wording stands */ }
     }
   };

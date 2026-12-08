@@ -1,5 +1,6 @@
 // js/joins.js: the one owner of joins between evidence rows, checks, flags and sources (the entity, step 4).
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { runJoins, legacyTitleJoin, hasQueryIds, layerKey } from "../js/joins.js";
 
 let passed = 0;
@@ -78,6 +79,42 @@ test("legacy (tobler-run/2): by title, as before; same-title layers share, and t
   assert.deepEqual(J.flagsOf(P(rec, "E3")), ["F-01", "F-02"], "England's whole-check flag reaches Wales's tower by title");
   assert.equal(J.sourceOf(P(rec, "E3")).atlas_id, "eng", "the first layer of that title");
   assert.equal(J.sourceOf(P(rec, "E5")).dataset, "UKCS pipelines");
+  assert.equal(J.layerKey(J.sourceOf(P(rec, "E3"))), J.layerKey({ atlas_id: "wal", dataset: "Listed Buildings" }), "one key per title, every reader alike");
+});
+
+test("a checked row's query names its source; a brought-in one its atlas id", () => {
+  const J = runJoins(record(true));
+  assert.equal(J.sourceOfQuery("q:wal|").atlas_id, "wal");
+  assert.equal(J.sourceOfQuery("q:in:pipe").atlas_id, "pipe");
+  assert.equal(J.sourceOfQuery("q:an:B3"), null);
+  assert.equal(J.sourceOfQuery(undefined), null);
+});
+
+// Invariant 13, joins (the entity, step 4): outside js/joins.js no code joins records by dataset title, as a map key
+// (get, has, set, [ ], or a key template "${x.dataset}|…") or an equality between two titles. A name compared with a
+// title isn't a join. Each line allowed here says why; a new one is Rob's call (CLAUDE.md, invariants).
+test("invariant 13: no join by dataset title outside js/joins.js", () => {
+  const ALLOWED = [
+    ["js/ntrrun.js", "lastOut.set(i.dataset, out)", "i.dataset is get_data's dataset id (B1), not a title"],
+    ["js/bringin.js", "used.add(`${s.dataset}|${s.publisher", "the offer matches other catalogue records (another title for the same data), not the run's own records"],
+    ["js/bringin.js", "used.add(`${c.dataset}|${c.publisher", "as above"],
+    ["js/mapsheet.js", "l.layer || `${l.dataset}|${l.publisher}`", "planSheet's fallback for evidence given without a layer key (sheetInputs always sets one)"],
+  ];
+  const KEY = /\.(get|has|set)\(\s*[A-Za-z_$][\w$.?]*\.dataset\s*[,)]|\[\s*[A-Za-z_$][\w$.?]*\.dataset\s*\]|\$\{\s*[A-Za-z_$][\w$.?]*\.dataset\s*\}\|/;
+  const EQ = /[\w$.?]*\.(dataset|title)\s*[!=]==\s*[A-Za-z_$][\w$.?]*\.(dataset|title)\b/;
+  const files = [...readdirSync(new URL("../js", import.meta.url), { recursive: true })].filter((f) => /\.m?js$/.test(f) && !f.startsWith("vendor") && f !== "joins.js").map((f) => `js/${f}`)
+    .concat(readdirSync(new URL("../mcp", import.meta.url)).filter((f) => /\.m?js$/.test(f)).map((f) => `mcp/${f}`));
+  const hits = [];
+  for (const f of files) readFileSync(new URL(`../${f}`, import.meta.url), "utf8").split("\n").forEach((line, i) => {
+    if (/^\s*\/\//.test(line) || !(KEY.test(line) || (EQ.test(line) && /dataset/.test(line.match(EQ)[0])))) return;
+    if (ALLOWED.some(([af, snip]) => af === f && line.includes(snip))) return;
+    hits.push(`${f}:${i + 1}: ${line.trim().slice(0, 140)}`);
+  });
+  assert.deepEqual(hits, [], `joined by dataset title (ask js/joins.js):\n${hits.join("\n")}`);
+  // The pattern still sees the joins step 4 removed.
+  for (const old of ["rule.get(p.dataset)", "names[src.dataset]", "dsCheck.get(e.dataset)", "rankByDataset.get(p.dataset)", "known.has(p.dataset)"]) assert.ok(KEY.test(old), old);
+  assert.ok(EQ.test("f.properties.dataset === b.dataset"));
+  assert.ok(!EQ.test("n.name !== x.dataset.title"), "a name against a title isn't a join");
 });
 
 console.log(`${passed} joins tests passed`);

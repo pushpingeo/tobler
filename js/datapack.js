@@ -24,6 +24,7 @@ import { dist as unitDist } from "./units.js";
 const findingLine = (fl) => riskLine(fl, (km) => unitDist(km, "metric"));
 import { whereWords, isOnSite } from "./relation.js";
 import { DISCLAIMER } from "./disclaimer.js";
+import { runJoins } from "./joins.js";
 import { qgisConnections, connectionsReadme } from "./qgisconnections.js";
 
 export const PACK_VERSION = "1";
@@ -204,31 +205,30 @@ export function sourcesOfRun(record) {
     if (s.checked_at && isoDay(s.checked_at) > x.queried) x.queried = isoDay(s.checked_at);
   };
   for (const c of r.checks || []) for (const s of c.sources?.length ? c.sources : c.source ? [c.source] : []) add(s, c.id);
-  // Features from layers no check names (brought in after an offer, older runs): their dataset alone.
-  const known = new Set([...byKey.values()].map((x) => x.dataset));
+  // Features from layers no check names (brought in after an offer, the analyst's own): their own layer, by its query
+  // (js/joins.js; by title for a record from before step 4).
+  const J = runJoins(record);
+  const layerOf = new Map([...byKey.values()].map((x) => [J.layerKey(x), x]));
   for (const f of record.features || []) {
     const p = f.properties || {};
     if (p.role !== "evidence" || !p.dataset) continue;
+    const src = J.sourceOf(p);
+    const k = J.layerKey(src || p);
     // A check's record with no licence takes the one its features carry (each feature keeps its source's licence).
-    if (known.has(p.dataset)) { for (const x of byKey.values()) if (x.dataset === p.dataset && !x.licence && p.licence) x.licence = p.licence; continue; }
-    known.add(p.dataset);
-    add({ dataset: p.dataset, publisher: p.publisher, licence: p.licence, checked_at: p.checked_at });
+    const had = layerOf.get(k);
+    if (had) { if (!had.licence && p.licence) had.licence = p.licence; continue; }
+    add({ ...(src?.atlas_id ? { atlas_id: src.atlas_id } : {}), dataset: p.dataset, publisher: p.publisher, licence: p.licence, checked_at: p.checked_at });
+    const added = [...byKey.values()].at(-1);
+    layerOf.set(k, added);
   }
   return [...byKey.values()];
 }
 
-// Which findings cite each feature: by id, and a finding that cites a whole check takes every feature of its dataset.
-function citations(record) {
+// Which findings cite each feature: by id, and a finding that cites a whole check takes every feature the check read
+// (js/joins.js: by query; before step 4 by the check's "; "-joined title, which dropped multi-source checks).
+function citations(record, J) {
   const out = new Map();
-  const add = (fid, id) => { if (!out.has(fid)) out.set(fid, []); if (!out.get(fid).includes(id)) out.get(fid).push(id); };
-  const ev = (record.features || []).filter((f) => f.properties?.role === "evidence");
-  for (const fl of record.tobler_run.flags || []) {
-    for (const fid of fl.fids || []) add(fid, fl.id);
-    for (const e of fl.evidence || []) {
-      if (e.fid) add(e.fid, fl.id);
-      if (e.check && e.dataset) for (const f of ev) if (f.properties.dataset === e.dataset) add(f.properties.fid, fl.id);
-    }
-  }
+  for (const f of record.features || []) if (f.properties?.role === "evidence") { const ids = J.flagsOf(f.properties); if (ids.length) out.set(f.properties.fid, ids); }
   return out;
 }
 
@@ -305,8 +305,11 @@ export function buildPack(record, opts) {
 
   // Sources and the licence rule, per layer.
   const sources = sourcesOfRun(record);
-  const rule = new Map(sources.map((s) => [s.dataset, copyRule(s.licence, { more })]));
-  const ruleFor = (p) => rule.get(p.dataset) || copyRule(p.licence, { more });
+  // The licence rule per layer (Rob, 8 Dec: keyed by the layer, not its title; two layers with one title each keep
+  // their own rule). A record from before step 4 has only titles, and keeps them (js/joins.js).
+  const J = runJoins(record);
+  const rule = new Map(sources.map((s) => [J.layerKey(s), copyRule(s.licence, { more })]));
+  const ruleFor = (p) => rule.get(J.layerKey(J.sourceOf(p) || p)) || copyRule(p.licence, { more });
 
   // The site and the bands: always in.
   const site = (record.features || []).find((f) => f.properties?.role === "site");
@@ -338,12 +341,10 @@ export function buildPack(record, opts) {
     [["band", "TEXT"], ["summary", "TEXT"], ["description", "TEXT"], ["from_m", "INTEGER"], ["to_m", "INTEGER"], ["lineage", "TEXT"], ["ai_part", "TEXT"]], bandRows);
 
   // Features found, by topic and geometry kind; copied or not by their layer's licence.
-  const cited = citations(record);
+  const cited = citations(record, J);
   const flagsById = new Map((r.flags || []).map((fl) => [fl.id, fl]));
-  // The check that read each layer, by the layer's title (a check names its layers; a feature carries its layer's title).
-  const checkByDataset = new Map();
-  for (const c of r.checks || []) for (const x of c.sources?.length ? c.sources : c.source ? [c.source] : []) if (x.dataset && !checkByDataset.has(x.dataset)) checkByDataset.set(x.dataset, { check: c, source: x });
-  const checkOf = (p) => checkByDataset.get(p.dataset) || null;
+  // The check that read each feature, and its layer (js/joins.js).
+  const checkOf = (p) => { const id = J.checksOf(p)[0]; const check = id ? (r.checks || []).find((c) => c.id === id) : null; return check ? { check, source: J.sourceOf(p) || {} } : null; };
   const groups = new Map();
   const leftOut = new Map();
   let copied = 0, notCopied = 0;
@@ -352,7 +353,13 @@ export function buildPack(record, opts) {
     const p = f.properties || {};
     if (p.role !== "evidence" || !f.geometry || !kindOf(f.geometry)) continue;
     const lr = ruleFor(p);
-    if (!lr.copy) { notCopied++; leftOut.set(p.dataset, (leftOut.get(p.dataset) || 0) + 1); continue; }
+    if (!lr.copy) {
+      notCopied++;
+      const k = J.layerKey(J.sourceOf(p) || p);
+      const was = leftOut.get(k) || { dataset: p.dataset, n: 0, licence: sources.find((x) => J.layerKey(x) === k)?.licence || "not stated" };
+      leftOut.set(k, { ...was, n: was.n + 1 });
+      continue;
+    }
     const topic = topicOf(p.theme);
     const kind = kindOf(f.geometry);
     const key = `${topic}|${kind}`;
@@ -385,7 +392,7 @@ export function buildPack(record, opts) {
       cites: [...new Set([...(fl.fids || []), ...(fl.evidence || []).map((e) => e.fid || e.check).filter(Boolean)])].join("; ") };
   });
   const sourceRows = sources.map((s) => {
-    const lr = rule.get(s.dataset);
+    const lr = rule.get(J.layerKey(s));
     const svc = s.atlas_id ? services.get(s.atlas_id) : null;
     const osm = /^OpenStreetMap\b/i.test(s.dataset);
     return { layer: s.dataset, publisher: s.publisher, licence: s.licence || "not stated", licence_class: lr.class, attribution: svc?.attribution || "",
@@ -631,7 +638,7 @@ function readmeText({ r, name, slug, layers, sourceRows, copied, notCopied, left
     : "- Features are copied only from layers under an open licence (Open Government Licence, Creative Commons, ODbL and the like). Other layers are listed in sources.csv with their service address, so you can open them yourself under their own terms.");
   if (leftOut.size) {
     L.push("- Not copied:");
-    for (const [ds, n] of leftOut) { const s = sourceRows.find((x) => x.layer === ds); L.push(`  - ${ds}: ${n} feature${n === 1 ? "" : "s"} (${s?.licence || "licence not stated"})`); }
+    for (const { dataset: ds, n, licence } of leftOut.values()) { const s = { licence }; L.push(`  - ${ds}: ${n} feature${n === 1 ? "" : "s"} (${s?.licence || "licence not stated"})`); }
   }
   L.push("- Tobler doesn't license any of this data. Each layer stays under its publisher's licence, and your use of it is on those terms. Attribute the publishers as their licences ask; OpenStreetMap data is © OpenStreetMap contributors, ODbL 1.0.");
   L.push("");

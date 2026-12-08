@@ -20,7 +20,7 @@ await test("OGL without a publisher's statement gets the OGL's own wording once,
 
 await test("a publisher's own statement is used verbatim and replaces the OGL fallback for that source", () => {
   const stmt = "© Natural England copyright. Contains Ordnance Survey data © Crown copyright and database right 2024.";
-  const l = attributionLines([NE, HE], { attributions: new Map([[NE.dataset, stmt]]) });
+  const l = attributionLines([NE, HE], { attributions: new Map([[NE.atlas_id, stmt]]) });
   assert.equal(l[0].text, stmt);
   assert.equal(l[0].from, "publisher");
   assert.match(l[1].text, /Open Government Licence.*Source: Historic England\./);
@@ -51,8 +51,16 @@ await test("the map's credits are short, name the publishers and carry the OGL a
 await test("statements are looked up by atlas id; a failure leaves the licence's wording", async () => {
   const atlas = async (tool, { id }) => { assert.equal(tool, "get_dataset"); if (id === "he1") throw new Error("down"); return { attribution: "  © NE.  " }; };
   const m = await lookUpAttributions([NE, HE, OSM], atlas);
-  assert.equal(m.get(NE.dataset), "© NE.");
-  assert.ok(!m.has(HE.dataset));
+  assert.equal(m.get(NE.atlas_id), "© NE.");
+  assert.ok(!m.has(HE.atlas_id));
+});
+
+await test("the entity, step 4: a statement belongs to its layer, not to another layer with the same title", () => {
+  const stmt = "© Natural England copyright.";
+  const twin = { ...NE, atlas_id: "ne-other", publisher: "Natural England (marine)" };
+  const l = attributionLines([NE, twin], { attributions: new Map([[NE.atlas_id, stmt]]) });
+  assert.equal(l[0].text, stmt);
+  assert.match(l[1].text, /Open Government Licence.*Natural England \(marine\)/, "the twin keeps its licence's wording");
 });
 
 console.log(`attribution: ${passed} passed`);

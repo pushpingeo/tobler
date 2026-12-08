@@ -660,6 +660,12 @@ await test("offshore baseline also reads water depth and AIS vessel traffic, in 
   assert.equal(vt.properties.theme, "material-assets", "the vessel traffic check's topic");
   assert.match(vt.properties.licence, /CC-BY 4\.0/);
   // A flag on depth or traffic traces to the values the run read (there's no feature for depth).
+  // The value checks' sources carry their query ids (the entity, step 4), as their checked rows and traffic's evidence do.
+  for (const [id, q] of [["topo.water-depth", "q:sea:depth"], ["material.vessel-traffic", "q:sea:traffic"]]) {
+    const c = r.checks.find((x) => x.id === id);
+    assert.ok(c, id); assert.equal(c.source?.query, q, id);
+  }
+  for (const f of rec.features.filter((x) => x.properties.role === "evidence" && /Vessel/i.test(x.properties.dataset || ""))) assert.deepEqual(f.properties.queries, ["q:sea:traffic"]);
   // A flag on depth or traffic cites the value checks by id (there's no feature for depth).
   const t = traceFlags([{ risk: "Deepwater", theme: "context", confidence: "medium", evidence: ["[topo.water-depth]", "material.vessel-traffic", "E999"] }], rec.features.filter((f) => f.properties.role === "evidence"), d, { checks: r.checks, sea: r.sea });
   assert.equal(t[0].traced, 2);

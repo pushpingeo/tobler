@@ -2,6 +2,7 @@
 // Layout follows the outline in the plan ("Outputs", PDF), from the ESIA read: decision first, a site map, a map of
 // numbered findings, one row per finding, the evidence and gaps, the method, sources and licences, the disclaimer.
 // No DOM, so it can be tested; js/reportpage.js draws it.
+import { runJoins } from "./joins.js";
 import { CLASSES, sourceNote, headlineText, isRelevanceRun, isDirect, inSentence, shortLabel, riskLine } from "./relevance.js";
 import { relationPart } from "./relation.js";
 import * as turf from "./vendor/turf.js";
@@ -86,7 +87,21 @@ function splitTop(text) {
 }
 
 export function sourcesOf(record) {
+  // One row per layer (js/joins.js: its atlas id; a record from before step 4, its title), so two layers with one title
+  // are two sources and one layer named twice is one.
+  const J = runJoins(record);
+  const rowOf = new Map((record.features || []).filter((f) => f.properties?.role === "evidence").map((f) => [String(f.properties.fid).toUpperCase(), f.properties]));
   const seen = new Map();
+  const put = (src, dataset, publisher, licence, checked = "") => {
+    if (!dataset) return;
+    const k = J.layerKey(src ? { ...src, dataset: src.dataset || dataset } : { dataset });
+    if (!seen.has(k)) seen.set(k, { dataset, publisher: publisher || src?.publisher || "", licence: licence || src?.licence || "", checked_at: checked || "", ...(src?.atlas_id ? { atlas_id: src.atlas_id } : {}) });
+    else {
+      const was = seen.get(k);
+      if (!was.licence && licence) was.licence = licence;
+      if (checked && (!was.checked_at || checked > was.checked_at)) was.checked_at = checked;
+    }
+  };
   const add = (dataset, publisher, licence, checked = "") => {
     if (!dataset) return;
     // A check that reads several layers names them in one line ("A; B; C"): list each layer once (Rob, 29 Nov:
@@ -97,17 +112,24 @@ export function sourcesOf(record) {
       parts.forEach((d, i) => add(d, pubs.length === parts.length ? pubs[i] : pubs.length === 1 ? pubs[0] : "", licence, checked));
       return;
     }
-    const k = dataset;
-    if (!seen.has(k)) seen.set(k, { dataset, publisher: publisher || "", licence: licence || "", checked_at: checked || "" });
-    else {
-      const was = seen.get(k);
-      if (!was.licence && licence) was.licence = licence;
-      if (checked && (!was.checked_at || checked > was.checked_at)) was.checked_at = checked;
-    }
+    put(null, dataset, publisher, licence, checked);
   };
+  const checks = new Map((record.tobler_run.checks || []).map((c) => [c.id, c]));
   // Evidence the analyst named but the tools never returned isn't a source.
-  for (const f of record.tobler_run.flags) for (const e of f.evidence || []) if (e.traced) add(e.dataset, e.publisher, e.licence, e.checked);
-  for (const c of record.tobler_run.checked) if (c.result !== "not checked") add(c.dataset, c.publisher, c.licence, c.checked_at);
+  for (const f of record.tobler_run.flags) for (const e of f.evidence || []) {
+    if (!e.traced) continue;
+    const row = e.fid ? rowOf.get(String(e.fid).toUpperCase()) : null;
+    const c = !row && e.check ? checks.get(e.check) : null;
+    if (row) put(J.sourceOf(row), e.dataset, e.publisher, e.licence, e.checked);
+    // A whole check cited: each layer it read, by its own source row.
+    else if (c && (c.sources?.length || c.source)) for (const x of (c.sources?.length ? c.sources : [c.source]).filter((y) => y?.dataset && y.state !== "not_checked")) put(J.legacy ? null : x, x.dataset, x.publisher, x.licence, x.checked_at || e.checked);
+    else add(e.dataset, e.publisher, e.licence, e.checked);
+  }
+  for (const c of record.tobler_run.checked) if (c.result !== "not checked") {
+    const src = J.sourceOfQuery(c.query);
+    if (src) put(src, c.dataset, c.publisher, c.licence, c.checked_at);
+    else add(c.dataset, c.publisher, c.licence, c.checked_at);
+  }
   return [...seen.values()].sort((a, b) => a.dataset.localeCompare(b.dataset));
 }
 

@@ -492,7 +492,7 @@ function drawKey() {
     if (keyOpen === k) {
       const items = [...findings.values()].filter((f) => f.properties.theme === k)
         .sort((a, b) => (a.properties.surrounds ? 1e9 : a.properties.distance_km ?? 1e9) - (b.properties.surrounds ? 1e9 : b.properties.distance_km ?? 1e9))
-        .map((f) => ({ id: f.properties.id, name: f.properties.label, distance_km: f.properties.distance_km, around: !!f.properties.surrounds, dataset: f.properties.dataset, ...relationPart(f.properties) }));
+        .map((f) => ({ id: f.properties.id, name: f.properties.label, distance_km: f.properties.distance_km, around: !!f.properties.surrounds, dataset: f.properties.dataset, ...(f.properties.queries ? { queries: f.properties.queries } : {}), ...relationPart(f.properties) }));
       li.append(featureList(items, { record: W.shownRun ? runs.get(W.shownRun)?.record : null, label: t.label }));
     }
     return li;
@@ -573,11 +573,14 @@ const LIST_FIRST = 10;
 // The source as a row shows it: the layer's title without the publisher in brackets (the popup has the publisher).
 const layerTitle = (f) => String(f.dataset || f.publisher || "").replace(/\s*\([^()]*\)\s*$/, "").trim();
 // Rows with the same name from the same layer are one feature in parts (two outlines of Castledike Wood): one row,
-// at its nearest part, saying how many (Rob, 24 Nov). Nearest first, as given.
-function groupParts(items) {
+// at its nearest part, saying how many (Rob, 24 Nov). Nearest first, as given. Since the entity, step 4, "the same
+// layer" is the same answer (a map key row's query ids), never the layer's title; a check's own list is already one row
+// per entity, so a row with an entity id stands alone (two septic tanks with one activity name are two, not "2 parts").
+// A row with neither (a class or boundary list, the conversation's own finds) groups by name and layer name as before.
+export function groupParts(items) {
   const rows = [], by = new Map();
   for (const f of items) {
-    const k = `${String(f.name || "").toLowerCase()}|${layerTitle(f).toLowerCase()}`;
+    const k = f.entity ? `e|${f.entity}` : `${String(f.name || "").toLowerCase()}|${(f.queries || []).join(",") || layerTitle(f).toLowerCase()}`;
     const g = f.name ? by.get(k) : null;
     if (g) { g.parts++; if (f.id) g.ids.push(f.id); if (!g.id && f.id) g.id = f.id; continue; }
     const row = { ...f, parts: 1, ids: f.id ? [f.id] : [] };
@@ -716,6 +719,8 @@ export function showRunOnMap(record, { fit = true, instant = false } = {}) {
       id: `${r.id}:${p.fid}`, run: r.id, label: p.name, theme: topicOf(p.theme), band: p.surrounds ? "wider" : band, ...(p.surrounds ? { surrounds: true } : {}),
       ...(p.in_search_area ? { in_search_area: true, ...(p.coverage != null ? { coverage: p.coverage } : {}), ...(p.side ? { side: p.side } : {}) } : {}), distance_km: p.distance_km, area_km2: p.area_km2 ?? null, dataset: p.dataset, publisher: p.publisher, licence: p.licence || "",
       ...(p.role === "added" ? { added: true } : {}), ...(p.surrounds || p.in_search_area ? {} : relationPart(p)),
+      // Which answers held it (the entity, step 4): the key's list groups a feature's parts by these, not by title.
+      ...(p.queries ? { queries: p.queries } : {}),
     } });
   }
   W.shownRun = r.id;
