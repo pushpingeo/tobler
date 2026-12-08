@@ -4,6 +4,10 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 ## 8 Dec 2026: tidy small items (A4 and group C)
 One line per item, newest first.
+- **Turn usage counts the screen (C15).** A turn's logged `usage` was the conversation's rounds only, so a run started
+  from a button (no conversation call) logged 0 tokens and a typed one under-counted. Now `usage` is the conversation's
+  plus the screen's rounds (`screen_model_round`), with `usage_parts` beside it when a screen ran. Re-assess still logs
+  no tokens (it isn't a turn); noted, not changed. `browser-run-card` checks the sum.
 - **Map · Report · Briefing on the map sheet (C13, fault 39).** The series already had it (4 Dec, `js/runbar.js`); the
   single sheet (`sheet.html`) now paints the same `paintViews` switch, no tab marked (it's neither), the briefing's
   place held until the run is read, then shown only if the run can brief. The sheet now loads `css/base.css` for the
