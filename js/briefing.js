@@ -280,7 +280,7 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
     say(gs, pick("gaps_rule"));
     const label = (c) => shortLabel(c.label || c.id || "");
     unanswered.slice(0, GAP_CARDS).forEach((c) => {
-      const why = String(whyOf(statementOf(c), { units: U.getUnits() }) || "").split(/(?<=\w{2}\.)\s+(?=[A-Z])/)[0].replace(/\s*\([^)]*\)\s*/g, " ").split(";")[0].replace(/[.\s]+$/, "").trim();
+      const why = String(whyOf(statementOf(c), { units }) || "").split(/(?<=\w{2}\.)\s+(?=[A-Z])/)[0].replace(/\s*\([^)]*\)\s*/g, " ").split(";")[0].replace(/[.\s]+$/, "").trim();
       gs.cards.push({ gap: c.id, label: label(c), shown: `Not checked${c.must ? " (a must-check)" : ""}${why ? `: ${why.length > 90 ? `${why.slice(0, 89).replace(/[\s,;]+\S*$/, "")}…` : why}` : ""}`, topic: null });
     });
     const said = unanswered.map(label).filter((x) => x && !hasDigit(x)).slice(0, GAPS_SAID).map(inSentence);

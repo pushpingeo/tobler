@@ -967,7 +967,8 @@ export function traceChecks(run) {
       // The entities the check counted, once each, nearest first (the entity, steps 5 and 6; fault 64: the Garvary judgement
       // read an SPA's second part as a second SPA). A member with no map id is named without one.
       const sidesOf = (f) => { const d = f.fid && rowByFid.get(f.fid)?.details; return d?.sides ? { details: { sides: d.sides, ...(d.line_type ? { line_type: d.line_type } : {}) } } : {}; };
-      const counted = (r.features || []).map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), ...sidesOf(f), more_parts: f.more_parts, parts_are: f.parts_are }));
+      // A network's member is already in the check's line (present, nearest): not listed again (Fable, finished step).
+      const counted = (r.features || []).filter((f) => !f.network).map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), ...sidesOf(f), more_parts: f.more_parts, parts_are: f.parts_are }));
       const parts = (f) => (f.more_parts ? ` (${f.parts_are === "pieces" ? "one line" : "one site"} in ${f.more_parts + 1}${r.capped ? " or more" : ""} ${f.parts_are === "pieces" ? "pieces" : "parts"}; this is the nearest)` : "");
       const near = r.state === "found" && r.answer === "count_by_band" ? counted.map((f) => `${nameOf(f)}${parts(f)}`).slice(0, 3) : [];
       // Every source the check used (a UK check may read four nations' layers and JNCC's), titles only.

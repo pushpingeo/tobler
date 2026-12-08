@@ -367,7 +367,17 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   if (presence.length) {
     r.presence = presence.map(({ member, ...p }) => p);
     r.members.push(...presence.map((p) => p.member));
-    if (r.state === "none") r.state = "found";
+    if (r.state === "none") {
+      // Nothing counted, but a network is present: the check is found, as it was when parcels were counted. If the
+      // counted layers sent only a sample, that travels with it (Fable, finished step: a sample is never a none, and a
+      // network beside it mustn't hide that; invariant 12): the statement says the counted part isn't checked.
+      const counted = sampledAnswers(ok.filter((a) => kindOf(plan, a.source) !== "network"));
+      if (counted.length) {
+        const k = completeWithinKm(counted);
+        if (k == null || k < r.reach_km) { r.sampled = sampledOf(counted); if (k != null) r.none_within_km = k; }
+      }
+      r.state = "found";
+    }
   }
   const matters = missing.filter((a) => !a.source.supplementary);
   if (matters.length) r.partly = matters.map((a) => `${whoOf(a)} ${shortWhy(a)}`).join("; ");
@@ -385,6 +395,8 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   }
   return withPartial(r, ok);
 }
+// Past this many parcels on the site, a network's share is summed, not unioned (a phone's main thread).
+const UNION_MAX = 150;
 // A network layer's presence (the statement step). net: the network layers' features; ok: the answers (for the
 // layer's dataset and whether it was a sample). Returns [{ name, why, dataset, layer, on_site, site_share, at_least,
 // nearest_km, nearest_name, member }], one per layer with something in reach.
@@ -396,11 +408,18 @@ function presenceOf(net, ok, reachKm, site) {
     const inReach = xs.filter((x) => x.around_site || (x.distance_km != null && x.distance_km <= reachKm + 1e-9)).sort(nearer);
     if (!inReach.length) continue;
     const a = ok[inReach[0].src];
-    const sampled = sampledAnswers([a]).length > 0;
+    // A sample: only where the close-in re-ask didn't come back whole out to the reach (the query, 8 Dec).
+    const closeKm = completeWithinKm([a]);
+    const sampled = sampledAnswers([a]).length > 0 && !(closeKm != null && closeKm >= reachKm - 1e-9);
+    // Whole close in (any rung covers the site): "none on the site" is a real none even where farther out was a sample.
+    const siteClear = !sampled || closeKm != null;
     const on = inReach.filter((x) => !x.around_site && isOnSite(x));
     const geoms = on.flatMap((x) => [x.geometry, ...(x.pieces || []).filter((pc) => !(pc.distance_km > 0)).map((pc) => pc.geometry)]).filter((g) => /Polygon/.test(g?.type || ""));
     let share = null;
-    if (on.length && site && geoms.length) { try { share = zonesAtSite(site, geoms.map((g) => ({ geometry: g }))).site_share; } catch { share = null; } }
+    // The parcels on the site, unioned. Many parcels (a big site in a dense network) would freeze a phone (Fable: 3,000
+    // took 23 s), so past UNION_MAX the parcels' own shares are summed (they don't overlap within one layer), capped at 1.
+    if (on.length && site && geoms.length && geoms.length <= UNION_MAX) { try { share = zonesAtSite(site, geoms.map((g) => ({ geometry: g }))).site_share; } catch { share = null; } }
+    if (on.length && share == null && geoms.length > UNION_MAX) share = Math.min(1, on.reduce((t, x) => t + (x.site_share || 0), 0)) || null;
     if (on.length && share == null) share = Math.max(0, ...on.map((x) => x.site_share || 0)) || null;
     const off = inReach.filter((x) => !x.around_site && !isOnSite(x)).sort((p, q) => p.distance_km - q.distance_km)[0] || null;
     const title = String(a?.source?.record?.title || a?.meta?.dataset || "").trim();
@@ -410,10 +429,11 @@ function presenceOf(net, ok, reachKm, site) {
     const head = inReach[0];
     const member = { ...head, name, network: true, same_by: ["network"], part_keys: [...new Set(inReach.flatMap((x) => x.part_keys || []))],
       part_refs: inReach.map((x) => (x.cid ? { cid: x.cid } : x.osm_key ? { osm_key: x.osm_key } : null)).filter(Boolean),
-      ...(on.length ? { distance_km: 0, ...(share != null ? { site_share: share } : {}) } : {}) };
+      // How the network sits against the site is all its parcels' (Fable: the head parcel's "within" read as "on site").
+      ...(on.length ? { distance_km: 0, relation: share != null && share >= 0.995 ? "covers" : "crosses", ...(share != null ? { site_share: share } : {}) } : {}) };
     delete member.other_parts; delete member.pieces; delete member.layer; delete member.kind; delete member.scheme; delete member.part; delete member.piece_refs;
     out.push({ name, why: osm ? "is mapped as patches" : "is a network of parcels", dataset: title, layer, on_site: on.length > 0,
-      ...(share != null ? { site_share: share } : {}), ...(sampled ? { at_least: true } : {}),
+      ...(share != null ? { site_share: share } : {}), ...(sampled ? { at_least: true } : {}), ...(sampled && siteClear ? { site_clear: true } : {}), ...(off ? { off_site: true } : {}),
       ...(off ? { nearest_km: off.distance_km, ...(off.unnamed || !off.name ? {} : { nearest_name: off.name }) } : {}), member });
   }
   return out;
