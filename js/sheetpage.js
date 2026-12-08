@@ -9,6 +9,8 @@ import { epsgViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, sheetSvg, frameBox, SHEET_KINDS } from "./mapsheet.js";
 import { drawBasemap } from "./basemapwarp.js";
 import { topicOf, topicInfo } from "./findings.js";
+import { paintViews } from "./runnav.js";
+import { canBrief } from "./briefing.js";
 
 const $ = (id) => document.getElementById(id);
 const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
@@ -23,6 +25,9 @@ const kind = SHEET_KINDS.includes(q.get("kind")) ? q.get("kind") : "around";
 const topic = q.get("topic");
 
 $("print").addEventListener("click", () => window.print());
+// Map · Report · Briefing, as on the report, the briefing and the series (fault 39): no tab is this page, and the
+// briefing's place is held until the run is read.
+paintViews($("views"), { current: "sheet", briefing: "pending", note: $("views-note") });
 
 try {
   const code = await pageCode();
@@ -30,6 +35,7 @@ try {
   // The whole run when opened from the run in Tobler (?p=), else the link's cited shapes (js/runsource.js).
   const { record, full } = await openRun(code, q.get("p"));
   window.__sheet.full = full;
+  paintViews($("views"), { current: "sheet", briefing: canBrief(record), note: $("views-note") });
   const pc = record.tobler_run.presentation_crs;
   if (!pc?.code) throw new Error("This run has no presentation coordinate system (it was made before 28 Nov). Run the screen again to get one.");
   gridUnits(pc); // a run must record its grid's units before any label is drawn (invariant 11); throws with the reason

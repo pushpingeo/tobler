@@ -24,6 +24,7 @@ import { dist as unitDist } from "./units.js";
 const findingLine = (fl) => riskLine(fl, (km) => unitDist(km, "metric"));
 import { whereWords, isOnSite } from "./relation.js";
 import { DISCLAIMER } from "./disclaimer.js";
+import { qgisConnections, connectionsReadme } from "./qgisconnections.js";
 
 export const PACK_VERSION = "1";
 
@@ -418,13 +419,17 @@ export function buildPack(record, opts) {
   const extent = ll && grid ? boxInGrid(ll, grid.fwd) : ll;
   const qgs = qgisProject({ name, slug, srs: view, data, layers, sources: sourceRows, grids, extent, title: `${r.study?.label || "Constraints screen"}: ${r.site?.name || "site"}` });
   const wired = (qgs.match(/id="service_\d+"/g) || []).length;
-  const readme = readmeText({ r, name, slug, layers, sourceRows, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired });
+  // QGIS connection files: every public service the run read, to browse and QC against (js/qgisconnections.js).
+  const conns = qgisConnections(sourceRows);
+  const osmAsOf = (sourceRows.map((x) => String(x.layer).match(/^OpenStreetMap\b.*?data as of (\d{4}-\d{2}-\d{2})/i)?.[1]).filter(Boolean).sort().pop()) || "";
+  const readme = readmeText({ r, name, slug, layers, sourceRows, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines: connectionsReadme(conns, { osmAsOf }), connFiles: Object.keys(conns.files) });
   return {
     name,
     files: { [`${name}/README.txt`]: readme, [`${name}/${slug}.gpkg`]: gpkg, [`${name}/${slug}.qgs`]: qgs,
       [`${name}/checks.csv`]: csv(CHECK_FIELDS, checkRows), [`${name}/findings.csv`]: csv(FINDING_FIELDS, findingRows),
-      [`${name}/sources.csv`]: csv(SOURCE_FIELDS, sourceRows), [`${name}/run.json`]: runJson },
-    summary: { layers: layers.map((l) => ({ table: l.table, rows: l.rows.length })), copied, notCopied, srs: data.id, project_srs: view.id, partial: !full, services: sourceRows.filter((s) => s.service_url).length, wired },
+      [`${name}/sources.csv`]: csv(SOURCE_FIELDS, sourceRows), [`${name}/run.json`]: runJson,
+      ...Object.fromEntries(Object.entries(conns.files).map(([f, x]) => [`${name}/${f}`, x])) },
+    summary: { layers: layers.map((l) => ({ table: l.table, rows: l.rows.length })), copied, notCopied, srs: data.id, project_srs: view.id, partial: !full, services: sourceRows.filter((s) => s.service_url).length, wired, connections: conns.connections.length },
   };
 }
 
@@ -595,7 +600,7 @@ ${maplayers}
 
 // ---- the README --------------------------------------------------------------------------------------------------
 
-function readmeText({ r, name, slug, layers, sourceRows, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired }) {
+function readmeText({ r, name, slug, layers, sourceRows, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines = [], connFiles = [] }) {
   const L = [];
   L.push(`Tobler data pack: ${r.study?.label || "Constraints screen"}, ${r.site?.name || "site"}`);
   L.push(`Run ${r.id}, screened ${String(r.finished_at || "").slice(0, 16).replace("T", " ")} UTC. Pack made ${now.slice(0, 16).replace("T", " ")} UTC.`);
@@ -608,6 +613,7 @@ function readmeText({ r, name, slug, layers, sourceRows, copied, notCopied, left
   L.push("- findings.csv: the findings, F numbers as in the report. The \"what the analyst wrote\" column is the AI's wording; distances and classes are Tobler's measurements.");
   L.push("- sources.csv: each layer the run read, its publisher, licence, service address, and whether its features are copied here.");
   L.push("- run.json: Tobler's run record (GeoJSON, WGS 84 as stored), with the geometry of layers not copied left out.");
+  if (connFiles.length) L.push(`- ${connFiles.join(", ")}: QGIS server connections to the services the run read (see "Services in QGIS" below).`);
   L.push("");
   L.push("Coordinates");
   L.push(`- ${crsLine}`);
@@ -640,10 +646,11 @@ function readmeText({ r, name, slug, layers, sourceRows, copied, notCopied, left
   const unwired = sourceRows.filter((s) => s.service_url && s.atlas_id && !s.service_crs).length;
   if (failed.length || unwired) {
     L.push("Live services");
-    if (unwired) L.push(`- ${unwired} service${unwired === 1 ? " isn't" : "s aren't"} in the QGIS project because ${unwired === 1 ? "its" : "their"} own coordinate system isn't known to Tobler yet, and QGIS needs it named to open a service as published. ${unwired === 1 ? "Its address is" : "Their addresses are"} in sources.csv: in QGIS, add ${unwired === 1 ? "it" : "them"} with Layer > Add Layer > ArcGIS REST Server (or WFS).`);
+    if (unwired) L.push(`- ${unwired} service${unwired === 1 ? " isn't" : "s aren't"} in the QGIS project because ${unwired === 1 ? "its" : "their"} own coordinate system isn't known to Tobler yet, and QGIS needs it named to open a service as published. ${unwired === 1 ? "Its address is" : "Their addresses are"} in sources.csv and in the QGIS connection files below.`);
     if (failed.length) L.push(`- ${failed.length} layer${failed.length === 1 ? "'s" : "s'"} service address couldn't be looked up when the pack was made (see service_lookup in sources.csv).`);
     L.push("");
   }
+  if (connLines.length) { L.push("Services in QGIS"); for (const x of connLines) L.push(x); L.push(""); }
   L.push("Not in this pack yet: an ArcGIS Pro map file (.mapx). Pro can add the GeoPackage's layers directly.");
   L.push("");
   L.push(DISCLAIMER);

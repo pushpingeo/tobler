@@ -16,7 +16,7 @@ import { buildScreenConfig } from "../js/screenconfig.js";
 import { laeaInverse } from "../js/areabudget.js";
 import { budgetRules, resolveDeductions, classMatches } from "../js/developable.js";
 import { BUDGET_RULE_IDS, BUDGET_ASSETS } from "../js/placetools.js";
-import { finishTurn } from "../js/runreply.js";
+import { finishTurn, changedLine } from "../js/runreply.js";
 import { readCatalogue } from "./catalogue.mjs";
 // The plan comes first (plan step 2, 1 Dec): a first run of a skill on a place is held with what it would do, and
 // the card's button sends it. This is that button; anything that isn't a plan comes back as it is.
@@ -368,6 +368,33 @@ await test("a rerun on an unchanged site is linked to the run before and says wh
   assert.equal(shown[0].tobler_run.replaced_by, "R2");
   // A different skill on the same place isn't compared with the screen.
   assert.equal(shown.length, 2);
+});
+
+await test("a screen asked as something else is a different question: it follows the run before, never replaces it (tidy C17)", async () => {
+  const h = host();
+  const p = { id: "p1", name: "Area 1", feature: square, origin: site.origin, status: "accepted", edits: [] };
+  h.places = () => [p];
+  h.findPlace = (n) => (String(n).toLowerCase() === "area 1" ? p : null);
+  const shown = [];
+  let model = standardScript();
+  h.screening = createScreening({ host: h, table, skill, callClaude: (...a) => model(...a), onRun: (rec) => shown.push(rec) });
+  const t = createPlaceTools(h);
+  await go(t, "screen_site", { place: "Area 1", asset_type: "oil-gas-field" });
+  model = standardScript();
+  const head = await go(t, "screen_site", { place: "Area 1", asset_type: "solar" });
+  const [r1, r2] = shown.map((x) => x.tobler_run);
+  assert.notEqual(r1.site.asset_label, r2.site.asset_label);
+  assert.equal(r2.replaces, undefined, "not a rerun");
+  assert.equal(r1.replaced_by, undefined, "the earlier run still stands");
+  assert.equal(r2.follows.run, "R1");
+  assert.match(r2.follows.why, /^a different question from R1: asked as .+ then, .+ now$/);
+  assert.deepEqual(head.follows, r2.follows);
+  assert.match(changedLine(r2), /isn't compared with R1; both stand/);
+  // The next run asked the same way is a rerun of R2, compared as before.
+  model = standardScript();
+  await go(t, "screen_site", { place: "Area 1", asset_type: "solar" });
+  assert.equal(shown[2].tobler_run.replaces.run, "R2");
+  assert.equal(r2.replaced_by, "R3");
 });
 
 await test("out-of-date runs: a re-run records its inputs and replaces the run made before the site was edited", async () => {

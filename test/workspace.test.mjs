@@ -1,6 +1,6 @@
 // Tests for the workspace's reference lookups and shape operations. Run with: npm test
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
 import * as G from "../js/geometry.js";
 import * as R from "../js/reference.js";
@@ -144,6 +144,32 @@ await test("welcome examples: one described place and one by coordinates, never 
   assert.ok(!Object.values(EXAMPLES).flat().some((e) => /oil|gas|platform|block \d|mine|pipeline/i.test(e)));
   // None leaves the analyst asking where (2 Dec: "on the edge of" a town did, five times in six in the logs).
   assert.ok(!places.some((e) => /on the edge of/i.test(e)));
+});
+
+// ---- the map rule (CLAUDE.md, "The map engine is behind ws/map.js"; fault 23) ----
+await test("MapLibre and Terra Draw are reached only from ws/map.js and the drawing functions of ws/places.js", () => {
+  const dir = new URL("../js/ws/", import.meta.url);
+  const files = [...readdirSync(dir).filter((n) => n.endsWith(".js")).map((n) => `ws/${n}`), "workspace.js"];
+  const src = (f) => readFileSync(new URL(`../js/${f}`, import.meta.url), "utf8");
+  // The engines themselves: their globals and their vendored modules.
+  const ENGINE = /\bmaplibregl\b|\bTerraDraw\w*\b|vendor\/(maplibre-gl|draw)\.js/;
+  // The service panel's own small map is a second MapLibre map (decisions.md, "Step 5": left as is, listed there).
+  const ENGINE_OK = { "ws/map.js": true, "ws/servicepanel.js": "the service panel's second map (Step 5 inventory)" };
+  for (const f of files) if (!ENGINE_OK[f]) assert.ok(!ENGINE.test(src(f)), `${f} reaches MapLibre or Terra Draw; ask ws/map.js in Tobler's terms`);
+  assert.ok(!/\bTerraDraw/.test(src("ws/servicepanel.js")), "the service panel may build its own MapLibre map, never reach Terra Draw");
+  // Terra Draw through W.draw: ws/map.js (which makes it), ws/state.js (which holds it) and the drawing functions below.
+  const DRAWING = new Set(["drawReady", "addShape", "featureOf", "inDraw", "park", "setShapeColour", "setMode", "showHint",
+    "startAdjust", "endAdjust", "onSelect", "removePlace", "applyGeometry", "initPlaces"]);
+  for (const f of files) {
+    if (f === "ws/map.js" || f === "ws/state.js") continue;
+    let fn = null;
+    src(f).split("\n").forEach((line, i) => {
+      const m = line.match(/^(?:export\s+)?(?:async\s+)?(?:function\s+([\w$]+)|const\s+([\w$]+)\s*=)/);
+      if (m) fn = m[1] || m[2];
+      if (/^\s*\/\//.test(line) || !/\bW\.draw\b/.test(line)) return;
+      assert.ok(f === "ws/places.js" && DRAWING.has(fn), `${f}:${i + 1} reaches Terra Draw (W.draw) in ${fn || "top-level code"}; only ws/places.js's drawing functions may`);
+    });
+  }
 });
 
 console.log(`${passed} workspace tests passed`);

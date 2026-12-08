@@ -179,6 +179,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const lg = logs.find((l) => /Screen/.test(l.body.log?.user || ""));
   check(!!lg && lg.body.seq >= 0 && /^[0-9a-f-]{36}$/.test(lg.body.session) && lg.body.log.events.some((e) => e.tool === "screen_site") && lg.raw.length < 120_000 && !/"coordinates"/.test(lg.raw),
     `${label}: the screening turn's log was sent, trimmed (${lg ? Math.round(lg.raw.length / 1000) : 0} KB, ${lg?.body.log.events.length} events, no raw coordinates)`);
+  // Turn usage counts the screen's model calls too (tidy C15): before, a run from a button logged 0 tokens.
+  const ran = logs.find((l) => (l.body.log?.events || []).some((e) => e.screen_model_round != null));
+  const u = ran?.body.log.usage, parts = ran?.body.log.usage_parts;
+  check(!!parts?.screen?.input_tokens && u.input_tokens === (parts.conversation.input_tokens || 0) + parts.screen.input_tokens, `${label}: the turn's usage counts the screen's rounds (${JSON.stringify(u)} = ${JSON.stringify(parts)})`);
   await page.waitForTimeout(800);
   const st = () => page.evaluate(() => ({
     flags: [...document.querySelectorAll(".run .flag .risk")].map((e) => e.textContent),

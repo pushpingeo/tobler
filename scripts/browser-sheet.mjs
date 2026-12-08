@@ -155,7 +155,8 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   gp.close();
   const qgs = strFromU8(files[Object.keys(files).find((n) => n.endsWith(".qgs"))]);
   const ps = await page.evaluate(() => ({ pack: window.__report.pack, err: window.__report.packError || null, status: document.getElementById("pack-status").textContent }));
-  check(packPanel.partialShown && /Partial: from a shared link\.$/.test(ps.status) && packPanel.inside && gpOk && names.join(",") === "README.txt,checks.csv,culham.gpkg,culham.qgs,findings.csv,run.json,sources.csv"
+  check(packPanel.partialShown && /Partial: from a shared link\.$/.test(ps.status) && packPanel.inside && gpOk && names.filter((n) => !n.startsWith("qgis-connections-")).join(",") === "README.txt,checks.csv,culham.gpkg,culham.qgs,findings.csv,run.json,sources.csv"
+    && /^<!DOCTYPE connections>\n<qgsARCGISFEATURESERVERConnections version="1\.0">/.test(strFromU8(files[Object.keys(files).find((n) => n.endsWith("qgis-connections-arcgis.xml"))] || new Uint8Array()))
     && /<authid>EPSG:27700<\/authid>/.test(qgs) && /arcgisfeatureserver/.test(qgs) && atlasAsked.includes("get_dataset") && /^Saved tobler-run-browser-culham-data\.zip/.test(ps.status) && /\.zip$/.test(dl.suggestedFilename()),
     `${label}: Download data gives the data pack (${dl.suggestedFilename()}: ${names.join(", ")}; GeoPackage read back ${gpOk}; QGIS project in EPSG:27700; "${ps.status.slice(0, 90)}"${ps.err ? `; error ${ps.err}` : ""})`);
   await page.keyboard.press("Escape");
@@ -266,7 +267,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     const pdf = readFileSync(`${OUT}/series.pdf`), pages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
     check(pages === 5, `${label}: the series prints as five pages, a sheet on each (${pages} page(s), ${Math.round(pdf.length / 1024)} KB)`);
   }
-  // The report (step 2d), opened from the run: page 1 from the checks, a page per topic with findings, each with an
+  // The report (step 2d), opened from the run: page 1 from the checks, a page per theme with findings, each with an
   // engine map in the run's grid and its warped basemap; the download is the whole run.
   await page.goto(`http://localhost:8000/report.html?u=metric&p=p-test#${slimCode}`);
   await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
@@ -279,7 +280,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     `${label}: the report draws page 1's map and one per topic with the map engine, each with its basemap, no live maps left (${rep.error || rep.engine}; ${rep.svgs} maps; ${JSON.stringify(rep.plans)})`);
   // The lists after the summary under their own heading (Rob, 4 Dec: "Findings and distances").
   rep.h2 = rep.h2.filter((h) => h !== "Summary");
-  check(rep.h2.slice(0, 3).join("|") === "Findings and distances|On the site|Around the site" && /^Not checked: 1 of \d+ checks$/.test(rep.h2[3]) && rep.h2.includes("Water") && rep.h2.includes("Community and health") && rep.h2.includes("Material assets") && rep.h2.includes("Other topics checked") && rep.h2.includes("Appendix: sources and licences"),
+  check(rep.h2.slice(0, 3).join("|") === "Findings and distances|On the site|Around the site" && /^Not checked: 1 of \d+ checks$/.test(rep.h2[3]) && rep.h2.includes("Water") && rep.h2.includes("Community and health") && rep.h2.includes("Material assets") && rep.h2.includes("Maps by theme") && rep.h2.indexOf("Maps by theme") < rep.h2.indexOf("Water") && rep.h2.includes("Other themes checked") && rep.h2.includes("Appendix: sources and licences"),
     `${label}: page 1 (on the site, around, not checked), then topic pages, other topics and the sources appendix (${rep.h2.join(" | ")})`);
   check(/Overhead power lines: 1 on or crossing the site, among them Power line/.test(rep.on) && /Farmland grade: Grade 3 \(all of it\)/.test(rep.on) && /250–500 mSchools and nurseries: 1, nearest A school at 400 m/.test(rep.around) && /500 m–1 kmSchools and nurseries: 1/.test(rep.around) && /Peat and carbon-rich soils: not in Tobler's data yet/.test(rep.nc),
     `${label}: page 1's lines come from the checks (${rep.on.slice(0, 80)} | ${rep.around.slice(0, 90)} | ${rep.nc.slice(0, 60)})`);

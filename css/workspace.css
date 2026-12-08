@@ -33,6 +33,10 @@ a { color: var(--sea); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 #map { position: fixed; inset: 0; }
+#map .no-map { position: absolute; top: 16px; left: 452px; right: 16px; max-width: 26rem; padding: 12px 16px; background: #fff; color: #1d2421; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.15); font-size: 14px; line-height: 1.45; }
+#map .no-map p { margin: 0 0 8px; }
+#map .no-map p:last-child { margin: 0; }
+@media (max-width: 720px) { #map .no-map { left: 16px; } }
 .maplibregl-ctrl-attrib { font-size: 11px; }
 /* Open credits stay in the part of the map the panel doesn't cover (panel edge 420 px, a 16 px gap, then the
    control's own 36 px padding and 20 px margin); long ones wrap, and very long ones scroll (Rob, 5 Dec). */

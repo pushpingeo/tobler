@@ -178,7 +178,8 @@ function render(record) {
   const oldNote = od ? el("p", U.localise(od.replaced_by
     ? `Replaced: the site was edited after this screen (${od.change}) and screened again as ${od.replaced_by}. This report shows the earlier outline's findings.`
     : `Out of date: the site was edited after this screen (${od.change}). The findings are for the earlier outline.`), "outdated-note") : null;
-  const replNote = r.replaces ? el("p", `Replaces ${r.replaces.run}: ${r.replaces.why}.`, "replaces-note") : null;
+  const replNote = r.replaces ? el("p", `Replaces ${r.replaces.run}: ${r.replaces.why}.`, "replaces-note")
+    : r.follows ? el("p", `${r.follows.why.charAt(0).toUpperCase()}${r.follows.why.slice(1)}; ${r.follows.run} still stands.`, "replaces-note") : null;
   const summary = el("section", null, "summary");
   summary.append(el("h2", "Summary"));
   for (const b of summaryBlocks(r.summary)) {
@@ -235,7 +236,7 @@ function render(record) {
   const ckSec = cv ? el("section", null, "checks") : null;
   if (cv) {
     ckSec.append(el("h2", "Checks"));
-    ckSec.append(el("p", `${cv.summary.replace(/^Checks: (\d+)/, (m, n) => `${n} check${n === "1" ? "" : "s"}`)}, run in code before the analyst started, at ${cv.scale || "the"} scale. Each looks out to its own distance from the site's edge. "Must" marks a check its topic can't be called clear without. "Not checked" is not the same as "none found". ${r.checks_merge_shapes === false ? "The same site in two publishers' layers is counted once only by its code or name (the shape match was switched off)." : "The same site in two publishers' layers is counted once, by its code, its name or the same shape."}`));
+    ckSec.append(el("p", `${cv.summary.replace(/^Checks: (\d+)/, (m, n) => `${n} check${n === "1" ? "" : "s"}`)}, run in code before the analyst started, at ${cv.scale || "the"} scale. Each looks out to its own distance from the site's edge. "Must" marks a check its theme can't be called clear without. "Not checked" is not the same as "none found". ${r.checks_merge_shapes === false ? "The same site in two publishers' layers is counted once only by its code or name (the shape match was switched off)." : "The same site in two publishers' layers is counted once, by its code, its name or the same shape."}`));
     const t = el("table", null, "checks");
     const hr = el("tr"); [["Check", ""], ["Result", ""], ["Source", "src"]].forEach(([h, c]) => hr.append(el("th", h, c)));
     t.append(el("thead"), el("tbody")); t.tHead.append(hr);
@@ -288,7 +289,7 @@ function render(record) {
   const meth = el("section", null, "method");
   meth.append(el("h2", "Method"));
   meth.append(el("p", `Method: ${r.skill?.name} ${r.skill?.version}${r.industry ? ` (${r.industry} profile)` : ""}${r.screen_config ? `, screen ${r.screen_config.id} ${r.screen_config.version}` : ""}${configWords(r.config)}, run by ${r.model || "the analyst"}. ${r.method}`));
-  meth.append(el("p", r.budget ? "An area budget: each deduction's features come from the checks, within the deduction's buffer; the rules (which deductions, their buffers and why) are the developable area skill's, for the asset type, with any changes the person asked for. Hard constraints, then buffers, then what's avoided by default are taken off in that order, each counted once; soft constraints are measured on what's left and not taken off. No model judged this: it's arithmetic on the data." : r.study ? "Each finding is a possible contaminant linkage (a source, a pathway and a receptor), judged from the checks alone, in the shape of the Environment Agency's LCRM Stage 1 desk study. Severity is how much a linkage would matter if it is real; confidence is how sure the evidence is. Open records only: no walkover, historical maps or commercial search." : isRelevanceRun(r) ? "Findings carry a neutral topic (biodiversity, water, heritage and so on); this is a screen, not an EIA or IFC review. Each finding's class is set in code from how its evidence sits against the site: on the site or at its edge (within 50 m), within the distance its check looks out to, dependent on a pathway such as water, within a distance the person widened, or beyond the usual range. Findings are listed in that order, then nearest first. Nothing in the order or the headline is the analyst's rating." : "Findings carry a neutral topic (biodiversity, water, heritage and so on); this is a screen, not an EIA or IFC review. Severity is how much a finding would matter if the evidence is right; confidence is how sure the evidence is."));
+  meth.append(el("p", r.budget ? "An area budget: each deduction's features come from the checks, within the deduction's buffer; the rules (which deductions, their buffers and why) are the developable area skill's, for the asset type, with any changes the person asked for. Hard constraints, then buffers, then what's avoided by default are taken off in that order, each counted once; soft constraints are measured on what's left and not taken off. No model judged this: it's arithmetic on the data." : r.study ? "Each finding is a possible contaminant linkage (a source, a pathway and a receptor), judged from the checks alone, in the shape of the Environment Agency's LCRM Stage 1 desk study. Severity is how much a linkage would matter if it is real; confidence is how sure the evidence is. Open records only: no walkover, historical maps or commercial search." : isRelevanceRun(r) ? "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a screen, not an EIA or IFC review. Each finding's class is set in code from how its evidence sits against the site: on the site or at its edge (within 50 m), within the distance its check looks out to, dependent on a pathway such as water, within a distance the person widened, or beyond the usual range. Findings are listed in that order, then nearest first. Nothing in the order or the headline is the analyst's rating." : "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a screen, not an EIA or IFC review. Severity is how much a finding would matter if the evidence is right; confidence is how sure the evidence is."));
   // The run's presentation CRS (invariant 10): the system this report's maps and coordinates are in.
   if (r.presentation_crs?.code) meth.append(el("p", `Coordinates shown in ${presentationLine(r.presentation_crs)}`));
   const log = changeLog(r);
@@ -335,7 +336,7 @@ function render(record) {
   // not checked); then a page per topic with findings, each with its map; then the other topics checked; then the
   // back pages. Every line on page 1 is written in code from the checks.
   const p1 = pageOne(r, { km: (v) => U.dist(v), units: U.getUnits() });
-  const p1Map = reportFigure("map-p1", `${searchArea ? "The search area" : "The site"} and what was found around it. Dashed rings are the reporting bands. Numbers are the findings: listed after the summary, with a page per topic after that.`);
+  const p1Map = reportFigure("map-p1", `${searchArea ? "The search area" : "The site"} and what was found around it. Dashed rings are the reporting bands. Numbers are the findings: listed after the summary, with a map per theme after that.`);
   // Page 1's lay-out follows the mock-up Rob reviewed (28 Nov): a masthead, the headline, the map, then two compact
   // columns: on the site and not checked on the left, around the site by band on the right. Lists, not tables.
   const bullets = (items, cls = "") => {
@@ -360,7 +361,7 @@ function render(record) {
   aroundSec.append(el("h2", searchArea ? "Around the search area" : "Around the site"));
   if (!p1.around.length) aroundSec.append(el("p", "Nothing found around the site, out to each check's own distance."));
   for (const b of p1.around) { aroundSec.append(el("div", b.band, "bandlab")); aroundSec.append(bullets(b.items.map((x) => [x.label, U.localise(x.line)]))); }
-  aroundSec.append(el("p", `${cap(U.localise(runDistancesLine(r)))}. ${p1.nothing} check${p1.nothing === 1 ? "" : "s"} found nothing; every check is listed by topic on the pages that follow.`, "made"));
+  aroundSec.append(el("p", `${cap(U.localise(runDistancesLine(r)))}. ${p1.nothing} check${p1.nothing === 1 ? "" : "s"} found nothing; every check is listed by theme on the pages that follow.`, "made"));
   // The three lists flow through two balanced columns, so a busy run still fits one A4 page.
   const cols = el("div", null, "cols");
   cols.append(onSec, aroundSec, ncSec);
@@ -398,20 +399,22 @@ function render(record) {
   listsSec.append(el("h2", "Findings and distances", "lists-head"), cols);
 
   const tp = topicPages(r, U.getUnits());
-  const topicSecs = tp.pages.map((t) => {
+  const topicSecs = tp.pages.map((t, i) => {
     const sec = el("section", null, "topic new-page");
+    // One heading over the per-theme pages (Rob, 8 Dec), on the first of them so it doesn't print a page of its own.
+    if (i === 0) sec.append(el("h2", "Maps by theme", "group-head"));
     const h = el("h2"); const sw = el("span", null, "sw"); sw.style.background = t.colour; h.append(sw, document.createTextNode(` ${t.label}`)); sec.append(h);
-    const fig = reportFigure(`map-${t.topic}`, `${t.label}: the features behind this topic's findings, numbered, with other features found shown fainter. Shapes are simplified for display.`);
+    const fig = reportFigure(`map-${t.topic}`, `${t.label}: the features behind this theme's findings, numbered, with other features found shown fainter. Shapes are simplified for display.`);
     sec.append(fig.fig);
     // The findings with their evidence; the separate evidence table repeated them, so it's gone (Rob, 29 Nov).
     sec.append(findingsTable(r, findingRows({ ...r, flags: r.flags.filter((f) => topicOf(f.theme || f.topic) === t.topic) }), { compact: true }));
-    if (t.checks.length) { sec.append(el("h3", "This topic's checks")); sec.append(checkLines(t.checks)); }
+    if (t.checks.length) { sec.append(el("h3", "This theme's checks")); sec.append(checkLines(t.checks)); }
     return { sec, fig, topic: t.topic };
   });
   const restSec = tp.rest.length ? el("section", null, "rest new-page") : null;
   if (restSec) {
-    restSec.append(el("h2", "Other topics checked"));
-    restSec.append(el("p", "Topics with no finding of their own. A feature found here may still be cited by a finding under another topic; none found is within each check's own distance.", "made"));
+    restSec.append(el("h2", "Other themes checked"));
+    restSec.append(el("p", "Themes with no finding of their own. A feature found here may still be cited by a finding under another theme; none found is within each check's own distance.", "made"));
     for (const g of tp.rest) { restSec.append(el("h3", g.label)); restSec.append(checkLines(g.checks)); }
   }
   // The back pages: the site and how it was screened, what still needs checking, method, sources (the appendix the
@@ -639,7 +642,7 @@ function budgetSection(r, sec, searchArea) {
   if (centre.length) sec.append(el("p", `Mapped only as a centre point in OpenStreetMap, so their area isn't counted: ${centre.map((x) => `${x.label.toLowerCase()} (${x.centre_only})`).join(", ")}.`, "made"));
   const topics = [...new Set([...b.rows, ...b.soft].filter((x) => x.ha > 0 && x.topic).map((x) => topicOf(x.topic)))];
   // No net outline when the net wasn't worked out (the run doesn't draw one); "at most" says so in the key.
-  const fig = figure("budget-map", `${nw.map_label ? "What's left (outlined in blue) and what" : "What"} was taken off, by topic. Soft constraints are dashed. Shapes are simplified for display.`,
+  const fig = figure("budget-map", `${nw.map_label ? "What's left (outlined in blue) and what" : "What"} was taken off, by theme. Soft constraints are dashed. Shapes are simplified for display.`,
     [["site", "The site"], ...(nw.map_label ? [["net", nw.map_label]] : []), ...topics.map((x) => [x, topicInfo(x).label])]);
   sec.append(fig.fig);
   return fig;

@@ -43,7 +43,7 @@ export const GUIDE = [
     lines: [
       "The run card shows the headline, then findings you can open, then what was checked and what wasn't.",
       "The slider sets how far out findings are shown, from on the site to the furthest check.",
-      "Findings are drawn on the map by topic; the key on the map turns topics on and off.",
+      "Findings are drawn on the map by theme; the key on the map turns themes on and off.",
     ],
   },
   {

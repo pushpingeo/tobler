@@ -170,7 +170,11 @@ export async function send(text, forModel = text, direct = null) {
       },
     });
     turnLog.reply = res.text;
-    turnLog.usage = res.usage;
+    // Turn usage counts every model call the turn made: the conversation's rounds and, when it ran a screen, the
+    // screen's (logged as screen_model_round). A run started from a button makes no conversation call, so it read 0.
+    turnLog.usage = turnUsage(res.usage, turnLog.events);
+    if (turnLog.usage.screen) turnLog.usage_parts = { conversation: res.usage, screen: turnLog.usage.screen };
+    delete turnLog.usage.screen;
     // When a card is the answer (a plan, a run), the reply shows only what the card doesn't say (2 Dec): often
     // nothing but "How I worked this out". The log and the analyst's memory keep the full text.
     const shown = res.shown ?? (res.text || "Done.");
@@ -200,6 +204,13 @@ export async function send(text, forModel = text, direct = null) {
     $("ask").classList.remove("busy");
     showTurnTop(asked);
   }
+}
+
+// A turn's tokens: the conversation's usage plus the screen's rounds, if any (returned as .screen for the parts).
+export function turnUsage(conv = {}, events = []) {
+  const screen = events.filter((e) => e.screen_model_round != null).reduce((a, e) => ({ input_tokens: a.input_tokens + (e.tokens_in || 0), output_tokens: a.output_tokens + (e.tokens_out || 0) }), { input_tokens: 0, output_tokens: 0 });
+  const has = screen.input_tokens + screen.output_tokens > 0;
+  return { input_tokens: (conv.input_tokens || 0) + screen.input_tokens, output_tokens: (conv.output_tokens || 0) + screen.output_tokens, ...(has ? { screen } : {}) };
 }
 
 function toolEvent(ev, turnLog, steps) {

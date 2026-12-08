@@ -10,7 +10,7 @@
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
 <link rel="stylesheet" href="css/base.css?v=6e0b3ae4">
-<link rel="stylesheet" href="css/sheet.css?v=fb58000d">
+<link rel="stylesheet" href="css/sheet.css?v=5fc381f6">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -25,23 +25,24 @@
   "./js/checks.js": "./js/checks.js?v=84ae49b0",
   "./js/config.js": "./js/config.js?v=748e321d",
   "./js/copylink.js": "./js/copylink.js?v=26ffb9c9",
-  "./js/datapack.js": "./js/datapack.js?v=3521f3c4",
+  "./js/datapack.js": "./js/datapack.js?v=46732228",
   "./js/datatools.js": "./js/datatools.js?v=7afc6ef5",
   "./js/developable.js": "./js/developable.js?v=1fdb97bd",
   "./js/disclaimer.js": "./js/disclaimer.js?v=8cfa6424",
   "./js/epsgtools.js": "./js/epsgtools.js?v=1a46e6a3",
-  "./js/findings.js": "./js/findings.js?v=aee247f9",
+  "./js/findings.js": "./js/findings.js?v=e1eba2de",
   "./js/gazetteer.js": "./js/gazetteer.js?v=8de7f9ff",
   "./js/layerfilter.js": "./js/layerfilter.js?v=276ac3fc",
   "./js/licence.js": "./js/licence.js?v=3385dd2d",
-  "./js/mapsheet.js": "./js/mapsheet.js?v=b727e54d",
+  "./js/mapsheet.js": "./js/mapsheet.js?v=c4d2f70e",
   "./js/nearness.js": "./js/nearness.js?v=f6f1de78",
   "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=ddcc426a",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
   "./js/presentation.js": "./js/presentation.js?v=f9a779b1",
   "./js/projectstore.js": "./js/projectstore.js?v=c0e11ae3",
+  "./js/qgisconnections.js": "./js/qgisconnections.js?v=4ac5e7b6",
   "./js/query.js": "./js/query.js?v=6a7d4571",
-  "./js/reach.js": "./js/reach.js?v=acbb76ab",
+  "./js/reach.js": "./js/reach.js?v=9c93c032",
   "./js/reference.js": "./js/reference.js?v=7ee917f4",
   "./js/relation.js": "./js/relation.js?v=1dfb524a",
   "./js/relevance.js": "./js/relevance.js?v=2ef50c8f",
@@ -49,7 +50,7 @@
   "./js/runnav.js": "./js/runnav.js?v=28104b64",
   "./js/runsource.js": "./js/runsource.js?v=20a90b0a",
   "./js/seriespage.js": "./js/seriespage.js?v=ac6132db",
-  "./js/share.js": "./js/share.js?v=2a6f9ed5",
+  "./js/share.js": "./js/share.js?v=a2558d87",
   "./js/siterole.js": "./js/siterole.js?v=22510630",
   "./js/storedruns.js": "./js/storedruns.js?v=0769a322",
   "./js/transform.js": "./js/transform.js?v=007b7bff",
@@ -65,7 +66,7 @@
 </script>
 <script type="application/json" id="asset-versions">
 {
- "skills/cartography/SKILL.md": "skills/cartography/SKILL.md?v=ad66df27",
+ "skills/cartography/SKILL.md": "skills/cartography/SKILL.md?v=19ba7b46",
  "skills/developable-area/SKILL.md": "skills/developable-area/SKILL.md?v=b8026fef",
  "skills/video-briefing/SKILL.md": "skills/video-briefing/SKILL.md?v=a4599ce7",
  "catalogue/anchors.json": "catalogue/anchors.json?v=4239096c",
@@ -102,7 +103,7 @@
   <a class="brand" href="./"><img src="img/tobler.svg" alt=""> Tobler</a>
   <nav id="views" class="views" aria-label="This run"></nav>
   <span class="bar-actions">
-    <button type="button" id="series" class="pending" title="One map sheet per topic, in the run's grid"><span class="ic ic-map" aria-hidden="true"></span><span class="long">Map series</span><span class="short">Maps</span></button>
+    <button type="button" id="series" class="pending" title="One map sheet per theme, in the run's grid"><span class="ic ic-map" aria-hidden="true"></span><span class="long">Map series</span><span class="short">Maps</span></button>
     <button type="button" id="copy" class="icon-only" title="Copy link"><span class="ic ic-link" aria-hidden="true"></span><span class="label">Copy link</span></button>
     <button type="button" id="data" title="Download this run's data: GeoPackage, CSVs and a QGIS project"><span class="ic ic-download" aria-hidden="true"></span><span class="long">Download data</span><span class="short">Data</span></button>
     <button type="button" id="print" class="primary" disabled><span class="ic ic-print" aria-hidden="true"></span><span class="long">Save as PDF</span><span class="short">PDF</span></button>
