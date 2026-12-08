@@ -86,7 +86,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(!(await strip()).shown, `${label}: a fresh run isn't marked out of date`);
   // The contamination checks apply on land in the UK, so their caveat shows once in the Checks section (24 Nov).
   const cav = await page.evaluate(() => [...document.querySelectorAll(".run .checks p.caveat")].map((p) => p.textContent));
-  check(cav.length === 1 && /^An early screen of open records, not a contaminated land report\./.test(cav[0]), `${label}: the contamination caveat shows once on the card (${cav.length})`);
+  // Other checks carry their own caveats (SEPA's records since tidy 1a; residential land since 8 Dec): each once.
+  const contam = cav.filter((t) => /^An early screen of open records, not a contaminated land report\./.test(t));
+  check(contam.length === 1 && new Set(cav).size === cav.length, `${label}: the contamination caveat shows once on the card, and no caveat twice (${cav.length}: ${cav.map((t) => t.slice(0, 30)).join(" | ")})`);
   await page.evaluate(() => { const c = document.querySelector(".run .checks"); if (c) c.open = true; });
   await page.locator(".run .checks").first().screenshot({ path: `/tmp/outofdate-${label}-checks.png` }).catch(() => {});
   const tree = () => page.evaluate(() => {
