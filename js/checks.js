@@ -255,6 +255,15 @@ export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
   return out;
 }
 
+// Lines as one multi-line with its box (an OpenStreetMap row's ways, for identity's touching test).
+function lineOf(geoms) {
+  const lines = geoms.flatMap((g) => (g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : []));
+  if (!lines.length) return null;
+  const bbox = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const l of lines) for (const [x, y] of l) { if (x < bbox[0]) bbox[0] = x; if (y < bbox[1]) bbox[1] = y; if (x > bbox[2]) bbox[2] = x; if (y > bbox[3]) bbox[3] = y; }
+  return { geometry: { type: "MultiLineString", coordinates: lines }, bbox };
+}
+
 // The layer a source reads, as identity sees it (js/identity.js): two bindings of one atlas record are one layer.
 export const layerOf = (src = {}) => (src.atlas_id ? `atlas:${src.atlas_id}` : src.osm ? `osm:${src.osm}` : `src:${src.region || src.label || "?"}`);
 // What a check reports for a source's layer: items are counted; lines are counted by name or strand; a network layer
@@ -306,8 +315,15 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
       // part_keys: the features this one stands for (the entity, step 4). Not "parts", which js/relation.js uses for how
       // many pieces a feature has. A layer whose publisher ids weren't unique this run has none (idsSetAside).
       const trusted = !(a.source.atlas_id && opts.setAside?.has(a.source.atlas_id));
+      // An OpenStreetMap line arrives as one row with its other ways as pieces (js/identity.js osmRows), each a part of
+      // the entity with its own key (the entity, step 6). For "same thing?" across layers it's the whole line, so a
+      // name-and-touching join can't depend on which way heads the row (Fable); the head keeps its own shape after.
+      const pieces = (x.pieces || []).filter((p) => p.part);
+      const whole = pieces.length ? lineOf([x.geometry, ...pieces.map((p) => p.geometry)]) : null;
       items.push({ ...x, code, src: si, layer: layerOf(a.source), kind: kindOf(plan, a.source), scheme: a.source.id_scheme || null, part: trusted ? x.part || null : null,
-        dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: x.part ? [x.part] : [], ...(a.query ? { query: a.query } : {}) });
+        dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: [x.part, ...pieces.map((p) => p.part)].filter(Boolean),
+        ...(whole ? { geometry: whole.geometry, bbox: whole.bbox, own_geometry: x.geometry, own_bbox: x.bbox } : {}),
+        piece_refs: pieces.map((p) => ({ osm_key: p.osm_key })), ...(a.query ? { query: a.query } : {}) });
     }
   }
   // A line layer's unnamed pieces are one line where they share a point (as OpenStreetMap's are, in js/osmchecks.js),
@@ -346,7 +362,9 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     const out = { ...head, ...(named ? { name: named.name, unnamed: false } : {}), code: head.code || parts.find((x) => x.code)?.code || null, part_keys: [...new Set(parts.flatMap((x) => x.part_keys))],
       // Every member's candidate or OSM id, so the run can find each part's evidence row (fault 64: the analyst and a
       // flag see the entity once, the map keeps every part).
-      part_refs: parts.map((x) => (x.cid ? { cid: x.cid } : x.osm_key ? { osm_key: x.osm_key } : null)).filter(Boolean) };
+      part_refs: parts.flatMap((x) => [x.cid ? { cid: x.cid } : x.osm_key ? { osm_key: x.osm_key } : null, ...(x.piece_refs || [])]).filter(Boolean) };
+    if (head.own_geometry) { out.geometry = head.own_geometry; out.bbox = head.own_bbox; }
+    delete out.own_geometry; delete out.own_bbox; delete out.piece_refs; delete out.pieces;
     delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km; delete out.kept_with; delete out.strand;
     out.same_by = parts.length > 1 ? [...g.why] : undefined;
     if (parts.length > 1) {

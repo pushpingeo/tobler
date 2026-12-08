@@ -493,7 +493,10 @@ function drawKey() {
     if (keyOpen === k) {
       const items = [...findings.values()].filter((f) => f.properties.theme === k)
         .sort((a, b) => (a.properties.surrounds ? 1e9 : a.properties.distance_km ?? 1e9) - (b.properties.surrounds ? 1e9 : b.properties.distance_km ?? 1e9))
-        .map((f) => ({ id: f.properties.id, name: f.properties.label, distance_km: f.properties.distance_km, around: !!f.properties.surrounds, dataset: f.properties.dataset, ...(f.properties.queries ? { queries: f.properties.queries } : {}), ...relationPart(f.properties) }));
+        .map((f) => ({ id: f.properties.id, name: f.properties.label, distance_km: f.properties.distance_km, around: !!f.properties.surrounds, dataset: f.properties.dataset, ...(f.properties.queries ? { queries: f.properties.queries } : {}),
+          // By entity (the entity, step 6: the key folded every unnamed "Stream" from one answer into "N parts"); a line's ways
+          // are pieces of it, not parts.
+          ...(f.properties.entities ? { entities: f.properties.entities } : {}), ...(/LineString/.test(f.geometry?.type || "") ? { line: true } : {}), ...relationPart(f.properties) }));
       li.append(featureList(items, { record: W.shownRun ? runs.get(W.shownRun)?.record : null, label: t.label }));
     }
     return li;
@@ -608,7 +611,7 @@ export function featureList(rawItems, { record = null, label = "" } = {}) {
     const sameAsLayer = one && f.name && f.name.replace(/\s*\([^()]*\)\s*$/, "").trim().toLowerCase() === layer.toLowerCase();
     const name = sameAsLayer && where ? "" : f.name || "Unnamed";
     // The layer goes on the row only when the list mixes layers, and not when it's the feature's name already.
-    const meta = [f.detail, f.parts > 1 ? `${f.parts} parts` : "", !one && layer && layer.toLowerCase() !== (f.name || "").toLowerCase() ? layer : ""].filter(Boolean).join(" · ");
+    const meta = [f.detail, f.parts > 1 && !f.line ? `${f.parts} parts` : "", !one && layer && layer.toLowerCase() !== (f.name || "").toLowerCase() ? layer : ""].filter(Boolean).join(" · ");
     const head = el("span", null, "feat-head");
     head.append(...(where ? [el("strong", where, "feat-dist")] : []), ...(name ? [el("span", name, "feat-name")] : []));
     b.append(head, ...(meta ? [el("span", meta, "feat-meta")] : []));

@@ -31,7 +31,7 @@ import * as K from "./checks.js";
 import { TOUCH_KM } from "./identity.js";
 import { areasNear, regionsNear } from "./ukareas.js";
 import { topicOf, TOPIC_IDS } from "./findings.js";
-import { osmAnswers } from "./osmchecks.js";
+import { osmAnswers, OSM_KINDS } from "./osmchecks.js";
 import { overpassQuery } from "./gazetteer.js";
 import { osmSnapshot } from "./osmsnapshot.js";
 // How long a run waits for Tobler's copy of OpenStreetMap (7 Dec; was the 20 s default of js/osmsnapshot.js).
@@ -774,9 +774,22 @@ export async function fetchLayers(run) {
       checked.push({ evidence: kind, dataset: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, result: a.features.length ? "features" : a.meta.capped ? "not checked" : "none found", ...(!a.features.length && a.meta.capped ? { why: "Only a sample came back from OpenStreetMap here, and none of it is within reach, so this isn't a clear none." } : {}), count: a.features.length, within_km: a.meta.fetched_km, checked_at: a.meta.checked_at, via: a.meta.via, ...(a.meta.data_as_of ? { data_as_of: a.meta.data_as_of } : {}), check: plan.check.id, query });
       // An OSM row is held by its kind and id: one element can be two kinds (a port and a ferry terminal), and the
       // rows' titles still join a few outputs until step 4 (Fable, step 3 review).
-      for (const f of a.features || []) { if (f.osm) { f.osm_key = `${kind}|${f.osm}`; f.part = `osm:${f.osm_key}`; } if (!f.bbox && f.geometry) { try { f.bbox = turf.bbox({ type: "Feature", properties: {}, geometry: f.geometry }); } catch { /* no box: measured as before */ } } }
-      capture(a.features.map((f) => ({ name: f.name, type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f), osm: f.osm_key,
-        source: { title: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, url: `https://www.openstreetmap.org/${f.osm}` } })), { theme: topicOf(plan.check.topic), query });
+      // A line's other ways (pieces) are parts of its entity (the entity, step 6): each held by its kind and id, and each
+      // its own evidence row, so the map draws the whole line and a flag highlights all of it. Homes' and buildings'
+      // pieces (network layers) stay shapes for the area budget.
+      const isLine = !!OSM_KINDS[kind]?.line;
+      const keyed = (x) => { if (x.osm) { x.osm_key = `${kind}|${x.osm}`; x.part = `osm:${x.osm_key}`; } };
+      for (const f of a.features || []) {
+        keyed(f);
+        if (isLine) for (const p of f.pieces || []) keyed(p);
+        if (!f.bbox && f.geometry) { try { f.bbox = turf.bbox({ type: "Feature", properties: {}, geometry: f.geometry }); } catch { /* no box: measured as before */ } }
+      }
+      const src = (x) => ({ title: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, url: `https://www.openstreetmap.org/${x.osm}` });
+      capture(a.features.flatMap((f) => [
+        { name: f.name, type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f), osm: f.osm_key, source: src(f) },
+        // A piece's own relation (measured in js/osmchecks.js), not the whole line's.
+        ...(isLine ? (f.pieces || []).filter((p) => p.osm_key).map((p) => ({ name: f.name, type: kind, geometry: p.geometry, distance_km: p.distance_km, extra: f.extra, ...relationPart(p), osm: p.osm_key, source: src(p) })) : []),
+      ]), { theme: topicOf(plan.check.topic), query });
     }
     onEvent({ type: "tool", name: "openstreetmap", input: { kinds }, ms: Date.now() - t0, baseline: true,
       output: Object.fromEntries([...got].map(([k, a]) => [k, a.not_checked ? `not checked (${a.not_checked})` : `${a.features.length} within ${a.meta.fetched_km} km, ${a.meta.via === "copy" ? `Tobler's copy${a.meta.data_as_of ? ` (data as of ${String(a.meta.data_as_of).slice(0, 10)})` : ""}` : "Overpass"}`])) });

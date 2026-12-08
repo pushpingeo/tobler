@@ -1907,4 +1907,39 @@ await test("the entity, step 4: two layers with one title (England's and Wales's
   for (const l of lines) assert.equal((l.match(/Old Mill|Tower/g) || []).length, 1, l);
 });
 
+await test("the entity, step 6: an OpenStreetMap stream in three ways is one entity, three evidence rows, one analyst line; a flag on any way is the whole stream", async () => {
+  const C = [-2.91, 53.31]; // its own site: Overpass answers are cached by query
+  const field = { id: "s6", name: "Stream field", feature: G.squareAround(C, 0.3, 0), origin: { method: "drawn" }, status: "accepted", edits: [] };
+  const [x0, y0] = C;
+  const w = (id, a, b) => ({ type: "way", id, tags: { waterway: "stream" }, geometry: [a, b].map(([lon, lat]) => ({ lon, lat })) });
+  // One stream across the site in three ways sharing end nodes.
+  const els = [w(902, [x0 - 0.001, y0 - 0.004], [x0 - 0.001, y0]), w(901, [x0 - 0.001, y0 - 0.02], [x0 - 0.001, y0 - 0.004]), w(903, [x0 - 0.001, y0], [x0 - 0.001, y0 + 0.02])];
+  // And three patches of homes (a network layer): one row, whose other patches stay shapes, not evidence.
+  const sq = (id, dx) => ({ type: "way", id, tags: { landuse: "residential" }, geometry: [[0, 0], [0.001, 0], [0.001, 0.001], [0, 0.001], [0, 0]].map(([a, b]) => ({ lon: x0 + 0.004 + dx + a, lat: y0 + b })) });
+  els.push(sq(951, 0), sq(952, 0.002), sq(953, 0.004));
+  const quiet = async (tool, args) => (tool === "fetch_features" ? { returned: 0, features: [] } : atlas(tool, args));
+  const fetchFn = async (url) => ({ ok: true, json: async () => (/overpass|interpreter|kumi/i.test(String(url)) ? { elements: els } : { samples: [] }) });
+  const h = { ...host(), atlas: quiet, fetchFn, osmSnapshot: null };
+  const svc = createScreening({ host: h, table, skill, callClaude: async () => (final("Nothing.\n\n```json\n{\"flags\":[],\"data_gaps\":[],\"checked\":[]}\n```")), onRun: () => {} });
+  await svc.screen({ asset_type: "other", planned: "offices" }, field);
+  const rec = [...svc.runs.values()].at(-1);
+  const r = rec.tobler_run;
+  const wc = r.checks.find((c) => c.id === "water.watercourses");
+  assert.equal(wc.count, 1, "one stream");
+  assert.equal(wc.features.length, 1);
+  const ent = wc.features[0];
+  assert.equal(ent.part_fids?.length, 2, "its two other ways, by map id");
+  assert.ok(!ent.more_parts, "a line's ways aren't 'parts' to the analyst");
+  const rows = rec.features.filter((f) => f.properties.role === "evidence" && f.properties.type === "watercourse");
+  assert.equal(rows.length, 3, "every way is on the map");
+  assert.ok(rows.every((f) => f.properties.entities?.includes(ent.entity)), "each way carries the entity");
+  assert.equal(ent.entity, "e:osm:watercourse|way/901", "the entity id is its lowest way, whichever heads it");
+  // A flag citing a way that isn't the head cites the stream once and highlights all three ways.
+  const ev = rec.features.filter((f) => f.properties.role === "evidence");
+  const t = traceResult([{ risk: "A stream", topic: "water", evidence: [ent.part_fids[0]] }], ev, { reach_km: 2 }, { checks: r.checks });
+  assert.equal(t.flags[0].evidence.length, 1);
+  assert.equal(t.flags[0].evidence[0].fid, ent.fid);
+  assert.equal(t.flags[0].fids.length, 3);
+  assert.equal(ev.filter((f) => f.properties.type === "homes").length, 1, "homes' patches aren't parts (network layers keep the old merging)");
+});
 console.log(`${passed} ntrrun tests passed`);

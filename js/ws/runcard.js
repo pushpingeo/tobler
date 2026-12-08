@@ -509,7 +509,8 @@ export function paintRun(entry) {
             entry.openCheck = open() ? null : c.id;
             if (W.focusOwner?.closest(".run")) setFocus(null);
             paintChecksOpen(card, entry);
-            if (open()) showFeatureSet(record, feats.map((f) => f.fid).filter(Boolean), { fit: !phone });
+            // Every part of each entity (the entity, step 6: a stream's every way, a site's every parcel).
+            if (open()) showFeatureSet(record, feats.flatMap((f) => [f.fid, ...(f.part_fids || [])]).filter(Boolean), { fit: !phone });
             else showHighlight([]);
           };
           line.addEventListener("click", toggle);

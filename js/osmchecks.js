@@ -6,7 +6,7 @@
 import { osmRows } from "./identity.js";
 import * as turf from "./vendor/turf.js";
 import { geometryDistanceKm } from "./datatools.js";
-import { relationFieldsAll } from "./relation.js";
+import { relationFields, relationFieldsAll } from "./relation.js";
 
 // The kinds a check can ask for (catalogue/config/checks.json "osm"). sel: Overpass selectors (the bbox is added);
 // match: the same rule on a feature's tags, to sort one combined answer back into kinds; name: a fallback name.
@@ -200,6 +200,9 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
     }
     // How each sits against the site, the pieces of one thing taken together (js/relation.js).
     for (const f of features) Object.assign(f, relationFieldsAll(site.geometry, [f.geometry, ...(f.pieces || []).map((x) => x.geometry)], f.distance_km));
+    // A line's pieces are parts of the entity, each its own evidence row (the entity, step 6), so each says how it sits
+    // too: measured against the site only where it's at 0 km (relationFields decides the rest by distance).
+    if (def.line) for (const f of features) for (const p of f.pieces || []) Object.assign(p, relationFields(site.geometry, p.geometry, p.distance_km));
     out.set(k, { features, meta: { dataset: via === "copy" ? copyTitle(k, source.data_as_of) : osmTitle(k), publisher: "OpenStreetMap contributors", licence: "ODbL 1.0 (© OpenStreetMap contributors)", checked_at: checkedAt, capped, fetched_km: within, ...source } });
   }
   }
