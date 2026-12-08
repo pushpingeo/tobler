@@ -2,6 +2,7 @@
 // map, and what the rest of the page may ask of it (fitTo, flyToPoint, showHighlight… near the end). MapLibre and
 // Terra Draw are called here and in the drawing functions of ws/places.js; nowhere else, bar the list in
 // docs/decisions.md ("Step 5", under work package R).
+import { sameFeatureInParts } from "../joins.js";
 import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
 import * as turf from "../vendor/turf.js";
 import * as R from "../reference.js";
@@ -578,14 +579,12 @@ const layerTitle = (f) => String(f.dataset || f.publisher || "").replace(/\s*\([
 // per entity, so a row with an entity id stands alone (two septic tanks with one activity name are two, not "2 parts").
 // A row with neither (a class or boundary list, the conversation's own finds) groups by name and layer name as before.
 export function groupParts(items) {
-  const rows = [], by = new Map();
+  const rows = [];
   for (const f of items) {
-    const k = f.entity ? `e|${f.entity}` : `${String(f.name || "").toLowerCase()}|${(f.queries || []).join(",") || layerTitle(f).toLowerCase()}`;
-    const g = f.name ? by.get(k) : null;
+    // The rule is js/joins.js's (Fable: a key on the whole list of queries split a feature the analyst had asked for again).
+    const g = f.name ? rows.find((r) => sameFeatureInParts(r, f, layerTitle)) : null;
     if (g) { g.parts++; if (f.id) g.ids.push(f.id); if (!g.id && f.id) g.id = f.id; continue; }
-    const row = { ...f, parts: 1, ids: f.id ? [f.id] : [] };
-    rows.push(row);
-    if (f.name) by.set(k, row);
+    rows.push({ ...f, parts: 1, ids: f.id ? [f.id] : [] });
   }
   return rows;
 }

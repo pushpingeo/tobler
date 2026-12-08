@@ -669,7 +669,8 @@ await test("offshore baseline also reads water depth and AIS vessel traffic, in 
   // The boundaries tool asks each source on its own (step 4's gate: one query for all made them one source in the report).
   const bRows = r.checked.filter((c) => c.check === "context.boundaries");
   assert.ok(bRows.length >= 2, "countries and maritime boundaries");
-  for (const c of bRows) assert.equal(c.query, `q:boundaries:${c.dataset}`);
+  const { BOUNDARY_SOURCES } = await import("../js/boundaries.js");
+  for (const c of bRows) assert.equal(c.query, `q:boundaries:${BOUNDARY_SOURCES.find((x) => x.title === c.dataset).id}`);
   const { sourcesOf } = await import("../js/report.js");
   const named = sourcesOf(rec).map((x) => x.dataset);
   for (const c of bRows.filter((x) => x.result !== "not checked")) assert.ok(named.includes(c.dataset), c.dataset);

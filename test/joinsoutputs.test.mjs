@@ -87,6 +87,42 @@ await test("the data pack: each layer keeps its own licence rule (Rob, 8 Dec), i
   if (readme) assert.match(String(typeof readme === "string" ? readme : new TextDecoder().decode(readme)), /Listed Buildings: 1 feature \(not stated\)/);
 });
 
+await test("Fable's review: a check citing the boundaries tool's joined source adds no \"A; B\" row to the report", () => {
+  const rec = { features: [{ type: "Feature", geometry: null, properties: { role: "evidence", fid: "E1", name: "France", distance_km: 3, dataset: "Countries", queries: ["q:boundaries:countries"] } }],
+    tobler_run: { checks: [{ id: "context.boundaries", state: "found", source: { tool: "boundaries", dataset: "Countries; Maritime" }, features: [{ fid: "E1" }],
+      sources: [{ tool: "boundaries", dataset: "Countries", query: "q:boundaries:countries", state: "answered" }, { tool: "boundaries", dataset: "Maritime", query: "q:boundaries:maritime", state: "answered" }] }],
+      flags: [{ id: "F-01", fids: [], evidence: [{ check: "context.boundaries", dataset: "Countries; Maritime", traced: true }] }],
+      checked: [{ dataset: "Countries", result: "features", query: "q:boundaries:countries" }, { dataset: "Maritime", result: "features", query: "q:boundaries:maritime" }] } };
+  assert.deepEqual(sourcesOf(rec).map((x) => x.dataset), ["Countries", "Maritime"]);
+  // A record from before (the joined source alone, no query ids) is split by title, as it always was.
+  const old = { ...rec, features: [], tobler_run: { ...rec.tobler_run, checks: [{ ...rec.tobler_run.checks[0], sources: undefined }], checked: rec.tobler_run.checked.map(({ query, ...c }) => c) } };
+  assert.deepEqual(sourcesOf(old).map((x) => x.dataset), ["Countries", "Maritime"]);
+});
+
+await test("Fable's review: two of the analyst's layers with one title keep two source rows and two licence rules", () => {
+  const row = (fid, q, licence, lon) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lon, 51.66] }, properties: { role: "evidence", fid, name: fid, distance_km: 0.5, theme: "heritage", dataset: T, publisher: "P", licence, queries: [q] } });
+  const rec = { ...sameTitleRecord(), features: [site, row("E1", "q:an:B1", OGL, -1.2), row("E2", "q:an:B2", "All rights reserved", -1.21)],
+    tobler_run: { ...sameTitleRecord().tobler_run, checks: [], flags: [], checked: [] } };
+  const pack = buildPack(rec, { full: true, SQL, projector: P, grids, services: new Map(), now: "2026-12-08T13:00:00.000Z" });
+  assert.deepEqual([pack.summary.copied, pack.summary.notCopied], [1, 1], "the rights-reserved layer isn't copied under the other's OGL");
+  assert.equal(sourcesOf({ ...rec, tobler_run: { ...rec.tobler_run, flags: [{ id: "F-01", fids: ["E1", "E2"], evidence: [{ fid: "E1", dataset: T, traced: true }, { fid: "E2", dataset: T, traced: true }] }] } }).length, 2);
+});
+
+await test("Fable's review: no query or entity id in re-assess's message or the MCP reply", async () => {
+  const { reassess } = await import("../js/ntrrun.js");
+  const { screenText } = await import("../mcp/replies.mjs");
+  const rec = JSON.parse(JSON.stringify({ ...sameTitleRecord(), tobler_run: { ...sameTitleRecord().tobler_run, checks: sameTitleRecord().tobler_run.checks.map((c) => ({ ...c, features: c.features.map((f) => ({ ...f, entity: `e:atlas:${c.id}|ID=1` })) })),
+    site: { name: "Culham", summary: "s", footprint: "f", setting: "land", asset_label: "x", stage: "early" }, reach: { ladder: [0.5, 1, 2] }, data_gaps: [], assessments: [] } }));
+  let sent = "";
+  const call = async (req) => { sent = JSON.stringify(req); return { content: [{ type: "text", text: "ok\n```json\n{\"flags\":[],\"data_gaps\":[]}\n```" }], usage: {} }; };
+  await reassess({ record: rec, km: 2, skill: { name: "ntr-screening", version: "1" }, callClaude: call });
+  assert.ok(sent.length > 100);
+  assert.ok(!/\bq:(eng|wal|an|in|sea|osm|boundaries)|\be:atlas/.test(sent), "re-assess's message holds no ids");
+  const text = screenText({ site: "Culham", scope: "s", distances: "d", flags: [{ risk: "r", nearest_of_each: "Old Mill, 400 m (Listed Buildings); Tower, 450 m (Listed Buildings)", evidence: [] }], checked: rec.tobler_run.checked });
+  assert.ok(!/\bq:|\be:atlas/.test(text));
+  assert.match(text, /Nearest of each: Old Mill, 400 m/);
+});
+
 // The share link (tobler-run/3): what travels keeps its query ids, and only the map ids whose shapes travel too.
 const viaLink = async (rec) => decodeRun(await encodeRun(slimRun(rec, { now: () => "2026-12-08T13:00:00Z" })));
 

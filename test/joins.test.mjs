@@ -86,8 +86,37 @@ test("a checked row's query names its source; a brought-in one its atlas id", ()
   const J = runJoins(record(true));
   assert.equal(J.sourceOfQuery("q:wal|").atlas_id, "wal");
   assert.equal(J.sourceOfQuery("q:in:pipe").atlas_id, "pipe");
-  assert.equal(J.sourceOfQuery("q:an:B3"), null);
+  assert.deepEqual(J.sourceOfQuery("q:an:B3"), { query: "q:an:B3" }, "a layer no check names is its query, never its title");
   assert.equal(J.sourceOfQuery(undefined), null);
+});
+
+test("Fable's review: one feature in parts by entity, else any answer in common, else name and layer as before", async () => {
+  const { sameFeatureInParts } = await import("../js/joins.js");
+  const a = { name: "Castledike Wood", queries: ["q:aw|NAME"] }, b = { name: "Castledike Wood", queries: ["q:aw|NAME", "q:an:B1"] };
+  assert.ok(sameFeatureInParts(a, b), "the analyst asked the layer again: still one wood in parts");
+  assert.ok(!sameFeatureInParts(a, { name: "Castledike Wood", queries: ["q:other|"] }), "another layer's wood of that name is another wood");
+  assert.ok(!sameFeatureInParts({ name: "Sewage", entity: "e:atlas:S|N=1" }, { name: "Sewage", entity: "e:atlas:S|N=2" }), "two tanks with one name are two");
+  assert.ok(sameFeatureInParts({ name: "Flood Zone 3", publisher: "EA" }, { name: "flood zone 3", publisher: "EA" }), "no ids: name and layer, as before");
+});
+
+test("Fable's review: two checks sharing a query name the listing one, in the run and in a link alike", () => {
+  const shared = { query: "q:L|N", dataset: "L" };
+  const row = { fid: "E11", dataset: "L", queries: ["q:L|N"] };
+  const run = { features: [{ properties: { role: "evidence", ...row } }], tobler_run: { checks: [{ id: "A", sources: [shared], features: [] }, { id: "B", sources: [shared], features: [{ fid: "E11" }] }], flags: [] } };
+  const link = { ...run, tobler_run: { ...run.tobler_run, checks: [{ id: "A", sources: [shared], features: [] }, { id: "B", sources: [shared], features: [], fids_also: ["E11"] }] } };
+  assert.deepEqual(runJoins(run).checksOf(row), ["B"]);
+  assert.deepEqual(runJoins(link).checksOf(row), ["B"]);
+});
+
+test("a map series' worth of joins (2,500 rows, 60 checks, 15 flags) stays well inside a frame budget", () => {
+  const checks = Array.from({ length: 60 }, (_, i) => ({ id: `c${i}`, sources: [{ query: `q:L${i}|`, dataset: `L${i}` }], features: Array.from({ length: 20 }, (_, k) => ({ fid: `E${i * 40 + k + 1}` })) }));
+  const features = Array.from({ length: 2500 }, (_, i) => ({ properties: { role: "evidence", fid: `E${i + 1}`, dataset: `L${i % 60}`, queries: [`q:L${i % 60}|`] } }));
+  const flags = Array.from({ length: 15 }, (_, i) => ({ id: `F-${i}`, fids: [`E${i * 7 + 1}`], evidence: [{ check: `c${i}` }] }));
+  const rec = { features, tobler_run: { checks, flags } };
+  const t = performance.now();
+  for (let sheet = 0; sheet < 14; sheet++) { const J = runJoins(rec); for (const f of features) { J.flagOf(f.properties); J.flagsOf(f.properties); J.checksOf(f.properties); J.sourceOf(f.properties); } }
+  const ms = performance.now() - t;
+  assert.ok(ms < 1500, `14 sheets took ${Math.round(ms)} ms (before Fable's review: about 190 ms for one)`);
 });
 
 // Invariant 13, joins (the entity, step 4): outside js/joins.js no code joins records by dataset title, as a map key
@@ -99,8 +128,9 @@ test("invariant 13: no join by dataset title outside js/joins.js", () => {
     ["js/bringin.js", "used.add(`${s.dataset}|${s.publisher", "the offer matches other catalogue records (another title for the same data), not the run's own records"],
     ["js/bringin.js", "used.add(`${c.dataset}|${c.publisher", "as above"],
     ["js/mapsheet.js", "l.layer || `${l.dataset}|${l.publisher}`", "planSheet's fallback for evidence given without a layer key (sheetInputs always sets one)"],
+    ["js/ntrrun.js", ": norm(dataset)}|${norm(c.name)}", "capture's old key for a row with no layer id (the analyst's finds, boundaries); atlas rows key by layer"],
   ];
-  const KEY = /\.(get|has|set)\(\s*[A-Za-z_$][\w$.?]*\.dataset\s*[,)]|\[\s*[A-Za-z_$][\w$.?]*\.dataset\s*\]|\$\{\s*[A-Za-z_$][\w$.?]*\.dataset\s*\}\|/;
+  const KEY = /\.(get|has|set)\(\s*[A-Za-z_$][\w$.?]*\.dataset\s*[,)]|\[\s*[A-Za-z_$][\w$.?]*\.dataset\s*\]|\$\{\s*[A-Za-z_$][\w$.?]*\.dataset\s*\}\||\$\{[^}]*norm\([\w$.?]*dataset\)\}\|/;
   const EQ = /[\w$.?]*\.(dataset|title)\s*[!=]==\s*[A-Za-z_$][\w$.?]*\.(dataset|title)\b/;
   const files = [...readdirSync(new URL("../js", import.meta.url), { recursive: true })].filter((f) => /\.m?js$/.test(f) && !f.startsWith("vendor") && f !== "joins.js").map((f) => `js/${f}`)
     .concat(readdirSync(new URL("../mcp", import.meta.url)).filter((f) => /\.m?js$/.test(f)).map((f) => `mcp/${f}`));

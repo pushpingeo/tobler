@@ -44,12 +44,17 @@ export function runJoins(record) {
   const flags = r.flags || [];
   const byQuery = new Map(); // query → [{ check, source }]
   for (const c of checks) for (const s of srcsOf(c)) if (s.query) { if (!byQuery.has(s.query)) byQuery.set(s.query, []); byQuery.get(s.query).push({ check: c, source: s }); }
+  const order = new Map(checks.map((c, i) => [c.id, i]));
+  const inOrder = (ids) => [...ids].sort((a, b) => order.get(a) - order.get(b));
   const listed = new Map(); // fid → [check ids], in plan order
-  for (const c of checks) for (const f of c.features || []) if (f?.fid) { const k = up(f.fid); if (!listed.has(k)) listed.set(k, []); if (!listed.get(k).includes(c.id)) listed.get(k).push(c.id); }
+  // A link keeps the first ten of a check's features, and fids_also: the other ones whose shapes travel (a flag's
+  // evidence), so a row stays its listing check's in a link as in the run (Fable, step 4 review: two checks sharing a
+  // query named the first in the link and the listing one in the run).
+  for (const c of checks) for (const fid of [...(c.features || []).map((f) => f?.fid), ...(c.fids_also || [])]) if (fid) { const k = up(fid); if (!listed.has(k)) listed.set(k, []); if (!listed.get(k).includes(c.id)) listed.get(k).push(c.id); }
   const viaQuery = (row) => {
-    const ids = [];
-    for (const q of row?.queries || []) for (const { check } of byQuery.get(q) || []) if (!ids.includes(check.id)) ids.push(check.id);
-    return checks.map((c) => c.id).filter((id) => ids.includes(id));
+    const ids = new Set();
+    for (const q of row?.queries || []) for (const { check } of byQuery.get(q) || []) ids.add(check.id);
+    return inOrder(ids);
   };
   const checksOf = (row) => { const l = listed.get(up(row?.fid)); return l?.length ? [...l] : viaQuery(row); };
   const checkOf = (row) => { const l = listed.get(up(row?.fid)); if (l?.length) return l[0]; const q = viaQuery(row); return q.length === 1 ? q[0] : null; };
@@ -57,59 +62,76 @@ export function runJoins(record) {
   const rowsOf = (id) => {
     const c = checks.find((x) => x.id === id);
     if (!c) return [];
-    const fids = new Set((c.features || []).map((f) => up(f?.fid)).filter(Boolean));
     const qs = new Set(srcsOf(c).map((s) => s.query).filter(Boolean));
-    return rows.filter((p) => fids.has(up(p.fid)) || (p.queries || []).some((q) => qs.has(q)));
+    return rows.filter((p) => (listed.get(up(p.fid)) || []).includes(id) || (p.queries || []).some((q) => qs.has(q)));
   };
   // Every check that read the row (listed or held by its queries), for a flag citing a whole check: rowsOf's reading.
-  const readBy = (row) => { const l = listed.get(up(row?.fid)) || []; return checks.map((c) => c.id).filter((id) => l.includes(id) || viaQuery(row).includes(id)); };
+  const readBy = (row) => inOrder(new Set([...(listed.get(up(row?.fid)) || []), ...viaQuery(row)]));
   const flagsOf = flagsBy(flags, readBy);
   const flagOf = firstFlag(flags, readBy);
-  // A query's own source: a check's sources[] row, or a layer no check names (q:in:<atlas id>).
+  // A query's own source: a check's sources[] row; a layer no check names, by its atlas id (q:in:<atlas id>) or, with
+  // none, by the query itself (the analyst's q:an:<dataset id>, a boundary source): never by its title (Fable).
   const sourceOfQuery = (q) => {
     if (!q) return null;
     const hit = byQuery.get(q)?.[0];
     if (hit) return hit.source;
     const m = /^q:in:(.+)$/.exec(q);
-    return m ? { atlas_id: m[1], query: q } : null;
+    return m ? { atlas_id: m[1], query: q } : { query: q };
   };
   const sourceOf = (row) => {
     for (const q of row?.queries || []) { const hit = byQuery.get(q)?.[0]; if (hit) return hit.source; }
     // A layer no check names: brought in (q:in:<atlas id>) or the analyst's own (q:an:<dataset id>, no atlas id here).
     const q = (row?.queries || [])[0];
     if (!q) return null;
-    const m = /^q:in:(.+)$/.exec(q);
-    return { ...(m ? { atlas_id: m[1] } : {}), dataset: row.dataset || "", publisher: row.publisher || "", licence: row.licence || "", query: q };
+    return { ...sourceOfQuery(q), dataset: row.dataset || "", publisher: row.publisher || "", licence: row.licence || "" };
   };
   return { legacy: false, checksOf, checkOf, rowsOf, flagsOf, flagOf, sourceOf, sourceOfQuery, layerKey };
 }
 
-// The key a source is one layer by, for tables of sources and the licence rule: its atlas id; else, for a tool with no
-// layer of its own (boundaries, elevation) or a row with no id, its tool and title.
-export const layerKey = (s) => (s?.atlas_id ? `atlas:${s.atlas_id}` : `${s?.tool || ""}|${s?.dataset || ""}`);
+// The key a source is one layer by, for tables of sources and the licence rule: its atlas id; else its query (OSM by
+// kind, a boundary source, the analyst's own layer; Fable: two of the analyst's layers with one title were one licence
+// rule); else, for a tool's joined source (boundaries, elevation) or a row with no id, its tool and title.
+export const layerKey = (s) => (s?.atlas_id ? `atlas:${s.atlas_id}` : s?.query && !s?.tool ? `q|${s.query}` : `${s?.tool || ""}|${s?.dataset || ""}`);
+
+// Whether two rows of a list are one feature in parts (the card's and the map key's "2 parts"; Rob, 24 Nov): the same
+// entity; else the same name from the same answer (any query in common); else, with no ids at all (the conversation's
+// own finds, a class list), the same name and layer name, as before step 4. Two entities are never one.
+export function sameFeatureInParts(a, b, layerName = (x) => String(x.dataset || x.publisher || "")) {
+  if (a.entity || b.entity) return !!a.entity && a.entity === b.entity;
+  if (!a.name || String(a.name).toLowerCase() !== String(b.name || "").toLowerCase()) return false;
+  const qa = a.queries || [], qb = b.queries || [];
+  if (qa.length || qb.length) return qa.some((q) => qb.includes(q));
+  return layerName(a).toLowerCase() === layerName(b).toLowerCase();
+}
 
 // Flags citing a row, in flag order: by its fid, or by a check that read it (a finding citing a whole check takes
 // every feature that check read).
+// Indexed once per record (Fable: scanning every flag for every row cost seconds over a map series on a phone).
+function flagIndex(flags) {
+  const byFid = new Map(), byCheck = new Map();
+  const put = (m, k, i) => { if (!m.has(k)) m.set(k, []); if (m.get(k).at(-1) !== i) m.get(k).push(i); };
+  flags.forEach((fl, i) => {
+    for (const x of fl.fids || []) if (x) put(byFid, up(x), i);
+    for (const e of fl.evidence || []) { if (e.fid) put(byFid, up(e.fid), i); if (e.check) put(byCheck, e.check, i); }
+  });
+  return { byFid, byCheck };
+}
 function flagsBy(flags, readBy) {
+  const ix = flagIndex(flags);
   return (row) => {
-    const out = [];
-    const mine = readBy(row);
-    for (const fl of flags) {
-      const byFid = (fl.fids || []).some((x) => up(x) === up(row?.fid)) || (fl.evidence || []).some((e) => e.fid && up(e.fid) === up(row?.fid));
-      const byCheck = (fl.evidence || []).some((e) => e.check && mine.includes(e.check));
-      if ((byFid || byCheck) && fl.id && !out.includes(fl.id)) out.push(fl.id);
-    }
-    return out;
+    const at = new Set(ix.byFid.get(up(row?.fid)) || []);
+    for (const c of readBy(row)) for (const i of ix.byCheck.get(c) || []) at.add(i);
+    return [...at].sort((a, b) => a - b).map((i) => flags[i].id).filter((id, k, all) => id && all.indexOf(id) === k);
   };
 }
 function firstFlag(flags, readBy) {
-  const idOf = (fl, i) => fl.id || `F-${String(i + 1).padStart(2, "0")}`;
+  const ix = flagIndex(flags);
+  const idOf = (i) => flags[i].id || `F-${String(i + 1).padStart(2, "0")}`;
   return (row) => {
-    const i = flags.findIndex((fl) => (fl.fids || []).some((x) => up(x) === up(row?.fid)) || (fl.evidence || []).some((e) => e.fid && up(e.fid) === up(row?.fid)));
-    if (i >= 0) return { flag_rank: i, flag: idOf(flags[i], i) };
-    const mine = readBy(row);
-    const j = flags.findIndex((fl) => (fl.evidence || []).some((e) => e.check && mine.includes(e.check)));
-    return j >= 0 ? { flag_rank: j, flag: idOf(flags[j], j) } : null;
+    const i = ix.byFid.get(up(row?.fid))?.[0];
+    if (i != null) return { flag_rank: i, flag: idOf(i) };
+    const j = Math.min(...readBy(row).map((c) => ix.byCheck.get(c)?.[0] ?? Infinity));
+    return Number.isFinite(j) ? { flag_rank: j, flag: idOf(j) } : null;
   };
 }
 

@@ -76,7 +76,9 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
       // The nearest ten of each check's features travel in a link, by name (the shapes behind the flags travel anyway),
       // with the map id only where its shape travels too (a flag's evidence): a link's joins never point at a missing row.
       // Entity ids stay in the run until something in a link reads them (Fable: they'd double a long link's size).
-      ...(c.features?.length ? { features: c.features.slice(0, 10).map((f) => ({ ...pick(f, ["name", "distance_km", "around", "coverage", "detail", "publisher", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"]), ...(f.fid && flagged.has(f.fid) ? { fid: f.fid } : {}) })), features_total: c.features.length } : {}),
+      ...(c.features?.length ? { features: c.features.slice(0, 10).map((f) => ({ ...pick(f, ["name", "distance_km", "around", "coverage", "detail", "publisher", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"]), ...(f.fid && flagged.has(f.fid) ? { fid: f.fid } : {}) })), features_total: c.features.length,
+        // The check's other features whose shapes travel, by map id only, so a link's joins name the same check as the run's.
+        ...((also) => (also.length ? { fids_also: also } : {}))(c.features.slice(10).map((f) => f.fid).filter((fid) => fid && flagged.has(fid))) } : {}),
       ...(c.why ? { why: String(c.why).slice(0, 160) } : {}), ...(c.source ? { source: pick(c.source, ["atlas_id", "tool", "dataset", "publisher", "licence", "checked_at", "query"]) } : {}),
       ...(c.sources?.length ? { sources: c.sources.map((x) => pick(x, ["region", "atlas_id", "dataset", "publisher", "licence", "checked_at", "state", "completeness", "query", "ids_set_aside"])) } : {}) })),
       checks_scale: r.checks_scale, ...pick(r, ["checks_version", "checks_merge_shapes", "no_check_topics", "topic_labels"]) } : {}),

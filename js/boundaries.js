@@ -12,7 +12,9 @@ export const MARITIME_BOUNDARIES = {
   id: "9760b5061ea298eb", title: "Maritime Boundaries (v12, world, 2023)", publisher: "Flanders Marine Institute (VLIZ) - Marine Regions",
   licence: "CC-BY 4.0 (marineregions.org)", attribution: "Flanders Marine Institute (2023). Maritime Boundaries Geodatabase, version 12. marineregions.org",
 };
-export const COUNTRIES_SOURCE = { title: "Natural Earth 1:10m countries (Tobler reference)", publisher: "Natural Earth", licence: "Public domain" };
+export const COUNTRIES_SOURCE = { id: "natural-earth-10m-countries", title: "Natural Earth 1:10m countries (Tobler reference)", publisher: "Natural Earth", licence: "Public domain" };
+// The tool's sources, each with its own code: a run's query for each is q:boundaries:<id> (the entity, step 4).
+export const BOUNDARY_SOURCES = [COUNTRIES_SOURCE, MARITIME_BOUNDARIES];
 export const BOUNDARY_CAVEAT = "Indicative only: boundaries are approximate and have no legal standing. Marine Regions' data is not for legal, resource-exploration or navigation purposes; Natural Earth's countries are good to about a kilometre.";
 
 // Only the part of a big polygon near the site (the vendored Turf has intersect, not bboxClip).

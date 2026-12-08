@@ -194,11 +194,13 @@ const km2m = (km) => (km == null || !Number.isFinite(+km) ? null : Math.round(+k
 // OpenStreetMap, Tobler's own tools).
 export function sourcesOfRun(record) {
   const r = record.tobler_run;
+  const J = runJoins(record);
   const byKey = new Map();
   const add = (s, checkId) => {
     if (!s?.dataset && !s?.atlas_id) return;
-    const key = s.atlas_id || `${s.tool || ""}|${s.dataset}`;
-    if (!byKey.has(key)) byKey.set(key, { atlas_id: s.atlas_id || "", tool: s.tool || "", dataset: s.dataset || "", publisher: s.publisher || "", licence: s.licence || "", queried: isoDay(s.checked_at), checks: [] });
+    // One row per layer, by js/joins.js's key (atlas id, else query); a record from before step 4 as it always was.
+    const key = J.legacy ? s.atlas_id || `${s.tool || ""}|${s.dataset}` : J.layerKey(s);
+    if (!byKey.has(key)) byKey.set(key, { atlas_id: s.atlas_id || "", tool: s.tool || "", dataset: s.dataset || "", publisher: s.publisher || "", licence: s.licence || "", queried: isoDay(s.checked_at), checks: [], ...(s.query ? { query: s.query } : {}) });
     const x = byKey.get(key);
     if (checkId && !x.checks.includes(checkId)) x.checks.push(checkId);
     if (!x.licence && s.licence) x.licence = s.licence;
@@ -207,7 +209,6 @@ export function sourcesOfRun(record) {
   for (const c of r.checks || []) for (const s of c.sources?.length ? c.sources : c.source ? [c.source] : []) add(s, c.id);
   // Features from layers no check names (brought in after an offer, the analyst's own): their own layer, by its query
   // (js/joins.js; by title for a record from before step 4).
-  const J = runJoins(record);
   const layerOf = new Map([...byKey.values()].map((x) => [J.layerKey(x), x]));
   for (const f of record.features || []) {
     const p = f.properties || {};
@@ -217,7 +218,7 @@ export function sourcesOfRun(record) {
     // A check's record with no licence takes the one its features carry (each feature keeps its source's licence).
     const had = layerOf.get(k);
     if (had) { if (!had.licence && p.licence) had.licence = p.licence; continue; }
-    add({ ...(src?.atlas_id ? { atlas_id: src.atlas_id } : {}), dataset: p.dataset, publisher: p.publisher, licence: p.licence, checked_at: p.checked_at });
+    add({ ...(src?.atlas_id ? { atlas_id: src.atlas_id } : {}), ...(src?.query && !src?.tool ? { query: src.query } : {}), dataset: p.dataset, publisher: p.publisher, licence: p.licence, checked_at: p.checked_at });
     const added = [...byKey.values()].at(-1);
     layerOf.set(k, added);
   }

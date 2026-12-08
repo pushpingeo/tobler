@@ -11,7 +11,7 @@ import * as U from "./units.js";
 import { buildScreenConfig, catalogueOf, assetTableOf, irzKeysFor, configRef } from "./screenconfig.js";
 import * as CC from "./countryconfig.js";
 import { LADDER, ASSET_TYPES, MAX_KM, chooseAsset, readDistances, distancesFromInputs, resolveReaches, practiceIndex, changeLines, reachRecord, reachLine, changesLine, runBand, runDistancesLine, runFurthest, isLegacy, ladderBand, kmText } from "./reach.js";
-import { nearestBoundaries } from "./boundaries.js";
+import { nearestBoundaries, BOUNDARY_SOURCES } from "./boundaries.js";
 import { DISCLAIMER } from "./disclaimer.js";
 // The caveat for a screen of something the profile isn't built for, when the profile doesn't give its own words.
 export const OUTSIDE_PROFILE = "A general screen: the method wasn't built for this kind of development, so treat it as a first look.";
@@ -453,7 +453,8 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
       if (own && layer && seen.has(own) && !sameSpot(rowBox.get(own), boxOf(c.geometry))) { untrusted.add(layer); own = null; }
       // The old key is registered for every row too, so a layer whose ids are set aside part-way through still meets the
       // rows it already has (Fable: it made a second row for a feature it held).
-      const old = `${norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}${at}`;
+      // By the layer where it's known (its atlas id), not its title: two layers with one title never share a row (Fable).
+      const old = `${c.source?.atlas_id ? `atlas:${c.source.atlas_id}` : norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}${at}`;
       const key = own || old;
       // The analyst cites evidence by this id (E1, E2…), from its tool output and the checks: code fills in the rest.
       if (seen.has(key)) {
@@ -638,16 +639,22 @@ export async function fetchBoundaries(run) {
       const e0 = evidence.length;
       // One question per source the boundaries tool asks (countries, maritime boundaries): q:boundaries:<title>. Not one
       // query for all, which made every boundary dataset one source in the report and the pack (step 4's gate).
-      const bq = (title) => `q:boundaries:${title || "boundaries"}`;
+      // By the source's own code from js/boundaries.js, not its title (Fable).
+      const bq = (title) => `q:boundaries:${BOUNDARY_SOURCES.find((x) => x.title === title)?.id || title || "boundaries"}`;
       for (const title of [...new Set(nb.evidence.map((e) => e.source?.title || ""))]) capture(nb.evidence.filter((e) => (e.source?.title || "") === title), { theme: topicOf(bp.check.topic), query: bq(title) });
       boundaryFids = evidence.slice(e0).map((f) => f.properties.fid);
       for (const c of nb.checked) checked.push({ ...c, check: bp.check.id, query: bq(c.dataset) });
+      // One source row per dataset the tool read, each with its query (Fable, step 4 review): the report, the pack and
+      // the joins meet one row per layer, not the tool's "Countries; Maritime" line.
+      const bSources = [...new Map(nb.checked.map((c) => [c.dataset, c])).values()].map((c) => ({ region: null, tool: "boundaries", dataset: c.dataset, publisher: c.publisher || null, licence: c.licence || null,
+        ...(c.checked_at ? { checked_at: c.checked_at } : {}), query: bq(c.dataset), state: c.result === "not checked" ? "not_checked" : "answered" }));
       const failed = nb.checked.filter((c) => c.result === "not checked");
-      if (nb.checked.length && failed.length === nb.checked.length) results.set(bp.check.id, K.notChecked(bp, failed.map((c) => `${c.dataset}: ${c.why}`).join("; ")));
+      if (nb.checked.length && failed.length === nb.checked.length) results.set(bp.check.id, { ...K.notChecked(bp, failed.map((c) => `${c.dataset}: ${c.why}`).join("; ")), sources: bSources });
       else {
         const r = K.fromFeatures(bp, asFeats(nb.evidence), edges, { dataset: nb.checked.map((c) => c.dataset).join("; "), publisher: [...new Set(nb.checked.map((c) => c.publisher).filter(Boolean))].join("; "),
           licence: [...new Set(nb.checked.map((c) => c.licence).filter(Boolean))].join("; "), checked_at: now(), fetched_km: fetchKm(bp) });
         if (failed.length) r.partly = failed.map((c) => `${c.dataset}: not checked (${c.why})`).join("; ");
+        r.sources = bSources;
         results.set(bp.check.id, r);
         featsOf.set(bp.check.id, evidence.filter((f) => boundaryFids.includes(f.properties.fid)).map((f) => f.properties));
       }

@@ -122,7 +122,11 @@ export function sourcesOf(record) {
     const c = !row && e.check ? checks.get(e.check) : null;
     if (row) put(J.sourceOf(row), e.dataset, e.publisher, e.licence, e.checked);
     // A whole check cited: each layer it read, by its own source row.
-    else if (c && (c.sources?.length || c.source)) for (const x of (c.sources?.length ? c.sources : [c.source]).filter((y) => y?.dataset && y.state !== "not_checked")) put(J.legacy ? null : x, x.dataset, x.publisher, x.licence, x.checked_at || e.checked);
+    // A source that names several layers in one line (the boundaries tool's "A; B") is split, as add() does (Fable).
+    else if (c && (c.sources?.length || c.source)) for (const x of (c.sources?.length ? c.sources : [c.source]).filter((y) => y?.dataset && y.state !== "not_checked")) {
+      if (J.legacy || splitTop(x.dataset).length > 1) add(x.dataset, x.publisher, x.licence, x.checked_at || e.checked);
+      else put(x, x.dataset, x.publisher, x.licence, x.checked_at || e.checked);
+    }
     else add(e.dataset, e.publisher, e.licence, e.checked);
   }
   for (const c of record.tobler_run.checked) if (c.result !== "not checked") {
