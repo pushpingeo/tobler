@@ -8,7 +8,7 @@ import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { dist as uDist, distBoth, localise } from "./units.js";
 import { isOnSite, whereWords, relationPart as relOf } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
-import { groupEntities, normCode } from "./identity.js";
+import { groupEntities, normCode, strandsOf } from "./identity.js";
 
 export const STATES = { found: "found", none: "none found", not_checked: "not checked" };
 // Why a check wasn't checked. "no_check" is for a topic, not a check: nothing standard checks it yet.
@@ -288,6 +288,14 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
         dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: x.part ? [x.part] : [], ...(a.query ? { query: a.query } : {}) });
     }
   }
+  // A line layer's unnamed pieces are one line where they share a point (as OpenStreetMap's are, in js/osmchecks.js),
+  // so a stream in ten pieces is one stream and two streams are two (Rob, 8 Dec). Only the pieces this answer holds,
+  // so a stream joined only beyond the fetch counts as two (an approximation, in the plan).
+  for (const layer of new Set(items.filter((x) => x.kind === "lines" && x.unnamed && x.geometry).map((x) => x.layer))) {
+    const pieces = items.map((x, i) => ({ x, i })).filter(({ x }) => x.layer === layer && x.kind === "lines" && x.unnamed && /LineString/.test(x.geometry?.type || ""));
+    const st = strandsOf(pieces.map(({ x, i }) => ({ geometry: x.geometry, key: i })));
+    for (const { x, i } of pieces) x.strand = st.get(i);
+  }
   // A network layer (NNN, residential land) keeps today's merging until the statement step builds its answer (present,
   // nearest, share of the site, in Rob's words): one row per name within 0.5 km of distance from the site, each feature
   // compared with the rows kept so far, nearest kept, exactly as before (not chained). Counting its parcels one by one
@@ -311,7 +319,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     const parts = g.members.map((i) => items[i]).sort(ahead);
     const head = parts[0];
     const out = { ...head, code: head.code || parts.find((x) => x.code)?.code || null, part_keys: [...new Set(parts.flatMap((x) => x.part_keys))] };
-    delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km; delete out.kept_with;
+    delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km; delete out.kept_with; delete out.strand;
     if (parts.length > 1) {
       out.same_by = [...g.why];
       // Every part's source travels with the entity (invariant 5): a cross-layer entity has more than one.
