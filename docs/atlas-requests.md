@@ -131,7 +131,7 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
 - **3 Dec: planning applications near a site (a user's request, via Rob).** A user asked: "Can we fetch current
   planning authority data so that we can see if anything is going on in the vicinity?" It fits the cumulative
   schemes reach already in Tobler's research (about 5 km for housing). **The atlas chat has already scanned this**
-  (project doc `claude/planning-and-permits-scan-2026-12-03.md`): single councils only in England (planning.data.gov.uk's
+  (`research/planning-and-permits-scan-2026-12-03.md` in tobler-skills; was a project doc): single councils only in England (planning.data.gov.uk's
   national set now returns nothing), Scotland's Spatial Hub "Official" set (open, OGL, daily) behind the key, London's
   Datahub with no licence stated, and MMO marine licence applications. Its next steps stand; what Tobler adds:
   1. **One concept name** (`planning-application`, and `marine-licence`), noted in `mcp-tools.md` first, so Tobler can
@@ -324,7 +324,7 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
   too, and in which field (Tobler now splits them by name: "buffer zone" in the name). (2) Tobler's checks now ask
   `fetch_features` for up to 500 features within each check's own reach; please say in the contract if any curated
   UK record can't return 500 (HES can't page: does it return 500 in one go?). (3) For the coming ground and pollution
-  pack, see the reply in the project (`claude/contamination-tobler-reply.md`): fixed ids, named fields, licence,
+  pack, see the reply (`research/contamination-tobler-reply.md` in tobler-skills; was a project doc): fixed ids, named fields, licence,
   data date, and a `coverage` of national or partial on each record.
 - **23 Nov: the UK pack, broadened beyond nature sites.** Adds to the 22 Nov request. Published decisions on UK
   wind, solar and battery sites were decided mostly by landscape, heritage, peat and farmland quality, not by
