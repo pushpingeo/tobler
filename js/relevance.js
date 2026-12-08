@@ -32,7 +32,8 @@ const ON = new Set(["within", "crosses", "covers"]);
 const pickRel = (o = {}) => Object.fromEntries(["site_share", "length_inside_km", "parts", "parts_on_site"].filter((k) => o[k] != null).map((k) => [k, o[k]]));
 const cut = (t, n = 80) => (t.length > n ? `${t.slice(0, n - 1).replace(/[\s,;]+\S*$/, "")}…` : t);
 // A check's label without its bracketed detail: "Nationally designated sites (SSSI and equivalents)" → "Nationally
-// designated sites". "Nearest homes" reads as "Homes" in a list.
+// designated sites". An old run's "Nearest homes" reads as "Homes" in a list (the label is "Residential land
+// (OpenStreetMap)" since 8 Dec, so its short form is "Residential land").
 // Lower-case a label inside a sentence, unless it's a proper name ("Special Areas of Conservation", "SSSI").
 export const inSentence = (l = "") => (/\s[A-Z]/.test(l) || /^[A-Z]{2}/.test(l) ? l : l.charAt(0).toLowerCase() + l.slice(1));
 export const shortLabel = (l = "") => String(l).replace(/\s*\([^)]*\)\s*/g, " ").replace(/^Nearest homes$/i, "Homes").replace(/\s+/g, " ").trim();
@@ -124,7 +125,7 @@ export function relevanceLine(rel, dist = (km) => `${Math.round(km * 1000)} m`) 
   if (rel.class === "in_search_area") return `${label}: in the search area${rel.coverage != null ? `, covering ${shareWords(rel.coverage)} of it` : ""}.`;
   if (rel.class === "on_site" || rel.class === "at_edge") {
     const ww = (whereWords(rel, dist) || "on the site").replace(/^on site$/, "on the site");
-    // The feature's own name, unless it only repeats the check's ("Homes (residential land)" under Homes).
+    // The feature's own name, unless it only repeats the check's ("Residential land" under Residential land).
     const named = rel.nearest_name && !shortLabel(rel.nearest_name).toLowerCase().startsWith(label.toLowerCase()) && !/^unnamed/i.test(rel.nearest_name);
     if (rel.nearest_name && !named) return `${label}: ${ww}${rel.count > 1 && rel.reach_km ? `; ${rel.count} in all within ${dist(rel.reach_km)}` : ""}.`;
     if (named) return `${label}: ${cut(rel.nearest_name)} (${ww})${rel.count > 1 && rel.reach_km ? `; ${rel.count} in all within ${dist(rel.reach_km)}` : ""}.`;

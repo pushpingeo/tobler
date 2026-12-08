@@ -74,7 +74,7 @@ test("a state Tobler can't place a site in: the row isn't applied, and the card 
   const au = plan("wind-onshore", { countries: ["Australia"], areas: {} });
   assert.equal(ded(au, "homes").buffer_m, 500);
   assert.equal(au.notes.length, 2);
-  assert.match(au.notes.join(" "), /Homes: the distance for Victoria \(1 km from a dwelling unless the owner consents in writing\) isn't applied, because Tobler can't yet tell which state a site is in there/);
+  assert.match(au.notes.join(" "), /Residential land: the distance for Victoria \(1 km from a dwelling unless the owner consents in writing\) isn't applied, because Tobler can't yet tell which state a site is in there/);
   const ca = plan("warehouse", { countries: ["United States of America"], areas: {} });
   assert.ok(!ded(ca, "homes"), "no homes buffer for a warehouse by default");
   assert.match(ca.notes[0], /the distance for California \(1,000 ft/);
@@ -98,7 +98,7 @@ test("a site across the border: England's row for the whole site, and it says so
 test("the person's own distance beats the source, and the change names the sourced default", () => {
   const p = plan("bess", ENGLAND, { buffers: [{ id: "homes", buffer_m: 50 }] });
   assert.equal(ded(p, "homes").buffer_m, 50);
-  assert.ok(p.changes.some((c) => c === "Homes: 50 m, as you asked (default 30 m)"));
+  assert.ok(p.changes.some((c) => c === "Residential land: 50 m, as you asked (default 30 m)"));
 });
 
 test("protectionFor only takes reviewed rows", () => {

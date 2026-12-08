@@ -34,7 +34,7 @@ const ids = (plans) => plans.map((p) => p.check.id);
 await test("the catalogue: twelve topics plus Indigenous Peoples for global work; every check sound", () => {
   const topics = cat.topics.map((t) => t.id);
   assert.equal(topics.filter((t) => t !== "indigenous").length, 12);
-  assert.equal(cat.version, "11", "10 at switch-over (7 Dec), when the configuration files became the source; 11 with SEPA's water authorisations (tidy 1a)");
+  assert.equal(cat.version, "12", "10 at switch-over (7 Dec), when the configuration files became the source; 11 with SEPA's water authorisations (tidy 1a); 12 residential land (8 Dec)");
   assert.ok(topics.includes("topography") && topics.includes("hazards"));
   assert.equal(cat.scales, undefined, "one ladder for every check (js/reach.js), not a band set per scale");
   const seen = new Set();

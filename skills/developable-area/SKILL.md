@@ -35,7 +35,7 @@ Where a rule, guidance or a professional body gives a distance for the place, it
 - **Main roads and railways, 15 m from the centre line:** the corridor itself and a margin. Minor roads and tracks aren't in the data.
 - **Watercourses, 8 m:** in England and Wales, work within 8 m of a main river needs a flood risk activity permit (16 m if tidal). OpenStreetMap doesn't say which streams are main rivers, so all get 8 m. Elsewhere 8 m is a first cut.
 - **Overhead power lines, 30 m; pipelines, 10 m:** a first-cut easement either side. The real distance depends on the voltage or pressure and the operator's rules: ask them.
-- **Homes:** solar 50 m, BESS 100 m, onshore wind 500 m, none for a warehouse or general. Rules of thumb for amenity (noise, glare, outlook, fire risk), not policy distances. In the UK, battery storage takes the fire services' 30 m instead (Rob, 27 Nov): a fire separation; noise is assessed site by site. Residential land from OpenStreetMap stands in for homes and includes gardens.
+- **Residential land (homes):** solar 50 m, BESS 100 m, onshore wind 500 m, none for a warehouse or general. Rules of thumb for amenity (noise, glare, outlook, fire risk), not policy distances. In the UK, battery storage takes the fire services' 30 m instead (Rob, 27 Nov): a fire separation; noise is assessed site by site. Residential land from OpenStreetMap stands in for homes and includes gardens.
 - **Listed buildings:** solar and BESS 50 m, onshore wind 250 m. A rough allowance for setting; setting is a judgement a heritage specialist makes, not a distance.
 - **Flood Zone 3** (and Scotland's medium likelihood, 1 in 200 years): avoided by default. The sequential and exception tests apply. Solar can sometimes go here with raised panels; count it as soft if so.
 - **Soft, measured but not taken off:** Flood Zone 2 (and Scotland's low likelihood); surface water flooding; best and most versatile farmland (grades 1, 2 and 3a; Scotland's classes 1 to 3.1), with unsplit grade 3 apart; peat (Scotland's classes 1, 2 and 5).
@@ -82,7 +82,7 @@ The run reads this block. Kinds: `hard` (can't build), `buffer` (keep clear), `a
      "reason": "A first-cut easement each side; the operator sets the real distance by voltage."},
     {"id": "pipelines", "label": "Pipelines", "kind": "buffer", "checks": ["material.pipelines"], "buffer_m": 10,
      "reason": "A first-cut easement each side; the operator sets the real distance, and HSE's consultation zones round major pipelines aren't open data."},
-    {"id": "homes", "label": "Homes", "kind": "buffer", "checks": ["community.homes"], "buffer_m": {"solar": 50, "bess": 100, "wind-onshore": 500, "warehouse": null, "general": null},
+    {"id": "homes", "label": "Residential land", "kind": "buffer", "checks": ["community.homes"], "buffer_m": {"solar": 50, "bess": 100, "wind-onshore": 500, "warehouse": null, "general": null},
      "reason": "A rule of thumb for amenity (noise, glare, outlook, fire risk), not a policy distance. Residential land, gardens included."},
     {"id": "listed-buildings", "label": "Listed buildings", "kind": "buffer", "checks": ["heritage.listed-buildings"], "buffer_m": {"solar": 50, "bess": 50, "wind-onshore": 250, "warehouse": null, "general": null},
      "reason": "A rough allowance for setting; setting is a heritage specialist's judgement, not a distance."},

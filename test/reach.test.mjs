@@ -241,7 +241,7 @@ await test("a topic or a check by name: heritage to 10 km; homes within 50 m is 
   assert.equal(p.by("bio.sac").reach_km, 10, "other topics untouched (housing's own 10 km)");
   assert.equal(p.by("community.homes").reach_km, 0.05);
   assert.match(p.reach.changes[0].line, /^heritage checks to 10 km \(was 250 m to 2 km, by check\)$/);
-  assert.match(p.reach.changes[1].line, /^Nearest homes to 50 m \(was 500 m\)$/);
+  assert.match(p.reach.changes[1].line, /^Residential land \(OpenStreetMap\) to 50 m \(was 500 m\)$/);
 });
 
 await test("\"keep 50 m from homes\" in the developable area changes the homes buffer and no search", () => {
@@ -314,3 +314,11 @@ await test("rings, slider and a finding's band on the reader's ladder (package C
 });
 
 console.log(`\n${passed} reach tests passed`);
+
+await test("residential land (8 Dec): a person's 'home', 'homes', 'houses' or 'nearest home' still sets its reach, never care homes'", () => {
+  for (const what of ["home", "homes", "nearest home", "nearest homes", "houses", "residential"]) {
+    const said = D.readDistances([{ what, value: 1, unit: "km" }], { catalogue: cat });
+    assert.deepEqual(said.search.map((s) => s.ids).flat(), ["community.homes"], what);
+  }
+  assert.deepEqual(D.readDistances([{ what: "care homes", value: 1, unit: "km" }], { catalogue: cat }).search.map((s) => s.ids).flat(), ["community.health-care"]);
+});

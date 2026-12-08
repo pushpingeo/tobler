@@ -23,7 +23,7 @@ import { dist as unitDist } from "./units.js";
 // A finding's line as printed, in metres as the pack records: the place words are code's, the rest the analyst's.
 const findingLine = (fl) => riskLine(fl, (km) => unitDist(km, "metric"));
 import { whereWords, isOnSite } from "./relation.js";
-import { statementOf, cellsOf, whyOf } from "./statement.js";
+import { statementOf, cellsOf, whyOf, line as statementLine } from "./statement.js";
 import { DISCLAIMER } from "./disclaimer.js";
 import { runJoins, entityGroups } from "./joins.js";
 import { collectShapes } from "./collect.js";
@@ -410,7 +410,7 @@ export function buildPack(record, opts) {
   const cv = checksView(r) || { groups: [] };
   const lineOf = new Map(cv.groups.flatMap((g) => g.items.map((i) => [i.id, i.line])));
   const checkRows = (r.checks || []).map((c) => ({
-    check_id: c.id, topic: topicLabel(c.topic), check: c.label, must: !!c.must, result: lineOf.get(c.id) || "",
+    check_id: c.id, topic: topicLabel(c.topic), check: c.label, must: !!c.must, result: lineOf.has(c.id) ? statementLine(statementOf(c), { caveat: true }) : "",
     ...((x) => ({ state: c.state === "not_checked" ? "not checked" : c.state, count: c.count ?? null, count_is: x.count_is, nearest: x.nearest, nearest_m: km2m(x.nearest_km), qualifiers: x.qualifiers }))(cellsOf(statementOf(c))),
     looked_out_to_m: km2m(c.reach_km), reach_set_by: c.reach_from || (c.reach_km != null ? "the check's default" : ""),
     why_not_checked: c.state === "not_checked" ? whyOf(statementOf(c)) : "",

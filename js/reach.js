@@ -123,7 +123,7 @@ export function plannedFor(table, planned) {
 const ALL = /^(all|every(thing| check)?|all checks|everything)$/i;
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const words = (s) => norm(s).split(" ").filter(Boolean).map((w) => w.replace(/s$/, ""));
-// Do all of what's words appear in a label (singular or plural)? "homes" in "Nearest homes".
+// Do all of what's words appear in a label (singular or plural)? "homes" in "Nearest homes" (the residential land check also lists "homes" in its search words).
 const wordsIn = (what, label) => { const w = words(what), l = new Set(words(label)); return w.length > 0 && w.every((x) => l.has(x)); };
 
 // The person's distances, as said: [{ what, value, unit }]. what: "all", a topic, a check, or (in the developable
@@ -150,7 +150,10 @@ export function readDistances(list, { catalogue = {}, deductions = null, budget 
     const topics = catalogue.topics || [], checks = catalogue.checks || [];
     const screenChecks = checks.filter((c) => !c.used_by);
     // Exact names first (a check, then a topic), then words: "heritage" is the topic, not World Heritage Sites.
-    const check = screenChecks.find((c) => c.id === what || norm(c.label) === norm(what) || (c.search || []).some((s) => norm(s) === norm(what)));
+    // said_as: what a person calls a check when its label isn't what they'd say ("homes" for residential land, 8 Dec),
+    // matched singular or plural; search stays the atlas's title words (js/bringin.js).
+    const check = screenChecks.find((c) => c.id === what || norm(c.label) === norm(what) || (c.search || []).some((s) => norm(s) === norm(what)))
+      || screenChecks.find((c) => (c.said_as || []).some((s) => words(s).join(" ") === words(what).join(" ")));
     const topic = !check ? topics.find((t) => t.id === what || norm(t.label) === norm(what)) : null;
     const loose = !check && !topic ? screenChecks.find((c) => wordsIn(what, c.label)) : null;
     const looseTopic = !check && !topic && !loose ? topics.find((t) => wordsIn(what, t.label)) : null;
