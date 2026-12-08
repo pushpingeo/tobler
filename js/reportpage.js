@@ -246,7 +246,7 @@ function render(record) {
         const tr = el("tr", null, c.state === "not_checked" ? "failed" : c.state);
         const name = el("td", c.label); if (c.must) name.append(el("span", " must", "must"));
         if (c.source) name.append(el("div", c.source, "made src-inline")); // the source column folds in here on a phone
-        const res = el("td", U.localise(c.line), "res"); if (c.partly) res.append(el("div", U.localise(c.partly), "made"));
+        const res = el("td", c.line, "res"); if (c.partly) res.append(el("div", U.localise(c.partly), "made"));
         tr.append(name, res, el("td", c.source, "made src"));
         t.tBodies[0].append(tr);
       }
@@ -346,7 +346,7 @@ function render(record) {
   };
   const onSec = el("section", null, "on-site");
   onSec.append(el("h2", searchArea ? "In the search area" : "On the site"));
-  if (p1.onSite.length) onSec.append(bullets(p1.onSite.map((x) => [x.label, U.localise(x.line)])));
+  if (p1.onSite.length) onSec.append(bullets(p1.onSite.map((x) => [x.label, x.line])));
   else onSec.append(el("p", "Nothing the checks look for is on or crosses the site."));
   const ncSec = el("section", null, "not-checked");
   const nChecks = (r.checks || []).length;
@@ -360,7 +360,7 @@ function render(record) {
   const aroundSec = el("section", null, "around");
   aroundSec.append(el("h2", searchArea ? "Around the search area" : "Around the site"));
   if (!p1.around.length) aroundSec.append(el("p", "Nothing found around the site, out to each check's own distance."));
-  for (const b of p1.around) { aroundSec.append(el("div", b.band, "bandlab")); aroundSec.append(bullets(b.items.map((x) => [x.label, U.localise(x.line)]))); }
+  for (const b of p1.around) { aroundSec.append(el("div", b.band, "bandlab")); aroundSec.append(bullets(b.items.map((x) => [x.label, x.line]))); }
   aroundSec.append(el("p", `${cap(U.localise(runDistancesLine(r)))}. ${p1.nothing} check${p1.nothing === 1 ? "" : "s"} found nothing; every check is listed by theme on the pages that follow.`, "made"));
   // The three lists flow through two balanced columns, so a busy run still fits one A4 page.
   const cols = el("div", null, "cols");
@@ -514,7 +514,7 @@ function checkLines(items) {
   const dl = el("dl", null, "lines checklines");
   for (const c of items) {
     const dt = el("dt", c.label); if (c.must) dt.append(el("span", " must", "must"));
-    const dd = el("dd", U.localise(c.line), c.state === "not_checked" ? "failed" : c.state);
+    const dd = el("dd", c.line, c.state === "not_checked" ? "failed" : c.state);
     if (c.partly) dd.append(el("div", U.localise(c.partly), "made"));
     dl.append(dt, dd);
   }

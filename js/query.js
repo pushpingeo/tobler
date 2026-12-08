@@ -12,7 +12,7 @@
 //   partial   some tiles, pages or regions weren't read;
 //   failed    it didn't answer: the answer's not_checked says why.
 
-const dist = (k) => (k < 1 ? `${Math.round(k * 1000)} m` : `${+(+k).toFixed(1)} km`);
+import { kmMetric as dist } from "./statement.js";
 
 export const COMPLETENESS = ["complete", "capped", "partial", "failed"];
 
@@ -46,18 +46,14 @@ export function sampledAnswers(answers = []) {
   return answers.filter((a) => !a.source?.supplementary && ["capped", "partial"].includes(completenessOf(a).completeness));
 }
 
-// The sentence for a check that can't say "none" because what came back was a sample.
-export function sampledWhy(sampled = [], closeKm = null, reachKm = null) {
+// What came back as a sample, as values (the statement step): the check keeps them, and js/statement.js writes the
+// words in the reader's units. dataset: the first sampled answer's; more: how many others; limit: its limit;
+// partial: read in part (tiles, pages) rather than stopped at a limit.
+export function sampledOf(sampled = []) {
   const one = sampled[0];
   const c = completenessOf(one);
-  const who = one?.meta?.dataset || one?.source?.title || "The service";
-  const first = sampled.length > 1 ? `${who} and ${sampled.length - 1} more` : who;
-  // Asked again close in and whole there (Rob, 8 Dec): say how far Tobler could see, then why it isn't a none.
-  // Worded as a consultant would (review, 8 Dec): what's confirmed, then the band that isn't.
-  if (closeKm != null) return `none within ${dist(closeKm)} (complete data); ${reachKm != null ? `from ${dist(closeKm)} to ${dist(reachKm)}` : `beyond ${dist(closeKm)}`} ${first} sent only part of what it holds${c.limit ? ` (its first ${c.limit})` : ""}, so that band isn't a clear none`;
-  return c.completeness === "partial"
-    ? `${first} was only partly read, and nothing within reach was in the part that was, so this isn't a clear none`
-    : `${first} sent back only part of what it holds here${c.limit ? ` (its first ${c.limit})` : ""}, and none of that part is within reach, so this isn't a clear none`;
+  return { dataset: one?.meta?.dataset || one?.source?.title || "The service", ...(sampled.length > 1 ? { more: sampled.length - 1 } : {}),
+    ...(c.limit ? { limit: c.limit } : {}), ...(c.completeness === "partial" ? { partial: true } : {}) };
 }
 
 // How far out a set of sampled answers is complete after all (the close-in re-ask, Rob 8 Dec): the smallest distance

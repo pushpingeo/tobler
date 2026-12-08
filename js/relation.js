@@ -15,6 +15,7 @@
 // are worked out in a Lambert azimuthal equal-area plane centred on the site (js/siterole.js laea), so areas are true.
 // Lengths inside are geodesic: each segment's true length times the share of it that lies inside, found in the plane.
 // The edge work runs only for features that touch the site; everything else is a distance. No DOM.
+import { shareWords } from "./units.js";
 import * as turf from "./vendor/turf.js";
 import { laea } from "./siterole.js";
 import { planarKm2 } from "./areabudget.js";
@@ -321,14 +322,13 @@ export function entityRelation(site, parts = []) {
 
 // Where a feature is, in a few words, for the card, the map, the report and the replies. dist formats a distance in
 // the person's units. Null for a feature off the site and not next to it: the caller writes its distance as usual.
-const pct = (v) => (v >= 0.995 ? "all" : v >= 0.01 ? `${Math.round(v * 100)}%` : "under 1%");
 export function whereWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
   switch (f?.relation) {
     case "within": return "on site";
     case "covers": return "the site lies within it";
     case "crosses": {
       const partly = f.parts > 1 && f.parts_on_site != null ? `partly on site (${f.parts_on_site} of ${f.parts} parts)` : "crosses the site's edge";
-      if (f.site_share) return `${partly}, ${pct(f.site_share)} of the site`;
+      if (f.site_share) return `${partly}, ${shareWords(f.site_share)} of the site`;
       if (f.length_inside_km) return `${partly}, ${dist(f.length_inside_km)} of it on site`;
       return partly;
     }

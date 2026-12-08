@@ -9,6 +9,7 @@ import * as turf from "./vendor/turf.js";
 import { topicInfo, topicOf } from "./findings.js";
 import { groupGaps } from "./gaps.js";
 import { noCheckGap, checksView, checkLine, bandLabel } from "./checks.js";
+import { pageOneOf } from "./statement.js";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 // A finding's topic as the report names it. Frameworks (plan item 3c) will choose the heading; until then the neutral topic.
@@ -185,56 +186,11 @@ export function changeLog(run) {
 // Page 1 stands alone: on the site, around the site by band, not checked. Every line is written here from the run's
 // checks, never by the analyst. km: the page's distance formatter (units are for display); units: for band words.
 
-const SHARE = (v) => (v >= 0.995 ? "all of it" : v >= 0.01 ? `about ${Math.round(v * 100)}%` : "under 1%");
-
 // { onSite: [{ topic, label, line }], around: [{ band, from_km, to_km, items: [{ topic, label, line, nearest_km }] }],
-//   notChecked: [{ topic, label, why, must }], noCheck: line|null, nothing: n }
+//   notChecked: [{ topic, label, why, must }], noCheck: line|null, nothing: n }. The lines are the statement's
+// (js/statement.js pageOneOf), so page one carries the same qualifiers as the card ("at least", partial, not clear).
 export function pageOne(run, { km = (v) => `${v} km`, units = "metric" } = {}) {
-  const checks = Array.isArray(run.checks) ? run.checks : [];
-  const onSite = [], bands = new Map(), notChecked = [];
-  let nothing = 0;
-  const into = (from, to, item) => {
-    const k = `${from}|${to}`;
-    if (!bands.has(k)) bands.set(k, { band: bandLabel(from, to, units), from_km: from, to_km: to, items: [] });
-    // One line per check per band: two classes of one check in the same band share it (page 1 is short).
-    const same = bands.get(k).items.find((x) => x.label === item.label);
-    if (same) { same.line += `; ${item.line}`; same.nearest_km = Math.min(same.nearest_km, item.nearest_km); }
-    else bands.get(k).items.push(item);
-  };
-  // The ladder band a distance falls in, from a check's own bands where it has them, else the run's ladder.
-  const ladder = run.reach?.ladder?.length ? run.reach.ladder : [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 30, 50];
-  const bandOf = (d) => { let from = 0; for (const to of ladder) { if (d <= to + 1e-9) return [from, to]; from = to; } return [from, ladder.at(-1)]; };
-  for (const c of checks) {
-    const base = { topic: c.topic, label: c.label };
-    if (c.state === "not_checked") { notChecked.push({ ...base, why: c.why || "no reason given", must: !!c.must }); continue; }
-    if (c.state === "none") { nothing++; continue; }
-    if (c.answer === "value_at_site") { if (c.text) onSite.push({ ...base, line: c.text }); continue; }
-    if (c.irz) { if (c.inside) onSite.push({ ...base, line: checkLine(c, { units }) }); continue; }
-    if (c.answer === "inside") {
-      if (c.inside) onSite.push({ ...base, line: `inside ${c.zones > 1 ? `${c.zones} zones, among them ${c.nearest?.name || "one"}` : c.nearest?.name || "one"}${c.site_share == null || c.nearest?.around ? "" : ` (${SHARE(c.site_share)} of the site)`}` });
-      else if (c.next_to?.distance_km > 0) into(...bandOf(c.next_to.distance_km), { ...base, line: `${c.next_to.name}, ${km(c.next_to.distance_km)}`, nearest_km: c.next_to.distance_km });
-      continue;
-    }
-    if (c.answer === "classes") {
-      const on = (c.classes || []).filter((x) => x.on_site);
-      if (on.length) onSite.push({ ...base, line: on.map((x) => `${x.label}${x.coverage ? ` (${SHARE(x.coverage).replace(/^about /, "")})` : ""}`).join(", ") });
-      for (const x of (c.classes || []).filter((y) => !y.on_site && y.nearest_km != null)) into(...bandOf(x.nearest_km), { ...base, line: `${x.label}, ${x.nearest_km > 0 ? km(x.nearest_km) : "at the edge"}`, nearest_km: x.nearest_km });
-      continue;
-    }
-    // Counts by band: the on-site band goes on the site; each other band with something in it, under that band.
-    const bs = c.bands || [];
-    const n = c.nearest;
-    const onBand = bs.find((b) => b.from_km == null);
-    if (onBand?.count) onSite.push({ ...base, line: `${onBand.count} on or crossing the site${n && !(n.distance_km > 0) && !n.around ? `, among them ${n.name}` : ""}` });
-    for (const b of bs.filter((x) => x.from_km != null && x.count)) {
-      const has = n && n.distance_km > 0 && n.distance_km > b.from_km - 1e-9 && n.distance_km <= b.to_km + 1e-9;
-      into(b.from_km, b.to_km, { ...base, line: `${b.count}${has ? `, nearest ${n.name} at ${km(n.distance_km)}` : ""}${b.from_km === 0 && c.adjacent ? ` (${c.adjacent} next to the site)` : ""}`, nearest_km: has ? n.distance_km : b.to_km });
-    }
-    if (c.around) onSite.push({ ...base, line: `${c.around} around the site (a wide area it lies within)` });
-  }
-  const around = [...bands.values()].sort((a, b) => a.from_km - b.from_km || a.to_km - b.to_km)
-    .map((b) => ({ ...b, items: b.items.sort((x, y) => x.nearest_km - y.nearest_km || x.label.localeCompare(y.label)) }));
-  return { onSite, around, notChecked, noCheck: noCheckGap(run), nothing };
+  return { ...pageOneOf(run, { km, units }), noCheck: noCheckGap(run) };
 }
 
 // Topic pages: one per topic with findings, in the card's order (the topic of F-01 first); then one page for every

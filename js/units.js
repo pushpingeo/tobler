@@ -60,6 +60,9 @@ export function dist(km, units = current) {
   return units === "nautical" ? `${fmtNum(m / M_PER.nmi)} nm` : `${fmtNum(+km)} km`;
 }
 
+// A share as words, for every reader (the statement step: four formatters became one): "all", "18%", "under 1%".
+export const shareWords = (v) => (v >= 0.995 ? "all" : v >= 0.01 ? `${Math.round(v * 100)}%` : "under 1%");
+
 // The same distance in the person's units with the metric value after it, for anything the model reads: it can
 // quote both and never has to convert ("1.2 mi (1.9 km)"). Metric shows the metric value alone.
 export function distBoth(km, units = current) {

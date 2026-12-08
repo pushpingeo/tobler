@@ -3,12 +3,12 @@
 // with the reason, and the analyst judges what it means. Pure (no DOM, no fetching), so the run, the card, the report
 // and the tests share it. The run (js/ntrrun.js) does the fetching with the existing tools and hands the outputs here.
 
-import { sampledAnswers, sampledWhy, completeWithinKm } from "./query.js";
+import { sampledAnswers, sampledOf, completeWithinKm } from "./query.js";
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { localise } from "./units.js";
 import { isOnSite, relationPart as relOf, entityRelation } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
-import { REASONS, statementOf, line as statementLine } from "./statement.js";
+import { REASONS, statementOf, line as statementLine, sampledWords, sameAnswer } from "./statement.js";
 import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
 
 export const STATES = { found: "found", none: "none found", not_checked: "not checked" };
@@ -381,7 +381,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     const sampled = sampledAnswers(ok);
     if (sampled.length) {
       const k = completeWithinKm(sampled);
-      if (k == null || k < r.reach_km) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampled, k, r.reach_km), ...(k != null ? { none_within_km: k } : {}) };
+      if (k == null || k < r.reach_km) { const sv = sampledOf(sampled); return { ...r, state: "not_checked", reason: "capped", why: sampledWords(sv, k, r.reach_km), sampled: sv, ...(k != null ? { none_within_km: k } : {}) }; }
     }
   }
   return withPartial(r, ok);
@@ -467,7 +467,7 @@ function classesFrom(plan, ok, missing, sources, edges) {
   if (r.state === "none" && matters.length) return { ...r, state: "not_checked", reason: "partly", why: `${r.partly} (none in the others)` };
   // A sample is never a none (the query, fault 77): a capped or partly read primary answer with nothing kept means
   // the thing on the site may be one the server didn't send.
-  if (r.state === "none" && sampledHere.length && (closeKm == null || closeKm < r.reach_km)) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampledHere, closeKm, r.reach_km), ...(closeKm != null ? { none_within_km: closeKm } : {}) };
+  if (r.state === "none" && sampledHere.length && (closeKm == null || closeKm < r.reach_km)) { const sv = sampledOf(sampledHere); return { ...r, state: "not_checked", reason: "capped", why: sampledWords(sv, closeKm, r.reach_km), sampled: sv, ...(closeKm != null ? { none_within_km: closeKm } : {}) }; }
   return withPartial(r, ok);
 }
 
@@ -521,7 +521,7 @@ export function checksChanged(before = [], after = []) {
     const now = checkLine(r);
     if (!o) { out.push(`${r.label}: new check, ${now}`); continue; }
     const was = checkLine(o);
-    if (was !== now) out.push(`${r.label}: ${was} → ${now}`);
+    if (!sameAnswer(o, r)) out.push(`${r.label}: ${was} → ${now}`);
     old.delete(r.id);
   }
   for (const o of old.values()) out.push(`${o.label}: not run this time (was ${checkLine(o)})`);

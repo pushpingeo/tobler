@@ -603,7 +603,7 @@ export function featureList(rawItems, { record = null, label = "" } = {}) {
     const b = el("button", null, "feat");
     b.type = "button";
     // Short words for a narrow list (Rob, 27 Nov: the key was too wordy); the card's check lines keep the long form.
-    const where = (f.around ? "around the site" : f.coverage ? `${Math.max(1, Math.round(f.coverage * 100))}% of the site` : f.distance_km == null ? "" : whereWords(f, U.dist) || (f.distance_km === 0 ? "on site" : U.dist(f.distance_km)))
+    const where = (f.around ? "around the site" : f.coverage ? `${U.shareWords(f.coverage)} of the site` : f.distance_km == null ? "" : whereWords(f, U.dist) || (f.distance_km === 0 ? "on site" : U.dist(f.distance_km)))
       .replace("next to the site (touching its edge)", "touching the site");
     const layer = layerTitle(f);
     // A feature named only by its layer (unnamed flood areas carry the layer's title) when the list already says

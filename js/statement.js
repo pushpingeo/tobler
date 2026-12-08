@@ -7,7 +7,7 @@
 // checkLine here unchanged (`line`); the other readers move to it in later commits.
 
 import { bandLabel } from "./reach.js";
-import { dist as uDist, distBoth } from "./units.js";
+import { dist as uDist, distBoth, localise, shareWords } from "./units.js";
 import { whereWords } from "./relation.js";
 
 // Why a check wasn't checked, when the check itself doesn't say. "no_check" is for a topic, not a check.
@@ -25,7 +25,10 @@ export const REASONS = {
 // What a check's answer says, as values. kind: not_checked, value, classes, irz, inside, count.
 export function statementOf(r = {}) {
   const common = { id: r.id, label: r.label, must: !!r.must, topic: r.topic, state: r.state };
-  if (r.state === "not_checked") return { ...common, kind: "not_checked", reason: r.reason || null, why: r.why || REASONS[r.reason] || "no reason given" };
+  if (r.state === "not_checked") {
+    return { ...common, kind: "not_checked", reason: r.reason || null, why: r.why || REASONS[r.reason] || "no reason given", reach_km: r.reach_km ?? null,
+      ...(r.sampled ? { sampled: r.sampled } : {}), ...(r.none_within_km != null ? { none_within_km: r.none_within_km } : {}), ...(r.partly ? { partly: r.partly } : {}) };
+  }
   if (r.answer === "value_at_site") return { ...common, kind: "value", text: r.text || "read" };
   if (r.answer === "classes") {
     return { ...common, kind: "classes", search_area: !!r.search_area, reach_km: r.reach_km, none: r.state === "none", unclear: !!r.on_site_unclear,
@@ -43,19 +46,42 @@ export function statementOf(r = {}) {
     around: r.around || 0, nearest: r.nearest || null };
 }
 
+// Why a sample isn't a none, from the check's values (sampled, none_within_km, reach_km), in the reader's units.
+// The record also keeps these words in metric (why), for readers of old runs.
+export function sampledWords(sampled, closeKm = null, reachKm = null, km = kmMetric) {
+  const first = sampled.more ? `${sampled.dataset} and ${sampled.more} more` : sampled.dataset;
+  const lim = sampled.limit ? ` (its first ${sampled.limit})` : "";
+  // Asked again close in and whole there (Rob, 8 Dec): say how far Tobler could see, then why it isn't a none.
+  // Worded as a consultant would (review, 8 Dec): what's confirmed, then the band that isn't.
+  if (closeKm != null) return `none within ${km(closeKm)} (complete data); ${reachKm != null ? `from ${km(closeKm)} to ${km(reachKm)}` : `beyond ${km(closeKm)}`} ${first} sent only part of what it holds${lim}, so that band isn't a clear none`;
+  return sampled.partial
+    ? `${first} was only partly read, and nothing within reach was in the part that was, so this isn't a clear none`
+    : `${first} sent back only part of what it holds here${lim}, and none of that part is within reach, so this isn't a clear none`;
+}
+
+// Why a check wasn't checked, in the reader's units: a sample's words from its values; any other reason as stored,
+// its distances put in the reader's units (old runs keep metric words in why).
+export function whyOf(st, { units = "metric", both = false } = {}) {
+  const km = units === "metric" ? kmMetric : both ? (v) => distBoth(v, units) : (v) => uDist(v, units);
+  if (st.sampled) return sampledWords(st.sampled, st.none_within_km ?? null, st.reach_km ?? null, km);
+  return units === "metric" ? st.why : localise(st.why);
+}
+
 // One line per check: the card, the checks view, the report body, the data pack's result, the analyst and MCP.
 // units: the reader's ("metric" by default, as the record and the sealed judge read it); both: each distance in the
 // reader's units with the metric value beside it, for the conversation agent (it quotes, never converts); nearest:
 // false leaves the nearest out (the analyst's baseline line lists its own).
-const kmMetric = (v) => (v < 1 ? `${Math.round(v * 1000)} m` : `${+(+v).toFixed(1)} km`);
+// How much of the site a class covers: "all of it", "18%", "under 1%".
+const coverWords = (v) => (v >= 0.995 ? "all of it" : shareWords(v));
+export const kmMetric = (v) => (v < 1 ? `${Math.round(v * 1000)} m` : `${+(+v).toFixed(1)} km`);
 export function line(st, { nearest: withNearest = true, units = "metric", both = false } = {}) {
   const km = units === "metric" ? kmMetric : both ? (v) => distBoth(v, units) : (v) => uDist(v, units);
-  if (st.kind === "not_checked") return `not checked: ${st.why}`;
+  if (st.kind === "not_checked") return `not checked: ${whyOf(st, { units, both })}`;
   if (st.kind === "value") return st.text;
   if (st.kind === "classes") {
     const where = st.search_area ? "in the search area" : "on the site";
     if (st.none) return `none ${st.reach_km > 0 ? `within ${km(st.reach_km)}` : where}`;
-    const on = st.on.map((c) => `${c.label}${c.coverage ? ` (${c.coverage < 0.005 ? "under 1" : Math.round(c.coverage * 100)}%)` : ""}`);
+    const on = st.on.map((c) => `${c.label}${c.coverage ? ` (${coverWords(c.coverage)})` : ""}`);
     const near = st.near.map((c) => `${c.label} ${c.nearest_km > 0 ? `at ${km(c.nearest_km)}` : "at the edge"}`);
     return [on.length ? `${where}: ${on.join(", ")}` : st.unclear ? `${where}: not clear (only a sample came back)` : `none ${where}`, near.length ? `nearby: ${near.join(", ")}` : null].filter(Boolean).join("; ");
   }
@@ -66,7 +92,7 @@ export function line(st, { nearest: withNearest = true, units = "metric", both =
   const where = st.reach_km === 0 ? `inside or touching the ${st.search_area ? "search area" : "site"}` : `within ${km(st.reach_km)}${st.reach_wanted_km ? ` (of ${km(st.reach_wanted_km)}: the tools fetch to ${km(st.reach_km)})` : ""}`;
   if (st.kind === "inside") {
     if (!st.inside) return `the site isn't inside one${st.next_to ? ` (${st.next_to.name} is next to it, ${st.next_to.distance_km > 0 ? km(st.next_to.distance_km) : "touching its edge"})` : ""}`;
-    const share = st.share == null ? "" : st.share >= 0.995 ? ", all of it" : `, about ${st.share >= 0.01 ? `${Math.round(st.share * 100)}%` : "under 1%"} of it`;
+    const share = st.share == null ? "" : st.share >= 0.995 ? ", all of it" : st.share >= 0.01 ? `, about ${shareWords(st.share)} of it` : ", under 1% of it";
     return `the ${st.search_area ? "search area" : "site"} is inside ${st.zones > 1 ? `${st.zones} zones, among them ${st.name || "one"}` : st.name || "one"}${st.around ? " (a wide area it lies within)" : ""}${share}`;
   }
   if (st.none) return st.only_partial ? `none found ${where} in the records read (${st.partial}); the records are partial, so this isn't a clear answer` : `none found ${where}${st.partial ? ` (partial records: ${st.partial})` : ""}`;
@@ -81,4 +107,81 @@ export function line(st, { nearest: withNearest = true, units = "metric", both =
   const nearest = withNearest && n ? `; nearest ${n.name}${n.around ? " (around the site)" : words ? ` (${words})` : n.distance_km > 0 ? `, ${km(n.distance_km)}` : ` (${onSite})`}` : "";
   if (st.around) bits.push(`${st.around} around the site`);
   return `${st.count}${st.at_least ? "+" : ""} ${where}${bits.length ? ` (${bits.join(", ")})` : ""}${nearest}`;
+}
+
+// Report page one: on the site, around the site by band, not checked. Every line from the run's checks, never the
+// analyst; km: the page's distance formatter (units are for display); units: for band words. Page one carries the
+// card's qualifiers (the statement step: it dropped "at least", partial records and "not clear").
+export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {}) {
+  const checks = Array.isArray(run?.checks) ? run.checks : [];
+  const onSite = [], bands = new Map(), notChecked = [];
+  let nothing = 0;
+  const into = (from, to, item) => {
+    const k = `${from}|${to}`;
+    if (!bands.has(k)) bands.set(k, { band: bandLabel(from, to, units), from_km: from, to_km: to, items: [] });
+    // One line per check per band: two classes of one check in the same band share it (page 1 is short).
+    const same = bands.get(k).items.find((x) => x.label === item.label);
+    if (same) { same.line += `; ${item.line}`; same.nearest_km = Math.min(same.nearest_km, item.nearest_km); }
+    else bands.get(k).items.push(item);
+  };
+  // The ladder band a distance falls in, from a check's own bands where it has them, else the run's ladder.
+  const ladder = run?.reach?.ladder?.length ? run.reach.ladder : [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 30, 50];
+  const bandOf = (d) => { let from = 0; for (const to of ladder) { if (d <= to + 1e-9) return [from, to]; from = to; } return [from, ladder.at(-1)]; };
+  const pageWhy = (st) => whyOf(st, { units });
+  for (const c of checks) {
+    const st = statementOf(c);
+    const base = { topic: c.topic, label: c.label };
+    if (st.kind === "not_checked") { notChecked.push({ ...base, why: pageWhy(st), must: st.must }); continue; }
+    if (st.state === "none") { nothing++; continue; }
+    if (st.kind === "value") { if (c.text) onSite.push({ ...base, line: st.text }); continue; }
+    if (st.kind === "irz") { if (st.inside) onSite.push({ ...base, line: line(st, { units }) }); continue; }
+    if (st.kind === "classes") {
+      if (st.on.length) onSite.push({ ...base, line: st.on.map((x) => `${x.label}${x.coverage ? ` (${coverWords(x.coverage)})` : ""}`).join(", ") });
+      else if (st.unclear) onSite.push({ ...base, line: "not clear (only a sample came back)" });
+      for (const x of st.near.filter((y) => y.nearest_km != null)) into(...bandOf(x.nearest_km), { ...base, line: `${x.label}, ${x.nearest_km > 0 ? km(x.nearest_km) : "at the edge"}`, nearest_km: x.nearest_km });
+      continue;
+    }
+    if (st.kind === "inside") {
+      if (st.inside) onSite.push({ ...base, line: `inside ${st.zones > 1 ? `${st.zones} zones, among them ${st.name || "one"}` : st.name || "one"}${st.share == null ? "" : ` (${st.share >= 0.995 ? "all of it" : st.share >= 0.01 ? `about ${shareWords(st.share)}` : "under 1%"} of the site)`}` });
+      else if (st.next_to?.distance_km > 0) into(...bandOf(st.next_to.distance_km), { ...base, line: `${st.next_to.name}, ${km(st.next_to.distance_km)}`, nearest_km: st.next_to.distance_km });
+      continue;
+    }
+    // Counts by band: the on-site band goes on the site; each other band with something in it, under that band. A
+    // capped count is a floor ("at least"); partial records say so once, on the check's first line.
+    const n = st.nearest;
+    const floor = st.at_least ? "at least " : "";
+    let tail = st.partial ? ` (partial records: ${st.partial})` : "";
+    const take = () => { const t = tail; tail = ""; return t; };
+    const onBand = st.bands.find((b) => b.from_km == null);
+    if (onBand?.count) onSite.push({ ...base, line: `${floor}${onBand.count} on or crossing the site${n && !(n.distance_km > 0) && !n.around ? `, among them ${n.name}` : ""}${take()}` });
+    for (const b of st.bands.filter((x) => x.from_km != null && x.count)) {
+      const has = n && n.distance_km > 0 && n.distance_km > b.from_km - 1e-9 && n.distance_km <= b.to_km + 1e-9;
+      into(b.from_km, b.to_km, { ...base, line: `${floor}${b.count}${has ? `, nearest ${n.name} at ${km(n.distance_km)}` : ""}${b.from_km === 0 && st.adjacent ? ` (${st.adjacent} next to the site)` : ""}${take()}`, nearest_km: has ? n.distance_km : b.to_km });
+    }
+    if (st.around) onSite.push({ ...base, line: `${st.around} around the site (a wide area it lies within)` });
+  }
+  const around = [...bands.values()].sort((a, b) => a.from_km - b.from_km || a.to_km - b.to_km)
+    .map((b) => ({ ...b, items: b.items.sort((x, y) => x.nearest_km - y.nearest_km || x.label.localeCompare(y.label)) }));
+  return { onSite, around, notChecked, nothing };
+}
+
+// The data pack's columns for a check (js/datapack.js): the count and whether it's exact or a floor, the nearest, and
+// the qualifiers a reader of the table needs beside the number.
+export function cellsOf(st) {
+  const q = [];
+  if (st.at_least) q.push("at least: only a sample came back");
+  if (st.partial) q.push(`partial records: ${st.partial}`);
+  if (st.unclear) q.push("on the site: not clear (only a sample came back)");
+  if (st.partly) q.push(`partly checked: ${st.partly}`);
+  return { count: st.kind === "count" ? st.count ?? null : st.kind === "classes" ? (st.on.length + st.near.length) || null : null,
+    count_is: st.kind === "count" && st.count != null ? (st.at_least ? "at least" : "exact") : "",
+    nearest: st.nearest?.name || "", nearest_km: st.nearest?.distance_km ?? null, qualifiers: q.join("; ") };
+}
+
+// Whether two runs' checks give the same answer, as values (the words can change between versions: a re-run's diff
+// must not show a rewording as a change). The reason's words are left out; what it rests on (sampled, how far whole)
+// is kept.
+export function sameAnswer(a, b) {
+  const key = (c) => { const { why, label, id, topic, must, ...v } = statementOf(c); return JSON.stringify(v); };
+  return key(a) === key(b);
 }
