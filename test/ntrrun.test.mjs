@@ -7,7 +7,7 @@ import * as R from "../js/reference.js";
 import { createPlaceTools } from "../js/placetools.js";
 import { parseSkill } from "../js/converse.js";
 import { chooseAsset, readDistances, runBand, runDistancesLine, ladderBand, runRings } from "../js/reach.js";
-import { answerLayerChecks, evidenceKey, runScreening, openRun, gatherChecks, fetchChecks, traceChecks, judge, settleRecord, createScreening, evidenceWithin, nearestByTheme, flagBeyond, reassess, parseResult, traceFlags, traceResult, notRaisedGap, footprintOf, headline, RUN_SCHEMA } from "../js/ntrrun.js";
+import { answerLayerChecks, evidenceKey, sameLines, runScreening, openRun, gatherChecks, fetchChecks, traceChecks, judge, settleRecord, createScreening, evidenceWithin, nearestByTheme, flagBeyond, reassess, parseResult, traceFlags, traceResult, notRaisedGap, footprintOf, headline, RUN_SCHEMA } from "../js/ntrrun.js";
 import * as G from "../js/geometry.js";
 import { siteChange, rerunInput, runLines, outOfDateText } from "../js/outofdate.js";
 import * as K from "../js/checks.js";
@@ -1718,6 +1718,13 @@ await test("the entity, step 3: a publisher id on two features in different plac
   b.capture([{ ...one, id: "C3", name: "Moss", distance_km: 1.1 }]);
   assert.equal(b.evidence[0].properties.distance_km, 1.2);
   assert.equal(b.idFid.get("C3"), "E1");
+});
+
+
+await test("the entity, step 3: re-assess sends rows the model would read as one line once, at the nearest, with how many (the record keeps every row)", () => {
+  const e = (ref, d, name = "Class 3", band = "on site") => ({ ref, name, type: "", theme: "ground", distance_km: d, band, dataset: "Radon (test)", publisher: "UKHSA", licence: "OGL", checked: "2026-12-08" });
+  const out = sameLines([e("E1", 0), e("E2", 0), e("E3", 0), e("E4", 0, "Class 4"), e("E5", 1.2, "Class 3", "1–2 km")]);
+  assert.deepEqual(out.map((x) => [x.ref, x.name, x.rows || 1]), [["E1", "Class 3", 3], ["E4", "Class 4", 1], ["E5", "Class 3", 1]]);
 });
 
 console.log(`${passed} ntrrun tests passed`);

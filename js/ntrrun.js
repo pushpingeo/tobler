@@ -1120,6 +1120,19 @@ export function flagBeyond(flag, km) {
   return flag.nearest_km != null && flag.nearest_km > km + 1e-9;
 }
 
+// Rows the model would read as one line (the same source, name, kind and band: radon's 1 km cells, a flood layer's
+// polygons, each its own row since step 3 keyed rows by the publisher's id), sent once at the nearest, with how many
+// there are. Only what the model reads: the record keeps every row, and the ref cited is a real one.
+export function sameLines(ev) {
+  const by = new Map();
+  for (const e of ev) {
+    const k = JSON.stringify([e.dataset, e.name, e.type, e.band, e.in_search_area || null, e.details || null]);
+    const had = by.get(k);
+    if (had) had.rows = (had.rows || 1) + 1; else by.set(k, { ...e });
+  }
+  return [...by.values()];
+}
+
 // Re-assess on tap: the stored evidence within km, no new fetching, one model call without tools.
 export async function reassess({ record, km, skill, callClaude: call, now = () => new Date().toISOString() }) {
   const callClaude = roomy(call);
@@ -1130,10 +1143,11 @@ export async function reassess({ record, km, skill, callClaude: call, now = () =
   const d = legacy ? { ...run.distances, wider: km, close: Math.min(run.distances.close, km), near: Math.min(run.distances.near, km), set_by: "person",
     reasons: [`re-assessed from the stored evidence within ${km} km (fetched to ${run.fetched_to_km} km)`, ...run.distances.reasons] } : null;
   const bandsBy = legacy ? { distances: d } : run;
-  const ev = evidenceWithin(record, km).map((f) => {
+  const evAll = evidenceWithin(record, km).map((f) => {
     const p = f.properties;
     return { ref: p.fid, name: p.name, type: p.type, theme: topicOf(p.theme), distance_km: p.distance_km, band: bandOf(p, bandsBy), ...(p.in_search_area ? { in_search_area: whereText(p) } : {}), dataset: p.dataset, publisher: p.publisher, licence: p.licence, checked: p.checked_at, ...(p.details ? { details: p.details } : {}) };
   });
+  const ev = sameLines(evAll);
   const insideOnly = km === 0 && isArea(record.features.find((f) => f.properties.role === "site"));
   const where = insideOnly ? "inside the area (inside it or touching its edge)" : `within ${km} km of the footprint edge`;
   const message = [
