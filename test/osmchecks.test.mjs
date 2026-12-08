@@ -175,4 +175,25 @@ await test("telecoms mast: a communication mast or tower, or a mobile phone ante
   assert.ok(!m.match({ man_made: "mast", "tower:type": "lighting" }));
   assert.ok(!m.match({ man_made: "mast" }));
 });
+await test("which way heads a row doesn't depend on the order elements arrive in (the entity, step 6)", async () => {
+  // Three unnamed streams across the site, in three separate strands, all at 0 km; and a stream in three ways.
+  const els = [
+    way(31, { waterway: "stream" }, [[-0.455, 52.68], [-0.455, 52.72]]),
+    way(32, { waterway: "stream" }, [[-0.452, 52.68], [-0.452, 52.72]]),
+    way(33, { waterway: "stream" }, [[-0.448, 52.68], [-0.448, 52.695]]),
+    way(34, { waterway: "stream" }, [[-0.448, 52.695], [-0.448, 52.705]]),
+    way(35, { waterway: "stream" }, [[-0.448, 52.705], [-0.448, 52.72]]),
+  ];
+  const heads = new Set();
+  for (let i = 0; i < 20; i++) {
+    const shuffled = [...els].sort(() => Math.random() - 0.5);
+    const got = await osmAnswers({ wants: new Map([["watercourse", 1]]), site, query: async () => ({ elements: shuffled }), now: () => "t" });
+    const fs = got.get("watercourse").features;
+    heads.add(JSON.stringify(fs.map((f) => [f.osm, (f.pieces || []).map((p) => p.osm)])));
+  }
+  assert.equal(heads.size, 1, `one answer over 20 orders: ${[...heads].join(" | ")}`);
+  const fs = JSON.parse([...heads][0]);
+  assert.equal(fs.length, 3, "three streams");
+  assert.deepEqual(fs.find((x) => x[1].length)[1].length, 2, "the stream in three ways keeps two pieces");
+});
 console.log(`${passed} osmchecks tests passed`);

@@ -340,7 +340,6 @@ export function createDataTools(host) {
             c = atlasCandidate(f, d, tidyName(own || (name_field && name_missing) || picked.name || d.title));
           }
         } catch { continue; }
-        c.name_from = nameFrom;
         if (!isProperFrom(nameFrom)) c.unnamed = true;
         c.distance_km = round(dist, 2);
         const around = aroundSiteKm2(siteKm2, f.geometry, dist);

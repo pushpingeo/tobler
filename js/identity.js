@@ -73,12 +73,6 @@ export function sameExtent(a, b, { iou = 0.9, pointDeg = 0.0005 } = {}) {
   return inter / (area(a) + area(b) - inter) >= iou;
 }
 
-// Why two features are one thing, or null: groupEntities on the pair, so the two can never disagree.
-export function sameThing(a, b, opts = {}) {
-  const g = groupEntities([a, b], opts);
-  return g.length === 1 ? [...g[0].why][0] || null : null;
-}
-
 // Groups features into entities (the entity, step 5). items: { layer, part, code, scheme, name, unnamed, geometry,
 // bbox, strand, touch_km }. layer: the layer it came from (atlas:<id>, osm:<kind>). part: the feature's own key
 // (js/ntrrun.js evidenceKey); leave it out where the layer's ids were set aside for the run (idsSetAside). touch_km:
@@ -131,7 +125,7 @@ export function groupEntities(items, opts = {}) {
   const byName = new Map();
   items.forEach((f, i) => { if (!named(f)) return; const k = normName(f.name); (byName.get(k) || byName.set(k, []).get(k)).push(i); });
   const tolOf = (f) => Math.max(TOUCH_KM, +f.touch_km || 0);
-  for (const list of opts.names === false ? [] : byName.values()) {
+  for (const list of byName.values()) {
     if (list.length < 2) continue;
     const west = (i) => items[i].bbox?.[0] ?? -Infinity, east = (i) => items[i].bbox?.[2] ?? Infinity;
     list.sort((x, y) => west(x) - west(y));
@@ -160,7 +154,10 @@ export function groupEntities(items, opts = {}) {
 
 // Which unnamed line pieces are one line: pieces that share a point (OSM ways of one line share their end node; a
 // spur or a substation's short spans meet a line at one of its nodes) are joined, transitively. Two lines on their
-// own towers share none. list: [{ geometry, key }]. Returns Map(key → group number).
+// own towers share none. Any shared vertex, not ends only (kept in step 6, Fable agreeing): a count shouldn't depend on
+// where a mapper split a way. So a strand is a connected network: a burn and the tributaries meeting it are one stream,
+// and two lines crossing at a shared node are one (call 3, "pieces that share a point"). Telling tributaries apart
+// would need a continuation rule (angle or name); Rob's call, not made. list: [{ geometry, key }]. Returns Map(key → group number).
 export function strandsOf(list) {
   const parent = list.map((_, i) => i);
   const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
@@ -195,4 +192,33 @@ export function lineGroups(pieces) {
   const out = new Map();
   groupEntities(items).forEach((g, gi) => { for (const m of g.members) for (const p of groups[m]) out.set(p.key, gi); });
   return out;
+}
+
+// OpenStreetMap rows (the entity, step 6): which of a kind's ways are one thing, by the rules above, so the rule lives
+// here and js/osmchecks.js only fetches and measures. ways: the ways within reach, nearest first, each { name, unnamed,
+// osm, on_site, ...}; on_site is decided by the caller (js/relation.js owns "on the site"). all: { unnamed: [{ geometry,
+// key }], named: Map(name → [{ geometry, key }]) }, every way fetched, in reach or not, so a line joins through its far
+// pieces. kind: { line, apart }. Returns the rows: each the first (nearest) way of its group, with the others in pieces.
+//   - Streams (apart): every unnamed one in reach is told apart by strand; a named one is one only where its pieces
+//     touch (lineGroups), so two burns called Allt Mor are two (Rob, 8 Dec).
+//   - Other lines: an unnamed line that reaches the site is told apart by strand (fault 56); off the site, one row per
+//     stock name, so a substation's short spans aren't many lines (Rob, 8 Dec ~15:41).
+//   - Other kinds with byName (homes, buildings: network layers): one row per name, as before the entity.
+export function osmRows(ways, all, { line = false, apart = false } = {}) {
+  const strands = line ? strandsOf(all.unnamed || []) : new Map();
+  const onSite = new Set(ways.filter((f) => f.unnamed && f.on_site && strands.has(f.osm)).map((f) => strands.get(f.osm)));
+  const strand = new Map(ways.filter((f) => f.unnamed && strands.has(f.osm) && (apart || onSite.has(strands.get(f.osm)))).map((f) => [f, strands.get(f.osm)]));
+  if (apart) for (const [nm, pieces] of all.named || []) {
+    const g = lineGroups(pieces);
+    for (const f of ways) if (!f.unnamed && f.name.toLowerCase() === nm && g.has(f.osm)) strand.set(f, `n${g.get(f.osm)}`);
+  }
+  const seen = new Map();
+  const rows = [];
+  for (const f of ways) {
+    const key = strand.has(f) ? `${f.name.toLowerCase()}#${strand.get(f)}` : f.name.toLowerCase();
+    const k = seen.get(key);
+    if (k) { (k.pieces ||= []).push(f); continue; }
+    seen.set(key, f); rows.push(f);
+  }
+  return rows;
 }

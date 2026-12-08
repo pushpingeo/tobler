@@ -4,12 +4,13 @@
 // atlas layers, js/osmchecks.js for OpenStreetMap, the run's trace for what the analyst reads and what a flag cites.
 import assert from "node:assert/strict";
 import * as K from "../js/checks.js";
-import * as I from "../js/identity.js";
+import * as Imod from "../js/identity.js";
 import { pickNameFrom } from "../js/atlasfeatures.js";
 import { osmAnswers } from "../js/osmchecks.js";
 import { traceResult } from "../js/ntrrun.js";
 import { LADDER } from "../js/reach.js";
 import { readCatalogue } from "./catalogue.mjs";
+const I = { ...Imod };
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
@@ -25,6 +26,8 @@ const feat = (name, km, extra = {}, more = {}) => { const geometry = more.geomet
 
 await test("the rules on their own: codes by layer and scheme, names only when touching, titles never", () => {
   const a = { layer: "L1", code: "12345", name: "A", geometry: sq(1), bbox: bboxOf(sq(1)) };
+  // Why two features are one thing, or null: groupEntities on the pair (sameThing, gone in step 6, did just this).
+  I.sameThing = (x, y) => { const g = I.groupEntities([x, y]); return g.length === 1 ? [...g[0].why][0] || null : null; };
   assert.equal(I.sameThing(a, { ...a, geometry: sq(4), bbox: bboxOf(sq(4)) }), "code", "one layer, one code: one thing, however far apart");
   assert.equal(I.sameThing(a, { ...a, layer: "L2", geometry: sq(4), bbox: bboxOf(sq(4)) }), null, "another layer, no scheme declared: the code means nothing");
   assert.equal(I.sameThing({ ...a, scheme: "s" }, { ...a, layer: "L2", scheme: "s", geometry: sq(4), bbox: bboxOf(sq(4)) }), "scheme");
@@ -72,4 +75,15 @@ await test("touching allows for the fetch's simplification: two parts drawn 120 
   assert.equal(I.groupEntities(many).length, 300);
 });
 
+
+await test("a strand is a connected network: a tributary meeting a burn is one, two burns apart are two (step 6)", () => {
+  const L = (...pts) => ({ type: "LineString", coordinates: pts });
+  const s = I.strandsOf([
+    { key: "main1", geometry: L([0, 0], [1, 0], [2, 0]) },
+    { key: "trib", geometry: L([1, 1], [1, 0]) }, // ends on the main burn's middle vertex: a confluence
+    { key: "other", geometry: L([5, 5], [6, 6]) },
+  ]);
+  assert.equal(s.get("main1"), s.get("trib"), "a confluence joins (any shared vertex, kept on purpose)");
+  assert.notEqual(s.get("main1"), s.get("other"));
+});
 console.log(`${passed} identity tests passed`);

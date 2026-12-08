@@ -3,7 +3,7 @@
 // applies, each feature measured from the site's edge (js/nearness.js) and handed back in the same shape as an atlas
 // layer's answer, so the checks count, band and list them like any other source. OpenStreetMap's completeness varies
 // by place, so these checks are never must-checks and their line says where the data comes from. No DOM.
-import { strandsOf, lineGroups } from "./identity.js";
+import { osmRows } from "./identity.js";
 import * as turf from "./vendor/turf.js";
 import { geometryDistanceKm } from "./datatools.js";
 import { relationFieldsAll } from "./relation.js";
@@ -51,6 +51,11 @@ export const OSM_KINDS = {
   // check's whole reach read (cheap where it's empty: 2,000 around Glen Affric). Never a source of the main roads check.
   "minor road": { sel: ['way["highway"~"^(tertiary|unclassified|residential|service|track)$"]'], match: (t) => /^(tertiary|unclassified|residential|service|track)$/.test(t.highway || ""),
     name: (t) => t.ref || (t.highway === "track" ? "Track" : t.highway === "service" ? "Service road" : `${cap(t.highway)} road`), line: true, firstKm: 2 },
+};
+// OSM ids in a fixed order: node, way, relation, then by number.
+const osmOrder = (a = "", b = "") => {
+  const [ta, ia] = String(a).split("/"), [tb, ib] = String(b).split("/");
+  return ta !== tb ? (ta < tb ? -1 : 1) : (+ia || 0) - (+ib || 0);
 };
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ") : s);
 const kv = (v) => String(v).split(";").map((x) => (+x >= 1000 ? `${Math.round(+x / 1000)} kV` : x)).join(", ");
@@ -178,34 +183,20 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
       features.push({ name, ...(proper ? {} : { unnamed: true }), distance_km: Math.round(d * 1000) / 1000, around_site: false, extra, geometry, coverage: null,
         osm: `${el.type}/${el.id}` });
     }
-    features.sort((a, b) => a.distance_km - b.distance_km);
-    // A road, railway or power line comes in many pieces, and homes in many patches: one row per name (or per
-    // unnamed kind), at its nearest piece, so the count is of things, not segments. The other pieces' shapes stay
-    // with that row (pieces), for the area budget; nothing else reads them. Not "parts": that's the count of a
-    // multi-part shape's parts, from js/relation.js, and it used to overwrite the list (30 Nov).
+    // Nearest first; ties by OSM id, so which way heads a row never depends on the order the copy or Overpass sent
+    // them (the entity, step 6: R5's on-site stream flipped between runs).
+    features.sort((a, b) => a.distance_km - b.distance_km || osmOrder(a.osm, b.osm));
+    // A road, railway or power line comes in many pieces, and homes in many patches: the rows are the things, by the
+    // rules in js/identity.js osmRows (streams told apart everywhere; other lines apart on the site, one row per name off
+    // it). A row's other ways are its pieces: for a line each is a part of the entity (its own evidence row, js/ntrrun.js);
+    // for homes and buildings (network layers) they stay shapes for the area budget. Not "parts": that's the count of a
+    // multi-part shape's parts, from js/relation.js.
     if (def.line || def.byName) {
-      // An unnamed line's stock name ("Power line (132 kV)") says what it is, not which one (fault 56, 5 Dec: two
-      // 132 kV lines across a Sutherland site were one row, "8.71 km of it on site", on a circle 4.84 km across). So
-      // each unnamed line that reaches the site is told apart, its pieces joined where they meet (js/identity.js strandsOf),
-      // and keeps its own length on the site. For streams (apart) every unnamed one in reach is told apart too, and a
-      // named one is one stream only where its pieces touch, so two burns called Allt Mor are two (Rob, 8 Dec). Other
-      // kinds stay one row per name off the site, so a substation's short spans aren't many lines.
-      const strands = def.line ? strandsOf(allUnnamed) : new Map();
-      const onSite = new Set(features.filter((f) => f.unnamed && f.distance_km === 0 && strands.has(f.osm)).map((f) => strands.get(f.osm)));
-      const strand = new Map(features.filter((f) => f.unnamed && strands.has(f.osm) && (def.apart || onSite.has(strands.get(f.osm)))).map((f) => [f, strands.get(f.osm)]));
-      if (def.apart) for (const [nm, pieces] of allNamed) {
-        const g = lineGroups(pieces);
-        for (const f of features) if (!f.unnamed && f.name.toLowerCase() === nm && g.has(f.osm)) strand.set(f, `n${g.get(f.osm)}`);
-      }
-      const seen = new Map();
-      const kept = [];
-      for (const f of features) {
-        const key = strand.has(f) ? `${f.name.toLowerCase()}#${strand.get(f)}` : f.name.toLowerCase();
-        const k = seen.get(key);
-        if (k) { (k.pieces ||= []).push({ geometry: f.geometry, osm: f.osm }); continue; }
-        seen.set(key, f); kept.push(f);
-      }
-      features.length = 0; features.push(...kept);
+      for (const f of features) f.on_site = f.distance_km === 0;
+      const rows = osmRows(features, { unnamed: allUnnamed, named: allNamed }, { line: !!def.line, apart: !!def.apart });
+      for (const f of features) delete f.on_site;
+      for (const r of rows) if (r.pieces) r.pieces = r.pieces.map((p) => ({ geometry: p.geometry, osm: p.osm, distance_km: p.distance_km }));
+      features.length = 0; features.push(...rows);
     }
     // How each sits against the site, the pieces of one thing taken together (js/relation.js).
     for (const f of features) Object.assign(f, relationFieldsAll(site.geometry, [f.geometry, ...(f.pieces || []).map((x) => x.geometry)], f.distance_km));

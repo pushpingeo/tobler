@@ -666,4 +666,19 @@ await test("no layer for another country answers for a Dutch or Australian site 
   assert.ok(P({ bbox: box(-3.6, 55.97), countries: ["United Kingdom"], offshore: false, sea: false }, "local").find((p) => p.check.id === "community.radon").sources.some((s) => s.atlas_id === "3f1f871836efd2da"));
 });
 
+await test("nearer: one key per feature, so the on-site nearest is the one with most on the site, whatever the order (step 6)", () => {
+  const a = { name: "Stream", unnamed: true, distance_km: 0, relation: "crosses", length_inside_km: 0.43, part_keys: ["osm:w|way/2"] };
+  const b = { name: "Stream", unnamed: true, distance_km: 0, relation: "crosses", length_inside_km: 3.1, part_keys: ["osm:w|way/9"] };
+  const c = { name: "Pond", unnamed: true, distance_km: 0, relation: "within", site_share: 0.001, part_keys: ["osm:w|way/5"] };
+  const d = { name: "Burn", distance_km: 0.2, relation: "outside", part_keys: ["osm:w|way/1"] };
+  const e = { name: "Stream", unnamed: true, distance_km: 0, relation: "crosses", length_inside_km: 3.1, bbox: [1, 2, 3, 4] };
+  const all = [a, b, c, d, e];
+  const orders = new Set();
+  for (let i = 0; i < 20; i++) orders.add([...all].sort(() => Math.random() - 0.5).sort(K.nearer).map((x) => all.indexOf(x)).join(","));
+  assert.deepEqual([...orders], ["2,4,1,0,3"], "within first, then the longest crossing (ties by key, or box), then off the site");
+  // Transitive on a mixed triple (a line, an area, a line).
+  assert.ok(K.nearer(c, b) < 0 && K.nearer(b, a) < 0 && K.nearer(c, a) < 0);
+  const plan = { check: { id: "t", label: "Streams", topic: "water", answer: "count_by_band" }, reach_km: 1, edges: LADDER };
+  for (let i = 0; i < 10; i++) assert.equal(K.fromFeatures(plan, [...[a, b, d]].sort(() => Math.random() - 0.5), LADDER).nearest.length_inside_km, 3.1);
+});
 console.log(`${passed} checks tests passed`);

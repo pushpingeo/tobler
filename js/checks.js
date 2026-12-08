@@ -173,6 +173,28 @@ export function unsourced(plan) {
   return null;
 }
 
+// Which of two features is nearer the site, as one key per feature compared in order, so the answer never depends on
+// the order features arrive in (the entity, step 6: R5's on-site stream flipped between a 3.1 km and a 0.4 km one as
+// the OpenStreetMap copy's element order changed). On the site first; then distance; then, among those on the site,
+// within before covers before crossing, and the one with most on it (length, then share of the site); a proper name
+// over a stand-in; then the name; last the lowest part key, or the shape's box where there is none.
+const REL_RANK = { within: 0, covers: 1, crosses: 2, adjacent: 3 };
+const lowestKey = (f) => (f.part_keys?.length ? [...f.part_keys].sort()[0] : f.part || "");
+const boxKey = (f) => (f.bbox ? f.bbox.map((v) => (+v).toFixed(7)).join(",") : JSON.stringify(f.geometry?.coordinates ?? null).slice(0, 80));
+export function nearerKey(f) {
+  const on = !f.around_site && isOnSite(f);
+  return [on ? 0 : 1, f.distance_km ?? 1e9, on ? REL_RANK[f.relation] ?? 4 : 0, on ? -(+f.length_inside_km || 0) : 0, on ? -(+f.site_share || +f.coverage || 0) : 0,
+    f.unnamed ? 1 : 0, String(f.name || ""), lowestKey(f) || boxKey(f)];
+}
+export function nearer(a, b) {
+  const x = nearerKey(a), y = nearerKey(b);
+  for (let i = 0; i < x.length; i++) {
+    if (x[i] === y[i]) continue;
+    return typeof x[i] === "number" ? x[i] - y[i] : x[i] < y[i] ? -1 : 1;
+  }
+  return 0;
+}
+
 // Not checked, from a tool's own words: a licence that's switched off, or a service that didn't answer.
 export function notChecked(plan, why, extra = {}) {
   const reason = /licen[cs]e|non-commercial|Master License/i.test(why || "") ? "licence" : "failed";
@@ -227,7 +249,7 @@ export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
   const adjacent = rest.filter((f) => f.relation === "adjacent").length;
   if (adjacent) out.adjacent = adjacent;
   // Nearest: something on the site first, then the closest off it.
-  const near = onSite[0] || rest.sort((a, b) => a.distance_km - b.distance_km)[0] || around[0];
+  const near = [...onSite].sort(nearer)[0] || [...rest].sort(nearer)[0] || [...around].sort(nearer)[0];
   if (near) out.nearest = { name: near.name, distance_km: near.around_site ? 0 : near.distance_km, ...(near.around_site ? { around: true } : relOf(near)) };
   out.state = within.length ? "found" : "none";
   return out;
@@ -291,7 +313,8 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   // A line layer's unnamed pieces are one line where they share a point (as OpenStreetMap's are, in js/osmchecks.js),
   // so a stream in ten pieces is one stream and two streams are two (Rob, 8 Dec). Only the pieces this answer holds,
   // so a stream joined only beyond the fetch counts as two (an approximation, in the plan).
-  for (const layer of new Set(items.filter((x) => x.kind === "lines" && x.unnamed && x.geometry).map((x) => x.layer))) {
+  // OpenStreetMap rows arrive grouped already (js/identity.js osmRows, from every way fetched): never re-stranded here.
+  for (const layer of new Set(items.filter((x) => x.kind === "lines" && x.unnamed && x.geometry && !x.layer.startsWith("osm:")).map((x) => x.layer))) {
     const pieces = items.map((x, i) => ({ x, i })).filter(({ x }) => x.layer === layer && x.kind === "lines" && x.unnamed && /LineString/.test(x.geometry?.type || ""));
     const st = strandsOf(pieces.map(({ x, i }) => ({ geometry: x.geometry, key: i })));
     for (const { x, i } of pieces) x.strand = st.get(i);
@@ -313,8 +336,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   const groups = groupEntities(items, { sameShape: opts.sameShape });
   // The head: on the site first, then nearest; between copies of one feature at one distance, a real name over a
   // stand-in, then by name (capture's order in js/ntrrun.js), so the card and the evidence row agree.
-  const ahead = (p, q) => (isOnSite(q) && !q.around_site ? 1 : 0) - (isOnSite(p) && !p.around_site ? 1 : 0) || (p.distance_km ?? 1e9) - (q.distance_km ?? 1e9)
-    || (p.unnamed ? 1 : 0) - (q.unnamed ? 1 : 0) || String(p.name || "").localeCompare(String(q.name || ""));
+  const ahead = nearer;
   const kept = groups.map((g) => {
     const parts = g.members.map((i) => items[i]).sort(ahead);
     const head = parts[0];
@@ -339,7 +361,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   r.source = sources.find((x) => x.state === "answered");
   // The features the check counted, nearest first, for the card's list (the run turns them into map ids).
   r.members = kept.filter((x) => x.around_site || (x.distance_km != null && x.distance_km <= r.reach_km + 1e-9))
-    .sort((a, b) => (a.around_site ? 1e9 : a.distance_km) - (b.around_site ? 1e9 : b.distance_km));
+    .sort((a, b) => (a.around_site ? 1e9 : a.distance_km) - (b.around_site ? 1e9 : b.distance_km) || nearer(a, b));
   const matters = missing.filter((a) => !a.source.supplementary);
   if (matters.length) r.partly = matters.map((a) => `${whoOf(a)} ${shortWhy(a)}`).join("; ");
   if (r.state === "none" && matters.length) return { ...r, state: "not_checked", reason: "partly", why: `${r.partly} (none in the others)` };
