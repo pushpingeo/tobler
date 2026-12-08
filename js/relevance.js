@@ -3,7 +3,7 @@
 // here is a judgement of how much a feature matters: it says where the feature is, against the distance the check
 // looks out to, and whether its effect needs a pathway (water, the ground, flight) that distance alone doesn't settle.
 // The record keeps values; the words are built at display time, so a units switch is a redraw (lesson 9).
-import { statementOf, line as statementLine } from "./statement.js";
+import { statementOf, line as statementLine, nearestOf } from "./statement.js";
 import { whereWords } from "./relation.js";
 import { placePhraseIn } from "./placewords.js";
 import { dist as unitDist, shareWords } from "./units.js";
@@ -52,7 +52,8 @@ export function classifyEvidence(e, ctx = {}) {
 function classifyFor(e, cid, { byCheck = new Map() } = {}) {
   const c = cid ? byCheck.get(cid) : null;
   const d = e.distance_km ?? null;
-  const near = e.check && c?.nearest?.name ? c.nearest : null;
+  const cn = c ? nearestOf(c) : null;
+  const near = e.check && cn?.name ? cn : null;
   const out = {
     ref: e.fid || e.ref || cid, check: cid, label: c?.label || null, distance_km: d, relation: e.relation || near?.relation || null, ...pickRel(e),
     ...(c?.reach_km != null ? { reach_km: c.reach_km } : {}), must: !!c?.must,
@@ -61,8 +62,8 @@ function classifyFor(e, cid, { byCheck = new Map() } = {}) {
     // which is cut at 200 characters); a class or zone answer reads as the check's statement (js/statement.js), read by
     // id, so a flag's words and the check's line can't drift (the statement step). A link's record without the check
     // falls back to the evidence line.
-    ...(e.check && c?.nearest?.name ? { nearest_name: c.nearest.name, ...(c.count != null ? { count: c.count } : {}),
-      ...pickRel(c.nearest) } : e.check && (c?.answer || e.name) ? { said: c?.answer ? statementLine(statementOf(c)) : String(e.name).split(": ").slice(1).join(": ") } : !e.check && e.name ? { nearest_name: String(e.name) } : {}),
+    ...(e.check && cn?.name ? { nearest_name: cn.name, ...(c.count ? { count: c.count } : {}),
+      ...pickRel(cn) } : e.check && (c?.answer || e.name) ? { said: c?.answer ? statementLine(statementOf(c)) : String(e.name).split(": ").slice(1).join(": ") } : !e.check && e.name ? { nearest_name: String(e.name) } : {}),
     ...(e.in_search_area && e.coverage != null ? { coverage: e.coverage } : {}),
   };
   if (e.in_search_area || e.band === SEARCH_BAND) return { ...out, class: "in_search_area" };

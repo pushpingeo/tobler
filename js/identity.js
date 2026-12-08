@@ -116,9 +116,6 @@ export function groupEntities(items, opts = {}) {
   byKey((f) => { const c = normCode(f.code); return c ? `${f.layer}\u0000${c}` : null; }, "code");
   // A line's unnamed pieces that share a point (strand: set by the caller from strandsOf, per layer).
   byKey((f) => (f.strand == null ? null : `${f.layer}\u0000${f.strand}`), "strand");
-  // A group the caller has already formed (js/checks.js: a network layer's parcels, by the old rule, until the
-  // statement step).
-  byKey((f) => (f.kept_with == null ? null : `${f.layer}\u0000${f.kept_with}`), "network: as before");
   // Rule 2: one scheme, one code, across layers.
   byKey((f) => { const c = normCode(f.code); return c && f.scheme ? `${f.scheme}\u0000${c}` : null; }, "scheme");
   // A proper name and touching (rules 2 and 4). Among features sharing a name only, swept by their boxes' west edge so
@@ -208,7 +205,7 @@ export function lineGroups(pieces) {
 //     touch (lineGroups), so two burns called Allt Mor are two (Rob, 8 Dec).
 //   - Other lines: an unnamed line that reaches the site is told apart by strand (fault 56); off the site, one row per
 //     stock name, so a substation's short spans aren't many lines (Rob, 8 Dec ~15:41).
-//   - Other kinds with byName (homes, buildings: network layers): one row per name, as before the entity.
+//   - Other kinds with byName (homes): one row per name; a network layer's rows aren't counted (js/checks.js presence).
 export function osmRows(ways, all, { line = false, apart = false } = {}) {
   const strands = line ? strandsOf(all.unnamed || []) : new Map();
   const onSite = new Set(ways.filter((f) => f.unnamed && f.on_site && strands.has(f.osm)).map((f) => strands.get(f.osm)));

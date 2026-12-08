@@ -1,6 +1,7 @@
 // Sealed NTR runs: a screening runs as its own short agent loop (skill, fixed inputs, read-only data tools,
 // structured result), never inside the conversation. The result is a run record: GeoJSON with provenance, the one
 // source for the card, the map and later exports. No DOM, so the page, the scripts and the tests share it.
+import { nearestOf } from "./statement.js";
 import { withCompleteness, layerReadResult } from "./query.js";
 import * as turf from "./vendor/turf.js";
 import * as R from "./reference.js";
@@ -190,7 +191,9 @@ function checkKm(c, sea) {
   if (c.answer === "value_at_site") return c.id === "material.vessel-traffic" && sea?.traffic?.busiest ? sea.traffic.busiest.distance_km : 0;
   if (c.answer === "inside" || c.irz) return c.inside === false ? null : 0;
   if (c.answer === "classes") { const ks = (c.classes || []).map((x) => (x.on_site ? 0 : x.nearest_km)).filter((v) => v != null); return ks.length ? Math.min(...ks) : null; }
-  return c.nearest ? (c.nearest.around ? 0 : c.nearest.distance_km) : null;
+  // A network layer present counts as the check's nearest where it's nearer (on the site: 0; the statement step).
+  const n = nearestOf(c);
+  return n ? (n.around ? 0 : n.distance_km) : null;
 }
 function resolveRef(e, byFid, byCheck, d, sea) {
   const id = String(refOf(e) || "").trim().replace(/^\[|\]$/g, "");
@@ -949,7 +952,7 @@ export function traceChecks(run) {
           // "In N parts" only where the parts are one thing by the rules: a network layer's old grouping is a ring of
           // parcels, not a site (Fable); a line's pieces are pieces.
           ...(m.other_parts?.some((x) => x.same_layer) && !(m.same_by || []).some((w) => /^network/.test(w)) ? { more_parts: m.other_parts.filter((x) => x.same_layer).length, ...((m.same_by || []).includes("strand") ? { parts_are: "pieces" } : {}) } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
-          ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}) };
+          ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}), ...(m.network ? { network: true } : {}) };
       });
       delete r.members;
     }

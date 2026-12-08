@@ -43,7 +43,33 @@ export function statementOf(r = {}) {
   }
   return { ...common, ...reach, kind: "count", none: r.state === "none", only_partial: !!r.only_partial, partial: r.partial || null,
     count: r.count, at_least: !!r.capped, bands: r.bands || [], bands_imperial: r.bands_imperial || null, adjacent: r.adjacent || 0,
-    around: r.around || 0, nearest: r.nearest || null };
+    around: r.around || 0, nearest: r.nearest || null, presence: r.presence || [] };
+}
+
+// A network layer present (the statement step, Rob's wording of 7 Dec): "on the site (18% of it), and present out to
+// 5 km. Natuurnetwerk Nederland is a network of parcels, so it isn't counted." / "none on the site; present within
+// 5 km, nearest 1.2 km. …". short: the clause after a count ("also Natuurnetwerk Nederland present, nearest 0.4 km").
+function presenceWords(p, st, km, { short = false } = {}) {
+  const share = p.site_share != null ? ` (${p.at_least ? "at least " : ""}${p.site_share >= 0.995 ? "all" : shareWords(p.site_share)} of it)` : "";
+  const near = p.nearest_km != null ? `nearest ${p.nearest_km > 0 ? km(p.nearest_km) : "at the edge"}${p.nearest_name ? ` (${p.nearest_name})` : ""}` : "";
+  if (short) return p.on_site ? `${p.name} on the site${share}` : `${p.name} present${near ? `, ${near}` : ""}`;
+  const are = /^[^(,]*\b(areas|zones|sites|parcels|patches)\b/i.test(p.name) ? "are" : "is";
+  const why = `${p.name} ${p.why.replace(/^is /, `${are} `)}, so ${are === "are" ? "they aren't" : "it isn't"} counted.`;
+  const reach = st.reach_km > 0 ? km(st.reach_km) : null;
+  const onSite = st.search_area ? "in the search area" : "on the site";
+  if (p.on_site) return `${onSite}${share}${reach ? `, and present out to ${reach}` : ""}. ${why}`;
+  return `none ${onSite}${p.at_least ? " in the sample that came back" : ""}; present${reach ? ` within ${reach}` : ""}${near ? `, ${near}` : ""}. ${why}`;
+}
+
+// The nearest a check stands for: its counted nearest, or a network layer's when that's nearer (on the site, 0). For
+// the readers that class a flag by distance (js/ntrrun.js checkKm, js/relevance.js).
+export function nearestOf(c = {}) {
+  const n = c.nearest || null;
+  const ps = (c.presence || []).map((p) => ({ name: p.name, distance_km: p.on_site ? 0 : p.nearest_km, ...(p.on_site ? { relation: "crosses", ...(p.site_share != null ? { site_share: p.site_share } : {}) } : {}) }))
+    .filter((p) => p.distance_km != null).sort((a, b) => a.distance_km - b.distance_km);
+  if (!ps.length) return n;
+  if (!n || n.around) return n?.around ? n : ps[0];
+  return ps[0].distance_km < n.distance_km ? ps[0] : n;
 }
 
 // Why a sample isn't a none, from the check's values (sampled, none_within_km, reach_km), in the reader's units.
@@ -95,6 +121,9 @@ export function line(st, { nearest: withNearest = true, units = "metric", both =
     const share = st.share == null ? "" : st.share >= 0.995 ? ", all of it" : st.share >= 0.01 ? `, about ${shareWords(st.share)} of it` : ", under 1% of it";
     return `the ${st.search_area ? "search area" : "site"} is inside ${st.zones > 1 ? `${st.zones} zones, among them ${st.name || "one"}` : st.name || "one"}${st.around ? " (a wide area it lies within)" : ""}${share}`;
   }
+  // Network layers present: alone, Rob's sentence; beside a count, a clause after it.
+  if (st.presence?.length && !st.count) return st.presence.map((p) => presenceWords(p, st, km)).join(" ");
+  const also = st.presence?.length ? `; also ${st.presence.map((p) => presenceWords(p, st, km, { short: true })).join("; also ")}` : "";
   if (st.none) return st.only_partial ? `none found ${where} in the records read (${st.partial}); the records are partial, so this isn't a clear answer` : `none found ${where}${st.partial ? ` (partial records: ${st.partial})` : ""}`;
   const onSite = st.search_area ? "in the search area" : "on site";
   // Bands in the reader's units: the imperial ladder's own where the run counted it; an older run's metric bands
@@ -106,7 +135,7 @@ export function line(st, { nearest: withNearest = true, units = "metric", both =
   const words = !st.search_area && n && whereWords(n, km);
   const nearest = withNearest && n ? `; nearest ${n.name}${n.around ? " (around the site)" : words ? ` (${words})` : n.distance_km > 0 ? `, ${km(n.distance_km)}` : ` (${onSite})`}` : "";
   if (st.around) bits.push(`${st.around} around the site`);
-  return `${st.count}${st.at_least ? "+" : ""} ${where}${bits.length ? ` (${bits.join(", ")})` : ""}${nearest}`;
+  return `${st.count}${st.at_least ? "+" : ""} ${where}${bits.length ? ` (${bits.join(", ")})` : ""}${nearest}${also}`;
 }
 
 // Report page one: on the site, around the site by band, not checked. Every line from the run's checks, never the
@@ -159,6 +188,11 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
       into(b.from_km, b.to_km, { ...base, line: `${floor}${b.count}${has ? `, nearest ${n.name} at ${km(n.distance_km)}` : ""}${b.from_km === 0 && st.adjacent ? ` (${st.adjacent} next to the site)` : ""}${take()}`, nearest_km: has ? n.distance_km : b.to_km });
     }
     if (st.around) onSite.push({ ...base, line: `${st.around} around the site (a wide area it lies within)` });
+    // A network layer present: on the site with its share, or "present" in its nearest's band (Rob, 7 Dec).
+    for (const p of st.presence) {
+      if (p.on_site) onSite.push({ ...base, line: presenceWords(p, st, km, { short: true }) });
+      else if (p.nearest_km != null) into(...bandOf(p.nearest_km), { ...base, line: `present: ${p.name}, nearest ${p.nearest_km > 0 ? km(p.nearest_km) : "at the edge"}`, nearest_km: p.nearest_km });
+    }
   }
   const around = [...bands.values()].sort((a, b) => a.from_km - b.from_km || a.to_km - b.to_km)
     .map((b) => ({ ...b, items: b.items.sort((x, y) => x.nearest_km - y.nearest_km || x.label.localeCompare(y.label)) }));
@@ -173,6 +207,7 @@ export function cellsOf(st) {
   if (st.partial) q.push(`partial records: ${st.partial}`);
   if (st.unclear) q.push("on the site: not clear (only a sample came back)");
   if (st.partly) q.push(`partly checked: ${st.partly}`);
+  for (const p of st.presence || []) q.push(`${p.name} present (not counted: ${p.why.replace(/^is /, "")}): ${p.on_site ? `on the site${p.site_share != null ? `, ${p.at_least ? "at least " : ""}${shareWords(p.site_share)} of it` : ""}` : `nearest ${Math.round(p.nearest_km * 1000)} m`}`);
   return { count: st.kind === "count" ? st.count ?? null : st.kind === "classes" ? (st.on.length + st.near.length) || null : null,
     count_is: st.kind === "count" && st.count != null ? (st.at_least ? "at least" : "exact") : "",
     nearest: st.nearest?.name || "", nearest_km: st.nearest?.distance_km ?? null, qualifiers: q.join("; ") };

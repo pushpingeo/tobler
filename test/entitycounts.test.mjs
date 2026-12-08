@@ -151,21 +151,26 @@ await later("lines", "lines from an atlas layer: unnamed pieces that share a poi
   assert.equal(r.count, 2, "a stream in two pieces, and another 200 m away");
 });
 
-await test("a network layer keeps today's merging until the statement step; items never do (step 5)", () => {
+await test("a network layer isn't counted: it's present, with its nearest; items around it still are (the statement step)", () => {
   const title = "Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)";
   const parcels = [1.0, 1.2, 1.4, 3.0, 3.3].map((km) => feat(title, km, {}, { unnamed: true, geometry: sq(km, 0.1) }));
-  assert.equal(K.fromSources(nnn, [{ source: { ...zh, kind: "network" }, features: parcels, meta: meta("ZH NNN") }], LADDER).count, 2, "as today, until the network answer");
-  // Named items at a similar distance that don't touch: two, whatever the old 0.5 km rule said.
+  const r = K.fromSources(nnn, [{ source: { ...zh, kind: "network" }, features: parcels, meta: meta("ZH NNN") }], LADDER);
+  assert.equal(r.count, 0, "parcels aren't counted");
+  assert.equal(r.state, "found");
+  assert.equal(r.presence.length, 1);
+  assert.equal(r.presence[0].on_site, false);
+  assert.equal(r.presence[0].nearest_km, 1.0);
+  assert.match(r.presence[0].name, /^Natuurnetwerk Nederland/);
+  assert.match(K.checkLine(r), /^none on the site; present within .*nearest 1 km\. Natuurnetwerk Nederland .* is a network of parcels, so it isn't counted\.$/);
+  // One member stands for the network, every parcel a part of it (the map and a flag keep them all).
+  assert.equal(r.members.filter((m) => m.network).length, 1);
+  // Named items at a similar distance that don't touch: two (the old 0.5 km rule is gone).
   const lb = plan("heritage.listed-buildings", 10);
   const he = src("heritage.listed-buildings", (x) => x.region === "England");
-  const r = K.fromSources(lb, [{ source: { ...he, code_field: undefined }, features: [feat("Mill Farm", 1.0, {}, { geometry: pt(1.0) }), feat("Mill Farm", 1.3, {}, { geometry: pt(1.3) })], meta: meta("HE") }], LADDER);
-  assert.equal(r.count, 2);
-  // The old rule lives in one place, for network layers only, and isn't chained: 0, 0.4 and 0.8 km are two, as before.
+  const r2 = K.fromSources(lb, [{ source: { ...he, code_field: undefined }, features: [feat("Mill Farm", 1.0, {}, { geometry: pt(1.0) }), feat("Mill Farm", 1.3, {}, { geometry: pt(1.3) })], meta: meta("HE") }], LADDER);
+  assert.equal(r2.count, 2);
   const src0 = readFileSync(new URL("../js/checks.js", import.meta.url), "utf8");
-  assert.equal((src0.match(/<= 0\.5\)/g) || []).length, 1);
-  assert.ok(/x\.kind !== "network"/.test(src0));
-  const chain = [0, 0.4, 0.8].map((km) => feat(title, km, {}, { unnamed: true, geometry: sq(km + 5, 0.1) }));
-  assert.equal(K.fromSources(nnn, [{ source: { ...zh, kind: "network" }, features: chain, meta: meta("ZH NNN") }], LADDER).count, 2);
+  assert.equal((src0.match(/<= 0\.5\)/g) || []).length, 0);
 });
 
 await test("Fable's finished-step review: refs, heads, flags, lines and speed", async () => {
@@ -198,12 +203,12 @@ await test("Fable's finished-step review: refs, heads, flags, lines and speed", 
   assert.ok(Date.now() - t0 < 1000, `${Date.now() - t0} ms`);
 });
 
-await test("a network layer's old grouping never reads as one site in parts (Fable)", async () => {
+await test("a network layer never reads as one site in parts (Fable)", async () => {
   const { answerLayerChecks, traceChecks } = await import("../js/ntrrun.js");
   const title = "Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)";
   const r = K.fromSources(nnn, [{ source: { ...zh, kind: "network" }, features: [0, 0.3, 0.45].map((km) => feat(title, km, {}, { unnamed: true, geometry: sq(km * 40, 0.1) })), meta: meta("ZH NNN") }], LADDER);
-  assert.equal(r.count, 1);
-  assert.ok((r.members[0].same_by || []).some((w) => /^network/.test(w)), "grouped by the old rule, and says so");
+  assert.equal(r.count, 0, "a network isn't counted (the statement step)");
+  assert.ok((r.members[0].same_by || []).some((w) => /^network/.test(w)), "one member for the network, and says so");
 });
 
 console.log(`${passed} entity count tests passed`);
