@@ -1,0 +1,144 @@
+{
+  "about": "What each docs page was written from, and how each of those read when the page was last checked against it. npm test (test/helpwatch.test.mjs) fails when one has changed: read the page against the change, correct it, then run `node scripts/docs-watch.mjs reviewed <page>`. Source forms and the rest: scripts/docs-watch.mjs. Keep sources narrow (one declaration, one JSON value) so a page is only raised when what it says may have changed. A private: source is the private repo's (tobler-skills), looked at only where that repo is present.",
+  "pages": {
+    "index.html": {
+      "sources": {
+        "catalogue/config/uk.json#status": "7fc0b2bc7278",
+        "catalogue/config/nl.json#status": "6ae048f08fca",
+        "catalogue/config/au.json#status": "6ae048f08fca",
+        "catalogue/config/us.json#status": "6ae048f08fca"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "concepts.html": {
+      "sources": {
+        "js/query.js#COMPLETENESS": "0fdc638e24f8",
+        "js/statement.js#REASONS": "7d5491775208",
+        "js/reach.js#LADDER": "6f7d46b0a88f",
+        "js/reach.js#MAX_KM": "1002443d0321",
+        "js/reach.js#resolveReaches": "24e703f0ec71",
+        "js/relation.js#RELATIONS": "8fd4fb366e0b",
+        "js/relation.js#ADJACENT_KM": "519129f7ea0c",
+        "catalogue/config/checks.json#topics": "8a93590d2a05",
+        "docs/conceptual-model.md": "7e5484cc3198"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "method.html": {
+      "sources": {
+        "test/invariants.test.mjs": "303a5eae10e7",
+        "js/ntrrun.js#traceResult": "f67297a906a0",
+        "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
+        "js/query.js#completenessOf": "d7e0afb26a34",
+        "private:eval/replay/README.md": "049b88499b61",
+        "catalogue/config/uk.json#status": "7fc0b2bc7278",
+        "catalogue/config/nl.json#status": "6ae048f08fca",
+        "catalogue/config/au.json#status": "6ae048f08fca",
+        "catalogue/config/us.json#status": "6ae048f08fca"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "countries.html": {
+      "sources": {
+        "catalogue/config/uk.json#status": "7fc0b2bc7278",
+        "catalogue/config/nl.json#status": "6ae048f08fca",
+        "catalogue/config/au.json#status": "6ae048f08fca",
+        "catalogue/config/us.json#status": "6ae048f08fca",
+        "catalogue/config/nl.json#regime_note": "d1a23e00d4ba",
+        "catalogue/config/au.json#regime_note": "324f27493be2",
+        "catalogue/config/nl.json#how": "46b4e43b943c",
+        "catalogue/config/uk.json#how": "7ed9b1ff21d0",
+        "js/configview.js#VIEW_COUNTRIES": "e1719c86abb0",
+        "js/units.js#unitsFor": "d9ac70862f38",
+        "catalogue/config/checks.json#about": "50e7bd020189"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "gis.html": {
+      "sources": {
+        "js/epsgtools.js#rankOptions": "d4e2a5a15944",
+        "js/epsgtools.js#decide": "090b4b817753",
+        "js/epsgtools.js#ASK_ABOVE_M": "1d5ce417442b",
+        "js/datapack.js#copyRule": "a005affad41f",
+        "js/datapack.js#PACK_VERSION": "107c5864a291",
+        "js/identity.js#groupEntities": "99f6738d6901",
+        "js/query.js#COMPLETENESS": "0fdc638e24f8",
+        "js/relation.js#RELATIONS": "8fd4fb366e0b",
+        "js/relation.js#ADJACENT_KM": "519129f7ea0c",
+        "js/fileimport.js#ACCEPT": "752de93b5f3b",
+        "js/areabudget.js#areaBudget": "df6b8deede98"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "places.html": {
+      "sources": {
+        "js/fileimport.js#ACCEPT": "752de93b5f3b",
+        "private:skills/place-finding/SKILL.md#version": "465d0c8ac1fb"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "constraints-screen.html": {
+      "sources": {
+        "js/ntrrun.js#FLAG_LIMIT": "04b7421d0431",
+        "js/relevance.js#CLASSES": "abf85e4dca3c",
+        "js/reach.js#resolveReaches": "24e703f0ec71",
+        "js/reach.js#MAX_KM": "1002443d0321",
+        "js/statement.js#REASONS": "7d5491775208",
+        "js/query.js#COMPLETENESS": "0fdc638e24f8",
+        "js/relation.js#RELATIONS": "8fd4fb366e0b",
+        "private:skills/ntr-screening/SKILL.md#version": "a46d3f9cb0ce"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "flags.html": {
+      "sources": {
+        "js/relevance.js#CLASSES": "abf85e4dca3c",
+        "js/ntrrun.js#FLAG_LIMIT": "04b7421d0431",
+        "js/ntrrun.js#traceResult": "f67297a906a0",
+        "private:skills/ntr-screening/SKILL.md#version": "a46d3f9cb0ce"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "checks.html": {
+      "generated": "worked out in the page from catalogue/config/ by js/configview.js",
+      "sources": {
+        "js/configview.js#VIEW_COUNTRIES": "e1719c86abb0"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "developable-area.html": {
+      "generated": "the two tables are worked out in the page from skills/developable-area/SKILL.md and catalogue/assets.json",
+      "sources": {
+        "skills/developable-area/SKILL.md": "3c1c3317dbb3",
+        "js/developable.js#resolveDeductions": "06dac3480e35",
+        "js/developable.js#protectionFor": "ae8d3125f6fc",
+        "js/developable.js#netBound": "077c20f2b853",
+        "js/developable.js#netWords": "359d88646f51",
+        "js/areabudget.js#areaBudget": "df6b8deede98",
+        "catalogue/assets.json#protection.about": "f3ae636dac8f",
+        "js/developable.js#BUFFER_MAX_M": "60a42f693831"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "contamination.html": {
+      "sources": {
+        "private:skills/contamination-desk-study/SKILL.md#version": "487ee8814caf"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "outputs.html": {
+      "sources": {
+        "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
+        "js/datapack.js#PACK_VERSION": "107c5864a291"
+      },
+      "reviewed": "2026-12-08"
+    },
+    "mcp.html": {
+      "sources": {
+        "mcp/tools.json": "fd1f9e1787a3",
+        "js/fileimport.js#ACCEPT": "752de93b5f3b"
+      },
+      "reviewed": "2026-12-08"
+    }
+  }
+}

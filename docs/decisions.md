@@ -4,6 +4,35 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~00:15): the developable area's docs page, and a watch that keeps the docs true to the code (Rob asked, 8 Dec ~22:52)
+- **`help/developable-area.html`** is written, on the skill template. Its two tables (the deductions with their
+  default buffers by what's planned, and the distances that have a source) are worked out in the page from the rules
+  block of `skills/developable-area/SKILL.md` (through `budgetRules`) and `catalogue/assets.json`'s protection rows,
+  the files a run reads, so no buffer or source is typed. The prose covers what it needs, the five steps, the three
+  forms of the net figure (exact, "at most", "not worked out": `netBound`), changing it in words, and what it doesn't
+  do.
+- **Keeping the docs true: three layers** (Rob: "a mechanism by which the docs remain up to date with the code").
+  1. **Generate where the code holds it:** `checks.html` and the developable area's tables read the run's own files.
+  2. **Pin what must be typed:** `test/help.test.mjs` holds each typed figure to its file.
+  3. **Watch the rest:** `help/watch.json` lists, per page, what it was written from (a file, one top-level
+     declaration, one JSON value, or a private skill's version), each with a hash from when the page was last read
+     against it. `test/helpwatch.test.mjs`, in `npm test`, fails when one has changed and names the pages; the fix is
+     to read the page, correct it and run `node scripts/docs-watch.mjs reviewed <page>`. A declaration is hashed
+     without its comments, so a reworded comment raises nothing. Proved on broken input in the test, and by changing
+     `FLAG_LIMIT` (raised `constraints-screen.html` and `flags.html`; put back).
+- **Calls made:** the watch **fails** `npm test` rather than warning, because a warning in a long test log is never
+  read; the cost is a short read of a page when a watched thing changes. Sources are narrow on purpose (71 across 13
+  pages; whole files only for the skill, the invariants test, the conceptual model and `mcp/tools.json`). The rule is
+  in `CLAUDE.md` ("Before pushing to main") and the skill template; `tobler-skills`' README says what to do after a
+  skill's version bump.
+- **What it can't do (none can change an answer):** it can't tell that a page is right, only that what it describes
+  has moved; a chat can record a page without reading it; private skills are watched only where `tobler-skills` is
+  present, by version, so a skill edit without a version bump isn't seen; a behaviour that changes without touching
+  any listed source isn't raised (the `CLAUDE.md` rule asks for a look and a new source then).
+- **Tested:** `npm test` (with `test/helpwatch.test.mjs` and the new case in `test/help.test.mjs`);
+  `scripts/browser-help.mjs` at desktop and phone sizes (the new page's tables load from the rules, picking what's
+  planned changes the buffers; nothing scrolls sideways); screenshots read. Not tested: a real phone, Safari.
+
 ## 8 Dec 2026 (~23:30): docs pages under `help/` (Rob asked ~22:00; read and approved ~22:32)
 - **What:** a docs section for consultants and the GIS specialists who support them. Written: `help/index.html` (front
   page), `concepts.html` (how Tobler works), `method.html` (the approach and why an answer can be checked),

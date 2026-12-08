@@ -72,4 +72,14 @@ await test("figures typed on the pages match the files that hold them", async ()
   for (const f of ["method.html", "outputs.html"]) assert.ok(read(f).includes(`${KEPT_DAYS} days`), `${f} states how long a stored run is kept`);
 });
 
+await test("the developable area page reads its tables from the files a run reads, and types no buffer", async () => {
+  const s = read("developable-area.html");
+  assert.ok(s.includes("../skills/developable-area/SKILL.md") && s.includes("../catalogue/assets.json") && s.includes('from "../js/developable.js"'));
+  const { budgetRules } = await import("../js/developable.js");
+  const rules = budgetRules({ body: readFileSync(new URL("../skills/developable-area/SKILL.md", import.meta.url), "utf8") });
+  for (const k of new Set(rules.deductions.map((d) => d.kind))) assert.ok(s.includes(`k-${k}`), `the page has no words for the kind "${k}"`);
+  const max = +readFileSync(new URL("../js/developable.js", import.meta.url), "utf8").match(/^const BUFFER_MAX_M = (\d+);/m)[1];
+  assert.ok(s.includes(`The most a buffer can be is ${max / 1000} km`), "the page states the largest buffer a person can set");
+});
+
 console.log(`help: ${n} tests`);

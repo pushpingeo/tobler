@@ -201,6 +201,15 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   and look at the phone screenshots.
 - Search for the commercial site-report product's name before any push touching checks, distances or skills. It
   must never appear in the repo.
+- **The docs** (`help/`, Rob, 8 Dec): each page lists what it was written from in `help/watch.json`, and `npm test`
+  fails (`test/helpwatch.test.mjs`) when one of those has changed since the page was last read against it. Read the
+  page it names against your change, correct it where it's now wrong, then `node scripts/docs-watch.mjs reviewed
+  <page>`; never record a page you haven't read. A change to words people read, a limit, a default or a step of a run
+  that the watch didn't raise still gets a look at the page that describes it, and a narrower or new source in
+  `help/watch.json`. Prefer a page that reads its figures from the files a run reads (`checks.html`, the developable
+  area's tables) to one that types them; a figure that must be typed is pinned in `test/help.test.mjs`. A change to a
+  skill in `tobler-skills` is checked with that repo present (`TOBLER_SKILLS_DIR`), where its version is watched. A
+  new skill gets a page from `docs/help-skill-template.html`, a line in `help/nav.js` and an entry in the watch.
 - Tell Rob what was and wasn't tested, and log judgement calls in `docs/decisions.md`.
 
 ## How things run

@@ -1,6 +1,7 @@
 // The docs' list of pages (8 Dec 2026), and the side list every docs page shows. One list, so adding a page is one
-// line here and one file from docs/help-skill-template.html; test/help.test.mjs checks each page exists, is kept out of
-// search engines and is linked from help/index.html. status "stub" marks a page that says what's coming and no more.
+// line here, one file from docs/help-skill-template.html and an entry in help/watch.json (what the page was written
+// from: scripts/docs-watch.mjs); test/help.test.mjs checks each page exists, is kept out of search engines and is
+// linked from help/index.html. status "stub" marks a page that says what's coming and no more.
 // sub: listed under the page above it. No figure or rule lives here: pages state those, from the code.
 export const SECTIONS = [
   { title: "Start", pages: [
@@ -17,7 +18,7 @@ export const SECTIONS = [
     { file: "constraints-screen.html", label: "Constraints screen" },
     { file: "flags.html", label: "How the flags work", sub: true },
     { file: "checks.html", label: "What's checked, by country", sub: true },
-    { file: "developable-area.html", label: "Developable area", status: "stub" },
+    { file: "developable-area.html", label: "Developable area" },
     { file: "contamination.html", label: "Contamination desk study", status: "stub" },
   ] },
   { title: "Results", pages: [

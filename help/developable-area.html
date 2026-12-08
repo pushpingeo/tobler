@@ -8,7 +8,23 @@
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/help.css">
-<!-- A stub (8 Dec 2026) on the skill template. Sources when it is written: skills/developable-area/SKILL.md (the rules block is what the run reads), js/areabudget.js, js/developable.js, catalogue/assets.json protection rows. -->
+<!-- Developable area (8 Dec 2026), on the skill template. The two tables under "The deductions" and "Distances with a
+     source" are worked out in the browser from the files a run reads (the rules block of
+     skills/developable-area/SKILL.md, through js/developable.js budgetRules, and catalogue/assets.json's protection
+     rows), so no buffer or source is typed here. The prose follows the same skill, js/developable.js (resolveDeductions,
+     protectionFor, netBound, netWords) and js/areabudget.js (areaBudget). What it was written from, and when it was
+     last read against it: help/watch.json. -->
+<style>
+  .kind { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .k-hard { background: var(--ink); color: #fff; }
+  .k-buffer { background: #e7f2f5; color: var(--sea); }
+  .k-avoid { background: #fff3d6; color: var(--warn); }
+  .k-soft { background: #fff; color: var(--ink-2); border: 1px dashed var(--rule); }
+  .controls { margin: 10px 0; font-size: 15px; }
+  select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--rule); background: #fff; color: var(--ink); }
+  .why { display: block; font-weight: 400; font-size: 14px; color: var(--ink-2); margin-top: 2px; white-space: normal; }
+  .err { color: var(--alert); }
+</style>
 </head>
 <body>
 <header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
@@ -16,29 +32,152 @@
 <nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
 <main>
 <h1>Developable area</h1>
-<p class="lead">How much of a site could be built on: the gross area, each thing taken off and why, and what's left. A measure with stated rules, not a judgement on the site.</p>
-<p class="note"><strong>This page isn't written yet.</strong> What's below is the outline and what's true today.</p>
+<p class="lead">How much of a site could be built on: the gross area, each thing taken off and why, and what's left. It's a measurement with stated rules. It gives no opinion on whether the site is a good one.</p>
+
 <div class="scroll"><table class="wrap">
-  <tr><td>Use it for</td><td>Early site finding: "the field is 40 ha, how much is usable?"</td></tr>
-  <tr><td>Not for</td><td>Layout design. Tracks, spacing, substations and drainage take more off later.</td></tr>
-  <tr><td>Needs</td><td>A site outline (not a point or a search area) and a development type.</td></tr>
-  <tr><td>Status</td><td>Working. Many buffers are first cuts and say so. Not yet covered by the replay gate.</td></tr>
+  <tr><td>Use it for</td><td>Early site finding and comparing sites: "the field is 40 ha, how much is usable?"</td></tr>
+  <tr><td>Not for</td><td>Layout or capacity. Access tracks, spacing, substations and drainage take more off later.</td></tr>
+  <tr><td>Where</td><td>The web app. Not yet available through Claude or ChatGPT.</td></tr>
+  <tr><td>Tested in</td><td>Automated tests of the arithmetic and the rules. It isn't yet covered by the replay of real projects that tests the constraints screen.</td></tr>
 </table></div>
-<h2>How it works, in short</h2>
+
+<h2 id="needs">What it needs</h2>
+<div class="scroll"><table class="wrap">
+  <tr><th>Input</th><th>Notes</th></tr>
+  <tr><td>A site outline</td><td>Drawn, from a boundary file, or a published outline. A point is refused, and so is a search area standing in for an outline nobody found: a budget on a guessed boundary would read as fact.</td></tr>
+  <tr><td>What's planned</td><td>Solar, battery storage, onshore wind, warehouse or industrial, or general. It decides which deductions apply and some of their buffers. If you don't say, general is used and the result says so.</td></tr>
+  <tr><td>Your own rules</td><td>Optional. See <a href="#change">changing it</a>.</td></tr>
+</table></div>
+
+<h2 id="how">How it works</h2>
+<p>There's no AI judgement in the figures. The conversation reads what you asked for; code does everything after that.</p>
+<ol>
+  <li><strong>The rules are settled.</strong> For each deduction: the skill's default buffer for what's planned, replaced by a sourced distance where one applies to the place, replaced by yours if you gave one.</li>
+  <li><strong>The data is fetched.</strong> Each deduction reads the same checks as the <a href="constraints-screen.html">constraints screen</a>, out to its buffer. A deduction whose data didn't come back is <strong>not checked</strong>, never zero.</li>
+  <li><strong>Features are buffered</strong> geodesically, then overlaid on the site in a Lambert azimuthal equal-area projection centred on it.</li>
+  <li><strong>Deductions come off in a fixed order:</strong> can't build, then keep clear, then avoided by default. Each takes only what's still left, so ground under two constraints is counted once, against the first.</li>
+  <li><strong>Soft constraints are measured on what's left</strong> and not taken off. They're usable at a cost.</li>
+</ol>
+
+<h2 id="deductions">The deductions</h2>
+<p>Read from the rules a run uses<span id="version"></span>. A dash means the deduction doesn't apply to that kind of development.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>Kind</th><th>Means</th></tr>
+  <tr><td><span class="kind k-hard">Can't build</span></td><td>The land itself is taken off, with a buffer where one is given.</td></tr>
+  <tr><td><span class="kind k-buffer">Keep clear</span></td><td>A buffer round the feature is taken off.</td></tr>
+  <tr><td><span class="kind k-avoid">Avoided</span></td><td>Taken off by default, but arguable. You can count it as soft.</td></tr>
+  <tr><td><span class="kind k-soft">Soft</span></td><td>Measured on what's left. Not taken off.</td></tr>
+</table></div>
+<p class="controls"><label>Planned: <select id="asset"></select></label></p>
+<div id="rules"><p class="quiet">Loading the rules… (this table needs JavaScript)</p></div>
+
+<h2 id="sourced">Distances with a source</h2>
+<p>Most buffers above are <strong>first cuts</strong>: sensible starting distances for site finding, not rules. Where law, government guidance or a professional body gives a distance for the place, that replaces the first cut, and the result quotes the source.</p>
+<div id="sourcedrows"><p class="quiet">Loading…</p></div>
+<p>A distance set for a state or province only applies where Tobler can tell which one the site is in. Where it can't yet, the distance isn't applied and the result says so. On a site across a border between two rules, the larger distance is used for the whole site.</p>
+
+<h2 id="get">What you get</h2>
+<div class="scroll"><table class="wrap">
+  <tr><th>Output</th><th>Holds</th></tr>
+  <tr><td>Net developable area</td><td>In hectares and as a share of the gross, in one of the three forms below.</td></tr>
+  <tr><td>The budget table</td><td>Gross area, then each deduction: hectares, share, buffer, reason and source. A deduction that found something in reach but took nothing is still listed.</td></tr>
+  <tr><td>Soft constraints</td><td>Each one's area within the net, and the net area clear of all of them.</td></tr>
+  <tr><td>What changed</td><td>Any buffer you set, anything left out or counted as soft, with the default it replaced.</td></tr>
+  <tr><td>Map</td><td>What's left, and what each deduction took.</td></tr>
+</table></div>
+
+<h3>How sure the net figure is</h3>
+<p>A deduction that wasn't checked takes nothing off, so a gap can only make the net too high. The words say which case you're in.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>You read</th><th>Because</th></tr>
+  <tr><td>"Net developable: 31.2 ha of 40.0 ha"</td><td>Every deduction that comes off the net was checked.</td></tr>
+  <tr><td>"at most 31.2 ha"</td><td>One or more of them wasn't checked, or only partly. The real figure could be lower, and they're named.</td></tr>
+  <tr><td>"not worked out"</td><td>None of the "can't build" and "keep clear" deductions could be checked. There's no figure worth giving.</td></tr>
+</table></div>
+
+<h2 id="change">Changing it</h2>
+<p>Say it in the conversation, with the number and unit as you'd write them. Code converts the unit.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>You say</th><th>What happens</th></tr>
+  <tr><td>"Keep 100 m from homes"</td><td>That deduction's buffer becomes 100 m. Your distance beats both the first cut and a sourced one. The most a buffer can be is 2 km.</td></tr>
+  <tr><td>"Leave out the buildings, they're coming down"</td><td>That deduction isn't applied.</td></tr>
+  <tr><td>"Count Flood Zone 3 as usable"</td><td>It's measured as a soft constraint, not taken off.</td></tr>
+  <tr><td>Something no deduction covers ("30 m from the hedge")</td><td>Tobler says it can't measure that yet. It doesn't invent a rule.</td></tr>
+</table></div>
+
+<h2 id="limits">What it doesn't do</h2>
 <ul>
-  <li>Deductions are applied in a fixed order: what can't be built on, then what's kept clear, then what's avoided by default. Ground under two constraints is counted once.</li>
-  <li>Soft constraints (usable at a cost, such as Flood Zone 2 or the best farmland) are measured on what's left and not taken off.</li>
-  <li>Every row has its reason and source. A deduction whose data wasn't checked is listed as not checked, never as zero.</li>
-  <li>You can change it in words: "keep 100 m from homes", "leave out the buildings, they're coming down".</li>
+  <li><strong>Slope isn't measured.</strong> Steep ground is always listed as not checked.</li>
+  <li><strong>Minor roads and tracks aren't in the data.</strong> Only main roads and railways are taken off.</li>
+  <li><strong>Every watercourse gets the same buffer.</strong> OpenStreetMap doesn't say which are main rivers or tidal.</li>
+  <li><strong>"Homes" is residential land</strong> from OpenStreetMap, gardens included. An isolated house may not be mapped.</li>
+  <li><strong>Easements are first cuts.</strong> A power line's or pipeline's real stand-off depends on voltage or pressure. Ask the operator.</li>
+  <li><strong>Setting isn't a distance.</strong> The listed-building buffer is a rough allowance. A heritage specialist decides setting.</li>
+  <li><strong>Outside the UK</strong> most designations and the flood, farmland and peat layers have no source yet. The budget then rests mostly on OpenStreetMap, and usually reads "at most".</li>
+  <li><strong>A hole in a site file is filled.</strong> The gross area includes it, for now.</li>
 </ul>
-<h2>To come</h2>
-<ul>
-  <li>Each deduction, its default buffer and where the number comes from.</li>
-  <li>Defaults by development type and by country.</li>
-  <li>What isn't measured yet (slope).</li>
-</ul>
+<p>Limits that apply to every skill: <a href="method.html#limits">what to keep in mind</a>.</p>
+
+<h2 id="ref">Reference</h2>
+<dl class="terms">
+  <dt>Gross area</dt><dd>The site outline's area.</dd>
+  <dt>Net developable area</dt><dd>Gross, less every "can't build", "keep clear" and "avoided" deduction.</dd>
+  <dt>Clear area</dt><dd>Net, less the soft constraints.</dd>
+  <dt>First cut</dt><dd>A starting distance for site finding that doesn't come from a rule or guidance. Marked as such on every result.</dd>
+  <dt>Class matching</dt><dd>A deduction that reads classes keeps a class with the same name, or that name followed by a space: "Flood Zone 3" keeps "Flood Zone 3 (rivers)"; "Grade 3" doesn't keep "Grade 3a".</dd>
+</dl>
+
+<p class="next">Next: <a href="constraints-screen.html">the constraints screen</a>, or <a href="gis.html#measure">how areas are measured</a>.</p>
 </main>
 </div>
 <script type="module" src="nav.js"></script>
+<script type="module">
+import { budgetRules } from "../js/developable.js";
+
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const KIND = { hard: ["Can't build", "k-hard"], buffer: ["Keep clear", "k-buffer"], avoid: ["Avoided", "k-avoid"], soft: ["Soft", "k-soft"] };
+const BASIS = { reg: "law or regulation", gov: "government guidance", prof: "professional guidance", plan: "local policy", case: "practice in a named case" };
+const RANK = { hard: 0, buffer: 1, avoid: 2, soft: 3 };
+const metres = (m) => `${Math.round(m * 10) / 10} m`;
+
+try {
+  const [skill, assets] = await Promise.all([
+    fetch("../skills/developable-area/SKILL.md", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(`the rules: ${r.status}`); return r.text(); }),
+    fetch("../catalogue/assets.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(`the distances: ${r.status}`); return r.json(); }),
+  ]);
+  const rules = budgetRules({ body: skill });
+  const version = skill.match(/^version:\s*(.+)$/m)?.[1]?.trim();
+  if (version) document.getElementById("version").textContent = ` (method version ${version})`;
+
+  const pick = document.getElementById("asset");
+  pick.innerHTML = Object.entries(rules.asset_types).map(([id, label]) => `<option value="${esc(id)}">${esc(label[0].toUpperCase() + label.slice(1))}</option>`).join("");
+  const label = new Map(rules.deductions.map((d) => [d.id, d.label]));
+
+  const show = () => {
+    const asset = pick.value;
+    const rows = [...rules.deductions].sort((a, b) => RANK[a.kind] - RANK[b.kind]).map((d) => {
+      const b = typeof d.buffer_m === "object" && d.buffer_m !== null ? d.buffer_m[asset] : d.buffer_m;
+      const [word, cls] = KIND[d.kind] || [d.kind, "k-soft"];
+      const buffer = b == null ? "—" : b === 0 ? (d.kind === "soft" || d.kind === "avoid" ? "the mapped area" : "the land itself") : `${metres(b)} (first cut)`;
+      return `<tr><td>${esc(d.label)}<span class="why">${esc(d.reason)}</span></td><td><span class="kind ${cls}">${word}</span></td><td>${buffer}</td></tr>`;
+    });
+    const not = (rules.not_checked || []).map((n) => `<tr><td>${esc(n.label)}<span class="why">${esc(n.why)}.</span></td><td><span class="kind k-soft">Soft</span></td><td>not checked</td></tr>`);
+    document.getElementById("rules").innerHTML = `<div class="scroll"><table class="wrap"><tr><th>Deduction, and why</th><th>Kind</th><th>Default</th></tr>${rows.join("")}${not.join("")}</table></div>`;
+  };
+  pick.onchange = show;
+  show();
+
+  const sourced = (assets.protection?.rows || []).filter((r) => r.status === "reviewed");
+  document.getElementById("sourcedrows").innerHTML = `<div class="scroll"><table class="wrap"><tr><th>Where, and what</th><th>Distance</th><th>Source</th></tr>${sourced.map((r) => {
+    const where = r.in?.length ? `${r.in.join(" and ")}` : (r.countries || []).join(", ");
+    const what = r.assets === "all" ? "" : ` (${r.assets.map((a) => rules.asset_types[a] || a).join(", ")})`;
+    const src = r.source?.url ? `<a href="${esc(r.source.url)}" rel="noopener">${esc(r.source.publisher || r.source.title)}</a>` : esc(r.source?.publisher || "");
+    return `<tr><td>${esc(where)}<span class="why">${esc(label.get(r.deduction) || r.deduction)}${esc(what)}</span></td><td>${metres(r.m)}<br><span class="quiet">${esc(r.as_published)}</span></td><td>${src}<br><span class="quiet">${esc(BASIS[r.basis] || r.basis)}${r.secondary ? ", from a secondary source" : ""}</span></td></tr>`;
+  }).join("")}</table></div>`;
+} catch (e) {
+  document.getElementById("rules").innerHTML = `<p class="err">Couldn't read the rules: ${esc(e.message)}</p>`;
+  document.getElementById("sourcedrows").innerHTML = "";
+}
+</script>
 </body>
 </html>

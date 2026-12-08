@@ -26,6 +26,14 @@ for (const [size, vp] of Object.entries(sizes)) {
     await page.goto(`http://localhost:8000/help/${p.file}`);
     await page.waitForSelector("#docs-nav details");
     if (p.file === "checks.html") await page.waitForSelector("details.check");
+    if (p.file === "developable-area.html") {
+      await page.waitForSelector("#rules table");
+      const rows = await page.$$eval("#rules tr", (r) => r.length), sourced = await page.$$eval("#sourcedrows tr", (r) => r.length);
+      ok(rows > 10 && sourced > 3, `${size}: the developable area's tables are read from the rules (${rows} and ${sourced} rows)`);
+      await page.selectOption("#asset", "wind-onshore");
+      ok((await page.textContent("#rules")).includes("500 m (first cut)"), `${size}: picking what's planned changes the buffers shown`);
+      await page.selectOption("#asset", "solar");
+    }
     const current = await page.$eval('#docs-nav a[aria-current="page"]', (a) => a.getAttribute("href")).catch(() => null);
     ok(current === p.file, `${size}: ${p.file} marks itself in the list`);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
