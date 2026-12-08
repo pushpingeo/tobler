@@ -26,7 +26,7 @@ the tip before it (`gate-2026-12-08-entity-step5-c1` … `-c6`).
   before the model); a counted row with no id gets a row id; a `/3` link's check rows get local ids on reading
   (`oneRowEach`), so namesakes never fold into "2 parts"; capture's fallback key uses the query before the title.
 - **Gate (61 of 61 at c1 to c4; c6 57 of 57 with R1's OpenStreetMap unreadable, copy and Overpass both, in c5 and c6:
-  an outage, rechecked on main).** UK counts that moved, base to c6: Scottish ancient woodland parcels up (R2 2 to 8,
+  an outage: R1 rerun on main and on the branch at ~15:55 read it, with only R1's turbines moving, 394 to 398).** UK counts that moved, base to c6: Scottish ancient woodland parcels up (R2 2 to 8,
   R6 14 to 29, R11 6 to 7: call 3); England's woods up where namesakes don't touch (R17 21 to 26); streams up (R2 21 to
   27, R5 9 to 11, R6 21 to 27, R11 150 to 173, R17 42 to 54: call 3); wind turbines up (R5 247 to 302, R11 1,395 to
   1,646: ref'd turbines were merged by "Wind turbine" within 0.5 km); R17 power lines 8 to 10, roads 14 to 15; R21
