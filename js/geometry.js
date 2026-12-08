@@ -153,4 +153,3 @@ export function largestPart(feature) {
   const parts = g.coordinates.map((c) => ({ c, a: turf.area(turf.polygon(c)) })).sort((x, y) => y.a - x.a);
   return { feature: { ...feature, geometry: { type: "Polygon", coordinates: parts[0].c } }, dropped: parts.length - 1, droppedKm2: parts.slice(1).reduce((n, p) => n + p.a, 0) / 1e6 };
 }
-

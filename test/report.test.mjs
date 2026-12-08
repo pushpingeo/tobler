@@ -209,4 +209,21 @@ await test("a share link carries an entity a flag cites as one shape, under its 
   const held = new Set(back.features.map((f) => f.properties.fid).filter(Boolean));
   for (const fl of back.tobler_run.flags) for (const fid of fl.fids) assert.ok(held.has(fid), `${fl.id} cites ${fid}, held`);
 });
+await test("a share link keeps a cross-layer entity as one row per layer, each with its own source; relevance.ref is held (step 6, Fable)", async () => {
+  const rec = record();
+  rec.tobler_run.schema = "tobler-run/3";
+  const sac = (fid, ds, lic, q, x) => ({ type: "Feature", geometry: square(x, 55, 0.01), properties: { role: "evidence", fid, name: "Wyville Ridge SAC", distance_km: 1, theme: "biodiversity", dataset: ds, licence: lic, queries: [q], entities: ["e:sac"] } });
+  rec.features.push(sac("E8", "SAC (NatureScot)", "OGL", "q:ns|", -0.9), sac("E9", "SAC (JNCC)", "CC BY-NC", "q:jncc|", -0.88), sac("E10", "SAC (JNCC)", "CC BY-NC", "q:jncc|", -0.86));
+  rec.tobler_run.checks = [{ id: "bio.sac", label: "SACs", sources: [{ atlas_id: "ns", dataset: "SAC (NatureScot)", query: "q:ns|" }, { atlas_id: "jncc", dataset: "SAC (JNCC)", query: "q:jncc|" }],
+    features: [{ fid: "E8", entity: "e:sac", part_fids: ["E9", "E10"], name: "Wyville Ridge SAC", distance_km: 1 }] }];
+  rec.tobler_run.flags.push({ id: "F-03", risk: "A SAC", theme: "biodiversity", fids: ["E8", "E9", "E10"], relevance: { class: "in_range", ref: "E10" }, evidence: [{ fid: "E8", traced: true }] });
+  const back = await decodeRun(`#${await encodeRun(slimRun(rec))}`);
+  const rows = back.features.filter((f) => f.properties.name === "Wyville Ridge SAC");
+  assert.deepEqual(rows.map((f) => f.properties.dataset).sort(), ["SAC (JNCC)", "SAC (NatureScot)"], "one row per layer");
+  assert.equal(rows.find((f) => f.properties.dataset === "SAC (JNCC)").geometry.type, "MultiPolygon", "JNCC's two parts collected");
+  const f3 = back.tobler_run.flags.find((f) => f.id === "F-03");
+  const held = new Set(back.features.map((f) => f.properties.fid));
+  assert.ok(held.has(f3.relevance.ref), `relevance.ref ${f3.relevance.ref} is held`);
+  for (const fid of f3.fids) assert.ok(held.has(fid));
+});
 console.log(`${passed} report tests passed`);

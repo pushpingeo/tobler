@@ -5,7 +5,7 @@
 // rounded to about a metre; the run download (GeoJSON) keeps everything. No DOM, so it can be tested.
 
 import { lineKey } from "./lines.js";
-import { entityGroups } from "./joins.js";
+import { entityGroups, runJoins } from "./joins.js";
 import { collectShapes } from "./collect.js";
 
 export const SHARE_PREFIX = "v1.";
@@ -62,12 +62,15 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
   // An entity whose parts a flag cites travels as one shape, its parts collected (never unioned), under its head's id
   // (the entity, step 6: a flagged road carries every way in reach; Fable). as: each flagged part's id → the id that
   // carries its shape in the link, so flags and check rows point only at rows the link holds.
+  // By entity and layer, as the data pack bundles: a cross-layer entity keeps one row per layer, each with its own
+  // source and licence (invariant 5; Fable, step 6 review: a NatureScot and a JNCC SAC travelled as one NatureScot row).
   const groups = entityGroups(record);
+  const J = runJoins(record);
   const bundles = new Map();
   for (const f of evidence) {
     if (!flagged.has(f.properties.fid)) continue;
     const g = groups.get(f.properties.fid);
-    const k = g && g.fids.length > 1 ? `g|${g.id}` : `f|${f.properties.fid}`;
+    const k = g && g.fids.length > 1 ? `g|${g.id}|${J.layerKey(J.sourceOf(f.properties) || f.properties)}` : `f|${f.properties.fid}`;
     if (!bundles.has(k)) bundles.set(k, { g, parts: [] });
     bundles.get(k).parts.push(f);
   }
@@ -90,7 +93,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
     // A screen ordered by relevance (package E) carries each flag's class and its headline; older runs their rating.
     ...pick(r, ["order", "headline", "flag_limit"]),
     flags: r.flags.map((f) => ({ id: f.id, risk: f.risk, theme: f.theme, ...(f.relevance ? { relevance: f.relevance } : { severity: f.severity ?? null, confidence: f.confidence }), why: f.why, next_step: f.next_step || "",
-      nearest_km: f.nearest_km, fids: [...new Set((f.fids || []).map(asFid))], ...pick(f, ["relation", "coverage", "confidence_capped", "linkage", "what", "concern", "analyst_words", "overruled"]),
+      nearest_km: f.nearest_km, fids: [...new Set((f.fids || []).map(asFid))], ...(f.relevance?.ref ? { relevance: { ...f.relevance, ref: asFid(f.relevance.ref) } } : {}), ...pick(f, ["relation", "coverage", "confidence_capped", "linkage", "what", "concern", "analyst_words", "overruled"]),
       evidence: f.evidence.map((e) => ({ ...pick(e, ["name", "distance_km", "band", "dataset", "publisher", "licence", "checked", "traced", "fid", "ref", "check", "from_values", "in_search_area", "coverage", "side", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"]), ...(e.fid ? { fid: asFid(e.fid) } : {}) })) })),
     checked: r.checked.map((c) => ({ ...pick(c, ["evidence", "dataset", "publisher", "licence", "checked_at", "result", "count", "outline_detail", "query"]), ...(c.why ? { why: String(c.why).slice(0, 160) } : {}) })),
     ...(r.checks ? { checks: r.checks.map((c) => ({ ...pick(c, ["id", "topic", "label", "must", "answer", "scale", "reached_by", "reach_km", "reach_wanted_km", "reach_from", "reach_default_km", "reach_note", "state", "reason", "count", "bands", "bands_imperial", "around", "nearest", "inside", "text", "capped", "partly", "partial", "only_partial", "on_site_unclear", "none_within_km", "search_area", "classes", "irz_codes", "adjacent", "site_share", "zones", "next_to"]),
@@ -111,8 +114,11 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
     assessments: (r.assessments || []).map((a) => ({ at: a.at, within_km: a.within_km, flags: a.flags?.length ?? 0, decision: a.decision?.value ?? null })),
     // Rows found (the map sheet and the report read it as rows); and how many lines they read as (one source, name,
     // kind and band: radon's 1 km cells are one line), since step 3 made a feature's parts their own rows.
-    evidence_total: evidence.length, evidence_lines: new Set(evidence.map((f) => lineKey(f.properties))).size,
-    shared: { at: now(), evidence: r.budget ? `the area budget's shapes, of ${evidence.length} features found; shapes simplified for display` : `the ${feats.length - 1} features behind the flags, of ${evidence.length} found; shapes simplified for display` },
+    // Since step 6 a stream's every way is a row: the totals the report and the sheet print are things found (entity
+    // groups), not rows; evidence_rows keeps the rows.
+    evidence_total: new Set(evidence.map((f) => groups.get(f.properties.fid)?.id || f.properties.fid)).size, evidence_rows: evidence.length,
+    evidence_lines: new Set(evidence.map((f) => lineKey(f.properties))).size,
+    shared: { at: now(), evidence: r.budget ? `the area budget's shapes, of ${evidence.length} features found; shapes simplified for display` : `the ${carried.length} features behind the flags, of ${new Set(evidence.map((f) => groups.get(f.properties.fid)?.id || f.properties.fid)).size} found; shapes simplified for display` },
   };
   return {
     type: "FeatureCollection", tobler_run: run,

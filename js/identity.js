@@ -34,7 +34,8 @@ export const normName = (v) => String(v ?? "").toLowerCase().replace(/[^\p{L}\p{
 // The code as compared: trimmed, upper case; null when there isn't one.
 export const normCode = (v) => (v == null || String(v).trim() === "" ? null : String(v).trim().toUpperCase());
 
-// Where a feature's name came from, as the feature-maker records it (name_from), and whether that is a proper name.
+// Where a feature's name came from, as the feature-maker decides it (js/datatools.js get_data), and whether that is a
+// proper name: only "field" and "key" are; the rest set unnamed.
 // field: the binding's name field. key: a field called just "name" (or naam, nom, site_name…: pickName's first tier).
 // fallback: pickName's later tiers (a field that looks name-ish, a description or type). title: the layer's title.
 // stock: a name Tobler made from a feature's kind (OpenStreetMap's "Reservoir"). class: a class label.
@@ -172,6 +173,16 @@ export function strandsOf(list) {
   return new Map(list.map((f, i) => [f.key, find(i)]));
 }
 
+// Line pieces as one multi-line with its box (a strand in lineGroups; an OpenStreetMap row's ways in js/checks.js
+// fromSources), or null when there's no line among them.
+export function multiLineOf(geoms) {
+  const lines = (geoms || []).flatMap((g) => (g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : []));
+  if (!lines.length) return null;
+  const bbox = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const l of lines) for (const [x, y] of l) { if (x < bbox[0]) bbox[0] = x; if (y < bbox[1]) bbox[1] = y; if (x > bbox[2]) bbox[2] = x; if (y > bbox[3]) bbox[3] = y; }
+  return { geometry: { type: "MultiLineString", coordinates: lines }, bbox };
+}
+
 // The pieces of one named line: pieces sharing a node first (cheap), then strands whose pieces touch, by the rules above
 // (a name and touching). For atlas and OpenStreetMap lines alike, so two burns both called Allt Mòr are two and a dual
 // carriageway's two ways are one. pieces: [{ geometry, key, touch_km? }]. Returns Map(key → group number).
@@ -182,13 +193,7 @@ export function lineGroups(pieces) {
   const groups = [...byStrand.values()];
   if (groups.length === 1) return new Map(pieces.map((p) => [p.key, 0]));
   // One item per strand: its pieces as one multi-line, so touching is measured between strands.
-  const items = groups.map((ps) => {
-    const lines = ps.flatMap((p) => (p.geometry.type === "LineString" ? [p.geometry.coordinates] : p.geometry.type === "MultiLineString" ? p.geometry.coordinates : []));
-    const bbox = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const l of lines) for (const [x, y] of l) { if (x < bbox[0]) bbox[0] = x; if (y < bbox[1]) bbox[1] = y; if (x > bbox[2]) bbox[2] = x; if (y > bbox[3]) bbox[3] = y; }
-    return { layer: "line", name: "one name", geometry: { type: "MultiLineString", coordinates: lines }, bbox,
-      touch_km: Math.max(0, ...ps.map((p) => +p.touch_km || 0)) };
-  });
+  const items = groups.map((ps) => ({ layer: "line", name: "one name", ...multiLineOf(ps.map((p) => p.geometry)), touch_km: Math.max(0, ...ps.map((p) => +p.touch_km || 0)) }));
   const out = new Map();
   groupEntities(items).forEach((g, gi) => { for (const m of g.members) for (const p of groups[m]) out.set(p.key, gi); });
   return out;

@@ -28,7 +28,7 @@ import { lineKey } from "./lines.js";
 import { nearestOfEach } from "./nearestofeach.js";
 import { relevanceOf, checkMaps, compareFlags, headlineOf, headlineText, relevanceLine, sourceNote, isRelevanceRun, flagWords, riskLine } from "./relevance.js";
 import * as K from "./checks.js";
-import { TOUCH_KM } from "./identity.js";
+import { TOUCH_KM, groupEntities } from "./identity.js";
 import { areasNear, regionsNear } from "./ukareas.js";
 import { topicOf, TOPIC_IDS } from "./findings.js";
 import { osmAnswers, OSM_KINDS } from "./osmchecks.js";
@@ -369,7 +369,7 @@ export function osmIdOf(c = {}) {
 }
 
 // A feature's evidence id by its own id: its candidate id, or its OSM id (the entity, steps 2 and 3).
-const partFid = (idFid, f) => (f?.cid && idFid?.get(f.cid)) || (f?.osm_key && idFid?.get(`osm:${f.osm_key}`)) || null;
+const partFid = (idFid, f) => (f?.cid && idFid?.get(f.cid)) || (f?.osm_key && idFid?.get(`osm:${f.osm_key}`)) || (typeof f?.fid === "string" ? f.fid : null);
 // A geometry's extent, and whether two extents are one place (they meet, give or take 0.003°, about 330 m north-south
 // and 190 m east-west at 56°N: more than the atlas's simplification at 50 km, about 180 m): the same feature fetched at
 // two simplifications still meets itself; one id on two features further apart doesn't.
@@ -665,18 +665,23 @@ export async function fetchBoundaries(run) {
         if (failed.length) r.partly = failed.map((c) => `${c.dataset}: not checked (${c.why})`).join("; ");
         r.sources = bSources;
         results.set(bp.check.id, r);
-        // Each boundary row is its own entity (no identity, no merge), by its map id: the card, the map and the analyst
-        // read the check's members like any count check's (the entity, step 6; featsOf and onceEach are gone).
-        r.members = evidence.filter((f) => boundaryFids.includes(f.properties.fid) && (f.properties.surrounds || f.properties.distance_km <= (r.reach_km ?? 0) + 1e-9))
-          .map((f) => f.properties).sort((a, b) => a.distance_km - b.distance_km)
-          .map((p) => ({ fid: p.fid, name: p.name, distance_km: p.distance_km, ...(p.surrounds ? { around_site: true } : {}), ...(p.details?.sides ? { detail: p.details.sides } : {}) }));
+        // Boundary rows as entities by the identity rules (a proper name with the shapes touching: one boundary in two
+        // datasets is one), each part by its map id; the card, the map and the analyst read the check's members like any
+        // count check's (the entity, step 6; featsOf and onceEach are gone). The count stays the tool's rows.
+        const bRows = evidence.filter((f) => boundaryFids.includes(f.properties.fid) && (f.properties.surrounds || f.properties.distance_km <= (r.reach_km ?? 0) + 1e-9));
+        const box = (g) => { try { return turf.bbox({ type: "Feature", properties: {}, geometry: g }); } catch { return null; } };
+        r.members = groupEntities(bRows.map((f) => ({ layer: f.properties.dataset, name: f.properties.name, geometry: f.geometry, bbox: f.geometry ? box(f.geometry) : null })))
+          .map((g) => g.members.map((i) => bRows[i].properties).sort((a, b) => a.distance_km - b.distance_km))
+          .sort((a, b) => a[0].distance_km - b[0].distance_km)
+          .map(([p, ...rest]) => ({ fid: p.fid, name: p.name, distance_km: p.distance_km, ...(p.surrounds ? { around_site: true } : {}), ...(p.details?.sides ? { detail: p.details.sides } : {}),
+            ...(rest.length ? { part_refs: rest.map((x) => ({ fid: x.fid })) } : {}) }));
       }
     } catch (e) {
       checked.push({ evidence: "transboundary", dataset: "boundaries", result: "not checked", why: String(e.message || e).slice(0, 160), check: bp.check.id });
       results.set(bp.check.id, K.notChecked(bp, String(e.message || e)));
     }
   }
-  return Object.assign(run, { boundaryFids });
+  return run;
 }
 
 // Atlas layers and OpenStreetMap, awaited here; the raster values start here and are awaited in settleValues, after
@@ -1256,7 +1261,7 @@ export async function reassess({ record, km, skill, callClaude: call, now = () =
     `Site: ${run.site.summary}; ${run.site.footprint}. Setting: ${run.site.setting}. Asset type: ${run.site.asset_label}. Stage: ${run.site.stage}.`,
     run.site.role === "search_area" ? "The site's outline wasn't found, so this is a search area: evidence marked \"in the search area\" may or may not be on the site. Say \"in the search area\" with the share it covers (coverage), never \"on site\"." : null,
     legacy ? `Distances now: ${runDistancesLine({ distances: d })}.` : `Distances now: findings within ${kmText(km)} of the site's edge. In the original run ${reachLine(run.reach)}; the checks below keep those reaches.`,
-    `Evidence ${insideOnly ? "inside the area" : `within ${km} km`} (${evAll.length} features, as ${ev.length} lines; "rows": N means N features from one source with the same name and band, and "ref" is the nearest of them):\n${JSON.stringify(ev)}`,
+    `Evidence ${insideOnly ? "inside the area" : `within ${km} km`} (${ev.length} things; "rows": N means one thing found as N rows (a site in parts, a stream in several ways) or N features from one source with the same name and band, and "ref" is the nearest of them):\n${JSON.stringify(ev)}`,
     run.checks?.length ? `The checks (cite one that found something by its id in square brackets):\n${run.checks.map((c) => `- [${c.id}] ${c.label}: ${K.checkLine(c)}`).join("\n")}` : null,
     `What the original run checked:\n${JSON.stringify(run.checked.map((c) => ({ dataset: c.dataset, publisher: c.publisher, result: c.result, ...(c.why ? { why: c.why } : {}) })))}`,
     `Gaps from the original run:\n${JSON.stringify(run.data_gaps)}`,

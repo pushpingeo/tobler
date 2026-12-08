@@ -385,7 +385,10 @@ export function buildPack(record, opts) {
     const cf = checkFeat.get(head.properties.fid);
     const rel = cf ? Object.fromEntries(["relation", "site_share", "length_inside_km", "coverage"].filter((k) => cf[k] != null).map((k) => [k, cf[k]])) : {};
     const geom = collectShapes(feats.map((x) => x.geometry)) || head.geometry;
-    const p = { ...head.properties, ...rel };
+    // A collected row's area is its parts' together, where every part has one (Fable: it was the head parcel's alone).
+    const areas = feats.map((x) => x.properties.area_km2);
+    const area = feats.length > 1 ? (areas.every((a) => a != null) ? areas.reduce((n, a) => n + a, 0) : null) : head.properties.area_km2;
+    const p = { ...head.properties, ...rel, area_km2: area };
     const topic = topicOf(p.theme);
     const gk = `${topic}|${kind}`;
     if (!groups.has(gk)) groups.set(gk, { topic, kind, rows: [] });

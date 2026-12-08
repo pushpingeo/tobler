@@ -262,6 +262,8 @@ await test("an entity in parts is one row per layer, its parts collected; entity
   const rows = db.exec("SELECT tobler_id, entity, parts, dataset, licence_class FROM found_heritage_points ORDER BY tobler_id")[0].values;
   assert.deepEqual(rows.map((r) => r.slice(0, 3)), [["E1", "e:atlas:aaaa|ID=1", 2], ["E6", "e:atlas:aaaa|ID=1", 1]], "one row per layer: E1 holds E1 and E5; the other register keeps its own row");
   assert.notEqual(rows[0][4], rows[1][4], "each layer keeps its own licence rule");
+  // A collected row's area is its parts' together (Fable): here the parts are points, so none.
+  assert.equal(db.exec("SELECT area_ha FROM found_heritage_points WHERE tobler_id = 'E1'")[0].values[0][0], null);
   const parts = db.exec("SELECT tobler_id, row_tobler_id FROM entity_parts ORDER BY tobler_id")[0].values;
   assert.deepEqual(parts, [["E1", "E1"], ["E5", "E1"], ["E6", "E6"]]);
   assert.match(pack.files[`${pack.name}/entity_parts.csv`], /E5/);

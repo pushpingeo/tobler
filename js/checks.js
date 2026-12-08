@@ -8,7 +8,7 @@ import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { dist as uDist, distBoth, localise } from "./units.js";
 import { isOnSite, whereWords, relationPart as relOf } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
-import { groupEntities, normCode, strandsOf } from "./identity.js";
+import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
 
 export const STATES = { found: "found", none: "none found", not_checked: "not checked" };
 // Why a check wasn't checked. "no_check" is for a topic, not a check: nothing standard checks it yet.
@@ -176,14 +176,15 @@ export function unsourced(plan) {
 // Which of two features is nearer the site, as one key per feature compared in order, so the answer never depends on
 // the order features arrive in (the entity, step 6: R5's on-site stream flipped between a 3.1 km and a 0.4 km one as
 // the OpenStreetMap copy's element order changed). On the site first; then distance; then, among those on the site,
-// within before covers before crossing, and the one with most on it (length, then share of the site); a proper name
-// over a stand-in; then the name; last the lowest part key, or the shape's box where there is none.
+// the one with most on it (length, then share of the site; Fable: a 20 m stream wholly within mustn't beat one with
+// 3.1 km on site), then within before covers before crossing; a proper name over a stand-in; then the name; last the
+// lowest part key, or the shape's box where there is none.
 const REL_RANK = { within: 0, covers: 1, crosses: 2, adjacent: 3 };
 const lowestKey = (f) => (f.part_keys?.length ? [...f.part_keys].sort()[0] : f.part || "");
 const boxKey = (f) => (f.bbox ? f.bbox.map((v) => (+v).toFixed(7)).join(",") : JSON.stringify(f.geometry?.coordinates ?? null).slice(0, 80));
 export function nearerKey(f) {
   const on = !f.around_site && isOnSite(f);
-  return [on ? 0 : 1, f.distance_km ?? 1e9, on ? REL_RANK[f.relation] ?? 4 : 0, on ? -(+f.length_inside_km || 0) : 0, on ? -(+f.site_share || +f.coverage || 0) : 0,
+  return [on ? 0 : 1, f.distance_km ?? 1e9, on ? -(+f.length_inside_km || 0) : 0, on ? -(+f.site_share || +f.coverage || 0) : 0, on ? REL_RANK[f.relation] ?? 4 : 0,
     f.unnamed ? 1 : 0, String(f.name || ""), lowestKey(f) || boxKey(f)];
 }
 export function nearer(a, b) {
@@ -255,15 +256,6 @@ export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
   return out;
 }
 
-// Lines as one multi-line with its box (an OpenStreetMap row's ways, for identity's touching test).
-function lineOf(geoms) {
-  const lines = geoms.flatMap((g) => (g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : []));
-  if (!lines.length) return null;
-  const bbox = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const l of lines) for (const [x, y] of l) { if (x < bbox[0]) bbox[0] = x; if (y < bbox[1]) bbox[1] = y; if (x > bbox[2]) bbox[2] = x; if (y > bbox[3]) bbox[3] = y; }
-  return { geometry: { type: "MultiLineString", coordinates: lines }, bbox };
-}
-
 // The layer a source reads, as identity sees it (js/identity.js): two bindings of one atlas record are one layer.
 export const layerOf = (src = {}) => (src.atlas_id ? `atlas:${src.atlas_id}` : src.osm ? `osm:${src.osm}` : `src:${src.region || src.label || "?"}`);
 // What a check reports for a source's layer: items are counted; lines are counted by name or strand; a network layer
@@ -319,7 +311,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
       // the entity with its own key (the entity, step 6). For "same thing?" across layers it's the whole line, so a
       // name-and-touching join can't depend on which way heads the row (Fable); the head keeps its own shape after.
       const pieces = (x.pieces || []).filter((p) => p.part);
-      const whole = pieces.length ? lineOf([x.geometry, ...pieces.map((p) => p.geometry)]) : null;
+      const whole = pieces.length ? multiLineOf([x.geometry, ...pieces.map((p) => p.geometry)]) : null;
       items.push({ ...x, code, src: si, layer: layerOf(a.source), kind: kindOf(plan, a.source), scheme: a.source.id_scheme || null, part: trusted ? x.part || null : null,
         dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: [x.part, ...pieces.map((p) => p.part)].filter(Boolean),
         ...(whole ? { geometry: whole.geometry, bbox: whole.bbox, own_geometry: x.geometry, own_bbox: x.bbox } : {}),
