@@ -217,6 +217,75 @@ await test("get_data: features near the site are measured from a near-box fetch,
   assert.ok(r2.outline_detail.simplified_m > 0 && !("near_refetched" in r2.outline_detail));
 });
 
+await test("get_data: a capped answer that leaves the checks with nothing is asked again close in (Rob, 8 Dec)", async () => {
+  // A 1 km square site, a 500 m check: the wide fetch comes back at its limit with everything beyond reach (the SEPA
+  // surface water shape of the 8 Dec gate). The 100 m rung is asked next; 2 km isn't, being wider than the reach.
+  const site = turf.bboxPolygon([0, 56, 0.016, 56.009]);
+  const far = (i) => ({ type: "Feature", properties: { OBJECTID: 100 + i, NAME: `Far ${i}` }, geometry: { type: "Point", coordinates: [0.03 + i * 0.001, 56.02] } });
+  let close = () => ({ returned: 0, features: [] });
+  const calls = [];
+  const h = host();
+  h.atlas = async (tool, args) => {
+    if (tool === "find_datasets") return { matches: 1, results: [{ id: "sw", title: "Surface water", publisher: "SEPA", publisher_type: "central-gov", capabilities: ["query"], geometry: ["polygon"], licence: "Open Government Licence" }] };
+    calls.push(args.bbox);
+    const span = args.bbox[2] - args.bbox[0];
+    if (span < 0.025) return close();
+    return { returned: 5, features: [0, 1, 2, 3, 4].map(far) };
+  };
+  h.list.push({ name: "Site", feature: site, origin: { method: "drawn" }, status: "accepted", edits: [] });
+  const t = createPlaceTools(h);
+  const f = await t.exec("find_data", { text: "surface water", area: "Site" });
+  const get = (extra = {}) => t.exec("get_data", { dataset: f.datasets[0].id, place: "Site", within_km: 0.5, limit: 5, close_in: { below_km: 0.5, on_site: true }, ...extra });
+  let r = await get();
+  assert.equal(calls.length, 2, "the wide fetch, then the 100 m rung");
+  assert.ok(r.capped, "the layer is still a sample");
+  assert.equal(r.complete_within_km, 0.1);
+  assert.deepEqual(r.outline_detail.close_in, [{ km: 0.1, returned: 0, complete: true }]);
+  // The close-in answer is itself at its limit: nothing whole to say.
+  calls.length = 0;
+  close = () => ({ returned: 2, may_be_more: true, features: [] });
+  r = await get();
+  assert.equal(calls.length, 2);
+  assert.equal(r.complete_within_km, undefined);
+  // The close-in fetch fails: the wide answer stands, still a sample, nothing claimed.
+  calls.length = 0;
+  close = () => { throw new Error("The publisher's service didn't answer."); };
+  r = await get();
+  assert.ok(r.capped && r.complete_within_km === undefined && !r.not_checked);
+  // Something already in reach: not a none case, so no second call (found counts don't move in this step).
+  calls.length = 0;
+  close = () => ({ returned: 0, features: [] });
+  r = await get({ close_in: { below_km: 30, on_site: false } });
+  assert.equal(calls.length, 1, "not asked again when a check already has something");
+  // No close_in (the analyst's own get_data): never asked again.
+  calls.length = 0;
+  r = await get({ close_in: undefined });
+  assert.equal(calls.length, 1);
+});
+
+await test("get_data: a close-in feature the capped sample missed is counted, once (keyless features matched by name and shape)", async () => {
+  const site = turf.bboxPolygon([0, 56, 0.016, 56.009]);
+  const line = (coords) => ({ type: "Feature", properties: { NAME: "Burn" }, geometry: { type: "LineString", coordinates: coords } });
+  const calls = [];
+  const h = host();
+  h.atlas = async (tool, args) => {
+    if (tool === "find_datasets") return { matches: 1, results: [{ id: "wc", title: "Watercourses", publisher: "SEPA", publisher_type: "central-gov", capabilities: ["query"], geometry: ["line"], licence: "Open Government Licence" }] };
+    calls.push(args.bbox);
+    const span = args.bbox[2] - args.bbox[0];
+    // Wide: at its limit, the burn simplified (two vertices), a far one beside it. Close in: the burn in detail, and
+    // a pond the sample never sent, inside the site.
+    if (span > 0.12) return { returned: 3, features: [line([[0.02, 56.0], [0.02, 56.02]]), { type: "Feature", properties: { NAME: "Away" }, geometry: { type: "Point", coordinates: [0.2, 56.2] } }] };
+    return { returned: 2, features: [line([[0.02, 56.0], [0.0201, 56.01], [0.02, 56.02]]), { type: "Feature", properties: { NAME: "Pond" }, geometry: { type: "Point", coordinates: [0.008, 56.004] } }] };
+  };
+  h.list.push({ name: "Site", feature: site, origin: { method: "drawn" }, status: "accepted", edits: [] });
+  const t = createPlaceTools(h);
+  const f = await t.exec("find_data", { text: "watercourses", area: "Site" });
+  const r = await t.exec("get_data", { dataset: f.datasets[0].id, place: "Site", within_km: 5, limit: 3, close_in: { below_km: 0.1, on_site: false } });
+  assert.equal(calls.length, 2, "complete at the 2 km rung, so 100 m isn't asked");
+  assert.equal(r.complete_within_km, 2);
+  assert.deepEqual(r.nearest.map((c) => c.name).sort(), ["Burn", "Pond"], "the pond counted; the burn once, not twice");
+});
+
 await test("get_data: a picture-only dataset or a failed service is 'not checked', never 'nothing found'", async () => {
   const h = host();
   h.list.push({ name: "Area 1", feature: turf.circle(MARS, 20, { units: "kilometers" }), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });

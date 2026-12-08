@@ -19,11 +19,12 @@ export const COMPLETENESS = ["complete", "capped", "partial", "failed"];
 export function completenessOf(answer = {}) {
   if (answer.not_checked) return { completeness: "failed", reason: String(answer.not_checked) };
   const m = answer.meta || {};
-  if (COMPLETENESS.includes(m.completeness)) return { completeness: m.completeness, ...(m.completeness_reason ? { reason: m.completeness_reason } : {}), ...(m.limit ? { limit: m.limit } : {}) };
+  const closeIn = m.complete_within_km != null ? { complete_within_km: m.complete_within_km } : {};
+  if (COMPLETENESS.includes(m.completeness)) return { completeness: m.completeness, ...(m.completeness_reason ? { reason: m.completeness_reason } : {}), ...(m.limit ? { limit: m.limit } : {}), ...(m.completeness === "capped" ? closeIn : {}) };
   if (m.partial) return { completeness: "partial", reason: typeof m.partial === "string" ? m.partial : "Only part of the source was read." };
   if (m.capped) {
     return { completeness: "capped", reason: typeof m.capped === "string" ? m.capped : "The service stopped at its limit, so there may be more.",
-      ...(m.limit ? { limit: m.limit } : {}), ...(m.returned != null ? { returned: m.returned } : {}) };
+      ...(m.limit ? { limit: m.limit } : {}), ...(m.returned != null ? { returned: m.returned } : {}), ...closeIn };
   }
   return { completeness: "complete" };
 }
@@ -44,12 +45,34 @@ export function sampledAnswers(answers = []) {
 }
 
 // The sentence for a check that can't say "none" because what came back was a sample.
-export function sampledWhy(sampled = []) {
+export function sampledWhy(sampled = [], closeKm = null) {
   const one = sampled[0];
   const c = completenessOf(one);
   const who = one?.meta?.dataset || one?.source?.title || "The service";
   const first = sampled.length > 1 ? `${who} and ${sampled.length - 1} more` : who;
+  // Asked again close in and whole there (Rob, 8 Dec): say how far Tobler could see, then why it isn't a none.
+  if (closeKm != null) return `none within ${closeKm < 1 ? `${Math.round(closeKm * 1000)} m` : `${+closeKm.toFixed(1)} km`}, where Tobler asked again and got everything; beyond that ${first} sent only part of what it holds${c.limit ? ` (its first ${c.limit})` : ""}, so this isn't a clear none`;
   return c.completeness === "partial"
     ? `${first} was only partly read, and nothing within reach was in the part that was, so this isn't a clear none`
     : `${first} sent back only part of what it holds here${c.limit ? ` (its first ${c.limit})` : ""}, and none of that part is within reach, so this isn't a clear none`;
+}
+
+// How far out a set of sampled answers is complete after all (the close-in re-ask, Rob 8 Dec): the smallest distance
+// within which every sampled answer was asked again and came back whole, or null when any of them wasn't (then the
+// check stays "not checked (capped)"). Within it, a none is a real none; beyond it, only a sample came back.
+export function completeWithinKm(sampled = []) {
+  if (!sampled.length) return null;
+  const ks = sampled.map((a) => completenessOf(a)).map((c) => (c.completeness === "capped" ? c.complete_within_km : null));
+  return ks.every((k) => k != null) ? Math.min(...ks) : null;
+}
+
+// The sources list's word for one get_data reply (js/ntrrun.js checkedFrom): a sample with nothing in reach is "not
+// checked", even when it was whole close in (that distance goes beside it); only a whole answer with nothing is "none".
+export function layerReadResult(out = {}) {
+  if (out.not_checked) return { result: "not checked", why: out.not_checked };
+  if (out.within_distance) return { result: "features" };
+  if (!out.capped) return { result: "none in dataset" };
+  const k = out.complete_within_km;
+  return { result: "not checked", ...(k != null ? { complete_within_km: k } : {}),
+    why: k != null ? `None within ${k < 1 ? `${Math.round(k * 1000)} m` : `${+k.toFixed(1)} km`}, where it was asked again and sent everything; beyond that only a sample came back.` : `${out.capped} None of what came back is within reach, so this isn't a clear none.` };
 }

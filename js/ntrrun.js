@@ -1,7 +1,7 @@
 // Sealed NTR runs: a screening runs as its own short agent loop (skill, fixed inputs, read-only data tools,
 // structured result), never inside the conversation. The result is a run record: GeoJSON with provenance, the one
 // source for the card, the map and later exports. No DOM, so the page, the scripts and the tests share it.
-import { withCompleteness } from "./query.js";
+import { withCompleteness, layerReadResult } from "./query.js";
 import * as turf from "./vendor/turf.js";
 import * as R from "./reference.js";
 import { createPlaceTools } from "./placetools.js";
@@ -253,9 +253,8 @@ function checkedFrom(tool, input, out) {
   if (tool === "get_data") {
     if (!out) return null;
     return { evidence: input.theme || "", dataset: out.dataset || input.dataset, publisher: out.publisher || "", licence: out.licence || "", checked_at: out.checked_at,
-      // A sample with nothing in reach isn't "none in dataset" (the query, fault 77): it's not checked, saying why.
-      result: out.not_checked || (out.capped && !out.within_distance) ? "not checked" : out.within_distance ? "features" : "none in dataset", count: out.within_distance || 0,
-      ...(out.not_checked ? { why: out.not_checked } : out.capped && !out.within_distance ? { why: `${out.capped} None of what came back is within reach, so this isn't a clear none.` } : {}),
+      // A sample with nothing in reach isn't "none in dataset" (the query, fault 77): js/query.js says which word.
+      ...layerReadResult(out), count: out.within_distance || 0,
       ...(out.outline_detail && !out.not_checked ? { outline_detail: out.outline_detail } : {}) };
   }
   if (tool === "find_features_near") {
@@ -570,12 +569,13 @@ export async function fetchLayers(run) {
   for (const p of layerPlans) for (const x of p.sources.filter((y) => y.osm)) osmWants.set(x.osm, Math.max(osmWants.get(x.osm) || 0, Math.min(MAX_KM, Math.max(0, p.reach_km || 0))));
   for (const p of layerPlans) for (const x of p.sources.filter((y) => y.atlas_id)) {
     const key = keyOf(x);
-    const l = layerFetch.get(key) || { key, source: x, sources: [], km: 0, fields: new Set(), name_field: x.name_field || null, name_missing: x.name_missing || null, coverage: false };
+    const l = layerFetch.get(key) || { key, source: x, sources: [], km: 0, below_km: Infinity, fields: new Set(), name_field: x.name_field || null, name_missing: x.name_missing || null, coverage: false };
     l.sources.push(x);
     // Every check layer fetches only to its own reach, up to 500 features (24 Nov): fetched further, a busy layer filled
     // its limit with features far away and undercounted the ones in reach (15+ scheduled monuments round Linlithgow).
     // Layers the person brought in go to the run's furthest reach.
     l.km = Math.max(l.km, Math.min(MAX_KM, Math.max(0, p.reach_km || 0)));
+    l.below_km = Math.min(l.below_km, Math.min(MAX_KM, Math.max(0, p.reach_km || 0)));
     if (p.check.answer === "classes") l.coverage = true;
     for (const f of [x.code_field, x.filter?.field, x.class_field, ...(x.keep_fields || [])].filter(Boolean)) l.fields.add(f);
     layerFetch.set(key, l);
@@ -662,10 +662,12 @@ export async function fetchLayers(run) {
     let got = [];
     const input = { dataset: id, place: site.name, theme: topicOf(check.check.topic), within_km: l.km, limit: 500, ...(l.fields.size ? { fields: [...l.fields] } : {}), ...(l.name_field ? { name_field: l.name_field } : {}), ...(l.name_missing ? { name_missing: l.name_missing } : {}),
       ...(filter ? { filter } : {}) };
+    // Asked again close in when a capped answer leaves these checks with nothing (the query, Rob 8 Dec).
+    const closeIn = { below_km: l.below_km, on_site: l.coverage };
     const t0 = Date.now();
     onEvent({ type: "tool_start", name: "get_data", input });
     try {
-      const output = await exec("get_data", { ...input, collect: (features) => { got = features; } }, { check: check.check.id, ownReach: true });
+      const output = await exec("get_data", { ...input, close_in: closeIn, collect: (features) => { got = features; } }, { check: check.check.id, ownReach: true });
       onEvent({ type: "tool", name: "get_data", input, output, ms: Date.now() - t0, baseline: true });
       // This fetch's own output and features: two fetches of one layer share its dataset id and title.
       const raw = output;
@@ -675,7 +677,7 @@ export async function fetchLayers(run) {
       const cov = (c) => { if (!l.coverage || c.distance_km > 0 || !isArea(fp.feature)) return null; try { return coverageIn(fp.feature, c.geometry)?.coverage ?? 0; } catch { return null; } };
       const box = (c) => { try { return turf.bbox({ type: "Feature", properties: {}, geometry: c.geometry }); } catch { return null; } };
       layerAnswers.set(l.key, withCompleteness({ features: got.map((c) => ({ name: c.name, distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
-        meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: raw.capped || false, returned: raw.returned_by_service, ...(raw.capped && raw.fetch_limit ? { limit: raw.fetch_limit } : {}), fetched_km: raw.within_km } }));
+        meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: raw.capped || false, returned: raw.returned_by_service, ...(raw.capped && raw.fetch_limit ? { limit: raw.fetch_limit } : {}), ...(raw.capped && raw.complete_within_km != null ? { complete_within_km: raw.complete_within_km } : {}), fetched_km: raw.within_km } }));
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });
       layerAnswers.set(l.key, { not_checked: String(e.message || e) });

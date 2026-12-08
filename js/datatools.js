@@ -16,6 +16,9 @@ import { filterKeeps } from "./layerfilter.js";
 // estimate it in metres (north–south, the larger) until the atlas says what it used (docs/atlas-requests.md, 5 Dec).
 // WFS and OGC API answers aren't simplified, so for them this is an upper bound.
 export const NEAR_KM = 2;
+// The query's close-in rungs (Rob, 8 Dec): where a capped layer is asked again, from the distance ladder (2 km; the
+// site plus 100 m, the ladder's first band), largest first, each only when smaller than the reach asked for.
+export const CLOSE_IN_KM = [NEAR_KM, 0.1];
 export const simplifiedM = (b) => Math.round(((b[2] - b[0]) / 1000) * 111320);
 
 // A wide area the site merely lies within (a sea, a region, a very large designation) isn't a feature "on site"
@@ -98,6 +101,15 @@ export function slowDistanceKm(a, b) {
   return best === Infinity ? null : best;
 }
 
+// Whether a capped answer leaves a check with nothing (the trigger for the close-in re-ask): no feature the check's
+// filter keeps within the shortest reach, or, for a class layer, none touching the site. Distances from the wide
+// fetch's simplified shapes, so it can ask when it needn't; it never decides an answer.
+function noneYet(g, p, filter, { below_km = 0, on_site = false } = {}) {
+  const ds = (g.features || []).filter((f) => f.geometry && filterKeeps(filter, f.properties?.[filter?.field]))
+    .map((f) => geometryDistanceKm(p.feature.geometry, f.geometry)).filter((k) => k != null);
+  return !ds.some((k) => k <= below_km + 1e-9) || (on_site && !ds.some((k) => k <= 1e-9));
+}
+
 // host: { atlas(tool, args), firms({source, bbox, days}) → GeoJSON, trusted (catalogue/trusted.json), esriLicence() → bool,
 //         resolve(ref) → { feature, lonlat, label }, area(ref) → { bbox, label } | null,
 //         keep(candidate) → id, onCandidates(list), now() }
@@ -112,38 +124,58 @@ export function createDataTools(host) {
     const id = prefix === "B" ? `B${++nb}` : `D${++n}`; datasets.set(id, d); return id;
   };
 
-  // Fault 63. Returns { g, detail }: the features with near ones swapped for their near-box shapes, and what was done.
-  async function nearDetail({ d, p, b, g, within, lim, name }) {
+  // Fault 63, and the query's close-in re-ask (Rob, 8 Dec). Returns { g, detail }: the features with near ones swapped for
+  // their close-in shapes, any close-in features the wide fetch didn't send added, and what was done.
+  // - Something near (within 2 km plus the wide fetch's simplification) and the reach is wider than 2 km: one fetch over
+  //   the site's 2 km box, for true shapes (fault 63), as before.
+  // - The wide answer was capped (a sample in the server's order, lesson 4): re-ask over each close-in rung smaller
+  //   than the reach (CLOSE_IN_KM, largest first) until one comes back complete. detail.complete_within_km is that
+  //   rung: everything the service holds within it is in hand, so a check can say "none within 2 km" honestly.
+  async function nearDetail({ d, p, b, g, within, lim, name, capped = false }) {
     const wide = { simplified_m: simplifiedM(b) };
     const feats = (g.features || []).filter((f) => f.geometry);
-    if (within <= NEAR_KM || !feats.length) return { g, detail: { simplified_m: wide.simplified_m } };
     // A feature whose simplified shape is within the near distance plus the simplification could be near.
     const reach = NEAR_KM + wide.simplified_m / 1000;
     const isNear = (f) => { const k = geometryDistanceKm(p.feature.geometry, f.geometry); return k != null && k <= reach; };
-    if (!feats.some(isNear)) return { g, detail: { simplified_m: wide.simplified_m } };
-    const nb = turf.bbox(turf.buffer(p.feature, NEAR_KM, { units: "kilometers", steps: 8 })).map((v) => round(v, 5));
-    let ng;
-    try { ng = await callWithRetry("fetch_features", { id: d.id, bbox: nb, limit: lim, ...(name ? { text: name } : {}) }); }
-    catch { return { g, detail: { simplified_m: wide.simplified_m, near_km: NEAR_KM, near_refetched: false } }; }
-    const fine = (ng.features || []).filter((f) => f.geometry);
+    const steps = capped ? CLOSE_IN_KM.filter((km) => km < within) : within > NEAR_KM && feats.some(isNear) ? [NEAR_KM] : [];
+    if (!steps.length) return { g, detail: { simplified_m: wide.simplified_m } };
     const keyOf = (f) => { const k = featureKey(f.properties); return k ? `${k.field}=${k.value}` : null; };
-    const byKey = new Map(fine.map((f) => [keyOf(f), f]).filter(([k]) => k));
-    const used = new Set();
-    const out = feats.map((f) => {
-      const k = keyOf(f);
-      let m = k ? byKey.get(k) : null;
-      // No publisher id: the same name, and the shapes overlap.
-      if (!m && !k) m = fine.find((x) => !used.has(x) && !keyOf(x) && pickName(x.properties || {}) === pickName(f.properties || {}) && turf.booleanIntersects(x, f));
-      if (!m) return f;
-      used.add(m);
-      return { ...f, geometry: m.geometry };
-    });
-    // Near features the wide fetch didn't return (it can be capped) are within reach too.
-    const added = fine.filter((f) => !used.has(f) && !(keyOf(f) && feats.some((x) => keyOf(x) === keyOf(f))));
-    return {
-      g: { ...g, features: [...out, ...added], returned: (g.returned ?? feats.length) + added.length },
-      detail: { simplified_m: wide.simplified_m, near_km: NEAR_KM, near_simplified_m: simplifiedM(nb), near_refetched: true, near_features: used.size + added.length, ...(ng.may_be_more ? { near_may_be_more: true } : {}) },
-    };
+    let cur = feats, returned = g.returned ?? feats.length;
+    const detail = { simplified_m: wide.simplified_m };
+    const asked = [];
+    for (const km of steps) {
+      const nb = turf.bbox(turf.buffer(p.feature, km, { units: "kilometers", steps: 8 })).map((v) => round(v, 5));
+      let ng;
+      try { ng = await callWithRetry("fetch_features", { id: d.id, bbox: nb, limit: lim, ...(name ? { text: name } : {}) }); }
+      catch {
+        if (km === NEAR_KM) Object.assign(detail, { near_km: NEAR_KM, near_refetched: false });
+        asked.push({ km, answered: false });
+        break;
+      }
+      const fine = (ng.features || []).filter((f) => f.geometry);
+      const byKey = new Map(fine.map((f) => [keyOf(f), f]).filter(([k]) => k));
+      const used = new Set();
+      const out = cur.map((f) => {
+        const k = keyOf(f);
+        let m = k ? byKey.get(k) : null;
+        // No publisher id: the same name, and the shapes overlap.
+        if (!m && !k) m = fine.find((x) => !used.has(x) && !keyOf(x) && pickName(x.properties || {}) === pickName(f.properties || {}) && turf.booleanIntersects(x, f));
+        if (!m) return f;
+        used.add(m);
+        return { ...f, geometry: m.geometry };
+      });
+      // Close-in features the wide fetch didn't return (it can be capped) are within reach too.
+      const added = fine.filter((f) => !used.has(f) && !(keyOf(f) && cur.some((x) => keyOf(x) === keyOf(f))));
+      cur = [...out, ...added];
+      returned += added.length;
+      const got = ng.returned ?? fine.length;
+      const complete = !ng.may_be_more && got < lim;
+      if (km === NEAR_KM) Object.assign(detail, { near_km: NEAR_KM, near_simplified_m: simplifiedM(nb), near_refetched: true, near_features: used.size + added.length, ...(ng.may_be_more ? { near_may_be_more: true } : {}) });
+      asked.push({ km, returned: got, complete });
+      if (complete) { if (capped) detail.complete_within_km = km; break; }
+    }
+    if (capped) detail.close_in = asked;
+    return { g: { ...g, features: cur, returned }, detail };
   }
 
   async function callWithRetry(tool, args) {
@@ -243,7 +275,7 @@ export function createDataTools(host) {
     // filter { field, values }: keep only features whose field holds one of the values (a check source's filter), so
     // the rest never become candidates, evidence or anything the analyst reads (tidy, 6 Dec: SEPA's layer holds septic
     // tank registrations named by home address beside the industrial sites a check wants).
-    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, name_missing = null, limit = 100, collect = null, filter = null }) {
+    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, name_missing = null, limit = 100, collect = null, filter = null, close_in = null }) {
       const lim = Math.max(1, Math.min(500, +limit || 100));
       const d = datasets.get(String(dataset).trim().toUpperCase());
       if (!d) throw new Error(`"${dataset}" isn't a dataset id from find_data in this conversation. Use find_data first.`);
@@ -274,7 +306,13 @@ export function createDataTools(host) {
         // ~180 m, too coarse to measure an overlap or a near distance from. Anything near the site is asked for again
         // over a near box and measured from that; the rest keeps the wide fetch's shapes, which are fine for counting
         // further out. One more call per layer, only when something is near.
-        const near = await nearDetail({ d, p, b, g, within, lim, name });
+        // A capped wide answer (the limit reached, or the atlas says there may be more) is asked again close in.
+        // A capped wide answer (the limit reached, or the atlas says there may be more) that leaves the run's checks with
+        // nothing is asked again close in (Rob, 8 Dec: the none cases only, for now). close_in (run-only): below_km, the
+        // shortest reach of the checks reading this layer; on_site, a class layer, where "nothing on the site" is a
+        // none too. Only decides whether to ask: what the answer says is the checks' (js/checks.js via js/query.js).
+        const wideCapped = (g.returned ?? (g.features || []).length) >= lim || !!g.may_be_more;
+        const near = await nearDetail({ d, p, b, g, within, lim, name, capped: wideCapped && !!close_in && noneYet(g, p, filter, close_in) });
         g = near.g;
         extra = { ...extra, outline_detail: near.detail };
       }
@@ -326,6 +364,8 @@ export function createDataTools(host) {
         // server's order, not the nearest N (lesson 4), and counts show "+".
         ...(!d.service && (returned >= lim || g.may_be_more || extra.outline_detail?.near_may_be_more)
           ? { capped: returned >= lim ? `The service returned its ${lim}-feature limit for this box, so there may be more.` : `The service returned ${returned} features for this box and says there may be more (its own page limit, or a hosted copy read in part).` } : {}),
+        // Asked again close in (the query, Rob 8 Dec): everything the service holds within this distance came back.
+        ...(!d.service && extra.outline_detail?.complete_within_km != null ? { complete_within_km: extra.outline_detail.complete_within_km } : {}),
         ...(d.service?.time_aware ? { time_note: `Detections from the last ${extra.days_checked} days only, not a long record.` } : (d.capabilities || []).includes("time") ? { time_note: "A live, time-aware layer: it shows recent detections only (often the last 24 hours to 7 days)." } : {}),
         ...(lic.class !== "open" ? { licence_note: LICENCE_NOTE[lic.class] } : {}),
       };

@@ -2,6 +2,39 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026 (~08:30): the query, step 4: a capped layer asked again close in (branch `consolidation-query-2`)
+Rob, 8 Dec ~07:00: when a query hits its limit, re-ask close in, so a whole close-in answer can say "none within X";
+"not checked (capped)" stays the fallback. Design reviewed cold by Fable first (`claude/query-design-2026-12-08.md`).
+- **Branch:** `consolidation-query` rebased onto main `8d77d6c` (Tidy 1a) as `consolidation-query-2` (a new branch,
+  not a force-push); only stamp and log conflicts. Tidy 1a's same-name rule and the query's sample rule both stand in
+  `fromSources`.
+- **The fetcher** (`get_data`, `nearDetail`): a wide answer at its limit (or `may_be_more`) that leaves the run's checks
+  with nothing (no kept feature within the shortest reach of the checks reading the layer; for a class layer, nothing
+  touching the site) is asked again over the site's box grown by each rung of `CLOSE_IN_KM` smaller than the reach (2 km,
+  then 100 m: the ladder's), largest first, stopping at the first answer that isn't at its limit. It reports
+  `complete_within_km`. Same merge as fault 63 (publisher key, else name and touching shape). At most two more calls,
+  only for capped layers (7 of 373 checks in the last gate). The analyst's own `get_data` never does it (`close_in` is
+  run-only).
+- **The query owns the reading** (`js/query.js`): `completeWithinKm` (the nearer of the sampled primaries, null if any
+  wasn't whole), `sampledWhy` with it, `layerReadResult` for the sources list (the second decider Fable found in
+  `checkedFrom`, moved).
+- **What a check says (Rob's two answers, 8 Dec ~08:15):** whole out to the check's own reach (a shared layer
+  fetched further) is a plain "none found"; whole only nearer stays **not checked (capped)**, its words now "none
+  within 100 m, where Tobler asked again and got everything; beyond that X sent only part of what it holds (its first
+  500)", with `none_within_km`. So must topics, page one, the gap list, briefing, data pack and MCP don't change: a
+  real "none within K (of R)" waits for the statement step. A class check whose close-in answer was whole no longer says
+  "on the site: not clear". **None cases only** in this step: a capped layer that already gave a check something isn't
+  asked again, so found counts don't move here (Rob: their own gated step).
+- **Fixed with it (Fable):** the share link dropped `on_site_unclear`, `partial` and `only_partial` (step 2's "on the
+  site: not clear" read "none on the site" in a shared report); kept now, with `none_within_km`.
+- **Tests:** `query.test.mjs` (6), `data.test.mjs` (2: the rungs against a fake atlas, a failed or capped close-in,
+  no re-ask when something's in reach, a missed close-in feature counted once), I12 (the distance said by the fetcher,
+  read only by `js/query.js`).
+- **Approximated:** whether to re-ask is judged on the wide fetch's simplified shapes (it can ask when it needn't;
+  never decides an answer); keyless features across two rungs match by name and touching shape, so two simplifications
+  that don't touch could double-count (tested only for the touching case); the OSM copy, brought-in layers and place
+  candidates aren't asked again; the report's method line doesn't list sampled layers yet.
+
 ## 8 Dec 2026 (~00:30): the query, steps 1 and 2, on branch `consolidation-query` (not on main)
 The consolidation's first noun. Design reviewed cold by Fable before building (Rob's choice, 7 Dec); its review changed
 the design (below). Built on `consolidation-query`: main `5630ccc` plus the capped fix from `identity-counting`

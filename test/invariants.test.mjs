@@ -156,6 +156,13 @@ await test("I12 a query says whether it's complete: every layer answer carries i
     assert.equal(r.state, "not_checked");
     assert.ok(!/none found/.test(checkLine(r)), checkLine(r));
   }
+  // The close-in re-ask (Rob, 8 Dec): how far a sample was whole is said by the fetcher (js/datatools.js), carried by
+  // the run (js/ntrrun.js, into the answer's meta) and read only by js/query.js; no check or output reads it itself.
+  const sayers = pageCode.filter((f) => /complete_within_km/.test(code(f))).sort();
+  assert.deepEqual(sayers, ["js/datatools.js", "js/ntrrun.js", "js/query.js"], `complete_within_km read outside the query: ${sayers.join(", ")}`);
+  // A sample whole only close in still isn't a none.
+  const close = fromSources({ ...plan, reach_km: 0.5 }, [withCompleteness({ source, features: [], meta: { capped: true, complete_within_km: 0.1 } })]);
+  assert.equal(close.state, "not_checked");
 });
 
 console.log(`${passed} invariant tests passed`);

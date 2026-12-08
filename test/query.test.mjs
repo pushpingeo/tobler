@@ -1,7 +1,8 @@
 // The query: whether an answer was everything, and what a check may say from a sample (the consolidation, 8 Dec;
 // CLAUDE.md invariant 12; fault 77). Run with: npm test
 import assert from "node:assert/strict";
-import { completenessOf, withCompleteness, sampledAnswers } from "../js/query.js";
+import { completenessOf, withCompleteness, sampledAnswers, completeWithinKm, layerReadResult } from "../js/query.js";
+import { slimRun } from "../js/share.js";
 import { fromSources, checkLine } from "../js/checks.js";
 
 let passed = 0;
@@ -87,6 +88,60 @@ test("an inside check from a capped answer with nothing on the site is not check
   const r = fromSources(plan("inside"), [ans([{ name: "Zone", distance_km: 3 }], { capped: true })]);
   assert.equal(r.state, "not_checked");
   assert.equal(r.reason, "capped");
+});
+
+// The close-in re-ask (Rob, 8 Dec): a capped layer asked again near the site, whole there.
+test("close in: whole out to the check's own reach is a real none", () => {
+  const r = fromSources(plan("count_by_band", { reach_km: 0.5 }), [ans([{ name: "Far", distance_km: 4 }], { capped: true, limit: 500, complete_within_km: 2 })]);
+  assert.equal(r.state, "none", "a layer shared with a 5 km check, whole to 2 km, answers a 500 m check in full");
+  assert.match(checkLine(r), /^none found within 500 m/);
+});
+
+test("close in: whole only nearer than the reach stays not checked, saying how far Tobler could see", () => {
+  const r = fromSources(plan("count_by_band", { reach_km: 0.5 }), [ans([], { capped: true, limit: 500, complete_within_km: 0.1 })]);
+  assert.equal(r.state, "not_checked");
+  assert.equal(r.reason, "capped");
+  assert.equal(r.none_within_km, 0.1);
+  assert.match(checkLine(r), /^not checked: none within 100 m, where Tobler asked again and got everything; beyond that Listed buildings sent only part of what it holds \(its first 500\)/);
+});
+
+test("close in: two primary layers, one never whole close in, is plain not checked", () => {
+  const two = [ans([], { capped: true, complete_within_km: 0.1 }), ans([], { capped: true }, src({ title: "Scheduled monuments" }))];
+  assert.equal(completeWithinKm(sampledAnswers(two)), null);
+  const r = fromSources(plan(), two);
+  assert.equal(r.state, "not_checked");
+  assert.equal(r.none_within_km, undefined);
+  assert.equal(completeWithinKm(sampledAnswers([ans([], { capped: true, complete_within_km: 2 }), ans([], { capped: true, complete_within_km: 0.1 }, src({ title: "B" }))])), 0.1, "the nearer of the two");
+});
+
+test("close in: a class check with classes nearby and a whole close-in answer says none on the site", () => {
+  const p = plan("classes", { reach_km: 0.5 });
+  const r = fromSources(p, [ans([{ name: "Zone", distance_km: 0.03, extra: { c: "3" } }], { capped: true, complete_within_km: 0.1 }, src({ title: "Flood zones", class_field: "c" }))]);
+  assert.equal(r.state, "found");
+  assert.ok(!r.on_site_unclear, "the site is inside the 100 m rung, so its part is clear");
+  assert.match(checkLine(r), /^none on the site; nearby: 3 at 30 m/);
+  const none = fromSources(p, [ans([], { capped: true, complete_within_km: 0.1 }, src({ title: "Flood zones", class_field: "c" }))]);
+  assert.equal(none.state, "not_checked");
+  assert.match(checkLine(none), /none within 100 m/);
+});
+
+test("close in: the sources list's word comes from js/query.js", () => {
+  assert.deepEqual(layerReadResult({ within_distance: 3, capped: "x" }), { result: "features" });
+  assert.deepEqual(layerReadResult({ within_distance: 0 }), { result: "none in dataset" });
+  assert.equal(layerReadResult({ within_distance: 0, capped: "Limit." }).result, "not checked");
+  const k = layerReadResult({ within_distance: 0, capped: "Limit.", complete_within_km: 0.1 });
+  assert.equal(k.result, "not checked");
+  assert.equal(k.complete_within_km, 0.1);
+  assert.match(k.why, /^None within 100 m/);
+});
+
+test("the share link keeps a check's sample words: on the site not clear, partial, none within", () => {
+  const rec = { tobler_run: { schema: "tobler-run/2", id: "x", flags: [], checked: [], checks: [{ id: "t", state: "found", answer: "classes", on_site_unclear: true, partial: "SEPA's records only", only_partial: true }, { id: "u", state: "not_checked", reason: "capped", none_within_km: 0.1 }] }, features: [] };
+  const [a, b] = slimRun(rec).tobler_run.checks;
+  assert.equal(a.on_site_unclear, true, "else a shared report reads none on the site from a sample");
+  assert.equal(a.partial, "SEPA's records only");
+  assert.equal(a.only_partial, true);
+  assert.equal(b.none_within_km, 0.1);
 });
 
 test("sampledAnswers ignores failed and supplementary answers", () => {

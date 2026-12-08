@@ -3,7 +3,7 @@
 // with the reason, and the analyst judges what it means. Pure (no DOM, no fetching), so the run, the card, the report
 // and the tests share it. The run (js/ntrrun.js) does the fetching with the existing tools and hands the outputs here.
 
-import { sampledAnswers, sampledWhy } from "./query.js";
+import { sampledAnswers, sampledWhy, completeWithinKm } from "./query.js";
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { dist as uDist, distBoth, localise } from "./units.js";
 import { isOnSite, whereWords, relationPart as relOf } from "./relation.js";
@@ -309,7 +309,15 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   if (r.state === "none" && matters.length) return { ...r, state: "not_checked", reason: "partly", why: `${r.partly} (none in the others)` };
   // A sample is never a none (the query, fault 77): a capped or partly read primary answer with nothing kept means
   // the thing on the site may be one the server didn't send.
-  if (r.state === "none") { const sampled = sampledAnswers(ok); if (sampled.length) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampled) }; }
+  // Asked again close in (Rob, 8 Dec): whole out to the check's own reach is a real none; whole only nearer than
+  // that stays not checked, its words saying how far Tobler could see (a none cut short is for the statement step).
+  if (r.state === "none") {
+    const sampled = sampledAnswers(ok);
+    if (sampled.length) {
+      const k = completeWithinKm(sampled);
+      if (k == null || k < r.reach_km) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampled, k), ...(k != null ? { none_within_km: k } : {}) };
+    }
+  }
   return withPartial(r, ok);
 }
 // A source that covers only part of what it's about (a few councils' registers, EPA-funded brownfields: the atlas's
@@ -385,13 +393,15 @@ function classesFrom(plan, ok, missing, sources, edges) {
     state: classes.length ? "found" : "none", sources, source: sources.find((x) => x.state === "answered"), ...(ok.some((a) => a.meta?.capped) ? { capped: true } : {}),
     members: members.sort((a, b) => (b.coverage || 0) - (a.coverage || 0) || a.distance_km - b.distance_km) };
   // Classes found nearby but none on the site, from a sample: whether one is on the site isn't known (the query).
-  if (classes.length && !classes.some((c) => c.on_site) && sampledAnswers(ok).length) r.on_site_unclear = true;
+  // A close-in answer that came back whole (any rung covers the site: Rob, 8 Dec) makes the site part clear.
+  const sampledHere = sampledAnswers(ok), closeKm = completeWithinKm(sampledHere);
+  if (classes.length && !classes.some((c) => c.on_site) && sampledHere.length && closeKm == null) r.on_site_unclear = true;
   const matters = missing.filter((a) => !a.source.supplementary);
   if (matters.length) r.partly = matters.map((a) => `${whoOf(a)} ${shortWhy(a)}`).join("; ");
   if (r.state === "none" && matters.length) return { ...r, state: "not_checked", reason: "partly", why: `${r.partly} (none in the others)` };
   // A sample is never a none (the query, fault 77): a capped or partly read primary answer with nothing kept means
   // the thing on the site may be one the server didn't send.
-  if (r.state === "none") { const sampled = sampledAnswers(ok); if (sampled.length) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampled) }; }
+  if (r.state === "none" && sampledHere.length && (closeKm == null || closeKm < r.reach_km)) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampledHere, closeKm), ...(closeKm != null ? { none_within_km: closeKm } : {}) };
   return withPartial(r, ok);
 }
 
