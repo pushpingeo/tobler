@@ -1665,7 +1665,9 @@ await test("the entity, step 3, end to end: two parcels of one site with their o
   const rows = run.evidence.filter((f) => f.properties.dataset === rec.title);
   assert.equal(rows.length, 2, "two parcels, two evidence rows");
   const r = run.checkResults.find((x) => x.id === "t.sssi");
-  assert.equal(r.count, 1, "one site: the count doesn't move (identity is step 5's)");
+  // Step 5: one name, no code, about 2 km apart and not touching: no identity, no merge (rule 4). Before, "the same
+  // name within 0.5 km of distance from the site" made them one.
+  assert.equal(r.count, 2, "two parcels apart with no code are two (identity rule 4)");
   for (const [, a] of run.layerAnswers) for (const f of a.features || []) assert.ok(run.idFid.get(f.cid), `${f.name} (${f.cid}) has no evidence id`);
 });
 
@@ -1790,7 +1792,8 @@ await test("the entity, step 4: every answer has a query id; evidence rows say e
   const sssiAtlas = async (tool, args) => (tool === "fetch_features" && args.id === "sssi" ? { returned: PARCELS.length, features: PARCELS } : atlas(tool, args));
   const rec = { title: "SSSIs (test)", publisher: "NatureScot", licence: "Open Government Licence v3.0", as_of: "2026-12-08" };
   const chk = (id, nf) => ({ id, topic: "biodiversity", label: id, answer: "count_by_band", reach_km: { local: 10, regional: 10, global: 10 }, applies: { setting: "any" }, must: false,
-    sources: [{ region: "World", where: [-180, -90, 180, 90], atlas_id: "sssi", record: rec, name_field: nf }] });
+    // The code joins the two parcels (identity rule 1, step 5); before step 5 the shared name did.
+    sources: [{ region: "World", where: [-180, -90, 180, 90], atlas_id: "sssi", record: rec, name_field: nf, code_field: "CODE" }] });
   const cat = { ...checksCat, checks: [chk("t.a", "NAME"), chk("t.b", "CODE")] };
   const model = standardScript();
   const run = openRun(stageArgs(model, { broughtIn: [], host: { ...host(), atlas: sssiAtlas, checks: cat } }));

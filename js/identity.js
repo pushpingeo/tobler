@@ -141,14 +141,16 @@ export function groupEntities(items, opts = {}) {
       if (touching(a, b, { ...opts, km })) join(i, j, "name");
     }
   }
-  // LEGACY, for one commit only (the entity, step 5, commit 2): today's "same name, a similar distance from the site"
-  // (within 0.5 km), so the codes commit can be gated on its own. Commit 3 removes it; a test fails if it stays.
-  if (opts.legacyNear) {
+  // Network layers only, until the statement step (the entity, step 5): a network or coverage layer (NNN, residential
+  // land) is a mesh of unnamed parcels; counting them one by one would read worse than today's "same name within 0.5 km
+  // of distance", and the network answer (present, nearest, share of the site, in Rob's words) replaces both. Never for
+  // items or lines: a test fails if it is.
+  if (opts.networkNear) {
     const nm = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
       const a = items[i], b = items[j];
-      if (find(i) === find(j) || a.unnamed || b.unnamed || !nm(a.name) || nm(a.name) !== nm(b.name)) continue;
-      if (Math.abs((a.distance_km ?? 0) - (b.distance_km ?? 0)) <= 0.5) join(i, j, "legacy name and distance");
+      if (a.kind !== "network" || b.kind !== "network" || find(i) === find(j) || !nm(a.name) || nm(a.name) !== nm(b.name)) continue;
+      if (Math.abs((a.distance_km ?? 0) - (b.distance_km ?? 0)) <= 0.5) join(i, j, "network: name and distance");
     }
   }
   // The same shape from two layers.

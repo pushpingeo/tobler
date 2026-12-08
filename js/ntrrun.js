@@ -28,6 +28,7 @@ import { lineKey } from "./lines.js";
 import { nearestOfEach } from "./nearestofeach.js";
 import { relevanceOf, checkMaps, compareFlags, headlineOf, headlineText, relevanceLine, sourceNote, isRelevanceRun, flagWords, riskLine } from "./relevance.js";
 import * as K from "./checks.js";
+import { TOUCH_KM } from "./identity.js";
 import { areasNear, regionsNear } from "./ukareas.js";
 import { topicOf, TOPIC_IDS } from "./findings.js";
 import { osmAnswers } from "./osmchecks.js";
@@ -794,7 +795,13 @@ export async function fetchLayers(run) {
       // covers (equal-area, js/siterole.js), so a polygon that only touches the edge isn't counted as on the site.
       const cov = (c) => { if (!l.coverage || c.distance_km > 0 || !isArea(fp.feature)) return null; try { return coverageIn(fp.feature, c.geometry)?.coverage ?? 0; } catch { return null; } };
       const box = (c) => { try { return turf.bbox({ type: "Feature", properties: {}, geometry: c.geometry }); } catch { return null; } };
-      layerAnswers.set(l.key, withCompleteness({ query, features: got.map((c) => ({ cid: c.id, ...(evidenceKey(c) ? { part: evidenceKey(c) } : {}), name: c.name, distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
+      // Identity (the entity, step 5): a name that's a description, a label or the layer's title is shown, never matched
+      // (name_is_label, Rob 8 Dec); and how near two parts must come to touch grows with how much this fetch simplified
+      // them (fault 63: each shape is simplified on its own, so a shared boundary opens up).
+      const label = l.sources.some((x) => x.name_is_label);
+      const od = raw.outline_detail || {};
+      const touchKm = (c) => { const m = od.near_simplified_m != null && c.distance_km <= (od.near_km ?? 0) ? od.near_simplified_m : od.simplified_m; return m > 0 ? round(TOUCH_KM + m / 1000, 3) : null; };
+      layerAnswers.set(l.key, withCompleteness({ query, features: got.map((c) => ({ cid: c.id, ...(evidenceKey(c) ? { part: evidenceKey(c) } : {}), name: c.name, ...(c.unnamed || label ? { unnamed: true } : {}), ...(touchKm(c) ? { touch_km: touchKm(c) } : {}), distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
         meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: raw.capped || false, returned: raw.returned_by_service, ...(raw.capped && raw.fetch_limit ? { limit: raw.fetch_limit } : {}), ...(raw.capped && raw.complete_within_km != null ? { complete_within_km: raw.complete_within_km } : {}), fetched_km: raw.within_km } }));
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });

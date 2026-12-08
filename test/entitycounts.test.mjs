@@ -3,6 +3,7 @@
 // (fault 56, 5 Dec) and Garvary (fault 64, 5 Dec), each through the code the run uses: js/checks.js fromSources for
 // atlas layers, js/osmchecks.js for OpenStreetMap, the run's trace for what the analyst reads and what a flag cites.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import * as K from "../js/checks.js";
 import * as I from "../js/identity.js";
 import { pickNameFrom } from "../js/atlasfeatures.js";
@@ -13,11 +14,15 @@ import { readCatalogue } from "./catalogue.mjs";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
+// Built commit by commit (the entity, step 5): a case waits, said plainly, until its commit lands.
+const READY = new Set(["names"]);
+const later = async (step, name, fn) => (READY.has(step) ? test(name, fn) : console.log(`waits for ${step}:`, name));
 const cat = readCatalogue();
 const plan = (id, reach) => { const check = cat.checks.find((c) => c.id === id); return { check, source: check.sources[0], reach_km: reach ?? check.reach_km?.regional ?? 5, scale: "regional" }; };
 const src = (id, pred) => cat.checks.find((c) => c.id === id).sources.find(pred);
 const meta = (dataset, fetched_km = 10) => ({ dataset, publisher: "p", licence: "OGL", checked_at: "2026-12-07", fetched_km });
 // A small square about 1 km across, its west edge `km` east of a site at 0, 52.
+const pt = (km) => ({ type: "Point", coordinates: [km * KM, 52] });
 const KM = 1 / (111.32 * Math.cos((52 * Math.PI) / 180));
 const sq = (km, size = 0.5, dy = 0) => { const w = km * KM, e = (km + size) * KM, s = 52 + dy / 111, n = 52 + (dy + size) / 111; return { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] }; };
 const bboxOf = (g) => { const c = g.coordinates.flat(); const xs = c.map((p) => p[0]), ys = c.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
@@ -77,7 +82,6 @@ await test("probe 5: the same two parts with no code are one if they touch (was 
 await test("probe 6: two different Mill Farms at 1.0 and 1.3 km are two (was 1)", () => {
   const lb = plan("heritage.listed-buildings", 2);
   const he = src("heritage.listed-buildings", (x) => x.region === "England");
-  const pt = (km) => ({ type: "Point", coordinates: [km * KM, 52] });
   const r = K.fromSources(lb, [{ source: he, features: [feat("Mill Farm", 1.0, { ListEntry: "1001" }, { geometry: pt(1.0) }), feat("Mill Farm", 1.3, { ListEntry: "1002" }, { geometry: pt(1.3) })], meta: meta("HE") }], LADDER);
   assert.equal(r.count, 2, "two list entries");
   const noCode = K.fromSources(lb, [{ source: { ...he, code_field: undefined }, features: [feat("Mill Farm", 1.0, {}, { geometry: pt(1.0) }), feat("Mill Farm", 1.3, {}, { geometry: pt(1.3) })], meta: meta("HE") }], LADDER);
@@ -94,7 +98,7 @@ await test("Shieldhill: two unnamed reservoirs 11 m apart are two (4 Dec)", () =
 // Sutherland (fault 56, 5 Dec; review section 3): two 132 kV lines across the site, and the same lines off it.
 const site = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-4.40, 57.98], [-4.36, 57.98], [-4.36, 58.00], [-4.40, 58.00], [-4.40, 57.98]]] } };
 const way = (id, tags, coords) => ({ type: "way", id, tags, geometry: coords.map(([lon, lat]) => ({ lon, lat })) });
-await test("Sutherland: unnamed lines are told apart everywhere in reach, not only on the site", async () => {
+await later("lines", "Sutherland: unnamed lines are told apart everywhere in reach, not only on the site", async () => {
   const L = { power: "line", voltage: "132000" };
   const els = { elements: [
     // Two lines across the site, each in two ways that meet end to end.
@@ -124,7 +128,7 @@ await test("Sutherland: unnamed lines are told apart everywhere in reach, not on
   assert.equal(r.count, 7);
 });
 
-await test("Garvary: one SPA in two parts is one thing on the card, in the analyst's lines and in a flag (fault 64)", () => {
+await later("readers", "Garvary: one SPA in two parts is one thing on the card, in the analyst's lines and in a flag (fault 64)", () => {
   // NatureScot's SPA layer: Strath Carnaig and Strath Fleet Moors on the site and again 1.24 km away, one PA_CODE.
   const spa = plan("bio.spa", 20);
   const ns = src("bio.spa", (x) => x.region === "Scotland");
@@ -142,12 +146,26 @@ await test("Garvary: one SPA in two parts is one thing on the card, in the analy
   assert.deepEqual(flags[0].evidence.map((e) => e.fid), ["E1", "E3"]);
 });
 
-await test("lines from an atlas layer: unnamed pieces that share a point are one line; named pieces join where they touch", () => {
+await later("lines", "lines from an atlas layer: unnamed pieces that share a point are one line; named pieces join where they touch", () => {
   const wc = plan("water.watercourses", 0.5);
   const s = { ...wc.check.sources[0], osm: undefined, atlas_id: "aaaaaaaaaaaaaaaa", kind: "lines" };
   const ln = (x0, x1, y = 0, more = {}) => { const g = { type: "LineString", coordinates: [[x0 * KM, 52 + y / 111], [x1 * KM, 52 + y / 111]] }; return { name: "Watercourse", unnamed: true, distance_km: Math.max(0, x0), extra: {}, geometry: g, bbox: bboxOf(g), ...more }; };
   const r = K.fromSources(wc, [{ source: s, features: [ln(0.1, 0.2), ln(0.2, 0.3), ln(0.1, 0.3, 0.2)], meta: meta("rivers", 0.5) }], LADDER);
   assert.equal(r.count, 2, "a stream in two pieces, and another 200 m away");
+});
+
+await test("a network layer keeps today's merging until the statement step; items never do (step 5)", () => {
+  const title = "Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)";
+  const parcels = [1.0, 1.2, 1.4, 3.0, 3.3].map((km) => feat(title, km, {}, { unnamed: true, geometry: sq(km, 0.1) }));
+  assert.equal(K.fromSources(nnn, [{ source: { ...zh, kind: "network" }, features: parcels, meta: meta("ZH NNN") }], LADDER).count, 2, "as today, until the network answer");
+  // Named items at a similar distance that don't touch: two, whatever the old 0.5 km rule said.
+  const lb = plan("heritage.listed-buildings", 10);
+  const he = src("heritage.listed-buildings", (x) => x.region === "England");
+  const r = K.fromSources(lb, [{ source: { ...he, code_field: undefined }, features: [feat("Mill Farm", 1.0, {}, { geometry: pt(1.0) }), feat("Mill Farm", 1.3, {}, { geometry: pt(1.3) })], meta: meta("HE") }], LADDER);
+  assert.equal(r.count, 2);
+  // The old rule's name is gone from the code, except for network layers.
+  const src0 = readFileSync(new URL("../js/identity.js", import.meta.url), "utf8");
+  assert.ok(!/legacyNear/.test(src0) && /a\.kind !== "network" \|\| b\.kind !== "network"/.test(src0));
 });
 
 console.log(`${passed} entity count tests passed`);

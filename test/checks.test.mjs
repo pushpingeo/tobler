@@ -241,11 +241,16 @@ await test("SEPA's water authorisations: three kinds from one layer, named by ac
   assert.equal(abs.count, 4, "hydropower, irrigation, process water and the mixed one");
   assert.equal(other.count, 4, "public sewage, the overflow, the culvert and the record with no activity");
   assert.equal(priv.partial ? true : priv.state === "found", true);
-  // Two nations' layers naming the same site differently coded still count it once (unchanged).
+  // Two nations' layers naming the same site, coded in their own numberings, count it once where the two parts meet at
+  // the border (step 5: a proper name and touching; before, the same name within 0.5 km of distance did it).
   const sac = plan("bio.sac"), [ne, ns] = sac.check.sources;
-  const two = K.fromSources(sac, [{ source: ne, features: [{ name: "River Tweed", distance_km: 1, extra: { SAC_CODE: "A" } }], meta: { dataset: "a", fetched_km: 20 } },
-    { source: ns, features: [{ name: "River Tweed", distance_km: 1.2, extra: { PA_CODE: "B" } }], meta: { dataset: "b", fetched_km: 20 } }], LADDER);
+  const half = (w, e) => { const geometry = { type: "Polygon", coordinates: [[[w, 55.6], [e, 55.6], [e, 55.7], [w, 55.7], [w, 55.6]]] }; return { geometry, bbox: [w, 55.6, e, 55.7] }; };
+  const two = K.fromSources(sac, [{ source: ne, features: [{ name: "River Tweed", distance_km: 1, extra: { SAC_CODE: "A" }, ...half(-2.1, -2.0) }], meta: { dataset: "a", fetched_km: 20 } },
+    { source: ns, features: [{ name: "River Tweed", distance_km: 1.2, extra: { PA_CODE: "B" }, ...half(-2.2, -2.1) }], meta: { dataset: "b", fetched_km: 20 } }], LADDER);
   assert.equal(two.count, 1);
+  const apart = K.fromSources(sac, [{ source: ne, features: [{ name: "River Tweed", distance_km: 1, extra: { SAC_CODE: "A" }, ...half(-2.1, -2.0) }], meta: { dataset: "a", fetched_km: 20 } },
+    { source: ns, features: [{ name: "River Tweed", distance_km: 1.2, extra: { PA_CODE: "B" }, ...half(-2.4, -2.3) }], meta: { dataset: "b", fetched_km: 20 } }], LADDER);
+  assert.equal(apart.count, 2, "the same name on two shapes 6 km apart: two");
   // Scotland gets the three lines; England has no source, so they're not checked there, never none found.
   const at = (lon, lat) => P({ bbox: box(lon, lat, 0.01), countries: ["United Kingdom"], offshore: false, sea: false }, "local");
   for (const id of ["water.abstractions", "water.private-sewage", "water.other-authorisations"]) {
@@ -261,13 +266,16 @@ await test("several sources: filtered, counted once by code or name, partly chec
   const [ne, ns, , , jncc] = sac.check.sources;
   const site = (name, km, extra = {}) => ({ name, distance_km: km, extra });
   const meta = (dataset) => ({ dataset, publisher: "p", licence: "OGL", checked_at: "2026-11-24", fetched_km: 20 });
+  const edge = (w, e) => { const geometry = { type: "Polygon", coordinates: [[[w, 55.8], [e, 55.8], [e, 55.9], [w, 55.9], [w, 55.8]]] }; return { geometry, bbox: [w, 55.8, e, 55.9] }; };
   const r = K.fromSources(sac, [
-    { source: ne, features: [site("Berwickshire and North Northumberland Coast", 3, { SAC_CODE: "UK0017072" })], meta: meta("NE SAC") },
-    { source: ns, features: [site("Berwickshire and North Northumberland Coast", 2.5, { PA_CODE: "UK0017072" }), site("River Tweed", 0, { PA_CODE: "UK0012691" })], meta: meta("NS SAC") },
+    // NatureScot's PA_CODE is its own number (8386 style, not England's UK00…), so the two halves of a cross-border
+    // site are one by their name and their shapes meeting at the border (identity rules 2 and 4, step 5).
+    { source: ne, features: [{ ...site("Berwickshire and North Northumberland Coast", 3, { SAC_CODE: "UK0017072" }), ...edge(-2.0, -1.9) }], meta: meta("NE SAC") },
+    { source: ns, features: [{ ...site("Berwickshire and North Northumberland Coast", 2.5, { PA_CODE: "8222" }), ...edge(-2.1, -2.0) }, site("River Tweed", 0, { PA_CODE: "8366" })], meta: meta("NS SAC") },
     { source: jncc, features: [site("Some MCZ", 6, { SITE_CODE: "UKMCZ0001", SITE_STATU: "MCZ - Secretary of State" })], meta: meta("JNCC") },
   ], LADDER);
   assert.equal(r.state, "found");
-  assert.equal(r.count, 2, "same code in two nations' layers counts once; the MCZ isn't a SAC");
+  assert.equal(r.count, 2, "one site in two nations' layers counts once; the MCZ isn't a SAC");
   assert.equal(r.nearest.name, "River Tweed");
   assert.deepEqual(r.bands.find((b) => b.label === "2–5 km").count, 1);
   assert.equal(r.sources.length, 3);

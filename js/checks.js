@@ -273,8 +273,9 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   }
   if (plan.check.answer === "classes") return classesFrom(plan, ok, missing, sources, edges);
   // Which features are one thing: the entity (js/identity.js groupEntities). Rule 0, one feature read twice; rule 1, a
-  // code within a layer; rule 2, a code across layers of one id scheme, or the same shape when the switch is on. A
-  // group never holds two codes of one layer or scheme. One row per entity, at its part nearest the site.
+  // code within a layer; rule 2, a code across layers of one id scheme, the same shape when the switch is on, or a
+  // proper name with the features touching; rule 3, a title, label or stock name never matches; rule 4, no identity, no
+  // merge. A group never holds two codes of one layer or scheme. One row per entity, at its part nearest the site.
   const items = [];
   for (const [si, a] of ok.entries()) {
     for (const x of a.features || []) {
@@ -283,11 +284,11 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
       // part_keys: the features this one stands for (the entity, step 4). Not "parts", which js/relation.js uses for how
       // many pieces a feature has. A layer whose publisher ids weren't unique this run has none (idsSetAside).
       const trusted = !(a.source.atlas_id && opts.setAside?.has(a.source.atlas_id));
-      items.push({ ...x, code, src: si, layer: layerOf(a.source), scheme: a.source.id_scheme || null, part: trusted ? x.part || null : null,
+      items.push({ ...x, code, src: si, layer: layerOf(a.source), kind: kindOf(plan, a.source), scheme: a.source.id_scheme || null, part: trusted ? x.part || null : null,
         dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: x.part ? [x.part] : [], ...(a.query ? { query: a.query } : {}) });
     }
   }
-  const groups = groupEntities(items, { sameShape: opts.sameShape, names: false, legacyNear: true });
+  const groups = groupEntities(items, { sameShape: opts.sameShape, networkNear: true });
   // The head: on the site first, then nearest; between copies of one feature at one distance, a real name over a
   // stand-in, then by name (capture's order in js/ntrrun.js), so the card and the evidence row agree.
   const ahead = (p, q) => (isOnSite(q) && !q.around_site ? 1 : 0) - (isOnSite(p) && !p.around_site ? 1 : 0) || (p.distance_km ?? 1e9) - (q.distance_km ?? 1e9)
@@ -296,7 +297,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     const parts = g.members.map((i) => items[i]).sort(ahead);
     const head = parts[0];
     const out = { ...head, code: head.code || parts.find((x) => x.code)?.code || null, part_keys: [...new Set(parts.flatMap((x) => x.part_keys))] };
-    delete out.part; delete out.layer; delete out.scheme;
+    delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km;
     if (parts.length > 1) {
       out.same_by = [...g.why];
       // Every part's source travels with the entity (invariant 5): a cross-layer entity has more than one.
