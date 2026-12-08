@@ -16,7 +16,10 @@
   "used_by": "Optional: the skills a check is for (the developable area's buildings and water). Screens leave such a check out; the skills named run it.",
   "reached_by": "How the check's receptor can be reached from a development, where it's clear: water, sight, flight, ground, road (package A, 26 Nov; plain data for now, package E uses it). Left out where it isn't clear.",
   "read_km": "For a value check that reads round the site (vessel traffic): how far it reads, by scale. Not a search distance, and 'look out to X km' doesn't change it.",
-  "bands": "Every count check reports on one ladder (js/reach.js LADDER: within the site, 0–100 m, 100–250 m, 250–500 m, 500 m–1 km, 1–2, 2–5, 5–10, 10–20, 20–30, 30–50 km), up to its own reach, plus the actual nearest distance. Bands are for reporting, never risk. Version 8 (26 Nov, package A): reached_by and read_km added; the per-scale band sets are gone: reach_km is the only search distance, extended by catalogue/assets.json and overridden by the person."
+  "bands": "Every count check reports on one ladder (js/reach.js LADDER: within the site, 0–100 m, 100–250 m, 250–500 m, 500 m–1 km, 1–2, 2–5, 5–10, 10–20, 20–30, 30–50 km), up to its own reach, plus the actual nearest distance. Bands are for reporting, never risk. Version 8 (26 Nov, package A): reached_by and read_km added; the per-scale band sets are gone: reach_km is the only search distance, extended by catalogue/assets.json and overridden by the person.",
+  "kind": "what a counted check reports, on its default (default.kind) or a layer (kind), the layer's own winning; items when neither says (identity review, 7 Dec 2026): items are counted, one per thing (js/identity.js); network (a network or coverage layer: NNN, residential land) is reported as present or not, the nearest and how much of the site it covers, with no count; lines (roads, rivers, power lines) are counted one per line, by name or by strand, with the length on the site. Only on count_by_band checks.",
+  "id_scheme": "on a layer with a code field: the numbering its codes belong to (lower-case words joined by hyphens). Two layers' codes are compared only when both declare the same scheme (identity rule 2): England's, Wales's and JNCC's Natura 2000 site codes are one scheme; NatureScot's PA_CODE is its own number and isn't. Within one layer, a code always groups the parts of one thing.",
+  "name_is_label": "on a layer whose name field holds a description, a label or a place rather than the feature's own name (SEPA's authorisation descriptions, NI monuments' townland, an applicant's name on a lease): shown as the name, never used to decide two features are one (identity rule 3)."
  },
  "topics": [
   {
@@ -436,7 +439,8 @@
      "global": null
     },
     "must": false,
-    "why": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check."
+    "why": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "kind": "network"
    },
    "applies": {
     "setting": "land"
@@ -567,7 +571,8 @@
      "global": null
     },
     "must": false,
-    "why": "Footpaths and bridleways across or beside the site: a diversion or closure needs an order, and walkers are visual receptors."
+    "why": "Footpaths and bridleways across or beside the site: a diversion or closure needs an order, and walkers are visual receptors.",
+    "kind": "lines"
    },
    "applies": {
     "setting": "land",
@@ -793,7 +798,8 @@
      "global": null
     },
     "must": false,
-    "why": "Clearance and easements along the line, and the grid connection; most matter where they cross or skirt the site. OpenStreetMap's completeness varies by place, so this is never a must-check."
+    "why": "Clearance and easements along the line, and the grid connection; most matter where they cross or skirt the site. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "kind": "lines"
    },
    "applies": {
     "setting": "land"
@@ -835,7 +841,8 @@
      "global": null
     },
     "must": false,
-    "why": "Easements and the consultation zones round major hazard pipelines, typically a few hundred metres. OpenStreetMap's completeness varies by place, so this is never a must-check."
+    "why": "Easements and the consultation zones round major hazard pipelines, typically a few hundred metres. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "kind": "lines"
    },
    "applies": {
     "setting": "land"
@@ -859,7 +866,8 @@
      "global": null
     },
     "must": false,
-    "why": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check."
+    "why": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "kind": "lines"
    },
    "applies": {
     "setting": "land"
@@ -881,7 +889,8 @@
      "global": null
     },
     "must": false,
-    "why": "Crossings, glint and glare for solar beside the line, and the railway's own safeguarding. OpenStreetMap's completeness varies by place, so this is never a must-check."
+    "why": "Crossings, glint and glare for solar beside the line, and the railway's own safeguarding. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "kind": "lines"
    },
    "applies": {
     "setting": "land"
@@ -902,7 +911,8 @@
      "global": null
     },
     "must": false,
-    "why": "What already stands on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, so this is never a must-check."
+    "why": "What already stands on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "kind": "network"
    },
    "used_by": [
     "developable-area"
@@ -1158,7 +1168,8 @@
      "global": 10
     },
     "must": false,
-    "why": "Crossing agreements and separation distances for new cables, foundations and anchoring."
+    "why": "Crossing agreements and separation distances for new cables, foundations and anchoring.",
+    "kind": "lines"
    },
    "applies": {
     "setting": "sea",
@@ -1188,7 +1199,8 @@
      "global": 10
     },
     "must": false,
-    "why": "Crossing agreements and separation distances for new cables, foundations and anchoring."
+    "why": "Crossing agreements and separation distances for new cables, foundations and anchoring.",
+    "kind": "lines"
    },
    "applies": {
     "setting": "sea",
@@ -1896,7 +1908,8 @@
      "global": null
     },
     "must": false,
-    "why": "Watercourses across the site or round it, as for flood zones: crossings, run-off and pollution pathways (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers."
+    "why": "Watercourses across the site or round it, as for flood zones: crossings, run-off and pollution pathways (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers.",
+    "kind": "lines"
    },
    "applies": {
     "setting": "land"

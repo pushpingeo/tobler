@@ -899,7 +899,8 @@
      3.61,
      55.85
     ],
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "jncc-uk-site-code"
    },
    {
     "id": "uk.bio.sac.scotland",
@@ -949,7 +950,8 @@
      -2.36,
      53.92
     ],
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "jncc-uk-site-code"
    },
    {
     "id": "uk.bio.sac.northern-ireland",
@@ -974,7 +976,8 @@
      -5.3,
      55.45
     ],
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "jncc-uk-site-code"
    },
    {
     "id": "uk.bio.sac.uk-offshore-beyond-12-nm",
@@ -1003,7 +1006,8 @@
      ]
     },
     "setting": "sea",
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "jncc-uk-site-code"
    }
   ],
   "bio.spa": [
@@ -1030,7 +1034,8 @@
      2.63,
      55.67
     ],
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "jncc-uk-site-code"
    },
    {
     "id": "uk.bio.spa.scotland",
@@ -1080,7 +1085,8 @@
      -2.38,
      54.01
     ],
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "jncc-uk-site-code"
    },
    {
     "id": "uk.bio.spa.northern-ireland",
@@ -1105,7 +1111,8 @@
      -5.3,
      55.45
     ],
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "jncc-uk-site-code"
    },
    {
     "id": "uk.bio.spa.uk-offshore-beyond-12-nm",
@@ -1134,7 +1141,8 @@
      ]
     },
     "setting": "sea",
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "jncc-uk-site-code"
    }
   ],
   "bio.ramsar": [
@@ -1161,7 +1169,8 @@
      2,
      55.69
     ],
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "jncc-uk-site-code"
    },
    {
     "id": "uk.bio.ramsar.scotland",
@@ -1211,7 +1220,8 @@
      -2.38,
      53.39
     ],
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "jncc-uk-site-code"
    },
    {
     "id": "uk.bio.ramsar.northern-ireland",
@@ -1236,7 +1246,8 @@
      -5.3,
      55.45
     ],
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "jncc-uk-site-code"
    }
   ],
   "bio.national-sites": [
@@ -1546,7 +1557,8 @@
      -2.64,
      53.44
     ],
-    "role": "primary"
+    "role": "primary",
+    "name_is_label": true
    }
   ],
   "bio.sssi-irz": [
@@ -1633,7 +1645,8 @@
     "in": [
      "Scotland"
     ],
-    "role": "primary"
+    "role": "primary",
+    "name_is_label": true
    }
   ],
   "water.abstractions": [
@@ -1840,7 +1853,8 @@
       "Technology"
      ]
     },
-    "role": "primary"
+    "role": "primary",
+    "name_is_label": true
    },
    {
     "id": "uk.material.wind-leases.scotland-s-seas-3",
@@ -1864,7 +1878,8 @@
       "Technology"
      ]
     },
-    "role": "primary"
+    "role": "primary",
+    "name_is_label": true
    },
    {
     "id": "uk.material.wind-leases.england-wales-and-northern-ireland-seas-2",
@@ -2096,7 +2111,8 @@
      -5.41,
      55.32
     ],
-    "role": "primary"
+    "role": "primary",
+    "name_is_label": true
    }
   ],
   "heritage.listed-buildings": [
@@ -3622,7 +3638,8 @@
     "in": [
      "Northern Ireland"
     ],
-    "role": "primary"
+    "role": "primary",
+    "name_is_label": true
    }
   ]
  },

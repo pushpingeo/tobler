@@ -48,7 +48,8 @@
      "name": "PRIMARY_NAME",
      "code": "REGISTRY_ID"
     },
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "us-epa-frs-registry-id"
    },
    {
     "id": "us.air.us-emission-sources.united-states-2",
@@ -76,7 +77,8 @@
       "AIR MAJOR"
      ]
     },
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "us-epa-frs-registry-id"
    }
   ],
   "water.us-discharges": [
@@ -100,7 +102,8 @@
      "name": "PRIMARY_NAME",
      "code": "REGISTRY_ID"
     },
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "us-epa-frs-registry-id"
    }
   ],
   "ground.us-superfund": [
@@ -128,7 +131,8 @@
      ]
     },
     "partial": "EPA's federal records (state cleanup sites aren't in them)",
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "us-epa-frs-registry-id"
    }
   ],
   "ground.us-cleanup": [
@@ -152,7 +156,8 @@
      "name": "PRIMARY_NAME",
      "code": "REGISTRY_ID"
     },
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "us-epa-frs-registry-id"
    },
    {
     "id": "us.ground.us-cleanup.united-states-2",
@@ -175,7 +180,8 @@
      "code": "REGISTRY_ID"
     },
     "partial": "EPA-funded brownfields only",
-    "role": "primary"
+    "role": "primary",
+    "id_scheme": "us-epa-frs-registry-id"
    },
    {
     "id": "us.ground.us-cleanup.united-states-3",

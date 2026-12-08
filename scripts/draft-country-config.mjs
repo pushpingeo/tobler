@@ -21,6 +21,7 @@
 // while they're drafts.
 import { readFileSync, writeFileSync } from "node:fs";
 import { classifyLicence } from "../js/licence.js";
+import { KINDS, ID_SCHEME } from "../js/countryconfig.js";
 
 const DIR = "scripts/draft-config";
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
@@ -84,6 +85,8 @@ function layerLine(part, cc, checkId, L, n) {
   const used = [L.fields?.name, L.fields?.code, L.fields?.class, ...(L.fields?.keep || []), L.filter?.field].filter(Boolean);
   const ev = evidenceFor(r.atlas_id, [...new Set(used)]);
   if (ev) for (const x of ev.reads) if (x.fields_missing.length) fail(`${checkId}: ${L.record} was read live without ${x.fields_missing.join(", ")}`);
+  if (L.kind != null && !KINDS.includes(L.kind)) fail(`${checkId}: ${L.record} has kind ${L.kind} (known: ${KINDS.join(", ")})`);
+  if (L.id_scheme != null && !(ID_SCHEME.test(L.id_scheme) && L.fields?.code)) fail(`${checkId}: ${L.record} has id_scheme ${L.id_scheme} (lower-case words with hyphens, on a layer with a code)`);
   const regions = regionsOf(part, cc, L, `${checkId}: ${L.record}`);
   const id = `${part}.${checkId}.${n > 1 ? slug(L.record.replace(new RegExp(`^${part}-`), "")) : slug(regions ? regions.join(" ") : cc.country)}`;
   return {
@@ -91,6 +94,11 @@ function layerLine(part, cc, checkId, L, n) {
     id, region: regions?.length === 1 ? regions[0] : cc.country, atlas_id: r.atlas_id,
     record: { title: r.title, publisher: r.publisher, licence: licenceText(r), as_of: ON },
     fields: L.fields,
+    // What the check reports for this layer, and the numbering its codes belong to (identity review, 7 Dec): set in
+    // map.json, checked against js/countryconfig.js.
+    ...(L.kind ? { kind: L.kind } : {}),
+    ...(L.id_scheme ? { id_scheme: L.id_scheme } : {}),
+    ...(L.name_is_label ? { name_is_label: true } : {}),
     ...(L.filter ? { filter: L.filter } : {}),
     // A province's or state's layer answers only where the site's reach touches that region's outline (7 Dec).
     ...(regions ? { in: regions } : {}),

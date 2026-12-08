@@ -20,7 +20,15 @@ export const CONFIG_PARTS = ["uk", "world", "eu", "us", "nl", "au"];
 export const configPath = (part) => `catalogue/config/${part}.json`;
 export const CONFIG_CHECKS = "catalogue/config/checks.json";
 // Tobler's default on a check, as the files name it → the catalogue's old names.
-export const CHECK_DEFAULT = { reach_km: "reach_km", must: "must", why: "reach_why" };
+export const CHECK_DEFAULT = { reach_km: "reach_km", must: "must", why: "reach_why", kind: "kind" };
+// What a counted check reports for a layer (identity review, 7 Dec; js/checks.js kindOf): items are counted; a network
+// or coverage layer (NNN, residential land) is present or not, with the nearest and how much of the site it covers;
+// lines are counted by name or by strand. On a check's default, overridden by a layer's own kind. Only on a
+// count_by_band check: classes, inside and value answers count nothing.
+export const KINDS = ["items", "network", "lines"];
+// A layer's id_scheme (identity rule 2): two layers' codes are compared only when both declare the same scheme. A
+// short lower-case name for the numbering, not a field name: "jncc-uk-site-code", "au-heritage-database-place-id".
+export const ID_SCHEME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // A layer's fields, as the files name them → the catalogue's old names.
 export const FIELD_NAMES = { name: "name_field", code: "code_field", class: "class_field", keep: "keep_fields" };
 export const ROLES = ["primary", "supplementary"];
@@ -39,6 +47,9 @@ function fromLine(line, where) {
     }
     out[k] = v;
   }
+  if (line.kind != null && !KINDS.includes(line.kind)) throw new Error(`configuration: ${line.id} has kind ${JSON.stringify(line.kind)} (known: ${KINDS.join(", ")})`);
+  if (line.id_scheme != null && !(typeof line.id_scheme === "string" && ID_SCHEME.test(line.id_scheme))) throw new Error(`configuration: ${line.id} has id_scheme ${JSON.stringify(line.id_scheme)} (lower-case words joined by hyphens)`);
+  if (line.id_scheme != null && !line.fields?.code) throw new Error(`configuration: ${line.id} declares an id_scheme but has no code field`);
   if (where === "bindings") {
     if (!ROLES.includes(line.role)) throw new Error(`configuration: ${line.id} has role ${JSON.stringify(line.role)} (known: ${ROLES.join(", ")})`);
     if (line.pending) throw new Error(`configuration: ${line.id} is pending: it belongs in gaps`);
@@ -78,7 +89,14 @@ export function assembleCatalogue(checksFile, parts) {
     out.checks = v.map((c) => {
       const check = {};
       for (const [k, x] of Object.entries(c)) {
-        if (k === "default") { for (const [d, y] of Object.entries(x || {})) { if (!(d in CHECK_DEFAULT)) throw new Error(`configuration: ${c.id}'s default has "${d}"`); check[CHECK_DEFAULT[d]] = y; } continue; }
+        if (k === "default") {
+          for (const [d, y] of Object.entries(x || {})) {
+            if (!(d in CHECK_DEFAULT)) throw new Error(`configuration: ${c.id}'s default has "${d}"`);
+            if (d === "kind" && !KINDS.includes(y)) throw new Error(`configuration: ${c.id}'s default kind ${JSON.stringify(y)} (known: ${KINDS.join(", ")})`);
+            check[CHECK_DEFAULT[d]] = y;
+          }
+          continue;
+        }
         if (k !== "bound_in") { check[k] = x; continue; }
         check.sources = x.flatMap((p) => {
           const got = lines.get(`${p} ${c.id}`);
@@ -87,6 +105,7 @@ export function assembleCatalogue(checksFile, parts) {
           return [...got.bindings, ...got.gaps];
         });
       }
+      if (check.answer !== "count_by_band" && (check.kind || check.sources.some((x) => x.kind))) throw new Error(`configuration: ${c.id} answers ${check.answer}, which counts nothing, so it takes no kind`);
       return check;
     });
   }

@@ -46,10 +46,21 @@ const DESCRIPTIVE = /habitat|hab_?(type|name|desc)|feature|class|designat|catego
 const usable = (k, v) => typeof v === "string" && v.trim() && v.length < 120 && !NOT_A_NAME.test(k);
 
 export function pickName(p) {
-  const k = Object.keys(p).find((k) => NAME_KEYS.test(k) && usable(k, p[k]))
-    || Object.keys(p).find((k) => NAMEISH.test(k) && usable(k, p[k]) && (ROADISH.test(k) || !CODE_LIKE.test(p[k].trim())))
-    || Object.keys(p).find((k) => DESCRIPTIVE.test(k) && usable(k, p[k]) && !CODE_LIKE.test(p[k].trim()) && p[k].length < 80);
-  return k ? p[k].trim() : null;
+  return pickNameFrom(p || {}).name;
+}
+// The same name, with where it came from (js/identity.js NAME_FROM): "key" when the field is called just name (naam,
+// nom, site_name…; Rob, 8 Dec: a name without a binding), "fallback" when it's a title or label field, a name-ish field,
+// a description or a type (shown, never an identity: rule 3), null when there's none. Which name is shown doesn't change.
+const LABELISH = /^(title|label)$/i;
+export function pickNameFrom(p = {}) {
+  p = p || {};
+  let k = Object.keys(p).find((k) => NAME_KEYS.test(k) && usable(k, p[k]));
+  if (k) return { name: p[k].trim(), from: LABELISH.test(k) ? "fallback" : "key" };
+  k = Object.keys(p).find((k) => NAMEISH.test(k) && usable(k, p[k]) && (ROADISH.test(k) || !CODE_LIKE.test(p[k].trim())));
+  // A road number ("M9") is the road's proper name.
+  if (k) return { name: p[k].trim(), from: ROADISH.test(k) ? "key" : "fallback" };
+  k = Object.keys(p).find((k) => DESCRIPTIVE.test(k) && usable(k, p[k]) && !CODE_LIKE.test(p[k].trim()) && p[k].length < 80);
+  return k ? { name: p[k].trim(), from: "fallback" } : { name: null, from: null };
 }
 // A publisher's name made readable, never reworded (24 Nov): a space after each comma, and a name written all in
 // capitals ("BLACKNESS ROAD, BOGHALL LODGE") put in title case, keeping short joining words lower case, Roman

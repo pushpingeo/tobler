@@ -709,6 +709,7 @@
     "fields": {
      "class": "Onderverdeling"
     },
+    "kind": "network",
     "in": [
      "Zuid-Holland"
     ],
@@ -832,6 +833,7 @@
     "fields": {
      "class": "Onderverdeling"
     },
+    "kind": "network",
     "in": [
      "Zuid-Holland"
     ],
@@ -1141,6 +1143,7 @@
     "fields": {
      "class": "Onderverdeling"
     },
+    "kind": "network",
     "in": [
      "Zuid-Holland"
     ],
@@ -1619,6 +1622,7 @@
      "name": "grondslag_omschrijving",
      "code": "identificatie"
     },
+    "name_is_label": true,
     "countries": [
      "Netherlands"
     ],
