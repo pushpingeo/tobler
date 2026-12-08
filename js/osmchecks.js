@@ -195,7 +195,9 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
       for (const f of features) f.on_site = f.distance_km === 0;
       const rows = osmRows(features, { unnamed: allUnnamed, named: allNamed }, { line: !!def.line, apart: !!def.apart });
       for (const f of features) delete f.on_site;
-      for (const r of rows) if (r.pieces) r.pieces = r.pieces.map((p) => ({ geometry: p.geometry, osm: p.osm, distance_km: p.distance_km }));
+      // A piece keeps its own name (its tags', or its kind's stock name): R1's headwater streams are streams, though
+      // the river they form heads the row (the statement step).
+      for (const r of rows) if (r.pieces) r.pieces = r.pieces.map((p) => ({ geometry: p.geometry, osm: p.osm, distance_km: p.distance_km, name: p.name, ...(p.unnamed ? { unnamed: true } : {}) }));
       features.length = 0; features.push(...rows);
     }
     // How each sits against the site, the pieces of one thing taken together (js/relation.js).

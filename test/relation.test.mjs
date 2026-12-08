@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import * as turf from "../js/vendor/turf.js";
 import { fromLocal } from "../js/geometry.js";
-import { relationOf, zonesAtSite, ADJACENT_KM, RELATIONS, relationFields, relationFieldsAll, whereWords, isOnSite } from "../js/relation.js";
+import { relationOf, zonesAtSite, ADJACENT_KM, RELATIONS, relationFields, relationFieldsAll, whereWords, isOnSite, entityRelation } from "../js/relation.js";
 import { laea } from "../js/siterole.js";
 import { planarKm2 } from "../js/areabudget.js";
 
@@ -276,6 +276,30 @@ test("where a feature is, in words", () => {
   assert.equal(whereWords({ relation: "adjacent", distance_km: 0.03 }, m), "next to the site, 30 m");
   assert.equal(whereWords({ relation: "outside", distance_km: 2 }), null);
   assert.equal(whereWords({ distance_km: 0 }), null);
+});
+
+
+// An entity's relation from all its parts (the statement step): pieces in one layer add up; copies in two layers are
+// one thing (an area unioned, the longest line), never doubled.
+test("entityRelation: one SAC from two publishers isn't on twice the site; a river's pieces add up; copies don't", () => {
+  const site = { type: "Polygon", coordinates: [[[0, 0], [0.01, 0], [0.01, 0.01], [0, 0.01], [0, 0]]] };
+  const sac = { type: "Polygon", coordinates: [[[0.005, 0], [0.02, 0], [0.02, 0.01], [0.005, 0.01], [0.005, 0]]] };
+  const m = (g, layer) => ({ geometry: g, layer, distance_km: 0, ...relationOf(site, g) });
+  const one = m(sac, "a");
+  const two = entityRelation(site, [one, m(sac, "b")]);
+  assert.ok(Math.abs(two.site_share - one.site_share) < 1e-6);
+  assert.equal(two.parts, undefined);
+  const l1 = { type: "LineString", coordinates: [[0.002, -0.001], [0.002, 0.005]] }, l2 = { type: "LineString", coordinates: [[0.002, 0.005], [0.002, 0.011]] };
+  const a = m(l1, "a"), b = m(l2, "a");
+  const river = entityRelation(site, [a, b]);
+  assert.ok(Math.abs(river.length_inside_km - (a.length_inside_km + b.length_inside_km)) < 1e-5);
+  assert.equal(river.parts, undefined);
+  const copy = entityRelation(site, [a, b, m({ type: "LineString", coordinates: [[0.002, -0.001], [0.002, 0.011]] }, "b")]);
+  assert.ok(copy.length_inside_km < river.length_inside_km * 1.01);
+  // A designation in two parts of one layer, one on the site: "1 of 2 parts".
+  const far = { type: "Polygon", coordinates: [[[0.05, 0.05], [0.06, 0.05], [0.06, 0.06], [0.05, 0.06], [0.05, 0.05]]] };
+  const des = entityRelation(site, [one, { geometry: far, layer: "a", relation: "outside", distance_km: 4 }]);
+  assert.equal(des.parts, 2); assert.equal(des.parts_on_site, 1);
 });
 
 console.log(`relation: ${passed} passed`);

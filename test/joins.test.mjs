@@ -1,5 +1,6 @@
 // js/joins.js: the one owner of joins between evidence rows, checks, flags and sources (the entity, step 4).
 import assert from "node:assert/strict";
+import { lineKeys } from "../js/lines.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { runJoins, legacyTitleJoin, hasQueryIds, layerKey, entityGroups } from "../js/joins.js";
 import { slimRun, encodeRun, decodeRun } from "../js/share.js";
@@ -160,5 +161,15 @@ test("entityGroups: every row in exactly one group, rows sharing any entity toge
   assert.deepEqual(g.get("E1").fids, ["E1", "E2", "E3"]);
   assert.equal(g.get("E1").head, "E1", "the row a check lists, nearest first");
   assert.equal(g.get("E4").fids.length, 1, "a row in no entity is its own");
+});
+
+test("a line's key reads its group: a row in two checks' entities is one line with both (the statement step)", () => {
+  const a = { fid: "E1", entities: ["e:b", "e:c"] }, b = { fid: "E2", entities: ["e:a", "e:b"] }, c = { fid: "E3", entities: ["e:z"] };
+  const k = lineKeys([a, b, c]);
+  assert.equal(k.get(a), k.get(b));
+  assert.notEqual(k.get(a), k.get(c));
+  const r1 = { name: "Radon 1 km", dataset: "R", band: "0–100 m", queries: ["q:r"] }, r2 = { ...r1 };
+  const k2 = lineKeys([r1, r2]);
+  assert.equal(k2.get(r1), k2.get(r2), "rows in no entity still fold by question, name and band");
 });
 console.log(`${passed} joins tests passed`);

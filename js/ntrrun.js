@@ -24,7 +24,7 @@ import { elevationFrom, elevationSignificance, elevationLine, elevationShort } f
 import { readDecision, settleDecision, settleScreen } from "./industry.js";
 import { gapWords } from "./gaps.js";
 import { runJoins } from "./joins.js";
-import { lineKey } from "./lines.js";
+import { lineKey, lineKeys } from "./lines.js";
 import { nearestOfEach } from "./nearestofeach.js";
 import { relevanceOf, checkMaps, compareFlags, headlineOf, headlineText, relevanceLine, sourceNote, isRelevanceRun, flagWords, riskLine } from "./relevance.js";
 import * as K from "./checks.js";
@@ -796,7 +796,7 @@ export async function fetchLayers(run) {
       capture(a.features.flatMap((f) => [
         { name: f.name, type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f), osm: f.osm_key, source: src(f) },
         // A piece's own relation (measured in js/osmchecks.js), not the whole line's.
-        ...(isLine ? (f.pieces || []).filter((p) => p.osm_key).map((p) => ({ name: f.name, type: kind, geometry: p.geometry, distance_km: p.distance_km, extra: f.extra, ...relationPart(p), osm: p.osm_key, source: src(p) })) : []),
+        ...(isLine ? (f.pieces || []).filter((p) => p.osm_key).map((p) => ({ name: p.name || f.name, type: kind, geometry: p.geometry, distance_km: p.distance_km, extra: f.extra, ...relationPart(p), osm: p.osm_key, source: src(p) })) : []),
       ]), { theme: topicOf(plan.check.topic), query });
     }
     onEvent({ type: "tool", name: "openstreetmap", input: { kinds }, ms: Date.now() - t0, baseline: true,
@@ -846,7 +846,7 @@ export function answerLayerChecks(run) {
   const { host, fp, inputs, config, layerPlans, layerAnswers, mergeShapes, edges, results, checked, searchArea } = run;
   for (const p of layerPlans) {
     const answers = p.sources.map((x) => (x.pending ? { source: x } : { source: x, ...(layerAnswers.get(keyOf(x)) || { not_checked: "not fetched" }) }));
-    const r = K.fromSources(p, answers, edges, { ...(mergeShapes ? { sameShape } : {}), setAside: run.idsSetAside });
+    const r = K.fromSources(p, answers, edges, { ...(mergeShapes ? { sameShape } : {}), setAside: run.idsSetAside, site: fp?.feature });
     // The SSSI Impact Risk Zones: the zones the site is in, read for this kind of development (the profile's
     // categories for the asset type; "all consultations" always).
     if (p.check.decode === "irz" && r.state !== "not_checked") {
@@ -1228,8 +1228,9 @@ export function flagBeyond(flag, km) {
 // there are. Only what the model reads: the record keeps every row, and the ref cited is a real one.
 export function sameLines(ev) {
   const by = new Map();
+  const keys = lineKeys(ev);
   for (const e of [...ev].sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9))) {
-    const k = lineKey(e);
+    const k = keys.get(e);
     const had = by.get(k);
     if (had) had.rows = (had.rows || 1) + 1; else by.set(k, { ...e });
   }

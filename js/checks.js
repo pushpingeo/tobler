@@ -6,7 +6,7 @@
 import { sampledAnswers, sampledWhy, completeWithinKm } from "./query.js";
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { localise } from "./units.js";
-import { isOnSite, relationPart as relOf } from "./relation.js";
+import { isOnSite, relationPart as relOf, entityRelation } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
 import { REASONS, statementOf, line as statementLine } from "./statement.js";
 import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
@@ -347,6 +347,12 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
       // Every member's candidate or OSM id, so the run can find each part's evidence row (fault 64: the analyst and a
       // flag see the entity once, the map keeps every part).
       part_refs: parts.flatMap((x) => [x.cid ? { cid: x.cid } : x.osm_key ? { osm_key: x.osm_key } : null, ...(x.piece_refs || [])]).filter(Boolean) };
+    // How the entity sits against the site is its parts' together (js/relation.js entityRelation): a river in three
+    // atlas pieces says how much of the whole river is on the site, as an OpenStreetMap line does.
+    if (parts.length > 1 && opts.site) {
+      for (const k of ["relation", "length_inside_km", "site_share", "parts", "parts_on_site"]) delete out[k];
+      Object.assign(out, entityRelation(opts.site, parts));
+    }
     if (head.own_geometry) { out.geometry = head.own_geometry; out.bbox = head.own_bbox; }
     delete out.own_geometry; delete out.own_bbox; delete out.piece_refs; delete out.pieces;
     delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km; delete out.kept_with; delete out.strand;

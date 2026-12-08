@@ -4,7 +4,7 @@
 // the decision, the summary, the distances and the method. Geometry is simplified for display only and coordinates
 // rounded to about a metre; the run download (GeoJSON) keeps everything. No DOM, so it can be tested.
 
-import { lineKey } from "./lines.js";
+import { lineKeys } from "./lines.js";
 import { entityGroups, runJoins } from "./joins.js";
 import { collectShapes } from "./collect.js";
 
@@ -117,7 +117,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
     // Since step 6 a stream's every way is a row: the totals the report and the sheet print are things found (entity
     // groups), not rows; evidence_rows keeps the rows.
     evidence_total: new Set(evidence.map((f) => groups.get(f.properties.fid)?.id || f.properties.fid)).size, evidence_rows: evidence.length,
-    evidence_lines: new Set(evidence.map((f) => lineKey(f.properties))).size,
+    evidence_lines: ((keys) => new Set(evidence.map((f) => keys.get(f.properties))).size)(lineKeys(evidence.map((f) => f.properties))),
     shared: { at: now(), evidence: r.budget ? `the area budget's shapes, of ${evidence.length} features found; shapes simplified for display` : `the ${carried.length} features behind the flags, of ${new Set(evidence.map((f) => groups.get(f.properties.fid)?.id || f.properties.fid)).size} found; shapes simplified for display` },
   };
   return {

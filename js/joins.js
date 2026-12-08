@@ -164,6 +164,28 @@ export function legacyTitleJoin(record) {
   return { legacy: true, checksOf, checkOf, rowsOf, flagsOf: flagsBy(flags, readBy), flagOf: firstFlag(flags, readBy), sourceOf, sourceOfQuery: () => null, layerKey: (s) => `|${s?.dataset || ""}` };
 }
 
+// Rows sharing any entity, as groups (union-find; the one reading of "which rows are one thing" for outputs). rows:
+// evidence rows' properties. Returns the groups, each a list of rows. Used by entityGroups and by js/lines.js (a
+// line's key), so the run card, re-assess and the link count lines as the pack and the sheet show things.
+export function partsByEntity(rows = []) {
+  const parent = rows.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const firstOf = new Map();
+  rows.forEach((p, i) => { for (const e of p.entities || []) { if (firstOf.has(e)) parent[find(i)] = find(firstOf.get(e)); else firstOf.set(e, i); } });
+  const byRoot = new Map();
+  rows.forEach((p, i) => { const r = find(i); if (!byRoot.has(r)) byRoot.set(r, []); byRoot.get(r).push(p); });
+  return byRoot;
+}
+// Each row's group id: the group's lowest entity id; a row in no entity has none (null).
+export function entityIdOfRows(rows = []) {
+  const out = new Map();
+  for (const ps of partsByEntity(rows).values()) {
+    const id = [...new Set(ps.flatMap((p) => p.entities || []))].sort()[0] || null;
+    for (const p of ps) out.set(p, id);
+  }
+  return out;
+}
+
 // Which evidence rows are one entity (the entity, step 6): the partition every output shows parts by (the data pack's
 // rows, the report's and the map sheet's labels), so a count of 1 never sits beside three rows. Rows sharing any entity
 // are one group (union-find: a row can be in two checks' entities, and two checks can group one layer differently;
@@ -173,14 +195,9 @@ export function legacyTitleJoin(record) {
 // for it (else its nearest part), fids every part, nearest first.
 export function entityGroups(record) {
   const rows = evidenceRows(record);
-  const parent = rows.map((_, i) => i);
-  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
-  const firstOf = new Map();
-  rows.forEach((p, i) => { for (const e of p.entities || []) { if (firstOf.has(e)) parent[find(i)] = find(firstOf.get(e)); else firstOf.set(e, i); } });
+  const byRoot = partsByEntity(rows);
   const listed = new Set();
   for (const c of record?.tobler_run?.checks || []) for (const f of c.features || []) if (f?.fid) listed.add(up(f.fid));
-  const byRoot = new Map();
-  rows.forEach((p, i) => { const r = find(i); if (!byRoot.has(r)) byRoot.set(r, []); byRoot.get(r).push(p); });
   const out = new Map();
   for (const ps of byRoot.values()) {
     ps.sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9) || String(a.fid).localeCompare(String(b.fid), "en", { numeric: true }));
