@@ -2,6 +2,29 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026: QGIS connection files in the data pack (enhancement of 2 Dec; Rob's go, 08:01)
+- **What:** the pack gains up to three files, `qgis-connections-arcgis.xml`, `-wfs.xml` and `-osm.xml`, which QGIS
+  loads from the Browser panel (right-click the type > Load Connections…). Every public service the run read becomes a
+  server connection, for browsing it and QC'ing the run against it. Built by `js/qgisconnections.js` from the pack's
+  `sources.csv` rows; `js/datapack.js` only adds the files and a README section.
+- **The format** isn't documented; it's what QGIS's own Save/Load Connections reads (`qgsmanageconnectionsdialog.cpp`,
+  read in 3.34, 3.40 and master). QGIS checks the root tag against the type being loaded, so one file per type. ArcGIS
+  uses `qgsARCGISFEATURESERVERConnections`: master renamed it `qgsArcgisConnections` but still accepts the old one, and
+  3.34 and 3.40 accept only the old one. OGC API Features goes in the WFS file with `version="OGC_API_FEATURES"`. XYZ
+  tiles give `zmin`/`zmax` (QGIS reads a missing one as 0).
+- **Calls (Rob agreed):** one connection per service (an ArcGIS layer URL cut back to its FeatureServer or MapServer; a
+  WFS URL without the OGC request parameters; an OGC API collection as its landing page). Only services with an atlas
+  id; never credentials. Names start "Tobler · publisher · service" so they sit together in QGIS and are easy to delete.
+  Services without a native CRS, left out of the `.qgs`, still get a connection (a connection needs no CRS). WMS not
+  included (the pack keeps only each layer's feature endpoint). Files sit loose beside the `.qgs`.
+- **OpenStreetMap (Rob):** Tobler's copy has no live service, so OSM is OpenStreetMap's public standard tiles as an XYZ
+  connection: a picture of today's map, not the snapshot's features. The README says so, with the copy's date and the
+  tile usage policy.
+- **Tested:** `test/qgisconnections.test.mjs` (files read back the way QGIS loads them: root tag, then each child's
+  name and url; one per service; unique names; no credentials; what's skipped and why), a case in `datapack.test.mjs`,
+  `npm test`, and `browser-sheet` (desktop and phone: the downloaded zip holds the ArcGIS file with the right root) and
+  `browser-fixtures`. **Not tested:** loading the files into a real QGIS (none in the workspace). Can't change an answer.
+
 ## 8 Dec 2026: tidy small items (A4 and group C)
 One line per item, newest first.
 - **A screen asked as something else is a different question (C17).** Before, any new screen on a place replaced the
