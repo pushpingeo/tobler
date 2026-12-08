@@ -250,9 +250,10 @@ export const notRaisedGap = (n) => `Not raised as a flag, because its evidence d
 
 // What the tools actually checked, from their replies (ground truth for the card, beside the model's own list).
 function checkedFrom(tool, input, out) {
+  const q = input.query ? { query: input.query } : {};
   if (tool === "get_data") {
     if (!out) return null;
-    return { evidence: input.theme || "", dataset: out.dataset || input.dataset, publisher: out.publisher || "", licence: out.licence || "", checked_at: out.checked_at,
+    return { ...q, evidence: input.theme || "", dataset: out.dataset || input.dataset, publisher: out.publisher || "", licence: out.licence || "", checked_at: out.checked_at,
       // A sample with nothing in reach isn't "none in dataset" (the query, fault 77): js/query.js says which word.
       ...layerReadResult(out), count: out.within_distance || 0,
       ...(out.outline_detail && !out.not_checked ? { outline_detail: out.outline_detail } : {}) };
@@ -261,7 +262,7 @@ function checkedFrom(tool, input, out) {
     if (!out) return null;
     const srcs = out.sources || [];
     const failed = srcs.filter((s) => s.not_checked || s.error).map((s) => `${s.source}: ${s.not_checked || s.error}`);
-    return { evidence: input.theme || "", dataset: `${input.feature_type} (atlas and OpenStreetMap)`, publisher: srcs.map((s) => s.source).join(", "), licence: "",
+    return { ...q, evidence: input.theme || "", dataset: `${input.feature_type} (atlas and OpenStreetMap)`, publisher: srcs.map((s) => s.source).join(", "), licence: "",
       result: out.found ? "features" : failed.length === srcs.length && srcs.length ? "not checked" : "none in dataset", count: out.found || 0, ...(failed.length ? { why: failed.join("; ").slice(0, 300) } : {}) };
   }
   if (tool === "find_data" && out?.not_checked) return { evidence: input.text, dataset: `catalogue search "${input.text}"`, publisher: "AI Living World Atlas", result: "not checked", why: out.not_checked };
@@ -365,6 +366,17 @@ const sameSpot = (a, b, tol = 0.003) => !a || !b || (a[0] - tol <= b[2] && b[0] 
 // A check layer's fetch: one per atlas layer and name field, so two checks reading one layer by different names (SEPA's
 // authorisations: industrial sites by description, water ones by activity) each get their own features and names.
 const keyOf = (x) => (x.atlas_id ? `${x.atlas_id}|${x.name_field || ""}` : x.osm ? `osm:${x.osm}` : null);
+// A question's id in the run (the entity, step 4): one per answer as fetchLayers keys them (atlas_id|name_field,
+// osm:<kind>); brought-in layers q:in:<atlas_id>; sea values q:sea:<name>; boundaries q:boundaries; the analyst's own
+// q:an:<dataset id> and q:an:near:<feature type>. Ids only: the model never reads them.
+export const queryOf = (key) => (key ? `q:${key}` : null);
+// An entity's id under today's rules (step 4; the rules themselves are step 5): its lowest part key (an atlas layer and
+// publisher id, or an OSM kind and id), so the same parts give the same id whichever check holds them. A layer whose
+// ids were set aside this run gives no part. Null when nothing is left: boundaries, class members, features with no id.
+export function entityOf(parts = [], setAside = new Set()) {
+  const ok = parts.filter((k) => k && !(k.startsWith("atlas:") && setAside.has(k.slice(6).split("|")[0])));
+  return ok.length ? `e:${[...ok].sort()[0]}` : null;
+}
 // What a fetch keeps: the union of its sources' filters when every one filters on the same field; otherwise everything.
 // Features no check wants never become evidence, so they never reach the map, the record or the analyst (tidy, 6 Dec).
 export function fetchFilter(sources = []) {
@@ -409,7 +421,11 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
   // Which of two copies of one feature the row shows: nearest, a real name over a stand-in, then name, then theme.
   const before = (a, an, b, bn) => a.distance_km !== b.distance_km ? a.distance_km < b.distance_km
     : an !== bn ? an : a.name !== b.name ? a.name < b.name : String(a.theme) < String(b.theme);
+  // Every answer that held a row (the entity, step 4): one feature can come back from several queries (two checks
+  // reading one layer by different name fields; the analyst asking again), and step 3 keeps it as one row.
+  const addQuery = (props, q) => { if (q && !(props.queries ||= []).includes(q)) props.queries.push(q); };
   const capture = (list, meta = {}) => {
+    const q = meta.query || null;
     for (const c of list) {
       const ds = c.source?.title || meta.dataset || "";
       if (!rawFound.has(ds)) rawFound.set(ds, []);
@@ -447,7 +463,10 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
         const i = rowAt.get(had);
         const p0 = evidence[i]?.properties;
         const next = row(c, meta, had, around, dataset);
-        if (own && !run.checksSettled && p0 && before(next.properties, !!c.name, p0, rowNamed.get(had))) { evidence[i] = next; rowBox.set(key, boxOf(c.geometry)); rowNamed.set(had, !!c.name); }
+        if (own && !run.checksSettled && p0 && before(next.properties, !!c.name, p0, rowNamed.get(had))) {
+          for (const x of p0.queries || []) addQuery(next.properties, x);
+          evidence[i] = next; rowBox.set(key, boxOf(c.geometry)); rowNamed.set(had, !!c.name);
+        } else if (p0) addQuery(p0, q);
         continue;
       }
       const fid = `E${evidence.length + 1}`;
@@ -477,6 +496,7 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
       ...(where ? { in_search_area: true, ...(where.coverage != null ? { coverage: Math.round(where.coverage * 1000) / 1000 } : {}), ...(where.side ? { side: where.side } : {}) } : {}),
       ...(around ? { surrounds: true } : {}),
       dataset, publisher: meta.publisher || c.source?.publisher || "", licence: c.source?.licence || "",
+      ...(meta.query ? { queries: [meta.query] } : {}),
       checked_at: now(), ...(c.extra && Object.keys(c.extra).length ? { details: c.extra } : {}),
     } };
   };
@@ -500,21 +520,25 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
     const i = { ...input };
     // The checks step keeps a layer to its own reach (meta.ownReach); anything else goes out to the run's furthest reach.
     if (name === "get_data") { i.place = site.name; i.within_km = inside ? 0 : meta.ownReach ? Math.min(MAX_KM, Math.max(0, +i.within_km || 0)) : Math.min(MAX_KM, Math.max(+i.within_km || 0, run.reach)); }
+    // Every question has an id (the entity, step 4): the checks' and brought-in layers' come with the call; the analyst's
+    // own are q:an:<dataset id> and q:an:near:<feature type>.
+    if (name === "get_data" && !i.query) i.query = `q:an:${String(i.dataset || "").trim().toUpperCase()}`;
+    if (name === "find_features_near" && !i.query) i.query = `q:an:near:${String(i.feature_type || "").trim()}`;
     if (name === "find_features_near") { i.anchor = /^C\d+$/i.test(String(i.anchor || "")) ? i.anchor : site.name; i.radius_km = inside ? 0 : Math.min(MAX_KM, Math.max(+i.radius_km || 0, run.reach)); }
     const t0 = Date.now();
     try {
       const out = await tools.exec(name, i);
-      const { collect: _c, ...logged } = i; // a callback isn't part of the record
+      const { collect: _c, query: _q, ...logged } = i; // a callback isn't part of the record; the query id goes on checked
       calls.push({ tool: name, input: logged, ms: Date.now() - t0 });
       const c = checkedFrom(name, i, out); if (c) checked.push(meta.check ? { ...c, check: meta.check } : c);
       if (name === "get_data") lastOut.set(i.dataset, out);
       return out;
     } catch (e) {
-      const { collect: _c, ...logged } = i;
+      const { collect: _c, query: _q, ...logged } = i;
       calls.push({ tool: name, input: logged, ms: Date.now() - t0, error: String(e.message || e).slice(0, 200) });
       // A mistyped id (a candidate's C1 passed as a dataset) is the analyst's slip, not a source that wasn't checked.
       const realSource = name === "find_features_near" || (name === "get_data" && tools.datasets?.has?.(String(i.dataset || "").toUpperCase()));
-      if (realSource) checked.push({ evidence: i.theme || "", dataset: i.dataset || i.feature_type, result: "not checked", why: String(e.message || e).slice(0, 200) });
+      if (realSource) checked.push({ evidence: i.theme || "", dataset: i.dataset || i.feature_type, result: "not checked", why: String(e.message || e).slice(0, 200), ...(i.query ? { query: i.query } : {}) });
       throw e;
     }
   };
@@ -607,9 +631,9 @@ export async function fetchBoundaries(run) {
       onEvent({ type: "tool", name: "nearest_boundaries", input: { within_km: fetchKm(bp), sea }, ms: Date.now() - tb, baseline: true,
         output: { found: nb.evidence.map((e) => `${e.name} (${e.type}) ${e.distance_km} km`), checked: nb.checked.map((c) => `${c.dataset}: ${c.result}${c.why ? ` (${c.why})` : ""}`) } });
       const e0 = evidence.length;
-      capture(nb.evidence, { theme: topicOf(bp.check.topic) });
+      capture(nb.evidence, { theme: topicOf(bp.check.topic), query: "q:boundaries" });
       boundaryFids = evidence.slice(e0).map((f) => f.properties.fid);
-      for (const c of nb.checked) checked.push({ ...c, check: bp.check.id });
+      for (const c of nb.checked) checked.push({ ...c, check: bp.check.id, query: "q:boundaries" });
       const failed = nb.checked.filter((c) => c.result === "not checked");
       if (nb.checked.length && failed.length === nb.checked.length) results.set(bp.check.id, K.notChecked(bp, failed.map((c) => `${c.dataset}: ${c.why}`).join("; ")));
       else {
@@ -679,9 +703,9 @@ export async function fetchLayers(run) {
       wantElev ? elevationFrom(elevSources, { feature: fp.feature, fetchFn, now, setting: "land" }) : null,
       wantTraffic ? vesselTraffic({ site: fp.feature, closeKm: trafficKm, source: vals.traffic, fetchFn, now }) : null,
     ]);
-    if (d) { checked.push({ ...d.checked, check: depthPlan.check.id }); if (d.depth) seaVals.depth = d.depth; if (d.elevation) elevation = d.elevation; }
-    if (e) { checked.push({ ...e.checked, check: elevPlan.check.id }); if (e.elevation) { elevation = e.elevation; elevSig = elevationSignificance(elevation); } }
-    if (t) { checked.push({ ...t.checked, check: trafficPlan.check.id }); if (t.traffic) seaVals.traffic = t.traffic; capture(t.evidence, { theme: topicOf(trafficPlan.check.topic) }); }
+    if (d) { checked.push({ ...d.checked, check: depthPlan.check.id, query: "q:sea:depth" }); if (d.depth) seaVals.depth = d.depth; if (d.elevation) elevation = d.elevation; }
+    if (e) { checked.push({ ...e.checked, check: elevPlan.check.id, query: "q:sea:elevation" }); if (e.elevation) { elevation = e.elevation; elevSig = elevationSignificance(elevation); } }
+    if (t) { checked.push({ ...t.checked, check: trafficPlan.check.id, query: "q:sea:traffic" }); if (t.traffic) seaVals.traffic = t.traffic; capture(t.evidence, { theme: topicOf(trafficPlan.check.topic), query: "q:sea:traffic" }); }
     // The card's short line for each value (the source goes beside it, from the check's record).
     valueResult(depthPlan, d, () => (seaVals.depth ? seaLines({ depth: seaVals.depth })[0].split(". ")[0].replace(/^Water depth /, "") : null));
     valueResult(elevPlan, e, () => (elevation ? elevationShort(elevation, elevSig).replace(/ \(NOAA\)\.$/, "").replace(/^Elevation /, "") : null));
@@ -716,15 +740,16 @@ export async function fetchLayers(run) {
       onOverpass: () => onEvent({ type: "tool_start", name: "openstreetmap", input: { kinds, overpass: true, patient } }),
       query: (q, { copyFailed = false } = {}) => overpassQuery(q, host.fetchFn || globalThis.fetch, host.headers || {}, { patient: patient && !copyFailed }), now });
     for (const [kind, a] of got) {
-      layerAnswers.set(`osm:${kind}`, withCompleteness(a));
+      const query = queryOf(`osm:${kind}`);
+      layerAnswers.set(`osm:${kind}`, { ...withCompleteness(a), query });
       const plan = layerPlans.find((p) => p.sources.some((x) => x.osm === kind));
-      if (a.not_checked) { checked.push({ evidence: kind, dataset: `OpenStreetMap: ${kind}`, publisher: "OpenStreetMap contributors", result: "not checked", why: a.not_checked, check: plan.check.id }); continue; }
-      checked.push({ evidence: kind, dataset: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, result: a.features.length ? "features" : a.meta.capped ? "not checked" : "none found", ...(!a.features.length && a.meta.capped ? { why: "Only a sample came back from OpenStreetMap here, and none of it is within reach, so this isn't a clear none." } : {}), count: a.features.length, within_km: a.meta.fetched_km, checked_at: a.meta.checked_at, via: a.meta.via, ...(a.meta.data_as_of ? { data_as_of: a.meta.data_as_of } : {}), check: plan.check.id });
+      if (a.not_checked) { checked.push({ evidence: kind, dataset: `OpenStreetMap: ${kind}`, publisher: "OpenStreetMap contributors", result: "not checked", why: a.not_checked, check: plan.check.id, query }); continue; }
+      checked.push({ evidence: kind, dataset: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, result: a.features.length ? "features" : a.meta.capped ? "not checked" : "none found", ...(!a.features.length && a.meta.capped ? { why: "Only a sample came back from OpenStreetMap here, and none of it is within reach, so this isn't a clear none." } : {}), count: a.features.length, within_km: a.meta.fetched_km, checked_at: a.meta.checked_at, via: a.meta.via, ...(a.meta.data_as_of ? { data_as_of: a.meta.data_as_of } : {}), check: plan.check.id, query });
       // An OSM row is held by its kind and id: one element can be two kinds (a port and a ferry terminal), and the
       // rows' titles still join a few outputs until step 4 (Fable, step 3 review).
-      for (const f of a.features || []) if (f.osm) f.osm_key = `${kind}|${f.osm}`;
+      for (const f of a.features || []) if (f.osm) { f.osm_key = `${kind}|${f.osm}`; f.part = `osm:${f.osm_key}`; }
       capture(a.features.map((f) => ({ name: f.name, type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f), osm: f.osm_key,
-        source: { title: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, url: `https://www.openstreetmap.org/${f.osm}` } })), { theme: topicOf(plan.check.topic) });
+        source: { title: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, url: `https://www.openstreetmap.org/${f.osm}` } })), { theme: topicOf(plan.check.topic), query });
     }
     onEvent({ type: "tool", name: "openstreetmap", input: { kinds }, ms: Date.now() - t0, baseline: true,
       output: Object.fromEntries([...got].map(([k, a]) => [k, a.not_checked ? `not checked (${a.not_checked})` : `${a.features.length} within ${a.meta.fetched_km} km, ${a.meta.via === "copy" ? `Tobler's copy${a.meta.data_as_of ? ` (data as of ${String(a.meta.data_as_of).slice(0, 10)})` : ""}` : "Overpass"}`])) });
@@ -739,23 +764,24 @@ export async function fetchLayers(run) {
       ...(filter ? { filter } : {}) };
     // Asked again close in when a capped answer leaves these checks with nothing (the query, Rob 8 Dec).
     const closeIn = { below_km: l.below_km, on_site: l.coverage };
+    const query = queryOf(l.key); // the close-in re-ask is part of this answer
     const t0 = Date.now();
     onEvent({ type: "tool_start", name: "get_data", input });
     try {
-      const output = await exec("get_data", { ...input, close_in: closeIn, collect: (features) => { got = features; } }, { check: check.check.id, ownReach: true });
+      const output = await exec("get_data", { ...input, close_in: closeIn, query, collect: (features) => { got = features; } }, { check: check.check.id, ownReach: true });
       onEvent({ type: "tool", name: "get_data", input, output, ms: Date.now() - t0, baseline: true });
       // This fetch's own output and features: two fetches of one layer share its dataset id and title.
       const raw = output;
-      if (!raw || raw.not_checked) { layerAnswers.set(l.key, { not_checked: raw?.not_checked || "no reply", meta: raw || {} }); return; }
+      if (!raw || raw.not_checked) { layerAnswers.set(l.key, { not_checked: raw?.not_checked || "no reply", meta: raw || {}, query }); return; }
       // Each feature with its own extent (duplicates across layers) and, for class layers, the share of the site it
       // covers (equal-area, js/siterole.js), so a polygon that only touches the edge isn't counted as on the site.
       const cov = (c) => { if (!l.coverage || c.distance_km > 0 || !isArea(fp.feature)) return null; try { return coverageIn(fp.feature, c.geometry)?.coverage ?? 0; } catch { return null; } };
       const box = (c) => { try { return turf.bbox({ type: "Feature", properties: {}, geometry: c.geometry }); } catch { return null; } };
-      layerAnswers.set(l.key, withCompleteness({ features: got.map((c) => ({ cid: c.id, name: c.name, distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
+      layerAnswers.set(l.key, withCompleteness({ query, features: got.map((c) => ({ cid: c.id, ...(evidenceKey(c) ? { part: evidenceKey(c) } : {}), name: c.name, distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
         meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: raw.capped || false, returned: raw.returned_by_service, ...(raw.capped && raw.fetch_limit ? { limit: raw.fetch_limit } : {}), ...(raw.capped && raw.complete_within_km != null ? { complete_within_km: raw.complete_within_km } : {}), fetched_km: raw.within_km } }));
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });
-      layerAnswers.set(l.key, { not_checked: String(e.message || e) });
+      layerAnswers.set(l.key, { not_checked: String(e.message || e), query });
     }
   })]);
   return Object.assign(run, { layerPlans, layers, layerAnswers, mergeShapes, seaJob, seaVals, valuePlans: { depthPlan, elevPlan, trafficPlan, wantDepth, wantElev, wantTraffic }, valuesRead: () => ({ elevation, elevSig }) });
@@ -818,7 +844,7 @@ export async function fetchBroughtIn(run) {
     const t0 = Date.now();
     onEvent({ type: "tool_start", name: "get_data", input });
     try {
-      await exec("get_data", input, { ownReach: true });
+      await exec("get_data", { ...input, query: `q:in:${b.atlas_id}` }, { ownReach: true });
       const raw = lastOut.get(id) || {};
       onEvent({ type: "tool", name: "get_data", input, output: raw, ms: Date.now() - t0, baseline: true });
       brought.push({ ...b, dataset: raw.dataset || b.dataset, checked_at: raw.checked_at || now(), within_km: reach, ...(raw.not_checked ? { not_checked: String(raw.not_checked).split(/(?<=\.)\s/)[0].slice(0, 160) } : { count: raw.within_distance ?? 0 }) });
@@ -857,6 +883,8 @@ export function traceChecks(run) {
     if (r.text) r.text = reword(r.text);
     for (const b of r.bands || []) if (b.label === "on site") b.label = SEARCH_BAND;
   }
+  // A layer whose publisher ids weren't unique this run says so on its query (step 3's idsSetAside).
+  for (const r of checkResults) for (const x of r.sources || []) if (x.atlas_id && run.idsSetAside?.has(x.atlas_id)) x.ids_set_aside = true;
   // Each check's features as map ids, nearest first, so the card can list them and drive the map (24 Nov).
   const fidOf = new Map(evidence.map((f) => [`${norm(f.properties.dataset)}|${norm(f.properties.name)}|${round(f.properties.distance_km, 3)}`, f.properties]));
   for (const r of checkResults) {
@@ -866,7 +894,8 @@ export function traceChecks(run) {
         // member with neither falls back to title, name and distance.
         const byCid = partFid(run.idFid, m);
         const p = byCid ? { fid: byCid } : fidOf.get(`${norm(m.dataset)}|${norm(m.name)}|${round(m.distance_km, 3)}`);
-        return { ...(p ? { fid: p.fid } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
+        const entity = entityOf(m.parts, run.idsSetAside);
+        return { ...(p ? { fid: p.fid } : {}), ...(entity ? { entity } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
           ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}) };
       });
       delete r.members;

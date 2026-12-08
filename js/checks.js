@@ -265,7 +265,7 @@ const shortWhy = (a) => (a.source.not_published ? "isn't published as GIS data" 
 export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   const ok = answers.filter((a) => !a.not_checked && !a.source.pending);
   const missing = answers.filter((a) => a.not_checked || a.source.pending);
-  const sources = answers.map((a) => ({ ...srcOf(plan, a.meta || {}, a.source), state: a.not_checked || a.source.pending ? "not_checked" : "answered",
+  const sources = answers.map((a) => ({ ...srcOf(plan, a.meta || {}, a.source), ...(a.query ? { query: a.query } : {}), state: a.not_checked || a.source.pending ? "not_checked" : "answered",
     ...(!a.not_checked && ["capped", "partial"].includes(a.meta?.completeness) ? { completeness: a.meta.completeness } : {}),
     ...(a.not_checked || a.source.pending ? { why: firstSentence(a.not_checked || pendingWhy(a.source)) } : {}) }));
   if (!ok.length) {
@@ -285,7 +285,8 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     for (const x of a.features || []) {
       if (!passes(a.source, x)) continue;
       const code = a.source.code_field && x.extra?.[a.source.code_field] != null ? String(x.extra[a.source.code_field]).trim().toUpperCase() : null;
-      const y = { ...x, code, src: si, dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x) };
+      // parts: the features this one stands for (the entity, step 4): its own key, and any copy it absorbs below.
+      const y = { ...x, code, src: si, dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), parts: x.part ? [x.part] : [] };
       // A stock name for an unnamed feature (OpenStreetMap's "Reservoir") never matches: two unnamed ponds 11 m apart
       // were counted as one (Shieldhill, 4 Dec).
       // One layer's features with different codes are different things, whatever they're called: SEPA names its water
@@ -293,8 +294,10 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
       const differ = (k) => k.src === si && code && k.code && k.code !== code;
       const i = kept.findIndex((k) => (code && k.code === code) || (!differ(k) && !k.unnamed && !y.unnamed && nm(k.name) && nm(k.name) === nm(y.name) && Math.abs((k.distance_km ?? 0) - (y.distance_km ?? 0)) <= 0.5)
         || (opts.sameShape && k.src !== si && sameExtent(k.bbox, y.bbox) && opts.sameShape(k.geometry, y.geometry)));
+      const parts = (k) => [...new Set([...k.parts, ...y.parts])];
       if (i < 0) kept.push(y);
-      else if ((y.distance_km ?? 1e9) < (kept[i].distance_km ?? 1e9)) kept[i] = { ...y, code: y.code || kept[i].code };
+      else if ((y.distance_km ?? 1e9) < (kept[i].distance_km ?? 1e9)) kept[i] = { ...y, code: y.code || kept[i].code, parts: parts(kept[i]) };
+      else kept[i] = { ...kept[i], parts: parts(kept[i]) };
     }
   }
   const fetched = ok.map((a) => a.meta?.fetched_km).filter((v) => v != null);

@@ -685,7 +685,7 @@ export function createPlaceTools(host) {
         note: list.length ? undefined : "Nothing found." };
     },
 
-    async find_features_near({ anchor, feature_type, radius_km, name, theme }) {
+    async find_features_near({ anchor, feature_type, radius_km, name, theme, query = null }) {
       const a = resolve(anchor);
       const g = a.feature.geometry;
       const shaped = g.type !== "Point";
@@ -704,7 +704,7 @@ export function createPlaceTools(host) {
       // while the place is still being found is the analyst's working and stays off the map and its key (Rob's
       // Wirral log, 28 Nov: 25 M53 and green-space features drew before any site existed).
       const drawn = !a.cand || askedForType(feature_type, host.personMessages?.()?.at(-1) ?? host.personSaid?.() ?? "");
-      if (list.length && drawn) (host.addFindings ? host.addFindings(list, { theme: themeFor({ theme, featureType: feature_type }), dataset: feature_type, place: a.feature, ...(r.sources?.some((x) => /^OpenStreetMap/.test(x.source) && x.found) && !r.sources.some((x) => !/^OpenStreetMap/.test(x.source) && x.found) ? { publisher: "OpenStreetMap", licence: "ODbL" } : {}) }) : host.onCandidates?.(list));
+      if (list.length && drawn) (host.addFindings ? host.addFindings(list, { theme: themeFor({ theme, featureType: feature_type }), dataset: feature_type, place: a.feature, ...(query ? { query } : {}), ...(r.sources?.some((x) => /^OpenStreetMap/.test(x.source) && x.found) && !r.sources.some((x) => !/^OpenStreetMap/.test(x.source) && x.found) ? { publisher: "OpenStreetMap", licence: "ODbL" } : {}) }) : host.onCandidates?.(list));
       return {
         anchor: a.label, feature_type, radius_km, measured_from: shaped ? `the edge of ${a.label} (0 = inside or touching)` : `the point ${a.label}`,
         found: total, listed: list.length, ...(list.length && !drawn ? { on_map: "not drawn: searched round a candidate while the place is still being found. Make the place first if the person wants to see them." } : {}), ...(total > list.length ? { not_listed: `${total - list.length} more found but not listed (nearest ${list.length} shown). Say "${total} found", not ${list.length}.` } : {}),

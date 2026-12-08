@@ -275,7 +275,8 @@ export function createDataTools(host) {
     // filter { field, values }: keep only features whose field holds one of the values (a check source's filter), so
     // the rest never become candidates, evidence or anything the analyst reads (tidy, 6 Dec: SEPA's layer holds septic
     // tank registrations named by home address beside the industrial sites a check wants).
-    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, name_missing = null, limit = 100, collect = null, filter = null, close_in = null }) {
+    // query (run-only): the run's id for this question (the entity, step 4), carried to what it keeps and nowhere else.
+    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, name_missing = null, limit = 100, collect = null, filter = null, close_in = null, query = null }) {
       const lim = Math.max(1, Math.min(500, +limit || 100));
       const d = datasets.get(String(dataset).trim().toUpperCase());
       if (!d) throw new Error(`"${dataset}" isn't a dataset id from find_data in this conversation. Use find_data first.`);
@@ -343,8 +344,9 @@ export function createDataTools(host) {
       found.forEach((c) => { c._fromCentre = turf.distance(centre, c.lonlat); });
       found.sort((x, y) => x.distance_km - y.distance_km || x._fromCentre - y._fromCentre);
       const kept = found.map((c) => ({ ...c, id: host.keep(c) }));
-      if (kept.length) host.onCandidates?.(kept, { theme: themeFor({ theme: theme || d.service?.theme, concepts: d.concepts }), dataset: d.title, publisher: d.publisher, licence: d.licence || "", place: p.feature });
-      if (typeof collect === "function") collect(kept, { dataset: d.title, publisher: d.publisher, licence: lic.short, checked_at: checkedAt });
+      const q = query ? { query } : {};
+      if (kept.length) host.onCandidates?.(kept, { theme: themeFor({ theme: theme || d.service?.theme, concepts: d.concepts }), dataset: d.title, publisher: d.publisher, licence: d.licence || "", place: p.feature, ...q });
+      if (typeof collect === "function") collect(kept, { dataset: d.title, publisher: d.publisher, licence: lic.short, checked_at: checkedAt, ...q });
       const inside = kept.filter((c) => c.distance_km === 0 && !c.around_site).length;
       const onSite = kept.filter((c) => !c.around_site && c.relation && isOnSite(c)).length;
       const nextTo = kept.filter((c) => c.relation === "adjacent").length;

@@ -1768,4 +1768,61 @@ await test("the entity, step 3: re-assess lines keep the nearest ref whatever or
   assert.deepEqual(sameLines([e("E2", 0.3), e("E1", 0), e("E3", 0.1)]).map((x) => [x.ref, x.rows]), [["E1", 3]]);
 });
 
+await test("the entity, step 4: every answer has a query id; evidence rows say every answer that held them; a check's features carry an entity id", async () => {
+  // Two parcels of one site, read by two checks by different name fields: two answers (one per name field), one row
+  // per parcel holding both queries, and each check's one feature standing for both parcels.
+  const parcel = (bearing, id) => ({ ...G.squareAround(turf.destination(FIELD, 1, bearing).geometry.coordinates, 0.04, 0), properties: { OBJECTID: id, NAME: "Moss of Test", CODE: "SSSI 9" } });
+  const PARCELS = [parcel(90, 2), parcel(270, 1)];
+  const sssiAtlas = async (tool, args) => (tool === "fetch_features" && args.id === "sssi" ? { returned: PARCELS.length, features: PARCELS } : atlas(tool, args));
+  const rec = { title: "SSSIs (test)", publisher: "NatureScot", licence: "Open Government Licence v3.0", as_of: "2026-12-08" };
+  const chk = (id, nf) => ({ id, topic: "biodiversity", label: id, answer: "count_by_band", reach_km: { local: 10, regional: 10, global: 10 }, applies: { setting: "any" }, must: false,
+    sources: [{ region: "World", where: [-180, -90, 180, 90], atlas_id: "sssi", record: rec, name_field: nf }] });
+  const cat = { ...checksCat, checks: [chk("t.a", "NAME"), chk("t.b", "CODE")] };
+  const model = standardScript();
+  const run = openRun(stageArgs(model, { broughtIn: [], host: { ...host(), atlas: sssiAtlas, checks: cat } }));
+  await gatherChecks(run);
+  await fetchChecks(run);
+  traceChecks(run);
+  assert.deepEqual([...run.layerAnswers.values()].map((a) => a.query).sort(), ["q:sssi|CODE", "q:sssi|NAME"]);
+  const rows = run.evidence.filter((f) => f.properties.dataset === rec.title);
+  assert.equal(rows.length, 2, "two parcels, two rows (step 3)");
+  for (const f of rows) assert.deepEqual([...f.properties.queries].sort(), ["q:sssi|CODE", "q:sssi|NAME"], "each row says both answers held it");
+  for (const id of ["t.a", "t.b"]) {
+    const r = run.checkResults.find((x) => x.id === id);
+    assert.equal(r.sources[0].query, id === "t.a" ? "q:sssi|NAME" : "q:sssi|CODE");
+    assert.equal(r.count, 1, "the count doesn't move");
+    assert.equal(r.features.length, 1);
+    assert.match(r.features[0].entity, /^e:atlas:sssi\|OBJECTID=1$/, "the lowest part key, whichever parcel is nearer, and no check in it");
+  }
+  // Ids are written, never read by the model: nothing it sees holds q: or e:.
+  const seen = JSON.stringify([run.baselineLines, run.checked.map(run.summarise)]);
+  assert.ok(!/\bq:|\be:atlas|\be:osm/.test(seen), "no query or entity id in what the analyst reads");
+  await judge(run);
+  assert.ok(!/\bq:(sssi|an|osm|in|sea|boundaries)|\be:(atlas|osm)/.test(JSON.stringify(model.calls)), "no query or entity id in any model call");
+  const record = await settleRecord(run);
+  assert.ok(record.tobler_run.checked.filter((c) => c.dataset === rec.title).every((c) => /^q:sssi\|/.test(c.query)), "checked rows keep their query");
+});
+
+await test("the entity, step 4: fromSources keeps the parts a feature absorbs, whichever copy it keeps", () => {
+  const plan = { check: { id: "t.k", topic: "biodiversity", label: "t.k", answer: "count_by_band", must: false }, reach_km: 5, sources: [] };
+  const a = (id, features) => ({ source: { atlas_id: id, region: id, code_field: "CODE" }, features, meta: { dataset: id, completeness: "complete" }, query: `q:${id}|` });
+  const f = (part, d) => ({ part, name: "Moss", distance_km: d, extra: { CODE: "S1" } });
+  // The nearer copy second: kept[i] is replaced (before step 4 the absorbed copy was thrown away).
+  const near2 = K.fromSources(plan, [a("A", [f("atlas:A|ID=1", 2)]), a("B", [f("atlas:B|ID=9", 1)])]);
+  assert.deepEqual(near2.members[0].parts.sort(), ["atlas:A|ID=1", "atlas:B|ID=9"]);
+  assert.deepEqual(near2.sources.map((x) => x.query), ["q:A|", "q:B|"]);
+  // The nearer copy first: kept[i] stays, and still keeps the other's part.
+  const near1 = K.fromSources(plan, [a("A", [f("atlas:A|ID=1", 1)]), a("B", [f("atlas:B|ID=9", 2)])]);
+  assert.deepEqual(near1.members[0].parts.sort(), ["atlas:A|ID=1", "atlas:B|ID=9"]);
+});
+
+await test("the entity, step 4: an entity id is its lowest part, without a layer whose ids were set aside; none from nothing", async () => {
+  const { entityOf } = await import("../js/ntrrun.js");
+  assert.equal(entityOf(["osm:water|way/2", "atlas:B|ID=9", "atlas:A|ID=1"]), "e:atlas:A|ID=1");
+  assert.equal(entityOf(["atlas:A|ID=1", "atlas:B|ID=9"], new Set(["A"])), "e:atlas:B|ID=9");
+  assert.equal(entityOf(["atlas:A|ID=1"], new Set(["A"])), null);
+  assert.equal(entityOf([]), null);
+  assert.equal(entityOf(undefined), null);
+});
+
 console.log(`${passed} ntrrun tests passed`);
