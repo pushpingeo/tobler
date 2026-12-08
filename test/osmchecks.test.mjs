@@ -203,4 +203,9 @@ await test("an unnamed strand is one row whatever its ways' stock names (a drain
   assert.equal(fs.length, 1);
   assert.deepEqual(fs[0].pieces.map((p) => p.osm), ["way/42"]);
 });
+await test("power lines of two voltages meeting at a node on the site stay two lines (the stock name keeps them apart; step 6)", async () => {
+  const els = [way(61, { power: "line", voltage: "400000" }, [[-0.455, 52.68], [-0.450, 52.695]]), way(62, { power: "line", voltage: "132000" }, [[-0.450, 52.695], [-0.445, 52.72]])];
+  const got = await osmAnswers({ wants: new Map([["power line", 1]]), site, query: async () => ({ elements: els }), now: () => "t" });
+  assert.deepEqual(got.get("power line").features.map((f) => f.name).sort(), ["Power line (132 kV)", "Power line (400 kV)"]);
+});
 console.log(`${passed} osmchecks tests passed`);

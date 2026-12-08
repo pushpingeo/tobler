@@ -215,10 +215,12 @@ export function osmRows(ways, all, { line = false, apart = false } = {}) {
   const seen = new Map();
   const rows = [];
   for (const f of ways) {
-    // An unnamed strand is one row whatever each way's stock name ("Stream", "Drain"): a stock name says what a piece
-    // is, not which line (rule 3), so it neither joins nor splits. Step 5 got this by re-stranding the rows in
-    // js/checks.js fromSources; step 6's c1 gate split R5's, R11's and R17's mixed drain-and-stream strands until here.
-    const key = strand.has(f) ? (f.unnamed ? `#${strand.get(f)}` : `${f.name.toLowerCase()}#${strand.get(f)}`) : f.name.toLowerCase();
+    // A stream's unnamed strand is one row whatever each way's stock name ("Stream", "Drain", "Ditch"): the stock name
+    // says what a piece is, not which watercourse (rule 3), and a drain feeding a burn is one connected network (call
+    // 3). Step 5 got part of this by re-stranding rows in js/checks.js fromSources (only where two rows' nearest ways
+    // touched); step 6's c1 gate split such strands. Other lines keep the stock name in the key: a 400 kV and a 132 kV
+    // line meeting at a substation are two lines.
+    const key = strand.has(f) ? (f.unnamed && apart ? `#${strand.get(f)}` : `${f.name.toLowerCase()}#${strand.get(f)}`) : f.name.toLowerCase();
     const k = seen.get(key);
     if (k) { (k.pieces ||= []).push(f); continue; }
     seen.set(key, f); rows.push(f);
