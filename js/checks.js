@@ -529,6 +529,9 @@ function classesFrom(plan, ok, missing, sources, edges) {
   // A close-in answer that came back whole (any rung covers the site: Rob, 8 Dec) makes the site part clear.
   const sampledHere = sampledAnswers(ok), closeKm = completeWithinKm(sampledHere);
   if (classes.length && !classes.some((c) => c.on_site) && sampledHere.length && closeKm == null) r.on_site_unclear = true;
+  // Classes found nearby from a sample: their distances are the sample's, except within a close-in answer that came
+  // back whole (the statement's words, 8 Dec: "nearby in the sample").
+  if (classes.some((c) => !c.on_site) && sampledHere.length) Object.assign(r, { near_sampled: true, ...(closeKm != null ? { whole_within_km: closeKm } : {}) });
   const matters = missing.filter((a) => !a.source.supplementary);
   if (matters.length) r.partly = matters.map((a) => `${whoOf(a)} ${shortWhy(a)}`).join("; ");
   if (r.state === "none" && matters.length) return { ...r, state: "not_checked", reason: "partly", why: `${r.partly} (none in the others)` };

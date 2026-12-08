@@ -1,5 +1,5 @@
 // The statement (the consolidation, step c; design: claude/statement-design-2026-12-08.md). The words a person reads
-// for a check's answer, with its qualifiers ("at least", partial, "not clear", "present, nearest"), have one owner:
+// for a check's answer, with its qualifiers ("at least", partial, "not checked on the site", "present, nearest"), have one owner:
 // this file. A statement is worked out from a check result at display time, in the reader's units (lesson 9: the
 // record keeps values), so a units switch is a redraw and a run read from a link or through MCP reads the same way.
 //
@@ -31,9 +31,12 @@ export function statementOf(r = {}) {
   }
   if (r.answer === "value_at_site") return { ...common, kind: "value", text: r.text || "read" };
   if (r.answer === "classes") {
+    // A nearby class's distance from a sample is the sample's (8 Dec), unless a close-in answer came back whole that
+    // far; a run before 8 Dec marks only a site it couldn't settle.
+    const sampled = (km) => (r.near_sampled ? !(r.whole_within_km != null && km != null && km <= r.whole_within_km + 1e-9) : !!r.on_site_unclear);
     return { ...common, kind: "classes", search_area: !!r.search_area, reach_km: r.reach_km, none: r.state === "none", unclear: !!r.on_site_unclear,
       on: (r.classes || []).filter((c) => c.on_site).map((c) => ({ label: c.label, coverage: c.coverage || null })),
-      near: (r.classes || []).filter((c) => !c.on_site).map((c) => ({ label: c.label, nearest_km: c.nearest_km })) };
+      near: (r.classes || []).filter((c) => !c.on_site).map((c) => ({ label: c.label, nearest_km: c.nearest_km, ...(sampled(c.nearest_km) ? { sampled: true } : {}) })) };
   }
   if (r.irz) return { ...common, kind: "irz", inside: !!r.inside, consult: r.inside ? r.irz.filter((x) => x.consult).map((x) => x.category.toLowerCase()) : [] };
   const reach = { reach_km: r.reach_km, reach_wanted_km: r.reach_wanted_km || null, search_area: !!r.search_area };
@@ -145,8 +148,11 @@ function lineOnly(st, { nearest: withNearest = true, units = "metric", both = fa
     const where = st.search_area ? "in the search area" : "on the site";
     if (st.none) return `none ${st.reach_km > 0 ? `within ${km(st.reach_km)}` : where}`;
     const on = st.on.map((c) => `${c.label}${c.coverage ? ` (${coverWords(c.coverage)})` : ""}`);
-    const near = st.near.map((c) => `${c.label} ${c.nearest_km > 0 ? `at ${km(c.nearest_km)}` : "at the edge"}`);
-    return [on.length ? `${where}: ${on.join(", ")}` : st.unclear ? `${where}: not clear (only a sample came back)` : `none ${where}`, near.length ? `nearby: ${near.join(", ")}` : null].filter(Boolean).join("; ");
+    // A sampled class on the site (the consultant, 8 Dec): "not checked", not "not clear"; nearby distances from the
+    // sample say so. The check's state is unchanged: it found classes nearby.
+    const allSampled = st.near.length && st.near.every((c) => c.sampled);
+    const near = st.near.map((c) => `${c.label} ${c.nearest_km > 0 ? `at ${km(c.nearest_km)}` : "at the edge"}${c.sampled && !allSampled ? " (in the sample)" : ""}`);
+    return [on.length ? `${where}: ${on.join(", ")}` : st.unclear ? `${where}: not checked (only a sample came back)` : `none ${where}`, near.length ? `nearby${allSampled ? " in the sample" : ""}: ${near.join(", ")}` : null].filter(Boolean).join("; ");
   }
   if (st.kind === "irz") {
     if (!st.inside) return "the site isn't in a risk zone";
@@ -209,8 +215,10 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
     if (st.kind === "irz") { if (st.inside) onSite.push({ ...base, line: line(st, { units }) }); continue; }
     if (st.kind === "classes") {
       if (st.on.length) onSite.push({ ...base, line: st.on.map((x) => `${x.label}${x.coverage ? ` (${coverWords(x.coverage)})` : ""}`).join(", ") });
-      else if (st.unclear) onSite.push({ ...base, line: "not clear (only a sample came back)" });
-      for (const x of st.near.filter((y) => y.nearest_km != null)) into(...bandOf(x.nearest_km), { ...base, line: `${x.label}, ${x.nearest_km > 0 ? km(x.nearest_km) : "at the edge"}`, nearest_km: x.nearest_km });
+      // Rob (8 Dec): it reads "not checked" on the site, and is listed under not checked for the site, though its state
+      // stays found (the gap summary counts states, so it can say one fewer).
+      else if (st.unclear) { onSite.push({ ...base, line: "not checked (only a sample came back)" }); notChecked.push({ ...base, why: "on the site: only a sample came back", must: st.must }); }
+      for (const x of st.near.filter((y) => y.nearest_km != null)) into(...bandOf(x.nearest_km), { ...base, line: `${x.label}, ${x.nearest_km > 0 ? km(x.nearest_km) : "at the edge"}${x.sampled ? " (in the sample)" : ""}`, nearest_km: x.nearest_km });
       continue;
     }
     if (st.kind === "inside") {
@@ -259,7 +267,8 @@ export function cellsOf(st) {
   const q = [];
   if (st.at_least) q.push("at least: only a sample came back");
   if (st.partial) q.push(`partial records: ${st.partial}`);
-  if (st.unclear) q.push("on the site: not clear (only a sample came back)");
+  if (st.unclear) q.push("on the site: not checked (only a sample came back)");
+  if (st.kind === "classes" && st.near?.some((c) => c.sampled)) q.push("nearby distances from the sample");
   if (st.partly) q.push(`partly checked: ${st.partly}`);
   if (st.kind === "count" && st.sampled) q.push(`counted layers not checked: ${whyOf(st)}`);
   for (const p of st.presence || []) {
