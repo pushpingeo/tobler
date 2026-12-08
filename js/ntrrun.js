@@ -374,6 +374,9 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
   const searchArea = role.role === "search_area" && isArea(fp.feature);
   const searchNote = searchArea ? SEARCH_NOTE(siteKm2, role.why) : null;
   const rawFound = new Map(); // dataset title → every feature a tool returned, before de-duplication (for the checks)
+  // Candidate id (C1, C2…, from get_data's keep) → the evidence id it became (E1…): the join between a check's own
+  // features and the map, the analyst and flags, by id, never by dataset title (the entity, step 2; invariant 13).
+  const cidFid = new Map();
   const capture = (list, meta = {}) => {
     for (const c of list) {
       const ds = c.source?.title || meta.dataset || "";
@@ -387,9 +390,10 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
       const at = c.geometry?.type === "Point" ? `|${c.geometry.coordinates.map((v) => round(v, 6)).join(",")}` : "";
       const key = `${norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}${at}`;
       // The analyst cites evidence by this id (E1, E2…), from its tool output and the checks: code fills in the rest.
-      if (seen.has(key)) continue;
+      if (seen.has(key)) { if (c.id) cidFid.set(c.id, seen.get(key)); continue; }
       const fid = `E${evidence.length + 1}`;
       seen.set(key, fid);
+      if (c.id) cidFid.set(c.id, fid);
       // Inside a search area: how much of it the feature covers, and where (equal-area, js/siterole.js).
       let where = null;
       if (searchArea && !around && c.geometry && !(c.distance_km > 0)) {
@@ -447,7 +451,7 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
     }
   };
   return Object.assign(run, { host, site, inputs, asset, said, skill, study, callClaude, model, runId, onEvent, now, broughtIn,
-    started, fp, inside, screenPlace, siteKm2, role, searchArea, searchNote, evidence, rawFound, capture, tools, exec, checked, calls, lastOut });
+    started, fp, inside, screenPlace, siteKm2, role, searchArea, searchNote, evidence, rawFound, capture, cidFid, tools, exec, checked, calls, lastOut });
 }
 
 // Stage 1, gather the checks: where the site is, the screen config, every check that applies here with its reach
@@ -676,7 +680,7 @@ export async function fetchLayers(run) {
       // covers (equal-area, js/siterole.js), so a polygon that only touches the edge isn't counted as on the site.
       const cov = (c) => { if (!l.coverage || c.distance_km > 0 || !isArea(fp.feature)) return null; try { return coverageIn(fp.feature, c.geometry)?.coverage ?? 0; } catch { return null; } };
       const box = (c) => { try { return turf.bbox({ type: "Feature", properties: {}, geometry: c.geometry }); } catch { return null; } };
-      layerAnswers.set(l.key, withCompleteness({ features: got.map((c) => ({ name: c.name, distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
+      layerAnswers.set(l.key, withCompleteness({ features: got.map((c) => ({ cid: c.id, name: c.name, distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
         meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: raw.capped || false, returned: raw.returned_by_service, ...(raw.capped && raw.fetch_limit ? { limit: raw.fetch_limit } : {}), ...(raw.capped && raw.complete_within_km != null ? { complete_within_km: raw.complete_within_km } : {}), fetched_km: raw.within_km } }));
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });
@@ -688,7 +692,7 @@ export async function fetchLayers(run) {
 
 // Each layer check's answer from its sources' answers (js/checks.js), with the IRZ reading and the zone answer.
 export function answerLayerChecks(run) {
-  const { host, fp, inputs, config, layerPlans, layerAnswers, mergeShapes, edges, results, featsOf, evidence, checked, searchArea } = run;
+  const { host, fp, inputs, config, layerPlans, layerAnswers, mergeShapes, edges, results, featsOf, evidence, checked, searchArea, cidFid } = run;
   for (const p of layerPlans) {
     const answers = p.sources.map((x) => (x.pending ? { source: x } : { source: x, ...(layerAnswers.get(keyOf(x)) || { not_checked: "not fetched" }) }));
     const r = K.fromSources(p, answers, edges, mergeShapes ? { sameShape } : {});
@@ -716,9 +720,16 @@ export function answerLayerChecks(run) {
     }
     results.set(p.check.id, r);
     // The analyst's nearest names: the features this check counted, from its own sources (after each source's filter).
+    // Joined by candidate id (the entity, step 2): each feature this check's sources kept, as the evidence it became.
+    // A feature without one (none today from get_data) falls back to the old join by dataset title.
     const keep = (a) => (f) => f.dataset === a.meta?.dataset && K.passes(a.source, f);
     const ev = evidence.map((f) => f.properties);
-    featsOf.set(p.check.id, answers.filter((a) => a.meta?.dataset && !a.not_checked).flatMap((a) => ev.filter(keep(a))));
+    const fids = new Set(), byTitle = [];
+    for (const a of answers.filter((y) => y.meta?.dataset && !y.not_checked)) {
+      for (const f of (a.features || []).filter((x) => K.passes(a.source, x))) { const fid = f.cid && cidFid?.get(f.cid); if (fid) fids.add(fid); }
+      if ((a.features || []).some((x) => !x.cid)) byTitle.push(a);
+    }
+    featsOf.set(p.check.id, ev.filter((f) => fids.has(f.fid) || byTitle.some((a) => keep(a)(f))));
     // A pending source beside answered ones is still a gap to list.
     for (const a of answers.filter((y) => y.source.pending)) checked.push({ evidence: p.check.topic, dataset: `${p.check.label} (${a.source.region})`, result: "not checked", why: K.pendingWhy(a.source), check: p.check.id });
   }
