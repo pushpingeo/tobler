@@ -2,6 +2,44 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026 (~16:00): the entity, step 5: the identity rules in code (branch `entity-step5`, waiting for Rob's go)
+Design and both reviews: `claude/entity-step5-design-2026-12-08.md`. Seven commits from `6c7582d`, each gated against
+the tip before it (`gate-2026-12-08-entity-step5-c1` … `-c6`).
+- **Rob's three calls (~14:00):** a field called `name` (naam, site_name, a road number) is a proper name without a
+  binding; the `name_is_label` list as drafted; no name and no code means counted one by one (unnamed Scottish ancient
+  woodland parcels, unnamed streams off the site; pieces sharing a point stay one line).
+- **One owner for "same thing?": `js/identity.js` `groupEntities`.** Union-find over a check's features: rule 0 the same
+  publisher feature key (none for a layer whose ids were set aside); rule 1 a code within a layer; rule 2 a code across
+  layers only within one `id_scheme`, else the same shape (switch) or a proper name with the features touching (50 m
+  plus the fetch's own simplification); rule 3 titles, labels, `name_missing`, stock names and a ref that isn't the name
+  never match; rule 4 no identity, no merge. A group never holds two codes of one layer or scheme (Fable: a chain of
+  code 1, no code, code 2 made one). "A similar distance from the site" is gone, except below.
+- **Network layers** (`kind: network`, written in the config) keep today's merging, not chained, until the statement step
+  builds their answer with Rob's wording; they never read to the analyst as "one site in N parts".
+- **Lines:** streams (OSM `apart`) are told apart everywhere in reach; a named one is one only where its pieces touch
+  (`lineGroups`, in identity). Atlas `lines` layers: unnamed pieces sharing a point are one. **Other OSM lines keep
+  fault 56's rule** (gate c4: a substation's 400 kV spans and a gas installation's short pipes, sharing no node, read
+  as 11 and 17 lines; roads split at roundabouts): Rob's call to extend.
+- **Readers:** the analyst's nearest list is the entities counted, once each ("one site in N parts", "one line in N
+  pieces"); a flag citing a part cites the entity once and keeps every part's map id; evidence rows carry `entities`
+  (plural: a row can be in two checks' entities); `lineKey`, re-assess and the map key read them (re-assess strips ids
+  before the model); a counted row with no id gets a row id; a `/3` link's check rows get local ids on reading
+  (`oneRowEach`), so namesakes never fold into "2 parts"; capture's fallback key uses the query before the title.
+- **Gate (61 of 61 at c1 to c4; c6 57 of 57 with R1's OpenStreetMap unreadable, copy and Overpass both, in c5 and c6:
+  an outage, rechecked on main).** UK counts that moved, base to c6: Scottish ancient woodland parcels up (R2 2 to 8,
+  R6 14 to 29, R11 6 to 7: call 3); England's woods up where namesakes don't touch (R17 21 to 26); streams up (R2 21 to
+  27, R5 9 to 11, R6 21 to 27, R11 150 to 173, R17 42 to 54: call 3); wind turbines up (R5 247 to 302, R11 1,395 to
+  1,646: ref'd turbines were merged by "Wind turbine" within 0.5 km); R17 power lines 8 to 10, roads 14 to 15; R21
+  substations 7 to 8; R6 national landscapes 4 to 5 (**a fault fixed:** England's Solway Coast AONB had merged with
+  Scotland's Nith Estuary NSA through an equal code in two unrelated numberings). No must fact lost. NL (Nieuwkoop):
+  watercourses 32 to 41 (ditches, call 3), nothing else; AU (Adelaide): nothing moved.
+- **Approximations (can change a count):** atlas strands see only the pieces an answer holds; pieces join on any shared
+  vertex, so streams meeting at a confluence node are one; a capped OSM answer can split a strand (the count reads "at
+  least"); a gapped pipeline or road leaving reach and coming back is two (only streams are affected now);
+  `name_is_label` is read per fetch; find_place's touching has no simplification allowance.
+- **Not done here (step 6 or the statement step):** OSM entities with every way as a part; `onceEach` and `featsOf`;
+  the data pack, report and map sheet show parts as rows with no entity column.
+
 ## 8 Dec 2026 (~14:30): the entity, step 4: query and entity ids; outputs join by id (merged to main with step 3 on Rob's go, ~13:45)
 Route: `claude/entity-step4-design-2026-12-08.md`, five commits plus fixes, from `a74b717`. Each that can move an answer
 gated against the branch tip before it (`gate-2026-12-08-entity-step4-base`, then `-c1b`, `-c3`, `-c4`, `-c5`, `-c6`).
