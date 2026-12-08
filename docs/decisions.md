@@ -2,7 +2,7 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
-## 8 Dec 2026 (~16:00): the entity, step 5: the identity rules in code (branch `entity-step5`, waiting for Rob's go)
+## 8 Dec 2026 (~16:00): the entity, step 5: the identity rules in code (merged to main on Rob's go, ~15:25, fast-forward)
 Design and both reviews: `claude/entity-step5-design-2026-12-08.md`. Seven commits from `6c7582d`, each gated against
 the tip before it (`gate-2026-12-08-entity-step5-c1` … `-c6`).
 - **Rob's three calls (~14:00):** a field called `name` (naam, site_name, a road number) is a proper name without a
