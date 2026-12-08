@@ -2,7 +2,7 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
-## 8 Dec 2026 (~17:45): the entity, step 6: OpenStreetMap entities, a stable nearest, outputs by entity (branch `entity-step6`, waiting for Rob's go)
+## 8 Dec 2026 (~17:45): the entity, step 6: OpenStreetMap entities, a stable nearest, outputs by entity (merged to main on Rob's go, ~17:45, fast-forward)
 Design, both Fable reviews and what changed: `claude/entity-step6-design-2026-12-08.md`. Eight commits from `d5ea84e`,
 gated against the tip before each (`gate-2026-12-08-entity-step6-base`, `-c1`, `-c2`, `-c3b`, `-c4`, `-c4b`, `-c5`; c3's
 gate was replaced by c3b's while queued, so c3b covers both).
@@ -31,6 +31,12 @@ gate was replaced by c3b's while queued, so c3b covers both).
   Evidence rows rose (R17 548 to 1,030; R11 2,479 to 2,748). R1 (OSM copy, c2 and c4) and R19 (HES timing out, c4b)
   failed to read in some gates: rerun alone on c4b, both read and matched. NL (Nieuwkoop, by coordinates) and AU
   (Adelaide, by coordinates): try-requests on main and the branch, 38 and 35 checks identical.
+- **Before merging (~18:15):** main hadn't moved, so no rebase; `npm test` on the tip passed. A real stream entity: R1's
+  unnamed `waterway=river` (way 800457045) and the streams that form it (809717046, 809717050, 809717049), one
+  watercourse, 9.72 km on site; Leonach Burn (named) stays apart. Share links measured on real runs (the gate now
+  records each site's link length, `34c6100`; step 5's on branch `link-measure-step5`): R11 46,383 → 45,781 characters,
+  R17 35,445 → 35,153, both already past the 8,000 "long to paste" mark on step 5. Found: a piece takes the head's
+  name (R1's headwater streams read "River"); fixed in the statement step.
 - **Tests:** `npm test`; browser checks sheet, popups, run-card, cards, checks-view, ux, budget, search-area, mcp-map,
   study. Not run: `worker/`, `web/` beyond its test, the phone, a real QGIS on the new pack.
 - **Approximations:** pieces are the ways within the check's reach; a stream entity is a connected network (a burn and
