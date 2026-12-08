@@ -227,7 +227,7 @@ export function traceResult(flags, evidence, d, { checks = [], sea = null, relev
       ...(ev.length > traced.length ? { untraced_refs: ev.filter((e) => !e.traced).map((e) => `${e.ref || "?"} (${e.why})`) } : {}),
     };
   }).map((f, i) => (raw.set(f, (flags || [])[i]), f));
-  const maps = relevance ? checkMaps(checks || []) : null;
+  const maps = relevance ? checkMaps(checks || [], evidence) : null;
   const kept = all.filter((f) => f.traced > 0)
     .map((f, i) => (relevance ? withWords({ ...f, relevance: relevanceOf(f.evidence, maps), _i: i }, raw.get(f)) : f))
     .sort(relevance ? compareFlags(relevance) : (a, b) => sevRank(a) - sevRank(b) || CONF_ORDER[a.confidence] - CONF_ORDER[b.confidence] || (a.nearest_km ?? 1e9) - (b.nearest_km ?? 1e9))
@@ -817,16 +817,17 @@ export function answerLayerChecks(run) {
     }
     results.set(p.check.id, r);
     // The analyst's nearest names: the features this check counted, from its own sources (after each source's filter).
-    // Joined by candidate id (the entity, step 2): each feature this check's sources kept, as the evidence it became.
-    // A feature without one (OpenStreetMap's, until its own step) falls back to the old join by dataset title.
-    const keep = (a) => (f) => f.dataset === a.meta?.dataset && K.passes(a.source, f);
+    // Joined by candidate id or OSM id (the entity, steps 2 and 3): each feature this check's sources kept, as the
+    // evidence it became. A feature with neither (an OSM element without an id) is met by its answer's query id (step 4),
+    // never by dataset title.
+    const keep = (a) => (f) => (f.queries || []).includes(a.query) && K.passes(a.source, f);
     const ev = evidence.map((f) => f.properties);
-    const fids = new Set(), byTitle = [];
+    const fids = new Set(), byQuery = [];
     for (const a of answers.filter((y) => y.meta?.dataset && !y.not_checked)) {
       for (const f of (a.features || []).filter((x) => K.passes(a.source, x))) { const fid = partFid(idFid, f); if (fid) fids.add(fid); }
-      if ((a.features || []).some((x) => !x.cid && !x.osm_key)) byTitle.push(a);
+      if (a.query && (a.features || []).some((x) => !x.cid && !x.osm_key)) byQuery.push(a);
     }
-    featsOf.set(p.check.id, ev.filter((f) => fids.has(f.fid) || byTitle.some((a) => keep(a)(f))));
+    featsOf.set(p.check.id, ev.filter((f) => fids.has(f.fid) || byQuery.some((a) => keep(a)(f))));
     // A pending source beside answered ones is still a gap to list.
     for (const a of answers.filter((y) => y.source.pending)) checked.push({ evidence: p.check.topic, dataset: `${p.check.label} (${a.source.region})`, result: "not checked", why: K.pendingWhy(a.source), check: p.check.id });
   }
@@ -886,14 +887,15 @@ export function traceChecks(run) {
   // A layer whose publisher ids weren't unique this run says so on its query (step 3's idsSetAside).
   for (const r of checkResults) for (const x of r.sources || []) if (x.atlas_id && run.idsSetAside?.has(x.atlas_id)) x.ids_set_aside = true;
   // Each check's features as map ids, nearest first, so the card can list them and drive the map (24 Nov).
-  const fidOf = new Map(evidence.map((f) => [`${norm(f.properties.dataset)}|${norm(f.properties.name)}|${round(f.properties.distance_km, 3)}`, f.properties]));
+  // A member with no candidate or OSM id is met by its answer's query id, name and distance (step 4; never by title).
+  const fidOf = new Map(evidence.flatMap((f) => (f.properties.queries || []).map((q) => [`${q}|${norm(f.properties.name)}|${round(f.properties.distance_km, 3)}`, f.properties])));
   for (const r of checkResults) {
     if (r.members) {
       r.features = r.members.map((m) => {
         // By candidate id or OSM id (the entity, steps 2 and 3): two same-named points at one distance are two rows. A
         // member with neither falls back to title, name and distance.
         const byCid = partFid(run.idFid, m);
-        const p = byCid ? { fid: byCid } : fidOf.get(`${norm(m.dataset)}|${norm(m.name)}|${round(m.distance_km, 3)}`);
+        const p = byCid ? { fid: byCid } : m.query ? fidOf.get(`${m.query}|${norm(m.name)}|${round(m.distance_km, 3)}`) : null;
         const entity = entityOf(m.part_keys, run.idsSetAside);
         return { ...(p ? { fid: p.fid } : {}), ...(entity ? { entity } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
           ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}) };
@@ -927,7 +929,7 @@ export function traceChecks(run) {
   if (brought.length) {
     baselineLines.push("Brought in by the person after an earlier run (not standard checks; judge them like any evidence, citing their ids):");
     for (const b of brought) {
-      const near = b.not_checked ? [] : evidence.filter((f) => f.properties.dataset === b.dataset).sort((x, y) => x.properties.distance_km - y.properties.distance_km).slice(0, 3).map((f) => nameOf(f.properties));
+      const near = b.not_checked ? [] : evidence.filter((f) => (f.properties.queries || []).includes(`q:in:${b.atlas_id}`)).sort((x, y) => x.properties.distance_km - y.properties.distance_km).slice(0, 3).map((f) => nameOf(f.properties));
       baselineLines.push(`- ${b.dataset} (${b.publisher || "publisher not stated"}), for ${String(b.for || "").toLowerCase()}: ${b.not_checked ? `not checked (${b.not_checked})` : b.count ? `${b.count} within ${reach} km; nearest ${near.join("; ")}` : `none within ${reach} km`}`);
     }
   }
@@ -936,7 +938,8 @@ export function traceChecks(run) {
   const baselineCalls = calls.length;
   // One line per source the tools reached, for the repair prompt when a write-up is cut off.
   const summarise = (c) => {
-    const near = evidence.filter((f) => f.properties.dataset === c.dataset).sort((x, y) => x.properties.distance_km - y.properties.distance_km).slice(0, 3)
+    // The rows this answer held, by its query id (step 4): two layers with one title no longer share their nearest.
+    const near = (c.query ? evidence.filter((f) => (f.properties.queries || []).includes(c.query)) : []).sort((x, y) => x.properties.distance_km - y.properties.distance_km).slice(0, 3)
       .map((f) => nameOf({ ...f.properties }));
     return `- ${c.dataset} (${c.publisher || "?"}): ${c.result === "features" ? `${c.count} ${inside ? "inside or touching the area" : `within ${reach} km`}; nearest ${near.join("; ")}` : c.result}${c.why ? ` (${c.why})` : ""}`;
   };

@@ -6,6 +6,7 @@
 import { whereWords } from "./relation.js";
 import { placePhraseIn } from "./placewords.js";
 import { dist as unitDist } from "./units.js";
+import { runJoins } from "./joins.js";
 
 const SEARCH_BAND = "in the search area"; // js/siterole.js SEARCH_BAND; repeated so this file stays free of the page
 
@@ -35,12 +36,19 @@ const cut = (t, n = 80) => (t.length > n ? `${t.slice(0, n - 1).replace(/[\s,;]+
 export const inSentence = (l = "") => (/\s[A-Z]/.test(l) || /^[A-Z]{2}/.test(l) ? l : l.charAt(0).toLowerCase() + l.slice(1));
 export const shortLabel = (l = "") => String(l).replace(/\s*\([^)]*\)\s*/g, " ").replace(/^Nearest homes$/i, "Homes").replace(/\s+/g, " ").trim();
 
-// One evidence item (as traceResult resolves it). ctx: { byCheck: Map id → check result, fidCheck: Map fid → check id }.
-export function classifyEvidence(e, { byCheck = new Map(), fidCheck = new Map(), dsCheck = new Map() } = {}) {
+// One evidence item (as traceResult resolves it). ctx: checkMaps(checks, evidence): byCheck (id → check result) and
+// checksFor (the checks an item belongs to, from js/joins.js).
+export function classifyEvidence(e, ctx = {}) {
   // A feature the check didn't list (beyond its reach, or one it took for another) still belongs to the check that read
-  // its dataset, so it's classed the same way: otherwise it fell to "in range" and beat a nearer "pathway" one of the
-  // same kind (Shieldhill, 4 Dec: the card said 110 m, the map 90 m).
-  const cid = e.check || fidCheck.get(String(e.fid || e.ref || "").toUpperCase()) || dsCheck.get(e.dataset) || null;
+  // it, so it's classed the same way: otherwise it fell to "in range" and beat a nearer "pathway" one of the same kind
+  // (Shieldhill, 4 Dec: the card said 110 m, the map 90 m). By query id since the entity, step 4 (never by title).
+  // One feature listed by several checks (one layer can feed several) takes the best class any of them gives it; before
+  // step 4 it took whichever check came last.
+  const cids = e.check ? [e.check] : ctx.checksFor ? ctx.checksFor(e) : [];
+  if (cids.length > 1) return cids.map((cid) => classifyFor(e, cid, ctx)).sort((a, b) => CLASSES[a.class].rank - CLASSES[b.class].rank)[0];
+  return classifyFor(e, cids[0] || null, ctx);
+}
+function classifyFor(e, cid, { byCheck = new Map() } = {}) {
   const c = cid ? byCheck.get(cid) : null;
   const d = e.distance_km ?? null;
   const near = e.check && c?.nearest?.name ? c.nearest : null;
@@ -73,15 +81,21 @@ export function relevanceOf(evidence, ctx) {
   return { ...best, must: ev.some((x) => x.must) };
 }
 
-export function checkMaps(checks = []) {
+// The checks and the joins relevance reads. evidence: the run's evidence features (their query ids say which check read
+// a row the checks didn't list); without them, or for a record from before step 4, js/joins.js joins by title.
+export function checkMaps(checks = [], evidence = []) {
   const byCheck = new Map(checks.map((c) => [c.id, c]));
-  const fidCheck = new Map();
-  for (const c of checks) for (const f of c.features || []) if (f?.fid) fidCheck.set(String(f.fid).toUpperCase(), c.id);
-  // Dataset → check, only where one check alone read that dataset.
-  const dsAll = new Map();
-  for (const c of checks) for (const ds of new Set([c.source, ...(c.sources || [])].map((x) => x?.dataset).filter(Boolean))) dsAll.set(ds, [...(dsAll.get(ds) || []), c.id]);
-  const dsCheck = new Map([...dsAll].filter(([, ids]) => ids.length === 1).map(([ds, [id]]) => [ds, id]));
-  return { byCheck, fidCheck, dsCheck };
+  const J = runJoins({ features: evidence, tobler_run: { checks } });
+  const rowOf = new Map(evidence.map((f) => [String(f.properties?.fid || "").toUpperCase(), f.properties]));
+  // A cited row: every check that lists it; else the one check whose query held it (two can't be told apart).
+  const checksFor = (e) => {
+    const row = rowOf.get(String(e.fid || e.ref || "").toUpperCase()) || e;
+    const listed = J.checksOf(row).filter((id) => (byCheck.get(id)?.features || []).some((f) => String(f?.fid || "").toUpperCase() === String(row.fid || "").toUpperCase()));
+    if (listed.length) return listed;
+    const one = J.checkOf(row);
+    return one ? [one] : [];
+  };
+  return { byCheck, checksFor };
 }
 
 // The order a card lists flags in (Rob, 27 Nov): class, then nearest first, then must-checks, then the fixed topic

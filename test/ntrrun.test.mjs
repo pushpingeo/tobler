@@ -1832,4 +1832,27 @@ await test("the entity, step 4: an entity id is its lowest part, without a layer
   assert.equal(entityOf(undefined), null);
 });
 
+await test("the entity, step 4: two layers with one title (England's and Wales's) keep their own nearest in what the analyst reads", async () => {
+  const pt = (km, name, id) => ({ type: "Feature", properties: { OBJECTID: id, NAME: name }, geometry: { type: "Point", coordinates: east(km) } });
+  const ENG = [pt(-4.5, "Old Mill", 1)], WAL = [pt(-3, "Tower", 1)];
+  const twoAtlas = async (tool, args) => (tool === "fetch_features" && args.id === "eng" ? { returned: 1, features: ENG } : tool === "fetch_features" && args.id === "wal" ? { returned: 1, features: WAL } : atlas(tool, args));
+  const rec = (publisher) => ({ title: "Listed Buildings", publisher, licence: "Open Government Licence v3.0", as_of: "2026-12-08" });
+  const chk = (id, atlas_id, publisher) => ({ id, topic: "heritage", label: id, answer: "count_by_band", reach_km: { local: 10, regional: 10, global: 10 }, applies: { setting: "any" }, must: false,
+    sources: [{ region: "World", where: [-180, -90, 180, 90], atlas_id, record: rec(publisher), name_field: "NAME" }] });
+  const cat = { ...checksCat, checks: [chk("t.eng", "eng", "Historic England"), chk("t.wal", "wal", "Cadw")] };
+  const run = openRun(stageArgs(standardScript(), { broughtIn: [], host: { ...host(), atlas: twoAtlas, checks: cat } }));
+  await gatherChecks(run);
+  await fetchChecks(run);
+  traceChecks(run);
+  assert.deepEqual(run.featsOf.get("t.eng").map((f) => f.name), ["Old Mill"]);
+  assert.deepEqual(run.featsOf.get("t.wal").map((f) => f.name), ["Tower"]);
+  const line = (id) => run.baselineLines.find((l) => l.startsWith(`- [${id}]`));
+  assert.match(line("t.eng"), /Old Mill/); assert.doesNotMatch(line("t.eng"), /Tower/);
+  assert.match(line("t.wal"), /Tower/); assert.doesNotMatch(line("t.wal"), /Old Mill/);
+  // The repair prompt's lines: one per answer, each with its own nearest (summarise read every row with the title).
+  const lines = run.checked.filter((c) => c.dataset === "Listed Buildings").map(run.summarise);
+  assert.equal(lines.length, 2);
+  for (const l of lines) assert.equal((l.match(/Old Mill|Tower/g) || []).length, 1, l);
+});
+
 console.log(`${passed} ntrrun tests passed`);

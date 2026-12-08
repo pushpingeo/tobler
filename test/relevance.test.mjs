@@ -58,8 +58,29 @@ test("a feature its check didn't list is classed by the check that read its data
   const rel = relevanceOf([ev({ fid: "E57", dataset: "OSM water bodies", relation: "outside", distance_km: 0.087 }),
     ev({ fid: "E58", dataset: "OSM water bodies", relation: "outside", distance_km: 0.106 })], checkMaps(wc));
   assert.equal(rel.ref, "E57"); assert.equal(rel.class, "pathway"); assert.equal(rel.distance_km, 0.087);
-  // A dataset two checks read says nothing about which.
-  assert.equal(checkMaps([...wc, { ...wc[0], id: "other" }]).dsCheck.size, 0);
+  // A dataset two checks read says nothing about which (a record without query ids, joined by title).
+  assert.deepEqual(checkMaps([...wc, { ...wc[0], id: "other", features: [] }]).checksFor(ev({ fid: "E58", dataset: "OSM water bodies" })), []);
+});
+
+test("the entity, step 4: a row a check didn't list belongs to the check whose query held it, never one that shares its title", () => {
+  // England's and Wales's "Listed Buildings": E8 is Wales's, read beyond its check's reach. By title it was neither's
+  // (two checks read that title); by query it is Wales's, and classed beyond its range.
+  const lb = (id, q, fids) => ({ id, label: id, reach_km: 0.5, state: "found", features: fids.map((fid) => ({ fid })), sources: [{ dataset: "Listed Buildings", query: q }] });
+  const checksLB = [lb("heritage.england", "q:eng|", ["E1"]), lb("heritage.wales", "q:wal|", ["E2"])];
+  const row = (fid, q, d) => ({ type: "Feature", geometry: null, properties: { role: "evidence", fid, dataset: "Listed Buildings", distance_km: d, queries: [q] } });
+  const maps = checkMaps(checksLB, [row("E1", "q:eng|", 0.2), row("E2", "q:wal|", 0.3), row("E8", "q:wal|", 0.9)]);
+  const r = classifyEvidence(ev({ fid: "E8", dataset: "Listed Buildings", relation: "outside", distance_km: 0.9 }), maps);
+  assert.equal(r.check, "heritage.wales");
+  assert.equal(r.class, "beyond_range");
+});
+
+test("the entity, step 4: one row listed by two checks takes the best class either gives it (fidCheck was last-wins)", () => {
+  const two = [{ id: "a.far", label: "A", reach_km: 0.1, state: "found", features: [{ fid: "E1" }], sources: [{ dataset: "L", query: "q:L|" }] },
+    { id: "b.path", label: "B", reach_km: 1, reached_by: ["water"], state: "found", features: [{ fid: "E1" }], sources: [{ dataset: "L", query: "q:L|" }] }];
+  const maps = checkMaps(two, [{ properties: { role: "evidence", fid: "E1", queries: ["q:L|"] } }]);
+  const r = classifyEvidence(ev({ fid: "E1", relation: "outside", distance_km: 0.4 }), maps);
+  assert.equal(r.class, "pathway");
+  assert.equal(r.check, "b.path");
 });
 
 test("search-area evidence is its own direct class and never reads as on the site", () => {

@@ -287,7 +287,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
       const code = a.source.code_field && x.extra?.[a.source.code_field] != null ? String(x.extra[a.source.code_field]).trim().toUpperCase() : null;
       // part_keys: the features this one stands for (the entity, step 4): its own key, and any copy it absorbs below. Not
       // "parts", which js/relation.js uses for how many pieces a feature has.
-      const y = { ...x, code, src: si, dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: x.part ? [x.part] : [] };
+      const y = { ...x, code, src: si, dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: x.part ? [x.part] : [], ...(a.query ? { query: a.query } : {}) };
       // A stock name for an unnamed feature (OpenStreetMap's "Reservoir") never matches: two unnamed ponds 11 m apart
       // were counted as one (Shieldhill, 4 Dec).
       // One layer's features with different codes are different things, whatever they're called: SEPA names its water
@@ -375,7 +375,7 @@ function classesFrom(plan, ok, missing, sources, edges) {
     if (!passes(a.source, x)) continue;
     const label = classOf(a.source, x);
     if (!label || x.distance_km == null || x.distance_km > reach + 1e-9) continue;
-    members.push({ ...x, dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: label });
+    members.push({ ...x, dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: label, ...(a.query ? { query: a.query } : {}) });
     // On the site by how the feature sits against it (js/relation.js: any overlap over 1 m²), the same as every other
     // check (Heswall, 26 Nov: flood zones crossing 2 ha of an 8 km² site read "none on the site" beside evidence that
     // said they crossed it). Only a coarse source ("coarse": a 1 km grid, a 1:250,000 map) keeps the share cut-off,
