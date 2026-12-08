@@ -196,4 +196,11 @@ await test("which way heads a row doesn't depend on the order elements arrive in
   assert.equal(fs.length, 3, "three streams");
   assert.deepEqual(fs.find((x) => x[1].length)[1].length, 2, "the stream in three ways keeps two pieces");
 });
+await test("an unnamed strand is one row whatever its ways' stock names (a drain feeding a stream; step 6's c1 gate)", async () => {
+  const els = [way(41, { waterway: "drain" }, [[-0.455, 52.68], [-0.455, 52.695]]), way(42, { waterway: "stream" }, [[-0.455, 52.695], [-0.455, 52.72]])];
+  const got = await osmAnswers({ wants: new Map([["watercourse", 1]]), site, query: async () => ({ elements: els }), now: () => "t" });
+  const fs = got.get("watercourse").features;
+  assert.equal(fs.length, 1);
+  assert.deepEqual(fs[0].pieces.map((p) => p.osm), ["way/42"]);
+});
 console.log(`${passed} osmchecks tests passed`);
