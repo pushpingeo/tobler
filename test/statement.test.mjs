@@ -103,3 +103,12 @@ await t("a link keeps a network's presence", async () => {
   const back = await decodeRun(await encodeRun(slimRun(rec)));
   assert.deepEqual(back.tobler_run.checks[0].presence, nnnCheck.presence);
 });
+
+await t("a network's nearest keeps its own name when it has one (R11: Windy Hill), and never the stock one", async () => {
+  const { fromSources } = await import("../js/checks.js");
+  const plan = { check: { id: "community.homes", label: "Nearest homes", answer: "count_by_band", topic: "community-health", kind: "network" }, reach_km: 2, source: {} };
+  const f = (name, km, unnamed) => ({ name, distance_km: km, ...(unnamed ? { unnamed: true } : {}), extra: {} });
+  const r = fromSources(plan, [{ source: { osm: "homes", kind: "network", region: "World" }, features: [f("Windy Hill", 0.013), f("Homes (residential land)", 0.26, true)], meta: { dataset: "OpenStreetMap: residential land (completeness varies)" } }]);
+  assert.equal(r.presence[0].nearest_name, "Windy Hill");
+  assert.match(line(statementOf(r)), /nearest 13 m \(Windy Hill\)\. Residential land in OpenStreetMap is mapped as patches/);
+});

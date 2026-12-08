@@ -414,7 +414,7 @@ function presenceOf(net, ok, reachKm, site) {
     delete member.other_parts; delete member.pieces; delete member.layer; delete member.kind; delete member.scheme; delete member.part; delete member.piece_refs;
     out.push({ name, why: osm ? "is mapped as patches" : "is a network of parcels", dataset: title, layer, on_site: on.length > 0,
       ...(share != null ? { site_share: share } : {}), ...(sampled ? { at_least: true } : {}),
-      ...(off ? { nearest_km: off.distance_km, ...(off.unnamed || !off.name || off.name === head.name && osm ? {} : { nearest_name: off.name }) } : {}), member });
+      ...(off ? { nearest_km: off.distance_km, ...(off.unnamed || !off.name ? {} : { nearest_name: off.name }) } : {}), member });
   }
   return out;
 }
