@@ -2,6 +2,16 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026: tidy small items (A4 and group C)
+One line per item, newest first.
+- **The map rule is tested (C7, fault 23).** `test/workspace.test.mjs` fails if a file in `js/ws/` or `workspace.js`
+  names MapLibre or Terra Draw (globals or vendored modules) outside `ws/map.js`, or reaches `W.draw` outside
+  `ws/places.js`'s drawing functions (a named list in the test). The service panel's second MapLibre map stays allowed,
+  as the Step 5 inventory says; it may not reach Terra Draw. Nothing in the page changed.
+- **The 29 Nov OSM kinds, groups proposed to the atlas (A4).** `docs/atlas-requests.md`, 8 Dec: settlement, power
+  station, cemetery, path and long-distance route (a new `paths` group), woodland (a new `woodland` group). Check lines
+  wait for the atlas to say what it built.
+
 ## 7 Dec 2026 (~23:50): Scotland's water authorisations, three check lines on SEPA's register (tidy 1a)
 Rob, 6 Dec 21:38: include the registrations (septic tanks too), points named by activity and never by address, no holder
 field, counted by kind, distances to the band, a partial-source caveat, 1 km, Scotland only.
@@ -2267,7 +2277,7 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
       `onDeleted` take Terra Draw's events (registered in `ws/map.js` `start`).
     - `ws/map.js` `start` puts `window.__ws = { map, draw, … }` on the page for the browser checks, which drive
       MapLibre and Terra Draw directly (`scripts/browser-*.mjs`).
-    - `ws/state.js` holds `W.draw`, so any file could reach Terra Draw; only the rule stops it (no test yet).
+    - `ws/state.js` holds `W.draw`, so any file could reach Terra Draw; `test/workspace.test.mjs` stops it (8 Dec).
     - `js/findings.js` `colourExpression` builds a MapLibre style expression for the findings layer; `BASEMAP` (a
       MapLibre style address) goes from `ws/map.js` to the service panel.
     - Not in the workspace: the report, sheet and series pages use MapLibre for their basemap (`js/basemapwarp.js`,
