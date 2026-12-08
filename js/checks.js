@@ -5,23 +5,15 @@
 
 import { sampledAnswers, sampledWhy, completeWithinKm } from "./query.js";
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
-import { dist as uDist, distBoth, localise } from "./units.js";
-import { isOnSite, whereWords, relationPart as relOf } from "./relation.js";
+import { localise } from "./units.js";
+import { isOnSite, relationPart as relOf } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
+import { REASONS, statementOf, line as statementLine } from "./statement.js";
 import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
 
 export const STATES = { found: "found", none: "none found", not_checked: "not checked" };
-// Why a check wasn't checked. "no_check" is for a topic, not a check: nothing standard checks it yet.
-export const REASONS = {
-  no_source: "no source for this region",
-  capped: "only a sample came back, with nothing in reach",
-  partly: "only partly checked",
-  pending: "source on its way",
-  not_published: "not published as GIS data",
-  licence: "licence",
-  failed: "the source didn't answer",
-  no_check: "no standard check yet",
-};
+// Why a check wasn't checked: the statement's (js/statement.js), kept here for callers.
+export { REASONS };
 
 const overlaps = (a, b) => !(a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > b[3]);
 
@@ -498,43 +490,9 @@ export function fromValue(plan, { text, value = null, meta = {} }) {
   return { ...base(plan), state: "found", text, ...(value ? { value } : {}), source: srcOf(plan, meta) };
 }
 
-// One line per check, for the card, the report, the analyst and the share link.
-const kmMetric = (v) => (v < 1 ? `${Math.round(v * 1000)} m` : `${+(+v).toFixed(1)} km`);
-// units: the reader's ("metric" by default, as the record and the sealed judge read it); both: give each distance in
-// the reader's units with the metric value beside it, for the conversation agent (it quotes, never converts).
-export function checkLine(r, { nearest: withNearest = true, units = "metric", both = false } = {}) {
-  const km = units === "metric" ? kmMetric : both ? (v) => distBoth(v, units) : (v) => uDist(v, units);
-  if (r.state === "not_checked") return `not checked: ${r.why || REASONS[r.reason] || "no reason given"}`;
-  if (r.answer === "value_at_site") return r.text || "read";
-  if (r.answer === "classes") {
-    const where = r.search_area ? "in the search area" : "on the site";
-    if (r.state === "none") return `none ${r.reach_km > 0 ? `within ${km(r.reach_km)}` : where}`;
-    const on = (r.classes || []).filter((c) => c.on_site).map((c) => `${c.label}${c.coverage ? ` (${c.coverage < 0.005 ? "under 1" : Math.round(c.coverage * 100)}%)` : ""}`);
-    const near = (r.classes || []).filter((c) => !c.on_site).map((c) => `${c.label} ${c.nearest_km > 0 ? `at ${km(c.nearest_km)}` : "at the edge"}`);
-    return [on.length ? `${where}: ${on.join(", ")}` : r.on_site_unclear ? `${where}: not clear (only a sample came back)` : `none ${where}`, near.length ? `nearby: ${near.join(", ")}` : null].filter(Boolean).join("; ");
-  }
-  if (r.irz) {
-    if (!r.inside) return "the site isn't in a risk zone";
-    const hit = r.irz.filter((x) => x.consult);
-    return hit.length ? `inside a risk zone; consult Natural England for: ${hit.map((x) => x.category.toLowerCase()).join(", ")}` : "inside a risk zone; no consultation needed for this kind of development";
-  }
-  const where = r.reach_km === 0 ? `inside or touching the ${r.search_area ? "search area" : "site"}` : `within ${km(r.reach_km)}${r.reach_wanted_km ? ` (of ${km(r.reach_wanted_km)}: the tools fetch to ${km(r.reach_km)})` : ""}`;
-  if (r.answer === "inside") {
-    if (!r.inside) return `the site isn't inside one${r.next_to ? ` (${r.next_to.name} is next to it, ${r.next_to.distance_km > 0 ? km(r.next_to.distance_km) : "touching its edge"})` : ""}`;
-    const share = r.site_share == null || r.nearest?.around ? "" : r.site_share >= 0.995 ? ", all of it" : `, about ${r.site_share >= 0.01 ? `${Math.round(r.site_share * 100)}%` : "under 1%"} of it`;
-    return `the ${r.search_area ? "search area" : "site"} is inside ${r.zones > 1 ? `${r.zones} zones, among them ${r.nearest?.name || "one"}` : r.nearest?.name || "one"}${r.nearest?.around ? " (a wide area it lies within)" : ""}${share}`;
-  }
-  if (r.state === "none") return r.only_partial ? `none found ${where} in the records read (${r.partial}); the records are partial, so this isn't a clear answer` : `none found ${where}${r.partial ? ` (partial records: ${r.partial})` : ""}`;
-  const onSite = r.search_area ? "in the search area" : "on site";
-  // Bands in the reader's units: the imperial ladder's own where the run counted it; an older run's metric bands
-  // with their words converted otherwise.
-  const bands = units === "imperial" && r.bands_imperial ? r.bands_imperial : r.bands || [];
-  const bandWords = (b) => (units === "metric" || bands === r.bands_imperial ? b.label : bandLabel(b.from_km, b.to_km, units));
-  const bits = bands.filter((b) => b.count).map((b) => `${b.count} ${b.from_km == null ? onSite : `at ${bandWords(b)}`}${b.from_km === 0 && r.adjacent ? ` (${r.adjacent} next to the site)` : ""}`);
-  const words = !r.search_area && r.nearest && whereWords(r.nearest, km);
-  const nearest = withNearest && r.nearest ? `; nearest ${r.nearest.name}${r.nearest.around ? " (around the site)" : words ? ` (${words})` : r.nearest.distance_km > 0 ? `, ${km(r.nearest.distance_km)}` : ` (${onSite})`}` : "";
-  if (r.around) bits.push(`${r.around} around the site`);
-  return `${r.count}${r.capped ? "+" : ""} ${where}${bits.length ? ` (${bits.join(", ")})` : ""}${nearest}`;
+// One line per check, for the card, the report, the analyst and the share link: the statement's (js/statement.js).
+export function checkLine(r, opts = {}) {
+  return statementLine(statementOf(r), opts);
 }
 
 // The decision rule, in terms of checks (replaces "no biodiversity source was checked"): a topic can't be called
