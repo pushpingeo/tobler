@@ -12,7 +12,7 @@
 //   partial   some tiles, pages or regions weren't read;
 //   failed    it didn't answer: the answer's not_checked says why.
 
-import { kmMetric as dist } from "./statement.js";
+import { kmMetric as dist } from "./units.js";
 
 export const COMPLETENESS = ["complete", "capped", "partial", "failed"];
 

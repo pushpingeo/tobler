@@ -7,7 +7,7 @@
 // checkLine here unchanged (`line`); the other readers move to it in later commits.
 
 import { bandLabel } from "./reach.js";
-import { dist as uDist, distBoth, localise, shareWords } from "./units.js";
+import { dist as uDist, distBoth, localise, shareWords, kmMetric } from "./units.js";
 import { whereWords } from "./relation.js";
 
 // Why a check wasn't checked, when the check itself doesn't say. "no_check" is for a topic, not a check.
@@ -43,7 +43,11 @@ export function statementOf(r = {}) {
   }
   return { ...common, ...reach, kind: "count", none: r.state === "none", only_partial: !!r.only_partial, partial: r.partial || null,
     count: r.count, at_least: !!r.capped, bands: r.bands || [], bands_imperial: r.bands_imperial || null, adjacent: r.adjacent || 0,
-    around: r.around || 0, nearest: r.nearest || null, presence: r.presence || [] };
+    around: r.around || 0, nearest: r.nearest || null, presence: r.presence || [],
+    // A found check whose counted layers sent only a sample (a network beside it is present): the counted part isn't
+    // checked, and says so (Fable, finished step; invariant 12).
+    ...(r.sampled ? { sampled: r.sampled, reason: "capped", why: r.why || null } : {}), ...(r.none_within_km != null ? { none_within_km: r.none_within_km } : {}),
+    ...(r.partly ? { partly: r.partly } : {}) };
 }
 
 // A network layer present (the statement step, Rob's wording of 7 Dec): "on the site (18% of it), and present out to
@@ -51,14 +55,15 @@ export function statementOf(r = {}) {
 // 5 km, nearest 1.2 km. …". short: the clause after a count ("also Natuurnetwerk Nederland present, nearest 0.4 km").
 function presenceWords(p, st, km, { short = false } = {}) {
   const share = p.site_share != null ? ` (${p.at_least ? "at least " : ""}${p.site_share >= 0.995 ? "all" : shareWords(p.site_share)} of it)` : "";
-  const near = p.nearest_km != null ? `nearest ${p.nearest_km > 0 ? km(p.nearest_km) : "at the edge"}${p.nearest_name ? ` (${p.nearest_name})` : ""}` : "";
-  if (short) return p.on_site ? `${p.name} on the site${share}` : `${p.name} present${near ? `, ${near}` : ""}`;
+  // From a sample, the nearest is the nearest that came back, not a backed nearest (invariant 12).
+  const near = p.nearest_km != null ? `nearest${p.at_least ? " in the sample" : ""} ${p.nearest_km > 0 ? km(p.nearest_km) : "at the edge"}${p.nearest_name ? ` (${p.nearest_name})` : ""}` : "";
+  if (short) return p.on_site ? `${p.name} on the site${share}` : `${p.name} present${p.at_least ? " (only a sample came back)" : ""}${near ? `, ${near}` : ""}`;
   const are = /^[^(,]*\b(areas|zones|sites|parcels|patches)\b/i.test(p.name) ? "are" : "is";
   const why = `${p.name} ${p.why.replace(/^is /, `${are} `)}, so ${are === "are" ? "they aren't" : "it isn't"} counted.`;
   const reach = st.reach_km > 0 ? km(st.reach_km) : null;
   const onSite = st.search_area ? "in the search area" : "on the site";
-  if (p.on_site) return `${onSite}${share}${reach ? `, and present out to ${reach}` : ""}. ${why}`;
-  return `none ${onSite}${p.at_least ? " in the sample that came back" : ""}; present${reach ? ` within ${reach}` : ""}${near ? `, ${near}` : ""}. ${why}`;
+  if (p.on_site) return `${onSite}${share}${reach && p.off_site ? `, and present out to ${reach}` : ""}. ${why}`;
+  return `none ${onSite}${p.at_least && !p.site_clear ? " in the sample that came back" : ""}; present${reach ? ` within ${reach}` : ""}${near ? `, ${near}` : ""}. ${why}`;
 }
 
 // The nearest a check stands for: its counted nearest, or a network layer's when that's nearer (on the site, 0). For
@@ -99,7 +104,7 @@ export function whyOf(st, { units = "metric", both = false } = {}) {
 // false leaves the nearest out (the analyst's baseline line lists its own).
 // How much of the site a class covers: "all of it", "18%", "under 1%".
 const coverWords = (v) => (v >= 0.995 ? "all of it" : shareWords(v));
-export const kmMetric = (v) => (v < 1 ? `${Math.round(v * 1000)} m` : `${+(+v).toFixed(1)} km`);
+export { kmMetric };
 export function line(st, { nearest: withNearest = true, units = "metric", both = false } = {}) {
   const km = units === "metric" ? kmMetric : both ? (v) => distBoth(v, units) : (v) => uDist(v, units);
   // A sample asked again close in and whole there (Rob, 8 Dec ~17:50: no new state): "not checked beyond 100 m: none
@@ -124,7 +129,13 @@ export function line(st, { nearest: withNearest = true, units = "metric", both =
     return `the ${st.search_area ? "search area" : "site"} is inside ${st.zones > 1 ? `${st.zones} zones, among them ${st.name || "one"}` : st.name || "one"}${st.around ? " (a wide area it lies within)" : ""}${share}`;
   }
   // Network layers present: alone, Rob's sentence; beside a count, a clause after it.
-  if (st.presence?.length && !st.count) return st.presence.map((p) => presenceWords(p, st, km)).join(" ");
+  if (st.presence?.length && !st.count) {
+    // The counted layers' own answer, after the network's: a sample or partial records are never a quiet none.
+    const rest = st.sampled ? ` Other sites: not checked${st.none_within_km != null ? ` beyond ${km(st.none_within_km)}` : ""}: ${whyOf(st, { units, both })}.`
+      : st.partly ? ` Other sites: not checked (${st.partly}).`
+      : st.partial ? ` Other sites: none found in the records read (partial records: ${st.partial}).` : "";
+    return `${st.presence.map((p) => presenceWords(p, st, km)).join(" ")}${rest}`;
+  }
   const also = st.presence?.length ? `; also ${st.presence.map((p) => presenceWords(p, st, km, { short: true })).join("; also ")}` : "";
   if (st.none) return st.only_partial ? `none found ${where} in the records read (${st.partial}); the records are partial, so this isn't a clear answer` : `none found ${where}${st.partial ? ` (partial records: ${st.partial})` : ""}`;
   const onSite = st.search_area ? "in the search area" : "on site";
@@ -193,8 +204,11 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
     // A network layer present: on the site with its share, or "present" in its nearest's band (Rob, 7 Dec).
     for (const p of st.presence) {
       if (p.on_site) onSite.push({ ...base, line: presenceWords(p, st, km, { short: true }) });
-      else if (p.nearest_km != null) into(...bandOf(p.nearest_km), { ...base, line: `present: ${p.name}, nearest ${p.nearest_km > 0 ? km(p.nearest_km) : "at the edge"}`, nearest_km: p.nearest_km });
+      else if (p.nearest_km != null) into(...bandOf(p.nearest_km), { ...base, line: `present${p.at_least ? " (only a sample came back)" : ""}: ${p.name}, nearest${p.at_least ? " in the sample" : ""} ${p.nearest_km > 0 ? km(p.nearest_km) : "at the edge"}`, nearest_km: p.nearest_km });
     }
+    // The counted layers sent only a sample (a network beside them is present): they're in the not-checked list too.
+    if (st.sampled) notChecked.push({ ...base, why: `${st.none_within_km != null ? `beyond ${km(st.none_within_km)}: ` : ""}${pageWhy(st)}`, must: st.must });
+    else if (st.partly && !st.count && st.presence.length) notChecked.push({ ...base, why: st.partly, must: st.must });
   }
   const around = [...bands.values()].sort((a, b) => a.from_km - b.from_km || a.to_km - b.to_km)
     .map((b) => ({ ...b, items: b.items.sort((x, y) => x.nearest_km - y.nearest_km || x.label.localeCompare(y.label)) }));
@@ -209,16 +223,28 @@ export function cellsOf(st) {
   if (st.partial) q.push(`partial records: ${st.partial}`);
   if (st.unclear) q.push("on the site: not clear (only a sample came back)");
   if (st.partly) q.push(`partly checked: ${st.partly}`);
-  for (const p of st.presence || []) q.push(`${p.name} present (not counted: ${p.why.replace(/^is /, "")}): ${p.on_site ? `on the site${p.site_share != null ? `, ${p.at_least ? "at least " : ""}${shareWords(p.site_share)} of it` : ""}` : `nearest ${Math.round(p.nearest_km * 1000)} m`}`);
-  return { count: st.kind === "count" ? st.count ?? null : st.kind === "classes" ? (st.on.length + st.near.length) || null : null,
-    count_is: st.kind === "count" && st.count != null ? (st.at_least ? "at least" : "exact") : "",
-    nearest: st.nearest?.name || "", nearest_km: st.nearest?.distance_km ?? null, qualifiers: q.join("; ") };
+  if (st.kind === "count" && st.sampled) q.push(`counted layers not checked: ${whyOf(st)}`);
+  for (const p of st.presence || []) {
+    const where = p.on_site ? `on the site${p.site_share != null ? `, ${p.at_least ? "at least " : ""}${shareWords(p.site_share)} of it` : ""}`
+      : p.nearest_km != null ? `nearest${p.at_least ? " in the sample" : ""} ${Math.round(p.nearest_km * 1000)} m` : "around the site";
+    q.push(`${p.name} present (not counted: ${p.why.replace(/^is /, "")})${p.at_least ? " (only a sample came back)" : ""}: ${where}`);
+  }
+  // A check answered by a network alone has no count: blank, not "0, exact". Its nearest is the network's.
+  const counted = st.kind === "count" && st.count != null && !(st.count === 0 && st.presence?.length);
+  const n = st.kind === "count" ? nearestOf({ nearest: st.nearest, presence: st.presence }) : st.nearest;
+  return { count: counted ? st.count : st.kind === "classes" ? (st.on.length + st.near.length) || null : null,
+    count_is: counted ? (st.at_least ? "at least" : "exact") : "",
+    nearest: n?.name || "", nearest_km: n?.distance_km ?? null, qualifiers: q.join("; ") };
 }
 
 // Whether two runs' checks give the same answer, as values (the words can change between versions: a re-run's diff
 // must not show a rewording as a change). The reason's words are left out; what it rests on (sampled, how far whole)
 // is kept.
 export function sameAnswer(a, b) {
-  const key = (c) => { const { why, label, id, topic, must, ...v } = statementOf(c); return JSON.stringify(v); };
-  return key(a) === key(b);
+  const val = (c) => { const { why, label, id, topic, must, ...v } = statementOf(c); return v; };
+  const x = val(a), y = val(b);
+  // A field only one record has (an older run before sampled or presence) isn't a change.
+  const keys = Object.keys(x).filter((k) => k in y && (x[k] != null) === (y[k] != null));
+  if (keys.some((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]))) return line(statementOf(a)) === line(statementOf(b));
+  return true;
 }

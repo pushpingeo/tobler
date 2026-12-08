@@ -84,7 +84,7 @@ await t("a link keeps a capped none's values", async () => {
 });
 
 // Commit 4: the network answer.
-const nnnOn = { name: "Natuurnetwerk Nederland (NNN)", why: "is a network of parcels", on_site: true, site_share: 0.18 };
+const nnnOn = { name: "Natuurnetwerk Nederland (NNN)", why: "is a network of parcels", on_site: true, site_share: 0.18, off_site: true };
 const nnnCheck = { id: "bio.national-sites", label: "Nationally designated sites", topic: "biodiversity", must: true, state: "found", answer: "count_by_band", reach_km: 5, count: 0, bands: [], presence: [nnnOn] };
 await t("a network on the site reads in Rob's words, and a flag citing the check classes on the site", () => {
   assert.equal(line(statementOf(nnnCheck)), "on the site (18% of it), and present out to 5 km. Natuurnetwerk Nederland (NNN) is a network of parcels, so it isn't counted.");
@@ -111,4 +111,50 @@ await t("a network's nearest keeps its own name when it has one (R11: Windy Hill
   const r = fromSources(plan, [{ source: { osm: "homes", kind: "network", region: "World" }, features: [f("Windy Hill", 0.013), f("Homes (residential land)", 0.26, true)], meta: { dataset: "OpenStreetMap: residential land (completeness varies)" } }]);
   assert.equal(r.presence[0].nearest_name, "Windy Hill");
   assert.match(line(statementOf(r)), /nearest 13 m \(Windy Hill\)\. Residential land in OpenStreetMap is mapped as patches/);
+});
+
+// Fable's finished-step review: a network mustn't hide the counted layers' gaps; a capped network says so.
+await t("a network beside a counted layer that sent only a sample, or didn't answer, says so (invariant 12)", () => {
+  const base = { ...nnnCheck, presence: [{ ...nnnOn, on_site: false, off_site: true, site_share: undefined, nearest_km: 1 }] };
+  const sampled = { ...base, sampled: { dataset: "N2000", limit: 500 }, why: "x" };
+  assert.match(line(statementOf(sampled)), /Other sites: not checked: N2000 sent back only part/);
+  assert.ok(pageOneOf({ checks: [sampled] }).notChecked.length === 1);
+  assert.match(cellsOf(statementOf(sampled)).qualifiers, /counted layers not checked/);
+  assert.match(line(statementOf({ ...base, partly: "Other didn't answer" })), /Other sites: not checked \(Other didn't answer\)/);
+  assert.equal(cellsOf(statementOf(base)).count_is, "", "no count when only a network answers");
+  assert.equal(line(statementOf({ ...nnnCheck, presence: [{ ...nnnOn, off_site: false }] })), "on the site (18% of it). Natuurnetwerk Nederland (NNN) is a network of parcels, so it isn't counted.");
+});
+await t("a capped network: the nearest is the sample's; whole close in, the site's none is plain", () => {
+  const p = { name: "NNN", why: "is a network of parcels", on_site: false, off_site: true, nearest_km: 1, at_least: true };
+  const c = (x) => ({ ...nnnCheck, presence: [x] });
+  assert.match(line(statementOf(c(p))), /^none on the site in the sample that came back; present within 5 km, nearest in the sample 1 km/);
+  assert.match(line(statementOf(c({ ...p, site_clear: true }))), /^none on the site; present within 5 km, nearest in the sample 1 km/);
+  assert.match(pageOneOf({ checks: [c(p)] }).around[0].items[0].line, /^present \(only a sample came back\)/);
+});
+await t("a re-run's diff: an older record without the new values, or a nearest that moves inside its rounding, isn't a change", async () => {
+  const { checksChanged } = await import("../js/checks.js");
+  const { sampled, ...old } = capNone;
+  assert.deepEqual(checksChanged([old], [capNone]), []);
+  const n = (km) => ({ id: "x", label: "X", state: "found", answer: "count_by_band", reach_km: 5, count: 1, bands: [], nearest: { name: "A", distance_km: km } });
+  assert.deepEqual(checksChanged([n(2.0401)], [n(2.0404)]), []);
+});
+
+await t("a network with many parcels on a big site doesn't freeze the page (Fable: 3,000 took 23 s)", async () => {
+  const { fromSources } = await import("../js/checks.js");
+  const plan = { check: { id: "bio.national-sites", label: "N", answer: "count_by_band", topic: "biodiversity" }, reach_km: 5, source: {} };
+  const sq = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
+  const parcels = [];
+  for (let i = 0; i < 40; i++) for (let j = 0; j < 25; j++) parcels.push({ name: "NNN", unnamed: true, distance_km: 0, relation: "within", site_share: 0.0009, geometry: sq(4.7 + i * 0.002, 52.1 + j * 0.002, 0.0015), extra: {} });
+  const t0 = Date.now();
+  const r = fromSources(plan, [{ source: { kind: "network", atlas_id: "a", record: { title: "NNN" } }, features: parcels, meta: { dataset: "NNN" } }], undefined, { site: { type: "Feature", geometry: sq(4.69, 52.09, 0.1) } });
+  assert.ok(Date.now() - t0 < 2000, `${Date.now() - t0} ms`);
+  assert.ok(r.presence[0].on_site && r.presence[0].site_share > 0.8);
+});
+await t("the run card counts lines as the link does: a row in two entities is one line", async () => {
+  const { lineKeys } = await import("../js/lines.js");
+  const rows = [{ fid: "E1", entities: ["e:b"] }, { fid: "E2", entities: ["e:a", "e:b"] }, { fid: "E3", entities: ["e:a"] }];
+  const k = lineKeys(rows);
+  assert.equal(new Set(rows.map((r) => k.get(r))).size, 1);
+  const src = (await import("node:fs")).readFileSync(new URL("../js/ws/runcard.js", import.meta.url), "utf8");
+  assert.ok(/lineKeys\(/.test(src) && !/lineKey\(f\.properties\)/.test(src));
 });

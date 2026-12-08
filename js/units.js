@@ -60,6 +60,9 @@ export function dist(km, units = current) {
   return units === "nautical" ? `${fmtNum(m / M_PER.nmi)} nm` : `${fmtNum(+km)} km`;
 }
 
+// A distance in the record's metric words, for metric readers and words stored in the record: "700 m", "2.1 km".
+export const kmMetric = (v) => (v < 1 ? `${Math.round(v * 1000)} m` : `${+(+v).toFixed(1)} km`);
+
 // A share as words, for every reader (the statement step: four formatters became one): "all", "18%", "under 1%".
 export const shareWords = (v) => (v >= 0.995 ? "all" : v >= 0.01 ? `${Math.round(v * 100)}%` : "under 1%");
 

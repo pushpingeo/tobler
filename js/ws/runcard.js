@@ -5,7 +5,8 @@ import { runReply, runShown } from "../runreply.js";
 import { offerSummary } from "../bringin.js";
 import { callClaude, LimitReached } from "../claude.js";
 import { topicInfo } from "../findings.js";
-import { evidenceWithin, flagBeyond, reassess, isArea, lineKey } from "../ntrrun.js";
+import { evidenceWithin, flagBeyond, reassess, isArea } from "../ntrrun.js";
+import { lineKeys } from "../lines.js";
 import { distanceNote, netWords } from "../developable.js";
 import { groupGaps, gapSummary, GAP_GROUPS } from "../gaps.js";
 import { checksView, noCheckGap } from "../checks.js";
@@ -644,7 +645,8 @@ function paintReach(entry) {
   const found = within.filter((f) => !f.properties.surrounds);
   // Counted as lines, as re-assess reads them: since step 3 each radon cell or flood polygon is its own row, and 116
   // cells of one class on site are one finding (Fable). Entities replace this at step 5.
-  const lines = (fs) => new Set(fs.map((f) => lineKey(f.properties))).size;
+  // Rows sharing any entity are one line, as the link and re-assess count them (js/lines.js lineKeys).
+  const lines = (fs) => ((keys) => new Set(fs.map((f) => keys.get(f.properties))).size)(lineKeys(fs.map((f) => f.properties)));
   const n = lines(found);
   const on = lines(found.filter((f) => !(f.properties.distance_km > 0)));
   const where = km === 0 ? (r.extent === "inside" && entry.area ? (r.site.role === "search_area" ? "inside the search area or touching its edge" : "inside the area or touching its edge") : here) : U.dist(km);
