@@ -32,7 +32,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.click("#drawbtn");
   await page.click('#tools [data-mode="point"]');
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.add("collapsed"));
-  const mapBox = await page.evaluate(() => { const r = document.querySelector(".maplibregl-canvas").getBoundingClientRect(); return { x: r.right - 120, y: r.top + 160 }; });
+  // On Linlithgow, where the faked address lookup says it is (8 Dec: a fixed corner of the screen was Siberia on the
+  // old world view and became the North Sea once the map opened on the UK).
+  const mapBox = await page.evaluate(() => { const ws = window.__ws; const p = ws.map.project([-3.6, 55.975]); const r = ws.map.getCanvas().getBoundingClientRect(); return { x: r.left + p.x, y: r.top + p.y }; });
   await page.mouse.click(mapBox.x, mapBox.y);
   await page.waitForFunction(() => /near Linlithgow/.test(document.querySelector(".shape h2 .name")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
   await openPanel();

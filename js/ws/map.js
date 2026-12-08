@@ -22,6 +22,7 @@ import { refreshCard } from "./cards.js";
 import { el, note, activity } from "./chat.js";
 import { setSheet } from "./sheet.js";
 import { mapCredits } from "../attribution.js";
+import { startViewFor, browserTimeZone } from "../startview.js";
 import { shapeMeasure, measureText, labelAt } from "../measures.js";
 export const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
 
@@ -98,11 +99,18 @@ function noMap(why) {
   const say = document.getElementById("say");
   if (say) { say.disabled = true; say.placeholder = "The map can't start in this browser, so Tobler can't run here"; }
 }
+let startView = null; // where the map opened, and why (js/startview.js)
+// Double-click (or a double tap on a trackpad) zooms in while the map is at rest. Terra Draw turns it off for
+// every mode it starts, select included, because a double click finishes a line in its drawing modes; so it's
+// turned back on whenever the tool returns to select (8 Dec).
+export function doubleClickZoom(on) { if (map) on ? map.doubleClickZoom.enable() : map.doubleClickZoom.disable(); }
 export function initMap() {
   if (!hasWebGL()) return noMap("this browser has switched off or doesn't support");
   try {
     map = new maplibregl.Map({
-      container: "map", style: BASEMAP, center: [8, 30], zoom: 1.6, attributionControl: false,
+      // Opens on the country the browser's time zone points to (the UK when it points elsewhere), clear of the chat
+      // panel (Rob, 8 Dec). A restored project fits to its places after this.
+      container: "map", style: BASEMAP, bounds: (startView = startViewFor(browserTimeZone())).bounds, fitBoundsOptions: { padding: fitPadding() }, attributionControl: false,
       boxZoom: false, // Shift-drag rotates a selected shape instead
     });
   } catch (e) { map = null; return noMap(`couldn't start here (${String(e?.message || e).slice(0, 80)})`); }
@@ -281,7 +289,7 @@ function start() {
   W.draw.on("select", onSelect);
   W.draw.on("deselect", () => onSelect(null));
   setMode("select");
-  window.__ws = { map, draw: W.draw, places, ref, host, runs, project: () => project, clickPlace: (id) => onSelect(id) }; // for testing in the browser console
+  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, project: () => project, clickPlace: (id) => onSelect(id) }; // for testing in the browser console
   restoreProject();
 }
 

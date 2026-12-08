@@ -5,7 +5,7 @@ import * as G from "../geometry.js";
 import * as R from "../reference.js";
 import { settlementNear } from "../gazetteer.js";
 import { W, $, C, store, applyColourCss, places, counts } from "./state.js";
-import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured } from "./map.js";
+import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClickZoom } from "./map.js";
 import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
@@ -149,6 +149,7 @@ export let SELECTED_HINT;
 
 export function setMode(mode) {
   W.draw.setMode(mode);
+  doubleClickZoom(mode === "select");
   document.querySelectorAll(".tools [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
   if (mode !== "select") openTray(true);
   showHint();

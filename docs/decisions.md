@@ -4,6 +4,24 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 8 Dec 2026 (~18:20): the map opens on the person's country; double-click zooms (Rob)
+- **Start view from the browser's time zone** (`js/startview.js`, Rob chose it over IP country and the location
+  prompt): `Intl…resolvedOptions().timeZone` picks the UK, the Netherlands, the US (Alaska and Hawaii their own) or
+  Australia; any other zone, or none, opens on the UK. No prompt, no request, nothing leaves the browser. Zones shared
+  with other countries (America/Toronto, Europe/Brussels) aren't mapped. It's only a starting view, fitted with the
+  same padding as `fitTo` so the country sits clear of the chat panel; it never says which country a place is in
+  (invariant 2 untouched), and a restored project still fits to its places. Cloudflare's IP country is the next step
+  if time zones mislead too often (ask first: it's visitor data).
+- **Double-click zoom on at rest.** Terra Draw turns MapLibre's double-click zoom off for every mode it starts,
+  select included, and on only when a mode stops, so with select as the resting mode it was off all the time.
+  `setMode` in `ws/places.js` now calls `doubleClickZoom(mode === "select")` (new in `ws/map.js`): on at rest and
+  while adjusting, off while drawing, where a double click belongs to the tool.
+- `scripts/browser-startview.mjs` (new): each market's zone, a non-market zone, desktop, a 1024 px laptop and phone;
+  double click zooms at rest, not while drawing, and again after. `browser-ux` dropped its point at a fixed screen
+  corner (Siberia on the old world view, the North Sea now); it now drops it on Linlithgow, where its faked address
+  lookup says it is.
+
+
 ## 8 Dec 2026 (~19:30): the statement: one writer for a check's answer; the network answer (merged to main on Rob's go, ~19:30, rebased onto the tidy)
 Design, Fable's two reviews, Rob's answers: `claude/statement-design-2026-12-08.md`. Eight commits from `4dbb678`, each
 gated against the tip before it (`gate-2026-12-08-statement-base`, `-c1` … `-c8`; c3's own run hit an R1 OpenStreetMap
