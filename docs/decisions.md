@@ -25,6 +25,13 @@ Rob, 8 Dec ~07:00: when a query hits its limit, re-ask close in, so a whole clos
   real "none within K (of R)" waits for the statement step. A class check whose close-in answer was whole no longer says
   "on the site: not clear". **None cases only** in this step: a capped layer that already gave a check something isn't
   asked again, so found counts don't move here (Rob: their own gated step).
+- **Words (consultant review, `09b7931`):** "not checked: none within 100 m (complete data); from 100 m to 500 m
+  <layer> sent only part of what it holds (its first 500), so that band isn't a clear none". The reviewer would like a
+  "partly checked (to 100 m)" state that stays in the gaps list: for Rob, with the statement step.
+- **Gate** `gate-2026-12-08-closein-step4` against `…-closein-base`: 61 of 61, no regressions, 392 of 397 checks
+  identical (two Overpass error timings; three OpenStreetMap-copy "nearest" picks among on-site streams, counts
+  identical, code not touched). R6 surface water: asked again at 100 m, 500 came back again, still "not clear".
+  Replays: Adelaide 40 of 40, Otterlo 38 of 38 identical; Nieuwkoop not comparable (different anchor each run).
 - **Fixed with it (Fable):** the share link dropped `on_site_unclear`, `partial` and `only_partial` (step 2's "on the
   site: not clear" read "none on the site" in a shared report); kept now, with `none_within_km`.
 - **Tests:** `query.test.mjs` (6), `data.test.mjs` (2: the rungs against a fake atlas, a failed or capped close-in,
