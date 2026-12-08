@@ -45,8 +45,9 @@ the design (below). Built on `consolidation-query`: main `5630ccc` plus the capp
   source; fault 77's own route didn't occur in the UK set.
 - **Live replays on main and the branch** (try-requests, Nieuwkoop, Adelaide Town Hall, Otterlo by coordinates):
   38 of 38, 35 of 35 and 38 of 38 checks identical.
-- Not run: browser checks (no page code changed, but the card's class line and gap list did: `browser-cards` and
-  `browser-fixtures` before merging), `web/`, `worker/`, MCP engine tests. Waits for Rob's look before main.
+- Browser checks on `39ea310`: `browser-cards` 14/14, `browser-fixtures` 47/47, `browser-run-card` and
+  `browser-osmcopy` pass. Not run: `web/`, `worker/`, MCP engine tests (need `tobler-skills` at `worker/private`), the
+  phone. Waits for Rob's look before main.
 
 ## 7 Dec 2026 (~23:50): Scotland's water authorisations, three check lines on SEPA's register (tidy 1a)
 Rob, 6 Dec 21:38: include the registrations (septic tanks too), points named by activity and never by address, no holder
