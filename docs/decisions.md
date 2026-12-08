@@ -2,6 +2,29 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026 (~09:30): the entity, step 2: features join the evidence by candidate id (branch `consolidation-entity`)
+Route: `claude/entity-design-2026-12-08.md`, step 2 ("carry the id down both streams; expect no answer change"). On
+top of `consolidation-query-2`.
+- `capture` (`openRun`) records `cidFid`: each candidate id (C1…, from `get_data`'s keep) → the evidence id it became,
+  for new and already-seen rows. `fetchLayers` keeps `cid` on each layer answer's features.
+- `answerLayerChecks`: the analyst's nearest names (`featsOf`) are the evidence rows of the check's own features, by
+  id; features without a cid (OpenStreetMap, until its step) fall back to the title join.
+- **Fable's review** found the card's own list (`traceChecks` `fidOf`) still joined by title, name and distance, and
+  wrong today: two same-named points at one distance (SEPA septic tanks a metre apart) are two evidence rows since tidy
+  1a, but both members got the second row's id. Reproduced in a test (E2, E2), fixed (by cid; OSM keeps the old key).
+  This is the one intended change: map ids on a card's list for such points.
+- **Expected answer change: none** on today's catalogue (Fable scanned it: no two atlas layers share a title; SEPA's
+  two-name-field layer has disjoint filters). Gate below.
+- Tests: the join by id with two same-title layers (fails on the old code: England's check took Wales's "Tower"); end
+  to end, every counted feature has an evidence id and two same-named points keep two; the candidate id doesn't reach
+  the record.
+- **A slip:** the branch was force-pushed once (rebased onto the query branch's wording commit; `-f` replaced
+  `d651453` about 40 minutes after it was first pushed). The old commit is kept as `consolidation-entity-before-rebase`;
+  from then on, merges only.
+- Still joined by title, for step 4 (they need a query id on evidence): brought-in nearest and `summarise` in
+  `traceChecks`, `citations` in `js/datapack.js`, `dsCheck` in `js/relevance.js`, `js/gaps.js`. `rawFound` in `openRun`
+  is written and never read (removing it is a deletion: for Rob).
+
 ## 8 Dec 2026 (~08:30): the query, step 4: a capped layer asked again close in (branch `consolidation-query-2`)
 Rob, 8 Dec ~07:00: when a query hits its limit, re-ask close in, so a whole close-in answer can say "none within X";
 "not checked (capped)" stays the fallback. Design reviewed cold by Fable first (`claude/query-design-2026-12-08.md`).
