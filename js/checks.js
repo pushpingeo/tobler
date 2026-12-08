@@ -6,7 +6,7 @@
 import { sampledAnswers, sampledOf, completeWithinKm } from "./query.js";
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { localise } from "./units.js";
-import { isOnSite, relationPart as relOf, entityRelation, zonesAtSite } from "./relation.js";
+import { isOnSite, relationPart as relOf, entityRelation, zonesAtSite, partDistancesKm } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
 import { REASONS, statementOf, line as statementLine, sampledWords, sameAnswer } from "./statement.js";
 import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
@@ -243,7 +243,7 @@ export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
   if (adjacent) out.adjacent = adjacent;
   // Nearest: something on the site first, then the closest off it.
   const near = [...onSite].sort(nearer)[0] || [...rest].sort(nearer)[0] || [...around].sort(nearer)[0];
-  if (near) out.nearest = { name: near.name, distance_km: near.around_site ? 0 : near.distance_km, ...(near.around_site ? { around: true } : relOf(near)) };
+  if (near) out.nearest = { name: near.name, distance_km: near.around_site ? 0 : near.distance_km, ...(near.around_site ? { around: true } : relOf(near)), ...(near.precision_m ? { precision_m: near.precision_m } : {}) };
   out.state = within.length ? "found" : "none";
   return out;
 }
@@ -307,7 +307,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
       items.push({ ...x, code, src: si, layer: layerOf(a.source), kind: kindOf(plan, a.source), scheme: a.source.id_scheme || null, part: trusted ? x.part || null : null,
         dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: [x.part, ...pieces.map((p) => p.part)].filter(Boolean),
         ...(whole ? { geometry: whole.geometry, bbox: whole.bbox, own_geometry: x.geometry, own_bbox: x.bbox } : {}),
-        piece_refs: pieces.map((p) => ({ osm_key: p.osm_key })), ...(a.query ? { query: a.query } : {}) });
+        piece_refs: pieces.map((p) => ({ osm_key: p.osm_key })), ...(a.query ? { query: a.query } : {}), ...(a.source.precision_m ? { precision_m: a.source.precision_m } : {}) });
     }
   }
   // A line layer's unnamed pieces are one line where they share a point (as OpenStreetMap's are, in js/osmchecks.js),
@@ -363,7 +363,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     .sort((a, b) => (a.around_site ? 1e9 : a.distance_km) - (b.around_site ? 1e9 : b.distance_km) || nearer(a, b));
   // Each network layer in reach: present on the site (its share, the parts unioned: zonesAtSite, never summed) or not,
   // and its nearest part. One member per layer, every part a part of it, so the map, a flag and the evidence keep them.
-  const presence = presenceOf(net, ok, r.reach_km, opts.site);
+  const presence = presenceOf(net, ok, r.reach_km, opts.site, edges);
   if (presence.length) {
     r.presence = presence.map(({ member, ...p }) => p);
     r.members.push(...presence.map((p) => p.member));
@@ -400,7 +400,7 @@ const UNION_MAX = 150;
 // A network layer's presence (the statement step). net: the network layers' features; ok: the answers (for the
 // layer's dataset and whether it was a sample). Returns [{ name, why, dataset, layer, on_site, site_share, at_least,
 // nearest_km, nearest_name, member }], one per layer with something in reach.
-function presenceOf(net, ok, reachKm, site) {
+function presenceOf(net, ok, reachKm, site, edges = LADDER) {
   const byLayer = new Map();
   for (const x of net) (byLayer.get(x.layer) || byLayer.set(x.layer, []).get(x.layer)).push(x);
   const out = [];
@@ -422,6 +422,18 @@ function presenceOf(net, ok, reachKm, site) {
     if (on.length && share == null && geoms.length > UNION_MAX) share = Math.min(1, on.reduce((t, x) => t + (x.site_share || 0), 0)) || null;
     if (on.length && share == null) share = Math.max(0, ...on.map((x) => x.site_share || 0)) || null;
     const off = inReach.filter((x) => !x.around_site && !isOnSite(x)).sort((p, q) => p.distance_km - q.distance_km)[0] || null;
+    // The bands it's present in off the site (Rob, 8 Dec: present or absent per band, not "out to"): every parcel, every
+    // piece of a merged row and every part of a parcel in several parts, each at its own distance (js/relation.js).
+    const offKm = [];
+    for (const x of inReach.filter((y) => !y.around_site)) {
+      for (const sh of [{ geometry: x.own_geometry || x.geometry, distance_km: x.distance_km }, ...(x.pieces || [])]) {
+        const ds = site && /^Multi/.test(sh.geometry?.type || "") ? partDistancesKm(site, sh.geometry) : null;
+        for (const d of ds?.length ? ds : [sh.distance_km]) if (d > 0 && d <= reachKm + 1e-9) offKm.push(d);
+      }
+    }
+    const present = (tops) => tops.map((to, i) => ({ from_km: i ? tops[i - 1] : 0, to_km: to })).filter((b) => offKm.some((d) => (b.from_km === 0 || d > b.from_km) && d <= b.to_km + 1e-9));
+    const bands = present(bandsFor(edges, reachKm)).map((b) => ({ ...b, label: bandLabel(b.from_km, b.to_km) }));
+    const bandsImp = edges === LADDER ? present(bandsFor(ladderFor("imperial"), reachKm)).map((b) => ({ ...b, label: bandLabel(b.from_km, b.to_km, "imperial") })) : null;
     const title = String(a?.source?.record?.title || a?.meta?.dataset || "").trim();
     const osm = layer.startsWith("osm:");
     const name = osm ? `${(title.match(/^OpenStreetMap:\s*([^(]+)/)?.[1] || "features").trim().replace(/^./, (c) => c.toUpperCase())} in OpenStreetMap`
@@ -434,7 +446,9 @@ function presenceOf(net, ok, reachKm, site) {
     delete member.other_parts; delete member.pieces; delete member.layer; delete member.kind; delete member.scheme; delete member.part; delete member.piece_refs;
     out.push({ name, why: osm ? "is mapped as patches" : "is a network of parcels", dataset: title, layer, on_site: on.length > 0,
       ...(share != null ? { site_share: share } : {}), ...(sampled ? { at_least: true } : {}), ...(sampled && siteClear ? { site_clear: true } : {}), ...(off ? { off_site: true } : {}),
-      ...(off ? { nearest_km: off.distance_km, ...(off.unnamed || !off.name ? {} : { nearest_name: off.name }) } : {}), member });
+      ...(off ? { nearest_km: off.distance_km, ...(off.unnamed || !off.name ? {} : { nearest_name: off.name }) } : {}),
+      ...(bands.length ? { bands, ...(bandsImp?.length ? { bands_imperial: bandsImp } : {}) } : {}),
+      ...(sampled && closeKm != null ? { whole_within_km: closeKm } : {}), ...(inReach[0].precision_m ? { precision_m: inReach[0].precision_m } : {}), member });
   }
   return out;
 }

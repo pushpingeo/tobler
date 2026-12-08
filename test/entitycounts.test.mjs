@@ -161,7 +161,9 @@ await test("a network layer isn't counted: it's present, with its nearest; items
   assert.equal(r.presence[0].on_site, false);
   assert.equal(r.presence[0].nearest_km, 1.0);
   assert.match(r.presence[0].name, /^Natuurnetwerk Nederland/);
-  assert.match(K.checkLine(r), /^none on the site; present within .*nearest 1 km\. Natuurnetwerk Nederland .* is a network of parcels, so it isn't counted\.$/);
+  // Present or absent per band (Rob, 8 Dec): parcels at 1.0, 1.2, 1.4, 3.0 and 3.3 km leave the bands inside 500 m empty.
+  assert.equal(K.checkLine(r), "none on the site; present at 500 m–1 km, 1–2 km and 2–5 km; nearest 1 km. Natuurnetwerk Nederland (NNN) is a network of parcels, so it isn't counted.");
+  assert.deepEqual(r.presence[0].bands.map((b) => [b.from_km, b.to_km]), [[0.5, 1], [1, 2], [2, 5]]);
   // One member stands for the network, every parcel a part of it (the map and a flag keep them all).
   assert.equal(r.members.filter((m) => m.network).length, 1);
   // Named items at a similar distance that don't touch: two (the old 0.5 km rule is gone).

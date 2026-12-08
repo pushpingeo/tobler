@@ -236,3 +236,15 @@ test("the guard: place words in the analyst's parts are overruled, kept as writt
 });
 
 console.log(`relevance: ${passed} passed`);
+
+test("an OpenStreetMap distance under 50 m reads 'within 50 m' in the flag's line, its place words and the briefing (Rob, 8 Dec)", async () => {
+  const { placeParts, spokenPlace } = await import("../js/relevance.js");
+  const { whereWords } = await import("../js/relation.js");
+  const flag = { relevance: { class: "at_edge", distance_km: 0.013, precision_m: 50, relation: "adjacent", label: "Power lines" } };
+  assert.equal(placeWords(flag), ", within 50 m of the edge");
+  assert.deepEqual(placeParts(flag), { kind: "within", many: false, km: 0.05 });
+  assert.equal(spokenPlace(flag, (km) => `${km * 1000} metres`), "within 50 metres of the edge");
+  assert.equal(whereWords({ relation: "adjacent", distance_km: 0.013, precision_m: 50 }), "next to the site, within 50 m");
+  assert.equal(whereWords({ relation: "adjacent", distance_km: 0.013 }), "next to the site, 13 m", "no precision: the measured figure");
+  assert.equal(placeWords({ relevance: { ...flag.relevance, distance_km: 0.2 } }), ", 200 m from the edge", "beyond the precision: the figure");
+});

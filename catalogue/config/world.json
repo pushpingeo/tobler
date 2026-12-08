@@ -2,7 +2,7 @@
  "schema": "tobler-config/1",
  "about": "Layers with worldwide or tropical coverage (OpenStreetMap, global datasets). No practice: a wider region has none.",
  "part": "world",
- "version": "1",
+ "version": "2",
  "status": "draft",
  "how": "layers used by UK gate sites; not reviewed for other countries",
  "practice": [],
@@ -58,6 +58,7 @@
      90
     ],
     "osm": "homes",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -72,6 +73,7 @@
      90
     ],
     "osm": "school",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -86,6 +88,7 @@
      90
     ],
     "osm": "health care",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -146,6 +149,7 @@
      90
     ],
     "osm": "power line",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -160,6 +164,7 @@
      90
     ],
     "osm": "substation",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -174,6 +179,7 @@
      90
     ],
     "osm": "pipeline",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -188,6 +194,7 @@
      90
     ],
     "osm": "main road",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -202,6 +209,7 @@
      90
     ],
     "osm": "railway",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -216,6 +224,7 @@
      90
     ],
     "osm": "building",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -230,6 +239,7 @@
      90
     ],
     "osm": "aerodrome",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -244,6 +254,7 @@
      90
     ],
     "osm": "wind turbine",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -300,6 +311,7 @@
      90
     ],
     "osm": "water body",
+    "precision_m": 50,
     "role": "primary"
    }
   ],
@@ -314,6 +326,7 @@
      90
     ],
     "osm": "watercourse",
+    "precision_m": 50,
     "role": "primary"
    }
   ],

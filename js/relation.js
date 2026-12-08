@@ -239,7 +239,8 @@ export function zonesAtSite(site, zones = []) {
 
 // ---- for the places that measure features (fetch_features, the OpenStreetMap checks, the offer) ----------------
 
-const KEEP = ["site_share", "length_inside_km", "parts", "parts_on_site"];
+// precision_m: the layer's, carried with the relation so every reader words a near distance the same way (8 Dec).
+const KEEP = ["site_share", "length_inside_km", "parts", "parts_on_site", "precision_m"];
 // The relations that put a feature on the site. Adjacent, touching included, isn't on it (Rob, 26 Nov).
 export const ON_SITE = new Set(["within", "crosses", "covers"]);
 // Just the relation fields of a feature, to copy onto another record (a check's nearest, a card row, the map).
@@ -320,6 +321,22 @@ export function entityRelation(site, parts = []) {
   return out;
 }
 
+// The distance of each part of a shape from the site (a parcel in several parts: each part has its own band; Rob,
+// 8 Dec). Parts that touch or overlap the site are 0. Null for a shape it can't read.
+export function partDistancesKm(site, geometry) {
+  const sg = geomOf(site), g = geomOf(geometry);
+  if (!isArea(sg) || !g?.coordinates) return null;
+  return partsOf(g).map((p) => geometryDistanceKm(sg, p)).filter((d) => d != null).map(r6);
+}
+
+// A distance in words, held to what the source supports: under a layer's precision_m it reads "within <precision>"
+// (CLAUDE.md: distances to the metre only where the sources support it; every OpenStreetMap layer is 50 m, Rob 8 Dec).
+// f: { distance_km, precision_m }. dist formats a distance in the reader's units.
+export function distanceWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
+  const p = f?.precision_m ? f.precision_m / 1000 : 0;
+  return p && f.distance_km < p ? `within ${dist(p)}` : dist(f.distance_km);
+}
+
 // Where a feature is, in a few words, for the card, the map, the report and the replies. dist formats a distance in
 // the person's units. Null for a feature off the site and not next to it: the caller writes its distance as usual.
 export function whereWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
@@ -333,7 +350,7 @@ export function whereWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
       if (f.length_inside_km) return `${partly}, ${dist(f.length_inside_km)} of it on site`;
       return partly;
     }
-    case "adjacent": return f.distance_km > 0 ? `next to the site, ${dist(f.distance_km)}` : "next to the site (touching its edge)";
+    case "adjacent": return f.distance_km > 0 ? `next to the site, ${distanceWords(f, dist)}` : "next to the site (touching its edge)";
     default: return null;
   }
 }
