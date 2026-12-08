@@ -2,6 +2,55 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026 (~14:30): the entity, step 4: query and entity ids; outputs join by id (branch `consolidation-entity`)
+Route: `claude/entity-step4-design-2026-12-08.md`, five commits plus fixes, from `a74b717`. Each that can move an answer
+gated against the branch tip before it (`gate-2026-12-08-entity-step4-base`, then `-c1b`, `-c3`, `-c4`, `-c5`, `-c6`).
+- **Ids, written (1, 1b).** Every answer a run reads has a query id: `q:<atlas_id|name_field>`, `q:osm:<kind>`,
+  `q:in:<atlas_id>` (brought in), `q:sea:<name>`, `q:boundaries:<source code>`, the analyst's `q:an:…`. It sits on the
+  answer, the check's source row and `checked[]`; an evidence row carries `queries`, every answer that held it. A count
+  check's features carry `entity`, `e:<lowest part key>` under today's rules (`fromSources` now keeps the parts a
+  feature absorbs). The model never reads either (tested: the screen, re-assess, the MCP reply).
+- **A slip, caught by the first gate:** commit 1 called its list of part keys `parts`, which `js/relation.js` uses for
+  a feature's count of pieces; 6 of 8 sites crashed. Renamed `part_keys` (1b); the commit wasn't rewritten.
+- **One owner for joins (2): `js/joins.js`.** `runJoins(record)`: `checksOf`, `checkOf`, `rowsOf`, `flagsOf`,
+  `flagOf`, `sourceOf`, `sourceOfQuery`, `layerKey` (a layer by its atlas id, else its query), `sameFeatureInParts`.
+  A record with no query ids (tobler-run/2 and older) joins by title through `legacyTitleJoin`, for good.
+- **Run-time readers (3):** relevance, brought-in nearest, the repair prompt's lines and the card list's fallbacks read
+  by query id. A row listed by several checks takes the best class any gives it (it was last-wins). Reclassifying the
+  gate's 95 flags with old and new code: none moved (no two layers share a title today).
+- **Outputs (4),** on Rob's go (8 Dec ~11:44) for the licence rule: the data pack's licence copy rule is keyed by layer;
+  its features' check, source row, citations and left-out list too; the map sheet's finding and legend name; the
+  report's sources; attribution statements by atlas id; the card's "parts"; the MCP reply's nearest of each kind, now
+  grouped in `getRun` (`js/nearestofeach.js`). Static test (`test/joins.test.mjs`, invariant 13): no dataset map key or
+  title-to-title equality outside `js/joins.js`; five allowed lines, each with its reason (the offer's matching of
+  other catalogue records, an id-keyed map, two fallbacks for rows with no layer id).
+- **Share link (5): tobler-run/3.** Links keep `queries`, sources' and `checked[]`'s query, a check's map ids only where
+  the shape travels (`fids_also` past its first ten), no entity ids; `evidence_total` stays rows, `evidence_lines` added
+  (`js/lines.js`, so tobler-web's Worker doesn't load the run). Links are 5 to 7% longer (gate sites: 20k to 34k
+  characters; all were already past `LONG_LINK`, so the short stored link is what people get).
+- **Comparing old and new outputs on the same records** (the five real /2 runs, and the gate's): found the value checks
+  and boundaries had no query on their source row (fixed in 4), and one query for all boundary datasets dropping
+  Maritime Boundaries from the report's and pack's sources (fixed in 5). What moved, intended: a finding citing a whole
+  multi-source check now marks that check's features in the pack (the joined title matched nothing); SEPA's one layer
+  read by several checks is named by each feature's own check in the legend; R11's industrial SEPA site is no longer
+  marked as the private-sewage finding's (fault 11's shape).
+- **Fable, finished-step review** (all reproduced first): a "Countries; Maritime" row in the report's sources (boundaries
+  now has a source row per dataset); two of the analyst's layers with one title sharing a licence rule (keyed by query);
+  the map key splitting parts when the analyst re-asked a layer; two checks sharing a query naming different checks in
+  a run and its link (`fids_also`); and speed: about 190 ms per sheet over 2,500 rows, so seconds for a map series on a
+  phone, now flags indexed once (14 sheets in a test budget of 1.5 s; about 11 ms a sheet). Capture's fallback key uses
+  the atlas id where there is one.
+- **Gates:** 61 of 61 every time, no regressions. Check answers: identical except which of several on-site OSM streams
+  or ponds is called "nearest" (R5, R11; it flips between runs: the known unstable pick, step 6). Flags vary run to run
+  with the model, as between any two gates.
+- **Tested:** `npm test` (new: `test/joins.test.mjs`, `test/joinsoutputs.test.mjs`); browser checks fixtures (the five
+  /2 runs: report, series, pack, desktop and phone), sheet, run-card, popups, mcp-map, video, credits. Not tested:
+  `mcp/client-check.mjs` (runs live on deploy), the live site (nothing is on main).
+- **Approximations, none can change an answer:** entity ids aren't stable across runs on a capped layer (not used by
+  `rundiff`); `lineKey` still keys by title (step 5); `hasQueryIds` tells /2 from /3 by content, not schema; the legacy
+  path keeps fidCheck's last-wins; titles still name the analyst's `q:an:near:<feature type>`.
+- **For Rob:** `rawFound` (written, never read) still waits on your say to delete.
+
 ## 8 Dec 2026 (~11:45): the entity, step 3: evidence keyed by the feature itself (branch `consolidation-entity`)
 Route: `claude/entity-design-2026-12-08.md`, step 3; design and Fable's two reviews in
 `claude/entity-step3-design-2026-12-08.md`. Step 2 went to main on Rob's go (8 Dec ~09:26, `3c3cc52`).
