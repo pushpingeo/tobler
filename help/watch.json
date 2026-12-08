@@ -109,7 +109,7 @@
     "developable-area.html": {
       "generated": "the two tables are worked out in the page from skills/developable-area/SKILL.md and catalogue/assets.json",
       "sources": {
-        "skills/developable-area/SKILL.md": "3c1c3317dbb3",
+        "skills/developable-area/SKILL.md": "6c437e30b174",
         "js/developable.js#resolveDeductions": "06dac3480e35",
         "js/developable.js#protectionFor": "ae8d3125f6fc",
         "js/developable.js#netBound": "077c20f2b853",
