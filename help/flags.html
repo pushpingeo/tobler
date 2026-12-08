@@ -7,13 +7,13 @@
 <title>Tobler: how the flags work</title>
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/help.css">
 <!-- A help page (6 Dec): how a constraints screen's flags are made, as the code does it at 55e8a12
      (js/relevance.js CLASSES, classifyEvidence, compareFlags, headlineText; js/industry.js settleScreen;
      FLAG_LIMIT in js/ntrrun.js; must-checks in catalogue/config/checks.json). Plain HTML, same style as help/mcp.html.
      Checks as layer queries (Rob, 6 Dec ~17:10): answer types count_by_band 49, classes 6, inside 4, value_at_site 3.
      Update it after the flags think. -->
 <style>
-  main { max-width: 44rem; margin: 0 auto; padding: 28px 20px 64px; }
   h1 { font-size: 28px; line-height: 1.2; margin: 8px 0 12px; }
   h2 { font-size: 19px; margin: 36px 0 8px; }
   p, li { font-size: 16px; }
@@ -24,17 +24,19 @@
   table { border-collapse: collapse; width: 100%; background: #fff; font-size: 15px; }
   th, td { text-align: left; vertical-align: top; padding: 8px 10px; border: 1px solid var(--rule); }
   th { background: var(--paper); white-space: nowrap; }
-  @media (max-width: 560px) { h1 { font-size: 24px; } main { padding: 20px 16px 48px; } th { white-space: normal; } }
+  @media (max-width: 560px) { h1 { font-size: 24px; } th { white-space: normal; } }
 </style>
 </head>
 <body>
 <header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<div class="docs">
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
 <main>
 <h1>How the flags work</h1>
 <p class="lead">A flag is something on or near your site that the screen thinks you should look at. The AI decides what's worth flagging. Everything else about a flag, where it is, its badge, its place in the list, comes from Tobler's code and the data.</p>
 
 <h2>Checks come first</h2>
-<p>A check is a spatial query against a published map layer. Before any AI is involved, Tobler runs a fixed set of them: protected sites, flood zones, heritage, homes, power lines and so on, 62 in all, though not every one applies everywhere.</p>
+<p>A check is a spatial query against a published map layer. Before any AI is involved, Tobler runs a fixed set of them: protected sites, flood zones, heritage, homes, power lines and so on. Not every one applies everywhere.</p>
 <p>The layer comes from whoever publishes that data where your site is. For Special Areas of Conservation in Scotland that's NatureScot's layer; in England it's Natural England's. Tobler finds them through its catalogue of public map services, and every result keeps the layer's publisher, licence and date.</p>
 <p>Most checks are <strong>proximity queries</strong>: what in this layer lies within a set distance of the site's edge? They come back as a count in distance bands and the nearest feature. Each check has its own distance. A SAC might be searched to 10 km, homes to 2 km, a flood zone to 500 m. The distance depends on the size and type of what you're building, and you can change it.</p>
 <p>The rest ask something else of their layer: what share of the site falls in each class (flood zones, farmland grade, radon), whether the site sits inside a zone (an SSSI impact risk zone, a coal mining high-risk area), or what the value is at the site (elevation, water depth).</p>
@@ -76,12 +78,13 @@
 <ul>
   <li><strong>Picking what to flag is still the AI's choice.</strong> I measure whether must-check findings on a site end up in a flag (so far, all of them have), but code doesn't force it. The limit of 12 is there to keep the answer to a sensible size, and nothing yet says what should give way when a busy site has more. Anything left out is still in the checks list, just not flagged.</li>
   <li><strong>Background classes rarely get a flag.</strong> Radon and farmland grade are checked and listed, but are usually left out of the flags.</li>
-  <li><strong>One designation in several parts can be counted as several sites.</strong> An SSSI in two pieces may show as one on the site and "another" 1 km away.</li>
   <li><strong>A flag about several kinds of thing takes the badge of the nearest one.</strong> Read the evidence under it before assuming every kind is that close.</li>
 </ul>
 <p class="note">The flags are a way in to the data, not a ranking of risk. If something matters for your project and isn't flagged, check the full list of checks under the flags, and tell me. That's exactly the feedback I'm after.</p>
 
-<p class="quiet">Rob Dunfey, December 2026. Questions: <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>. See also <a href="mcp.html">using Tobler from Claude or ChatGPT</a>.</p>
+<p class="quiet">Rob Dunfey, December 2026. Questions: <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>. See also <a href="constraints-screen.html">the constraints screen</a>, step by step.</p>
 </main>
+</div>
+<script type="module" src="nav.js"></script>
 </body>
 </html>

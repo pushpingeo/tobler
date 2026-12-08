@@ -7,11 +7,11 @@
 <title>Tobler: using it from Claude or ChatGPT</title>
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
-<!-- A help page (5 Dec): plain HTML on the site's own fonts and colours, no script. Steps for Claude follow
+<link rel="stylesheet" href="../css/help.css">
+<!-- A help page (5 Dec): plain HTML on the site's own fonts and colours, no script of its own (the docs' side list is help/nav.js, 8 Dec). Steps for Claude follow
      support.claude.com's "Get started with custom connectors using remote MCP" as read on 5 Dec 2026.
      ChatGPT steps (6 Dec) follow Rob's own setup on chatgpt.com, from his screenshots. -->
 <style>
-  main { max-width: 44rem; margin: 0 auto; padding: 28px 20px 64px; }
   h1 { font-size: 28px; line-height: 1.2; margin: 8px 0 12px; }
   h2 { font-size: 19px; margin: 36px 0 8px; }
   p, li { font-size: 16px; }
@@ -27,11 +27,13 @@
   table { border-collapse: collapse; width: 100%; background: #fff; font-size: 15px; }
   th, td { text-align: left; vertical-align: top; padding: 8px 10px; border: 1px solid var(--rule); }
   th { background: var(--paper); }
-  @media (max-width: 560px) { h1 { font-size: 24px; } main { padding: 20px 16px 48px; } }
+  @media (max-width: 560px) { h1 { font-size: 24px; } }
 </style>
 </head>
 <body>
 <header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<div class="docs">
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
 <main>
 <h1>Using Tobler from Claude or ChatGPT</h1>
 <p class="lead">Tobler can be added to Claude as a connector. You talk to Claude as you normally would, and when there's GIS work to do (finding a site, screening it for constraints, measuring what's nearby), Claude asks Tobler to do it.</p>
@@ -78,7 +80,7 @@
 </ul>
 
 <h2>If it doesn't work</h2>
-<table>
+<table class="plain">
   <tr><th>What you see</th><th>What to do</th></tr>
   <tr><td>"A Tobler key is needed", or the connector won't connect</td><td>Check the sign-in method is API key, sent as Authorization: Bearer, and that the key was pasted whole (it starts <code>tk_</code>). Still stuck? Email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</td></tr>
   <tr><td>"Tobler's engine is still starting"</td><td>The first call after a quiet spell can take a minute or two. Try again.</td></tr>
@@ -125,7 +127,9 @@
 <p>Your screens and the sites they ran on, so the report and briefing links work. A record of each request Claude made to Tobler (which tool, what it was asked, how long it took), so I can see where it's slow or failing. Any feedback you choose to send. All of it is deleted after 90 days. If you send a boundary file, Tobler keeps the site it made from it, not the file, and never logs the file's contents. Anyone with a run's link can open it, so share links with care.</p>
 <p>Tobler never sees your conversation with Claude or ChatGPT, only the requests they make to it.</p>
 
-<p class="quiet">Rob Dunfey, December 2026. Questions: <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
+<p class="quiet next">Rob Dunfey, December 2026. Questions: <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>. New to Tobler? Start with <a href="concepts.html">how Tobler works</a>.</p>
 </main>
+</div>
+<script type="module" src="nav.js"></script>
 </body>
 </html>

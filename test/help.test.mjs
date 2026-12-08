@@ -29,7 +29,7 @@ await test("every page is kept out of search engines and loads nothing from anot
 await test("the front page links every page, and a docs page shows the side list", () => {
   const index = read("index.html");
   for (const p of PAGES) if (p.file !== "index.html") assert.ok(index.includes(`href="${p.file}"`), `help/index.html doesn't link ${p.file}`);
-  for (const p of PAGES.filter((x) => !x.own_style)) {
+  for (const p of PAGES) {
     const s = read(p.file);
     assert.ok(s.includes('id="docs-nav"') && s.includes('src="nav.js"') && s.includes("../css/help.css"), `${p.file}: no side list`);
     assert.ok(/<nav id="docs-nav"[^>]*><a href="index\.html">/.test(s), `${p.file}: no way to the front page without script`);
@@ -64,6 +64,10 @@ await test("figures typed on the pages match the files that hold them", async ()
   assert.deepEqual(kinds, ["classes", "count_by_band", "inside", "value_at_site"], "constraints-screen.html describes four kinds of query");
   const { FLAG_LIMIT } = await import("../js/ntrrun.js");
   assert.ok(read("constraints-screen.html").includes(`Up to ${FLAG_LIMIT},`), "constraints-screen.html states the flag limit");
+  // countries.html's status table follows each country file's own status.
+  const status = (f) => json(`catalogue/config/${f}.json`).status;
+  assert.deepEqual([status("uk"), status("nl"), status("au"), status("us")], ["evaluated", "draft", "draft", "draft"], "countries.html says which countries are evaluated and which are drafts");
+  assert.ok(!/\b6\d in all\b/.test(read("flags.html")), "flags.html types a count of checks");
   const { KEPT_DAYS } = await import("../js/storedruns.js");
   for (const f of ["method.html", "outputs.html"]) assert.ok(read(f).includes(`${KEPT_DAYS} days`), `${f} states how long a stored run is kept`);
 });

@@ -7,12 +7,12 @@
 <title>Tobler: what's checked, country by country</title>
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/help.css">
 <!-- The read-only screen view (configuration step c, 7 Dec 2026; claude/configuration-design.md, G step 3). Everything
      on this page is worked out in the browser from catalogue/config/, the files a run reads, by js/configview.js; no
      figure is typed here. Linked from help/flags.html, not yet from the workspace (Rob, 7 Dec). For "show it": a
      consultant reads their own country and says what they'd change. -->
 <style>
-  main { max-width: 56rem; margin: 0 auto; padding: 24px 20px 64px; }
   h1 { font-size: 28px; line-height: 1.2; margin: 8px 0 10px; }
   h2 { font-size: 19px; margin: 32px 0 8px; }
   h3 { font-size: 16px; margin: 24px 0 6px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
@@ -57,7 +57,7 @@
   ul.plain { padding-left: 18px; }
   .err { color: var(--alert); }
   @media (max-width: 560px) {
-    h1 { font-size: 24px; } main { padding: 18px 14px 48px; }
+    h1 { font-size: 24px; }
     details.check > summary { grid-template-columns: 1fr; }
     dl.kv { grid-template-columns: 1fr; } dl.kv dt { margin-top: 4px; }
   }
@@ -65,12 +65,15 @@
 </head>
 <body>
 <header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<div class="docs">
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
 <main>
 <h1>What Tobler checks, country by country</h1>
-<p class="lead">Every check is a spatial query against one published layer. This page lists, for one country, each check Tobler runs there, the layer that answers it, who publishes it and on what licence, and where there's no layer yet. It's read straight from the configuration a screen uses.</p>
+<p class="lead">Every check is a spatial query against one published layer. This page lists, for one country, each check Tobler runs there, the layer that answers it, who publishes it and on what licence, and where there's no layer yet. It's read straight from the configuration a screen uses. Why countries differ, and what "draft" means: <a href="countries.html">how countries work</a>.</p>
 <nav class="tabs" aria-label="Country" id="tabs"></nav>
 <div id="view"><p class="quiet">Loading the configuration…</p></div>
 </main>
+</div>
 <script type="module">
 import { countryView, linesFor, VIEW_COUNTRIES } from "../js/configview.js";
 
@@ -192,5 +195,6 @@ try {
   document.getElementById("view").innerHTML = `<p class="err">Couldn't read the configuration: ${esc(e.message)}</p>`;
 }
 </script>
+<script type="module" src="nav.js"></script>
 </body>
 </html>

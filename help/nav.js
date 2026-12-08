@@ -9,13 +9,14 @@ export const SECTIONS = [
   { title: "Concepts", pages: [
     { file: "concepts.html", label: "How Tobler works" },
     { file: "method.html", label: "Why you can check an answer" },
+    { file: "countries.html", label: "How countries work" },
     { file: "gis.html", label: "For GIS specialists" },
   ] },
   { title: "Skills", pages: [
     { file: "places.html", label: "Finding and marking a site", status: "stub" },
     { file: "constraints-screen.html", label: "Constraints screen" },
-    { file: "flags.html", label: "How the flags work", sub: true, own_style: true },
-    { file: "checks.html", label: "What's checked, by country", sub: true, own_style: true },
+    { file: "flags.html", label: "How the flags work", sub: true },
+    { file: "checks.html", label: "What's checked, by country", sub: true },
     { file: "developable-area.html", label: "Developable area", status: "stub" },
     { file: "contamination.html", label: "Contamination desk study", status: "stub" },
   ] },
@@ -23,7 +24,7 @@ export const SECTIONS = [
     { file: "outputs.html", label: "Report, briefing and data pack", status: "stub" },
   ] },
   { title: "Use Tobler from", pages: [
-    { file: "mcp.html", label: "Claude or ChatGPT", own_style: true },
+    { file: "mcp.html", label: "Claude or ChatGPT" },
   ] },
 ];
 

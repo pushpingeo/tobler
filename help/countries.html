@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tobler docs: how countries work</title>
+<link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/help.css">
+<!-- How countries work (8 Dec 2026): the logic behind help/checks.html. Written from CLAUDE.md "Checks measure" (the
+     check, practice, bindings and gaps), claude/configuration-design.md's rules (AI drafts, rules verify, a person
+     approves; a country isn't ready until evaluated; gaps are first-class), each country file's own status and how
+     (catalogue/config/*.json), js/presentation.js and js/units.js. No count is typed: checks.html works them out.
+     Update the status table when a country file's status changes (test/help.test.mjs holds it to the files). -->
+</head>
+<body>
+<header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<div class="docs">
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
+<main>
+<h1>How countries work</h1>
+<p class="lead">The questions a screen asks are the same everywhere. Who answers them, how far they look and how well that's been tested depend on where the site is.</p>
+
+<h2 id="parts">Three parts to every check</h2>
+<div class="scroll"><table class="wrap">
+  <tr><th>Part</th><th>Says</th><th>Set by</th><th>Example</th></tr>
+  <tr><td>The check</td><td>What's being asked, and the kind of answer.</td><td>Tobler, once, for everywhere</td><td>Special Areas of Conservation: a count by distance.</td></tr>
+  <tr><td>Practice</td><td>How far to look, and whether a topic can be called clear without it.</td><td>The country the <em>site</em> is in, with a source</td><td>10 km for international sites in UK practice.</td></tr>
+  <tr><td>The layer</td><td>Which published layer answers it, with its publisher, licence and field names.</td><td>The region the <em>data</em> covers</td><td>NatureScot's SAC layer in Scotland; Natural England's in England.</td></tr>
+</table></div>
+<p>Keeping them apart is what lets a country be added without touching the others. A check never names a service. A layer never changes what a check means. A country's practice is its own, with its source, and isn't borrowed from the layer.</p>
+
+<h2 id="where">Where the site is decides</h2>
+<ul>
+  <li><strong>The country and region come from real boundaries</strong> (nations and councils in the UK, provinces in the Netherlands, states in Australia), not from a bounding box or the site's centre.</li>
+  <li><strong>A layer answers only where it covers.</strong> A check applies where the site, grown by the check's distance, touches the layer's coverage.</li>
+  <li><strong>A site near a border reads both sides.</strong> A site in England within range of Wales asks the Welsh layer too. If one side has no layer, the check reads "only partly checked", not "none found".</li>
+  <li><strong>The country also sets how results are shown:</strong> the grid on maps and in tables (the national grid where there is one, otherwise UTM) and the units (imperial in the United States, metric elsewhere). You can change the units in Settings.</li>
+  <li><strong>Who's asking doesn't change the rules.</strong> A UK consultant screening a site in Australia gets Australian layers and Australian practice.</li>
+</ul>
+
+<h2 id="layers">Where the layers come from</h2>
+<div class="scroll"><table class="wrap">
+  <tr><th>Source</th><th>Used</th></tr>
+  <tr><td>National and regional layers</td><td>First, where a public body publishes one for the place.</td></tr>
+  <tr><td>European layers</td><td>Where they cover and no national layer does: Natura 2000 sites, nationally designated areas, marine protected areas, vessel traffic at sea.</td></tr>
+  <tr><td>World layers</td><td>Everywhere: elevation, water depth, international boundaries, coral reefs, marine mammal areas, active faults.</td></tr>
+  <tr><td>OpenStreetMap</td><td>Everywhere, for everyday features: roads, railways, power lines, watercourses, buildings, residential land.</td></tr>
+</table></div>
+<p>So a screen runs anywhere. What changes is how many checks have a layer behind them.</p>
+
+<h2 id="status">Evaluated or draft</h2>
+<p>Every country's configuration carries a status, and a result from a draft says so.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>Country</th><th>Status</th><th>What that means</th></tr>
+  <tr><td>United Kingdom</td><td>Evaluated</td><td>Reviewed by hand and tested against real UK projects whose planning documents say what should be found. Distances are UK practice.</td></tr>
+  <tr><td>Netherlands</td><td>Draft</td><td>Made by machine from the catalogue's records. Each layer's fields were read live, but nobody has checked it against real Dutch projects, and every distance is still Tobler's default, mostly taken from UK practice.</td></tr>
+  <tr><td>Australia</td><td>Draft</td><td>As the Netherlands.</td></tr>
+  <tr><td>United States</td><td>Draft</td><td>Some national layers. Never evaluated, and not yet in the country view.</td></tr>
+  <tr><td>Everywhere else</td><td>World layers only</td><td>World and European layers and OpenStreetMap. Most checks will read not checked.</td></tr>
+</table></div>
+<p class="note"><strong>Draft distances are borrowed.</strong> Dutch practice is set by its own assessment regime and the competent authority, often the province. Australian practice comes from the EPBC Act and each state's own regime. Until those are written in with their sources, a draft looks as far as a UK screen would. Use your own distances if you know them.</p>
+
+<h2 id="gaps">Gaps are listed, not hidden</h2>
+<p>A check with no layer in a region is a line in the configuration, with its reason: no published source found, not published as map data, a source on its way, or a licence that rules it out. Where there's a body to ask, the line names it. On a result it reads <strong>not checked</strong>.</p>
+<p>Some checks have no twin in another country (an SSSI isn't a Dutch designation), and some countries need checks the UK doesn't have. Both are listed for each country, as "not run here" and "candidates".</p>
+
+<h2 id="new">How a country is added</h2>
+<ol>
+  <li><strong>A machine drafts it.</strong> It matches the catalogue's layers for the country to the checks and proposes field mappings.</li>
+  <li><strong>Rules verify it.</strong> Each proposed layer is read live: the fields the check needs must answer, the licence is read as stated, and coverage is tested on real boundaries.</li>
+  <li><strong>A person reviews it.</strong> Someone who knows the country's practice sets the distances and the must-checks, with a source for each.</li>
+  <li><strong>It's evaluated</strong> against real, decided projects. Whoever drafted the practice doesn't write the answer sheets.</li>
+  <li><strong>The version is fixed.</strong> Every run names the configuration version it used.</li>
+</ol>
+<p>The Netherlands and Australia are at step 2. No AI picks a layer while a screen is running: the configuration is settled beforehand, and a run only reads it.</p>
+<p>If you work in one of the draft countries, the most useful thing you can do is open <a href="checks.html">its list</a> and say what you'd change: <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
+
+<h2 id="see">See it for a country</h2>
+<p><a href="checks.html">What's checked, by country</a> is worked out in your browser from the same configuration a screen reads. For each check it shows the layer, publisher, licence, search distance and its source, and for each gap the reason. Pick a nation, province or state to see what one site there gets.</p>
+
+<p class="next">Next: <a href="checks.html">what's checked, by country</a>, or <a href="constraints-screen.html">the constraints screen</a>.</p>
+</main>
+</div>
+<script type="module" src="nav.js"></script>
+</body>
+</html>

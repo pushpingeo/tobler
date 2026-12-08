@@ -4,28 +4,30 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
-## 8 Dec 2026 (~23:00): docs pages under `help/`, as drafts (Rob asked, ~22:00)
+## 8 Dec 2026 (~23:30): docs pages under `help/` (Rob asked ~22:00; read and approved ~22:32)
 - **What:** a docs section for consultants and the GIS specialists who support them. Written: `help/index.html` (front
   page), `concepts.html` (how Tobler works), `method.html` (the approach and why an answer can be checked),
-  `gis.html` (for GIS specialists), `constraints-screen.html`. Outlines only, each saying "This page isn't written
-  yet": `places.html`, `developable-area.html`, `contamination.html`, `outputs.html`.
+  `countries.html` (check, practice and layer; evaluated or draft; how a country is added), `gis.html` (for GIS
+  specialists), `constraints-screen.html`. Outlines only, each saying "This page isn't written yet": `places.html`,
+  `developable-area.html`, `contamination.html`, `outputs.html`.
 - **One list of pages:** `help/nav.js` (the side list). A new page is one line there, a card on the front page and a
   file from `docs/help-skill-template.html`, whose headings every skill page keeps (use it for, needs, how it works,
   what you get, changing it, what it doesn't do, reference). Shared styles: `css/help.css`.
-- **Calls made:** "skill" is the docs' word for a job such as the constraints screen (the project's own word; Rob
-  also says "tool", which the model keeps for deterministic operations): Rob to confirm. Every new page is marked
-  Draft, noindex, and **not linked from the workspace, the home page or the three older help pages**; `mcp.html`,
-  `flags.html` and `checks.html` are in the list but unchanged, and get the side list on Rob's go. No count of checks
-  is typed; the few figures typed (13 topics, the must-checks, four kinds of query, the flag limit, 90 days) are held
-  to their files by `test/help.test.mjs`. The classic-GIS figure isn't shown (it carries 6 Dec counts and `docs/`
-  isn't served); `gis.html` has it as a table.
-- **Found, not changed:** `help/flags.html` says "62 in all" (the configuration has 69) and still lists "one
-  designation in several parts can be counted as several sites" as not right yet (the plan says counts now mean one
-  real thing).
-- **Tested:** `npm test` (with the new `test/help.test.mjs`); `scripts/browser-help.mjs` at desktop and phone sizes
-  (every docs page loads without errors, marks itself in the list, doesn't scroll sideways; the list folds on a
-  phone), screenshots read. Not tested: a real phone, Safari, the live address. Can't change an answer: no gate.
-- **Where:** branch `docs-help`, for Rob to read first (the session's safety check refused the push to main).
+- **Rob's calls (~22:32):** "skill" is the word for a job such as the constraints screen ("tool" stays the model's
+  word for a deterministic operation); bring the older pages in and link the docs up. So `mcp.html`, `flags.html` and
+  `checks.html` now sit in the docs layout with the side list (their words unchanged, apart from the two lines
+  below and a link each), and the workspace links the docs from the welcome panel and from Settings, About.
+- **`flags.html`, two stale lines:** "62 in all" is gone (no count is typed; the configuration has 69), and "one
+  designation in several parts can be counted as several sites" is removed from "not right yet" (fault 64, closed).
+- **Figures:** no count of checks is typed; the few figures typed (13 topics, the must-checks, four kinds of query,
+  the flag limit, 90 days, which countries are evaluated or drafts) are held to their files by `test/help.test.mjs`.
+  The classic-GIS figure isn't shown (it carries 6 Dec counts and `docs/` isn't served); `gis.html` has it as a table.
+- **Approximations (none can change an answer):** `method.html`'s limits follow the plan's "Known wrong answers" as
+  of 8 Dec and need updating with it; `countries.html` describes steps 3 to 5 of adding a country as the intended
+  route (the Netherlands and Australia are at step 2).
+- **Tested:** `npm test` (with `test/help.test.mjs`); `scripts/browser-help.mjs` at desktop and phone sizes (all 13
+  docs pages load without errors, mark themselves in the list, don't scroll sideways; the list folds on a phone),
+  `browser-checks-view`, `browser-welcome` and `browser-guide`; screenshots read. Not tested: a real phone, Safari.
 
 ## 8 Dec 2026 (~21:00): a shorter start for new chats; the plan written for Rob (tidy hand-back)
 - After the cold review of the process (Rob, 8 Dec): `CLAUDE.md`'s opening now says a new chat reads the project

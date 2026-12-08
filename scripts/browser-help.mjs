@@ -14,7 +14,7 @@ const ok = (cond, what) => { if (cond) { passed++; console.log("ok", what); } el
 
 const browser = await chromium.launch({ executablePath: CHROME });
 const sizes = { desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844, isMobile: true, deviceScaleFactor: 2 } };
-const docs = PAGES.filter((p) => !p.own_style);
+const docs = PAGES;
 for (const [size, vp] of Object.entries(sizes)) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.isMobile, deviceScaleFactor: vp.deviceScaleFactor || 1 });
   const page = await ctx.newPage();
@@ -25,6 +25,7 @@ for (const [size, vp] of Object.entries(sizes)) {
   for (const p of docs) {
     await page.goto(`http://localhost:8000/help/${p.file}`);
     await page.waitForSelector("#docs-nav details");
+    if (p.file === "checks.html") await page.waitForSelector("details.check");
     const current = await page.$eval('#docs-nav a[aria-current="page"]', (a) => a.getAttribute("href")).catch(() => null);
     ok(current === p.file, `${size}: ${p.file} marks itself in the list`);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

@@ -1,11 +1,12 @@
 /* The docs pages under help/ (8 Dec 2026): one layout, a side list of pages (help/nav.js) and the page beside it.
-   Loads after base.css. help/mcp.html, flags.html and checks.html keep their own inline styles until they join. */
+   Loads after base.css. A page's own inline styles add only what is its own (checks.html's badges, mcp.html's figures). */
 .docs { display: grid; grid-template-columns: 15rem minmax(0, 46rem); gap: 0 40px; max-width: 66rem; margin: 0 auto; padding: 24px 20px 64px; }
 .docs main { min-width: 0; }
 .docs nav { font-size: 15px; align-self: start; position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow: auto; padding-bottom: 16px; }
 .docs nav summary { display: none; }
 .docs nav h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin: 18px 0 4px; }
 .docs nav ul { list-style: none; margin: 0; padding: 0; }
+.docs nav li { margin: 0; font-size: 15px; }
 .docs nav a { display: block; padding: 5px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; }
 .docs nav a:hover { background: #fff; }
 .docs nav a[aria-current="page"] { background: var(--ink); color: #fff; }
@@ -30,6 +31,8 @@
 .docs th { background: var(--paper); }
 .docs td:first-child { font-weight: 600; white-space: nowrap; }
 .docs table.wrap td:first-child { white-space: normal; }
+.docs table.plain td:first-child { font-weight: 400; white-space: normal; }
+.docs .addr { display: block; padding: 10px 12px; margin: 10px 0; font-size: 16px; word-break: break-all; }
 .docs figure { margin: 16px 0; }
 .docs figure img { display: block; max-width: 100%; height: auto; background: #fff; border: 1px solid var(--rule); border-radius: 8px; }
 .docs figcaption { color: var(--ink-2); font-size: 14px; margin-top: 6px; }
