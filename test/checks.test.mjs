@@ -373,7 +373,7 @@ await test("class answers: flood zones and farmland by class, with the share of 
   const g = K.fromSources(fg, [
     { source: src(/post-1988/), features: [{ name: "s", distance_km: 0, coverage: 0.6, extra: { ALC_GRADE: "Grade 3a" } }, { name: "t", distance_km: 0, coverage: 0.4, extra: { ALC_GRADE: "Grade 3b" } }], meta: {} },
     { source: src(/Provisional/), features: [{ name: "u", distance_km: 0, coverage: 1, extra: { ALC_GRADE: "Grade 3" } }, { name: "v", distance_km: 0, coverage: 0.2, extra: { ALC_GRADE: "Exclusion" } }], meta: {} }], LADDER);
-  assert.equal(K.checkLine(g), "on the site: Grade 3a (60%), Grade 3 (provisional map) (100%), Grade 3b (40%)");
+  assert.equal(K.checkLine(g), "on the site: Grade 3a (60%), Grade 3 (provisional map) (all of it), Grade 3b (40%)");
   assert.equal(K.classOf(src(/Land Capability/), { extra: { LCCODE: "3.1" } }), "Class 3.1");
   // Codes the publisher's legend names, not classes (known fault 66: Garvary's line read "Class 999").
   assert.equal(K.classOf(src(/Land Capability/), { extra: { LCCODE: 999 } }), "Inland water (not classed)");

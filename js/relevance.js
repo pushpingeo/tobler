@@ -3,9 +3,10 @@
 // here is a judgement of how much a feature matters: it says where the feature is, against the distance the check
 // looks out to, and whether its effect needs a pathway (water, the ground, flight) that distance alone doesn't settle.
 // The record keeps values; the words are built at display time, so a units switch is a redraw (lesson 9).
+import { statementOf, line as statementLine } from "./statement.js";
 import { whereWords } from "./relation.js";
 import { placePhraseIn } from "./placewords.js";
-import { dist as unitDist } from "./units.js";
+import { dist as unitDist, shareWords } from "./units.js";
 import { runJoins } from "./joins.js";
 
 const SEARCH_BAND = "in the search area"; // js/siterole.js SEARCH_BAND; repeated so this file stays free of the page
@@ -57,9 +58,11 @@ function classifyFor(e, cid, { byCheck = new Map() } = {}) {
     ...(c?.reach_km != null ? { reach_km: c.reach_km } : {}), must: !!c?.must,
     ...(c?.reached_by?.length ? { reached_by: c.reached_by } : {}),
     // A check cited whole: a count names its nearest feature and how it sits (from the check, not the evidence line,
-    // which is cut at 200 characters); a class or zone answer reads as its own line ("on the site: Flood Zone 3 (4%)").
+    // which is cut at 200 characters); a class or zone answer reads as the check's statement (js/statement.js), read by
+    // id, so a flag's words and the check's line can't drift (the statement step). A link's record without the check
+    // falls back to the evidence line.
     ...(e.check && c?.nearest?.name ? { nearest_name: c.nearest.name, ...(c.count != null ? { count: c.count } : {}),
-      ...pickRel(c.nearest) } : e.check && e.name ? { said: String(e.name).split(": ").slice(1).join(": ") } : !e.check && e.name ? { nearest_name: String(e.name) } : {}),
+      ...pickRel(c.nearest) } : e.check && (c?.answer || e.name) ? { said: c?.answer ? statementLine(statementOf(c)) : String(e.name).split(": ").slice(1).join(": ") } : !e.check && e.name ? { nearest_name: String(e.name) } : {}),
     ...(e.in_search_area && e.coverage != null ? { coverage: e.coverage } : {}),
   };
   if (e.in_search_area || e.band === SEARCH_BAND) return { ...out, class: "in_search_area" };
@@ -117,7 +120,7 @@ export function relevanceLine(rel, dist = (km) => `${Math.round(km * 1000)} m`) 
   const lower = inSentence(label);
   // Never "on the site": the outline wasn't found, so nothing is known to be there (browser-search-area checks it).
   // The card and report already lead with the search-area line, and the source note repeats the caveat.
-  if (rel.class === "in_search_area") return `${label}: in the search area${rel.coverage != null ? `, covering ${Math.max(1, Math.round(rel.coverage * 100))}% of it` : ""}.`;
+  if (rel.class === "in_search_area") return `${label}: in the search area${rel.coverage != null ? `, covering ${shareWords(rel.coverage)} of it` : ""}.`;
   if (rel.class === "on_site" || rel.class === "at_edge") {
     const ww = (whereWords(rel, dist) || "on the site").replace(/^on site$/, "on the site");
     // The feature's own name, unless it only repeats the check's ("Homes (residential land)" under Homes).

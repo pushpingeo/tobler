@@ -23,6 +23,7 @@ import { dist as unitDist } from "./units.js";
 // A finding's line as printed, in metres as the pack records: the place words are code's, the rest the analyst's.
 const findingLine = (fl) => riskLine(fl, (km) => unitDist(km, "metric"));
 import { whereWords, isOnSite } from "./relation.js";
+import { statementOf, cellsOf, whyOf } from "./statement.js";
 import { DISCLAIMER } from "./disclaimer.js";
 import { runJoins, entityGroups } from "./joins.js";
 import { collectShapes } from "./collect.js";
@@ -246,8 +247,8 @@ const FEATURE_FIELDS = [["tobler_id", "TEXT"], ["entity", "TEXT"], ["parts", "IN
   ["checked_at", "TEXT"], ["details", "TEXT"], ["lineage", "TEXT"], ["ai_part", "TEXT"]];
 const PART_FIELDS = [["entity", "TEXT"], ["tobler_id", "TEXT"], ["row_tobler_id", "TEXT"], ["name", "TEXT"], ["distance_m", "INTEGER"], ["relation", "TEXT"], ["dataset", "TEXT"], ["publisher", "TEXT"], ["details", "TEXT"]];
 const CHECK_FIELDS = [["check_id", "TEXT"], ["topic", "TEXT"], ["check", "TEXT"], ["must", "INTEGER"], ["result", "TEXT"], ["state", "TEXT"],
-  ["count", "INTEGER"], ["nearest", "TEXT"], ["nearest_m", "INTEGER"], ["looked_out_to_m", "INTEGER"], ["reach_set_by", "TEXT"],
-  ["why_not_checked", "TEXT"], ["source", "TEXT"]];
+  ["count", "INTEGER"], ["count_is", "TEXT"], ["nearest", "TEXT"], ["nearest_m", "INTEGER"], ["qualifiers", "TEXT"], ["looked_out_to_m", "INTEGER"],
+  ["reach_set_by", "TEXT"], ["why_not_checked", "TEXT"], ["source", "TEXT"]];
 const FINDING_FIELDS = [["finding", "TEXT"], ["topic", "TEXT"], ["class", "TEXT"], ["line", "TEXT"], ["what_the_analyst_wrote", "TEXT"], ["closest", "TEXT"],
   ["closest_m", "INTEGER"], ["cites", "TEXT"]];
 const SOURCE_FIELDS = [["layer", "TEXT"], ["publisher", "TEXT"], ["licence", "TEXT"], ["licence_class", "TEXT"], ["attribution", "TEXT"], ["features_copied", "TEXT"],
@@ -410,9 +411,9 @@ export function buildPack(record, opts) {
   const lineOf = new Map(cv.groups.flatMap((g) => g.items.map((i) => [i.id, i.line])));
   const checkRows = (r.checks || []).map((c) => ({
     check_id: c.id, topic: topicLabel(c.topic), check: c.label, must: !!c.must, result: lineOf.get(c.id) || "",
-    state: c.state === "not_checked" ? "not checked" : c.state, count: c.count ?? null, nearest: c.nearest?.name || "", nearest_m: km2m(c.nearest?.distance_km),
+    ...((x) => ({ state: c.state === "not_checked" ? "not checked" : c.state, count: c.count ?? null, count_is: x.count_is, nearest: x.nearest, nearest_m: km2m(x.nearest_km), qualifiers: x.qualifiers }))(cellsOf(statementOf(c))),
     looked_out_to_m: km2m(c.reach_km), reach_set_by: c.reach_from || (c.reach_km != null ? "the check's default" : ""),
-    why_not_checked: c.state === "not_checked" ? c.why || "" : "",
+    why_not_checked: c.state === "not_checked" ? whyOf(statementOf(c)) : "",
     source: (c.sources?.length ? c.sources : c.source ? [c.source] : []).map((s) => s.dataset).filter(Boolean).join("; "),
   }));
   const findingRows = (r.flags || []).map((fl) => {

@@ -495,7 +495,7 @@ export function paintRun(entry) {
       ul.append(...g.items.map((c) => {
         const item = el("li", null, `check ${c.state === "not_checked" ? "nc" : c.state}`);
         const line = el("div", null, "check-line");
-        line.append(el("span", c.label, "check-name"), ...(c.must ? [el("span", "must", "must")] : []), document.createTextNode(`: ${U.localise(c.line)}`));
+        line.append(el("span", c.label, "check-name"), ...(c.must ? [el("span", "must", "must")] : []), document.createTextNode(`: ${c.line}`));
         if (c.source && c.state !== "not_checked") line.title = c.source;
         item.append(line);
         // A check that found something opens into its features, nearest first, and drives the map (24 Nov).
