@@ -206,8 +206,14 @@ function start() {
   map.addLayer({ id: "measure-halo", type: "line", source: "measure", filter: ["==", ["get", "kind"], "dim"], paint: { "line-color": C.white, "line-width": 5, "line-opacity": 0.9 } });
   map.addLayer({ id: "measure-line", type: "line", source: "measure", filter: ["==", ["get", "kind"], "dim"], paint: { "line-color": C.ink, "line-width": 2 } });
   map.addLayer({ id: "measure-end", type: "circle", source: "measure", filter: ["==", ["get", "kind"], "end"], paint: { "circle-radius": 4, "circle-color": C.ink, "circle-stroke-color": C.white, "circle-stroke-width": 2 } });
-  // Tap a point or an outline to see what it is (not a big area's inside: that would get in the way of the site).
-  for (const id of ["find-pt", "find-line"]) map.on("click", id, (e) => findingPopup(e));
+  // Tap a finding to see what it is: a point, an outline, or inside an area that isn't big (a big area's inside would
+  // get in the way of the site). Everything under the tap goes in one popup that steps through them (Rob, 8 Dec).
+  map.on("click", findingPopup);
+  map.on("mousemove", (e) => {
+    if (W.draw && W.draw.getMode() !== "select") return;
+    const over = findingsAt(e.point).length > 0;
+    if (over !== overFinding) { overFinding = over; map.getCanvas().style.cursor = over ? "pointer" : ""; }
+  });
   if (map.getStyle().glyphs) {
     const text = { "text-size": 12, "text-font": ["Noto Sans Bold"], "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true };
     map.addLayer({ id: "find-label", type: "symbol", source: "findings", filter: ["==", ["get", "label_on"], true], layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
@@ -493,31 +499,71 @@ function drawKey() {
   }));
 }
 
-// Tap a finding: its name, theme, distance and source, and which checks counted it.
+// Tap a finding: its name, theme, distance and source, and which checks counted it. Where several are under the tap,
+// one popup steps through them: points first, then lines and outlines, then areas from the smallest (Rob, 8 Dec: the
+// wind farms near East Calder were areas, and only a tap exactly on an outline opened anything).
 let popup = null;
+let overFinding = false;
+const TAP_PX = 5; // how near a point or a line a tap counts as on it
+function findingsAt(point) {
+  if (!map.getLayer("find-pt")) return [];
+  const box = [[point.x - TAP_PX, point.y - TAP_PX], [point.x + TAP_PX, point.y + TAP_PX]];
+  const near = map.queryRenderedFeatures(box, { layers: ["find-pt", "find-line"] });
+  const inside = map.queryRenderedFeatures(point, { layers: ["find-fill"] }).filter((f) => !(+f.properties.area_km2 > BIG_AREA_KM2));
+  const seen = new Map();
+  for (const f of [...near, ...inside]) {
+    const id = f.properties.id;
+    if (id == null || seen.has(id)) continue;
+    const full = findings.get(id);
+    if (full) seen.set(id, full);
+  }
+  return [...seen.values()].sort((a, b) => tapRank(a) - tapRank(b) || (+a.properties.area_km2 || 0) - (+b.properties.area_km2 || 0));
+}
+const tapRank = (f) => { const t = f.geometry?.type || ""; return /Point/.test(t) ? 0 : /Line/.test(t) ? 1 : 2; };
 function findingPopup(e) {
   if (W.draw && W.draw.getMode() !== "select") return;
-  const f = e.features?.[0];
-  if (!f) return;
-  openPopup(f.properties, e.lngLat);
+  const list = findingsAt(e.point);
+  if (!list.length) return;
+  openPopup(list.map((f) => f.properties), e.lngLat);
 }
-function openPopup(p, lngLat) {
+// props: one finding's properties, or a list of them (several under one tap), shown one at a time.
+function openPopup(props, lngLat) {
+  const list = Array.isArray(props) ? props : [props];
+  let at = 0;
   const box = document.createElement("div");
   box.className = "finding-pop";
+  const show = () => {
+    box.replaceChildren(...popupBody(list[at]));
+    if (list.length > 1) {
+      const nav = el("div", null, "pop-nav");
+      const prev = el("button", "‹", "pop-step"), next = el("button", "›", "pop-step");
+      prev.type = next.type = "button";
+      prev.setAttribute("aria-label", "Previous feature here");
+      next.setAttribute("aria-label", "Next feature here");
+      prev.onclick = () => { at = (at - 1 + list.length) % list.length; show(); };
+      next.onclick = () => { at = (at + 1) % list.length; show(); };
+      nav.append(prev, el("span", `${at + 1} of ${list.length} here`, "pop-count"), next);
+      box.append(nav);
+    }
+  };
+  show();
+  popup?.remove();
+  popup = new maplibregl.Popup({ closeButton: true, maxWidth: "280px" }).setLngLat(lngLat).setDOMContent(box).addTo(map);
+}
+function popupBody(p) {
   const name = document.createElement("b"); name.textContent = p.label || "Unnamed feature";
   const what = document.createElement("span");
   const km = p.surrounds ? "around the site (a wide area it lies within) · " : p.in_search_area ? `${whereText(p)} · ` : p.distance_km == null || p.distance_km === "null" ? "" : whereWords({ ...p, distance_km: +p.distance_km }, U.dist) ? `${whereWords({ ...p, distance_km: +p.distance_km }, U.dist)} · ` : +p.distance_km === 0 ? "on site · " : `${U.dist(+p.distance_km)} from the site · `;
   // The publisher only when the layer's title doesn't already name it ("... (JNCC)").
   const pub = p.publisher && !/\([^)]*\)\s*$/.test(p.dataset || "") && !String(p.dataset || "").includes(p.publisher) ? ` (${p.publisher})` : "";
   what.textContent = `${topicInfo(p.theme).label} · ${km}${p.dataset}${pub}`;
-  box.append(name, what);
+  const out = [name, what];
   // Which of the run's checks counted it: the way back from the map to the card.
   const [runId, fid] = String(p.id || "").split(":");
   const counted = fid ? (runs.get(runId)?.record.tobler_run.checks || []).filter((c) => c.features?.some((x) => x.fid === fid)).map((c) => c.label) : [];
-  if (counted.length) box.append(el("span", `Counted in: ${counted.join("; ")}`, "counted"));
-  if (p.added === true || p.added === "true") box.append(el("span", "Brought in after the run; not part of its judgement", "counted"));
-  popup?.remove();
-  popup = new maplibregl.Popup({ closeButton: true, maxWidth: "280px" }).setLngLat(lngLat).setDOMContent(box).addTo(map);
+  if (counted.length) out.push(el("span", `Counted in: ${counted.join("; ")}`, "counted"));
+  if (p.added === true || p.added === "true") out.push(el("span", "Brought in after the run; not part of its judgement", "counted"));
+  return out;
 }
 
 // A list of features by distance from the site (a check's, or one row of the map key's), the nearest ten first, with

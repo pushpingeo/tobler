@@ -1,4 +1,5 @@
 // The conversation: the composer, sending a turn, the analyst's replies, chips, offers and the session log.
+import { tableStart, readTable } from "../replytable.js";
 import * as R from "../reference.js";
 import { placeToolDefs, projectSummary } from "../placetools.js";
 import { conversationPrompt, buildMessages, runTurn, activityFor } from "../converse.js";
@@ -50,24 +51,43 @@ const iconFor = (name) => (MEASURES.has(name) ? "pulse" : "dot");
 const recent = [];
 export function remember(role, text) { recent.push({ role, text }); while (recent.length > 8) recent.shift(); }
 
-// Plain text with **bold** and "- " lists, safely.
+// Plain text with **bold**, "- " lists and pipe tables, safely.
 export function renderText(text) {
   const box = document.createElement("div");
-  for (const block of text.split(/\n{2,}/)) {
-    const lines = block.split("\n");
-    // A lead-in line and then a list ("2 flags, most serious first:" then "- F-01 …"): the line, then the list.
-    if (lines.length > 1 && !/^\s*[-*] /.test(lines[0]) && lines.slice(1).every((l) => /^\s*[-*] /.test(l))) {
-      box.append(inline(el("p"), lines[0]));
-      const ul = el("ul");
-      lines.slice(1).forEach((l) => ul.append(inline(el("li"), l.replace(/^\s*[-*] /, ""))));
-      box.append(ul);
-    } else if (lines.every((l) => /^\s*[-*] /.test(l))) {
-      const ul = el("ul");
-      lines.forEach((l) => ul.append(inline(el("li"), l.replace(/^\s*[-*] /, ""))));
-      box.append(ul);
-    } else box.append(inline(el("p"), lines.join("\n")));
-  }
+  for (const block of text.split(/\n{2,}/)) renderBlock(box, block.split("\n"));
   return box;
+}
+function renderBlock(box, lines) {
+  const t = tableStart(lines);
+  if (t >= 0) {
+    if (t > 0) renderBlock(box, lines.slice(0, t));
+    const { head, align, body, rest } = readTable(lines.slice(t));
+    const table = el("table");
+    const cell = (tag, text, i) => { const c = inline(el(tag), text); if (align[i] !== "left") c.className = align[i] === "right" ? "num" : "mid"; return c; };
+    const tr = el("tr");
+    head.forEach((h, i) => tr.append(cell("th", h, i)));
+    table.append(el("thead"));
+    table.tHead.append(tr);
+    const tb = el("tbody");
+    body.forEach((r) => { const row = el("tr"); r.forEach((c, i) => row.append(cell("td", c, i))); tb.append(row); });
+    table.append(tb);
+    const wrap = el("div", null, "table-wrap");
+    wrap.append(table);
+    box.append(wrap);
+    if (rest.length) renderBlock(box, rest);
+    return;
+  }
+  // A lead-in line and then a list ("2 flags, most serious first:" then "- F-01 …"): the line, then the list.
+  if (lines.length > 1 && !/^\s*[-*] /.test(lines[0]) && lines.slice(1).every((l) => /^\s*[-*] /.test(l))) {
+    box.append(inline(el("p"), lines[0]));
+    const ul = el("ul");
+    lines.slice(1).forEach((l) => ul.append(inline(el("li"), l.replace(/^\s*[-*] /, ""))));
+    box.append(ul);
+  } else if (lines.every((l) => /^\s*[-*] /.test(l))) {
+    const ul = el("ul");
+    lines.forEach((l) => ul.append(inline(el("li"), l.replace(/^\s*[-*] /, ""))));
+    box.append(ul);
+  } else box.append(inline(el("p"), lines.join("\n")));
 }
 function inline(node, text) {
   text.split(/(\*\*[^*]+\*\*)/).forEach((part) => {
