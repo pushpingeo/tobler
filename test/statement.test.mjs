@@ -28,9 +28,17 @@ await t("a capped count is a floor, in the value and the words", () => {
   assert.equal(checkLine(c), line(statementOf(c)));
 });
 
-await t("a class check with only a sample nearby says the site isn't clear", () => {
+await t("a class check with only a sample nearby: the site is not checked, and nearby distances are the sample's (8 Dec)", () => {
   const c = { state: "found", answer: "classes", reach_km: 0.5, on_site_unclear: true, classes: [{ label: "Zone 2", on_site: false, nearest_km: 0.2 }] };
-  assert.match(line(statementOf(c)), /on the site: not clear \(only a sample came back\)/);
+  assert.equal(line(statementOf(c)), "on the site: not checked (only a sample came back); nearby in the sample: Zone 2 at 200 m");
+  assert.equal(statementOf(c).state, "found", "words only: the state stays");
+  // A close-in answer whole to 100 m: a class at 50 m is a plain distance, one at 300 m is the sample's.
+  const d = { state: "found", answer: "classes", reach_km: 0.5, near_sampled: true, whole_within_km: 0.1, classes: [{ label: "A", on_site: false, nearest_km: 0.05 }, { label: "B", on_site: false, nearest_km: 0.3 }] };
+  assert.equal(line(statementOf(d)), "none on the site; nearby: A at 50 m, B at 300 m (in the sample)");
+  const p = pageOneOf({ checks: [{ ...c, id: "c", label: "Surface water" }] });
+  assert.equal(p.notChecked[0].why, "on the site: only a sample came back");
+  assert.match(p.around[0].items[0].line, /\(in the sample\)$/);
+  assert.match(cellsOf(statementOf(c)).qualifiers, /on the site: not checked \(only a sample came back\); nearby distances from the sample/);
 });
 
 await t("partial records never read as a clear none", () => {
@@ -57,7 +65,7 @@ await t("an old record with only stored words still reads them", () => {
   const { sampled, ...old } = capNone;
   assert.equal(whyOf(statementOf(old)), capNone.why);
 });
-await t("page one carries the qualifiers: at least, partial records, not clear", () => {
+await t("page one carries the qualifiers: at least, partial records, not checked on the site", () => {
   const run = { checks: [
     { id: "a", label: "Listed buildings", topic: "heritage", state: "found", answer: "count_by_band", reach_km: 2, count: 12, capped: true, bands: [{ from_km: 0, to_km: 2, label: "0–2 km", count: 12 }], nearest: { name: "X", distance_km: 0.5 } },
     { id: "b", label: "Sewage", topic: "water", state: "found", answer: "count_by_band", reach_km: 1, count: 2, partial: "SEPA's register", bands: [{ label: "on site", count: 2 }], nearest: { name: "Y", distance_km: 0 } },
@@ -66,7 +74,7 @@ await t("page one carries the qualifiers: at least, partial records, not clear",
   const p = pageOneOf(run);
   assert.match(p.around[0].items[0].line, /^at least 12/);
   assert.match(p.onSite.find((x) => x.label === "Sewage").line, /partial records/);
-  assert.match(p.onSite.find((x) => x.label === "Surface water").line, /not clear/);
+  assert.match(p.onSite.find((x) => x.label === "Surface water").line, /not checked \(only a sample came back\)/);
 });
 await t("the data pack says whether a count is exact or a floor", () => {
   assert.equal(cellsOf(statementOf({ state: "found", answer: "count_by_band", count: 12, capped: true })).count_is, "at least");

@@ -72,7 +72,7 @@ test("a class check from a sample with classes nearby but none on the site doesn
   const r = fromSources(p, [ans([{ name: "Zone", distance_km: 1, extra: { c: "3" } }], { capped: true }, src({ title: "Flood zones", class_field: "c" }))]);
   assert.equal(r.state, "found");
   assert.equal(r.on_site_unclear, true);
-  assert.match(checkLine(r), /^on the site: not clear \(only a sample came back\); nearby: 3 at 1 km/);
+  assert.match(checkLine(r), /^on the site: not checked \(only a sample came back\); nearby in the sample: 3 at 1 km/);
   const c = fromSources(p, [ans([{ name: "Zone", distance_km: 1, extra: { c: "3" } }], {}, src({ title: "Flood zones", class_field: "c" }))]);
   assert.match(checkLine(c), /^none on the site; nearby/, "a complete answer still says none on the site");
 });

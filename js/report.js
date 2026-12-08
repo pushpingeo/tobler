@@ -188,7 +188,7 @@ export function changeLog(run) {
 
 // { onSite: [{ topic, label, line }], around: [{ band, from_km, to_km, items: [{ topic, label, line, nearest_km }] }],
 //   notChecked: [{ topic, label, why, must }], noCheck: line|null, nothing: n }. The lines are the statement's
-// (js/statement.js pageOneOf), so page one carries the same qualifiers as the card ("at least", partial, not clear).
+// (js/statement.js pageOneOf), so page one carries the same qualifiers as the card ("at least", partial, not checked on the site).
 export function pageOne(run, { km = (v) => `${v} km`, units = "metric" } = {}) {
   return { ...pageOneOf(run, { km, units }), noCheck: noCheckGap(run) };
 }
