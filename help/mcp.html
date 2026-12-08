@@ -33,7 +33,7 @@
 <body>
 <header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
 <div class="docs">
-<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All documentation pages</a></nav>
 <main>
 <h1>Using Tobler from Claude or ChatGPT</h1>
 <p class="lead">Tobler can be added to Claude as a connector. You talk to Claude as you normally would, and when there's GIS work to do (finding a site, screening it for constraints, measuring what's nearby), Claude asks Tobler to do it.</p>
@@ -115,19 +115,19 @@
   <figcaption>The form starts on OAuth. Change it before you save.</figcaption>
 </figure>
 <p><strong>Getting ChatGPT to use it.</strong> ChatGPT is slower than Claude to reach for Tobler on its own, and may start answering from what it already knows. Name it in your first message, for example <em>"Use Tobler to screen the former Oracle campus in Linlithgow for a housing scheme."</em> Once it has made a first call, it usually carries on with Tobler for the rest of the chat. As with Claude, it should show you a plan before anything runs.</p>
-<p class="note"><strong>Treat that address like a password.</strong> Anyone who has it can use your key. ChatGPT keeps it with the plugin, and an address can turn up in logs, which a key sent as a header doesn't. Don't paste it into a chat or a shared document. If it gets out, email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a> and I'll replace your key.</p>
+<p class="note"><strong>Treat that address like a password.</strong> Anyone who has it can use your key. ChatGPT keeps it with the plugin, and an address can turn up in logs, which a key sent as a header doesn't. Don't paste it into a chat or a shared document. If it gets out, email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a> and we'll replace your key.</p>
 
 <h2>Other AI apps</h2>
-<p>Tobler is a standard remote MCP server (Streamable HTTP), so any app that can add one should work. If the app can send a header, give it <code>https://mcp.asktobler.com/mcp</code> and the key as <code>Authorization: Bearer</code>. If it can't, use the address with the key in it, as for ChatGPT. So far I've tested Claude and ChatGPT on the web.</p>
+<p>Tobler is a standard remote MCP server (Streamable HTTP), so any app that can add one should work. If the app can send a header, give it <code>https://mcp.asktobler.com/mcp</code> and the key as <code>Authorization: Bearer</code>. If it can't, use the address with the key in it, as for ChatGPT. So far it's been tested with Claude and ChatGPT on the web.</p>
 
-<h2>Telling me what you expected</h2>
-<p>This is the most useful thing you can do. When something's wrong or missing, just say so in the chat, for example "that SSSI is further east" or "I expected a flood check here". Claude will offer to pass it on to Tobler, and only sends it if you say yes, in your words. I read all of it. Or email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
+<h2>Telling us what you expected</h2>
+<p>This is the most useful thing you can do. When something's wrong or missing, just say so in the chat, for example "that SSSI is further east" or "I expected a flood check here". Claude will offer to pass it on to Tobler, and only sends it if you say yes, in your words. All of it is read. Or email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
 
 <h2>What Tobler keeps</h2>
-<p>Your screens and the sites they ran on, so the report and briefing links work. A record of each request Claude made to Tobler (which tool, what it was asked, how long it took), so I can see where it's slow or failing. Any feedback you choose to send. All of it is deleted after 90 days. If you send a boundary file, Tobler keeps the site it made from it, not the file, and never logs the file's contents. Anyone with a run's link can open it, so share links with care.</p>
+<p>Your screens and the sites they ran on, so the report and briefing links work. A record of each request Claude made to Tobler (which tool, what it was asked, how long it took), so we can see where it's slow or failing. Any feedback you choose to send. All of it is deleted after 90 days. If you send a boundary file, Tobler keeps the site it made from it, not the file, and never logs the file's contents. Anyone with a run's link can open it, so share links with care.</p>
 <p>Tobler never sees your conversation with Claude or ChatGPT, only the requests they make to it.</p>
 
-<p class="quiet next">Rob Dunfey, December 2026. Questions: <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>. New to Tobler? Start with <a href="concepts.html">how Tobler works</a>.</p>
+<p class="next">New to Tobler? Start with <a href="concepts.html">how Tobler works</a>.</p>
 </main>
 </div>
 <script type="module" src="nav.js"></script>

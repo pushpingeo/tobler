@@ -4,35 +4,100 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Tobler docs: report, briefing and data pack</title>
+<title>Tobler documentation: report, briefing and data pack</title>
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/help.css">
-<!-- A stub (8 Dec 2026). Sources when it is written: js/report.js, js/briefing.js, js/datapack.js, js/mapsheet.js, js/copylink.js and js/storedruns.js (KEPT_DAYS). -->
+<!-- Report, briefing and data pack (9 Dec 2026). Written from js/reportpage.js (the report's parts), js/report.js (page one, the headline), skills/video-briefing/SKILL.md and js/briefing.js, skills/cartography/SKILL.md and js/mapsheet.js (seriesSheets), js/datapack.js (the files and the licence rule), js/runbar.js, js/copylink.js and js/storedruns.js. What it was written from, and when it was last read against it: help/watch.json. -->
 </head>
 <body>
 <header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
 <div class="docs">
-<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All documentation pages</a></nav>
 <main>
 <h1>Report, briefing and data pack</h1>
-<p class="lead">One run, several ways to read it. Each is made from the same record, so the figures and flag numbers agree.</p>
-<p class="note"><strong>This page isn't written yet.</strong> What's below is the outline and what's true today.</p>
+<p class="lead">One run, several ways to read it. Each is made from the same record, so the figures, the wording and the flag numbers agree wherever you look.</p>
+
 <div class="scroll"><table class="wrap">
-  <tr><th>Output</th><th>What it is</th></tr>
-  <tr><td>Card and map</td><td>The result in the workspace: headline, flags, checks and gaps, with everything found on the map.</td></tr>
-  <tr><td>Report</td><td>A printable page with maps in the country's grid, the flags with their evidence, the checks, the sources and the method.</td></tr>
-  <tr><td>Briefing</td><td>A short narrated walk through the result. Every sentence is written by code from the record; no AI is involved.</td></tr>
-  <tr><td>Map sheet and series</td><td>An A3 sheet of the screen, and a set of maps by topic.</td></tr>
-  <tr><td>Data pack</td><td>A zip for your own GIS. See <a href="gis.html#pack">taking a result into your own GIS</a>.</td></tr>
-  <tr><td>Link</td><td>Copy link stores the run and gives a short address, kept for 90 days. Anyone with it can open the run. A run that read a secured service is never stored.</td></tr>
+  <tr><th>Output</th><th>Best for</th><th>Made by</th></tr>
+  <tr><td>Card and map</td><td>Working through a result as you go.</td><td>Code, with the AI's descriptions of the flags</td></tr>
+  <tr><td><a href="#report">Report</a></td><td>Something to read, print or hand on.</td><td>The same</td></tr>
+  <tr><td><a href="#briefing">Briefing</a></td><td>A two to three minute walk through, to watch or listen to.</td><td>Code only</td></tr>
+  <tr><td><a href="#maps">Map sheets</a></td><td>A printable map of the screen.</td><td>Code only</td></tr>
+  <tr><td><a href="#pack">Data pack</a></td><td>Your own GIS.</td><td>Code only</td></tr>
+  <tr><td><a href="#link">Link</a></td><td>Sending a run to someone else.</td><td></td></tr>
 </table></div>
-<h2>To come</h2>
+<p>The bar at the top of the report and the briefing is the same on both: <strong>Map</strong>, <strong>Report</strong> and <strong>Briefing</strong> switch between the views of one run, and <strong>Map series</strong>, <strong>Copy link</strong>, <strong>Download data</strong> and <strong>Save as PDF</strong> sit beside them.</p>
+
+<h2 id="report">The report</h2>
+<p>For a <a href="constraints-screen.html">constraints screen</a>, in this order:</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>Part</th><th>Holds</th></tr>
+  <tr><td>Page one</td><td>Stands alone. A headline in plain words, then <strong>On the site</strong>, <strong>Not checked</strong> (how many of how many checks, each with its reason) and <strong>Around the site</strong> by distance band. Every line is written by code from the checks.</td></tr>
+  <tr><td>Findings and distances</td><td>The flags, F-01 onwards, with where each one's closest evidence is.</td></tr>
+  <tr><td>Maps by theme</td><td>A map for each theme that has flags, in the country's grid, with that theme's findings and their evidence, nearest first.</td></tr>
+  <tr><td>Other themes checked</td><td>The themes with no flags, and what their checks found.</td></tr>
+  <tr><td>What still needs checking</td><td>The gaps the screen named.</td></tr>
+  <tr><td>Method</td><td>The skill and its version, the configuration version, the distances used and anything you changed.</td></tr>
+  <tr><td>Appendix: sources and licences</td><td>Every layer read, grouped by publisher and licence, with dates.</td></tr>
+</table></div>
+<p>A <a href="developable-area.html">developable area</a> run has its own report: the area budget and its map.</p>
+<p><strong>Save as PDF</strong> prints the report through your browser.</p>
+
+<h2 id="briefing">The briefing</h2>
+<p>A narrated walk through one screen, with a map and captions. It re-runs nothing and adds nothing the record doesn't hold.</p>
 <ul>
-  <li>What's on each page of the report.</li>
-  <li>How the briefing rounds figures when spoken.</li>
-  <li>Units and the grid each output uses.</li>
+  <li><strong>No AI writes it.</strong> Every sentence is built by code round one value in the record, so the same run always gives the same briefing.</li>
+  <li><strong>The scenes:</strong> the site; at a glance (checks run, flags, how many on the site or at its edge, how many not checked); the findings by theme; what wasn't checked; where the report is.</li>
+  <li><strong>Not checked always gets its own scene.</strong> It's never dropped for time.</li>
+  <li><strong>The voice rounds; the card doesn't.</strong> The card shows the record's figure ("3.86 km"). The voice says it to two significant figures with "about" ("about three point nine kilometres"), and never rounds a distance across a band of the distance ladder.</li>
+  <li><strong>It's read back before it plays.</strong> A separate checker works out every figure again from the record, and the page won't play a briefing that fails.</li>
+  <li><strong>The voice is made in your browser.</strong> If it can't be, the briefing plays silent with captions and says so.</li>
 </ul>
+<p>The briefing's map is a display. It carries no grid, scale or coordinates: use the map sheets for those. A developable area run has no briefing.</p>
+
+<h2 id="maps">Map sheets</h2>
+<ul>
+  <li><strong>Map series</strong> gives one A3 landscape sheet for the site, one for its surroundings, and one for each theme with flags.</li>
+  <li><strong>One coordinate system per run.</strong> Every sheet is in the country's standard grid where there is one, otherwise WGS 84 / UTM, and says which.</li>
+  <li><strong>Standard scales:</strong> the standard scale that fits what the sheet shows, from 1:2,500 to 1:250,000, stated as a ratio at A3 with a scale bar.</li>
+  <li><strong>Ticks, not grid lines.</strong> Coordinate labels are whole metres round the edge. A screening map doesn't claim survey accuracy.</li>
+  <li><strong>Each sheet names its sources</strong> and says boundaries may have been generalised.</li>
+</ul>
+<p>Through Claude or ChatGPT, <strong>Picture</strong> on Tobler's map gives the same A3 sheet to download.</p>
+
+<h2 id="pack">The data pack</h2>
+<p><strong>Download data</strong> makes one zip, in your browser, from the run alone.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>File</th><th>What it is</th></tr>
+  <tr><td>GeoPackage (<code>.gpkg</code>)</td><td>The site, the distance bands and the features found as layers; the checks, findings and sources as tables.</td></tr>
+  <tr><td>QGIS project (<code>.qgs</code>)</td><td>Opens the GeoPackage styled, in the run's coordinate system, with the publishers' live services connected beneath, switched off until you want them.</td></tr>
+  <tr><td><code>checks.csv</code></td><td>Every check and its result, worded as in the report.</td></tr>
+  <tr><td><code>findings.csv</code></td><td>The flags, numbered as in the report. One column holds the AI's wording; distances and badges are Tobler's measurements.</td></tr>
+  <tr><td><code>sources.csv</code></td><td>Each layer read: publisher, licence, service address, and whether its features are copied in.</td></tr>
+  <tr><td><code>entity_parts.csv</code></td><td>Only where something was found in several parts: a site in parcels or a stream in several pieces is one row in the features, with its parts listed here.</td></tr>
+  <tr><td><code>run.json</code></td><td>The run record.</td></tr>
+  <tr><td><code>README.txt</code></td><td>What's in this pack, what was left out and why, and the attribution lines.</td></tr>
+</table></div>
+<p><strong>Licences decide what's copied.</strong> Features from openly licensed layers go in. Other layers are listed in <code>sources.csv</code> with their service address, so you can open them yourself. Tick "Also copy layers whose licence isn't confirmed for commercial use" to include them: each copied feature then carries its licence class.</p>
+<p>How to check a result with the pack: <a href="gis.html#check">checking Tobler's work</a>.</p>
+
+<h2 id="link">Sharing a run</h2>
+<ul>
+  <li><strong>Copy link</strong> stores the run on Tobler's server and copies a short address. It's kept for 90 days.</li>
+  <li><strong>Anyone with the link can open the run.</strong> There's no sign-in. Share it as you would the report.</li>
+  <li><strong>A run that read a secured service is never stored.</strong> You get a long link instead, which holds the run in the address itself.</li>
+  <li><strong>The link opens the same run,</strong> not a new one. The data isn't fetched again, so it shows what was true on the day.</li>
+</ul>
+
+<h2 id="units">Units and wording</h2>
+<ul>
+  <li><strong>The record is metric.</strong> Imperial (and nautical, at sea) are display only, converted in code. The default follows where the site is, and Settings overrides it.</li>
+  <li><strong>One writer for the words.</strong> "At least", "only partly checked" and "present, nearest" read the same on the card, the report, the briefing and the pack. See <a href="concepts.html#answers">the three answers</a>.</li>
+  <li><strong>Flag numbers don't change</strong> between outputs: F-03 on the map is F-03 in the report and in <code>findings.csv</code>.</li>
+</ul>
+
+<p class="next">Next: <a href="gis.html#pack">taking a result into your own GIS</a>, or <a href="method.html#trace">tracing a figure</a>.</p>
 </main>
 </div>
 <script type="module" src="nav.js"></script>

@@ -4,6 +4,36 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~01:00): the rest of the docs written; no name on the pages; "Tobler documentation" (Rob, 8 Dec ~23:09, then away)
+- **Written, so no page says "to come":** `help/outputs.html` (the report's parts, the briefing, map sheets, the data
+  pack file by file, sharing a run, units and wording), `help/places.html` (ways to give a site, how a place is found
+  from words, confidence, what the shape stands for, files, services, measuring) and `help/contamination.html` (the
+  early desk study; its checks by group, conclusions and "what a full study adds" are read in the page from
+  `catalogue/industries/energy.json` and the checks configuration). Private skills are described in the pages' own
+  words, never quoted.
+- **Rob's three asks:** his name is off every page; one line at the foot of each (from `help/nav.js`) says the
+  documentation is written with AI from the code, configuration and methods and checked against them when they
+  change, linking to "About this documentation" on the front page, which says why that makes it closer to the product
+  (live tables, pinned figures, pages re-read when the code moves) and that a result and its run record win where a
+  page disagrees; the front page and titles read "Tobler documentation".
+- **Calls made without Rob (he was away; all are wording, none can change an answer):**
+  - Pages that spoke as "I" (`mcp.html`, `flags.html`, one line of `gis.html`) now say "we", "us" or the passive: an
+    unnamed "I" beside "written with AI" would read as the AI speaking ("I read all of it" became "All of it is
+    read"). Rob to say if he'd rather keep a personal voice on the MCP page.
+  - `contamination.html` says plainly where this skill differs from the screen: the AI picks the conclusion from a
+    fixed list and rates each linkage, with a severity and a confidence. It carries an "Early" note at the top.
+  - `places.html` says a site taken from a map service is converted to WGS 84 by the publisher's server
+    (`outSR=4326` in `js/servicesite.js`), not by Tobler, and that the site records the service's own system. That is
+    what the code does; `CLAUDE.md`'s lesson 12 prefers native coordinates through Tobler's pipeline. **For Rob:**
+    a fault to log, or accepted for sites from services?
+  - "that would be good" was read as yes to writing the outputs page next. The watch still fails the tests rather
+    than warning; the scheduled job where a model reads a flagged page against the diff isn't built (it adds cost).
+- **Seen working:** the main chat's push `c965171` was the watch's first real use: its skill change raised
+  `developable-area.html`, it corrected the page and recorded it.
+- **Tested:** `npm test` (two new cases in `test/help.test.mjs`; the watch lists sources for the three pages);
+  `scripts/browser-help.mjs` at desktop and phone sizes (every page loads without errors and carries the foot line; the
+  contamination lists load from the profile), `browser-welcome`; screenshots read. Not tested: a real phone, Safari.
+
 ## 9 Dec 2026 (~00:15): the developable area's docs page, and a watch that keeps the docs true to the code (Rob asked, 8 Dec ~22:52)
 - **`help/developable-area.html`** is written, on the skill template. Its two tables (the deductions with their
   default buffers by what's planned, and the distances that have a source) are worked out in the page from the rules

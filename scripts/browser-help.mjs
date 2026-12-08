@@ -26,6 +26,11 @@ for (const [size, vp] of Object.entries(sizes)) {
     await page.goto(`http://localhost:8000/help/${p.file}`);
     await page.waitForSelector("#docs-nav details");
     if (p.file === "checks.html") await page.waitForSelector("details.check");
+    if (p.file === "contamination.html") {
+      await page.waitForSelector("#groups table");
+      ok((await page.$$eval("#groups tr", (r) => r.length)) === 4 && (await page.$$eval("#decisions li", (r) => r.length)) >= 3, `${size}: the contamination page's lists are read from the profile`);
+    }
+    ok((await page.textContent("#docs-foot").catch(() => "")).includes("Written with AI"), `${size}: ${p.file} carries the line on how the documentation is made`);
     if (p.file === "developable-area.html") {
       await page.waitForSelector("#rules table");
       const rows = await page.$$eval("#rules tr", (r) => r.length), sourced = await page.$$eval("#sourcedrows tr", (r) => r.length);

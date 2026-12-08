@@ -4,34 +4,102 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Tobler docs: contamination desk study</title>
+<title>Tobler documentation: contamination desk study</title>
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/help.css">
-<!-- A stub (8 Dec 2026) on the skill template. Sources when it is written: the contamination-desk-study skill (tobler-skills), its entry in catalogue/industries/ (groups, decisions, full_study_adds). -->
+<!-- Contamination desk study (9 Dec 2026), on the skill template. The checks by group, the conclusions and "what a full desk study adds" are worked out in the page from catalogue/industries/energy.json (the study's entry in skills_offered) and catalogue/config/checks.json. The prose follows the contamination-desk-study skill in tobler-skills, in this page's own words and never quoted. What it was written from, and when it was last read against it: help/watch.json. -->
 </head>
 <body>
 <header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
 <div class="docs">
-<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All documentation pages</a></nav>
 <main>
 <h1>Contamination desk study</h1>
-<p class="lead">An early contaminated-land look: the open records on and around a site, set out as sources, pathways and receptors, with what a full desk study would add.</p>
-<p class="note"><strong>This page isn't written yet.</strong> What's below is the outline and what's true today.</p>
+<p class="lead">An early contaminated-land look at a site on land: the open records on and around it, set out as sources, pathways and receptors, with the possible links between them and what a full desk study would add.</p>
+<p class="note"><strong>Early.</strong> This skill is newer and less tested than the constraints screen, and it leans on records that are thin in most places. Above all it has no historical maps, which are the core of a real desk study. Read its result as "what open records show", not "what's in the ground".</p>
+
 <div class="scroll"><table class="wrap">
-  <tr><td>Use it for</td><td>A first view of whether contamination is likely to be a question for a site.</td></tr>
-  <tr><td>Not for</td><td>A Phase 1 desk study. It has no historical maps, which are the core of one.</td></tr>
-  <tr><td>Needs</td><td>A site on land.</td></tr>
-  <tr><td>Status</td><td>Early. In England its main source records aren't in the catalogue yet.</td></tr>
+  <tr><td>Use it for</td><td>A first view of whether contamination is likely to be a question for a site, before paying for a search.</td></tr>
+  <tr><td>Not for</td><td>A Phase 1 desk study or preliminary risk assessment you could rely on or submit. There's no walkover, no historical mapping and no commercial environmental search.</td></tr>
+  <tr><td>Where</td><td>The web app, for sites on land. Not yet available through Claude or ChatGPT.</td></tr>
+  <tr><td>Tested in</td><td>Automated tests of the checks and the tracing. It isn't covered by the replay of real projects.</td></tr>
 </table></div>
-<h2>To come</h2>
+
+<h2 id="needs">What it needs</h2>
+<p>A site on land. An outline is best. It looks close in: the checks run at the local scale.</p>
+
+<h2 id="how">How it works</h2>
+<p>The shape follows the first stage of land contamination risk management as practised in the UK, and a records review in the US. A contaminant linkage needs all three of a <strong>source</strong> (a contaminant in, on or under the land), a <strong>pathway</strong> (a route) and a <strong>receptor</strong> (something that could be harmed).</p>
+<ol>
+  <li><strong>The plan.</strong> One card says what will be checked. Nothing runs until you say go.</li>
+  <li><strong>The checks.</strong> Code runs the checks below, grouped as sources, pathways and receptors, and measures each from the site's edge. Each is found, none found or not checked.</li>
+  <li><strong>The judgement.</strong> One sealed AI step, with no tools, reads the results and looks for plausible chains: a source, a route, and something at the end of it. Each chain it can support from the evidence becomes one flag.</li>
+  <li><strong>The tracing.</strong> Code checks every flag cites evidence the run holds, and fills in names, distances and sources from the record. A linkage that can't be traced isn't raised.</li>
+</ol>
+
+<h2 id="checks">What it checks</h2>
+<p>Read from the configuration a run uses. Not every check has a layer everywhere: <a href="checks.html">what's checked, by country</a> shows which do.</p>
+<div id="groups"><p class="quiet">Loading the checks… (this list needs JavaScript)</p></div>
+<p><strong>Radon</strong> is natural background, not contamination. It's reported as something to consider for buildings, not as a linkage.</p>
+
+<h2 id="get">What you get</h2>
+<div class="scroll"><table class="wrap">
+  <tr><th>Output</th><th>Holds</th></tr>
+  <tr><td>A conclusion</td><td>One of the fixed phrases below, with one line on why.</td></tr>
+  <tr><td>Linkages</td><td>Each as source, pathway and receptor, rated likely or possible, with its evidence and a next step.</td></tr>
+  <tr><td>The checks</td><td>Every check by group, with its answer and layers.</td></tr>
+  <tr><td>Gaps</td><td>What wasn't checked, and what a full study would add.</td></tr>
+</table></div>
+
+<h3>The conclusion</h3>
+<div id="decisions"><p class="quiet">Loading…</p></div>
+<p class="rule"><strong>This is where it differs from the constraints screen.</strong> The screen gives no verdict and the AI rates nothing. Here the AI does choose the conclusion from the fixed list, rates each linkage as likely or possible, and gives it a severity and a confidence. Those are its judgement of the evidence, not measurements. The distances and sources beside them are Tobler's.</p>
+<p><strong>Insufficient evidence</strong> is for when the source checks that matter here couldn't be answered: a service failed, or there's no layer for the region.</p>
+
+<h3>What a full desk study adds</h3>
+<div id="adds"><p class="quiet">Loading…</p></div>
+
+<h2 id="limits">What it doesn't do</h2>
 <ul>
-  <li>The checks behind sources, pathways and receptors.</li>
-  <li>What its conclusions mean, and when it says "insufficient evidence".</li>
-  <li>What a full desk study adds: historical land use, geology, abstractions, a walkover.</li>
+  <li><strong>Past land use is the biggest gap, almost everywhere.</strong> Open records of it exist for Northern Ireland and a few councils. On a previously developed site with no such record, the study can't rule out contamination from past uses, and should say so.</li>
+  <li><strong>In England the main source records aren't in the catalogue yet.</strong> The result says which checks had no layer.</li>
+  <li><strong>Geology and permeability aren't read.</strong> Pathways through the ground are inferred from protection zones, not from the rock.</li>
+  <li><strong>"No linkages identified in open records" isn't a clean bill of health.</strong> It means nothing in these layers forms a chain.</li>
+  <li><strong>A pollution incident record</strong> says something went wrong nearby once. It doesn't say what's there now.</li>
 </ul>
+<p>Limits that apply to every skill: <a href="method.html#limits">what to keep in mind</a>.</p>
+
+<h2 id="ref">Reference</h2>
+<dl class="terms">
+  <dt>Source</dt><dd>A contaminant in, on or under the land: a landfill, mine waste, a permitted industrial site, the site's own past use.</dd>
+  <dt>Pathway</dt><dd>A route a contaminant could take: groundwater, flood water, surface water, ground gas.</dd>
+  <dt>Receptor</dt><dd>What could be harmed: people nearby, groundwater and rivers, protected nature sites, the site's future users.</dd>
+  <dt>Contaminant linkage</dt><dd>A source, a pathway and a receptor that plausibly connect. All three are needed.</dd>
+</dl>
+
+<p class="next">Next: <a href="constraints-screen.html">the constraints screen</a>, or <a href="checks.html">what's checked, by country</a>.</p>
 </main>
 </div>
 <script type="module" src="nav.js"></script>
+<script type="module">
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const get = async (p) => { const r = await fetch(p, { cache: "no-cache" }); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
+try {
+  const [profile, checks] = await Promise.all([get("../catalogue/industries/energy.json"), get("../catalogue/config/checks.json")]);
+  const study = profile.skills_offered.find((s) => s.id === "contamination-desk-study");
+  if (!study) throw new Error("the study isn't in the profile");
+  const byId = new Map(checks.checks.map((c) => [c.id, c]));
+  const where = (c) => ((c?.applies?.countries || []).some((n) => /^United States/.test(n)) && c.applies.countries.every((n) => /^United States/.test(n)) ? ' <span class="quiet">(United States only)</span>' : "");
+  document.getElementById("groups").innerHTML = `<div class="scroll"><table class="wrap"><tr><th>Group</th><th>Checks</th></tr>${study.groups.map((g) =>
+    `<tr><td>${esc(g.label)}</td><td>${g.checks.map((id) => `${esc(byId.get(id)?.label || id)}${where(byId.get(id))}`).join("<br>")}</td></tr>`).join("")}</table></div>`;
+  document.getElementById("decisions").innerHTML = `<ul>${study.decisions.map((d) => `<li><strong>${esc(cap(d))}</strong></li>`).join("")}</ul>`;
+  document.getElementById("adds").innerHTML = `<ul>${study.full_study_adds.map((a) => `<li>${esc(cap(a))}.</li>`).join("")}</ul>`;
+} catch (e) {
+  document.getElementById("groups").innerHTML = `<p style="color:var(--alert)">Couldn't read the configuration: ${esc(e.message)}</p>`;
+  document.getElementById("decisions").innerHTML = document.getElementById("adds").innerHTML = "";
+}
+</script>
 </body>
 </html>

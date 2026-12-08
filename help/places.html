@@ -4,37 +4,108 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Tobler docs: finding and marking a site</title>
+<title>Tobler documentation: finding and marking a site</title>
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/help.css">
-<!-- A stub (8 Dec 2026): the outline of the page, and only what is true today. Sources when it is written: the place-finding skill (tobler-skills), js/placetools.js, js/siterole.js, js/fileimport.js, js/servicesite.js. -->
+<!-- Finding and marking a site (9 Dec 2026). Written from js/placetools.js (find_place, make_place and its shapes, measure, find_features_near, edit_place), js/confidence.js (the rating's rules), js/siterole.js (roles, places that aren't sites), js/fileimport.js, js/servicesite.js, js/coords.js and the place-finding skill in tobler-skills, described in this page's own words and never quoted. What it was written from, and when it was last read against it: help/watch.json. -->
 </head>
 <body>
 <header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
 <div class="docs">
-<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All documentation pages</a></nav>
 <main>
 <h1>Finding and marking a site</h1>
-<p class="lead">Every job starts with a site. Tobler can make one from a name, a drawing, a boundary file or a feature in a map service, and records which.</p>
-<p class="note"><strong>This page isn't written yet.</strong> What's below is the outline and what's true today.</p>
-<h2>Ways to give a site</h2>
+<p class="lead">Every job starts with a site. Tobler can make one from a name, a description, a drawing, a boundary file, a feature in a map service or typed coordinates, and it records which.</p>
+<p>This step matters more than any other. A site placed a few kilometres out puts every distance on the wrong things. So nothing runs on a site until you've seen it on the map.</p>
+
+<h2 id="ways">Ways to give a site</h2>
 <div class="scroll"><table class="wrap">
-  <tr><th>From</th><th>How</th></tr>
-  <tr><td>Words</td><td>Name it or describe it. Tobler searches, shows a candidate on the map and asks you to confirm it.</td></tr>
-  <tr><td>A drawing</td><td>Mark a point, an area or a rectangle on the map.</td></tr>
-  <tr><td>A file</td><td>GeoJSON, KML, KMZ or a shapefile. In the web app it's read in your browser.</td></tr>
-  <tr><td>A map service</td><td>Paste an ArcGIS REST address and pick the feature.</td></tr>
-  <tr><td>Coordinates</td><td>Typed latitude and longitude or a grid reference.</td></tr>
+  <tr><th>From</th><th>How</th><th>What you get</th></tr>
+  <tr><td>A name or description</td><td>"The old Oracle campus in Linlithgow", "a 3 km² block round the Jackdaw platform", "a 1 km corridor along the M9 between Linlithgow and Falkirk".</td><td>A proposal on the map, with where it came from and a confidence rating. You confirm it.</td></tr>
+  <tr><td>A drawing</td><td>Point, area or rectangle on the map.</td><td>The outline as drawn.</td></tr>
+  <tr><td>A boundary file</td><td>Drop it on the map, or use "Use a site file". GeoJSON, KML, KMZ, or a shapefile (zipped, or its parts together).</td><td>The outline in the file. Read in your browser; never uploaded.</td></tr>
+  <tr><td>A map service</td><td>Paste an ArcGIS REST address and pick the feature on the map.</td><td>That feature's outline. The site keeps the geometry and where it came from, and lets go of the service.</td></tr>
+  <tr><td>Coordinates</td><td>Decimal degrees, degrees minutes seconds, or a British National Grid reference, typed into the conversation.</td><td>A point, read by code, not by the AI.</td></tr>
 </table></div>
-<h2>To come</h2>
+
+<h2 id="words">How a place is found from words</h2>
+<p>The AI decides what to search for and which result fits. Code does the searching, builds every shape and works out the confidence.</p>
+<ol>
+  <li><strong>It reads the request for clues:</strong> names, what kind of thing it is, sizes, distances and bearings ("10 km north of"), and the country.</li>
+  <li><strong>It looks for the thing itself first,</strong> not the nearest town. Sources: published layers in the catalogue (licence blocks, fields, protected areas, official boundaries), OpenStreetMap, Wikidata, and a gazetteer of towns.</li>
+  <li><strong>If the name isn't found,</strong> it finds the town or feature the site is described from and looks for the right kind of feature near it.</li>
+  <li><strong>It checks the result against every clue.</strong> "The village is 25 km east of the mine" is measured from the place found. A clue that doesn't fit is reported, not argued away.</li>
+  <li><strong>Code builds the shape</strong> from the anchor it found: the feature's own outline, a square, circle or rectangle of a given size, a buffer along a line, or any of these offset by a distance and bearing.</li>
+  <li><strong>You see it and say yes,</strong> or correct it. Where several candidates fit, you're shown them on the map to choose between.</li>
+</ol>
+<p>The AI never moves a pin to where a site "probably is". A place has to come from something that was found.</p>
+
+<h2 id="confidence">Confidence</h2>
+<p>The rating is worked out in code from the evidence. The AI doesn't choose it and can't raise it.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>Starts at</th><th>When</th></tr>
+  <tr><td>High</td><td>An authoritative published layer matched the name, or you named the place itself ("5 km round Linlithgow Palace").</td></tr>
+  <tr><td>Medium</td><td>OpenStreetMap or Wikidata matched the name and the kind of thing, or a feature of the right kind was found where the clues point.</td></tr>
+  <tr><td>Low</td><td>Only a town or region was found, the name matched something of the wrong kind, or nothing specific was found.</td></tr>
+</table></div>
 <ul>
-  <li>How a place is found from words, and what "confidence" means.</li>
-  <li>Footprint, area, search area and point: what each role means for a result.</li>
-  <li>Files: coordinate systems, several features, lines and points.</li>
-  <li>Measuring and finding features near a site.</li>
+  <li><strong>Clues that check out raise it.</strong> A medium match that agrees with a distance clue can become high.</li>
+  <li><strong>A clue that fails makes it low,</strong> whatever it started at.</li>
+  <li><strong>Placed by an offset</strong> from somewhere else, because the thing itself wasn't found: medium at most.</li>
+  <li><strong>A point standing for something large</strong> (a reservoir, a concession, a district): medium at most.</li>
 </ul>
-<p class="next">Meanwhile: <a href="gis.html#crs">how coordinates are handled</a>.</p>
+
+<h2 id="roles">What the shape stands for</h2>
+<p>Each site has a role, set in code from how it was made. The role changes how results are worded.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>Role</th><th>It is</th><th>Results say</th></tr>
+  <tr><td>Footprint</td><td>The real outline: drawn, from a file, or a published outline of the thing itself.</td><td>"On the site".</td></tr>
+  <tr><td>Area</td><td>An area you asked for by size and position: "3 km² round the platform", "a 1 km² site 5 km west of Évora".</td><td>"On the site".</td></tr>
+  <tr><td>Search area</td><td>A shape standing in for an outline nobody found: where the site probably is.</td><td>"In the search area", with the share of it each finding covers. Never "on site". The <a href="developable-area.html">developable area</a> refuses it.</td></tr>
+  <tr><td>Point</td><td>A location with no extent.</td><td>A screen gives it a footprint sized for what's planned, and says so.</td></tr>
+</table></div>
+<p>If you have the real outline, draw it or drop its file. A search area is replaced, and the wording follows.</p>
+<p class="note"><strong>A place that isn't a site.</strong> A whole country, a lake, a town's centre point or a road is asked about before anything runs on it: which part is the site?</p>
+
+<h2 id="files">Boundary files</h2>
+<ul>
+  <li><strong>Coordinate system.</strong> Read from the file (<code>.prj</code>, or a GeoJSON <code>crs</code>). Without one, Tobler makes a stated guess from the numbers, or asks. See <a href="gis.html#crs">coordinates</a>.</li>
+  <li><strong>Datum.</strong> The transformation to WGS 84 is chosen from the EPSG registry for where the data is, and recorded. Where the choice matters and can't be made for you, the file waits for your answer.</li>
+  <li><strong>Several features.</strong> Pick the ones you want: one site in several parts, or separate sites.</li>
+  <li><strong>Points and lines</strong> need a width to become an area. You choose it.</li>
+  <li><strong>Very detailed outlines</strong> (over 5,000 corners) are simplified, and the site records by how much the edge could have moved.</li>
+  <li><strong>Holes are filled.</strong> A boundary with a hole cut out is treated as solid, for now. The site records how many holes and how much area that added.</li>
+</ul>
+
+<h2 id="services">Sites from a map service</h2>
+<ul>
+  <li><strong>Public ArcGIS REST services:</strong> paste the address, pick a layer, click the feature.</li>
+  <li><strong>Secured services:</strong> sign in with ArcGIS. The sign-in stays in the browser tab, isn't saved, and goes only to ArcGIS. The address never reaches Tobler's server, the catalogue or the AI.</li>
+  <li><strong>The service converts the coordinates.</strong> The feature is asked for in WGS 84, so the datum shift is the publisher's server's, not Tobler's. The site records the service's own coordinate system so you can check.</li>
+  <li><strong>A point or line feature</strong> is given a width you choose.</li>
+</ul>
+
+<h2 id="after">Measuring and looking round a site</h2>
+<p>Once there's a site, you can ask in words. Code measures; the AI reports the figure it's given.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>You ask</th><th>You get</th></tr>
+  <tr><td>"How big is it?"</td><td>Area and perimeter, or length for a line.</td></tr>
+  <tr><td>"How far is it from Bonar Bridge?"</td><td>The shortest distance, edge to edge, and for two points the bearing.</td></tr>
+  <tr><td>"What substations are within 5 km?"</td><td>Features of that kind from the catalogue and OpenStreetMap, each with its distance from the site's edge, source and licence, and whether the list is complete.</td></tr>
+  <tr><td>"Make it 5 km²", "move it 2 km east", "rotate it 30°"</td><td>The shape rebuilt by code, replacing the old one.</td></tr>
+</table></div>
+
+<h2 id="limits">What it doesn't do</h2>
+<ul>
+  <li><strong>It can't find what isn't mapped.</strong> A proposed scheme with no published outline can only be placed from clues, as a search area.</li>
+  <li><strong>Gazetteer points can be rough.</strong> A point for a mine or a reservoir may be the middle of something tens of kilometres across. That's why it's capped at medium.</li>
+  <li><strong>It doesn't say when a layer failed to answer during a search.</strong> A place can be missed without a word. This is a known fault.</li>
+  <li><strong>Nearest town</strong> ignores very small settlements, so a site can be described from a town further away than the nearest village.</li>
+  <li><strong>Sites at sea</strong> aren't matched to a country yet.</li>
+</ul>
+
+<p class="next">Next: <a href="constraints-screen.html">the constraints screen</a>, or <a href="gis.html#own">using your own layers</a>.</p>
 </main>
 </div>
 <script type="module" src="nav.js"></script>

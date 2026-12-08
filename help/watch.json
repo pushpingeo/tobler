@@ -72,7 +72,12 @@
     },
     "places.html": {
       "sources": {
+        "js/confidence.js#MATCHES": "9a379a801727",
+        "js/confidence.js#tierOf": "ea19290832b6",
+        "js/siterole.js#placeRole": "604c10db9035",
         "js/fileimport.js#ACCEPT": "752de93b5f3b",
+        "js/fileimport.js#MAX_VERTICES": "eb431f9b68de",
+        "js/servicesite.js#BUFFERS_M": "574ba43ddc67",
         "private:skills/place-finding/SKILL.md#version": "465d0c8ac1fb"
       },
       "reviewed": "2026-12-08"
@@ -121,7 +126,9 @@
       "reviewed": "2026-12-08"
     },
     "contamination.html": {
+      "generated": "the checks by group, the conclusions and what a full study adds are worked out in the page from catalogue/industries/energy.json and catalogue/config/checks.json",
       "sources": {
+        "catalogue/industries/energy.json#skills_offered": "ec5998ff7830",
         "private:skills/contamination-desk-study/SKILL.md#version": "487ee8814caf"
       },
       "reviewed": "2026-12-08"
@@ -129,7 +136,15 @@
     "outputs.html": {
       "sources": {
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
-        "js/datapack.js#PACK_VERSION": "107c5864a291"
+        "js/datapack.js#PACK_VERSION": "107c5864a291",
+        "js/datapack.js#copyRule": "a005affad41f",
+        "js/mapsheet.js#seriesSheets": "5f3f14f1fea4",
+        "js/report.js#pageOne": "0f3d6263b23b",
+        "js/report.js#topicPages": "d5cb27ae3ccc",
+        "js/report.js#reportHeadline": "6c6a976c109d",
+        "skills/video-briefing/SKILL.md#version": "cc7af3f82854",
+        "skills/cartography/SKILL.md#version": "61a55ac3b4cc",
+        "js/units.js#unitsFor": "d9ac70862f38"
       },
       "reviewed": "2026-12-08"
     },

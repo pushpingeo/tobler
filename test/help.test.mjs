@@ -82,4 +82,24 @@ await test("the developable area page reads its tables from the files a run read
   assert.ok(s.includes(`The most a buffer can be is ${max / 1000} km`), "the page states the largest buffer a person can set");
 });
 
+await test("no page carries a person's name; every page gets the line on how the documentation is made", async () => {
+  const { FOOT } = await import("../help/nav.js");
+  assert.ok(FOOT.includes('href="index.html#about"') && /Written with AI/.test(FOOT));
+  assert.ok(read("index.html").includes('id="about"'), "the front page has no \"About this documentation\"");
+  assert.ok(read("index.html").includes("<h1>Tobler documentation</h1>"));
+  for (const p of PAGES) assert.ok(!/Rob Dunfey/.test(read(p.file)), `${p.file} is signed`);
+});
+
+await test("the contamination page reads its lists from the profile, and typed limits on the other pages match the code", async () => {
+  const s = read("contamination.html");
+  assert.ok(s.includes("../catalogue/industries/energy.json") && s.includes("../catalogue/config/checks.json"));
+  const study = json("catalogue/industries/energy.json").skills_offered.find((x) => x.id === "contamination-desk-study");
+  assert.ok(study?.groups?.length === 3 && study.decisions?.length && study.full_study_adds?.length, "the study's entry lost a part the page shows");
+  const { MAX_VERTICES, ACCEPT } = await import("../js/fileimport.js");
+  assert.ok(read("places.html").includes(`over ${MAX_VERTICES.toLocaleString("en-GB")} corners`), "places.html states when an outline is simplified");
+  for (const ext of ["geojson", "kml", "kmz", "shp", "zip"]) assert.ok(ACCEPT.includes(`.${ext}`), `places.html says ${ext} files are read`);
+  const { seriesSheets } = await import("../js/mapsheet.js");
+  assert.deepEqual(seriesSheets({ tobler_run: { flags: [] } }).map((x) => x.kind), ["site", "around"], "outputs.html: one sheet for the site, one for its surroundings, then one per theme with flags");
+});
+
 console.log(`help: ${n} tests`);

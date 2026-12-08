@@ -14,15 +14,15 @@ export const SECTIONS = [
     { file: "gis.html", label: "For GIS specialists" },
   ] },
   { title: "Skills", pages: [
-    { file: "places.html", label: "Finding and marking a site", status: "stub" },
+    { file: "places.html", label: "Finding and marking a site" },
     { file: "constraints-screen.html", label: "Constraints screen" },
     { file: "flags.html", label: "How the flags work", sub: true },
     { file: "checks.html", label: "What's checked, by country", sub: true },
     { file: "developable-area.html", label: "Developable area" },
-    { file: "contamination.html", label: "Contamination desk study", status: "stub" },
+    { file: "contamination.html", label: "Contamination desk study" },
   ] },
   { title: "Results", pages: [
-    { file: "outputs.html", label: "Report, briefing and data pack", status: "stub" },
+    { file: "outputs.html", label: "Report, briefing and data pack" },
   ] },
   { title: "Use Tobler from", pages: [
     { file: "mcp.html", label: "Claude or ChatGPT" },
@@ -34,8 +34,12 @@ export const PAGES = SECTIONS.flatMap((s) => s.pages);
 export function navHtml(current) {
   const item = (p) => `<li${p.sub ? ' class="sub"' : ""}><a href="${p.file}"${p.file === current ? ' aria-current="page"' : ""}>${p.label}${p.status === "stub" ? '<span class="soon">to come</span>' : ""}</a></li>`;
   const body = SECTIONS.map((s) => `<h2>${s.title}</h2><ul>${s.pages.map(item).join("")}</ul>`).join("");
-  return `<details><summary>Docs: all pages</summary>${body}</details>`;
+  return `<details><summary>Documentation: all pages</summary>${body}</details>`;
 }
+
+// The line at the foot of every page (Rob, 8 Dec: no name on the pages; say plainly how they're made, without
+// talking the content down). One place, so it reads the same everywhere; the fuller account is index.html#about.
+export const FOOT = 'Written with AI from Tobler\'s code, configuration and methods, and checked against them whenever they change. <a href="index.html#about">About this documentation</a>. Something wrong or unclear? <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>';
 
 // In the page: fill <nav id="docs-nav">. The list is open on a wide screen and folded on a phone.
 if (typeof document !== "undefined") {
@@ -48,5 +52,11 @@ if (typeof document !== "undefined") {
     const set = () => { d.open = wide.matches; };
     set();
     wide.addEventListener("change", set);
+  }
+  const main = document.querySelector(".docs main");
+  if (main && !document.getElementById("docs-foot")) {
+    const p = document.createElement("p");
+    p.id = "docs-foot"; p.className = "quiet foot"; p.innerHTML = FOOT;
+    main.append(p);
   }
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Tobler docs</title>
+<title>Tobler documentation</title>
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/help.css">
@@ -14,9 +14,9 @@
 <body>
 <header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
 <div class="docs">
-<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All documentation pages</a></nav>
 <main>
-<h1>Tobler docs</h1>
+<h1>Tobler documentation</h1>
 <p class="lead">Tobler does the GIS work at the start of a site study. You say where the site is and what's planned; it finds the place, runs the checks against published data, and shows where every figure came from.</p>
 <p>These pages explain how it does that, so you can decide what to rely on. They're for the consultants who use Tobler and for the GIS specialists who support them.</p>
 
@@ -31,17 +31,17 @@
 <h2>Skills</h2>
 <p>A skill is one kind of job Tobler can do on a site. Each has its own page, laid out the same way: what it's for, what it needs, how it works, what you get and what it doesn't do.</p>
 <ul class="cards">
-  <li><a href="places.html"><strong>Finding and marking a site</strong><span>From a name, a drawing, a file or a map service. <em>To come.</em></span></a></li>
+  <li><a href="places.html"><strong>Finding and marking a site</strong><span>From a name, a drawing, a file or a map service, and how sure Tobler is of it.</span></a></li>
   <li><a href="constraints-screen.html"><strong>Constraints screen</strong><span>What's on and around a site that could raise a concern or a delay.</span></a></li>
   <li><a href="flags.html"><strong>How the flags work</strong><span>How a screen's flags are picked, badged and ordered.</span></a></li>
   <li><a href="checks.html"><strong>What's checked, by country</strong><span>Every check, its layer, publisher and licence, and the gaps.</span></a></li>
   <li><a href="developable-area.html"><strong>Developable area</strong><span>Gross area, each deduction and why, and what's left.</span></a></li>
-  <li><a href="contamination.html"><strong>Contamination desk study</strong><span>An early look at sources, pathways and receptors. <em>To come.</em></span></a></li>
+  <li><a href="contamination.html"><strong>Contamination desk study</strong><span>An early look at sources, pathways and receptors, from open records.</span></a></li>
 </ul>
 
 <h2>Results</h2>
 <ul class="cards">
-  <li><a href="outputs.html"><strong>Report, briefing and data pack</strong><span>What a run produces and how to share it. <em>To come.</em></span></a></li>
+  <li><a href="outputs.html"><strong>Report, briefing and data pack</strong><span>What a run produces, what's in each, and how to share it.</span></a></li>
 </ul>
 
 <h2>Use Tobler from</h2>
@@ -53,7 +53,14 @@
 <h2>Where Tobler works</h2>
 <p>Anywhere, on global open data. National layers add depth: the UK has the most and is the only country whose screen has been tested against real projects. The Netherlands and Australia run on drafts that haven't been evaluated yet, and say so. <a href="checks.html">What's checked, by country</a> shows exactly what a site gets.</p>
 
-<p class="quiet next">Rob Dunfey, December 2026. Something unclear or wrong? <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
+<h2 id="about">About this documentation</h2>
+<p>It's written with AI, working directly from Tobler's code, its configuration and its written methods, which is also how Tobler itself is built. That makes it closer to the product than documentation usually is:</p>
+<ul>
+  <li><strong>Some of it is live.</strong> Where a page says a table is read from the configuration or the rules, it's worked out in your browser from the same files a run uses.</li>
+  <li><strong>Figures are held to the code.</strong> A number stated on a page, such as a limit or a count, is tied by an automated test to the place the code defines it.</li>
+  <li><strong>Pages are re-read when the code moves.</strong> Each page records what it was written from. When one of those things changes, the build stops until the page has been read against the change.</li>
+</ul>
+<p>It can still be behind, or wrong. If a page and a result disagree, the result and its run record are what happened, and we'd like to know: <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
 </main>
 </div>
 <script type="module" src="nav.js"></script>

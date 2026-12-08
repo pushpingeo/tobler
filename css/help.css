@@ -45,6 +45,8 @@
 .docs .cards strong { display: block; color: var(--sea); }
 .docs .cards span { font-size: 14px; color: var(--ink-2); }
 .docs .next { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.docs .foot { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.docs .next + .foot { margin-top: 10px; padding-top: 0; border-top: none; }
 
 @media (max-width: 860px) {
   .docs { grid-template-columns: 1fr; padding: 14px 16px 48px; }
