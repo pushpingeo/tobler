@@ -286,7 +286,9 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
   // areas quiet, labels where they help, and the sheet's distance rings; the legend lists the topics drawn.
   function runLayers(record, base = "") {
     const s = sheetInputs(record, { kind: "around" });
-    const ev = s.evidence.filter((f) => f.geometry).sort((a, b) => (a.properties.flag ? 0 : 1) - (b.properties.flag ? 0 : 1)).slice(0, EVIDENCE_MAX);
+    const ev = s.evidence.filter((f) => f.geometry).sort((a, b) => (a.properties.flag ? 0 : 1) - (b.properties.flag ? 0 : 1) || (a.properties.distance_km ?? 1e9) - (b.properties.distance_km ?? 1e9)).slice(0, EVIDENCE_MAX);
+    // Over the cap, the furthest go first (a stream's every way is a row since the entity, step 6: drop far ways, not
+    // arbitrary ones in the middle of a line).
     const all = s.evidence.filter((f) => f.geometry).length;
     const labelled = new Set(chooseLabels(ev.map((f) => ({ ...f, properties: { ...f.properties, theme: topicOf(f.properties.theme) } }))).map((f) => f.properties.fid));
     const out = ev.map((f) => {
