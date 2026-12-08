@@ -31,7 +31,7 @@ export const OSM_KINDS = {
   building: { sel: ['way["building"]'], match: (t) => !!t.building && t.building !== "no", name: () => "Buildings", byName: true },
   "water body": { sel: ['way["natural"="water"]', 'way["landuse"~"^(reservoir|basin)$"]'], match: (t) => t.natural === "water" || /^(reservoir|basin)$/.test(t.landuse || ""), name: (t) => cap(t.water || "water body") },
   // apart: each unnamed stream is told apart everywhere in reach, and a named one is one only where its pieces touch
-  // (Rob, 8 Dec, the entity step 5). Other line kinds keep fault 56's rule until Rob decides (gate c4: substation spans
+  // (Rob, 8 Dec, the entity step 5). Other line kinds keep fault 56's rule: one row per name off the site (Rob, 8 Dec ~15:41; gate c4: substation spans
   // and an above-ground pipe installation's short ways, which share no node, read as dozens of lines).
   watercourse: { sel: ['way["waterway"~"^(river|stream|canal|ditch|drain)$"]'], match: (t) => /^(river|stream|canal|ditch|drain)$/.test(t.waterway || ""), name: (t) => cap(t.waterway), line: true, apart: true },
   // For the CAP skill (communication, access, proximity; agreed with the atlas 2 Dec, docs/cap-data-reply in the

@@ -2,6 +2,12 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026 (~15:45): other OpenStreetMap lines off the site stay one row per name (Rob)
+Power lines, pipelines, roads and railways: told apart where they reach the site, one row per name off it (fault 56's
+rule, as since step 5's commit 4b). Not told apart like streams: off the site their pieces are substation spans,
+installation pipework and roads split at roundabouts (gate c4: R17 power lines 8 to 33, R6 pipelines 5 to 22). No
+answer changes: this is what's on main.
+
 ## 8 Dec 2026 (~16:00): the entity, step 5: the identity rules in code (merged to main on Rob's go, ~15:25, fast-forward)
 Design and both reviews: `claude/entity-step5-design-2026-12-08.md`. Seven commits from `6c7582d`, each gated against
 the tip before it (`gate-2026-12-08-entity-step5-c1` … `-c6`).
