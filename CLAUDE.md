@@ -273,7 +273,10 @@ The dated history and reasons are in `docs/decisions.md`; these shape daily work
   only and go only to https `arcgis.com` hosts; secured requests never go through the Worker; secured addresses never
   reach the atlas or the model. A public service that blocks browsers goes through the Worker only when the person
   asks.
-- **Map colours:** at most eight; red is the site's alone; colour never carries identity alone.
+- **Map colours:** ten, from one palette (`js/findings.js` `TOPICS`), every pair of different colours at least ΔE 15
+  apart (a test); topics that rarely meet share one (Rob, 8 Dec: landscape split from biodiversity, ground and soil
+  from land use). Red is the site's
+  alone; colour never carries identity alone.
 - **The replay gate** fails on a regression, a site that didn't run, or any must fact with a check not surfaced
   (Rob, 27 Nov). Gaps are reported apart and never fail it.
 - **Briefings are written by code** (2 Dec): `js/briefing.js` builds the scenes, cards and every sentence from the

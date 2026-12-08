@@ -105,7 +105,7 @@ template makes by the rules written here; a person can override them.
 ## 6. Drawing
 - Red is the site's alone: a red line with a white casing, no fill, so what's on the site reads (Rob, 28 Nov).
 - Distance bands are true buffers of the site's outline (geodesic), drawn faint and dashed, labelled by distance.
-- Topic colours come from the shared topic palette (at most eight); context layers are drawn quieter than the
+- Topic colours come from the shared topic palette (ten, every pair kept apart by a test); context layers are drawn quieter than the
   topic's own.
 - Labels are the finding's number only ("F-01"), on each feature a flag cites (up to four per flag, nearest first),
   bold, dark with a white halo; the findings key in the panel says what each is (Rob, 28 Nov). Features no flag

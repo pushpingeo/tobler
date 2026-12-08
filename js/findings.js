@@ -2,20 +2,26 @@
 // areas kept quiet underneath, and labels only where they help. No DOM, so it's testable; the page draws with it.
 //
 // Colours (24 Nov, revised 26 Nov): a map puts every colour beside every other, and no set of more than three hues
-// passes the dataviz validator's all-pairs checks. So the thirteen topics share eight map colours, and the legend,
+// passes the dataviz validator's all-pairs checks. So the thirteen topics share ten map colours, and the legend,
 // labels and tap details carry the topic name. Related topics share a colour. Red is not used: it belongs to the
 // person's own site. 26 Nov (Rob): hazards and air and climate no longer share ochre with ground and land use.
 // Hazards get a warning yellow (#d4b000: ΔE 11 from ochre, 2.1:1 on white, so labels carry it on a pale basemap);
 // air and climate get teal (clears blue and green by ΔE 15+). Worst all-pairs: grey and magenta (CVD ΔE 2.5), as
 // before; teal and magenta are close only for deuteranopes (ΔE 5.2, normal 27.6).
-const GREEN = "#008300", BLUE = "#2a78d6", OCHRE = "#c98500", YELLOW = "#d4b000", TEAL = "#0f9e9e", MAGENTA = "#d55181", VIOLET = "#6250d6", GREY = "#5f6b73";
+// 8 Dec (Rob): landscape and visual gets its own pale green, so the map stops showing it as biodiversity (the two meet
+// on most wind sites). #70cca0 is the palest green at least ΔE 15 (OKLab ×100, normal vision) from
+// every other colour: teal 15.5, yellow 15.4, green 26.1. On white it's 1.9:1, so its areas keep their outline and the
+// legend its name. Ground and soil gets a dark brown apart from land use's ochre (Rob, 8 Dec): #643410, at least ΔE 17
+// from every colour, the site's red included. Ten colours. test/data.test.mjs keeps every pair of different colours at
+// least ΔE 15 apart (except the pairs named there, which were already closer).
+const BROWN = "#643410", GREEN = "#008300", PALE_GREEN = "#70cca0", BLUE = "#2a78d6", OCHRE = "#c98500", YELLOW = "#d4b000", TEAL = "#0f9e9e", MAGENTA = "#d55181", VIOLET = "#6250d6", GREY = "#5f6b73";
 
 // Labels match catalogue/config/checks.json (a test keeps them in step); short names are for the run card's flags.
 export const TOPICS = {
   biodiversity: { label: "Biodiversity", short: "Biodiversity", colour: GREEN },
-  "landscape-visual": { label: "Landscape and visual", short: "Landscape", colour: GREEN },
+  "landscape-visual": { label: "Landscape and visual", short: "Landscape", colour: PALE_GREEN },
   water: { label: "Water", short: "Water", colour: BLUE },
-  "ground-soil": { label: "Ground and soil", short: "Ground", colour: OCHRE },
+  "ground-soil": { label: "Ground and soil", short: "Ground", colour: BROWN },
   "land-use": { label: "Land use", short: "Land use", colour: OCHRE },
   hazards: { label: "Hazards", short: "Hazards", colour: YELLOW },
   "air-climate": { label: "Air and climate", short: "Air", colour: TEAL },
