@@ -155,7 +155,8 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   gp.close();
   const qgs = strFromU8(files[Object.keys(files).find((n) => n.endsWith(".qgs"))]);
   const ps = await page.evaluate(() => ({ pack: window.__report.pack, err: window.__report.packError || null, status: document.getElementById("pack-status").textContent }));
-  check(packPanel.partialShown && /Partial: from a shared link\.$/.test(ps.status) && packPanel.inside && gpOk && names.join(",") === "README.txt,checks.csv,culham.gpkg,culham.qgs,findings.csv,run.json,sources.csv"
+  check(packPanel.partialShown && /Partial: from a shared link\.$/.test(ps.status) && packPanel.inside && gpOk && names.filter((n) => !n.startsWith("qgis-connections-")).join(",") === "README.txt,checks.csv,culham.gpkg,culham.qgs,findings.csv,run.json,sources.csv"
+    && /^<!DOCTYPE connections>\n<qgsARCGISFEATURESERVERConnections version="1\.0">/.test(strFromU8(files[Object.keys(files).find((n) => n.endsWith("qgis-connections-arcgis.xml"))] || new Uint8Array()))
     && /<authid>EPSG:27700<\/authid>/.test(qgs) && /arcgisfeatureserver/.test(qgs) && atlasAsked.includes("get_dataset") && /^Saved tobler-run-browser-culham-data\.zip/.test(ps.status) && /\.zip$/.test(dl.suggestedFilename()),
     `${label}: Download data gives the data pack (${dl.suggestedFilename()}: ${names.join(", ")}; GeoPackage read back ${gpOk}; QGIS project in EPSG:27700; "${ps.status.slice(0, 90)}"${ps.err ? `; error ${ps.err}` : ""})`);
   await page.keyboard.press("Escape");

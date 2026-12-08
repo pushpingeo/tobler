@@ -2,7 +2,7 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
-## 8 Dec 2026 (~08:30): the query, step 4: a capped layer asked again close in (branch `consolidation-query-2`)
+## 8 Dec 2026 (~08:30): the query, step 4: a capped layer asked again close in (merged to main ~08:40 on Rob's go)
 Rob, 8 Dec ~07:00: when a query hits its limit, re-ask close in, so a whole close-in answer can say "none within X";
 "not checked (capped)" stays the fallback. Design reviewed cold by Fable first (`claude/query-design-2026-12-08.md`).
 - **Branch:** `consolidation-query` rebased onto main `8d77d6c` (Tidy 1a) as `consolidation-query-2` (a new branch,
@@ -42,7 +42,7 @@ Rob, 8 Dec ~07:00: when a query hits its limit, re-ask close in, so a whole clos
   that don't touch could double-count (tested only for the touching case); the OSM copy, brought-in layers and place
   candidates aren't asked again; the report's method line doesn't list sampled layers yet.
 
-## 8 Dec 2026 (~00:30): the query, steps 1 and 2, on branch `consolidation-query` (not on main)
+## 8 Dec 2026 (~00:30): the query, steps 1 to 3 (merged to main ~08:40 with step 4, on Rob's go)
 The consolidation's first noun. Design reviewed cold by Fable before building (Rob's choice, 7 Dec); its review changed
 the design (below). Built on `consolidation-query`: main `5630ccc` plus the capped fix from `identity-counting`
 (`a17e661`, cherry-picked as `22ddf13`).
@@ -88,6 +88,64 @@ the design (below). Built on `consolidation-query`: main `5630ccc` plus the capp
 - Browser checks on `39ea310`: `browser-cards` 14/14, `browser-fixtures` 47/47, `browser-run-card` and
   `browser-osmcopy` pass. Not run: `web/`, `worker/`, MCP engine tests (need `tobler-skills` at `worker/private`), the
   phone. Waits for Rob's look before main.
+## 8 Dec 2026: QGIS connection files in the data pack (enhancement of 2 Dec; Rob's go, 08:01)
+- **What:** the pack gains up to three files, `qgis-connections-arcgis.xml`, `-wfs.xml` and `-osm.xml`, which QGIS
+  loads from the Browser panel (right-click the type > Load Connections…). Every public service the run read becomes a
+  server connection, for browsing it and QC'ing the run against it. Built by `js/qgisconnections.js` from the pack's
+  `sources.csv` rows; `js/datapack.js` only adds the files and a README section.
+- **The format** isn't documented; it's what QGIS's own Save/Load Connections reads (`qgsmanageconnectionsdialog.cpp`,
+  read in 3.34, 3.40 and master). QGIS checks the root tag against the type being loaded, so one file per type. ArcGIS
+  uses `qgsARCGISFEATURESERVERConnections`: master renamed it `qgsArcgisConnections` but still accepts the old one, and
+  3.34 and 3.40 accept only the old one. OGC API Features goes in the WFS file with `version="OGC_API_FEATURES"`. XYZ
+  tiles give `zmin`/`zmax` (QGIS reads a missing one as 0).
+- **Calls (Rob agreed):** one connection per service (an ArcGIS layer URL cut back to its FeatureServer or MapServer; a
+  WFS URL without the OGC request parameters; an OGC API collection as its landing page). Only services with an atlas
+  id; never credentials. Names start "Tobler · publisher · service" so they sit together in QGIS and are easy to delete.
+  Services without a native CRS, left out of the `.qgs`, still get a connection (a connection needs no CRS). WMS not
+  included (the pack keeps only each layer's feature endpoint). Files sit loose beside the `.qgs`.
+- **OpenStreetMap (Rob):** Tobler's copy has no live service, so OSM is OpenStreetMap's public standard tiles as an XYZ
+  connection: a picture of today's map, not the snapshot's features. The README says so, with the copy's date and the
+  tile usage policy.
+- **Tested:** `test/qgisconnections.test.mjs` (files read back the way QGIS loads them: root tag, then each child's
+  name and url; one per service; unique names; no credentials; what's skipped and why), a case in `datapack.test.mjs`,
+  `npm test`, and `browser-sheet` (desktop and phone: the downloaded zip holds the ArcGIS file with the right root) and
+  `browser-fixtures`. **Not tested:** loading the files into a real QGIS (none in the workspace). Can't change an answer.
+
+## 8 Dec 2026: tidy small items (A4 and group C)
+One line per item, newest first.
+- **A screen asked as something else is a different question (C17).** Before, any new screen on a place replaced the
+  last one and was diffed against it, so asking for housing after a wind farm read every difference as a change and
+  marked the wind farm run replaced. Now, when the asset differs (and it isn't the card's own re-run), the new run
+  `follows` the earlier one ("a different question from R1: asked as wind farm then, housing now"), isn't compared,
+  and both stay current; the reply, the report's note, the project summary line and the share link say so. The next
+  run asked the same way is a rerun of the newest, as before. Measured answers unchanged; `ntrrun` test added.
+- **Turn usage counts the screen (C15).** A turn's logged `usage` was the conversation's rounds only, so a run started
+  from a button (no conversation call) logged 0 tokens and a typed one under-counted. Now `usage` is the conversation's
+  plus the screen's rounds (`screen_model_round`), with `usage_parts` beside it when a screen ran. Re-assess still logs
+  no tokens (it isn't a turn); noted, not changed. `browser-run-card` checks the sum.
+- **Map · Report · Briefing on the map sheet (C13, fault 39).** The series already had it (4 Dec, `js/runbar.js`); the
+  single sheet (`sheet.html`) now paints the same `paintViews` switch, no tab marked (it's neither), the briefing's
+  place held until the run is read, then shown only if the run can brief. The sheet now loads `css/base.css` for the
+  switch's look; on a phone its bar stays on one line (the sheet picker narrows). `browser-sheet` passes, desktop and phone.
+- **`read` refuses a web page (C10, fault 22).** The status check was already there (`9d946a0`); what was left was a host
+  that answers a missing file with a page and 200, which `read(..., "text")` would load as a skill. `js/ws/host.js` now
+  refuses any `text/html` answer, so the skill is reported as not loaded, as a 404 is. Checked in the browser with a
+  skill answered by a page: "Part of the analyst's method didn't load (developable area)", no errors.
+- **No WebGL, a plain message (C9, fault 10).** Before, MapLibre threw while making the map and every later part of the
+  page failed to start (a blank screen). Now `initMap` tests for WebGL first and catches the throw: a box where the map
+  would be says the map can't be shown, why, and what to try; the rest of the page starts; the message box is off and
+  says why. The conversation isn't kept working without a map: sending needs the drawing tool, and places are drawn and
+  shown on the map, so a half-working Tobler would mislead. `scripts/browser-nowebgl.mjs` checks it, desktop and phone.
+- **A plain "page not found" (C8, fault 31).** `404.html` at the root: a heading, one sentence and a link home (to
+  `/tobler/` on GitHub Pages, which serves it by itself). tobler-web's `not_found_handling` goes from `none` (an empty
+  404) to `404-page`; `/runs` and `/hosted` still answer from the Worker. No new cost.
+- **The map rule is tested (C7, fault 23).** `test/workspace.test.mjs` fails if a file in `js/ws/` or `workspace.js`
+  names MapLibre or Terra Draw (globals or vendored modules) outside `ws/map.js`, or reaches `W.draw` outside
+  `ws/places.js`'s drawing functions (a named list in the test). The service panel's second MapLibre map stays allowed,
+  as the Step 5 inventory says; it may not reach Terra Draw. Nothing in the page changed.
+- **The 29 Nov OSM kinds, groups proposed to the atlas (A4).** `docs/atlas-requests.md`, 8 Dec: settlement, power
+  station, cemetery, path and long-distance route (a new `paths` group), woodland (a new `woodland` group). Check lines
+  wait for the atlas to say what it built.
 
 ## 7 Dec 2026 (~23:50): Scotland's water authorisations, three check lines on SEPA's register (tidy 1a)
 Rob, 6 Dec 21:38: include the registrations (septic tanks too), points named by activity and never by address, no holder
@@ -2354,7 +2412,7 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
       `onDeleted` take Terra Draw's events (registered in `ws/map.js` `start`).
     - `ws/map.js` `start` puts `window.__ws = { map, draw, … }` on the page for the browser checks, which drive
       MapLibre and Terra Draw directly (`scripts/browser-*.mjs`).
-    - `ws/state.js` holds `W.draw`, so any file could reach Terra Draw; only the rule stops it (no test yet).
+    - `ws/state.js` holds `W.draw`, so any file could reach Terra Draw; `test/workspace.test.mjs` stops it (8 Dec).
     - `js/findings.js` `colourExpression` builds a MapLibre style expression for the findings layer; `BASEMAP` (a
       MapLibre style address) goes from `ws/map.js` to the service panel.
     - Not in the workspace: the report, sheet and series pages use MapLibre for their basemap (`js/basemapwarp.js`,

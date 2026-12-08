@@ -4,6 +4,34 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **8 Dec: build the 29 Nov OpenStreetMap kinds (gate gaps, tidy A4).** Ten of the gate's must facts wait on the
+  kinds asked for on 29 Nov (item 1 below): settlements (4), long-distance routes (2), paths (1), cemetery (1), power
+  station (1), woodland (1). The atlas's reply (29 Nov night) said all five can be built and
+  suggested their own groups for the two big ones. Tobler agrees, so this is the shape to build:
+
+  | Kind | Group | Types | Match |
+  |---|---|---|---|
+  | `settlement` | `community` | n, a | place = city, town, village, hamlet |
+  | `power station` | `utilities` | n, w, a | power = plant |
+  | `cemetery` | `landuse` | n, w, a | landuse = cemetery; amenity = grave_yard |
+  | `path` | **`paths`** (new) | w, kept as lines | highway = path, footway, bridleway, track, with a `name` |
+  | `long-distance route` | **`paths`** (new) | route relations, kept as lines | route = hiking, foot, bicycle, horse with network = nwn, rwn, ncn, rcn |
+  | `woodland` | **`woodland`** (new) | a | landuse = forest; natural = wood |
+
+  Asks:
+  1. **Route relations as lines.** The copy keeps nodes, ways and areas today; a long-distance route is a relation of
+     many ways. Keep each as one multi-line feature named by the relation, or say what you'd do instead.
+  2. **`keep_tags` gains `place`, `route`, `network` and `leisure`** (the last so a cemetery inside a park can be told
+     apart later; drop it if it costs much).
+  3. **Woodland simplified, if the size needs it.** Scotland's forest polygons are large. A tolerance that keeps
+     outlines within about 10 m is fine for a screen; say which you used so Tobler records it.
+  4. **Sizes per group** from the next build (or a dry build, if Rob says yes; his call 3 of 29 Nov is still open), so
+     Tobler can read `paths` and `woodland` only for checks that need them, in a small box first, as it does
+     `minor-roads`.
+  5. **Which build carries them,** and the date. Tobler adds the kinds to `catalogue/osm-snapshot.json` (version 3) and
+     the check lines once the atlas says what it built, not before (`check_spec.py` stops the build if the two
+     files differ).
+  No change to `docs/mcp-tools.md` is asked for; the new groups are files the reader already knows how to read.
 - **7 Dec (~20:00): `fetch_features`' limit and `may_be_more` in the contract.** Read from the atlas Worker at
   `4051234` (read only): `limit` is up to 500 (`Math.min(a.limit || 100, 500)`), and every answer carries
   `may_be_more` (the limit reached, an ArcGIS server's `exceededTransferLimit` after paging, or a hosted copy read in

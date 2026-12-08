@@ -43,3 +43,11 @@ button:disabled { opacity: .5; cursor: default; }
   #sheets .page:last-child { break-after: auto; page-break-after: auto; }
   #sheets svg { width: 100%; height: auto; max-height: 100vh; box-shadow: none; }
 }
+/* With Map · Report · Briefing in the bar (fault 39, 8 Dec), a phone keeps it on one line: the picker narrows. */
+@media (max-width: 560px) {
+  body:not(.series) .bar { flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
+  body:not(.series) .bar-actions { flex-wrap: nowrap; flex: 1; min-width: 0; justify-content: flex-end; }
+  body:not(.series) #kind { min-width: 0; max-width: 7.5rem; }
+  body:not(.series) #print { white-space: nowrap; }
+  body:not(.series) select, body:not(.series) button { font-size: 13px; padding: 6px 9px; }
+}

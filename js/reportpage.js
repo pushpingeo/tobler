@@ -178,7 +178,8 @@ function render(record) {
   const oldNote = od ? el("p", U.localise(od.replaced_by
     ? `Replaced: the site was edited after this screen (${od.change}) and screened again as ${od.replaced_by}. This report shows the earlier outline's findings.`
     : `Out of date: the site was edited after this screen (${od.change}). The findings are for the earlier outline.`), "outdated-note") : null;
-  const replNote = r.replaces ? el("p", `Replaces ${r.replaces.run}: ${r.replaces.why}.`, "replaces-note") : null;
+  const replNote = r.replaces ? el("p", `Replaces ${r.replaces.run}: ${r.replaces.why}.`, "replaces-note")
+    : r.follows ? el("p", `${r.follows.why.charAt(0).toUpperCase()}${r.follows.why.slice(1)}; ${r.follows.run} still stands.`, "replaces-note") : null;
   const summary = el("section", null, "summary");
   summary.append(el("h2", "Summary"));
   for (const b of summaryBlocks(r.summary)) {

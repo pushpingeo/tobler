@@ -10,6 +10,7 @@ import { activity } from "./chat.js";
 export const W = {
   progress: null, // the screening progress card in hand (ws/progress.js startProgress); activity() reads it (state)
   started: false, // the map has its style and layers (ws/map.js start) (map)
+  noMap: false, // no WebGL, so no map: the page says so where the map would be (map)
   fellBack: false, // the basemap couldn't be reached, so the plain outline map is shown (map)
   draw: undefined, // the drawing tools, once the map has started; only ws/map.js and ws/places.js call them (places)
   selectedId: null, // the place selected on the map, if any (places)

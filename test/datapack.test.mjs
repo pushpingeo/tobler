@@ -204,6 +204,24 @@ await test("checks.csv: a byte-order mark, quoting, the report's result line; QG
   assert.doesNotMatch(q, /Local wildlife sites/, "a service that couldn't be looked up isn't wired in");
 });
 
+await test("8 Dec: QGIS connection files sit beside the project, with every looked-up service and OpenStreetMap's public map", () => {
+  // The service with no native CRS stays out of the .qgs but is still a connection: a connection needs no CRS.
+  const p = buildPack(record(), { full: true, SQL, projector: P, grids, services: new Map([["aaaa", { ...services.get("aaaa"), native_crs: undefined }], ["bbbb", services.get("bbbb")]]), now: "2026-11-29T13:00:00.000Z" });
+  assert.equal(p.summary.wired, 0);
+  const arc = p.files[`${p.name}/qgis-connections-arcgis.xml`];
+  assert.match(arc, /<qgsARCGISFEATURESERVERConnections version="1\.0">/);
+  assert.match(arc, /url="https:\/\/services\.arcgis\.com\/x\/arcgis\/rest\/services\/Listed\/FeatureServer"/);
+  assert.match(p.files[`${p.name}/qgis-connections-osm.xml`], /url="https:\/\/tile\.openstreetmap\.org\/\{z\}\/\{x\}\/\{y\}\.png"/);
+  assert.equal(p.files[`${p.name}/qgis-connections-wfs.xml`], undefined, "no WFS in this run, no WFS file");
+  const readme = p.files[`${p.name}/README.txt`];
+  assert.match(readme, /qgis-connections-arcgis\.xml, qgis-connections-osm\.xml: QGIS server connections/);
+  assert.match(readme, /\r\nServices in QGIS\r\n- 2 connections/);
+  assert.match(readme, /data as of 2026-11-24/);
+  assert.match(readme, /Not included: Local wildlife sites \(a council\) \(the atlas couldn't be asked \(timed out\)\)/);
+  assert.match(readme, /in sources\.csv and in the QGIS connection files below/);
+  assert.equal(p.summary.connections, 2);
+});
+
 await test("CRS definitions for QGIS: by code, projection only; a native CRS read from the atlas's forms", () => {
   assert.equal(crsFor(4326).id, 4326);
   assert.match(crsFor(27700, grids).proj4, /^\+proj=tmerc/);
