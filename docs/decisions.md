@@ -2,6 +2,36 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026 (~11:45): the entity, step 3: evidence keyed by the feature itself (branch `consolidation-entity`)
+Route: `claude/entity-design-2026-12-08.md`, step 3; design and Fable's two reviews in
+`claude/entity-step3-design-2026-12-08.md`. Step 2 went to main on Rob's go (8 Dec ~09:26, `3c3cc52`).
+- `capture` (`openRun`) keys an atlas feature by layer and publisher id (`evidenceKey`, from `featureKey`), an OSM row by
+  kind and id (`osm:<kind>|way/1`; the analyst's own OSM finds by type and id), anything else by title, name and
+  distance as before. Two parcels of one site called the same are two pins; one feature fetched twice is one.
+- **Fable, design review:** a publisher id on two features whose extents don't meet (0.003°, wider than the atlas's
+  simplification at 50 km) sets that layer's ids aside for the run (`idsSetAside`); the old key is registered for
+  every row so such a layer still meets its rows. While the checks fetch, the row shows the nearer copy, then a real
+  name over a stand-in, then name, then theme (not whichever answer came first); after `judge` starts, the first stands.
+  Brought-in layers take the new key (they're atlas candidates).
+- **Fable, finished-step review** found three faults, each reproduced in a test first: the analyst's OSM finds keyed
+  as `[object Object]` (two farms 20 m apart were one row), a set-aside layer making a second row for a feature it
+  held, and a nameless copy beating a named one. Fixed.
+- `cidFid` renamed `idFid` (OSM keys too); the card and the analyst's lists join OSM members by id.
+- **What moved:** evidence rows, 6 to 459 more per site, mostly class layers whose cells used to fold into one pin
+  (radon 1 km cells, SEPA surface water polygons, land capability). The record is 20 to 30% bigger; the analyst's
+  main-run input is unchanged. Two readers would have grown with rows, so both now count "lines" (same source, name,
+  kind, band: `lineKey`): the run card's "N findings" and re-assess's evidence list (`sameLines`, nearest ref, "rows":
+  N explained in the prompt). R11's 10 km re-assess would otherwise have gone from about 92k to 160k tokens; it is now
+  561 lines against 713 rows before step 3. Both go when entities land (step 5); neither decides "same thing" for a count.
+- **Gate** (`gate-2026-12-08-entity-step3b` against `-step3-base`, both on the branch): 61 of 61, no regressions,
+  397 of 397 check answers identical. Card lists differ only in the order of on-site ties (R17 and R5 water; the
+  known unstable OSM picks). An Overpass outage left R6's OSM turbines and aerodromes not checked in two of the three
+  runs (not this change).
+- Tests: two parcels two rows one count; one feature twice one row; OSM ponds two rows; the id guard; both fetch
+  orders give the same row; Fable's three faults; re-assess lines.
+- **Approximation that can't change an answer:** a reused id on two features within about 300 m merges them into one
+  pin without a trace; set-aside layers are on the run (`idsSetAside`) but not yet in the record (the query, step 4).
+
 ## 8 Dec 2026 (~09:30): the entity, step 2: features join the evidence by candidate id (branch `consolidation-entity`)
 Route: `claude/entity-design-2026-12-08.md`, step 2 ("carry the id down both streams; expect no answer change"). On
 top of `consolidation-query-2`.
