@@ -4,6 +4,9 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 ## 8 Dec 2026: tidy small items (A4 and group C)
 One line per item, newest first.
+- **A plain "page not found" (C8, fault 31).** `404.html` at the root: a heading, one sentence and a link home (to
+  `/tobler/` on GitHub Pages, which serves it by itself). tobler-web's `not_found_handling` goes from `none` (an empty
+  404) to `404-page`; `/runs` and `/hosted` still answer from the Worker. No new cost.
 - **The map rule is tested (C7, fault 23).** `test/workspace.test.mjs` fails if a file in `js/ws/` or `workspace.js`
   names MapLibre or Terra Draw (globals or vendored modules) outside `ws/map.js`, or reaches `W.draw` outside
   `ws/places.js`'s drawing functions (a named list in the test). The service panel's second MapLibre map stays allowed,
