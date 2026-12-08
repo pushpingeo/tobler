@@ -19,8 +19,9 @@
 //      within a layer too).
 // "Similar distance from the site" is never a test: it's a ring, not a place.
 //
-// Lines (roads, rivers, power lines) come in pieces: unnamed pieces that share a point are one line (strandsOf),
-// everywhere in reach (osmchecks), and named pieces of one line are joined by rule 4's name and touching.
+// Lines (roads, rivers, power lines) come in pieces: unnamed pieces that share a point are one line (strandsOf). Streams
+// are told apart everywhere in reach and a named one joins only where its pieces touch (lineGroups); other OpenStreetMap
+// lines are told apart where they reach the site (js/osmchecks.js, fault 56), until Rob decides (8 Dec).
 import { nearestKm } from "./nearness.js";
 
 // "A few tens of metres" (review, rule 2): two parts of one site drawn as separate shapes meet, or nearly; two things
