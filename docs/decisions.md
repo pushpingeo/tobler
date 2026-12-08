@@ -32,8 +32,21 @@ the design (below). Built on `consolidation-query`: main `5630ccc` plus the capp
   exist, low risk); a layer fetched once at the furthest reach of its checks makes a shorter check inherit its cap
   (safe direction, more "not checked" than needed); `partial` means two things (a query read in part, and a source
   that covers part of its subject, `source.partial`): different fields, worth a rename when the statement lands.
+- **Step 3 (`b7105c0`), fault 78:** the gap list reads "not checked" from the tools' record, never from the model's
+  wording; an analyst line naming such a dataset and saying something else stays, so a contradiction shows.
 - Tests: `test/query.test.mjs` (13), `test/gaps.test.mjs`, I12 in `invariants.test.mjs`; root `npm test` passes.
-  Gates: base `gate-2026-12-08-query-base` (on `22ddf13`), step 1 and step 2 each against it, check by check.
+- **Gates, compared check by check from each run's `record.tobler_run.checks`:** base `gate-2026-12-08-query-base`
+  (on `22ddf13`): 60 of 60 must facts with a check surfaced (its one "regression" was against the Tidy chat's 1a run,
+  whose checks this branch hasn't got). Step 1: 371 of 373 identical, the two differences R19's flood checks timing out
+  at the Environment Agency. Steps 2 and 3 (`gate-2026-12-08-query-step3`): 60 of 60, no regressions, 371 of 373
+  identical; R1's flood zones were SEPA not answering (R1 and R19 re-run alone: identical to the base). **One real
+  change: R6 (Scoop Hill) surface water flooding**, SEPA's layer capped: "none on the site; nearby: medium likelihood
+  at 30 m" becomes "on the site: not clear (only a sample came back); nearby: …". 7 of 373 checks had a sampled
+  source; fault 77's own route didn't occur in the UK set.
+- **Live replays on main and the branch** (try-requests, Nieuwkoop, Adelaide Town Hall, Otterlo by coordinates):
+  38 of 38, 35 of 35 and 38 of 38 checks identical.
+- Not run: browser checks (no page code changed, but the card's class line and gap list did: `browser-cards` and
+  `browser-fixtures` before merging), `web/`, `worker/`, MCP engine tests. Waits for Rob's look before main.
 
 ## 7 Dec 2026 (~23:35): consolidation: queries, entities and statements (Rob)
 Rob paused building (~23:15): the faults that change answers kept coming back as symptoms. An audit of main at
