@@ -12,6 +12,8 @@
 //   partial   some tiles, pages or regions weren't read;
 //   failed    it didn't answer: the answer's not_checked says why.
 
+const dist = (k) => (k < 1 ? `${Math.round(k * 1000)} m` : `${+(+k).toFixed(1)} km`);
+
 export const COMPLETENESS = ["complete", "capped", "partial", "failed"];
 
 // What a fetcher said, as one word with its reason. answer: { not_checked } | { features, meta }, where meta may hold
@@ -45,13 +47,14 @@ export function sampledAnswers(answers = []) {
 }
 
 // The sentence for a check that can't say "none" because what came back was a sample.
-export function sampledWhy(sampled = [], closeKm = null) {
+export function sampledWhy(sampled = [], closeKm = null, reachKm = null) {
   const one = sampled[0];
   const c = completenessOf(one);
   const who = one?.meta?.dataset || one?.source?.title || "The service";
   const first = sampled.length > 1 ? `${who} and ${sampled.length - 1} more` : who;
   // Asked again close in and whole there (Rob, 8 Dec): say how far Tobler could see, then why it isn't a none.
-  if (closeKm != null) return `none within ${closeKm < 1 ? `${Math.round(closeKm * 1000)} m` : `${+closeKm.toFixed(1)} km`}, where Tobler asked again and got everything; beyond that ${first} sent only part of what it holds${c.limit ? ` (its first ${c.limit})` : ""}, so this isn't a clear none`;
+  // Worded as a consultant would (review, 8 Dec): what's confirmed, then the band that isn't.
+  if (closeKm != null) return `none within ${dist(closeKm)} (complete data); ${reachKm != null ? `from ${dist(closeKm)} to ${dist(reachKm)}` : `beyond ${dist(closeKm)}`} ${first} sent only part of what it holds${c.limit ? ` (its first ${c.limit})` : ""}, so that band isn't a clear none`;
   return c.completeness === "partial"
     ? `${first} was only partly read, and nothing within reach was in the part that was, so this isn't a clear none`
     : `${first} sent back only part of what it holds here${c.limit ? ` (its first ${c.limit})` : ""}, and none of that part is within reach, so this isn't a clear none`;
@@ -74,5 +77,5 @@ export function layerReadResult(out = {}) {
   if (!out.capped) return { result: "none in dataset" };
   const k = out.complete_within_km;
   return { result: "not checked", ...(k != null ? { complete_within_km: k } : {}),
-    why: k != null ? `None within ${k < 1 ? `${Math.round(k * 1000)} m` : `${+k.toFixed(1)} km`}, where it was asked again and sent everything; beyond that only a sample came back.` : `${out.capped} None of what came back is within reach, so this isn't a clear none.` };
+    why: k != null ? `None within ${dist(k)} (complete data); beyond that only a sample came back.` : `${out.capped} None of what came back is within reach, so this isn't a clear none.` };
 }

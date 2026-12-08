@@ -102,7 +102,7 @@ test("close in: whole only nearer than the reach stays not checked, saying how f
   assert.equal(r.state, "not_checked");
   assert.equal(r.reason, "capped");
   assert.equal(r.none_within_km, 0.1);
-  assert.match(checkLine(r), /^not checked: none within 100 m, where Tobler asked again and got everything; beyond that Listed buildings sent only part of what it holds \(its first 500\)/);
+  assert.match(checkLine(r), /^not checked: none within 100 m \(complete data\); from 100 m to 500 m Listed buildings sent only part of what it holds \(its first 500\), so that band isn't a clear none/);
 });
 
 test("close in: two primary layers, one never whole close in, is plain not checked", () => {
@@ -132,7 +132,7 @@ test("close in: the sources list's word comes from js/query.js", () => {
   const k = layerReadResult({ within_distance: 0, capped: "Limit.", complete_within_km: 0.1 });
   assert.equal(k.result, "not checked");
   assert.equal(k.complete_within_km, 0.1);
-  assert.match(k.why, /^None within 100 m/);
+  assert.match(k.why, /^None within 100 m \(complete data\)/);
 });
 
 test("the share link keeps a check's sample words: on the site not clear, partial, none within", () => {

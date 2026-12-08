@@ -315,7 +315,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     const sampled = sampledAnswers(ok);
     if (sampled.length) {
       const k = completeWithinKm(sampled);
-      if (k == null || k < r.reach_km) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampled, k), ...(k != null ? { none_within_km: k } : {}) };
+      if (k == null || k < r.reach_km) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampled, k, r.reach_km), ...(k != null ? { none_within_km: k } : {}) };
     }
   }
   return withPartial(r, ok);
@@ -401,7 +401,7 @@ function classesFrom(plan, ok, missing, sources, edges) {
   if (r.state === "none" && matters.length) return { ...r, state: "not_checked", reason: "partly", why: `${r.partly} (none in the others)` };
   // A sample is never a none (the query, fault 77): a capped or partly read primary answer with nothing kept means
   // the thing on the site may be one the server didn't send.
-  if (r.state === "none" && sampledHere.length && (closeKm == null || closeKm < r.reach_km)) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampledHere, closeKm), ...(closeKm != null ? { none_within_km: closeKm } : {}) };
+  if (r.state === "none" && sampledHere.length && (closeKm == null || closeKm < r.reach_km)) return { ...r, state: "not_checked", reason: "capped", why: sampledWhy(sampledHere, closeKm, r.reach_km), ...(closeKm != null ? { none_within_km: closeKm } : {}) };
   return withPartial(r, ok);
 }
 
