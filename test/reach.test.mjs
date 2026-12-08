@@ -263,7 +263,7 @@ await test("what can't be read is said, not guessed; old inputs still come in", 
   assert.match(x.not_used[0].why, /not a distance Tobler reads/);
   // Package C: miles are read, converted by code with the exact factor.
   assert.equal(D.readDistances([{ what: "all", value: 3, unit: "miles" }], { catalogue: cat }).search[0].km, 4.828032);
-  assert.match(x.not_used[1].why, /no check or topic/);
+  assert.match(x.not_used[1].why, /no check or theme/);
   assert.deepEqual(D.distancesFromInputs({ distances: { wider: 15 } }), [{ what: "all", value: 15, unit: "km" }]);
   assert.deepEqual(D.distancesFromInputs({ buffers: [{ id: "homes", buffer_m: 100 }] }), [{ what: "homes", value: 100, unit: "m" }]);
   assert.deepEqual(D.distancesFromInputs({ distances: [{ what: "all", value: 2, unit: "km" }] }), [{ what: "all", value: 2, unit: "km" }]);

@@ -105,7 +105,8 @@ table.checks .src-inline { display: none; }
 .page-one .cols .bandlab { break-after: avoid; }
 .page-one .cols > section:first-child h2 { margin-top: 0; }
 .page-one h2 { font-size: 15px; margin: 8px 0 4px; }
-.p1-lists .lists-head { font-size: 18px; margin: 18px 0 2px; padding-top: 10px; border-top: 2px solid var(--ink); }
+.p1-lists .lists-head, .topic .group-head { font-size: 18px; margin: 18px 0 2px; padding-top: 10px; border-top: 2px solid var(--ink); }
+.topic .group-head { margin-top: 0; }
 ul.tight { margin: 0 0 6px; padding-left: 16px; font-size: 13.5px; }
 ul.tight li { margin: 2px 0; }
 ul.tight.warn li { color: #7a4b00; }
@@ -171,7 +172,7 @@ table.evidence td.cls { white-space: nowrap; font-size: 12.5px; }
   .page-one .report-map .key li { margin: 0; }
   .page-one .cols { column-gap: 6mm; margin-top: 2mm; }
   .page-one h2 { font-size: 10pt; margin: 2.5mm 0 1mm; }
-  .p1-lists .lists-head { font-size: 12.5pt; margin: 4mm 0 1mm; padding-top: 2mm; border-top: .5mm solid var(--ink); break-after: avoid; }
+  .p1-lists .lists-head, .topic .group-head { font-size: 12.5pt; margin: 4mm 0 1mm; padding-top: 2mm; border-top: .5mm solid var(--ink); break-after: avoid; }
   ul.tight { font-size: 8pt; line-height: 1.22; padding-left: 3.5mm; margin-bottom: 1mm; }
   ul.tight li { margin: .25mm 0; }
   .bandlab { font-size: 7.5pt; margin-top: 1.5mm; }

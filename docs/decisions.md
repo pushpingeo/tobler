@@ -113,6 +113,14 @@ the design (below). Built on `consolidation-query`: main `5630ccc` plus the capp
 
 ## 8 Dec 2026: tidy small items (A4 and group C)
 One line per item, newest first.
+- **"Themes" in the words people read; a "Maps by theme" heading (C12, Rob 8 Dec).** People now read "theme" where they
+  read "topic": the report (the heading over the per-theme pages, "This theme's checks", "Other themes checked", the
+  method and captions), the map series button, the guide, the map sheet's note, the offer's and the reach's reasons
+  and the insufficient-evidence line. Field names, config, ids and the model's tool descriptions keep `topic`, so old
+  records, links and prompts are untouched. Left for the main chat (the statement's ground): `noCheckLine` in
+  `js/checks.js` ("7 topics have no standard check yet"), which the card and report show. The heading sits on the first
+  theme page, not a page of its own; Rob's "Findings and Maps by Theme" became this, as "Findings and distances" already
+  heads the lists after the summary.
 - **Ten map colours (C11, Rob 8 Dec).** "At most eight" was Claude's first cut (24 Nov), not Rob's rule. On the gate's
   sites biodiversity and landscape meet on 6 of 8 and both are areas, so they couldn't be told apart; ground and soil
   shared ochre with land use. Landscape and visual is now a pale green `#70cca0`, ground and soil a dark brown

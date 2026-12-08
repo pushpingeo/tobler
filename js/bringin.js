@@ -73,7 +73,7 @@ export function gapsToSearch(run, catalogue = {}) {
   nc.filter((x) => !x.must).forEach(fromCheck);
   for (const t of run.no_check_topics || []) {
     const def = topics.get(t);
-    if (def?.search?.length) add({ key: `topic:${t}`, label: def.label, topic: t, words: def.search.slice(0, MAX_WORDS), why: "no standard check for this topic yet" });
+    if (def?.search?.length) add({ key: `topic:${t}`, label: def.label, topic: t, words: def.search.slice(0, MAX_WORDS), why: "no standard check for this theme yet" });
   }
   return out.slice(0, MAX_GAPS);
 }
