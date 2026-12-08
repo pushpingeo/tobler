@@ -163,3 +163,31 @@ export function legacyTitleJoin(record) {
   // A layer is its title here, everywhere (sources tables, the licence rule): one key for every reader of the record.
   return { legacy: true, checksOf, checkOf, rowsOf, flagsOf: flagsBy(flags, readBy), flagOf: firstFlag(flags, readBy), sourceOf, sourceOfQuery: () => null, layerKey: (s) => `|${s?.dataset || ""}` };
 }
+
+// Which evidence rows are one entity (the entity, step 6): the partition every output shows parts by (the data pack's
+// rows, the report's and the map sheet's labels), so a count of 1 never sits beside three rows. Rows sharing any entity
+// are one group (union-find: a row can be in two checks' entities, and two checks can group one layer differently;
+// Fable), as sameFeatureInParts reads them. A row with no entity (beyond every check's reach, brought in, the analyst's
+// own, a tobler-run/2 record) is a group of its own. Works on a run and on a /3 link (its rows keep entities).
+// Returns Map(fid → { id, head, fids }): id the group's lowest entity id (or the row's fid), head the fid a check lists
+// for it (else its nearest part), fids every part, nearest first.
+export function entityGroups(record) {
+  const rows = evidenceRows(record);
+  const parent = rows.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const firstOf = new Map();
+  rows.forEach((p, i) => { for (const e of p.entities || []) { if (firstOf.has(e)) parent[find(i)] = find(firstOf.get(e)); else firstOf.set(e, i); } });
+  const listed = new Set();
+  for (const c of record?.tobler_run?.checks || []) for (const f of c.features || []) if (f?.fid) listed.add(up(f.fid));
+  const byRoot = new Map();
+  rows.forEach((p, i) => { const r = find(i); if (!byRoot.has(r)) byRoot.set(r, []); byRoot.get(r).push(p); });
+  const out = new Map();
+  for (const ps of byRoot.values()) {
+    ps.sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9) || String(a.fid).localeCompare(String(b.fid), "en", { numeric: true }));
+    const ents = [...new Set(ps.flatMap((p) => p.entities || []))].sort();
+    const head = (ps.find((p) => listed.has(up(p.fid))) || ps[0]).fid;
+    const g = { id: ents[0] || `row:${ps[0].fid}`, head, fids: ps.map((p) => p.fid) };
+    for (const p of ps) out.set(p.fid, g);
+  }
+  return out;
+}

@@ -249,4 +249,21 @@ await test("services: the atlas's preferred feature endpoint, looked up once per
   assert.equal(out.get("aaaa").url, "u"); assert.match(out.get("bbbb").error, /boom/);
 });
 
+await test("an entity in parts is one row per layer, its parts collected; entity_parts lists each part (the entity, step 6)", () => {
+  const rec = record();
+  // The listed barn in three parts across two layers (England's two copies and a second register with another licence).
+  const L = (fid, x, p = {}) => ev(fid, { type: "Point", coordinates: [x, 51.66] }, { name: "Listed barn", theme: "heritage", dataset: "Listed buildings (Historic England)", publisher: "Historic England", licence: "Open Government Licence v3.0", entities: ["e:atlas:aaaa|ID=1"], queries: ["q:aaaa|"], ...p });
+  rec.features.splice(1, 1, L("E1", -1.2), L("E5", -1.201, { distance_km: 0.5 }), L("E6", -1.202, { dataset: "Barns (other)", publisher: "Other", licence: "", queries: ["q:cccc|"], distance_km: 0.6 }));
+  rec.tobler_run.checks[0].sources = [{ atlas_id: "aaaa", dataset: "Listed buildings (Historic England)", publisher: "Historic England", licence: "Open Government Licence v3.0", query: "q:aaaa|" },
+    { atlas_id: "cccc", dataset: "Barns (other)", publisher: "Other", licence: "", query: "q:cccc|" }];
+  rec.tobler_run.checks[0].features = [{ fid: "E1", entity: "e:atlas:aaaa|ID=1", part_fids: ["E5", "E6"], name: "Listed barn", distance_km: 0.4, relation: "outside" }];
+  const pack = buildPack(rec, { full: true, SQL, projector: P, grids, services, more: true, now: "2026-11-29T13:00:00.000Z" });
+  const db = new SQL.Database(pack.files[`${pack.name}/${Object.keys(pack.files).find((k) => k.endsWith(".gpkg")).split("/").pop()}`]);
+  const rows = db.exec("SELECT tobler_id, entity, parts, dataset, licence_class FROM found_heritage_points ORDER BY tobler_id")[0].values;
+  assert.deepEqual(rows.map((r) => r.slice(0, 3)), [["E1", "e:atlas:aaaa|ID=1", 2], ["E6", "e:atlas:aaaa|ID=1", 1]], "one row per layer: E1 holds E1 and E5; the other register keeps its own row");
+  assert.notEqual(rows[0][4], rows[1][4], "each layer keeps its own licence rule");
+  const parts = db.exec("SELECT tobler_id, row_tobler_id FROM entity_parts ORDER BY tobler_id")[0].values;
+  assert.deepEqual(parts, [["E1", "E1"], ["E5", "E1"], ["E6", "E6"]]);
+  assert.match(pack.files[`${pack.name}/entity_parts.csv`], /E5/);
+});
 console.log(`datapack: ${passed} passed`);

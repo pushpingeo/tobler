@@ -1,7 +1,8 @@
 // js/joins.js: the one owner of joins between evidence rows, checks, flags and sources (the entity, step 4).
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { runJoins, legacyTitleJoin, hasQueryIds, layerKey } from "../js/joins.js";
+import { runJoins, legacyTitleJoin, hasQueryIds, layerKey, entityGroups } from "../js/joins.js";
+import { slimRun, encodeRun, decodeRun } from "../js/share.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("ok", name); };
@@ -147,4 +148,17 @@ test("invariant 13: no join by dataset title outside js/joins.js", () => {
   assert.ok(!EQ.test("n.name !== x.dataset.title"), "a name against a title isn't a join");
 });
 
+test("entityGroups: every row in exactly one group, rows sharing any entity together (the entity, step 6)", () => {
+  const rec = record();
+  const p = (fid) => rec.features.find((f) => f.properties.fid === fid).properties;
+  // Check 1 groups E1 and E2; check 2 groups E2 and E3 (different filters on one layer): one group of three, not two.
+  p("E1").entities = ["e:a"]; p("E2").entities = ["e:a", "e:b"]; p("E3").entities = ["e:b"];
+  const g = entityGroups(rec);
+  const rows = rec.features.filter((f) => f.properties.role === "evidence").map((f) => f.properties.fid);
+  assert.deepEqual([...g.keys()].sort(), rows.sort(), "every row once");
+  assert.equal(g.get("E1"), g.get("E3"));
+  assert.deepEqual(g.get("E1").fids, ["E1", "E2", "E3"]);
+  assert.equal(g.get("E1").head, "E1", "the row a check lists, nearest first");
+  assert.equal(g.get("E4").fids.length, 1, "a row in no entity is its own");
+});
 console.log(`${passed} joins tests passed`);

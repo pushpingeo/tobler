@@ -160,6 +160,14 @@ await test("labels: only the flagged features, by number, clear of each other an
   assert.equal(none.labels.length, 0, "no flags, no labels");
 });
 
+await test("labels: an entity in parts takes its flag's number once (the entity, step 6)", () => {
+  // A stream in three ways far apart on the sheet: as three things, three labels; as one entity, one.
+  const w = (fid, x) => ev({ type: "LineString", coordinates: [[x, 51.648], [x, 51.659]] }, { fid, name: "Stream", theme: "water", dataset: "OSM water", distance_km: 0.5 });
+  const run = (ent) => { const r = record([w("s1", -1.240), w("s2", -1.232), w("s3", -1.224)].map((f) => (ent ? { ...f, properties: { ...f.properties, entities: ["e:osm:s1"] } } : f))); r.tobler_run.flags = [{ id: "F-01", fids: ["s1", "s2", "s3"], evidence: [] }]; return r; };
+  assert.equal(S.planSheet(S.sheetInputs(run(false)), PGB).labels.length, 3);
+  assert.equal(S.planSheet(S.sheetInputs(run(true)), PGB).labels.length, 1);
+});
+
 await test("the map carries numbers; the panel's findings key says what each is, in the card's order; F-01 on top (Rob, 28 Nov)", () => {
   const big = ev(sq(-1.26, 51.64, -1.20, 51.67).geometry, { fid: "whs", name: "Old Town World Heritage Site", theme: "heritage", dataset: "World Heritage Sites", distance_km: 0 });
   const wood2 = { ...wood, properties: { ...wood.properties, fid: "w1" } };

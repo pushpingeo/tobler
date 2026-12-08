@@ -5,7 +5,7 @@
 //   planSheet(inputs, projector) → a plan: frame, scale, ticks, legend, north-arrow corner, paths in millimetres.
 //   sheetSvg(plan, { basemap }) → the sheet as an SVG string (millimetre units, A3 landscape).
 //   sheetInputs(record, { kind, topic }) → the inputs for planSheet from a run record (full or from a share link).
-import { runJoins } from "./joins.js";
+import { runJoins, entityGroups } from "./joins.js";
 import * as turf from "./vendor/turf.js";
 import { topicOf, topicInfo } from "./findings.js";
 import { presentationLine, gridLabel, gridUnits, groupMetres } from "./presentation.js";
@@ -188,7 +188,7 @@ const textW = (t, mm = LABEL_MM) => t.length * mm * 0.56;
 const boxesHit = (a, list) => list.some((b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
 const clean = (t) => String(t || "").trim();
 
-// Labels: the finding's number only ("F-01"), on each feature a flag cites (up to four per flag, nearest first); the
+// Labels: the finding's number only ("F-01"), on each thing a flag cites (up to four per flag, nearest first; an entity in parts once); the
 // panel's key says what each number is, in the card's order (Rob, 28 Nov: "just put F1 on the map … like a key").
 // Placed in the card's order, so F-01 wins a crowded spot. Kept inside the frame and clear of each other and of the
 // north arrow; a label that can't be placed clear is left off, never overlapped. Unflagged features aren't labelled.
@@ -196,10 +196,13 @@ export function placeLabels(layers, frame, obstacles = [], mm = LABEL_MM) {
   const inner = { x: frame.x + 2, y: frame.y + 2, w: frame.w - 4, h: frame.h - 4 };
   const best = [], perFlag = new Map();
   const order = (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9);
+  const done = new Set(); // flag and entity: each entity carries a flag's number once (the entity, step 6)
   for (const l of [...layers].filter((x) => x.flag).sort(order)) {
     if ((perFlag.get(l.flag) || 0) >= PER_FLAG) continue;
+    if (l.entity && done.has(`${l.flag}|${l.entity}`)) continue;
     const a = anchorOf(l.mm, inner);
     if (!a) continue;
+    if (l.entity) done.add(`${l.flag}|${l.entity}`);
     // Two features of one flag side by side take one number.
     if (best.some((b) => b.text === l.flag && near(b.a, a))) continue;
     perFlag.set(l.flag, (perFlag.get(l.flag) || 0) + 1);
@@ -230,16 +233,6 @@ export function placeLabels(layers, frame, obstacles = [], mm = LABEL_MM) {
     }
   }
   return placed;
-}
-
-// A name that only says what kind of thing it is ("Power line (132 kV)", "Homes (residential land)", the layer's own
-// title): the legend says that already, so it isn't a label. Compared with the feature's own layer only, word by word.
-export function isGenericName(name, layer = {}) {
-  const k = name.replace(/\s*\([^()]*\)\s*$/, "").trim().toLowerCase();
-  if (!k || /^unnamed\b/.test(k)) return true;
-  const esc_ = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/s$/, "");
-  const re = new RegExp(`(^|\\W)${esc_}s?($|\\W)`, "i");
-  return [layer.layerName, layer.dataset, layer.type].filter(Boolean).some((g) => re.test(String(g)));
 }
 
 // Where to put a feature's label: a point, the middle of its longest stretch of line in the frame, or the most inner
@@ -340,7 +333,7 @@ export function planSheet(inputs, projector) {
     const theme = topicOf(f.properties.theme);
     return { name: f.properties.name || "", theme, colour: topicInfo(theme).colour, dataset: f.properties.dataset || topicInfo(theme).label,
       publisher: f.properties.publisher || "", licence: f.properties.licence || "", checked_at: f.properties.checked_at || "", surrounds: !!f.properties.surrounds, label: f.properties.label || null, distance_km: f.properties.distance_km, type: f.properties.type || "",
-      legend_name: f.properties.legend_name || null, layer: f.properties.layer || null, flag: f.properties.flag || null, rank: Number.isFinite(f.properties.flag_rank) ? f.properties.flag_rank : Infinity, mm: mmOf(f.geometry) };
+      legend_name: f.properties.legend_name || null, layer: f.properties.layer || null, entity: f.properties.entity_group || null, flag: f.properties.flag || null, rank: Number.isFinite(f.properties.flag_rank) ? f.properties.flag_rank : Infinity, mm: mmOf(f.geometry) };
   }).map((l) => ({ ...l, draws: drawsIn(l.mm, frame) }));
 
   // The legend: only what draws inside the frame (skill, section 4), site first, then bands, then each layer by source.
@@ -739,9 +732,12 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   // Legend names: a check's own label for the layer a feature came from, so the legend says "Flood zones", not the
   // service's title; and the layer itself, so two layers with one title are two sources.
   const labelOf = (p) => { const id = J.checksOf(p)[0]; return id ? (r.checks || []).find((c) => c.id === id)?.label || null : null; };
+  // Which entity each row is part of (js/joins.js), so a flag's number goes on an entity once, not on every part.
+  const groups = entityGroups(record);
   const ranked = all.map((f) => {
     const fl = J.flagOf(f.properties), legend_name = labelOf(f.properties), src = J.sourceOf(f.properties);
-    return { ...f, properties: { ...f.properties, ...(fl || {}), ...(legend_name ? { legend_name } : {}), layer: J.layerKey(src || f.properties) } };
+    const g = groups.get(f.properties.fid);
+    return { ...f, properties: { ...f.properties, ...(fl || {}), ...(legend_name ? { legend_name } : {}), layer: J.layerKey(src || f.properties), ...(g && g.fids.length > 1 ? { entity_group: g.id } : {}) } };
   });
   // A topic sheet draws its topic's own layers and everything its findings cite, whatever topic the citing check
   // files the feature under: F-06 (ground and soil) cites SEPA permits read by an air check (Edinburgh, 28 Nov).

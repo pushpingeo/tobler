@@ -24,7 +24,8 @@ import { dist as unitDist } from "./units.js";
 const findingLine = (fl) => riskLine(fl, (km) => unitDist(km, "metric"));
 import { whereWords, isOnSite } from "./relation.js";
 import { DISCLAIMER } from "./disclaimer.js";
-import { runJoins } from "./joins.js";
+import { runJoins, entityGroups } from "./joins.js";
+import { collectShapes } from "./collect.js";
 import { qgisConnections, connectionsReadme } from "./qgisconnections.js";
 
 export const PACK_VERSION = "1";
@@ -237,12 +238,13 @@ function citations(record, J) {
 // measured distance and how the report words it, the check that found it and how far it looked, the findings that cite
 // it, a summary and description for popups (written by code from these values), the lineage of every value, and which
 // part, if any, is the AI's.
-const FEATURE_FIELDS = [["tobler_id", "TEXT"], ["name", "TEXT"], ["summary", "TEXT"], ["description", "TEXT"], ["type", "TEXT"], ["topic", "TEXT"],
+const FEATURE_FIELDS = [["tobler_id", "TEXT"], ["entity", "TEXT"], ["parts", "INTEGER"], ["name", "TEXT"], ["summary", "TEXT"], ["description", "TEXT"], ["type", "TEXT"], ["topic", "TEXT"],
   ["check_id", "TEXT"], ["check", "TEXT"], ["distance_m", "INTEGER"], ["on_site", "INTEGER"], ["where_in_report", "TEXT"], ["band", "TEXT"],
   ["relation", "TEXT"], ["site_share_pct", "REAL"], ["area_ha", "REAL"], ["looked_out_to_m", "INTEGER"], ["reach_set_by", "TEXT"],
   ["findings", "TEXT"], ["finding_class", "TEXT"], ["finding_lines", "TEXT"], ["finding_words_ai", "TEXT"],
   ["dataset", "TEXT"], ["publisher", "TEXT"], ["licence", "TEXT"], ["licence_class", "TEXT"], ["licence_note", "TEXT"], ["service_url", "TEXT"],
   ["checked_at", "TEXT"], ["details", "TEXT"], ["lineage", "TEXT"], ["ai_part", "TEXT"]];
+const PART_FIELDS = [["entity", "TEXT"], ["tobler_id", "TEXT"], ["row_tobler_id", "TEXT"], ["name", "TEXT"], ["distance_m", "INTEGER"], ["relation", "TEXT"], ["dataset", "TEXT"], ["publisher", "TEXT"], ["details", "TEXT"]];
 const CHECK_FIELDS = [["check_id", "TEXT"], ["topic", "TEXT"], ["check", "TEXT"], ["must", "INTEGER"], ["result", "TEXT"], ["state", "TEXT"],
   ["count", "INTEGER"], ["nearest", "TEXT"], ["nearest_m", "INTEGER"], ["looked_out_to_m", "INTEGER"], ["reach_set_by", "TEXT"],
   ["why_not_checked", "TEXT"], ["source", "TEXT"]];
@@ -350,6 +352,14 @@ export function buildPack(record, opts) {
   const leftOut = new Map();
   let copied = 0, notCopied = 0;
   const topicLabel = (t) => r.topic_labels?.[t] || topicInfo(t)?.label || t;
+  // One row per entity per layer and kind of shape (the entity, step 6): its parts collected into one multi-part shape
+  // (never unioned), so the pack's rows match the check's count; split by layer so each row keeps one licence rule
+  // (invariant 5). Its parts, one row each, are in the entity_parts table. The row reads as the card does: the check's
+  // feature's relation (a stream's length on the site, not its nearest way's).
+  const ents = entityGroups(record);
+  const checkFeat = new Map((r.checks || []).flatMap((c) => (c.features || []).filter((x) => x.fid).map((x) => [x.fid, x])));
+  const bundles = new Map();
+  const partRows = [];
   for (const f of record.features || []) {
     const p = f.properties || {};
     if (p.role !== "evidence" || !f.geometry || !kindOf(f.geometry)) continue;
@@ -361,12 +371,28 @@ export function buildPack(record, opts) {
       leftOut.set(k, { ...was, n: was.n + 1 });
       continue;
     }
-    const topic = topicOf(p.theme);
+    const g = ents.get(p.fid) || { id: `row:${p.fid}`, head: p.fid, fids: [p.fid] };
     const kind = kindOf(f.geometry);
-    const key = `${topic}|${kind}`;
-    if (!groups.has(key)) groups.set(key, { topic, kind, rows: [] });
-    groups.get(key).rows.push({ geom: proj(f.geometry), props: featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, services, now }) });
+    const key = `${g.id}|${J.layerKey(J.sourceOf(p) || p)}|${kind}`;
+    if (!bundles.has(key)) bundles.set(key, { g, kind, feats: [] });
+    bundles.get(key).feats.push(f);
     copied++;
+  }
+  for (const { g, kind, feats } of bundles.values()) {
+    // The head: the check's listed row where it's in this layer, else this layer's nearest part.
+    feats.sort((a, b) => (a.properties.fid === g.head ? -1 : b.properties.fid === g.head ? 1 : 0) || (a.properties.distance_km ?? 1e9) - (b.properties.distance_km ?? 1e9));
+    const head = feats[0];
+    const cf = checkFeat.get(head.properties.fid);
+    const rel = cf ? Object.fromEntries(["relation", "site_share", "length_inside_km", "coverage"].filter((k) => cf[k] != null).map((k) => [k, cf[k]])) : {};
+    const geom = collectShapes(feats.map((x) => x.geometry)) || head.geometry;
+    const p = { ...head.properties, ...rel };
+    const topic = topicOf(p.theme);
+    const gk = `${topic}|${kind}`;
+    if (!groups.has(gk)) groups.set(gk, { topic, kind, rows: [] });
+    const entity = g.fids.length > 1 ? g.id : "";
+    groups.get(gk).rows.push({ geom: proj(geom), props: { ...featureRow({ ...head, properties: p }, { r, lr: ruleFor(p), topic, topicLabel, cited, checkOf, flagsById, services, now }), entity, parts: feats.length } });
+    if (feats.length > 1 || g.fids.length > 1) for (const x of feats) partRows.push({ entity: g.id, tobler_id: x.properties.fid, row_tobler_id: head.properties.fid, name: x.properties.name, distance_m: km2m(x.properties.distance_km),
+      relation: x.properties.relation || "", dataset: x.properties.dataset, publisher: x.properties.publisher || "", details: x.properties.details && Object.keys(x.properties.details).length ? JSON.stringify(x.properties.details) : "" });
   }
   const KW = { point: "points", line: "lines", polygon: "areas" };
   for (const g of [...groups.values()].sort((a, b) => a.topic.localeCompare(b.topic) || a.kind.localeCompare(b.kind)))
@@ -415,6 +441,7 @@ export function buildPack(record, opts) {
     { table: "about", title: "About this pack", fields: ABOUT_FIELDS, rows: aboutRows },
     { table: "checks", title: "Checks", description: "Every check the screen ran, with its result as the report gives it.", fields: CHECK_FIELDS, rows: checkRows },
     { table: "findings", title: "Findings", description: "The run's findings (F numbers as in the report).", fields: FINDING_FIELDS, rows: findingRows },
+    ...(partRows.length ? [{ table: "entity_parts", title: "Parts of one thing", description: "Each part of a feature found in several parts (a site in parcels, a stream in several ways): its own id, distance and source. row_tobler_id is the row that holds its shape.", fields: PART_FIELDS, rows: partRows }] : []),
     { table: "sources", title: "Sources and licences", description: "Each layer the run read: publisher, licence, service and whether its features are copied here.", fields: SOURCE_FIELDS, rows: sourceRows },
   ];
 
@@ -430,12 +457,12 @@ export function buildPack(record, opts) {
   // QGIS connection files: every public service the run read, to browse and QC against (js/qgisconnections.js).
   const conns = qgisConnections(sourceRows);
   const osmAsOf = (sourceRows.map((x) => String(x.layer).match(/^OpenStreetMap\b.*?data as of (\d{4}-\d{2}-\d{2})/i)?.[1]).filter(Boolean).sort().pop()) || "";
-  const readme = readmeText({ r, name, slug, layers, sourceRows, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines: connectionsReadme(conns, { osmAsOf }), connFiles: Object.keys(conns.files) });
+  const readme = readmeText({ r, name, slug, layers, sourceRows, parts: partRows.length, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines: connectionsReadme(conns, { osmAsOf }), connFiles: Object.keys(conns.files) });
   return {
     name,
     files: { [`${name}/README.txt`]: readme, [`${name}/${slug}.gpkg`]: gpkg, [`${name}/${slug}.qgs`]: qgs,
       [`${name}/checks.csv`]: csv(CHECK_FIELDS, checkRows), [`${name}/findings.csv`]: csv(FINDING_FIELDS, findingRows),
-      [`${name}/sources.csv`]: csv(SOURCE_FIELDS, sourceRows), [`${name}/run.json`]: runJson,
+      [`${name}/sources.csv`]: csv(SOURCE_FIELDS, sourceRows), ...(partRows.length ? { [`${name}/entity_parts.csv`]: csv(PART_FIELDS, partRows) } : {}), [`${name}/run.json`]: runJson,
       ...Object.fromEntries(Object.entries(conns.files).map(([f, x]) => [`${name}/${f}`, x])) },
     summary: { layers: layers.map((l) => ({ table: l.table, rows: l.rows.length })), copied, notCopied, srs: data.id, project_srs: view.id, partial: !full, services: sourceRows.filter((s) => s.service_url).length, wired, connections: conns.connections.length },
   };
@@ -608,7 +635,7 @@ ${maplayers}
 
 // ---- the README --------------------------------------------------------------------------------------------------
 
-function readmeText({ r, name, slug, layers, sourceRows, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines = [], connFiles = [] }) {
+function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines = [], connFiles = [] }) {
   const L = [];
   L.push(`Tobler data pack: ${r.study?.label || "Constraints screen"}, ${r.site?.name || "site"}`);
   L.push(`Run ${r.id}, screened ${String(r.finished_at || "").slice(0, 16).replace("T", " ")} UTC. Pack made ${now.slice(0, 16).replace("T", " ")} UTC.`);
@@ -620,6 +647,7 @@ function readmeText({ r, name, slug, layers, sourceRows, copied, notCopied, left
   L.push("- checks.csv: every check the screen ran and its result, worded as in the report.");
   L.push("- findings.csv: the findings, F numbers as in the report. The \"what the analyst wrote\" column is the AI's wording; distances and classes are Tobler's measurements.");
   L.push("- sources.csv: each layer the run read, its publisher, licence, service address, and whether its features are copied here.");
+  if (parts) L.push("- entity_parts.csv (and the entity_parts table): a feature found in several parts (a site in parcels, a stream in several ways) is one row in the found_ layers, its parts collected into one shape, as the checks count it; this lists each part, with the row that holds it.");
   L.push("- run.json: Tobler's run record (GeoJSON, WGS 84 as stored), with the geometry of layers not copied left out.");
   if (connFiles.length) L.push(`- ${connFiles.join(", ")}: QGIS server connections to the services the run read (see "Services in QGIS" below).`);
   L.push("");

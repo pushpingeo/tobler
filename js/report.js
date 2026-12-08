@@ -2,7 +2,7 @@
 // Layout follows the outline in the plan ("Outputs", PDF), from the ESIA read: decision first, a site map, a map of
 // numbered findings, one row per finding, the evidence and gaps, the method, sources and licences, the disclaimer.
 // No DOM, so it can be tested; js/reportpage.js draws it.
-import { runJoins } from "./joins.js";
+import { runJoins, entityGroups } from "./joins.js";
 import { CLASSES, sourceNote, headlineText, isRelevanceRun, isDirect, inSentence, shortLabel, riskLine } from "./relevance.js";
 import { relationPart } from "./relation.js";
 import * as turf from "./vendor/turf.js";
@@ -21,15 +21,23 @@ export function findingLabels(record) {
   const site = record.features.find((f) => f.properties.role === "site");
   const centre = site ? turf.centroid(site) : null;
   const byFid = new Map(record.features.filter((f) => f.properties.role === "evidence").map((f) => [f.properties.fid, f]));
-  const ids = new Map();
+  // One label per entity (the entity, step 6): a stream in twelve ways or a site in three parcels carries its number
+  // once, on the part nearest the site's centre (js/joins.js entityGroups; a row in no entity is its own).
+  const groups = entityGroups(record);
+  const ids = new Map(); // group id → { ids, theme, fids }
   for (const fl of r.flags) for (const fid of fl.fids || []) {
     if (!byFid.has(fid)) continue;
-    if (!ids.has(fid)) ids.set(fid, { ids: [], theme: fl.theme });
-    if (!ids.get(fid).ids.includes(fl.id)) ids.get(fid).ids.push(fl.id);
+    const g = groups.get(fid)?.id || fid;
+    if (!ids.has(g)) ids.set(g, { ids: [], theme: fl.theme, fids: [] });
+    const v = ids.get(g);
+    if (!v.ids.includes(fl.id)) v.ids.push(fl.id);
+    if (!v.fids.includes(fid)) v.fids.push(fid);
   }
-  return turf.featureCollection([...ids.entries()].map(([fid, v]) => {
-    const f = byFid.get(fid);
-    return turf.point(labelPoint(f, centre), { label: v.ids.join(", "), theme: v.theme, fid, name: f.properties.name });
+  return turf.featureCollection([...ids.values()].map((v) => {
+    const at = v.fids.map((fid) => ({ fid, pt: labelPoint(byFid.get(fid), centre) }));
+    const best = centre && at.length > 1 ? at.sort((a, b) => turf.distance(centre, a.pt) - turf.distance(centre, b.pt))[0] : at[0];
+    const f = byFid.get(best.fid);
+    return turf.point(best.pt, { label: v.ids.join(", "), theme: v.theme, fid: best.fid, name: f.properties.name });
   }));
 }
 function labelPoint(f, centre) {

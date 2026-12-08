@@ -77,6 +77,12 @@ await test("the report: numbered labels on the features, one row per finding, fa
   const rec = record();
   const labels = findingLabels(rec);
   assert.deepEqual(labels.features.map((f) => f.properties.label), ["F-01, F-02", "F-02"], "a feature behind two flags carries both IDs");
+  // One label per entity (the entity, step 6): the two features as parts of one thing carry their numbers once.
+  const one = record();
+  for (const f of one.features.filter((x) => x.properties.role === "evidence")) f.properties.entities = ["e:x"];
+  const l1 = findingLabels(one);
+  assert.equal(l1.features.length, 1);
+  assert.equal(l1.features[0].properties.label, "F-01, F-02");
   const rows = findingRows(rec.tobler_run);
   assert.equal(rows[0].id, "F-01"); assert.equal(rows[0].severity, "medium"); assert.equal(rows[0].next_step, "Marine archaeology review");
   assert.equal(rows[0].theme, "Heritage");
@@ -184,4 +190,23 @@ await test("sources grouped by publisher and licence", () => {
   assert.equal(g.length, 3);
 });
 
+await test("a share link carries an entity a flag cites as one shape, under its head's id; flags point only at rows it holds (the entity, step 6)", async () => {
+  const rec = record();
+  rec.tobler_run.schema = "tobler-run/3";
+  const line = (fid, x) => ({ type: "Feature", geometry: { type: "LineString", coordinates: [[x, 55], [x, 55.01]] }, properties: { role: "evidence", fid, name: "Stream", distance_km: fid === "E5" ? 0 : 0.2, theme: "water", dataset: "OSM", entities: ["e:osm:w|way/1"] } });
+  rec.features.push(line("E5", -0.99), line("E6", -0.98), line("E7", -0.97));
+  rec.tobler_run.checks = [{ id: "water.watercourses", label: "Streams", features: [{ fid: "E5", entity: "e:osm:w|way/1", part_fids: ["E6", "E7"], name: "Stream", distance_km: 0 }] }];
+  rec.tobler_run.flags.push({ id: "F-03", risk: "A stream", theme: "water", fids: ["E5", "E6", "E7"], evidence: [{ fid: "E6", name: "Stream", traced: true }] });
+  const back = await decodeRun(`#${await encodeRun(slimRun(rec))}`);
+  const streams = back.features.filter((f) => f.properties.name === "Stream");
+  assert.equal(streams.length, 1, "one shape");
+  assert.equal(streams[0].properties.fid, "E5");
+  assert.equal(streams[0].geometry.type, "MultiLineString");
+  assert.equal(streams[0].geometry.coordinates.length, 3);
+  const f3 = back.tobler_run.flags.find((f) => f.id === "F-03");
+  assert.deepEqual(f3.fids, ["E5"]);
+  assert.equal(f3.evidence[0].fid, "E5");
+  const held = new Set(back.features.map((f) => f.properties.fid).filter(Boolean));
+  for (const fl of back.tobler_run.flags) for (const fid of fl.fids) assert.ok(held.has(fid), `${fl.id} cites ${fid}, held`);
+});
 console.log(`${passed} report tests passed`);
