@@ -2,7 +2,7 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
-## 8 Dec 2026 (~14:30): the entity, step 4: query and entity ids; outputs join by id (branch `consolidation-entity`)
+## 8 Dec 2026 (~14:30): the entity, step 4: query and entity ids; outputs join by id (merged to main with step 3 on Rob's go, ~13:45)
 Route: `claude/entity-step4-design-2026-12-08.md`, five commits plus fixes, from `a74b717`. Each that can move an answer
 gated against the branch tip before it (`gate-2026-12-08-entity-step4-base`, then `-c1b`, `-c3`, `-c4`, `-c5`, `-c6`).
 - **Ids, written (1, 1b).** Every answer a run reads has a query id: `q:<atlas_id|name_field>`, `q:osm:<kind>`,
