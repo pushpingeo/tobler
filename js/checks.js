@@ -288,7 +288,21 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
         dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: x.part ? [x.part] : [], ...(a.query ? { query: a.query } : {}) });
     }
   }
-  const groups = groupEntities(items, { sameShape: opts.sameShape, networkNear: true });
+  // A network layer (NNN, residential land) keeps today's merging until the statement step builds its answer (present,
+  // nearest, share of the site, in Rob's words): one row per name within 0.5 km of distance from the site, each feature
+  // compared with the rows kept so far, nearest kept, exactly as before (not chained). Counting its parcels one by one
+  // would read worse in between. Never for items or lines (a test).
+  const nm = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const heads = [];
+  for (const x of items) {
+    // As before: an OpenStreetMap stock name never matched; a layer's title standing in for a name did.
+    if (x.kind !== "network" || !nm(x.name) || (x.unnamed && x.layer.startsWith("osm:"))) continue;
+    const h = heads.find((k) => k.layer === x.layer && nm(k.name) === nm(x.name) && Math.abs((k.distance_km ?? 0) - (x.distance_km ?? 0)) <= 0.5);
+    if (!h) { x.kept_with = heads.length; heads.push({ layer: x.layer, name: x.name, distance_km: x.distance_km, id: heads.length }); continue; }
+    x.kept_with = h.id;
+    if ((x.distance_km ?? 1e9) < (h.distance_km ?? 1e9)) h.distance_km = x.distance_km;
+  }
+  const groups = groupEntities(items, { sameShape: opts.sameShape });
   // The head: on the site first, then nearest; between copies of one feature at one distance, a real name over a
   // stand-in, then by name (capture's order in js/ntrrun.js), so the card and the evidence row agree.
   const ahead = (p, q) => (isOnSite(q) && !q.around_site ? 1 : 0) - (isOnSite(p) && !p.around_site ? 1 : 0) || (p.distance_km ?? 1e9) - (q.distance_km ?? 1e9)
@@ -297,7 +311,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     const parts = g.members.map((i) => items[i]).sort(ahead);
     const head = parts[0];
     const out = { ...head, code: head.code || parts.find((x) => x.code)?.code || null, part_keys: [...new Set(parts.flatMap((x) => x.part_keys))] };
-    delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km;
+    delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km; delete out.kept_with;
     if (parts.length > 1) {
       out.same_by = [...g.why];
       // Every part's source travels with the entity (invariant 5): a cross-layer entity has more than one.

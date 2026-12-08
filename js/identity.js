@@ -120,6 +120,9 @@ export function groupEntities(items, opts = {}) {
   byKey((f) => { const c = normCode(f.code); return c ? `${f.layer}\u0000${c}` : null; }, "code");
   // A line's unnamed pieces that share a point (strand: set by the caller from strandsOf, per layer).
   byKey((f) => (f.strand == null ? null : `${f.layer}\u0000${f.strand}`), "strand");
+  // A group the caller has already formed (js/checks.js: a network layer's parcels, by the old rule, until the
+  // statement step).
+  byKey((f) => (f.kept_with == null ? null : `${f.layer}\u0000${f.kept_with}`), "network: as before");
   // Rule 2: one scheme, one code, across layers.
   byKey((f) => { const c = normCode(f.code); return c && f.scheme ? `${f.scheme}\u0000${c}` : null; }, "scheme");
   // A proper name and touching (rules 2 and 4). Among features sharing a name only, swept by their boxes' west edge so
@@ -139,18 +142,6 @@ export function groupEntities(items, opts = {}) {
       if (west(j) - east(i) > (km / 111) / Math.max(0.2, Math.cos((lat * Math.PI) / 180)) + 1e-9) break;
       if (find(i) === find(j)) continue;
       if (touching(a, b, { ...opts, km })) join(i, j, "name");
-    }
-  }
-  // Network layers only, until the statement step (the entity, step 5): a network or coverage layer (NNN, residential
-  // land) is a mesh of unnamed parcels; counting them one by one would read worse than today's "same name within 0.5 km
-  // of distance", and the network answer (present, nearest, share of the site, in Rob's words) replaces both. Never for
-  // items or lines: a test fails if it is.
-  if (opts.networkNear) {
-    const nm = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-      const a = items[i], b = items[j];
-      if (a.kind !== "network" || b.kind !== "network" || find(i) === find(j) || !nm(a.name) || nm(a.name) !== nm(b.name)) continue;
-      if (Math.abs((a.distance_km ?? 0) - (b.distance_km ?? 0)) <= 0.5) join(i, j, "network: name and distance");
     }
   }
   // The same shape from two layers.

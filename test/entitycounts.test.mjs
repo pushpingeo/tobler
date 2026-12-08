@@ -163,9 +163,12 @@ await test("a network layer keeps today's merging until the statement step; item
   const he = src("heritage.listed-buildings", (x) => x.region === "England");
   const r = K.fromSources(lb, [{ source: { ...he, code_field: undefined }, features: [feat("Mill Farm", 1.0, {}, { geometry: pt(1.0) }), feat("Mill Farm", 1.3, {}, { geometry: pt(1.3) })], meta: meta("HE") }], LADDER);
   assert.equal(r.count, 2);
-  // The old rule's name is gone from the code, except for network layers.
-  const src0 = readFileSync(new URL("../js/identity.js", import.meta.url), "utf8");
-  assert.ok(!/legacyNear/.test(src0) && /a\.kind !== "network" \|\| b\.kind !== "network"/.test(src0));
+  // The old rule lives in one place, for network layers only, and isn't chained: 0, 0.4 and 0.8 km are two, as before.
+  const src0 = readFileSync(new URL("../js/checks.js", import.meta.url), "utf8");
+  assert.equal((src0.match(/<= 0\.5\)/g) || []).length, 1);
+  assert.ok(/x\.kind !== "network"/.test(src0));
+  const chain = [0, 0.4, 0.8].map((km) => feat(title, km, {}, { unnamed: true, geometry: sq(km + 5, 0.1) }));
+  assert.equal(K.fromSources(nnn, [{ source: { ...zh, kind: "network" }, features: chain, meta: meta("ZH NNN") }], LADDER).count, 2);
 });
 
 console.log(`${passed} entity count tests passed`);
