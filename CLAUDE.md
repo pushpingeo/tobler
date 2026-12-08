@@ -1,8 +1,10 @@
 # Tobler: rules for building
 
-Tobler is an AI-first geospatial screening tool for environmental consultants (asktobler.com). Before working, read
-the plan, `tobler-workspace-plan.md` in the claude.ai project ("Where things are", "Next"), the latest entries in
-`docs/decisions.md`, and the last three sections here (how things run, decisions that stand, lessons).
+Tobler is an AI-first geospatial screening tool for environmental consultants (asktobler.com). A new chat reads the
+project instructions, the plan (`tobler-workspace-plan.md` in the claude.ai project) and `claude/docs-index.md`, plus
+this file; nothing else unless its task points there (a design doc, `docs/decisions.md`, or
+`claude/plan-detail-2026-12-07.md` for where things are and the faults that change answers). Read `claude/lessons.md`
+before relying on a technical detail.
 
 ## Where new code goes
 

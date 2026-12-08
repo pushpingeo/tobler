@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 8 Dec 2026 (~21:00): a shorter start for new chats; the plan written for Rob (tidy hand-back)
+- After the cold review of the process (Rob, 8 Dec): `CLAUDE.md`'s opening now says a new chat reads the project
+  instructions, the plan and `claude/docs-index.md`, plus this file, and nothing else unless its task points there.
+- In the claude.ai project (no repo change): the plan opens with what changed for people using Tobler, next for users
+  and the known wrong answers, with no commit ids or step codes; the consolidation's record moved to
+  `claude/plan-detail-2026-12-07.md`. Faults split in two: the 16 that can change or mislead an answer stay in
+  plan-detail; 33 low ones in `claude/faults-low.md` (new 79: the contamination caveat twice on the card). Closed and
+  removed: 10, 22, 23, 31, 39, 64, 77, 78, and 11, 75, 76 (checked against main: joins by id, `js/identity.js` names
+  and schemes and place candidates, `may_be_more` read). `claude/faults-by-noun-2026-12-07.md` deleted (stale).
+- Tests: `npm test`. Docs only; no answer can change.
+
 ## 8 Dec 2026 (~18:20): the map opens on the person's country; double-click zooms (Rob)
 - **Start view from the browser's time zone** (`js/startview.js`, Rob chose it over IP country and the location
   prompt): `Intl…resolvedOptions().timeZone` picks the UK, the Netherlands, the US (Alaska and Hawaii their own) or
