@@ -6,7 +6,7 @@
 import { sampledAnswers, sampledOf, completeWithinKm } from "./query.js";
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { localise } from "./units.js";
-import { isOnSite, relationPart as relOf, entityRelation } from "./relation.js";
+import { isOnSite, relationPart as relOf, entityRelation, zonesAtSite } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
 import { REASONS, statementOf, line as statementLine, sampledWords, sameAnswer } from "./statement.js";
 import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
@@ -319,26 +319,17 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     const st = strandsOf(pieces.map(({ x, i }) => ({ geometry: x.geometry, key: i })));
     for (const { x, i } of pieces) x.strand = st.get(i);
   }
-  // A network layer (NNN, residential land) keeps today's merging until the statement step builds its answer (present,
-  // nearest, share of the site, in Rob's words): one row per name within 0.5 km of distance from the site, each feature
-  // compared with the rows kept so far, nearest kept, exactly as before (not chained). Counting its parcels one by one
-  // would read worse in between. Never for items or lines (a test).
-  const nm = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const heads = [];
-  for (const x of items) {
-    // As before: an OpenStreetMap stock name never matched; a layer's title standing in for a name did.
-    if (x.kind !== "network" || !nm(x.name) || (x.unnamed && x.layer.startsWith("osm:"))) continue;
-    const h = heads.find((k) => k.layer === x.layer && nm(k.name) === nm(x.name) && Math.abs((k.distance_km ?? 0) - (x.distance_km ?? 0)) <= 0.5);
-    if (!h) { x.kept_with = heads.length; heads.push({ layer: x.layer, name: x.name, distance_km: x.distance_km, id: heads.length }); continue; }
-    x.kept_with = h.id;
-    if ((x.distance_km ?? 1e9) < (h.distance_km ?? 1e9)) h.distance_km = x.distance_km;
-  }
-  const groups = groupEntities(items, { sameShape: opts.sameShape });
+  // A network layer (Natuurnetwerk Nederland, residential land: a patchwork of parcels, not separate sites) isn't counted
+  // (the statement step, Rob's wording of 7 Dec): its parts come out of the count, and the layer is present or not,
+  // below. Items and lines are counted as before.
+  const net = items.filter((x) => x.kind === "network");
+  const countedItems = items.filter((x) => x.kind !== "network");
+  const groups = groupEntities(countedItems, { sameShape: opts.sameShape });
   // The head: on the site first, then nearest; between copies of one feature at one distance, a real name over a
   // stand-in, then by name (capture's order in js/ntrrun.js), so the card and the evidence row agree.
   const ahead = nearer;
   const kept = groups.map((g) => {
-    const parts = g.members.map((i) => items[i]).sort(ahead);
+    const parts = g.members.map((i) => countedItems[i]).sort(ahead);
     const head = parts[0];
     // The entity is named by its first properly named part (a title or stock name only when none has a name), and
     // sits at its nearest part (Fable: "Wyville Ridge SAC" lost to the layer's title 3 m nearer).
@@ -355,7 +346,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     }
     if (head.own_geometry) { out.geometry = head.own_geometry; out.bbox = head.own_bbox; }
     delete out.own_geometry; delete out.own_bbox; delete out.piece_refs; delete out.pieces;
-    delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km; delete out.kept_with; delete out.strand;
+    delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km; delete out.strand;
     out.same_by = parts.length > 1 ? [...g.why] : undefined;
     if (parts.length > 1) {
       // Every part's source travels with the entity (invariant 5): a cross-layer entity has more than one.
@@ -370,6 +361,14 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   // The features the check counted, nearest first, for the card's list (the run turns them into map ids).
   r.members = kept.filter((x) => x.around_site || (x.distance_km != null && x.distance_km <= r.reach_km + 1e-9))
     .sort((a, b) => (a.around_site ? 1e9 : a.distance_km) - (b.around_site ? 1e9 : b.distance_km) || nearer(a, b));
+  // Each network layer in reach: present on the site (its share, the parts unioned: zonesAtSite, never summed) or not,
+  // and its nearest part. One member per layer, every part a part of it, so the map, a flag and the evidence keep them.
+  const presence = presenceOf(net, ok, r.reach_km, opts.site);
+  if (presence.length) {
+    r.presence = presence.map(({ member, ...p }) => p);
+    r.members.push(...presence.map((p) => p.member));
+    if (r.state === "none") r.state = "found";
+  }
   const matters = missing.filter((a) => !a.source.supplementary);
   if (matters.length) r.partly = matters.map((a) => `${whoOf(a)} ${shortWhy(a)}`).join("; ");
   if (r.state === "none" && matters.length) return { ...r, state: "not_checked", reason: "partly", why: `${r.partly} (none in the others)` };
@@ -386,6 +385,40 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   }
   return withPartial(r, ok);
 }
+// A network layer's presence (the statement step). net: the network layers' features; ok: the answers (for the
+// layer's dataset and whether it was a sample). Returns [{ name, why, dataset, layer, on_site, site_share, at_least,
+// nearest_km, nearest_name, member }], one per layer with something in reach.
+function presenceOf(net, ok, reachKm, site) {
+  const byLayer = new Map();
+  for (const x of net) (byLayer.get(x.layer) || byLayer.set(x.layer, []).get(x.layer)).push(x);
+  const out = [];
+  for (const [layer, xs] of byLayer) {
+    const inReach = xs.filter((x) => x.around_site || (x.distance_km != null && x.distance_km <= reachKm + 1e-9)).sort(nearer);
+    if (!inReach.length) continue;
+    const a = ok[inReach[0].src];
+    const sampled = sampledAnswers([a]).length > 0;
+    const on = inReach.filter((x) => !x.around_site && isOnSite(x));
+    const geoms = on.flatMap((x) => [x.geometry, ...(x.pieces || []).filter((pc) => !(pc.distance_km > 0)).map((pc) => pc.geometry)]).filter((g) => /Polygon/.test(g?.type || ""));
+    let share = null;
+    if (on.length && site && geoms.length) { try { share = zonesAtSite(site, geoms.map((g) => ({ geometry: g }))).site_share; } catch { share = null; } }
+    if (on.length && share == null) share = Math.max(0, ...on.map((x) => x.site_share || 0)) || null;
+    const off = inReach.filter((x) => !x.around_site && !isOnSite(x)).sort((p, q) => p.distance_km - q.distance_km)[0] || null;
+    const title = String(a?.source?.record?.title || a?.meta?.dataset || "").trim();
+    const osm = layer.startsWith("osm:");
+    const name = osm ? `${(title.match(/^OpenStreetMap:\s*([^(]+)/)?.[1] || "features").trim().replace(/^./, (c) => c.toUpperCase())} in OpenStreetMap`
+      : title.replace(/\s*\([^)]*\)\s*$/, "").replace(new RegExp(`,\\s*${(a?.source?.region || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), "").trim() || "This layer";
+    const head = inReach[0];
+    const member = { ...head, name, network: true, same_by: ["network"], part_keys: [...new Set(inReach.flatMap((x) => x.part_keys || []))],
+      part_refs: inReach.map((x) => (x.cid ? { cid: x.cid } : x.osm_key ? { osm_key: x.osm_key } : null)).filter(Boolean),
+      ...(on.length ? { distance_km: 0, ...(share != null ? { site_share: share } : {}) } : {}) };
+    delete member.other_parts; delete member.pieces; delete member.layer; delete member.kind; delete member.scheme; delete member.part; delete member.piece_refs;
+    out.push({ name, why: osm ? "is mapped as patches" : "is a network of parcels", dataset: title, layer, on_site: on.length > 0,
+      ...(share != null ? { site_share: share } : {}), ...(sampled ? { at_least: true } : {}),
+      ...(off ? { nearest_km: off.distance_km, ...(off.unnamed || !off.name || off.name === head.name && osm ? {} : { nearest_name: off.name }) } : {}), member });
+  }
+  return out;
+}
+
 // A source that covers only part of what it's about (a few councils' registers, EPA-funded brownfields: the atlas's
 // completeness "partial", 24 Nov): its silence never reads as "none". The line says which records were read.
 function withPartial(r, ok) {

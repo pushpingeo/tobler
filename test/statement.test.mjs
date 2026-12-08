@@ -5,6 +5,8 @@
 import assert from "node:assert/strict";
 import { statementOf, line, REASONS, whyOf, pageOneOf, cellsOf, sameAnswer } from "../js/statement.js";
 import { encodeRun, decodeRun, slimRun } from "../js/share.js";
+import { classifyEvidence } from "../js/relevance.js";
+import { nearestOf } from "../js/statement.js";
 import { checkLine } from "../js/checks.js";
 
 const t = async (name, fn) => { try { await fn(); console.log(`ok ${name}`); } catch (e) { console.log(`not ok ${name}`); throw e; } };
@@ -79,4 +81,25 @@ await t("a link keeps a capped none's values", async () => {
   const rec = { type: "FeatureCollection", tobler_run: { id: "r", site: { name: "S" }, flags: [], checked: [], data_gaps: [], checks: [capNone] }, features: [] };
   const back = await decodeRun(await encodeRun(slimRun(rec)));
   assert.deepEqual(back.tobler_run.checks[0].sampled, capNone.sampled);
+});
+
+// Commit 4: the network answer.
+const nnnOn = { name: "Natuurnetwerk Nederland (NNN)", why: "is a network of parcels", on_site: true, site_share: 0.18 };
+const nnnCheck = { id: "bio.national-sites", label: "Nationally designated sites", topic: "biodiversity", must: true, state: "found", answer: "count_by_band", reach_km: 5, count: 0, bands: [], presence: [nnnOn] };
+await t("a network on the site reads in Rob's words, and a flag citing the check classes on the site", () => {
+  assert.equal(line(statementOf(nnnCheck)), "on the site (18% of it), and present out to 5 km. Natuurnetwerk Nederland (NNN) is a network of parcels, so it isn't counted.");
+  assert.equal(nearestOf(nnnCheck).distance_km, 0);
+  const r = classifyEvidence({ ref: nnnCheck.id, check: nnnCheck.id, name: "x", distance_km: 0 }, { byCheck: new Map([[nnnCheck.id, nnnCheck]]) });
+  assert.equal(r.class, "on_site");
+});
+await t("page one shows a network on the site, or 'present' in its nearest's band; the pack says it isn't counted", () => {
+  const p = pageOneOf({ checks: [nnnCheck, { ...nnnCheck, id: "b", label: "B", presence: [{ ...nnnOn, on_site: false, site_share: undefined, nearest_km: 1.2 }] }] });
+  assert.match(p.onSite[0].line, /on the site \(18% of it\)/);
+  assert.match(p.around[0].items[0].line, /^present: Natuurnetwerk/);
+  assert.match(cellsOf(statementOf(nnnCheck)).qualifiers, /not counted/);
+});
+await t("a link keeps a network's presence", async () => {
+  const rec = { type: "FeatureCollection", tobler_run: { id: "r", site: { name: "S" }, flags: [], checked: [], data_gaps: [], checks: [nnnCheck] }, features: [] };
+  const back = await decodeRun(await encodeRun(slimRun(rec)));
+  assert.deepEqual(back.tobler_run.checks[0].presence, nnnCheck.presence);
 });

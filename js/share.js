@@ -5,6 +5,7 @@
 // rounded to about a metre; the run download (GeoJSON) keeps everything. No DOM, so it can be tested.
 
 import { lineKeys } from "./lines.js";
+import { isOnSite } from "./relation.js";
 import { entityGroups, runJoins } from "./joins.js";
 import { collectShapes } from "./collect.js";
 
@@ -76,8 +77,16 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
   }
   const as = new Map();
   const carried = [];
+  // A network layer (the statement step) is one entity of every parcel in reach: a flag on it carries only the parcels
+  // on the site and its nearest, not every parcel out to 5 km (Fable).
+  const netEnts = new Set((r.checks || []).flatMap((c) => (c.features || []).filter((x) => x.network && x.entity).map((x) => x.entity)));
   for (const { g, parts } of bundles.values()) {
     const head = parts.find((x) => x.properties.fid === g?.head) || [...parts].sort((a, b) => (a.properties.distance_km ?? 1e9) - (b.properties.distance_km ?? 1e9))[0];
+    if (parts.length > 1 && parts.some((x) => (x.properties.entities || []).some((e) => netEnts.has(e)))) {
+      const keep = parts.filter((x) => x === head || isOnSite(x.properties));
+      for (const x of parts) if (!keep.includes(x)) as.set(x.properties.fid, head.properties.fid);
+      parts.splice(0, parts.length, ...keep);
+    }
     const geometry = parts.length > 1 ? collectShapes(parts.map((x) => x.geometry)) : head.geometry;
     if (!geometry) { for (const x of parts) { as.set(x.properties.fid, x.properties.fid); carried.push(x); } continue; }
     for (const x of parts) as.set(x.properties.fid, head.properties.fid);
@@ -96,7 +105,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
       nearest_km: f.nearest_km, fids: [...new Set((f.fids || []).map(asFid))], ...(f.relevance?.ref ? { relevance: { ...f.relevance, ref: asFid(f.relevance.ref) } } : {}), ...pick(f, ["relation", "coverage", "confidence_capped", "linkage", "what", "concern", "analyst_words", "overruled"]),
       evidence: f.evidence.map((e) => ({ ...pick(e, ["name", "distance_km", "band", "dataset", "publisher", "licence", "checked", "traced", "fid", "ref", "check", "from_values", "in_search_area", "coverage", "side", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"]), ...(e.fid ? { fid: asFid(e.fid) } : {}) })) })),
     checked: r.checked.map((c) => ({ ...pick(c, ["evidence", "dataset", "publisher", "licence", "checked_at", "result", "count", "outline_detail", "query"]), ...(c.why ? { why: String(c.why).slice(0, 160) } : {}) })),
-    ...(r.checks ? { checks: r.checks.map((c) => ({ ...pick(c, ["id", "topic", "label", "must", "answer", "scale", "reached_by", "reach_km", "reach_wanted_km", "reach_from", "reach_default_km", "reach_note", "state", "reason", "count", "bands", "bands_imperial", "around", "nearest", "inside", "text", "capped", "partly", "partial", "only_partial", "on_site_unclear", "none_within_km", "sampled", "search_area", "classes", "irz_codes", "adjacent", "site_share", "zones", "next_to"]),
+    ...(r.checks ? { checks: r.checks.map((c) => ({ ...pick(c, ["id", "topic", "label", "must", "answer", "scale", "reached_by", "reach_km", "reach_wanted_km", "reach_from", "reach_default_km", "reach_note", "state", "reason", "count", "bands", "bands_imperial", "around", "nearest", "inside", "text", "capped", "partly", "partial", "only_partial", "on_site_unclear", "none_within_km", "sampled", "presence", "search_area", "classes", "irz_codes", "adjacent", "site_share", "zones", "next_to"]),
       ...(c.irz ? { irz: c.irz.map((z) => ({ key: z.key, category: z.category, consult: z.consult })) } : {}),
       // How each reach was arrived at, step by step (step 1b, 6 Dec): the steps travel, their long why stays in the run.
       ...(c.reach_steps ? { reach_steps: c.reach_steps.map((x) => pick(x, ["from", "km", "countries", "source", "said"])) } : {}),
