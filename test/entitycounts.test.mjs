@@ -15,7 +15,7 @@ import { readCatalogue } from "./catalogue.mjs";
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
 // Built commit by commit (the entity, step 5): a case waits, said plainly, until its commit lands.
-const READY = new Set(["names", "lines"]);
+const READY = new Set(["names", "lines", "readers"]);
 const later = async (step, name, fn) => (READY.has(step) ? test(name, fn) : console.log(`waits for ${step}:`, name));
 const cat = readCatalogue();
 const plan = (id, reach) => { const check = cat.checks.find((c) => c.id === id); return { check, source: check.sources[0], reach_km: reach ?? check.reach_km?.regional ?? 5, scale: "regional" }; };

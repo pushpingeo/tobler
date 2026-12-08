@@ -318,7 +318,10 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   const kept = groups.map((g) => {
     const parts = g.members.map((i) => items[i]).sort(ahead);
     const head = parts[0];
-    const out = { ...head, code: head.code || parts.find((x) => x.code)?.code || null, part_keys: [...new Set(parts.flatMap((x) => x.part_keys))] };
+    const out = { ...head, code: head.code || parts.find((x) => x.code)?.code || null, part_keys: [...new Set(parts.flatMap((x) => x.part_keys))],
+      // Every member's candidate or OSM id, so the run can find each part's evidence row (fault 64: the analyst and a
+      // flag see the entity once, the map keeps every part).
+      part_refs: parts.map((x) => (x.cid ? { cid: x.cid } : x.osm_key ? { osm_key: x.osm_key } : null)).filter(Boolean) };
     delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km; delete out.kept_with; delete out.strand;
     if (parts.length > 1) {
       out.same_by = [...g.why];

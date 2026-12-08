@@ -1820,6 +1820,39 @@ await test("the entity, step 4: every answer has a query id; evidence rows say e
   assert.ok(record.tobler_run.checked.filter((c) => c.dataset === rec.title).every((c) => /^q:sssi\|/.test(c.query)), "checked rows keep their query");
 });
 
+await test("the entity, step 5: one site in three parcels: one count, three pins, one analyst line, every part a fid, a flag citing parts cites it once", async () => {
+  const parcel = (bearing, id) => ({ ...G.squareAround(turf.destination(FIELD, 1, bearing).geometry.coordinates, 0.04, 0), properties: { OBJECTID: id, NAME: "Moss of Test", CODE: "S9" } });
+  const PARCELS = [parcel(90, 1), parcel(180, 2), parcel(270, 3)];
+  const sssiAtlas = async (tool, args) => (tool === "fetch_features" && args.id === "sssi" ? { returned: PARCELS.length, features: PARCELS } : atlas(tool, args));
+  const rec = { title: "SSSIs (test)", publisher: "NatureScot", licence: "Open Government Licence v3.0", as_of: "2026-12-08" };
+  const chk = (id) => ({ id, topic: "biodiversity", label: id, answer: "count_by_band", reach_km: { local: 10, regional: 10, global: 10 }, applies: { setting: "any" }, must: false,
+    sources: [{ region: "World", where: [-180, -90, 180, 90], atlas_id: "sssi", record: rec, name_field: "NAME", code_field: "CODE" }] });
+  const cat = { ...checksCat, checks: [chk("t.s"), chk("t.t")] };
+  const run = openRun(stageArgs(standardScript(), { broughtIn: [], host: { ...host(), atlas: sssiAtlas, checks: cat } }));
+  await gatherChecks(run);
+  await fetchChecks(run);
+  traceChecks(run);
+  const rows = run.evidence.filter((f) => f.properties.dataset === rec.title);
+  assert.equal(rows.length, 3, "three pins");
+  const r = run.checkResults.find((x) => x.id === "t.s");
+  assert.equal(r.count, 1);
+  const f = r.features[0];
+  assert.equal(f.part_fids.length, 2);
+  assert.deepEqual([f.fid, ...f.part_fids].sort(), rows.map((x) => x.properties.fid).sort(), "every part resolves to an evidence row (fault 64)");
+  assert.equal(f.more_parts, 2);
+  // One feature read by two checks is in both checks' entities; the rows say so.
+  assert.equal(run.checkResults.find((x) => x.id === "t.t").features[0].entity, f.entity);
+  for (const x of rows) assert.deepEqual(x.properties.entities, [f.entity]);
+  const line = run.baselineLines.find((l) => l.startsWith("- [t.s]"));
+  assert.equal((line.match(/Moss of Test/g) || []).length, 1, line);
+  assert.match(line, /one site in 3 parts; this is the nearest/);
+  const { flags } = traceResult([{ risk: "SSSI", theme: "biodiversity", evidence: rows.map((x) => x.properties.fid) }], run.evidence, { bands: (await import("../js/reach.js")).LADDER }, { checks: run.checkResults });
+  assert.deepEqual(flags[0].evidence.map((e) => e.fid), [f.fid]);
+  // The run card's and a link's line count: one line for the three rows.
+  const { lineKey } = await import("../js/lines.js");
+  assert.equal(new Set(rows.map((x) => lineKey(x.properties))).size, 1);
+});
+
 await test("the entity, step 4: fromSources keeps the parts a feature absorbs, whichever copy it keeps", async () => {
   const { entityOf } = await import("../js/ntrrun.js");
   const plan = { check: { id: "t.k", topic: "biodiversity", label: "t.k", answer: "count_by_band", must: false }, reach_km: 5, sources: [] };

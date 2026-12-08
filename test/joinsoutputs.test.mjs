@@ -126,6 +126,18 @@ await test("Fable's review: no query or entity id in re-assess's message or the 
 // The share link (tobler-run/3): what travels keeps its query ids, and only the map ids whose shapes travel too.
 const viaLink = async (rec) => decodeRun(await encodeRun(slimRun(rec, { now: () => "2026-12-08T13:00:00Z" })));
 
+await test("the entity, step 5: two namesakes in one check stay two rows in a link; a /2 link is left as it was", async () => {
+  const { sameFeatureInParts } = await import("../js/joins.js");
+  const base = sameTitleRecord();
+  const rec = { ...base, tobler_run: { ...base.tobler_run, schema: "tobler-run/3", checks: [{ ...base.tobler_run.checks[0],
+    features: [{ name: "Mill Farm", distance_km: 1, entity: "e:atlas:eng|ID=1" }, { name: "Mill Farm", distance_km: 3, entity: "e:atlas:eng|ID=2" }] }] } };
+  const [a, b] = (await viaLink(rec)).tobler_run.checks[0].features;
+  assert.equal(sameFeatureInParts(a, b), false, "two entities live, two rows in the link (they were \"2 parts\" by name)");
+  const old = { ...rec, tobler_run: { ...rec.tobler_run, schema: "tobler-run/2" } };
+  const { oneRowEach } = await import("../js/share.js");
+  assert.ok(oneRowEach(structuredClone(old)).tobler_run.checks[0].features.every((f) => f.entity === "e:atlas:eng|ID=1" || f.entity === "e:atlas:eng|ID=2"));
+});
+
 await test("through the share link, two same-title layers still never share a check, a source row or a licence rule", async () => {
   const rec = { ...sameTitleRecord(), tobler_run: { ...sameTitleRecord().tobler_run, schema: "tobler-run/3" } };
   const link = await viaLink(rec);
@@ -136,7 +148,9 @@ await test("through the share link, two same-title layers still never share a ch
   assert.deepEqual(link.features.filter((f) => f.properties.role === "evidence").map((f) => [f.properties.fid, f.properties.queries]), [["E2", ["q:wal|"]]], "only the flagged row's shape travels, with its queries");
   // A check's features keep a map id only where the shape travels: England's Old Mill (E1) isn't in the link.
   assert.deepEqual(r.checks.map((c) => c.features.map((f) => f.fid ?? null)), [[null], ["E2"]]);
-  assert.ok(!JSON.stringify(link).includes('"entity"'), "no entity ids in a link (nothing there reads them)");
+  // A link carries no entity ids; reading it gives each check row a local one, so rows are never folded by name.
+  assert.ok(!/"e:(atlas|osm)/.test(JSON.stringify(link)), "no run entity ids in a link");
+  assert.ok(r.checks.every((c) => c.features.every((f) => /^link:/.test(f.entity))));
   assert.equal(r.evidence_total, 3); assert.equal(r.evidence_lines, 3);
   assert.equal(runJoins(link).legacy, false);
   assert.equal(sourcesOf(link).length, 2);

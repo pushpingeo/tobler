@@ -216,9 +216,15 @@ function resolveRef(e, byFid, byCheck, d, sea) {
 export function traceResult(flags, evidence, d, { checks = [], sea = null, relevance = null } = {}) {
   const byFid = new Map(evidence.map((f) => [String(f.properties.fid).toUpperCase(), f.properties]));
   const byCheck = new Map((checks || []).map((c) => [c.id, c]));
+  // A part of a counted entity (one designation in pieces: fault 64) is cited as the entity, once (the entity, step 5).
+  const headOf = new Map();
+  // A row that is itself a check's listed feature (another check counted it on its own) is cited as itself.
+  const heads = new Set((checks || []).flatMap((c) => (c.features || []).map((f) => String(f.fid || "").toUpperCase())));
+  for (const c of checks || []) for (const f of c.features || []) for (const pf of f.part_fids || []) if (f.fid && !heads.has(String(pf).toUpperCase())) headOf.set(String(pf).toUpperCase(), f.fid);
   const raw = new Map(); // traced flag → the analyst's own flag, for its what and concern
   const all = (flags || []).map((flag) => {
-    const ev = (Array.isArray(flag.evidence) ? flag.evidence : []).map((e) => resolveRef(e, byFid, byCheck, d, sea));
+    const refs = (Array.isArray(flag.evidence) ? flag.evidence : []).map((e) => { const id = String(refOf(e) || "").trim().replace(/^\[|\]$/g, "").toUpperCase(); return headOf.has(id) ? headOf.get(id) : e; });
+    const ev = refs.map((e) => resolveRef(e, byFid, byCheck, d, sea)).filter((e, i, a) => !e.fid || a.findIndex((x) => x.fid === e.fid) === i);
     const traced = ev.filter((e) => e.traced);
     const dists = traced.map((e) => e.distance_km).filter((v) => v != null);
     return {
@@ -455,7 +461,8 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
       // The old key is registered for every row too, so a layer whose ids are set aside part-way through still meets the
       // rows it already has (Fable: it made a second row for a feature it held).
       // By the layer where it's known (its atlas id), not its title: two layers with one title never share a row (Fable).
-      const old = `${c.source?.atlas_id ? `atlas:${c.source.atlas_id}` : norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}${at}`;
+      // A row with no layer id keyed by its question (the entity, step 5), never the title; the title only with neither.
+      const old = `${c.source?.atlas_id ? `atlas:${c.source.atlas_id}` : q ? q : norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}${at}`;
       const key = own || old;
       // The analyst cites evidence by this id (E1, E2…), from its tool output and the checks: code fills in the rest.
       if (seen.has(key)) {
@@ -913,15 +920,23 @@ export function traceChecks(run) {
   // Each check's features as map ids, nearest first, so the card can list them and drive the map (24 Nov).
   // A member with no candidate or OSM id is met by its answer's query id, name and distance (step 4; never by title).
   const fidOf = new Map(evidence.flatMap((f) => (f.properties.queries || []).map((q) => [`${q}|${norm(f.properties.name)}|${round(f.properties.distance_km, 3)}`, f.properties])));
+  const rowByFid = new Map(evidence.map((f) => [f.properties.fid, f.properties]));
+  const fromMembers = new Set(); // checks whose features are the entities they counted
   for (const r of checkResults) {
     if (r.members) {
+      fromMembers.add(r.id);
       r.features = r.members.map((m) => {
         // By candidate id or OSM id (the entity, steps 2 and 3): two same-named points at one distance are two rows. A
         // member with neither falls back to title, name and distance.
         const byCid = partFid(run.idFid, m);
         const p = byCid ? { fid: byCid } : m.query ? fidOf.get(`${m.query}|${norm(m.name)}|${round(m.distance_km, 3)}`) : null;
         const entity = entityOf(m.part_keys, run.idsSetAside);
-        return { ...(p ? { fid: p.fid } : {}), ...(entity ? { entity } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
+        // The entity's other parts, by their map ids (the entity, step 5): a flag citing a part cites the entity once,
+        // and the analyst reads it once ("one site in N parts").
+        const partFids = [...new Set((m.part_refs || []).map((x) => partFid(run.idFid, x)).filter((f) => f && f !== p?.fid))];
+        if (entity) for (const fid of [p?.fid, ...partFids].filter(Boolean)) { const row = rowByFid.get(fid); if (row && !(row.entities ||= []).includes(entity)) row.entities.push(entity); }
+        return { ...(p ? { fid: p.fid } : {}), ...(entity ? { entity } : {}), ...(partFids.length ? { part_fids: partFids } : {}),
+          ...(m.other_parts?.some((x) => x.same_layer) ? { more_parts: m.other_parts.filter((x) => x.same_layer).length } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
           ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}) };
       });
       delete r.members;
@@ -940,8 +955,12 @@ export function traceChecks(run) {
   for (const g of K.byTopic(catalogue, checkResults)) {
     baselineLines.push(`${g.label}:`);
     for (const r of g.results) {
-      const near = r.state === "found" && r.answer === "count_by_band" ? onceEach((featsOf.get(r.id) || []).filter((f) => f.distance_km <= (r.reach_km ?? 0) + 1e-9 || f.surrounds)
-        .sort((a, b) => a.distance_km - b.distance_km)).map(nameOf).slice(0, 3) : [];
+      // The entities the check counted, once each, nearest first (the entity, step 5; fault 64: the Garvary judgement read
+      // an SPA's second part as a second SPA). Every evidence row only where a check has no list of what it counted.
+      const counted = fromMembers.has(r.id) && r.features?.length && r.features.every((f) => f.fid) ? r.features.map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), more_parts: f.more_parts })) : null;
+      const parts = (f) => (f.more_parts ? ` (one site in ${f.more_parts + 1}${r.capped ? " or more" : ""} parts; this is the nearest)` : "");
+      const near = r.state === "found" && r.answer === "count_by_band" ? (counted || onceEach((featsOf.get(r.id) || []).filter((f) => f.distance_km <= (r.reach_km ?? 0) + 1e-9 || f.surrounds)
+        .sort((a, b) => a.distance_km - b.distance_km))).map((f) => `${nameOf(f)}${parts(f)}`).slice(0, 3) : [];
       // Every source the check used (a UK check may read four nations' layers and JNCC's), titles only.
       const srcs = (r.sources?.length ? r.sources : r.source ? [r.source] : []).filter((x) => x.dataset);
       const src = r.answer === "value_at_site" && r.state === "found" ? "" : srcs.length ? ` [${srcs.map((x) => `${x.dataset}${x.state === "not_checked" ? ": not checked" : ""}`).join("; ")}]` : "";

@@ -128,6 +128,15 @@ export async function decodeRun(code) {
     throw new Error(`This link looks cut short or changed (${c.length.toLocaleString("en-GB")} characters after the #), so the run in it can't be read. Copy it again with Copy link, or open the report from the run card in Tobler.`);
   }
   if (!rec?.tobler_run?.flags) throw new Error("The link didn't hold a screening run.");
+  return oneRowEach(rec);
+}
+// A check's features are one row per entity (tobler-run/3 on: the run resolved them), but a link doesn't carry entity
+// ids (they'd lengthen it). So each row gets a local one when it's read, and the card never folds two of a check's rows
+// into "2 parts" by name (Fable, step 5: two namesakes 2 km apart did). A /2 link is left as it was.
+export function oneRowEach(rec) {
+  const run = rec?.tobler_run;
+  if (!run || !/^tobler-run\/([3-9]|\d\d)/.test(String(run.schema || ""))) return rec;
+  for (const c of run.checks || []) (c.features || []).forEach((f, i) => { if (!f.entity) f.entity = `link:${c.id}#${i}`; });
   return rec;
 }
 
