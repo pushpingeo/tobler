@@ -2,6 +2,23 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026 (~18:20): the map opens on the person's country; double-click zooms (Rob)
+- **Start view from the browser's time zone** (`js/startview.js`, Rob chose it over IP country and the location
+  prompt): `Intl…resolvedOptions().timeZone` picks the UK, the Netherlands, the US (Alaska and Hawaii their own) or
+  Australia; any other zone, or none, opens on the UK. No prompt, no request, nothing leaves the browser. Zones shared
+  with other countries (America/Toronto, Europe/Brussels) aren't mapped. It's only a starting view, fitted with the
+  same padding as `fitTo` so the country sits clear of the chat panel; it never says which country a place is in
+  (invariant 2 untouched), and a restored project still fits to its places. Cloudflare's IP country is the next step
+  if time zones mislead too often (ask first: it's visitor data).
+- **Double-click zoom on at rest.** Terra Draw turns MapLibre's double-click zoom off for every mode it starts,
+  select included, and on only when a mode stops, so with select as the resting mode it was off all the time.
+  `setMode` in `ws/places.js` now calls `doubleClickZoom(mode === "select")` (new in `ws/map.js`): on at rest and
+  while adjusting, off while drawing, where a double click belongs to the tool.
+- `scripts/browser-startview.mjs` (new): each market's zone, a non-market zone, desktop, a 1024 px laptop and phone;
+  double click zooms at rest, not while drawing, and again after. `browser-ux` dropped its point at a fixed screen
+  corner (Siberia on the old world view, the North Sea now); it now drops it on Linlithgow, where its faked address
+  lookup says it is.
+
 ## 8 Dec 2026 (~17:45): the entity, step 6: OpenStreetMap entities, a stable nearest, outputs by entity (merged to main on Rob's go, ~17:45, fast-forward)
 Design, both Fable reviews and what changed: `claude/entity-step6-design-2026-12-08.md`. Eight commits from `d5ea84e`,
 gated against the tip before each (`gate-2026-12-08-entity-step6-base`, `-c1`, `-c2`, `-c3b`, `-c4`, `-c4b`, `-c5`; c3's
