@@ -4,6 +4,45 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 8 Dec 2026 (~19:30): the statement: one writer for a check's answer; the network answer (branch `statement`, waiting for Rob's go)
+Design, Fable's two reviews, Rob's answers: `claude/statement-design-2026-12-08.md`. Eight commits from `4dbb678`, each
+gated against the tip before it (`gate-2026-12-08-statement-base`, `-c1` … `-c8`; c3's own run hit an R1 OpenStreetMap
+outage, so c3 is judged through c4, which holds its code and read R1 fine; `-c3-r1-r6` hit the same outage).
+- **One writer (`js/statement.js`):** `statementOf(check)` gives the answer as values; `line` (card, checks view, report
+  body, pack result, analyst, MCP, a flag's cited check), `pageOneOf` (report page one), `cellsOf` (pack columns),
+  `whyOf` (not-checked words, also the briefing's gap cards). c1 moved checkLine there unchanged: 10,488 synthetic lines
+  and 4,764 from the gate's records, no difference; gate 397 of 397 identical.
+- **Qualifiers reach every reader:** page one now says "at least", partial records and "not clear" (it dropped them);
+  the pack's checks table has `count_is` (exact or at least) and `qualifiers`; a capped none keeps its values
+  (`sampled`) so its words follow the reader's units (an imperial or MCP reader got metres); the card and report lose
+  their second units path; re-run diffs compare values; one share formatter (`units.js shareWords`).
+- **Step 6's debt:** an entity's relation is its parts' together (`relation.js entityRelation`: pieces add up, copies
+  across layers don't, areas unioned); lines counted by group (`lines.js lineKeys`, also the run card); a line's piece
+  keeps its own name (R1's headwater streams aren't "River").
+- **The network answer (Rob's wording, 7 Dec; his answers ~17:50):** Natuurnetwerk Nederland, Zuid-Holland's
+  archaeological value areas and quiet areas, and OSM residential land ("Nearest homes") aren't counted: present on the
+  site with its share (parcels unioned; summed past 150) or with its nearest. Buildings are counted one by one. A close-in
+  none reads "not checked beyond 100 m: none within 100 m (complete data); …" (no new state).
+- **Fable's finished-step review (c8):** a network beside a counted layer that sent only a sample hid it (invariant 12);
+  now "Other sites: not checked: …". A capped network's nearest is "in the sample". Plus the member's relation, the
+  run card's line count, false re-run diffs, a union that froze a big site. Each reproduced, each a test.
+- **UK answers that moved (base to c8, 61 of 61 at every gate):** "Nearest homes" on every site where it found
+  something (R11 "20 within 2 km" → "none on the site; present within 2 km, nearest 13 m (Windy Hill). Residential land in
+  OpenStreetMap is mapped as patches, so it isn't counted."); R6 and R17 ancient woodland's nearest reads the whole wood
+  (c2). Words: a 0.5–1% class "under 1%", a whole-site class "all of it". **NL** (Nieuwkoop): 35 of 38 identical, the
+  three network checks moved; **AU** (Adelaide): 39 of 40, homes only.
+- **Tests:** `npm test` (statement, invariants field-access test proved by a planted read), `web/`, MCP engine; browser
+  cards, checks-view, run-card, sheet, popups, fixtures, search-area, units, budget, study, ux, mcp-map, outofdate
+  (`outofdate` fails on main too: the contamination caveat twice). Not run: `worker/`, the phone by hand, a real QGIS.
+- **Consultant's review (for Rob):** residential land isn't homes (call the check what it reads?); NNN under "nationally
+  designated" is a classification call; keep homes' bands as present/absent; "13 m" claims more than OSM patches
+  support; "not clear" vs "not checked" for a sampled class on the site; qualifiers as separate pack columns.
+- **Approximations and debt:** a network's share past 150 parcels is a sum (parcels in one layer don't overlap);
+  `layerReadResult` still writes its own "None within" words; the field-access test skips `capped`, `partial`,
+  `partly`; network names come from titles by rule (a config label would be cleaner); `localise` reads the page's
+  units; a network-only check stays found when the counted layers were a sample (as when parcels were counted: Rob's
+  call whether a must topic can be clear on a network alone).
+
 ## 8 Dec 2026 (~18:45): tidy, older decisions moved to an archive (Rob, after a cold review of the process)
 - Entries before 1 Dec moved, unchanged, to `docs/decisions-archive.md` (141 sections, about 3,200 lines); this file
   went from 6,063 lines to about 2,900. Work package R (30 Nov) stays here: `CLAUDE.md`, `js/ws/map.js`,
