@@ -302,4 +302,9 @@ test("entityRelation: one SAC from two publishers isn't on twice the site; a riv
   assert.equal(des.parts, 2); assert.equal(des.parts_on_site, 1);
 });
 
+test("whereWords: 'partly on site' only when some parts are off it", () => {
+  assert.equal(whereWords({ relation: "crosses", parts: 4, parts_on_site: 4, site_share: 0.004 }), "crosses the site's edge, under 1% of the site");
+  assert.match(whereWords({ relation: "crosses", parts: 4, parts_on_site: 1, site_share: 0.004 }), /^partly on site \(1 of 4 parts\)/);
+});
+
 console.log(`relation: ${passed} passed`);
