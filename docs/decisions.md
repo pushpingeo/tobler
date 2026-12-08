@@ -113,6 +113,15 @@ the design (below). Built on `consolidation-query`: main `5630ccc` plus the capp
 
 ## 8 Dec 2026: tidy small items (A4 and group C)
 One line per item, newest first.
+- **Ten map colours (C11, Rob 8 Dec).** "At most eight" was Claude's first cut (24 Nov), not Rob's rule. On the gate's
+  sites biodiversity and landscape meet on 6 of 8 and both are areas, so they couldn't be told apart; ground and soil
+  shared ochre with land use. Landscape and visual is now a pale green `#70cca0`, ground and soil a dark brown
+  `#643410`; the other shared pairs stay (they rarely meet). `test/data.test.mjs` keeps every pair of different colours
+  at least ΔE 15 apart (OKLab ×100, normal vision), with three older close pairs named (blue/violet 10.5,
+  ochre/yellow 11.2, teal/grey 14.7). Found on the way: heritage's magenta is ΔE 10.6 from the site's red; the site is
+  kept apart by its dashed line and white casing, and the test now stops any other topic drifting towards red. The
+  pale green is 1.9:1 on white, so its areas keep their outline and the legend its name. CLAUDE.md and the
+  cartography skill updated.
 - **A screen asked as something else is a different question (C17).** Before, any new screen on a place replaced the
   last one and was diffed against it, so asking for housing after a wind farm read every difference as a change and
   marked the wind farm run replaced. Now, when the asset differs (and it isn't the card's own re-run), the new run

@@ -422,6 +422,39 @@ await test("findings: themes from the analyst, the feature type or the atlas con
   assert.deepEqual(F.ringDistances(true), [2, 10, 50]);
 });
 
+await test("topic colours: one palette, red kept for the site, every pair of different colours far enough apart (Rob, 4 and 8 Dec)", async () => {
+  const F = await import("../js/findings.js");
+  // OKLab ΔE ×100, normal vision (the dataviz validator's measure). Below 15, full-colour readers can't reliably tell
+  // two areas apart on a map.
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const lab = (h) => {
+    const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+  };
+  const dE = (a, b) => { const x = lab(a), y = lab(b); return 100 * Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  const byColour = new Map();
+  for (const [id, t] of Object.entries(F.TOPICS)) { assert.match(t.colour, /^#[0-9a-f]{6}$/i, id); byColour.set(t.colour.toLowerCase(), [...(byColour.get(t.colour.toLowerCase()) || []), id]); }
+  const colours = [...byColour.keys()];
+  assert.equal(colours.length, 10, "ten map colours (Rob, 8 Dec)");
+  assert.ok(F.TOPICS.biodiversity.colour !== F.TOPICS["landscape-visual"].colour, "landscape and biodiversity are told apart");
+  assert.ok(F.TOPICS["ground-soil"].colour !== F.TOPICS["land-use"].colour, "ground and soil and land use are told apart");
+  // Heritage's magenta is ΔE 10.6 from the site's red (found 8 Dec): the site stays apart by its dashed red line with a
+  // white casing and no fill. Listed so a second topic can't drift towards red.
+  const nearRed = colours.filter((c) => dE(c, "#d1352a") < 15);
+  assert.deepEqual(nearRed, [F.TOPICS.heritage.colour.toLowerCase()], "only heritage's magenta is near the site's red, as known");
+  // Pairs already closer before 8 Dec, each kept apart on the map by names in the legend and labels. A new pair here
+  // needs Rob's say-so, as for the invariants.
+  const KNOWN_CLOSE = { "#2a78d6|#6250d6": "blue and violet, 10.5: water and community rarely overlap as areas", "#c98500|#d4b000": "ochre and yellow, 11.2: hazards is rare",
+    "#0f9e9e|#5f6b73": "teal and grey, 14.7: air and climate is rare" };
+  const close = [];
+  for (let i = 0; i < colours.length; i++) for (let j = i + 1; j < colours.length; j++) {
+    const k = [colours[i], colours[j]].sort().join("|"), d = dE(colours[i], colours[j]);
+    if (d < 15 && !KNOWN_CLOSE[k]) close.push(`${byColour.get(colours[i])} and ${byColour.get(colours[j])}: ΔE ${d.toFixed(1)}`);
+  }
+  assert.deepEqual(close, [], "topic colours too close to tell apart");
+});
+
 await test("names: source and project columns and short codes aren't names; descriptive fields are the fallback", async () => {
   const { pickName } = await import("../js/atlasfeatures.js");
   assert.equal(pickName({ PROJECT: "JNCC", SOURCE_NAME: "PC, JNCC", HAB_TYPE: "Deep-sea sponge aggregations" }), "Deep-sea sponge aggregations");
@@ -472,9 +505,10 @@ await test("topics: names match the checks catalogue; old themes and PS codes re
   assert.equal(colourOf("community"), F.TOPICS["community-health"].colour);
   assert.equal(colourOf("land"), F.TOPICS["land-use"].colour);
   assert.equal(colourOf("nonsense"), F.TOPICS.context.colour);
-  // Eight map colours at most (six until 26 Nov, when Rob split hazards and air and climate from ochre). Past eight,
-  // pairs stop being tellable apart even with full colour vision; the legend names the topic.
-  assert.ok(new Set(Object.values(F.TOPICS).map((t) => t.colour)).size <= 8);
+  // Ten map colours at most (six until 26 Nov; eight to 8 Dec, when Rob split landscape from biodiversity and ground
+  // and soil from land use). Each pair
+  // is checked for distance in the palette test above; the legend names the topic.
+  assert.ok(new Set(Object.values(F.TOPICS).map((t) => t.colour)).size <= 10, "ten map colours at most (Rob, 8 Dec)");
   // Red is the site's colour, never a topic's.
   assert.ok(!Object.values(F.TOPICS).some((t) => /^#(e3|eb|d9)[0-9a-f]{4}$/i.test(t.colour)));
 });

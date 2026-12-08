@@ -158,7 +158,7 @@ console.log("mcp engine tests passed");
   const colours = new Set(Object.values(TOPICS).map((t) => t.colour));
   assert.ok(r.result.evidence.every((f) => colours.has(f.properties._c) && f.properties.topic && ["near", "close", "wider"].includes(f.properties.band)), "topic colour, label and band on every finding");
   assert.ok(!r.result.evidence.some((f) => f.properties._c === "#d1352a"), "red is the site's alone");
-  assert.ok(r.result.legend.length > 0 && r.result.legend.length <= 8 && r.result.legend.every((t) => colours.has(t.colour)), "a legend of at most eight colours");
+  assert.ok(r.result.legend.length > 0 && r.result.legend.length <= colours.size && r.result.legend.every((t) => colours.has(t.colour)), "a legend from the topic palette");
   assert.ok(r.result.rings.every((f) => /Polygon/.test(f.geometry.type) && /k?m$/.test(f.properties.label)), "rings labelled by distance");
   r = await engine.call("map_layers", { run_id: "A".repeat(22), base: "https://asktobler.com" }, { places: [] }, { code: share.code });
   assert.equal(r.result.report_url, `https://asktobler.com/report?run=${"A".repeat(22)}`);
