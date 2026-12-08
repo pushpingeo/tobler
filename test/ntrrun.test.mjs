@@ -1803,17 +1803,24 @@ await test("the entity, step 4: every answer has a query id; evidence rows say e
   assert.ok(record.tobler_run.checked.filter((c) => c.dataset === rec.title).every((c) => /^q:sssi\|/.test(c.query)), "checked rows keep their query");
 });
 
-await test("the entity, step 4: fromSources keeps the parts a feature absorbs, whichever copy it keeps", () => {
+await test("the entity, step 4: fromSources keeps the parts a feature absorbs, whichever copy it keeps", async () => {
+  const { entityOf } = await import("../js/ntrrun.js");
   const plan = { check: { id: "t.k", topic: "biodiversity", label: "t.k", answer: "count_by_band", must: false }, reach_km: 5, sources: [] };
   const a = (id, features) => ({ source: { atlas_id: id, region: id, code_field: "CODE" }, features, meta: { dataset: id, completeness: "complete" }, query: `q:${id}|` });
-  const f = (part, d) => ({ part, name: "Moss", distance_km: d, extra: { CODE: "S1" } });
+  // parts: 2 is js/relation.js's count of pieces, which a feature already carries; the keys mustn't overwrite it (the
+  // first gate of step 4 crashed on it).
+  const f = (part, d) => ({ part, name: "Moss", distance_km: d, extra: { CODE: "S1" }, relation: "outside", parts: 2 });
   // The nearer copy second: kept[i] is replaced (before step 4 the absorbed copy was thrown away).
   const near2 = K.fromSources(plan, [a("A", [f("atlas:A|ID=1", 2)]), a("B", [f("atlas:B|ID=9", 1)])]);
-  assert.deepEqual(near2.members[0].parts.sort(), ["atlas:A|ID=1", "atlas:B|ID=9"]);
+  assert.deepEqual(near2.members[0].part_keys.sort(), ["atlas:A|ID=1", "atlas:B|ID=9"]);
+  assert.equal(near2.members[0].parts, 2, "the relation's count of pieces is untouched");
   assert.deepEqual(near2.sources.map((x) => x.query), ["q:A|", "q:B|"]);
   // The nearer copy first: kept[i] stays, and still keeps the other's part.
   const near1 = K.fromSources(plan, [a("A", [f("atlas:A|ID=1", 1)]), a("B", [f("atlas:B|ID=9", 2)])]);
-  assert.deepEqual(near1.members[0].parts.sort(), ["atlas:A|ID=1", "atlas:B|ID=9"]);
+  assert.deepEqual(near1.members[0].part_keys.sort(), ["atlas:A|ID=1", "atlas:B|ID=9"]);
+  assert.equal(near1.members[0].parts, 2);
+  // A class check's members carry the count too, and get no entity.
+  assert.equal(entityOf(2), null);
 });
 
 await test("the entity, step 4: an entity id is its lowest part, without a layer whose ids were set aside; none from nothing", async () => {

@@ -374,7 +374,7 @@ export const queryOf = (key) => (key ? `q:${key}` : null);
 // publisher id, or an OSM kind and id), so the same parts give the same id whichever check holds them. A layer whose
 // ids were set aside this run gives no part. Null when nothing is left: boundaries, class members, features with no id.
 export function entityOf(parts = [], setAside = new Set()) {
-  const ok = parts.filter((k) => k && !(k.startsWith("atlas:") && setAside.has(k.slice(6).split("|")[0])));
+  const ok = (Array.isArray(parts) ? parts : []).filter((k) => k && !(k.startsWith("atlas:") && setAside.has(k.slice(6).split("|")[0])));
   return ok.length ? `e:${[...ok].sort()[0]}` : null;
 }
 // What a fetch keeps: the union of its sources' filters when every one filters on the same field; otherwise everything.
@@ -894,7 +894,7 @@ export function traceChecks(run) {
         // member with neither falls back to title, name and distance.
         const byCid = partFid(run.idFid, m);
         const p = byCid ? { fid: byCid } : fidOf.get(`${norm(m.dataset)}|${norm(m.name)}|${round(m.distance_km, 3)}`);
-        const entity = entityOf(m.parts, run.idsSetAside);
+        const entity = entityOf(m.part_keys, run.idsSetAside);
         return { ...(p ? { fid: p.fid } : {}), ...(entity ? { entity } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
           ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}) };
       });

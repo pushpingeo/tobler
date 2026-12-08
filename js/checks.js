@@ -285,8 +285,9 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     for (const x of a.features || []) {
       if (!passes(a.source, x)) continue;
       const code = a.source.code_field && x.extra?.[a.source.code_field] != null ? String(x.extra[a.source.code_field]).trim().toUpperCase() : null;
-      // parts: the features this one stands for (the entity, step 4): its own key, and any copy it absorbs below.
-      const y = { ...x, code, src: si, dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), parts: x.part ? [x.part] : [] };
+      // part_keys: the features this one stands for (the entity, step 4): its own key, and any copy it absorbs below. Not
+      // "parts", which js/relation.js uses for how many pieces a feature has.
+      const y = { ...x, code, src: si, dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: x.part ? [x.part] : [] };
       // A stock name for an unnamed feature (OpenStreetMap's "Reservoir") never matches: two unnamed ponds 11 m apart
       // were counted as one (Shieldhill, 4 Dec).
       // One layer's features with different codes are different things, whatever they're called: SEPA names its water
@@ -294,10 +295,10 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
       const differ = (k) => k.src === si && code && k.code && k.code !== code;
       const i = kept.findIndex((k) => (code && k.code === code) || (!differ(k) && !k.unnamed && !y.unnamed && nm(k.name) && nm(k.name) === nm(y.name) && Math.abs((k.distance_km ?? 0) - (y.distance_km ?? 0)) <= 0.5)
         || (opts.sameShape && k.src !== si && sameExtent(k.bbox, y.bbox) && opts.sameShape(k.geometry, y.geometry)));
-      const parts = (k) => [...new Set([...k.parts, ...y.parts])];
+      const keys = (k) => [...new Set([...k.part_keys, ...y.part_keys])];
       if (i < 0) kept.push(y);
-      else if ((y.distance_km ?? 1e9) < (kept[i].distance_km ?? 1e9)) kept[i] = { ...y, code: y.code || kept[i].code, parts: parts(kept[i]) };
-      else kept[i] = { ...kept[i], parts: parts(kept[i]) };
+      else if ((y.distance_km ?? 1e9) < (kept[i].distance_km ?? 1e9)) kept[i] = { ...y, code: y.code || kept[i].code, part_keys: keys(kept[i]) };
+      else kept[i] = { ...kept[i], part_keys: keys(kept[i]) };
     }
   }
   const fetched = ok.map((a) => a.meta?.fetched_km).filter((v) => v != null);
