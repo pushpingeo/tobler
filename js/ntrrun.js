@@ -1117,6 +1117,7 @@ export function headline(record) {
     evidence_features: evidenceOf(record).length, sources_checked: r.checked.length, not_checked: notChecked.map((c) => c.dataset).slice(0, 6), gaps: r.data_gaps.length,
     ...(r.parse_error ? { problem: r.parse_error } : {}),
     ...(r.replaces ? { replaces: { run: r.replaces.run, why: r.replaces.why, ...(r.replaces.diff ? { changed: r.replaces.diff.lines } : {}), ...(r.replaces.checks_changed ? { checks_changed: r.replaces.checks_changed } : {}) } } : {}),
+    ...(r.follows ? { follows: r.follows } : {}),
     ...(r.checks ? { checks: K.checksSummary(r.checks).replace(/^Checks: /, "") } : {}),
     ...(r.site.role === "search_area" ? { site_is: `a search area: ${r.site.role_why}` } : {}),
   };
@@ -1165,6 +1166,14 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     if (!old || old === record) return;
     const ch = siteChange(old, place);
     const r = record.tobler_run;
+    // A screen asked as something else (a wind farm, then housing) answers a different question (tidy C17, 8 Dec): it
+    // follows the earlier run, doesn't replace it, and isn't compared with it (a diff would read every difference as
+    // a change). Both stay current.
+    const was = old.tobler_run.site?.asset_label, now = r.site?.asset_label;
+    if (!i.replaces && was && now && was !== now) {
+      r.follows = { run: old.tobler_run.id, why: `a different question from ${old.tobler_run.id}: asked as ${was} then, ${now} now` };
+      return;
+    }
     r.replaces = { run: old.tobler_run.id, why: ch ? `the site was edited after it ran (${ch.text})` : "run again on the same site" };
     // Which checks moved, line by line, for the card.
     if (r.checks) r.replaces.checks_changed = K.checksChanged(old.tobler_run.checks || [], r.checks);
@@ -1370,7 +1379,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this run is out of date: the site was edited after it)` } : {}) };
       return {
         run: r.id, site: r.site.name, scope: r.extent === "inside" ? "inside the area only" : "the site and its surroundings", asset: r.site.asset_label, stage: r.site.stage, distances: runDistancesLine(r), ...(r.reach?.changes?.length ? { your_changes: r.reach.changes.map((c) => c.line) } : {}), assessed_within_km: r.assessed_within_km,
-        ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this run is out of date: the site was edited after it)` } : {}),
+        ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.follows ? { follows: r.follows } : {}), ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this run is out of date: the site was edited after it)` } : {}),
         ...(r.decision ? { decision: r.decision } : {}), ...(isRelevanceRun(r) ? { headline: headlineText(r.headline) } : {}),
         // A screen's flags carry their class and its line, set in code (package E), in place of a rating.
         flags: r.flags.map((f) => ({ id: f.id, risk: riskLine(f, U.dist), theme: topicOf(f.theme), ...(f.relevance ? { relevance: f.relevance.class, where: relevanceLine(f.relevance, U.dist), source: sourceNote(f) } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), why: f.why, ...(f.next_step ? { next_step: f.next_step } : {}),

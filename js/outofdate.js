@@ -51,6 +51,6 @@ export function runLines(entries) {
   return entries.map(({ record, change, replacedBy }) => {
     const r = record.tobler_run;
     const state = replacedBy ? `replaced by ${replacedBy}` : change ? `OUT OF DATE: ${change.text}${change.deleted ? "" : " since it ran; offer to re-run it"}` : "current";
-    return `- ${r.id}: ${r.site.name}, ${r.site.asset_label}, ${r.flags.length} flags${r.decision?.value ? `, ${r.decision.value}` : ""}${r.replaces ? `; replaces ${r.replaces.run}` : ""} (${state})`;
+    return `- ${r.id}: ${r.site.name}, ${r.site.asset_label}, ${r.flags.length} flags${r.decision?.value ? `, ${r.decision.value}` : ""}${r.replaces ? `; replaces ${r.replaces.run}` : ""}${r.follows ? `; a different question from ${r.follows.run}` : ""} (${state})`;
   });
 }

@@ -4,6 +4,12 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 ## 8 Dec 2026: tidy small items (A4 and group C)
 One line per item, newest first.
+- **A screen asked as something else is a different question (C17).** Before, any new screen on a place replaced the
+  last one and was diffed against it, so asking for housing after a wind farm read every difference as a change and
+  marked the wind farm run replaced. Now, when the asset differs (and it isn't the card's own re-run), the new run
+  `follows` the earlier one ("a different question from R1: asked as wind farm then, housing now"), isn't compared,
+  and both stay current; the reply, the report's note, the project summary line and the share link say so. The next
+  run asked the same way is a rerun of the newest, as before. Measured answers unchanged; `ntrrun` test added.
 - **Turn usage counts the screen (C15).** A turn's logged `usage` was the conversation's rounds only, so a run started
   from a button (no conversation call) logged 0 tokens and a typed one under-counted. Now `usage` is the conversation's
   plus the screen's rounds (`screen_model_round`), with `usage_parts` beside it when a screen ran. Re-assess still logs

@@ -71,6 +71,7 @@ export function budgetReply(record, { replaced = null } = {}) {
 
 // A rerun says what changed from the run before, and why (js/rundiff.js), right after the decision.
 export function changedLine(r) {
+  if (r.follows && !r.replaces) return `This is ${r.follows.why}, so it isn't compared with ${r.follows.run}; both stand.`;
   const d = r.replaces?.diff;
   if (!d) return r.replaces ? `This replaces ${r.replaces.run} (${r.replaces.why}).` : null;
   return `Compared with ${r.replaces.run}: ${d.lines.join(" ")}`;
