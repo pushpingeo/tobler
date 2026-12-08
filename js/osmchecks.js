@@ -28,7 +28,7 @@ export const OSM_KINDS = {
     match: (t) => /^(hospital|clinic|nursing_home)$/.test(t.amenity || "") || t.social_facility === "nursing_home", name: (t) => (t.amenity === "hospital" ? "Hospital" : t.amenity === "clinic" ? "Clinic" : "Care home") },
   // For the area budget (developable area, 25 Nov): what's physically on the ground. Counted as things by kind, with
   // every piece kept for the budget's geometry.
-  building: { sel: ['way["building"]'], match: (t) => !!t.building && t.building !== "no", name: () => "Buildings", byName: true },
+  building: { sel: ['way["building"]'], match: (t) => !!t.building && t.building !== "no", name: () => "Buildings" },
   "water body": { sel: ['way["natural"="water"]', 'way["landuse"~"^(reservoir|basin)$"]'], match: (t) => t.natural === "water" || /^(reservoir|basin)$/.test(t.landuse || ""), name: (t) => cap(t.water || "water body") },
   // apart: each unnamed stream is told apart everywhere in reach, and a named one is one only where its pieces touch
   // (Rob, 8 Dec, the entity step 5). Other line kinds keep fault 56's rule: one row per name off the site (Rob, 8 Dec ~15:41; gate c4: substation spans

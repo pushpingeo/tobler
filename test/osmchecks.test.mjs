@@ -210,4 +210,10 @@ await test("power lines of two voltages meeting at a node on the site stay two l
   const got = await osmAnswers({ wants: new Map([["power line", 1]]), site, query: async () => ({ elements: els }), now: () => "t" });
   assert.deepEqual(got.get("power line").features.map((f) => f.name).sort(), ["Power line (132 kV)", "Power line (400 kV)"]);
 });
+await test("buildings are counted one by one, not folded into one 'Buildings' row (the statement step, Rob 8 Dec)", async () => {
+  const b = (id, x) => way(id, { building: "yes" }, [[x, 52.694], [x + 0.0003, 52.694], [x + 0.0003, 52.6943], [x, 52.6943], [x, 52.694]]);
+  const got = await osmAnswers({ wants: new Map([["building", 0]]), site, query: async () => ({ elements: [b(1, -0.455), b(2, -0.452), b(3, -0.449)] }) });
+  assert.equal(got.get("building").features.length, 3);
+});
+
 console.log(`${passed} osmchecks tests passed`);

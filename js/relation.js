@@ -327,7 +327,8 @@ export function whereWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
     case "within": return "on site";
     case "covers": return "the site lies within it";
     case "crosses": {
-      const partly = f.parts > 1 && f.parts_on_site != null ? `partly on site (${f.parts_on_site} of ${f.parts} parts)` : "crosses the site's edge";
+      // "Partly" only when some parts are off the site: every part touching it reads as crossing the edge.
+      const partly = f.parts > 1 && f.parts_on_site != null && f.parts_on_site < f.parts ? `partly on site (${f.parts_on_site} of ${f.parts} parts)` : "crosses the site's edge";
       if (f.site_share) return `${partly}, ${shareWords(f.site_share)} of the site`;
       if (f.length_inside_km) return `${partly}, ${dist(f.length_inside_km)} of it on site`;
       return partly;

@@ -102,7 +102,7 @@ test("close in: whole only nearer than the reach stays not checked, saying how f
   assert.equal(r.state, "not_checked");
   assert.equal(r.reason, "capped");
   assert.equal(r.none_within_km, 0.1);
-  assert.match(checkLine(r), /^not checked: none within 100 m \(complete data\); from 100 m to 500 m Listed buildings sent only part of what it holds \(its first 500\), so that band isn't a clear none/);
+  assert.match(checkLine(r), /^not checked beyond 100 m: none within 100 m \(complete data\); from 100 m to 500 m Listed buildings sent only part of what it holds \(its first 500\), so that band isn't a clear none/);
 });
 
 test("close in: two primary layers, one never whole close in, is plain not checked", () => {

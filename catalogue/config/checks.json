@@ -912,7 +912,7 @@
     },
     "must": false,
     "why": "What already stands on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, so this is never a must-check.",
-    "kind": "network"
+    "kind": "items"
    },
    "used_by": [
     "developable-area"

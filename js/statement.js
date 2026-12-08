@@ -102,7 +102,9 @@ const coverWords = (v) => (v >= 0.995 ? "all of it" : shareWords(v));
 export const kmMetric = (v) => (v < 1 ? `${Math.round(v * 1000)} m` : `${+(+v).toFixed(1)} km`);
 export function line(st, { nearest: withNearest = true, units = "metric", both = false } = {}) {
   const km = units === "metric" ? kmMetric : both ? (v) => distBoth(v, units) : (v) => uDist(v, units);
-  if (st.kind === "not_checked") return `not checked: ${whyOf(st, { units, both })}`;
+  // A sample asked again close in and whole there (Rob, 8 Dec ~17:50: no new state): "not checked beyond 100 m: none
+  // within 100 m (complete data); …". Still not checked: a must topic can't be called clear on it.
+  if (st.kind === "not_checked") return `not checked${st.sampled && st.none_within_km != null ? ` beyond ${km(st.none_within_km)}` : ""}: ${whyOf(st, { units, both })}`;
   if (st.kind === "value") return st.text;
   if (st.kind === "classes") {
     const where = st.search_area ? "in the search area" : "on the site";
@@ -160,7 +162,7 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
   for (const c of checks) {
     const st = statementOf(c);
     const base = { topic: c.topic, label: c.label };
-    if (st.kind === "not_checked") { notChecked.push({ ...base, why: pageWhy(st), must: st.must }); continue; }
+    if (st.kind === "not_checked") { notChecked.push({ ...base, why: `${st.sampled && st.none_within_km != null ? `beyond ${km(st.none_within_km)}: ` : ""}${pageWhy(st)}`, must: st.must }); continue; }
     if (st.state === "none") { nothing++; continue; }
     if (st.kind === "value") { if (c.text) onSite.push({ ...base, line: st.text }); continue; }
     if (st.kind === "irz") { if (st.inside) onSite.push({ ...base, line: line(st, { units }) }); continue; }
