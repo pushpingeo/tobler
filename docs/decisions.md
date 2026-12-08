@@ -4,6 +4,10 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 ## 8 Dec 2026: tidy small items (A4 and group C)
 One line per item, newest first.
+- **Map · Report · Briefing on the map sheet (C13, fault 39).** The series already had it (4 Dec, `js/runbar.js`); the
+  single sheet (`sheet.html`) now paints the same `paintViews` switch, no tab marked (it's neither), the briefing's
+  place held until the run is read, then shown only if the run can brief. The sheet now loads `css/base.css` for the
+  switch's look; on a phone its bar stays on one line (the sheet picker narrows). `browser-sheet` passes, desktop and phone.
 - **`read` refuses a web page (C10, fault 22).** The status check was already there (`9d946a0`); what was left was a host
   that answers a missing file with a page and 200, which `read(..., "text")` would load as a skill. `js/ws/host.js` now
   refuses any `text/html` answer, so the skill is reported as not loaded, as a 404 is. Checked in the browser with a
