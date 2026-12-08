@@ -58,7 +58,7 @@ export const shownNumbers = (text) => [...String(text).matchAll(SHOWN)].map((m) 
 
 const ABSENCE = /\b(?:none|nothing)\s+(?:was\s+|were\s+|is\s+)?(?:found|nearby|present|recorded)\b|\bno\s+(?:\w+\s+){1,3}(?:nearby|found|present|recorded|within|in range)\b|\bfree of\b|\bclear of\b/i;
 const COORD = /-?\d{1,3}\.\d{3,}|\b\d{5,6}\s*,?\s*\d{5,7}\b|\b[A-Z]{2}\s?\d{3,5}\s?\d{3,5}\b|\b1\s?:\s?\d{3,}\b/;
-const PLACE = { on: /\bon the site\b/, edge: /\bat the site's edge\b/, search: /\bin the search area\b/, away: /\bfrom the edge\b/ };
+const PLACE = { on: /\bon the site\b/, edge: /\bat the site's edge\b/, search: /\bin the search area\b/, away: /\bfrom the edge\b/, within: /\bwithin [^.]*? of the edge\b/ };
 const words = (t) => String(t).split(/\s+/).filter(Boolean).length;
 // Two significant figures, by its own arithmetic (the writer uses toPrecision): the only rounding a voice may do.
 const twoFigures = (x) => { if (!x) return 0; const p = 10 ** (Math.floor(Math.log10(Math.abs(x))) - 1); return Math.round(x / p) * p; };

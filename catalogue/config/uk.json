@@ -3,7 +3,7 @@
  "about": "The United Kingdom: its practice (keyed by where the site is) and the layers that answer checks for its nations, councils and waters (keyed by where the data is).",
  "part": "uk",
  "country": "United Kingdom",
- "version": "2",
+ "version": "3",
  "status": "evaluated",
  "how": "the replay gate, as a whole (8 sites, 60 of 93 must facts); not reviewed binding by binding",
  "regions": {
@@ -1785,6 +1785,7 @@
     ],
     "label": "The B road layer (OpenStreetMap)",
     "osm": "b road",
+    "precision_m": 50,
     "role": "primary"
    }
   ],

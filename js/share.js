@@ -51,7 +51,7 @@ export function simplifyGeometry(g, tol) {
 
 // queries (tobler-run/3): every answer that held the row, so a link's outputs join by id as the run's do (js/joins.js).
 const KEEP_PROPS = ["role", "fid", "entities", "name", "type", "theme", "distance_km", "band", "dataset", "publisher", "licence", "checked_at", "surrounds", "in_search_area", "coverage", "side",
-  "part", "deduction", "label", "kind", "ha", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "net_bound", "queries"];
+  "part", "deduction", "label", "kind", "ha", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "net_bound", "queries"];
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] != null).map((k) => [k, o[k]]));
 
 // The run, slimmed for a link. tol: simplification in degrees (0.0002 ≈ 20 m).
@@ -103,7 +103,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
     ...pick(r, ["order", "headline", "flag_limit"]),
     flags: r.flags.map((f) => ({ id: f.id, risk: f.risk, theme: f.theme, ...(f.relevance ? { relevance: f.relevance } : { severity: f.severity ?? null, confidence: f.confidence }), why: f.why, next_step: f.next_step || "",
       nearest_km: f.nearest_km, fids: [...new Set((f.fids || []).map(asFid))], ...(f.relevance?.ref ? { relevance: { ...f.relevance, ref: asFid(f.relevance.ref) } } : {}), ...pick(f, ["relation", "coverage", "confidence_capped", "linkage", "what", "concern", "analyst_words", "overruled"]),
-      evidence: f.evidence.map((e) => ({ ...pick(e, ["name", "distance_km", "band", "dataset", "publisher", "licence", "checked", "traced", "fid", "ref", "check", "from_values", "in_search_area", "coverage", "side", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"]), ...(e.fid ? { fid: asFid(e.fid) } : {}) })) })),
+      evidence: f.evidence.map((e) => ({ ...pick(e, ["name", "distance_km", "band", "dataset", "publisher", "licence", "checked", "traced", "fid", "ref", "check", "from_values", "in_search_area", "coverage", "side", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m"]), ...(e.fid ? { fid: asFid(e.fid) } : {}) })) })),
     checked: r.checked.map((c) => ({ ...pick(c, ["evidence", "dataset", "publisher", "licence", "checked_at", "result", "count", "outline_detail", "query"]), ...(c.why ? { why: String(c.why).slice(0, 160) } : {}) })),
     ...(r.checks ? { checks: r.checks.map((c) => ({ ...pick(c, ["id", "topic", "label", "must", "answer", "scale", "reached_by", "reach_km", "reach_wanted_km", "reach_from", "reach_default_km", "reach_note", "caveat", "state", "reason", "count", "bands", "bands_imperial", "around", "nearest", "inside", "text", "capped", "partly", "partial", "only_partial", "on_site_unclear", "none_within_km", "sampled", "presence", "search_area", "classes", "irz_codes", "adjacent", "site_share", "zones", "next_to"]),
       ...(c.irz ? { irz: c.irz.map((z) => ({ key: z.key, category: z.category, consult: z.consult })) } : {}),
@@ -112,7 +112,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
       // The nearest ten of each check's features travel in a link, by name (the shapes behind the flags travel anyway),
       // with the map id only where its shape travels too (a flag's evidence): a link's joins never point at a missing row.
       // Entity ids stay in the run until something in a link reads them (Fable: they'd double a long link's size).
-      ...(c.features?.length ? { features: c.features.slice(0, 10).map((f) => ({ ...pick(f, ["name", "distance_km", "around", "coverage", "detail", "publisher", "relation", "site_share", "length_inside_km", "parts", "parts_on_site"]), ...(f.fid && flagged.has(f.fid) ? { fid: asFid(f.fid) } : {}) })), features_total: c.features.length,
+      ...(c.features?.length ? { features: c.features.slice(0, 10).map((f) => ({ ...pick(f, ["name", "distance_km", "around", "coverage", "detail", "publisher", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m"]), ...(f.fid && flagged.has(f.fid) ? { fid: asFid(f.fid) } : {}) })), features_total: c.features.length,
         // The check's other features whose shapes travel, by map id only, so a link's joins name the same check as the run's.
         ...((also) => (also.length ? { fids_also: also } : {}))([...new Set(c.features.slice(10).map((f) => f.fid).filter((fid) => fid && flagged.has(fid)).map(asFid))]) } : {}),
       ...(c.why ? { why: String(c.why).slice(0, 160) } : {}), ...(c.source ? { source: pick(c.source, ["atlas_id", "tool", "dataset", "publisher", "licence", "checked_at", "query"]) } : {}),

@@ -169,3 +169,43 @@ await t("residential land (8 Dec): the caveat goes in the line only where asked 
   assert.doesNotMatch(line(statementOf({ ...c, state: "not_checked", reason: "failed" }), { caveat: true }), /homes/);
   assert.ok(sameAnswer(c, { ...c, caveat: undefined }), "a caveat isn't part of the answer");
 });
+
+await t("network bands (Rob, 8 Dec): present or absent per band, every piece and part at its own distance; patches under 50 m read 'within 50 m'", async () => {
+  const { fromSources } = await import("../js/checks.js");
+  const { LADDER } = await import("../js/reach.js");
+  const plan = { check: { id: "community.homes", label: "Residential land (OpenStreetMap)", answer: "count_by_band", topic: "community-health", kind: "network" }, reach_km: 2, source: {} };
+  // One unnamed row (OpenStreetMap's patches merge into one) with pieces at 300 m and 1.5 km; a named patch at 13 m.
+  const row = { name: "Residential land", distance_km: 0.03, unnamed: true, extra: {}, pieces: [{ distance_km: 0.3 }, { distance_km: 1.5 }] };
+  const osm = { osm: "homes", kind: "network", region: "World", precision_m: 50 };
+  const r = fromSources(plan, [{ source: osm, features: [{ name: "Windy Hill", distance_km: 0.013, extra: {} }, row], meta: { dataset: "OpenStreetMap: residential land (completeness varies)" } }], LADDER);
+  assert.deepEqual(r.presence[0].bands.map((b) => b.label), ["0–100 m", "250–500 m", "1–2 km"]);
+  assert.equal(line(statementOf(r)), "none on the site; present at 0–100 m, 250–500 m and 1–2 km; nearest within 50 m (Windy Hill). Residential land in OpenStreetMap is mapped as patches, so it isn't counted.");
+  assert.match(line(statementOf(r), { units: "imperial" }), /present at 0–300 ft, /);
+  assert.equal(cellsOf(statementOf(r)).present_in_bands, "0–100 m; 250–500 m; 1–2 km");
+  assert.match(cellsOf(statementOf(r)).qualifiers, /nearest within 50 m/);
+  const p1 = pageOneOf({ checks: [r] });
+  assert.deepEqual(p1.around.map((b) => b.band), ["0–100 m", "250–500 m", "1–2 km"], "page one: present in every band it's in");
+  // An authoritative layer with no precision keeps the metre (NNN at 13 m).
+  const nnn = fromSources({ ...plan, check: { ...plan.check, id: "bio.nnn", label: "NNN" } }, [{ source: { atlas_id: "x", kind: "network", region: "Zuid-Holland" }, features: [{ name: "P", unnamed: true, distance_km: 0.013, extra: {} }], meta: { dataset: "NNN" } }], LADDER);
+  assert.match(line(statementOf(nnn)), /nearest 13 m/);
+  // A run before 8 Dec (no bands) keeps its words, and isn't a change on re-run.
+  const old = { ...r, presence: r.presence.map(({ bands, bands_imperial, precision_m, ...p }) => p) };
+  assert.match(line(statementOf(old)), /present within 2 km, nearest 13 m \(Windy Hill\)/);
+  assert.ok(sameAnswer(old, r), "bands added since aren't a change");
+});
+
+await t("a network parcel in several parts: each part has its own band (Rob, 8 Dec)", async () => {
+  const { partDistancesKm } = await import("../js/relation.js");
+  const site = { type: "Polygon", coordinates: [[[0, 0], [0.001, 0], [0.001, 0.001], [0, 0.001], [0, 0]]] };
+  const sq = (x, d = 0.0005) => [[[x, 0], [x + d, 0], [x + d, d], [x, d], [x, 0]]];
+  // Parts about 55 m and 1.1 km east of the site.
+  const g = { type: "MultiPolygon", coordinates: [sq(0.0015), sq(0.011)] };
+  const ds = partDistancesKm(site, g);
+  assert.equal(ds.length, 2);
+  assert.ok(ds[0] > 0.05 && ds[0] < 0.06 && ds[1] > 1.0 && ds[1] < 1.2, JSON.stringify(ds));
+  const { fromSources } = await import("../js/checks.js");
+  const { LADDER } = await import("../js/reach.js");
+  const plan = { check: { id: "bio.nnn", label: "NNN", answer: "count_by_band", topic: "biodiversity", kind: "network" }, reach_km: 2, source: {} };
+  const r = fromSources(plan, [{ source: { atlas_id: "x", kind: "network", region: "Zuid-Holland" }, features: [{ name: "P", unnamed: true, distance_km: ds[0], geometry: g, extra: {} }], meta: { dataset: "NNN" } }], LADDER, { site });
+  assert.deepEqual(r.presence[0].bands.map((b) => b.label), ["0–100 m", "1–2 km"]);
+});
