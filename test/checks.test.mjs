@@ -312,7 +312,7 @@ await test("the same feature from two layers: a near box first, then the same sh
   // Shapes: polygons covering each other 95% both ways; lines within 20 m; points within 10 m.
   assert.equal(sameShape(sq(-3.6, 54.8, -3.0, 55.0), sq(-3.6, 54.8, -3.0, 55.003)), true, "one edge a few hundred metres off on a 20 km site");
   const diamond = { type: "Polygon", coordinates: [[[-3.3, 54.8], [-3.0, 54.9], [-3.3, 55.0], [-3.6, 54.9], [-3.3, 54.8]]] };
-  assert.equal(K.sameExtent([-3.6, 54.8, -3.0, 55.0], [-3.6, 54.8, -3.0, 55.0]), true);
+  assert.equal((await import("../js/identity.js")).sameExtent([-3.6, 54.8, -3.0, 55.0], [-3.6, 54.8, -3.0, 55.0]), true);
   assert.equal(sameShape(sq(-3.6, 54.8, -3.0, 55.0), diamond), false, "the same box, a different shape: not the same feature");
   assert.equal(sameShape({ type: "Point", coordinates: [-1, 53] }, { type: "Point", coordinates: [-1.0001, 53] }), true, "about 7 m");
   assert.equal(sameShape({ type: "Point", coordinates: [-1, 53] }, { type: "Point", coordinates: [-1.0003, 53] }), false, "about 20 m");

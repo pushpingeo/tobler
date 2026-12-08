@@ -127,7 +127,7 @@ export function groupEntities(items, opts = {}) {
   const byName = new Map();
   items.forEach((f, i) => { if (!named(f)) return; const k = normName(f.name); (byName.get(k) || byName.set(k, []).get(k)).push(i); });
   const tolOf = (f) => Math.max(TOUCH_KM, +f.touch_km || 0);
-  for (const list of byName.values()) {
+  for (const list of opts.names === false ? [] : byName.values()) {
     if (list.length < 2) continue;
     const west = (i) => items[i].bbox?.[0] ?? -Infinity, east = (i) => items[i].bbox?.[2] ?? Infinity;
     list.sort((x, y) => west(x) - west(y));
@@ -139,6 +139,16 @@ export function groupEntities(items, opts = {}) {
       if (west(j) - east(i) > (km / 111) / Math.max(0.2, Math.cos((lat * Math.PI) / 180)) + 1e-9) break;
       if (find(i) === find(j)) continue;
       if (touching(a, b, { ...opts, km })) join(i, j, "name");
+    }
+  }
+  // LEGACY, for one commit only (the entity, step 5, commit 2): today's "same name, a similar distance from the site"
+  // (within 0.5 km), so the codes commit can be gated on its own. Commit 3 removes it; a test fails if it stays.
+  if (opts.legacyNear) {
+    const nm = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = items[i], b = items[j];
+      if (find(i) === find(j) || a.unnamed || b.unnamed || !nm(a.name) || nm(a.name) !== nm(b.name)) continue;
+      if (Math.abs((a.distance_km ?? 0) - (b.distance_km ?? 0)) <= 0.5) join(i, j, "legacy name and distance");
     }
   }
   // The same shape from two layers.

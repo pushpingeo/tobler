@@ -8,6 +8,7 @@ import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { dist as uDist, distBoth, localise } from "./units.js";
 import { isOnSite, whereWords, relationPart as relOf } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
+import { groupEntities, normCode } from "./identity.js";
 
 export const STATES = { found: "found", none: "none found", not_checked: "not checked" };
 // Why a check wasn't checked. "no_check" is for a topic, not a check: nothing standard checks it yet.
@@ -232,18 +233,12 @@ export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
   return out;
 }
 
-// Two features' own extents ([w, s, e, n] in degrees) describe the same thing: boxes that overlap almost completely
-// (intersection over union 0.9 or more), or, for points, within about 50 m. Only used across different sources: one
-// layer's separate parts of a site have different extents.
-export function sameExtent(a, b, { iou = 0.9, pointDeg = 0.0005 } = {}) {
-  if (!a || !b) return false;
-  const pt = (x) => x[2] - x[0] < 1e-9 && x[3] - x[1] < 1e-9;
-  if (pt(a) || pt(b)) return pt(a) && pt(b) && Math.abs(a[0] - b[0]) <= pointDeg && Math.abs(a[1] - b[1]) <= pointDeg;
-  const iw = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), ih = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
-  if (iw <= 0 || ih <= 0) return false;
-  const inter = iw * ih, area = (x) => (x[2] - x[0]) * (x[3] - x[1]);
-  return inter / (area(a) + area(b) - inter) >= iou;
-}
+// The layer a source reads, as identity sees it (js/identity.js): two bindings of one atlas record are one layer.
+export const layerOf = (src = {}) => (src.atlas_id ? `atlas:${src.atlas_id}` : src.osm ? `osm:${src.osm}` : `src:${src.region || src.label || "?"}`);
+// What a check reports for a source's layer: items are counted; lines are counted by name or strand; a network layer
+// (present, nearest, share of the site) is written in the config and waits for the statement step. A binding's own kind
+// wins over the check's default; items when neither says.
+export const kindOf = (plan, src = {}) => src.kind || plan?.check?.kind || "items";
 
 // Short reason for one source, for the partly-checked note: "Natural England: didn't answer".
 // A licence reason in the words that fit any dataset (the tool's own wording names WDPA as its example).
@@ -276,31 +271,39 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     const why = missing.length ? [...new Set(missing.map((a) => firstSentence(a.not_checked || pendingWhy(a.source))))].join("; ") : REASONS.no_source;
     return { ...base(plan), state: "not_checked", reason, why, sources, source: sources[0] || null };
   }
-  // The same site from two sources: the same code, the same name within half a kilometre (WDPA has no code field), or
-  // the same shape (names differ between publishers: "Wyville Thomson Ridge" and "... SAC"), when the switch is on.
   if (plan.check.answer === "classes") return classesFrom(plan, ok, missing, sources, edges);
-  const kept = [];
-  const nm = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  // Which features are one thing: the entity (js/identity.js groupEntities). Rule 0, one feature read twice; rule 1, a
+  // code within a layer; rule 2, a code across layers of one id scheme, or the same shape when the switch is on. A
+  // group never holds two codes of one layer or scheme. One row per entity, at its part nearest the site.
+  const items = [];
   for (const [si, a] of ok.entries()) {
     for (const x of a.features || []) {
       if (!passes(a.source, x)) continue;
-      const code = a.source.code_field && x.extra?.[a.source.code_field] != null ? String(x.extra[a.source.code_field]).trim().toUpperCase() : null;
-      // part_keys: the features this one stands for (the entity, step 4): its own key, and any copy it absorbs below. Not
-      // "parts", which js/relation.js uses for how many pieces a feature has.
-      const y = { ...x, code, src: si, dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: x.part ? [x.part] : [], ...(a.query ? { query: a.query } : {}) };
-      // A stock name for an unnamed feature (OpenStreetMap's "Reservoir") never matches: two unnamed ponds 11 m apart
-      // were counted as one (Shieldhill, 4 Dec).
-      // One layer's features with different codes are different things, whatever they're called: SEPA names its water
-      // records by activity, so a hundred septic tanks are all "Sewage (Private) Primary" (tidy 1a, 7 Dec).
-      const differ = (k) => k.src === si && code && k.code && k.code !== code;
-      const i = kept.findIndex((k) => (code && k.code === code) || (!differ(k) && !k.unnamed && !y.unnamed && nm(k.name) && nm(k.name) === nm(y.name) && Math.abs((k.distance_km ?? 0) - (y.distance_km ?? 0)) <= 0.5)
-        || (opts.sameShape && k.src !== si && sameExtent(k.bbox, y.bbox) && opts.sameShape(k.geometry, y.geometry)));
-      const keys = (k) => [...new Set([...k.part_keys, ...y.part_keys])];
-      if (i < 0) kept.push(y);
-      else if ((y.distance_km ?? 1e9) < (kept[i].distance_km ?? 1e9)) kept[i] = { ...y, code: y.code || kept[i].code, part_keys: keys(kept[i]) };
-      else kept[i] = { ...kept[i], part_keys: keys(kept[i]) };
+      const code = a.source.code_field && x.extra?.[a.source.code_field] != null ? normCode(x.extra[a.source.code_field]) : null;
+      // part_keys: the features this one stands for (the entity, step 4). Not "parts", which js/relation.js uses for how
+      // many pieces a feature has. A layer whose publisher ids weren't unique this run has none (idsSetAside).
+      const trusted = !(a.source.atlas_id && opts.setAside?.has(a.source.atlas_id));
+      items.push({ ...x, code, src: si, layer: layerOf(a.source), scheme: a.source.id_scheme || null, part: trusted ? x.part || null : null,
+        dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: x.part ? [x.part] : [], ...(a.query ? { query: a.query } : {}) });
     }
   }
+  const groups = groupEntities(items, { sameShape: opts.sameShape, names: false, legacyNear: true });
+  // The head: on the site first, then nearest; between copies of one feature at one distance, a real name over a
+  // stand-in, then by name (capture's order in js/ntrrun.js), so the card and the evidence row agree.
+  const ahead = (p, q) => (isOnSite(q) && !q.around_site ? 1 : 0) - (isOnSite(p) && !p.around_site ? 1 : 0) || (p.distance_km ?? 1e9) - (q.distance_km ?? 1e9)
+    || (p.unnamed ? 1 : 0) - (q.unnamed ? 1 : 0) || String(p.name || "").localeCompare(String(q.name || ""));
+  const kept = groups.map((g) => {
+    const parts = g.members.map((i) => items[i]).sort(ahead);
+    const head = parts[0];
+    const out = { ...head, code: head.code || parts.find((x) => x.code)?.code || null, part_keys: [...new Set(parts.flatMap((x) => x.part_keys))] };
+    delete out.part; delete out.layer; delete out.scheme;
+    if (parts.length > 1) {
+      out.same_by = [...g.why];
+      // Every part's source travels with the entity (invariant 5): a cross-layer entity has more than one.
+      out.other_parts = parts.slice(1).map((x) => ({ dataset: x.dataset, publisher: x.publisher, name: x.name, distance_km: x.distance_km, ...(x.layer === head.layer ? { same_layer: true } : {}) }));
+    }
+    return out;
+  });
   const fetched = ok.map((a) => a.meta?.fetched_km).filter((v) => v != null);
   const r = fromFeatures(plan, kept, edges, { capped: ok.some((a) => a.meta?.capped), ...(fetched.length ? { fetched_km: Math.min(...fetched) } : {}) });
   r.sources = sources;

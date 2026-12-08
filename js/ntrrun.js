@@ -809,7 +809,7 @@ export function answerLayerChecks(run) {
   const { host, fp, inputs, config, layerPlans, layerAnswers, mergeShapes, edges, results, featsOf, evidence, checked, searchArea, idFid } = run;
   for (const p of layerPlans) {
     const answers = p.sources.map((x) => (x.pending ? { source: x } : { source: x, ...(layerAnswers.get(keyOf(x)) || { not_checked: "not fetched" }) }));
-    const r = K.fromSources(p, answers, edges, mergeShapes ? { sameShape } : {});
+    const r = K.fromSources(p, answers, edges, { ...(mergeShapes ? { sameShape } : {}), setAside: run.idsSetAside });
     // The SSSI Impact Risk Zones: the zones the site is in, read for this kind of development (the profile's
     // categories for the asset type; "all consultations" always).
     if (p.check.decode === "irz" && r.state !== "not_checked") {
