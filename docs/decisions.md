@@ -2,6 +2,29 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
+## 8 Dec 2026 (~11:15): finding popups step through what's under a tap; tables in replies (Rob's East Calder log)
+
+From Rob's session log (wind potential near East Calder, then "any nearby wind farms?"): the 15-row table came out as
+raw pipes, and the wind farms' popups "don't work".
+
+- **Popups.** Only points and outlines answered a tap (`find-pt`, `find-line`); a finding's inside never did, so the
+  NatureScot wind farms (areas of 0.2 to 6 km²) opened nothing unless the tap landed on the 2 px outline. Not from the
+  morning's tidy commits; it was the rule "not a big area's inside" applied to every area. Now one map click handler
+  (`findingsAt` in `ws/map.js`) takes points and lines within 5 px, plus the inside of any area up to `BIG_AREA_KM2`
+  (200 km²); a big area's inside still lets the tap through to the site. Everything under the tap goes in one popup
+  with ‹ › and "1 of N here" (Rob's design): points first, then lines and outlines, then areas smallest first.
+  MapLibre has no built-in stepping popup; it returns every rendered feature under a point, and the order is ours. The
+  pointer becomes a hand over anything that would open. Judgement call: a tap inside the site that also lands in a
+  smaller-than-200 km² finding now opens that finding's popup as well as showing the site's size.
+- **Tables.** `renderText` (`ws/chat.js`) knew bold and "- " lists only. Pipe tables are now read by
+  `js/replytable.js` (pure, tested in `test/replytable.test.mjs`) and drawn as a compact table that scrolls sideways
+  on a phone; a column of figures is right-aligned. The prompt is unchanged: the analyst may still write a long table
+  where the map key's list would do (a possible prompt change in `tobler-skills`, not made).
+- **Tested:** `npm test`; new `scripts/browser-popups.mjs` (desktop and phone: the stack order, stepping both ways, a
+  wind farm's inside, a big area's inside opening nothing, the table drawn, bold and alignment, no page errors);
+  `browser-run-card`, `browser-measure`, `browser-draw`, `browser-cards` still pass. No replay gate: nothing here
+  changes an answer.
+
 ## 8 Dec 2026 (~09:30): the entity, step 2: features join the evidence by candidate id (branch `consolidation-entity`)
 Route: `claude/entity-design-2026-12-08.md`, step 2 ("carry the id down both streams; expect no answer change"). On
 top of `consolidation-query-2`.

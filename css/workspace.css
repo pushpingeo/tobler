@@ -86,6 +86,11 @@ a { color: var(--sea); }
 .finding-pop b { display: block; }
 .finding-pop span { color: var(--ink-2); }
 .finding-pop span.counted { display: block; margin-top: 3px; color: var(--ink); }
+/* Several findings under one tap: step through them (8 Dec). */
+.finding-pop .pop-nav { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--rule); }
+.finding-pop .pop-count { flex: 1; text-align: center; font-size: 12px; }
+.finding-pop .pop-step { min-width: 30px; height: 26px; padding: 0; border: 1px solid var(--rule); border-radius: 6px; background: #fff; color: var(--ink); font-size: 16px; line-height: 1; cursor: pointer; }
+.finding-pop .pop-step:hover { border-color: var(--sea); color: var(--sea); }
 /* The map key's rows: the switch, then the theme's name, which opens its findings by distance. */
 .key li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .key li > label { flex: none; }
@@ -268,6 +273,12 @@ a { color: var(--sea); }
 /* the analyst's replies */
 .msg.analyst ul { margin: 4px 0 6px; padding-left: 20px; }
 .msg.analyst li { margin: 2px 0; }
+/* A table in a reply (8 Dec): compact, scrolls sideways on a phone rather than squeezing. */
+.msg .table-wrap { max-width: 100%; overflow-x: auto; margin: 4px 0 8px; }
+.msg table { border-collapse: collapse; font-size: 13px; line-height: 1.35; width: 100%; }
+.msg th, .msg td { text-align: left; vertical-align: top; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--rule); }
+.msg th { font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.msg td.num, .msg th.num { text-align: right; white-space: nowrap; padding-right: 0; }
 .msg.error { color: var(--alert); }
 /* Ways to start: one list, four rows, each a way to give a site. A quoted second line is sent as it reads. */
 .starts { list-style: none; padding: 0 !important; margin: 6px 0 10px !important; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
