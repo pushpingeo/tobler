@@ -35,10 +35,11 @@ export function statementOf(r = {}) {
   if (r.answer === "classes") {
     // A nearby class's distance from a sample is the sample's (8 Dec), unless a close-in answer came back whole that
     // far; a run before 8 Dec marks only a site it couldn't settle.
-    const sampled = (km) => (r.near_sampled ? !(r.whole_within_km != null && km != null && km <= r.whole_within_km + 1e-9) : !!r.on_site_unclear);
+    // Per class (Fable: a class from a whole source isn't the sample's because another source was capped).
+    const sampled = (c) => (r.near_sampled ? !!c.sampled && !(r.whole_within_km != null && c.nearest_km != null && c.nearest_km <= r.whole_within_km + 1e-9) : !!r.on_site_unclear);
     return { ...common, kind: "classes", search_area: !!r.search_area, reach_km: r.reach_km, none: r.state === "none", unclear: !!r.on_site_unclear, ...(r.whole_within_km != null ? { whole_within_km: r.whole_within_km } : {}),
       on: (r.classes || []).filter((c) => c.on_site).map((c) => ({ label: c.label, coverage: c.coverage || null })),
-      near: (r.classes || []).filter((c) => !c.on_site).map((c) => ({ label: c.label, nearest_km: c.nearest_km, ...(sampled(c.nearest_km) ? { sampled: true } : {}) })) };
+      near: (r.classes || []).filter((c) => !c.on_site).map((c) => ({ label: c.label, nearest_km: c.nearest_km, ...(sampled(c) ? { sampled: true } : {}) })) };
   }
   if (r.irz) return { ...common, kind: "irz", inside: !!r.inside, consult: r.inside ? r.irz.filter((x) => x.consult).map((x) => x.category.toLowerCase()) : [] };
   const reach = { reach_km: r.reach_km, reach_wanted_km: r.reach_wanted_km || null, search_area: !!r.search_area };
@@ -63,42 +64,48 @@ function presenceWords(p, st, km, { short = false, units = "metric" } = {}) {
   // From a sample, the nearest is the nearest that came back, not a backed nearest (invariant 12). A patch's distance
   // under its layer's precision reads "within 50 m" (Rob, 8 Dec).
   const nearKm = p.nearest_km > 0 ? distanceWords({ distance_km: p.nearest_km, precision_m: p.precision_m }, km) : "at the edge";
-  const near = p.nearest_km != null ? `nearest${p.at_least ? " in the sample" : ""} ${nearKm}${p.nearest_name ? ` (${p.nearest_name})` : ""}` : "";
+  const near = p.nearest_km != null ? `nearest${nearFromSample(p) ? " in the sample" : ""} ${nearKm}${p.nearest_name ? ` (${p.nearest_name})` : ""}` : "";
   // The bands it's present in (Rob, 8 Dec: present or absent per band, never "out to"); a run before 8 Dec has none.
-  const bands = presentBands(p, units, km);
+  const bands = presentBands(p, units, st.reach_km, km);
   const sample = !p.at_least ? "" : p.whole_within_km != null ? `; beyond ${km(p.whole_within_km)} only a sample came back` : " in the sample that came back";
   if (short) {
     if (p.on_site) return `${p.name} on the site${share}`;
-    if (bands) return `${p.name} present at ${bands}${sample}${near ? `, ${near}` : ""}`;
+    if (bands) return `${p.name} present ${bands}${sample}${near ? `, ${near}` : ""}`;
     return `${p.name} present${p.at_least ? " (only a sample came back)" : ""}${near ? `, ${near}` : ""}`;
   }
   const are = /^[^(,]*\b(areas|zones|sites|parcels|patches)\b/i.test(p.name) ? "are" : "is";
   const why = `${p.name} ${p.why.replace(/^is /, `${are} `)}, so ${are === "are" ? "they aren't" : "it isn't"} counted.`;
   const reach = st.reach_km > 0 ? km(st.reach_km) : null;
   const onSite = st.search_area ? "in the search area" : "on the site";
+  if (Array.isArray(p.bands) && !p.bands.length && p.on_site) {
+    // On the site and nowhere else in reach: an absence only where the answer was whole that far.
+    return `${onSite}${share}; ${p.at_least && !(p.whole_within_km >= st.reach_km - 1e-9) ? "elsewhere, none in the sample that came back" : `not present elsewhere within ${reach}`}. ${why}`;
+  }
   if (bands) {
-    if (p.on_site) return `${onSite}${share}; also present at ${bands}${sample}. ${why}`;
-    return `none ${onSite}${p.at_least && !p.site_clear ? " in the sample that came back" : ""}; present at ${bands}${sample}${near ? `; ${near}` : ""}. ${why}`;
+    if (p.on_site) return `${onSite}${share}; also present ${bands}${sample}. ${why}`;
+    return `none ${onSite}${p.at_least && !p.site_clear ? " in the sample that came back" : ""}; present ${bands}${sample}${near ? `; ${near}` : ""}. ${why}`;
   }
   if (p.on_site) return `${onSite}${share}${reach && p.off_site ? `, and present out to ${reach}` : ""}. ${why}`;
   return `none ${onSite}${p.at_least && !p.site_clear ? " in the sample that came back" : ""}; present${reach ? ` within ${reach}` : ""}${near ? `, ${near}` : ""}. ${why}`;
 }
 
-// The bands a network is present in, in the reader's units: "0–100 m, 250–500 m and 1–2 km". Null for a run before
-// 8 Dec (no bands recorded).
-function presentBands(p, units = "metric", km = kmMetric) {
+// The bands a network is present in, in the reader's units: "at 0–100 m, 250–500 m and 1–2 km", or "in every band out
+// to 2 km" when there's no gap (the consultant, 8 Dec). Null for a run before 8 Dec (no bands recorded) or none.
+function presentBands(p, units = "metric", reachKm = null, km = kmMetric) {
   const list = units === "imperial" && p.bands_imperial ? p.bands_imperial : p.bands;
   if (!list?.length) return null;
+  if (p.bands_of && p.bands.length === p.bands_of && p.bands.length > 2 && reachKm) return `in every band out to ${km(reachKm)}`;
   const words = list.map((b) => (units === "metric" || list === p.bands_imperial ? b.label : bandLabel(b.from_km, b.to_km, units)));
-  return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0];
+  return `at ${words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0]}`;
 }
-export { presentBands };
+// Whether a network's nearest is the sample's: not when a close-in answer came back whole out past it (invariant 12).
+const nearFromSample = (p) => !!p.at_least && !(p.whole_within_km != null && p.nearest_km != null && p.nearest_km <= p.whole_within_km + 1e-9);
 
 // The nearest a check stands for: its counted nearest, or a network layer's when that's nearer (on the site, 0). For
 // the readers that class a flag by distance (js/ntrrun.js checkKm, js/relevance.js).
 export function nearestOf(c = {}) {
   const n = c.nearest || null;
-  const ps = (c.presence || []).map((p) => ({ name: p.name, distance_km: p.on_site ? 0 : p.nearest_km, ...(p.on_site ? { relation: "crosses", ...(p.site_share != null ? { site_share: p.site_share } : {}) } : {}) }))
+  const ps = (c.presence || []).map((p) => ({ name: p.name, distance_km: p.on_site ? 0 : p.nearest_km, ...(p.precision_m ? { precision_m: p.precision_m } : {}), ...(p.on_site ? { relation: "crosses", ...(p.site_share != null ? { site_share: p.site_share } : {}) } : {}) }))
     .filter((p) => p.distance_km != null).sort((a, b) => a.distance_km - b.distance_km);
   if (!ps.length) return n;
   if (!n || n.around) return n?.around ? n : ps[0];
@@ -250,7 +257,7 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
       if (p.bands?.length) {
         for (const b of p.bands) {
           const has = p.nearest_km != null && p.nearest_km > b.from_km - 1e-9 && p.nearest_km <= b.to_km + 1e-9;
-          into(b.from_km, b.to_km, { ...base, line: `present${beyondClose(b) ? " (only a sample came back)" : ""}: ${p.name}${has ? `, nearest${p.at_least ? " in the sample" : ""} ${nearW}` : ""}`, nearest_km: has ? p.nearest_km : b.to_km });
+          into(b.from_km, b.to_km, { ...base, line: `present${beyondClose(b) ? " (only a sample came back)" : ""}: ${p.name}${has ? `, nearest${nearFromSample(p) ? " in the sample" : ""} ${nearW}` : ""}`, nearest_km: has ? p.nearest_km : b.to_km });
         }
       } else if (!p.on_site && p.nearest_km != null) into(...bandOf(p.nearest_km), { ...base, line: `present${p.at_least ? " (only a sample came back)" : ""}: ${p.name}, nearest${p.at_least ? " in the sample" : ""} ${nearW}`, nearest_km: p.nearest_km });
     }
@@ -275,9 +282,9 @@ export function cellsOf(st) {
   if (st.kind === "count" && st.sampled) q.push(`counted layers not checked: ${whyOf(st)}`);
   for (const p of st.presence || []) {
     const where = p.on_site ? `on the site${p.site_share != null ? `, ${p.at_least ? "at least " : ""}${shareWords(p.site_share)} of it` : ""}`
-      : p.nearest_km != null ? `nearest${p.at_least ? " in the sample" : ""} ${distanceWords({ distance_km: p.nearest_km, precision_m: p.precision_m }, kmMetric)}` : "around the site";
-    const bw = presentBands(p);
-    q.push(`${p.name} present (not counted: ${p.why.replace(/^is /, "")})${p.at_least ? " (only a sample came back)" : ""}: ${where}${bw ? `; present at ${bw}` : ""}`);
+      : p.nearest_km != null ? `nearest${nearFromSample(p) ? " in the sample" : ""} ${distanceWords({ distance_km: p.nearest_km, precision_m: p.precision_m }, kmMetric)}` : "around the site";
+    const bw = presentBands(p, "metric", st.reach_km);
+    q.push(`${p.name} present (not counted: ${p.why.replace(/^is /, "")})${p.at_least ? " (only a sample came back)" : ""}: ${where}${bw ? `; present ${bw}` : ""}`);
   }
   // Which bands each network is present in, as its own column (Rob, 8 Dec: a text column, filterable in QGIS).
   const presentIn = (st.presence || []).map((p) => (p.bands?.length ? `${st.presence.length > 1 ? `${p.name}: ` : ""}${p.bands.map((b) => b.label).join("; ")}` : "")).filter(Boolean).join(" | ");
@@ -299,7 +306,11 @@ export function sameAnswer(a, b) {
   const val = (c) => { const { why, label, id, topic, must, caveat, query, ...v } = statementOf(c); return v; };
   const x = val(a), y = val(b);
   // A network's bands (8 Dec) and its precision: a run before them isn't changed by not having them.
-  const strip = (v, w) => { if (!v.presence?.length) return; v.presence = v.presence.map((p, i) => { const o = w.presence?.[i] || {}; const q = { ...p }; for (const k of ["bands", "bands_imperial", "precision_m", "whole_within_km"]) if (!(k in o)) delete q[k]; return q; }); };
+  const strip = (v, w) => {
+    if (v.presence?.length) v.presence = v.presence.map((p, i) => { const o = w.presence?.[i] || {}; const q = { ...p }; for (const k of ["bands", "bands_imperial", "bands_of", "precision_m", "whole_within_km"]) if (!(k in o)) delete q[k]; return q; });
+    if (v.nearest?.precision_m && !w.nearest?.precision_m) { const { precision_m, ...n } = v.nearest; v.nearest = n; }
+    if (v.near && w.near && !w.near.some((c) => c.sampled) !== !v.near.some((c) => c.sampled)) { v.near = v.near.map(({ sampled, ...c }) => c); w.near = w.near.map(({ sampled, ...c }) => c); }
+  };
   strip(x, y); strip(y, x);
   // A field only one record has (an older run before sampled or presence) isn't a change.
   const keys = Object.keys(x).filter((k) => k in y && (x[k] != null) === (y[k] != null));

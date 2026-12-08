@@ -332,9 +332,9 @@ export function partDistancesKm(site, geometry) {
 // A distance in words, held to what the source supports: under a layer's precision_m it reads "within <precision>"
 // (CLAUDE.md: distances to the metre only where the sources support it; every OpenStreetMap layer is 50 m, Rob 8 Dec).
 // f: { distance_km, precision_m }. dist formats a distance in the reader's units.
+export const heldToPrecision = (f) => !!f?.precision_m && f.distance_km != null && f.distance_km * 1000 < f.precision_m;
 export function distanceWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
-  const p = f?.precision_m ? f.precision_m / 1000 : 0;
-  return p && f.distance_km < p ? `within ${dist(p)}` : dist(f.distance_km);
+  return heldToPrecision(f) ? `within ${dist(f.precision_m / 1000)}` : dist(f.distance_km);
 }
 
 // Where a feature is, in a few words, for the card, the map, the report and the replies. dist formats a distance in
@@ -350,7 +350,7 @@ export function whereWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
       if (f.length_inside_km) return `${partly}, ${dist(f.length_inside_km)} of it on site`;
       return partly;
     }
-    case "adjacent": return f.distance_km > 0 ? `next to the site, ${distanceWords(f, dist)}` : "next to the site (touching its edge)";
+    case "adjacent": return f.distance_km > 0 ? (heldToPrecision(f) ? `next to the site (${distanceWords(f, dist)})` : `next to the site, ${dist(f.distance_km)}`) : "next to the site (touching its edge)";
     default: return null;
   }
 }

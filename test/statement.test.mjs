@@ -33,8 +33,9 @@ await t("a class check with only a sample nearby: the site is not checked, and n
   assert.equal(line(statementOf(c)), "on the site: not checked (only a sample came back); nearby in the sample: Zone 2 at 200 m");
   assert.equal(statementOf(c).state, "found", "words only: the state stays");
   // A close-in answer whole to 100 m: a class at 50 m is a plain distance, one at 300 m is the sample's.
-  const d = { state: "found", answer: "classes", reach_km: 0.5, near_sampled: true, whole_within_km: 0.1, classes: [{ label: "A", on_site: false, nearest_km: 0.05 }, { label: "B", on_site: false, nearest_km: 0.3 }] };
-  assert.equal(line(statementOf(d)), "none on the site; nearby: A at 50 m, B at 300 m (in the sample)");
+  const d = { state: "found", answer: "classes", reach_km: 0.5, near_sampled: true, whole_within_km: 0.1, classes: [{ label: "A", on_site: false, nearest_km: 0.05, sampled: true }, { label: "B", on_site: false, nearest_km: 0.3, sampled: true }, { label: "C", on_site: false, nearest_km: 0.4 }] };
+  // C came from a source that answered whole (Fable: per class, not per check).
+  assert.equal(line(statementOf(d)), "none on the site; nearby: A at 50 m, B at 300 m (in the sample), C at 400 m");
   const p = pageOneOf({ checks: [{ ...c, id: "c", label: "Surface water" }] });
   assert.equal(p.notChecked[0].why, "on the site: only a sample came back");
   assert.match(p.around[0].items[0].line, /\(in the sample\)$/);
@@ -244,4 +245,25 @@ await t("a link keeps the new values (8 Dec): caveat, presence bands and precisi
   assert.equal(back.presence[0].precision_m, 50);
   assert.equal(back.sources[0].service_limit, 500);
   assert.equal(back.sources[0].query_completeness, "capped");
+});
+
+await t("Fable's finished-step review (8 Dec): one wording for a near patch everywhere; empty bands; every band; a backed nearest; re-run diffs", async () => {
+  const p = (x) => ({ name: "Residential land in OpenStreetMap", why: "is mapped as patches", on_site: false, off_site: true, nearest_km: 0.013, precision_m: 50, bands: [{ from_km: 0, to_km: 0.1, label: "0–100 m" }], bands_of: 5, ...x });
+  const c = (x, y = {}) => ({ id: "community.homes", state: "found", answer: "count_by_band", count: 0, reach_km: 2, bands: [], presence: [p(x)], ...y });
+  // The flag reads the network's nearest with its precision (nearestOf), as the card does.
+  assert.equal(nearestOf(c()).precision_m, 50);
+  // On the site and nowhere else, whole: an absence said plainly; from a sample, not.
+  assert.match(line(statementOf(c({ on_site: true, off_site: false, site_share: 0.3, nearest_km: null, bands: [] }))), /^on the site \(30% of it\); not present elsewhere within 2 km\./);
+  assert.match(line(statementOf(c({ on_site: true, site_share: 0.3, nearest_km: null, bands: [], at_least: true }))), /elsewhere, none in the sample that came back/);
+  // No gap: "in every band out to 2 km".
+  const all = [[0, 0.1], [0.1, 0.25], [0.25, 0.5], [0.5, 1], [1, 2]].map(([a, b]) => ({ from_km: a, to_km: b, label: `${a}-${b}` }));
+  assert.match(line(statementOf(c({ bands: all }))), /present in every band out to 2 km; nearest within 50 m/);
+  // A sample whose close-in answer was whole past the nearest: the nearest is backed, not "in the sample".
+  assert.match(line(statementOf(c({ at_least: true, whole_within_km: 0.1 }))), /nearest within 50 m/);
+  assert.doesNotMatch(line(statementOf(c({ at_least: true, whole_within_km: 0.1 }))), /nearest in the sample/);
+  // A count's nearest gaining precision_m, and classes gaining per-class sampled, aren't changes on re-run.
+  const old = { id: "x", state: "found", answer: "count_by_band", count: 1, reach_km: 2, bands: [], nearest: { name: "L", distance_km: 0.013 } };
+  assert.ok(sameAnswer(old, { ...old, nearest: { ...old.nearest, precision_m: 50 } }));
+  const oc = { id: "y", state: "found", answer: "classes", reach_km: 0.5, classes: [{ label: "A", on_site: false, nearest_km: 0.2 }] };
+  assert.ok(sameAnswer(oc, { ...oc, near_sampled: true, classes: [{ ...oc.classes[0], sampled: true }] }));
 });

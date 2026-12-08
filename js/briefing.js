@@ -251,7 +251,11 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
       const name = saidName(f.relevance?.nearest_name, f);
       const card = s.cards.length;
       s.cards.push({ flag: f.id, label: what, shown: [cardName(f.relevance?.nearest_name, f), shownPlace(f, units)].filter(Boolean).join(" · ") || "In the record", topic: topicOf(f.theme), place: parts.kind });
-      if (parts.kind === "away" && place) {
+      if (parts.kind === "within" && place) {
+        // Under the layer's precision (8 Dec): "within 50 m of the edge", its figure shown on the card.
+        say(s, fill(pick("flag"), { what, place }), { card, flag: f.id, shown: [dist(parts.km)] });
+        if (name) say(s, fill(pick("nearest"), { name }), { flag: f.id, part: "name" });
+      } else if (parts.kind === "away" && place) {
         // One sentence carries the name and the distance, so "nearest" is said once.
         say(s, fill(pick(`away${parts.many ? "_many" : ""}${name ? "_named" : ""}`), { what, name, dist: sayDist(parts.km) }), { card, flag: f.id, shown: [dist(parts.km)], exact: true });
       } else {

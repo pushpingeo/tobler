@@ -339,3 +339,17 @@ console.log(`${passed} briefing tests passed`);
   assert.equal(B.saysRating("Coal Development High Risk Area: on the site.", []), true, "without the record's names, it's caught");
   console.log("ok - briefing: published names with rating words aren't ratings");
 }
+
+test("a flag under its layer's precision (OpenStreetMap, 50 m) says 'within fifty metres of the edge' and plays (8 Dec)", () => {
+  for (const units of ["metric", "imperial"]) {
+    const rec = fixture("scoop-hill");
+    const run = rec.tobler_run;
+    const f = run.flags.find((x) => x.relevance?.distance_km > 0 && !(x.evidence || []).length === false) || run.flags.find((x) => x.relevance?.distance_km > 0);
+    f.relevance = { ...f.relevance, class: "at_edge", distance_km: 0.013, precision_m: 50 };
+    for (const e of f.evidence || []) if (e.distance_km != null) Object.assign(e, { distance_km: 0.013, precision_m: 50 });
+    const b = brief(rec, units);
+    const text = b.scenes.map((s) => s.text).join(" ");
+    assert.match(text, units === "metric" ? /within fifty metres of the edge/ : /within (a hundred and sixty|one hundred and sixty) feet of the edge/, text.slice(0, 0));
+    assert.deepEqual(checkBriefing(b, rec).problems, [], units);
+  }
+});

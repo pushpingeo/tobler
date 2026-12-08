@@ -4,7 +4,7 @@
 // looks out to, and whether its effect needs a pathway (water, the ground, flight) that distance alone doesn't settle.
 // The record keeps values; the words are built at display time, so a units switch is a redraw (lesson 9).
 import { statementOf, line as statementLine, nearestOf } from "./statement.js";
-import { whereWords, distanceWords } from "./relation.js";
+import { whereWords, distanceWords, heldToPrecision } from "./relation.js";
 import { placePhraseIn } from "./placewords.js";
 import { dist as unitDist, shareWords } from "./units.js";
 import { runJoins } from "./joins.js";
@@ -133,8 +133,7 @@ export function relevanceLine(rel, dist = (km) => `${Math.round(km * 1000)} m`) 
     return `${label}: ${where}.`;
   }
   // Under the layer's precision (every OpenStreetMap layer, 50 m; Rob, 8 Dec) a distance reads "within 50 m".
-  const held = rel.precision_m && rel.distance_km != null && rel.distance_km * 1000 < rel.precision_m;
-  const at = rel.distance_km == null ? "within the run's distances" : held ? distanceWords(rel, dist) : `${dist(rel.distance_km)} away`;
+  const at = rel.distance_km == null ? "within the run's distances" : heldToPrecision(rel) ? distanceWords(rel, dist) : `${dist(rel.distance_km)} away`;
   if (rel.class === "beyond_range") return `${label}: ${at}, beyond the ${kmText(rel.reach_km, dist)} this check usually looks.`;
   if (rel.class === "extended") return `${label}: ${at}, within the ${dist(rel.reach_km)} you asked for (the check's own range is ${dist(rel.reach_default_km)}).`;
   const range = rel.reach_km != null ? `, within the ${kmText(rel.reach_km, dist)} range for ${lower}` : "";
@@ -241,7 +240,7 @@ export function placeWords(flag, dist = unitDist) {
   const d = rel.distance_km;
   if (d == null) return "";
   if (d === 0 || (rel.class === "at_edge" && d < 0.0005)) return many ? ", at least one at the site's edge" : "at the site's edge";
-  if (rel.precision_m && d * 1000 < rel.precision_m) return `, ${many ? "nearest " : ""}${distanceWords(rel, dist)} of the edge`;
+  if (heldToPrecision(rel)) return `, ${many ? "nearest " : ""}${distanceWords(rel, dist)} of the edge`;
   return `, ${many ? "nearest " : ""}${dist(d)} from the edge`;
 }
 // The same answer as placeWords, in parts, for anything that says it aloud (the video briefing, 2 Dec). placeWords
@@ -258,7 +257,7 @@ export function placeParts(flag) {
   if (d == null) return { kind: "", many, km: null };
   if (d === 0 || (rel.class === "at_edge" && d < 0.0005)) return { kind: "edge", many, km: null };
   // Under the layer's precision the figure is the precision, said as "within" (8 Dec).
-  if (rel.precision_m && d * 1000 < rel.precision_m) return { kind: "within", many, km: rel.precision_m / 1000 };
+  if (heldToPrecision(rel)) return { kind: "within", many, km: rel.precision_m / 1000 };
   return { kind: "away", many, km: d };
 }
 // say: a distance in words (js/units.js sayDist). "" when nothing was measured.
