@@ -7,7 +7,7 @@ import * as R from "../js/reference.js";
 import { createPlaceTools } from "../js/placetools.js";
 import { parseSkill } from "../js/converse.js";
 import { chooseAsset, readDistances, runBand, runDistancesLine, ladderBand, runRings } from "../js/reach.js";
-import { runScreening, openRun, gatherChecks, fetchChecks, traceChecks, judge, settleRecord, createScreening, evidenceWithin, nearestByTheme, flagBeyond, reassess, parseResult, traceFlags, traceResult, notRaisedGap, footprintOf, headline, RUN_SCHEMA } from "../js/ntrrun.js";
+import { answerLayerChecks, runScreening, openRun, gatherChecks, fetchChecks, traceChecks, judge, settleRecord, createScreening, evidenceWithin, nearestByTheme, flagBeyond, reassess, parseResult, traceFlags, traceResult, notRaisedGap, footprintOf, headline, RUN_SCHEMA } from "../js/ntrrun.js";
 import * as G from "../js/geometry.js";
 import { siteChange, rerunInput, runLines, outOfDateText } from "../js/outofdate.js";
 import * as K from "../js/checks.js";
@@ -1563,6 +1563,28 @@ await test("SEPA's water records with no activity are named by the layer's words
   for (const w of ["Cottage", "Mill Farm", "Mr A Person"]) assert.ok(!text.includes(w), `${w} isn't in the evidence`);
   const count = (id) => run.checkResults.find((r) => r.id === id)?.count;
   assert.deepEqual([count("t.sewage"), count("t.other-water")], [2, 1], "two septic tanks 100 m apart with one name are two records");
+});
+
+await test("the entity, step 2: a check's features join the evidence by candidate id, never by dataset title (fault 11's shape)", () => {
+  // Two layers with one title ("Listed Buildings": England's and Wales's), each with its own check. Before, each
+  // check's nearest names were every evidence row with that title, the other nation's too.
+  const ev = (fid, name, d, dataset) => ({ type: "Feature", geometry: null, properties: { role: "evidence", fid, name, distance_km: d, dataset } });
+  const evidence = [ev("E1", "Old Mill", 0.4, "Listed Buildings"), ev("E2", "Kirk", 0.9, "Listed Buildings"), ev("E3", "Tower", 1.2, "Listed Buildings")];
+  const cidFid = new Map([["C1", "E1"], ["C2", "E2"], ["C3", "E3"], ["C4", "E1"]]);
+  const plan = (id, title) => ({ check: { id, topic: "heritage", label: id, answer: "count_by_band", must: false }, reach_km: 2, sources: [{ atlas_id: id, title, region: id, role: "primary" }] });
+  const pe = plan("heritage.england", "Listed Buildings"), pw = plan("heritage.wales", "Listed Buildings");
+  const ans = (features) => ({ features, meta: { dataset: "Listed Buildings", completeness: "complete" } });
+  const layerAnswers = new Map([
+    ["heritage.england|", ans([{ cid: "C1", name: "Old Mill", distance_km: 0.4 }, { cid: "C4", name: "Old Mill", distance_km: 0.4 }, { cid: "C2", name: "Kirk", distance_km: 0.9 }])],
+    ["heritage.wales|", ans([{ cid: "C3", name: "Tower", distance_km: 1.2 }])],
+  ]);
+  const run = { host: {}, fp: { feature: { type: "Feature", geometry: { type: "Point", coordinates: [0, 0] } } }, inputs: {}, config: {}, layerPlans: [pe, pw], layerAnswers,
+    mergeShapes: false, edges: undefined, results: new Map(), featsOf: new Map(), evidence, checked: [], searchArea: false, cidFid };
+  answerLayerChecks(run);
+  assert.deepEqual(run.featsOf.get("heritage.england").map((f) => f.fid), ["E1", "E2"], "England's own, once each (C1 and C4 are one evidence row)");
+  assert.deepEqual(run.featsOf.get("heritage.wales").map((f) => f.fid), ["E3"]);
+  // Parity: every feature a check counted resolves to an evidence id (fault 64's join).
+  for (const [, a] of layerAnswers) for (const f of a.features) assert.ok(cidFid.has(f.cid), f.cid);
 });
 
 console.log(`${passed} ntrrun tests passed`);
