@@ -1727,4 +1727,45 @@ await test("the entity, step 3: re-assess sends rows the model would read as one
   assert.deepEqual(out.map((x) => [x.ref, x.name, x.rows || 1]), [["E1", "Class 3", 3], ["E4", "Class 4", 1], ["E5", "Class 3", 1]]);
 });
 
+
+await test("the entity, step 3, after Fable's review: the analyst's OSM finds keep their own rows; a set-aside layer still meets its rows; a real name beats a stand-in; a coarser copy is the same feature", () => {
+  const pt = (km) => ({ type: "Point", coordinates: east(km) });
+  // 1. find_features_near's OSM candidates carry { type, id }: two farms 20 m apart are two rows, keyed by type and id.
+  const a = openRun(stageArgs(standardScript(), { broughtIn: [] }));
+  a.capture([{ id: "C1", name: "Farm A", type: "farm", geometry: pt(1), distance_km: 1, osm: { type: "way", id: 1 }, source: { title: "OpenStreetMap (Overpass)" } },
+    { id: "C2", name: "Farm B", type: "farm", geometry: pt(1.02), distance_km: 1.02, osm: { type: "way", id: 2 }, source: { title: "OpenStreetMap (Overpass)" } }]);
+  assert.equal(a.evidence.length, 2);
+  assert.ok(![...a.idFid.keys()].some((k) => /object/.test(k)), [...a.idFid.keys()].join(", "));
+  assert.ok(a.idFid.has("osm:farm|way/2"));
+  // 2. FID 5 held; the guard fires on FID 0; FID 5 again at the same distance is still one row.
+  const src = { id: "atlas", atlas_id: "L9", title: "Layer nine", publisher: "P", licence: "OGL" };
+  const sqAt = (km) => G.squareAround(east(km), 0.01, 0).geometry;
+  const b = openRun(stageArgs(standardScript(), { broughtIn: [] }));
+  b.capture([{ id: "C1", name: "Five", geometry: sqAt(2), distance_km: 2, source: src, fid: { field: "FID", value: 5 } },
+    { id: "C2", name: "Zero", geometry: sqAt(1), distance_km: 1, source: src, fid: { field: "FID", value: 0 } }, { id: "C3", name: "Zero", geometry: sqAt(6), distance_km: 6, source: src, fid: { field: "FID", value: 0 } }]);
+  assert.ok(b.idsSetAside.has("L9"));
+  b.capture([{ id: "C4", name: "Five", geometry: sqAt(2), distance_km: 2, source: src, fid: { field: "FID", value: 5 } }]);
+  assert.equal(b.evidence.length, 3, "Five, Zero, Zero: no second Five");
+  assert.equal(b.idFid.get("C4"), b.idFid.get("C1"));
+  // 3. A copy with no name (the type stands in) never replaces a named one, in either order.
+  const one = { source: { ...src, atlas_id: "L10" }, fid: { field: "OBJECTID", value: 3 }, geometry: sqAt(1), type: "SSSI", distance_km: 1 };
+  for (const order of [[{ ...one, id: "C1", name: "Moss of Test" }, { ...one, id: "C2", name: "" }], [{ ...one, id: "C1", name: "" }, { ...one, id: "C2", name: "Moss of Test" }]]) {
+    const r = openRun(stageArgs(standardScript(), { broughtIn: [] }));
+    for (const c of order) r.capture([c]);
+    assert.deepEqual(r.evidence.map((f) => f.properties.name), ["Moss of Test"]);
+  }
+  // 4. The same feature shifted by a coarse wide fetch's simplification (about 150 m) is one row, and the layer is trusted.
+  const c = openRun(stageArgs(standardScript(), { broughtIn: [] }));
+  const shifted = { type: "Polygon", coordinates: sqAt(1).coordinates.map((ring) => ring.map(([x, y]) => [x, y + 0.00135])) };
+  c.capture([{ id: "C1", name: "Moss", geometry: sqAt(1), distance_km: 1, source: src, fid: { field: "OBJECTID", value: 8 } }]);
+  c.capture([{ id: "C2", name: "Moss", geometry: shifted, distance_km: 1.05, source: src, fid: { field: "OBJECTID", value: 8 } }]);
+  assert.equal(c.evidence.length, 1);
+  assert.ok(!c.idsSetAside.has("L9"));
+});
+
+await test("the entity, step 3: re-assess lines keep the nearest ref whatever order the rows come in", () => {
+  const e = (ref, d) => ({ ref, name: "Class 3", type: "", theme: "ground", distance_km: d, band: "on site", dataset: "Radon (test)", publisher: "UKHSA", licence: "OGL", checked: "2026-12-08" });
+  assert.deepEqual(sameLines([e("E2", 0.3), e("E1", 0), e("E3", 0.1)]).map((x) => [x.ref, x.rows]), [["E1", 3]]);
+});
+
 console.log(`${passed} ntrrun tests passed`);

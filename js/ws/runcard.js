@@ -5,7 +5,7 @@ import { runReply, runShown } from "../runreply.js";
 import { offerSummary } from "../bringin.js";
 import { callClaude, LimitReached } from "../claude.js";
 import { topicInfo } from "../findings.js";
-import { evidenceWithin, flagBeyond, reassess, isArea } from "../ntrrun.js";
+import { evidenceWithin, flagBeyond, reassess, isArea, lineKey } from "../ntrrun.js";
 import { distanceNote, netWords } from "../developable.js";
 import { groupGaps, gapSummary, GAP_GROUPS } from "../gaps.js";
 import { checksView, noCheckGap } from "../checks.js";
@@ -641,8 +641,11 @@ function paintReach(entry) {
   const within = evidenceWithin(record, km);
   // Wide areas the site lies within (seas, regions, very large designations) aren't counted as findings; the checks name them.
   const found = within.filter((f) => !f.properties.surrounds);
-  const n = found.length;
-  const on = found.filter((f) => !(f.properties.distance_km > 0)).length;
+  // Counted as lines, as re-assess reads them: since step 3 each radon cell or flood polygon is its own row, and 116
+  // cells of one class on site are one finding (Fable). Entities replace this at step 5.
+  const lines = (fs) => new Set(fs.map((f) => lineKey(f.properties))).size;
+  const n = lines(found);
+  const on = lines(found.filter((f) => !(f.properties.distance_km > 0)));
   const where = km === 0 ? (r.extent === "inside" && entry.area ? (r.site.role === "search_area" ? "inside the search area or touching its edge" : "inside the area or touching its edge") : here) : U.dist(km);
   const line = card.querySelector(".reach-line");
   line.querySelector(".count").textContent = n ? `${n} finding${n === 1 ? "" : "s"}` : "Nothing found";

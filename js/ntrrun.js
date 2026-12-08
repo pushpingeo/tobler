@@ -342,16 +342,24 @@ const planFor = (plans, results, tool) => plans.find((p) => p.source?.tool === t
 // feature's layer and publisher id (js/atlasfeatures.js featureKey, on the candidate as fid), an OSM row's OSM id.
 export function evidenceKey(c = {}) {
   if (c.source?.atlas_id && c.fid?.field && c.fid.value != null && c.fid.value !== "") return `atlas:${c.source.atlas_id}|${c.fid.field}=${c.fid.value}`;
-  if (c.osm) return `osm:${c.osm}`;
+  const o = osmIdOf(c);
+  return o ? `osm:${o}` : null;
+}
+// An OSM feature's id as the run holds it: the check rows' "kind|way/1" (set in fetchLayers), or, for the analyst's own
+// find_features_near, "<feature type>|way/1" from the candidate's { type, id } (Fable: it was "[object Object]").
+export function osmIdOf(c = {}) {
+  if (typeof c.osm === "string" && c.osm) return c.osm;
+  if (c.osm && typeof c.osm === "object" && c.osm.type && c.osm.id != null) return `${c.type || ""}|${c.osm.type}/${c.osm.id}`;
   return null;
 }
 
 // A feature's evidence id by its own id: its candidate id, or its OSM id (the entity, steps 2 and 3).
 const partFid = (idFid, f) => (f?.cid && idFid?.get(f.cid)) || (f?.osm_key && idFid?.get(`osm:${f.osm_key}`)) || null;
-// A geometry's extent, and whether two extents are one place (they meet, give or take about 50 m): the same feature
-// fetched at two simplifications still meets itself; one id on two features far apart doesn't.
+// A geometry's extent, and whether two extents are one place (they meet, give or take 0.003°, about 330 m north-south
+// and 190 m east-west at 56°N: more than the atlas's simplification at 50 km, about 180 m): the same feature fetched at
+// two simplifications still meets itself; one id on two features further apart doesn't.
 const boxOf = (g) => { try { return g ? turf.bbox({ type: "Feature", properties: {}, geometry: g }) : null; } catch { return null; } };
-const sameSpot = (a, b, tol = 0.0005) => !a || !b || (a[0] - tol <= b[2] && b[0] - tol <= a[2] && a[1] - tol <= b[3] && b[1] - tol <= a[3]);
+const sameSpot = (a, b, tol = 0.003) => !a || !b || (a[0] - tol <= b[2] && b[0] - tol <= a[2] && a[1] - tol <= b[3] && b[1] - tol <= a[3]);
 
 // A layer's key in a run's answers: its atlas id, or osm:<kind>.
 // A check layer's fetch: one per atlas layer and name field, so two checks reading one layer by different names (SEPA's
@@ -393,8 +401,14 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
   // features and the map, the analyst and flags, by id, never by dataset title (the entity, step 2; invariant 13).
   // Also an OSM row's kind and id (osm:<kind>|way/1) → its evidence id (step 3).
   const idFid = new Map();
-  const untrusted = new Set(); // atlas layers whose publisher ids aren't unique in this run
+  const untrusted = new Set(); // atlas layers whose publisher ids aren't unique in this run (on the run as idsSetAside; the
+  // query will carry it into the record, step 4)
   const rowBox = new Map(); // evidence key → the row's extent, to tell a repeated id from a reused one
+  const rowAt = new Map(); // evidence id → its index in evidence
+  const rowNamed = new Map(); // evidence id → whether its copy had a real name (not the type standing in)
+  // Which of two copies of one feature the row shows: nearest, a real name over a stand-in, then name, then theme.
+  const before = (a, an, b, bn) => a.distance_km !== b.distance_km ? a.distance_km < b.distance_km
+    : an !== bn ? an : a.name !== b.name ? a.name < b.name : String(a.theme) < String(b.theme);
   const capture = (list, meta = {}) => {
     for (const c of list) {
       const ds = c.source?.title || meta.dataset || "";
@@ -412,30 +426,38 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
       // A layer whose publisher ids aren't unique (one id on two features in different places: a stale OBJECTID column,
       // a view) has them set aside for the run, and its features take the old key (Fable, step 3 review).
       let own = evidenceKey(c);
-      if (own && c.source?.atlas_id && untrusted.has(c.source.atlas_id)) own = null;
-      if (own && seen.has(own) && !sameSpot(rowBox.get(own), boxOf(c.geometry))) { untrusted.add(c.source?.atlas_id); own = null; }
-      const key = own || `${norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}${at}`;
+      const osmId = osmIdOf(c);
+      const layer = c.source?.atlas_id || null;
+      if (own && layer && untrusted.has(layer)) own = null;
+      if (own && layer && seen.has(own) && !sameSpot(rowBox.get(own), boxOf(c.geometry))) { untrusted.add(layer); own = null; }
+      // The old key is registered for every row too, so a layer whose ids are set aside part-way through still meets the
+      // rows it already has (Fable: it made a second row for a feature it held).
+      const old = `${norm(dataset)}|${norm(c.name)}|${round(c.distance_km, 3)}${at}`;
+      const key = own || old;
       // The analyst cites evidence by this id (E1, E2…), from its tool output and the checks: code fills in the rest.
       if (seen.has(key)) {
         const had = seen.get(key);
         if (c.id) idFid.set(c.id, had);
-        if (c.osm) idFid.set(`osm:${c.osm}`, had);
+        if (osmId) idFid.set(`osm:${osmId}`, had);
+        if (!seen.has(old)) seen.set(old, had);
         // One feature fetched twice while the checks are fetched (two name fields, parallel calls): which copy the row
         // shows is decided by the copy, not by which answer came back first, so a site's map is the same each run.
-        // Nearest first, then by name. After the checks (the analyst's own calls), the first row stands.
-        const i = evidence.findIndex((f) => f.properties.fid === had);
+        // Nearest first; then a real name over none; then by name, then theme. After the checks (the analyst's own
+        // calls), the first row stands.
+        const i = rowAt.get(had);
         const p0 = evidence[i]?.properties;
-        if (own && !run.checksSettled && p0 && (round(c.distance_km, 3) < p0.distance_km || (round(c.distance_km, 3) === p0.distance_km && String(c.name || "") < String(p0.name)))) {
-          evidence[i] = row(c, meta, had, around, dataset);
-          rowBox.set(key, boxOf(c.geometry));
-        }
+        const next = row(c, meta, had, around, dataset);
+        if (own && !run.checksSettled && p0 && before(next.properties, !!c.name, p0, rowNamed.get(had))) { evidence[i] = next; rowBox.set(key, boxOf(c.geometry)); rowNamed.set(had, !!c.name); }
         continue;
       }
       const fid = `E${evidence.length + 1}`;
       seen.set(key, fid);
+      if (!seen.has(old)) seen.set(old, fid);
       rowBox.set(key, boxOf(c.geometry));
       if (c.id) idFid.set(c.id, fid);
-      if (c.osm) idFid.set(`osm:${c.osm}`, fid);
+      if (osmId) idFid.set(`osm:${osmId}`, fid);
+      rowAt.set(fid, evidence.length);
+      rowNamed.set(fid, !!c.name);
       evidence.push(row(c, meta, fid, around, dataset));
     }
   };
@@ -497,7 +519,7 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
     }
   };
   return Object.assign(run, { host, site, inputs, asset, said, skill, study, callClaude, model, runId, onEvent, now, broughtIn,
-    started, fp, inside, screenPlace, siteKm2, role, searchArea, searchNote, evidence, rawFound, capture, idFid, tools, exec, checked, calls, lastOut });
+    started, fp, inside, screenPlace, siteKm2, role, searchArea, searchNote, evidence, rawFound, capture, idFid, idsSetAside: untrusted, tools, exec, checked, calls, lastOut });
 }
 
 // Stage 1, gather the checks: where the site is, the screen config, every check that applies here with its reach
@@ -1125,13 +1147,16 @@ export function flagBeyond(flag, km) {
 // there are. Only what the model reads: the record keeps every row, and the ref cited is a real one.
 export function sameLines(ev) {
   const by = new Map();
-  for (const e of ev) {
-    const k = JSON.stringify([e.dataset, e.name, e.type, e.band, e.in_search_area || null, e.details || null]);
+  for (const e of [...ev].sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9))) {
+    const k = lineKey(e);
     const had = by.get(k);
     if (had) had.rows = (had.rows || 1) + 1; else by.set(k, { ...e });
   }
   return [...by.values()];
 }
+// What makes two evidence rows read as one line: source, name, kind, band, where in a search area, details. Used by
+// re-assess and the run card's count only; both go when entities do (step 5), not a rule for "same thing".
+export const lineKey = (p) => JSON.stringify([p.dataset, p.name, p.type, p.band, p.in_search_area || null, p.details || null]);
 
 // Re-assess on tap: the stored evidence within km, no new fetching, one model call without tools.
 export async function reassess({ record, km, skill, callClaude: call, now = () => new Date().toISOString() }) {
@@ -1155,7 +1180,7 @@ export async function reassess({ record, km, skill, callClaude: call, now = () =
     `Site: ${run.site.summary}; ${run.site.footprint}. Setting: ${run.site.setting}. Asset type: ${run.site.asset_label}. Stage: ${run.site.stage}.`,
     run.site.role === "search_area" ? "The site's outline wasn't found, so this is a search area: evidence marked \"in the search area\" may or may not be on the site. Say \"in the search area\" with the share it covers (coverage), never \"on site\"." : null,
     legacy ? `Distances now: ${runDistancesLine({ distances: d })}.` : `Distances now: findings within ${kmText(km)} of the site's edge. In the original run ${reachLine(run.reach)}; the checks below keep those reaches.`,
-    `Evidence ${insideOnly ? "inside the area" : `within ${km} km`} (${ev.length} features):\n${JSON.stringify(ev)}`,
+    `Evidence ${insideOnly ? "inside the area" : `within ${km} km`} (${evAll.length} features, as ${ev.length} lines; "rows": N means N features from one source with the same name and band, and "ref" is the nearest of them):\n${JSON.stringify(ev)}`,
     run.checks?.length ? `The checks (cite one that found something by its id in square brackets):\n${run.checks.map((c) => `- [${c.id}] ${c.label}: ${K.checkLine(c)}`).join("\n")}` : null,
     `What the original run checked:\n${JSON.stringify(run.checked.map((c) => ({ dataset: c.dataset, publisher: c.publisher, result: c.result, ...(c.why ? { why: c.why } : {}) })))}`,
     `Gaps from the original run:\n${JSON.stringify(run.data_gaps)}`,
