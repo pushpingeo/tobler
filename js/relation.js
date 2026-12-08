@@ -350,7 +350,7 @@ export function whereWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
       if (f.length_inside_km) return `${partly}, ${dist(f.length_inside_km)} of it on site`;
       return partly;
     }
-    case "adjacent": return f.distance_km > 0 ? (heldToPrecision(f) ? `next to the site (${distanceWords(f, dist)})` : `next to the site, ${dist(f.distance_km)}`) : "next to the site (touching its edge)";
+    case "adjacent": return f.distance_km > 0 ? (heldToPrecision(f) ? `${distanceWords(f, dist)} of the site` : `next to the site, ${dist(f.distance_km)}`) : "next to the site (touching its edge)";
     default: return null;
   }
 }

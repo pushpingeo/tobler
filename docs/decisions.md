@@ -4,6 +4,48 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 8 Dec 2026 (~23:00): the statement's words: the consultant's points 1–5 (branch `statement-words`, waiting for Rob's go)
+Design, Fable's two reviews, Rob's answers (~21:45): `claude/statement-words-design-2026-12-08.md`. Five commits from
+`76de1ac`, each gated against the tip before it (`gate-2026-12-08-words-base`, `-c1` … `-c5`).
+- **Residential land, not homes (c1):** `community.homes` is labelled "Residential land (OpenStreetMap)", with a caveat
+  ("This isn't a check for homes: farmhouses and cottages often aren't mapped as residential land.") shown once on the
+  card and report, and in the line for the pack, the analyst and MCP. A new `said_as` list keeps "home", "homes",
+  "houses" and "nearest home" setting its reach (Fable reproduced "home" going to care homes without it); `search`
+  stays the bring-in's atlas words. Feature name "Residential land"; developable area's deduction label likewise;
+  `ntr-screening` 4.5-draft (a flag's "what" example). Catalogue 12, world 2, uk 3.
+- **Bands present or absent (c2):** a network records the ladder bands it's present in (every piece of a merged row,
+  every part of a multipart parcel: `relation.js partDistancesKm`, Rob's answer), "present at 0–100 m, 250–500 m and
+  1–2 km", "in every band out to 2 km" with no gap, "not present elsewhere within 2 km" when only on the site and
+  whole. Page one lists it in every band; the pack gains `present_in_bands` (text, Rob's answer).
+- **Within 50 m (c2):** `precision_m: 50` on every OpenStreetMap binding (Rob's answer: all OSM features); under it a
+  distance reads "within 50 m" on the card, page one, pack text, flags, popups and the briefing (`relation.js
+  heldToPrecision`, `distanceWords`). The record and the pack's `nearest_m` keep the measured value.
+- **A sampled class (c3):** "on the site: not checked (only a sample came back)", nearby distances "in the sample" per
+  class (only when its own nearest came from a sampled source, and beyond a whole close-in answer). State unchanged;
+  page one also lists it under not checked for the site (Rob's answer), so that list can show one more than the gap
+  summary.
+- **Pack columns (c4):** `query_completeness` (worst primary query: failed, partial, capped, complete;
+  `query.js checkCompleteness`), `query_reason`, `service_limit`, `whole_within_m`; each source row records its
+  query's completeness, reason and limit. Blank for older runs, never "complete" by default.
+- **Fable's finished-step review (c5):** the briefing refused a "within" flag (fixed, tested); a network's flag and OSM
+  evidence rows didn't carry the precision (fixed); re-run diffs on new fields (fixed); empty bands read as an old
+  record (always written now); a backed nearest called a sample (fixed); per-class samples; parts measured only while
+  a band is empty, at most 2,000 (it cost seconds on 3,000 parcels); the first judge's baseline carries the caveat.
+  Fault 79 closed: `browser-outofdate` counted every caveat; SEPA's and residential land's are their own.
+- **c6:** "within 50 m of the site" for an adjacent OpenStreetMap feature ("next to the site (within 50 m)" nested
+  inside a count line's brackets). Words only; not gated.
+- **Gates:** 61 of 61 at base, c1, c2, c4 and c5; c3 lost R1's B roads to the copy not answering (c4, which holds c3's
+  code, read it). Base to c4 and to c5: **no value differs** (state, count, reach, classes, presence, nearest); c1's R5 and R11
+  timeouts came back in c2. Words moved: residential land on every site, R11's pipeline "within 50 m", R6's surface
+  water "not checked".
+- **NL and AU try-requests, main and branch (c4 and again at c5):** Nieuwkoop 36 of 38 identical (main's World Heritage service failed;
+  the branch's answered); Adelaide 35 of 35. NNN reads "on the site (24% of it); also present at 0–100 m, 1–2 km and
+  2–5 km".
+- **Tests:** `npm test`; browser cards, checks-view, run-card, sheet, outofdate, popups, fixtures, units, mcp-map,
+  budget, study, ux, search-area. Not run: `worker/`, `web/` (needs wrangler dev), the phone by hand, a real QGIS.
+- **Debt:** three names for "whole out to" (`none_within_km`, `whole_within_km`, the query's `complete_within_km`);
+  `sources[]` has `completeness` and `query_completeness`; the pack's sources table lacks the query columns.
+
 ## 8 Dec 2026 (~21:00): a shorter start for new chats; the plan written for Rob (tidy hand-back)
 - After the cold review of the process (Rob, 8 Dec): `CLAUDE.md`'s opening now says a new chat reads the project
   instructions, the plan and `claude/docs-index.md`, plus this file, and nothing else unless its task points there.
