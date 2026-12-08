@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tobler docs: why you can check an answer</title>
+<link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/help.css">
+<!-- The approach and why to trust it (8 Dec 2026). Each "always" here is an invariant in CLAUDE.md with a test
+     (test/invariants.test.mjs: I1, I3, I6, I7, I12) or a standing decision; the testing section follows the replay
+     gate's README without its sites or counts, which are private. The limits list follows the plan's "Known wrong
+     answers" (8 Dec): update it when that list changes. -->
+</head>
+<body>
+<header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<div class="docs">
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
+<main>
+<p class="draft">Draft, December 2026.</p>
+<h1>Why you can check an answer</h1>
+<p class="lead">Tobler uses an AI model, and AI models make things up. This page says what the model is allowed to do, what it isn't, and how the rest is tested.</p>
+<p>The aim isn't that you trust Tobler. It's that you can check it: every figure traces to a measurement, every measurement to a layer, and every layer to a publisher.</p>
+
+<h2 id="model">What the AI model does</h2>
+<p>A language model predicts text. Ask one how far a site is from a river and it will give a confident number that came from nowhere. So Tobler gives it two jobs that are about language and none that are about measurement.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>Job</th><th>It can</th><th>It can't</th></tr>
+  <tr><td>The conversation</td><td>Understand what you asked, ask you to confirm a place, pick the skill, pass your settings to code.</td><td>Measure, count or convert. It's never given a site's outline.</td></tr>
+  <tr><td>The judgement</td><td>Read the checks' results and say what they could mean for this project, and what to do next.</td><td>Fetch data or use any tool. Say where something is, how far away, or how serious.</td></tr>
+</table></div>
+<p>Everything else is ordinary code, which gives the same output for the same input: the queries, the geometry, the counts, the distances, the unit conversions, the words that state a figure, and the order things are listed in.</p>
+
+<h2 id="rules">What's enforced in code</h2>
+<p>These aren't instructions to the model, which a model can ignore. They're checks on its output, or tests that fail the build.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>Rule</th><th>How it's held</th></tr>
+  <tr><td>The model never does geometry</td><td>No tool it can call takes or returns a coordinate list. A test fails if one does.</td></tr>
+  <tr><td>A flag must trace to evidence</td><td>The model cites evidence by id. Code fills in the name, distance, dataset and licence from the run. A flag whose ids match nothing isn't shown as a flag.</td></tr>
+  <tr><td>Place words come from the measurement</td><td>If the model writes "next to the site", code replaces it with the measured distance.</td></tr>
+  <tr><td>Not checked is never none found</td><td>Every query records whether its answer was complete, a sample, partial or failed. "None found" is only written when every layer that counts answered in full.</td></tr>
+  <tr><td>No verdict</td><td>The model gives no severity, no confidence score and no go or no-go. A flag's badge says where its evidence is, set in code.</td></tr>
+  <tr><td>Nothing runs unseen</td><td>You confirm the site and approve the plan before a first run. Extra data comes in only on your yes.</td></tr>
+  <tr><td>One way to transform coordinates</td><td>Datum transformations are chosen from the EPSG registry by one module and recorded on the run. A test fails if another file holds one.</td></tr>
+</table></div>
+
+<h2 id="trace">Tracing a figure</h2>
+<p>Take a line such as "Scheduled monument, 420 m from the edge".</p>
+<ol>
+  <li><strong>The flag</strong> lists its evidence. Open it on the card or in the report.</li>
+  <li><strong>The evidence</strong> names the feature, its distance and band, and the dataset, publisher, licence and date read.</li>
+  <li><strong>The check</strong> shows the layer asked, how far it looked and why, and whether the answer was complete.</li>
+  <li><strong>The data pack</strong> holds the feature itself and a QGIS project wired to the publisher's own service, so you can measure it yourself.</li>
+</ol>
+<p>If you use Tobler through Claude or ChatGPT and see a figure with no source beside it, it's probably the assistant's own working, not Tobler's. Ask it which.</p>
+
+<h2 id="tested">How it's tested</h2>
+<div class="scroll"><table class="wrap">
+  <tr><th>What</th><th>How</th></tr>
+  <tr><td>The code</td><td>Automated tests on every change, including the rules above.</td></tr>
+  <tr><td>The pages</td><td>Scripted browser checks at desktop and phone sizes. They prove the page, not the answer.</td></tr>
+  <tr><td>The answers</td><td>A replay gate: real UK projects whose planning documents say what's on and around the site. Tobler screens each boundary and is scored on whether it surfaces what the documents say must be found. A change that loses one doesn't ship.</td></tr>
+  <tr><td>Positions</td><td>Tobler's coordinate transformations are tested against PROJ, the reference implementation, and a round trip must return its start point.</td></tr>
+</table></div>
+<p>The rules for the gate matter as much as the gate:</p>
+<ul>
+  <li><strong>Some sites are held back</strong> and never seen while building, so the method isn't tuned to its own test.</li>
+  <li><strong>No rule is added to fix one site.</strong></li>
+  <li><strong>The measure is what the job needs</strong>, missed risks and evidence that traces, not agreement with one consultant's opinion.</li>
+  <li><strong>Gaps are counted apart.</strong> A check that couldn't run is never scored as a pass.</li>
+</ul>
+
+<h2 id="limits">What to keep in mind</h2>
+<ul>
+  <li><strong>It's a desk screen.</strong> It reports what published data says. It doesn't replace a site visit, a specialist or your judgement.</li>
+  <li><strong>Open data is incomplete.</strong> A layer that covers a place doesn't hold every record for it.</li>
+  <li><strong>Public services fail.</strong> In the UK a screen typically leaves a handful of checks unanswered because a publisher's service didn't respond. Each one is listed.</li>
+  <li><strong>Outside the UK it's a draft.</strong> The Netherlands and Australia run on machine-made configurations with UK check names, not yet tested against real projects. The result says so.</li>
+  <li><strong>The judgement can weigh evidence badly.</strong> It can only use what the checks found, but which findings become flags is still the model's choice. Everything it left out is in the checks list.</li>
+  <li><strong>Today's map knows the outcome.</strong> When Tobler is tested on a past project, current data often shows that project already built. The test results are read with that in mind, and so should any screen of a developed site.</li>
+  <li><strong>The gate isn't everything.</strong> It tests the constraints screen in the UK. It doesn't yet test the developable area.</li>
+</ul>
+
+<h2 id="data">Your data</h2>
+<ul>
+  <li><strong>In the web app</strong>, a boundary file is read in your browser and stays there. Sites and screens are kept in your browser. A screen is stored on Tobler's server only when you copy its link, for 90 days.</li>
+  <li><strong>A secured map service</strong> is reached straight from your browser. Its address and token never go to Tobler's server, the catalogue or the model.</li>
+  <li><strong>Through Claude or ChatGPT</strong> there's no browser, so Tobler's server reads the file. What it keeps is on <a href="mcp.html">that page</a>.</li>
+</ul>
+
+<p class="next">Next: <a href="constraints-screen.html">the constraints screen</a>, or <a href="gis.html">for GIS specialists</a>.</p>
+</main>
+</div>
+<script type="module" src="nav.js"></script>
+</body>
+</html>

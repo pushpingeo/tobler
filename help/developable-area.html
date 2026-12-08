@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tobler docs: developable area</title>
+<link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/help.css">
+<!-- A stub (8 Dec 2026) on the skill template. Sources when it is written: skills/developable-area/SKILL.md (the rules block is what the run reads), js/areabudget.js, js/developable.js, catalogue/assets.json protection rows. -->
+</head>
+<body>
+<header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<div class="docs">
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
+<main>
+<h1>Developable area</h1>
+<p class="lead">How much of a site could be built on: the gross area, each thing taken off and why, and what's left. A measure with stated rules, not a judgement on the site.</p>
+<p class="note"><strong>This page isn't written yet.</strong> What's below is the outline and what's true today.</p>
+<div class="scroll"><table class="wrap">
+  <tr><td>Use it for</td><td>Early site finding: "the field is 40 ha, how much is usable?"</td></tr>
+  <tr><td>Not for</td><td>Layout design. Tracks, spacing, substations and drainage take more off later.</td></tr>
+  <tr><td>Needs</td><td>A site outline (not a point or a search area) and a development type.</td></tr>
+  <tr><td>Status</td><td>Working. Many buffers are first cuts and say so. Not yet covered by the replay gate.</td></tr>
+</table></div>
+<h2>How it works, in short</h2>
+<ul>
+  <li>Deductions are applied in a fixed order: what can't be built on, then what's kept clear, then what's avoided by default. Ground under two constraints is counted once.</li>
+  <li>Soft constraints (usable at a cost, such as Flood Zone 2 or the best farmland) are measured on what's left and not taken off.</li>
+  <li>Every row has its reason and source. A deduction whose data wasn't checked is listed as not checked, never as zero.</li>
+  <li>You can change it in words: "keep 100 m from homes", "leave out the buildings, they're coming down".</li>
+</ul>
+<h2>To come</h2>
+<ul>
+  <li>Each deduction, its default buffer and where the number comes from.</li>
+  <li>Defaults by development type and by country.</li>
+  <li>What isn't measured yet (slope).</li>
+</ul>
+</main>
+</div>
+<script type="module" src="nav.js"></script>
+</body>
+</html>

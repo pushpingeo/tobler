@@ -1,0 +1,71 @@
+// The docs under help/ (8 Dec 2026): every page in help/nav.js exists, is kept out of search engines, loads only the
+// site's own files, and is linked from the docs' front page; a docs page shows the side list; and the few figures the
+// pages type still match the files that hold them.
+import assert from "node:assert/strict";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { SECTIONS, PAGES, navHtml } from "../help/nav.js";
+
+const read = (f) => readFileSync(new URL(`../help/${f}`, import.meta.url), "utf8");
+const json = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
+let n = 0;
+const test = async (name, fn) => { await fn(); n++; console.log(`ok - ${name}`); };
+
+await test("every page in the list exists once, and every help page is in the list", () => {
+  const files = PAGES.map((p) => p.file);
+  assert.equal(new Set(files).size, files.length, "a page is listed twice");
+  for (const f of files) assert.ok(existsSync(new URL(`../help/${f}`, import.meta.url)), `help/${f} is listed but missing`);
+  for (const f of readdirSync(new URL("../help/", import.meta.url)).filter((x) => x.endsWith(".html"))) assert.ok(files.includes(f), `help/${f} isn't in help/nav.js`);
+});
+
+await test("every page is kept out of search engines and loads nothing from another site", () => {
+  for (const p of PAGES) {
+    const s = read(p.file);
+    assert.match(s, /<meta name="robots" content="noindex, nofollow">/, `${p.file}: no noindex`);
+    const outside = [...s.matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)].map((m) => m[1]).filter((u) => /\.(js|css|woff2?|png|webp|svg)(\?|$)/.test(u));
+    assert.deepEqual(outside, [], `${p.file} loads from another site`);
+  }
+});
+
+await test("the front page links every page, and a docs page shows the side list", () => {
+  const index = read("index.html");
+  for (const p of PAGES) if (p.file !== "index.html") assert.ok(index.includes(`href="${p.file}"`), `help/index.html doesn't link ${p.file}`);
+  for (const p of PAGES.filter((x) => !x.own_style)) {
+    const s = read(p.file);
+    assert.ok(s.includes('id="docs-nav"') && s.includes('src="nav.js"') && s.includes("../css/help.css"), `${p.file}: no side list`);
+    assert.ok(/<nav id="docs-nav"[^>]*><a href="index\.html">/.test(s), `${p.file}: no way to the front page without script`);
+  }
+});
+
+await test("links between docs pages, and their anchors, lead somewhere", () => {
+  for (const p of PAGES) {
+    const s = read(p.file);
+    for (const [, file, hash] of s.matchAll(/href="([a-z-]+\.html)(?:#([\w-]+))?"/g)) {
+      assert.ok(PAGES.some((x) => x.file === file), `${p.file} links ${file}, which isn't a docs page`);
+      if (hash) assert.ok(read(file).includes(`id="${hash}"`), `${p.file} links ${file}#${hash}, which isn't there`);
+    }
+  }
+});
+
+await test("the side list marks the page you're on and the pages to come", () => {
+  const html = navHtml("concepts.html");
+  assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
+  assert.equal((html.match(/to come/g) || []).length, PAGES.filter((p) => p.status === "stub").length);
+  for (const s of SECTIONS) assert.ok(html.includes(`<h2>${s.title}</h2>`));
+  for (const p of PAGES.filter((x) => x.status === "stub")) assert.ok(read(p.file).includes("This page isn't written yet"), `${p.file} is marked to come but doesn't say so`);
+});
+
+await test("figures typed on the pages match the files that hold them", async () => {
+  const checks = json("catalogue/config/checks.json");
+  assert.equal(checks.topics.length, 13, "concepts.html says thirteen topics");
+  const must = checks.checks.filter((c) => c.default?.must).map((c) => c.id).sort();
+  assert.deepEqual(must, ["bio.marine-protected", "bio.national-sites", "bio.ramsar", "bio.sac", "bio.spa", "heritage.listed-buildings", "heritage.scheduled-monuments", "heritage.world-heritage",
+    "landscape.national-landscapes", "landscape.national-parks", "water.flood-zones"].sort(), "constraints-screen.html lists the must-checks by name");
+  const kinds = [...new Set(checks.checks.map((c) => c.answer))].sort();
+  assert.deepEqual(kinds, ["classes", "count_by_band", "inside", "value_at_site"], "constraints-screen.html describes four kinds of query");
+  const { FLAG_LIMIT } = await import("../js/ntrrun.js");
+  assert.ok(read("constraints-screen.html").includes(`Up to ${FLAG_LIMIT},`), "constraints-screen.html states the flag limit");
+  const { KEPT_DAYS } = await import("../js/storedruns.js");
+  for (const f of ["method.html", "outputs.html"]) assert.ok(read(f).includes(`${KEPT_DAYS} days`), `${f} states how long a stored run is kept`);
+});
+
+console.log(`help: ${n} tests`);

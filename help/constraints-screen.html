@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tobler docs: the constraints screen</title>
+<link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/help.css">
+<!-- The constraints screen (8 Dec 2026), the first skill page; its headings are the skill template
+     (docs/help-skill-template.html). Written from the run's six stages (js/ntrrun.js), js/reach.js, js/relation.js,
+     js/query.js, js/statement.js and the standing decisions in CLAUDE.md. How flags are picked, badged and ordered is
+     help/flags.html's, and the per-country list is help/checks.html's: this page links and doesn't repeat them. -->
+</head>
+<body>
+<header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<div class="docs">
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
+<main>
+<p class="draft">Draft, December 2026.</p>
+<h1>Constraints screen</h1>
+<p class="lead">A desk-based first look at a site: what's on it and around it that could raise a concern, a consent issue or a delay, with the evidence and a plain list of what couldn't be checked.</p>
+
+<div class="scroll"><table class="wrap">
+  <tr><td>Use it for</td><td>Early site appraisal, the constraints section of a scoping or feasibility note, comparing candidate sites.</td></tr>
+  <tr><td>Not for</td><td>An impact assessment, a legal search, or a statement that a site is clear.</td></tr>
+  <tr><td>Takes</td><td>One to three minutes.</td></tr>
+  <tr><td>Tested in</td><td>The UK. Elsewhere it runs, and says how much it could check.</td></tr>
+</table></div>
+
+<h2 id="needs">What it needs</h2>
+<div class="scroll"><table class="wrap">
+  <tr><th>Input</th><th>Notes</th></tr>
+  <tr><td>A site</td><td>An outline is best: drawn, from a boundary file, or a published outline Tobler found. A point gets a footprint sized for what's planned, and the result says so.</td></tr>
+  <tr><td>What's planned</td><td>In your words: "a 30 MW solar farm", "200 homes". It sets the screen's scale and, for some developments, how far certain checks look. If you don't say, general defaults for the site's size are used.</td></tr>
+  <tr><td>Your own distances</td><td>Optional. See <a href="#change">changing a screen</a>.</td></tr>
+</table></div>
+
+<h2 id="how">How it works</h2>
+
+<h3>1. The plan</h3>
+<p>Before a first run on a site, Tobler shows one card: the site, what's planned, how many checks will run, how many have no data there, and the distances. It's worked out in code from the same preview the run uses. Nothing is fetched and no AI is called until you press go.</p>
+
+<h3>2. Which checks apply</h3>
+<p>The checks come from one configuration, split three ways:</p>
+<ul>
+  <li><strong>The check</strong> says what's being asked and is the same everywhere: "Special Areas of Conservation", a count by distance.</li>
+  <li><strong>Practice</strong> says how far to look and whether it's a must-check, by the country the site is in, with a source.</li>
+  <li><strong>The layer</strong> says who answers it in each region: NatureScot in Scotland, Natural England in England.</li>
+</ul>
+<p>A check applies where the site, grown by the check's distance, touches the layer's real coverage. That's tested against actual boundaries (nations, councils, provinces, states), not boxes. A layer that doesn't cover a place never answers for it.</p>
+<p>The full list for a country, with every layer and licence: <a href="checks.html">what's checked, by country</a>.</p>
+
+<h3>3. The queries</h3>
+<p>Each check puts one question to each of its layers. There are four kinds.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>Kind</th><th>The question</th><th>Examples</th></tr>
+  <tr><td>Count by distance</td><td>What does this layer hold within the check's distance of the site's edge?</td><td>Protected sites, listed buildings, power lines, watercourses</td></tr>
+  <tr><td>Classes</td><td>What share of the site falls in each class?</td><td>Flood zones, farmland grade, peat, radon</td></tr>
+  <tr><td>Inside a zone</td><td>Is the site inside a zone someone has published?</td><td>SSSI impact risk zones, coal mining high-risk areas, aerodrome safeguarding</td></tr>
+  <tr><td>Value at the site</td><td>What's the value here?</td><td>Elevation, water depth, vessel traffic</td></tr>
+</table></div>
+<p>Every query records whether the answer was complete. If a service stops at its limit, Tobler asks again close to the site, so it can still say what's near and how far out it could see.</p>
+
+<h3>4. The measurement</h3>
+<p>Code works out, for each feature that came back:</p>
+<ul>
+  <li>which real thing it belongs to, so a site in several pieces is counted once;</li>
+  <li>how it sits against the site: within, crossing the edge, covering, adjacent (within 50 m) or outside;</li>
+  <li>its distance from the site's edge, measured on the ellipsoid, and its band.</li>
+</ul>
+<p>Each check then has its answer: found, none found or not checked. See <a href="concepts.html#answers">the three answers</a>.</p>
+
+<h3>5. The judgement</h3>
+<p>One sealed AI step reads the checks' results, with no tools, and raises flags: anything that might become a risk, a concern or a cause of delay, with what it could mean for this project and a next step. When in doubt it's told to flag and say the evidence is weak.</p>
+<p>Code then checks every flag traces to evidence in the run, writes where it is from the measurement, and gives it a badge and a place in the list. <a href="flags.html">How the flags work</a> covers this in full.</p>
+
+<h3>6. The gaps</h3>
+<p>Anything not checked is listed with its reason. Tobler searches its catalogue for layers that might fill each gap, looks inside each one, and offers only those with something in range, saying what they hold. A layer you accept goes on the map, kept apart from the run's own evidence, and is judged only when you re-run.</p>
+
+<h2 id="get">What you get</h2>
+<div class="scroll"><table class="wrap">
+  <tr><th>Output</th><th>Holds</th></tr>
+  <tr><td>Headline</td><td>Counted in code from the flags and checks: what's on the site or at its edge, how many more flags are in range, and how many checks couldn't be answered.</td></tr>
+  <tr><td>Flags</td><td>Up to 12, numbered F-01 onwards, each with its badge, evidence and source. The numbers are the same on every output.</td></tr>
+  <tr><td>Checks</td><td>Every check that ran, by topic, with its answer, distance and layers.</td></tr>
+  <tr><td>Gaps</td><td>What wasn't checked and why.</td></tr>
+  <tr><td>Map</td><td>The site, the distance rings and every feature found, coloured by topic.</td></tr>
+  <tr><td>Report, briefing, data pack</td><td>The same run as a printable report, a narrated briefing, and a zip for your own GIS. See <a href="outputs.html">results</a>.</td></tr>
+</table></div>
+<p>A screen gives no verdict. The one exception: if every must-check for a topic came back not checked, that topic reads <strong>insufficient evidence</strong>.</p>
+
+<h2 id="change">Changing a screen</h2>
+<p>Mostly, say it in the conversation. Code makes the change and the result says what was changed and what it replaced.</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>You say</th><th>What happens</th></tr>
+  <tr><td>"Look out to 5 km"</td><td>Every count check looks to 5 km, further or nearer than its default. Zone checks don't change.</td></tr>
+  <tr><td>"It's a wind farm, not solar"</td><td>The scale and any extended distances are set again for the new development.</td></tr>
+  <tr><td>Settings: "My use is non-commercial"</td><td>A switch, not something to say. Layers licensed for non-commercial use only are then read. Each result still carries its licence.</td></tr>
+  <tr><td>Yes to an offered layer, then "run it again"</td><td>The re-run judges that layer with the rest.</td></tr>
+</table></div>
+<p>A re-run on the same outline goes straight through without a new plan card.</p>
+
+<h2 id="limits">What it doesn't do</h2>
+<ul>
+  <li><strong>It doesn't rate risk.</strong> A badge says where something is. How much it matters depends on the receptor, the development and whether anything links the two.</li>
+  <li><strong>It doesn't model pathways.</strong> No downstream traces or viewsheds yet. Where an effect depends on water, ground or flight, the flag's badge says "Pathway" and distance doesn't settle it.</li>
+  <li><strong>It doesn't see what isn't published as map data:</strong> local records, unmapped habitats, ownership, anything from a site visit.</li>
+  <li><strong>It doesn't flag everything it found.</strong> Background classes such as radon and farmland grade are checked and listed but rarely flagged. Read the checks list.</li>
+  <li><strong>It fills holes in a site file.</strong> A boundary with a hole cut out is screened as if it were solid, for now.</li>
+</ul>
+<p>More on limits that apply to every skill: <a href="method.html#limits">what to keep in mind</a>.</p>
+
+<h2 id="ref">Reference</h2>
+<dl class="terms">
+  <dt>Must-checks</dt>
+  <dd>Special Areas of Conservation, Special Protection Areas, Ramsar sites, nationally designated sites (SSSI and equivalents), marine and coastal protected areas, scheduled monuments, listed buildings, World Heritage Sites, National Parks, National Landscapes (with NSAs and AONBs), and flood zones.</dd>
+  <dt>Scales</dt>
+  <dd>Local, regional or global, picked from what's planned and the site's size. A site of 100 km² or more, or a large wind farm, mine or plant, is screened at global scale and keeps the checks of the scale it had.</dd>
+  <dt>Furthest fetch</dt>
+  <dd>50 km.</dd>
+  <dt>Version</dt>
+  <dd>Every run names the configuration and the skill version it used, so two results can be told apart.</dd>
+</dl>
+
+<p class="next">Next: <a href="flags.html">how the flags work</a>, or <a href="checks.html">what's checked, by country</a>.</p>
+</main>
+</div>
+<script type="module" src="nav.js"></script>
+</body>
+</html>

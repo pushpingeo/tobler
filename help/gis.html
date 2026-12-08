@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tobler docs: for GIS specialists</title>
+<link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/help.css">
+<!-- For GIS specialists (8 Dec 2026). The table follows docs/conceptual-model.md "In classic GIS terms" (the figure
+     docs/img/model-in-classic-gis.svg isn't shown: it carries counts from 6 Dec and docs/ isn't served). Coordinates:
+     CLAUDE.md invariants 1, 2, 10, 11 and "Geodetic integrity"; js/epsgtools.js (the choice and when it asks),
+     js/areabudget.js (the equal-area overlay), js/datapack.js (what the pack holds and its licence rule). -->
+</head>
+<body>
+<header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<div class="docs">
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All docs pages</a></nav>
+<main>
+<p class="draft">Draft, December 2026.</p>
+<h1>For GIS specialists</h1>
+<p class="lead">What Tobler does in terms you already use, how it handles coordinates and measurement, and how to take a result into your own GIS and check it.</p>
+
+<h2 id="classic">In classic GIS terms</h2>
+<div class="scroll"><table class="wrap">
+  <tr><th>Tobler</th><th>The operation</th><th>Where it differs, on purpose</th></tr>
+  <tr><td>Site</td><td>The input feature. A point or line is buffered to a footprint.</td><td>If no outline is found, a search area stands in and every result says so.</td></tr>
+  <tr><td>Check: count by distance</td><td>Select by location within a distance, plus near.</td><td>The distance is a search reach, not a protection buffer or a predicted extent of effect.</td></tr>
+  <tr><td>Check: classes</td><td>Intersect and tabulate area.</td><td>Shares are of the site's area, worked out in an equal-area projection.</td></tr>
+  <tr><td>Check: inside a zone</td><td>Point-in-polygon or intersect against a published zone.</td><td>A published zone is used as drawn. Tobler doesn't buffer and call it a zone.</td></tr>
+  <tr><td>Check: value at site</td><td>Sample a raster or grid.</td><td></td></tr>
+  <tr><td>Distance bands</td><td>Multiple ring buffer.</td><td>For reporting. Never a risk class.</td></tr>
+  <tr><td>On site, at edge, outside</td><td>Spatial predicates: within, crosses, contains, plus a 50 m adjacency test.</td><td>Decided once, by one module. An overlap under 1 m² is a touch.</td></tr>
+  <tr><td>Topic</td><td>A theme field every result is grouped by.</td><td></td></tr>
+  <tr><td>Developable area</td><td>Buffer and erase, in a fixed order.</td><td>Soft constraints are measured, not erased.</td></tr>
+  <tr><td>A failed service</td><td>An empty selection.</td><td>Recorded as not checked, with the reason. Never as zero features.</td></tr>
+</table></div>
+
+<h2 id="crs">Coordinates</h2>
+<ul>
+  <li><strong>Stored in WGS 84</strong> longitude and latitude.</li>
+  <li><strong>Web Mercator is for drawing the map only.</strong> Nothing is measured in it.</li>
+  <li><strong>One presentation CRS per run</strong>, chosen in code from where the site is: the country's standard grid where it has one, otherwise WGS 84 / UTM. Report maps, coordinate tables and the data pack's project all use it, and the run records it with the operation that reaches it.</li>
+  <li><strong>Datum transformations come from the EPSG registry</strong>, chosen for where the data is: only operations whose area of use contains the place, best stated accuracy first. The run records the operation's code, accuracy and direction.</li>
+  <li><strong>Tobler asks when the choice matters.</strong> If the best operation it can apply is too coarse, or its accuracy isn't stated, the layer waits for you.</li>
+  <li><strong>Grid-based transformations aren't applied.</strong> Tobler uses parameter-based operations (geocentric translations, Position Vector, Coordinate Frame, Molodensky). In Great Britain that means OSGB36 to WGS 84 by EPSG:1314, good to about 2 m, not OSTN15. The result says when a better grid-based operation exists.</li>
+  <li><strong>A file with no CRS</strong> is read on a stated guess (British National Grid from the size of the numbers, for example). An unrecognised datum is flagged, not passed off as exact.</li>
+</ul>
+<p class="note">ED50 and WGS 84 differ by over 100 m in the North Sea. A boundary that arrives without its datum is the commonest way for a screen to be quietly wrong. Send the <code>.prj</code>.</p>
+
+<h2 id="measure">Measurement</h2>
+<ul>
+  <li><strong>Distances are geodesic</strong>, edge to edge, from the site's boundary. A feature inside or touching is at 0 and reads as on the site or at its edge, never "0 km".</li>
+  <li><strong>Areas and overlays</strong> are worked out in a Lambert azimuthal equal-area projection centred on the site.</li>
+  <li><strong>Membership uses real boundaries.</strong> Which nation, council, province or state a site is in comes from the statistical agencies' outlines (ONS, CBS, ABS). A bounding box only narrows the search.</li>
+  <li><strong>The record is metric.</strong> Imperial and nautical units are display, converted in code with exact factors.</li>
+  <li><strong>Precision follows the source.</strong> Screening map sheets carry ticks, not grid lines, and say that boundaries may have been generalised.</li>
+</ul>
+
+<h2 id="queries">The queries behind a check</h2>
+<ul>
+  <li><strong>Sources</strong> are public ArcGIS REST and OGC services found through the catalogue, plus OpenStreetMap, read from Tobler's own weekly copy where the site is inside it and from Overpass otherwise.</li>
+  <li><strong>Completeness is recorded per query:</strong> complete, capped (the server stopped at its record limit, so the features are a sample in the server's order, not the nearest), partial (pages or regions missing) or failed.</li>
+  <li><strong>Services generalise.</strong> Many simplify geometry to the extent requested, so a feature found by a wide search can be hundreds of metres out. Tobler fetches what it measures over a box sized to the measurement.</li>
+  <li><strong>Identity.</strong> Features become one real-world thing by shared code within a layer, or across layers that declare the same code scheme; otherwise by the same shape, or a proper name plus touching. Titles and class labels are never names. Different codes never merge.</li>
+  <li><strong>The publisher's server reprojects.</strong> Features arrive in WGS 84 as the service returned them. Tobler doesn't second-guess that shift, and the data pack links the service so you can.</li>
+</ul>
+
+<h2 id="pack">Taking a result into your own GIS</h2>
+<p>From a run's report page, <strong>Download data</strong> gives one zip:</p>
+<div class="scroll"><table class="wrap">
+  <tr><th>In the pack</th><th>What it is</th></tr>
+  <tr><td>GeoPackage</td><td>The site, the distance bands and the features found, with the checks, flags and sources as tables.</td></tr>
+  <tr><td>CSV</td><td>The same tables.</td></tr>
+  <tr><td>QGIS project</td><td>Opens in the run's presentation CRS, with every service the run read connected.</td></tr>
+  <tr><td>Run record</td><td>The run as data: every query, setting, distance and version.</td></tr>
+  <tr><td>README</td><td>What's in the pack, the licences and the attribution lines.</td></tr>
+</table></div>
+<p>Features from openly licensed layers are copied in. Others go as links to the publisher's service, unless you tick the box to copy them too, and then each copy says its licence class. Geometry is in WGS 84, as stored.</p>
+
+<h2 id="own">Using your own layers</h2>
+<ul>
+  <li><strong>A file:</strong> GeoJSON, KML, KMZ or a shapefile (zipped or as its parts).</li>
+  <li><strong>A feature from a map service:</strong> paste an ArcGIS REST address and pick the feature on the map. The site keeps the geometry and where it came from.</li>
+  <li><strong>A secured service:</strong> sign in with ArcGIS. The token stays in memory in your browser and goes only to the service.</li>
+</ul>
+<p>A layer you bring in is labelled as yours, held to the run's distances, and never quietly becomes a check's source.</p>
+
+<h2 id="check">Checking Tobler's work</h2>
+<ol>
+  <li>Open the data pack's QGIS project.</li>
+  <li>Pick a flag and find its evidence in the features table by its id.</li>
+  <li>Measure from the site's edge to the feature in the project's CRS. It should agree with the run to within the source's precision.</li>
+  <li>Compare against the publisher's live layer, which is already connected. A difference usually means the service has been updated since the run, or returned a generalised shape.</li>
+</ol>
+<p>If it doesn't agree and you can't see why, send the run's link to <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>. That's a fault I want to know about.</p>
+
+<p class="next">Next: <a href="constraints-screen.html">the constraints screen</a>, or <a href="checks.html">what's checked, by country</a>.</p>
+</main>
+</div>
+<script type="module" src="nav.js"></script>
+</body>
+</html>
