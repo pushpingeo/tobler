@@ -149,7 +149,7 @@ await test("through the share link, two same-title layers still never share a ch
   // A check's features keep a map id only where the shape travels: England's Old Mill (E1) isn't in the link.
   assert.deepEqual(r.checks.map((c) => c.features.map((f) => f.fid ?? null)), [[null], ["E2"]]);
   // A link carries no entity ids; reading it gives each check row a local one, so rows are never folded by name.
-  assert.ok(!/"e:(atlas|osm)/.test(JSON.stringify(link)), "no run entity ids in a link");
+  assert.ok(!/"e:(atlas|osm)/.test(JSON.stringify(link.tobler_run.checks)), "no run entity ids on a link's checks");
   assert.ok(r.checks.every((c) => c.features.every((f) => /^link:/.test(f.entity))));
   assert.equal(r.evidence_total, 3); assert.equal(r.evidence_lines, 3);
   assert.equal(runJoins(link).legacy, false);

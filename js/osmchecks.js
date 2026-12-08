@@ -164,7 +164,7 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
       if (!def.match(t)) continue;
       const geometry = elementGeometry(el, def.line);
       if (!geometry) continue;
-      if (def.line && !(t.name || t["name:en"] || t.ref)) allUnnamed.push({ geometry, key: `${el.type}/${el.id}` });
+      if (def.line && !(t.name || t["name:en"] || (t.ref && def.name(t) === t.ref))) allUnnamed.push({ geometry, key: `${el.type}/${el.id}` });
       else if (def.apart) { const nm = String(t.name || t["name:en"] || def.name(t)).toLowerCase(); (allNamed.get(nm) || allNamed.set(nm, []).get(nm)).push({ geometry, key: `${el.type}/${el.id}` }); }
       let d;
       try { d = geometryDistanceKm(site.geometry, geometry); } catch { continue; }
@@ -172,7 +172,10 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
       const name = t.name || t["name:en"] || def.name(t);
       const extra = Object.fromEntries(["voltage", "operator", "ref", "highway", "substance", "amenity", "usage"].filter((f) => t[f]).map((f) => [f, t[f]]));
       // A stock name ("Reservoir", "Wind turbine") says what it is, not which one: never a reason to count two as one.
-      features.push({ name, ...(t.name || t["name:en"] || t.ref ? {} : { unnamed: true }), distance_km: Math.round(d * 1000) / 1000, around_site: false, extra, geometry, coverage: null,
+      // A ref is a name only where the kind's name is its ref (a road's "A9"); a power line's or turbine's ref ("ZA",
+      // "22") isn't in its stock name, so it doesn't make two of them one (Fable, step 5 review).
+      const proper = t.name || t["name:en"] || (t.ref && name === t.ref);
+      features.push({ name, ...(proper ? {} : { unnamed: true }), distance_km: Math.round(d * 1000) / 1000, around_site: false, extra, geometry, coverage: null,
         osm: `${el.type}/${el.id}` });
     }
     features.sort((a, b) => a.distance_km - b.distance_km);

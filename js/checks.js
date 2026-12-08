@@ -318,13 +318,16 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   const kept = groups.map((g) => {
     const parts = g.members.map((i) => items[i]).sort(ahead);
     const head = parts[0];
-    const out = { ...head, code: head.code || parts.find((x) => x.code)?.code || null, part_keys: [...new Set(parts.flatMap((x) => x.part_keys))],
+    // The entity is named by its first properly named part (a title or stock name only when none has a name), and
+    // sits at its nearest part (Fable: "Wyville Ridge SAC" lost to the layer's title 3 m nearer).
+    const named = head.unnamed ? parts.find((x) => !x.unnamed && x.name) : null;
+    const out = { ...head, ...(named ? { name: named.name, unnamed: false } : {}), code: head.code || parts.find((x) => x.code)?.code || null, part_keys: [...new Set(parts.flatMap((x) => x.part_keys))],
       // Every member's candidate or OSM id, so the run can find each part's evidence row (fault 64: the analyst and a
       // flag see the entity once, the map keeps every part).
       part_refs: parts.map((x) => (x.cid ? { cid: x.cid } : x.osm_key ? { osm_key: x.osm_key } : null)).filter(Boolean) };
     delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km; delete out.kept_with; delete out.strand;
+    out.same_by = parts.length > 1 ? [...g.why] : undefined;
     if (parts.length > 1) {
-      out.same_by = [...g.why];
       // Every part's source travels with the entity (invariant 5): a cross-layer entity has more than one.
       out.other_parts = parts.slice(1).map((x) => ({ dataset: x.dataset, publisher: x.publisher, name: x.name, distance_km: x.distance_km, ...(x.layer === head.layer ? { same_layer: true } : {}) }));
     }

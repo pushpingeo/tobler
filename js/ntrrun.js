@@ -221,6 +221,7 @@ export function traceResult(flags, evidence, d, { checks = [], sea = null, relev
   // A row that is itself a check's listed feature (another check counted it on its own) is cited as itself.
   const heads = new Set((checks || []).flatMap((c) => (c.features || []).map((f) => String(f.fid || "").toUpperCase())));
   for (const c of checks || []) for (const f of c.features || []) for (const pf of f.part_fids || []) if (f.fid && !heads.has(String(pf).toUpperCase())) headOf.set(String(pf).toUpperCase(), f.fid);
+  const partsOf = new Map((checks || []).flatMap((c) => (c.features || []).filter((f) => f.fid && f.part_fids?.length).map((f) => [String(f.fid).toUpperCase(), f.part_fids])));
   const raw = new Map(); // traced flag → the analyst's own flag, for its what and concern
   const all = (flags || []).map((flag) => {
     const refs = (Array.isArray(flag.evidence) ? flag.evidence : []).map((e) => { const id = String(refOf(e) || "").trim().replace(/^\[|\]$/g, "").toUpperCase(); return headOf.has(id) ? headOf.get(id) : e; });
@@ -235,7 +236,8 @@ export function traceResult(flags, evidence, d, { checks = [], sea = null, relev
       ...(relevance ? {} : { confidence: CONF_ORDER[flag.confidence] != null ? flag.confidence : "low",
         severity: SEV_ORDER[flag.severity] != null ? flag.severity : null }), why: flag.why || "",
       next_step: String(flag.next_step || "").trim(), evidence: traced,
-      fids: traced.map((e) => e.fid).filter(Boolean), nearest_km: dists.length ? Math.min(...dists) : null, traced: traced.length, untraced: ev.length - traced.length,
+      // Every part of a cited entity, so the map highlights and the link keeps each part's shape (Fable, step 5).
+      fids: [...new Set(traced.flatMap((e) => (e.fid ? [e.fid, ...(partsOf.get(String(e.fid).toUpperCase()) || [])] : [])))], nearest_km: dists.length ? Math.min(...dists) : null, traced: traced.length, untraced: ev.length - traced.length,
       ...(ev.length > traced.length ? { untraced_refs: ev.filter((e) => !e.traced).map((e) => `${e.ref || "?"} (${e.why})`) } : {}),
     };
   }).map((f, i) => (raw.set(f, (flags || [])[i]), f));
@@ -772,7 +774,7 @@ export async function fetchLayers(run) {
       checked.push({ evidence: kind, dataset: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, result: a.features.length ? "features" : a.meta.capped ? "not checked" : "none found", ...(!a.features.length && a.meta.capped ? { why: "Only a sample came back from OpenStreetMap here, and none of it is within reach, so this isn't a clear none." } : {}), count: a.features.length, within_km: a.meta.fetched_km, checked_at: a.meta.checked_at, via: a.meta.via, ...(a.meta.data_as_of ? { data_as_of: a.meta.data_as_of } : {}), check: plan.check.id, query });
       // An OSM row is held by its kind and id: one element can be two kinds (a port and a ferry terminal), and the
       // rows' titles still join a few outputs until step 4 (Fable, step 3 review).
-      for (const f of a.features || []) if (f.osm) { f.osm_key = `${kind}|${f.osm}`; f.part = `osm:${f.osm_key}`; }
+      for (const f of a.features || []) { if (f.osm) { f.osm_key = `${kind}|${f.osm}`; f.part = `osm:${f.osm_key}`; } if (!f.bbox && f.geometry) { try { f.bbox = turf.bbox({ type: "Feature", properties: {}, geometry: f.geometry }); } catch { /* no box: measured as before */ } } }
       capture(a.features.map((f) => ({ name: f.name, type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f), osm: f.osm_key,
         source: { title: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, url: `https://www.openstreetmap.org/${f.osm}` } })), { theme: topicOf(plan.check.topic), query });
     }
@@ -925,18 +927,21 @@ export function traceChecks(run) {
   for (const r of checkResults) {
     if (r.members) {
       fromMembers.add(r.id);
-      r.features = r.members.map((m) => {
+      r.features = r.members.map((m, i) => {
         // By candidate id or OSM id (the entity, steps 2 and 3): two same-named points at one distance are two rows. A
         // member with neither falls back to title, name and distance.
         const byCid = partFid(run.idFid, m);
         const p = byCid ? { fid: byCid } : m.query ? fidOf.get(`${m.query}|${norm(m.name)}|${round(m.distance_km, 3)}`) : null;
-        const entity = entityOf(m.part_keys, run.idsSetAside);
+        // A counted row with no publisher or OSM id still stands alone on the card: it gets a row id (never folded by name).
+        const entity = entityOf(m.part_keys, run.idsSetAside) || `row:${r.id}#${i}`;
         // The entity's other parts, by their map ids (the entity, step 5): a flag citing a part cites the entity once,
         // and the analyst reads it once ("one site in N parts").
         const partFids = [...new Set((m.part_refs || []).map((x) => partFid(run.idFid, x)).filter((f) => f && f !== p?.fid))];
         if (entity) for (const fid of [p?.fid, ...partFids].filter(Boolean)) { const row = rowByFid.get(fid); if (row && !(row.entities ||= []).includes(entity)) row.entities.push(entity); }
         return { ...(p ? { fid: p.fid } : {}), ...(entity ? { entity } : {}), ...(partFids.length ? { part_fids: partFids } : {}),
-          ...(m.other_parts?.some((x) => x.same_layer) ? { more_parts: m.other_parts.filter((x) => x.same_layer).length } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
+          // "In N parts" only where the parts are one thing by the rules: a network layer's old grouping is a ring of
+          // parcels, not a site (Fable); a line's pieces are pieces.
+          ...(m.other_parts?.some((x) => x.same_layer) && !(m.same_by || []).some((w) => /^network/.test(w)) ? { more_parts: m.other_parts.filter((x) => x.same_layer).length, ...((m.same_by || []).includes("strand") ? { parts_are: "pieces" } : {}) } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
           ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}) };
       });
       delete r.members;
@@ -957,8 +962,8 @@ export function traceChecks(run) {
     for (const r of g.results) {
       // The entities the check counted, once each, nearest first (the entity, step 5; fault 64: the Garvary judgement read
       // an SPA's second part as a second SPA). Every evidence row only where a check has no list of what it counted.
-      const counted = fromMembers.has(r.id) && r.features?.length && r.features.every((f) => f.fid) ? r.features.map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), more_parts: f.more_parts })) : null;
-      const parts = (f) => (f.more_parts ? ` (one site in ${f.more_parts + 1}${r.capped ? " or more" : ""} parts; this is the nearest)` : "");
+      const counted = fromMembers.has(r.id) && r.features?.length && r.features.every((f) => f.fid) ? r.features.map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), more_parts: f.more_parts, parts_are: f.parts_are })) : null;
+      const parts = (f) => (f.more_parts ? ` (${f.parts_are === "pieces" ? "one line" : "one site"} in ${f.more_parts + 1}${r.capped ? " or more" : ""} ${f.parts_are === "pieces" ? "pieces" : "parts"}; this is the nearest)` : "");
       const near = r.state === "found" && r.answer === "count_by_band" ? (counted || onceEach((featsOf.get(r.id) || []).filter((f) => f.distance_km <= (r.reach_km ?? 0) + 1e-9 || f.surrounds)
         .sort((a, b) => a.distance_km - b.distance_km))).map((f) => `${nameOf(f)}${parts(f)}`).slice(0, 3) : [];
       // Every source the check used (a UK check may read four nations' layers and JNCC's), titles only.
@@ -1244,9 +1249,10 @@ export async function reassess({ record, km, skill, callClaude: call, now = () =
   const bandsBy = legacy ? { distances: d } : run;
   const evAll = evidenceWithin(record, km).map((f) => {
     const p = f.properties;
-    return { ref: p.fid, name: p.name, type: p.type, theme: topicOf(p.theme), distance_km: p.distance_km, band: bandOf(p, bandsBy), ...(p.in_search_area ? { in_search_area: whereText(p) } : {}), dataset: p.dataset, publisher: p.publisher, licence: p.licence, checked: p.checked_at, ...(p.details ? { details: p.details } : {}) };
+    return { ref: p.fid, name: p.name, type: p.type, theme: topicOf(p.theme), distance_km: p.distance_km, band: bandOf(p, bandsBy), ...(p.entities ? { entities: p.entities } : {}), ...(p.queries ? { queries: p.queries } : {}), ...(p.in_search_area ? { in_search_area: whereText(p) } : {}), dataset: p.dataset, publisher: p.publisher, licence: p.licence, checked: p.checked_at, ...(p.details ? { details: p.details } : {}) };
   });
-  const ev = sameLines(evAll);
+  // Lines by entity or query (js/lines.js); the ids themselves never reach the model.
+  const ev = sameLines(evAll).map(({ entities, queries, ...x }) => x);
   const insideOnly = km === 0 && isArea(record.features.find((f) => f.properties.role === "site"));
   const where = insideOnly ? "inside the area (inside it or touching its edge)" : `within ${km} km of the footprint edge`;
   const message = [

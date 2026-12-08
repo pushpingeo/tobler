@@ -719,7 +719,7 @@ export function showRunOnMap(record, { fit = true, instant = false } = {}) {
       ...(p.in_search_area ? { in_search_area: true, ...(p.coverage != null ? { coverage: p.coverage } : {}), ...(p.side ? { side: p.side } : {}) } : {}), distance_km: p.distance_km, area_km2: p.area_km2 ?? null, dataset: p.dataset, publisher: p.publisher, licence: p.licence || "",
       ...(p.role === "added" ? { added: true } : {}), ...(p.surrounds || p.in_search_area ? {} : relationPart(p)),
       // Which answers held it (the entity, step 4): the key's list groups a feature's parts by these, not by title.
-      ...(p.queries ? { queries: p.queries } : {}),
+      ...(p.queries ? { queries: p.queries } : {}), ...(p.entities ? { entities: p.entities } : {}),
     } });
   }
   W.shownRun = r.id;

@@ -97,7 +97,9 @@ export const layerKey = (s) => (s?.atlas_id ? `atlas:${s.atlas_id}` : s?.query &
 // entity; else the same name from the same answer (any query in common); else, with no ids at all (the conversation's
 // own finds, a class list), the same name and layer name, as before step 4. Two entities are never one.
 export function sameFeatureInParts(a, b, layerName = (x) => String(x.dataset || x.publisher || "")) {
-  if (a.entity || b.entity) return !!a.entity && a.entity === b.entity;
+  // A row can be in several checks' entities (evidence rows carry entities, plural): one in common is enough.
+  const ea = [a.entity, ...(a.entities || [])].filter(Boolean), eb = [b.entity, ...(b.entities || [])].filter(Boolean);
+  if (ea.length || eb.length) return ea.some((e) => eb.includes(e));
   if (!a.name || String(a.name).toLowerCase() !== String(b.name || "").toLowerCase()) return false;
   const qa = a.queries || [], qb = b.queries || [];
   if (qa.length || qb.length) return qa.some((q) => qb.includes(q));

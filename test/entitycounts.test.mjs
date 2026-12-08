@@ -168,4 +168,42 @@ await test("a network layer keeps today's merging until the statement step; item
   assert.equal(K.fromSources(nnn, [{ source: { ...zh, kind: "network" }, features: chain, meta: meta("ZH NNN") }], LADDER).count, 2);
 });
 
+await test("Fable's finished-step review: refs, heads, flags, lines and speed", async () => {
+  // A power line's ref isn't its name: two crossing 132 kV lines with refs ZA and XB, no shared node, are two rows.
+  const els = { elements: [way(901, { power: "line", voltage: "132000", ref: "ZA" }, [[-4.42, 57.985], [-4.34, 57.985]]),
+    way(902, { power: "line", voltage: "132000", ref: "XB" }, [[-4.38, 57.97], [-4.38, 58.0]])] };
+  const lines = (await osmAnswers({ wants: new Map([["power line", 2]]), site, query: async () => els })).get("power line").features;
+  assert.equal(lines.length, 2);
+  assert.ok(lines.every((f) => f.unnamed));
+  // The head takes a proper name over a nearer stand-in.
+  const sac = plan("bio.sac"), [ne, ns] = sac.check.sources;
+  const g = sq(5, 0.5);
+  const r = K.fromSources(sac, [{ source: ne, features: [{ ...feat("Special Areas of Conservation (England)", 0.412, {}, { geometry: g }), unnamed: true }], meta: meta("NE") },
+    { source: ns, features: [feat("Wyville Ridge SAC", 0.415, {}, { geometry: g })], meta: meta("NS") }], LADDER, { sameShape: () => true });
+  assert.equal(r.count, 1);
+  assert.equal(r.members[0].name, "Wyville Ridge SAC");
+  assert.equal(r.members[0].distance_km, 0.412);
+  // A flag citing a part keeps every part's map id; re-assess reads a three-part entity as one line.
+  const ev = ["E1", "E2", "E3"].map((fid, i) => ({ type: "Feature", geometry: null, properties: { fid, name: "Moss", distance_km: i, dataset: "d", entities: ["e:atlas:x|ID=1"] } }));
+  const check = { id: "c", features: [{ fid: "E1", name: "Moss", distance_km: 0, part_fids: ["E2", "E3"], more_parts: 2 }] };
+  const { flags } = traceResult([{ risk: "x", theme: "biodiversity", evidence: ["E3"] }], ev, { bands: LADDER }, { checks: [check] });
+  assert.deepEqual(flags[0].evidence.map((e) => e.fid), ["E1"]);
+  assert.deepEqual([...flags[0].fids].sort(), ["E1", "E2", "E3"]);
+  const { sameLines } = await import("../js/ntrrun.js");
+  assert.equal(sameLines(ev.map((f) => ({ ...f.properties, ref: f.properties.fid }))).length, 1);
+  // Speed: 1,500 same-named features with boxes, scattered, group in well under a second.
+  const many = Array.from({ length: 1500 }, (_, i) => ({ layer: "osm:x", name: "Wind turbine", geometry: pt(i * 0.3), bbox: [i * 0.3 * KM, 52, i * 0.3 * KM, 52] }));
+  const t0 = Date.now();
+  assert.equal(I.groupEntities(many).length, 1500);
+  assert.ok(Date.now() - t0 < 1000, `${Date.now() - t0} ms`);
+});
+
+await test("a network layer's old grouping never reads as one site in parts (Fable)", async () => {
+  const { answerLayerChecks, traceChecks } = await import("../js/ntrrun.js");
+  const title = "Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)";
+  const r = K.fromSources(nnn, [{ source: { ...zh, kind: "network" }, features: [0, 0.3, 0.45].map((km) => feat(title, km, {}, { unnamed: true, geometry: sq(km * 40, 0.1) })), meta: meta("ZH NNN") }], LADDER);
+  assert.equal(r.count, 1);
+  assert.ok((r.members[0].same_by || []).some((w) => /^network/.test(w)), "grouped by the old rule, and says so");
+});
+
 console.log(`${passed} entity count tests passed`);
