@@ -4,6 +4,11 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 ## 8 Dec 2026: tidy small items (A4 and group C)
 One line per item, newest first.
+- **No WebGL, a plain message (C9, fault 10).** Before, MapLibre threw while making the map and every later part of the
+  page failed to start (a blank screen). Now `initMap` tests for WebGL first and catches the throw: a box where the map
+  would be says the map can't be shown, why, and what to try; the rest of the page starts; the message box is off and
+  says why. The conversation isn't kept working without a map: sending needs the drawing tool, and places are drawn and
+  shown on the map, so a half-working Tobler would mislead. `scripts/browser-nowebgl.mjs` checks it, desktop and phone.
 - **A plain "page not found" (C8, fault 31).** `404.html` at the root: a heading, one sentence and a link home (to
   `/tobler/` on GitHub Pages, which serves it by itself). tobler-web's `not_found_handling` goes from `none` (an empty
   404) to `404-page`; `/runs` and `/hosted` still answer from the Worker. No new cost.

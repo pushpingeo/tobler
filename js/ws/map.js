@@ -81,11 +81,30 @@ function placeControls() {
   map.addControl(scaleCtl, "bottom-right");
   if (!phone) { zoomCtl = zoomCtl || new maplibregl.NavigationControl({ showCompass: false }); map.addControl(zoomCtl, "bottom-right"); }
 }
+// No WebGL, no map (fault 10, 8 Dec): MapLibre throws while making the map, which stopped every later part of the page
+// from starting and left a blank screen. Say so plainly where the map would be, and let the rest of the page start.
+const hasWebGL = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+function noMap(why) {
+  const box = document.createElement("div");
+  box.className = "no-map"; box.setAttribute("role", "alert");
+  box.innerHTML = `<p><b>The map can't be shown in this browser.</b></p><p>Tobler draws its map with WebGL, which ${esc(why)}. ` +
+    "Tobler can't work without it. Try turning on hardware acceleration in the browser's settings, updating the " +
+    "browser, or another browser or device.</p>";
+  document.getElementById("map").replaceChildren(box);
+  W.noMap = true;
+  // The conversation needs the map (places are drawn and shown on it), so the box says why it's off rather than
+  // taking a message and doing nothing.
+  const say = document.getElementById("say");
+  if (say) { say.disabled = true; say.placeholder = "The map can't start in this browser, so Tobler can't run here"; }
+}
 export function initMap() {
-  map = new maplibregl.Map({
-    container: "map", style: BASEMAP, center: [8, 30], zoom: 1.6, attributionControl: false,
-    boxZoom: false, // Shift-drag rotates a selected shape instead
-  });
+  if (!hasWebGL()) return noMap("this browser has switched off or doesn't support");
+  try {
+    map = new maplibregl.Map({
+      container: "map", style: BASEMAP, center: [8, 30], zoom: 1.6, attributionControl: false,
+      boxZoom: false, // Shift-drag rotates a selected shape instead
+    });
+  } catch (e) { map = null; return noMap(`couldn't start here (${String(e?.message || e).slice(0, 80)})`); }
   scaleCtl = new maplibregl.ScaleControl({ unit: U.UNIT_SETS[U.getUnits()].scale });
   placeControls();
   NARROW.addEventListener("change", () => { phone = NARROW.matches; placeControls(); });
