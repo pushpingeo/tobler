@@ -1156,7 +1156,8 @@ await test("the UK pack on land: flood zones and farmland by share of the site, 
   // The contamination checks carry one caveat, shown once on the card and in the report.
   assert.ok(by["ground.landfill"] && by["community.radon"]);
   const view = K.checksView(r);
-  assert.deepEqual(view.caveats, ["An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search."]);
+  // Residential land carries its own (8 Dec: it isn't a check for homes), shown whenever it runs, none included.
+  assert.deepEqual(view.caveats, ["This isn't a check for homes: farmhouses and cottages often aren't mapped as residential land.", "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search."]);
   // OpenStreetMap answered with nothing here: none found, from OpenStreetMap, never a must.
   const pl = by["material.power-lines"];
   assert.equal(pl.state, "none");
@@ -1321,7 +1322,7 @@ await test("the developable area: the skill's rules for the asset type, the chec
   assert.ok(!row2("buildings"));
   assert.equal(row2("flood-zone-3").kind, "soft");
   assert.ok(row2("homes").ha > row("homes").ha);
-  assert.ok(b2.changes.some((c) => /Homes: 100 m, as you asked \(default 50 m\)/.test(c)));
+  assert.ok(b2.changes.some((c) => /Residential land: 100 m, as you asked \(default 50 m\)/.test(c)));
   assert.ok(head2.your_changes.length === 3);
   // The one input for distances (package A): "keep 80 m from homes" is the homes buffer, and no search changes;
   // "look out to 5 km" means nothing to an area budget, and says so.
@@ -1331,7 +1332,7 @@ await test("the developable area: the skill's rules for the asset type, the chec
   assert.equal([...b3.rows, ...b3.soft].find((x) => x.id === "homes").buffer_m, 80);
   assert.equal(r3.checks.find((c) => c.id === "community.homes").reach_km, 0.08, "the homes check looks only as far as its buffer");
   assert.equal(r3.checks.find((c) => c.id === "bio.national-sites")?.reach_km ?? 0, r.checks.find((c) => c.id === "bio.national-sites")?.reach_km ?? 0, "no other reach moved");
-  assert.match(r3.reach.changes.map((c) => c.line).join(" "), /Homes: 80 m, as you asked \(default 50 m\)/);
+  assert.match(r3.reach.changes.map((c) => c.line).join(" "), /Residential land: 80 m, as you asked \(default 50 m\)/);
   assert.match(r3.reach.not_used[0].why, /each deduction's buffer/);
   assert.deepEqual(r3.inputs.distances, [{ what: "homes", value: 80, unit: "m" }, { what: "all", value: 5, unit: "km" }]);
   // A point or a search area is refused politely.

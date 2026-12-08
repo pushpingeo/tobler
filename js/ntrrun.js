@@ -205,7 +205,7 @@ function resolveRef(e, byFid, byCheck, d, sea) {
   if (c && c.state === "found") {
     const km = checkKm(c, sea);
     const srcs = (c.sources?.length ? c.sources : c.source ? [c.source] : []).filter((x) => x?.dataset && x.state !== "not_checked");
-    return { ref: c.id, check: c.id, ...(FROM_VALUES[c.id] ? { from_values: FROM_VALUES[c.id] } : {}), name: `${c.label}: ${K.checkLine(c)}`.slice(0, 200), distance_km: km, band: km == null ? null : km === 0 ? (c.search_area ? SEARCH_BAND : "on site") : runBand(km, d),
+    return { ref: c.id, check: c.id, ...(FROM_VALUES[c.id] ? { from_values: FROM_VALUES[c.id] } : {}), name: `${c.label}: ${K.checkLine(c)}`.slice(0, 320), distance_km: km, band: km == null ? null : km === 0 ? (c.search_area ? SEARCH_BAND : "on site") : runBand(km, d),
       dataset: srcs.map((x) => x.dataset).join("; "), publisher: [...new Set(srcs.map((x) => x.publisher).filter(Boolean))].join("; "),
       licence: [...new Set(srcs.map((x) => x.licence).filter(Boolean))].join("; "), checked: srcs[0]?.checked_at || null, traced: true };
   }
@@ -1267,7 +1267,7 @@ export async function reassess({ record, km, skill, callClaude: call, now = () =
     run.site.role === "search_area" ? "The site's outline wasn't found, so this is a search area: evidence marked \"in the search area\" may or may not be on the site. Say \"in the search area\" with the share it covers (coverage), never \"on site\"." : null,
     legacy ? `Distances now: ${runDistancesLine({ distances: d })}.` : `Distances now: findings within ${kmText(km)} of the site's edge. In the original run ${reachLine(run.reach)}; the checks below keep those reaches.`,
     `Evidence ${insideOnly ? "inside the area" : `within ${km} km`} (${ev.length} things; "rows": N means one thing found as N rows (a site in parts, a stream in several ways) or N features from one source with the same name and band, and "ref" is the nearest of them):\n${JSON.stringify(ev)}`,
-    run.checks?.length ? `The checks (cite one that found something by its id in square brackets):\n${run.checks.map((c) => `- [${c.id}] ${c.label}: ${K.checkLine(c)}`).join("\n")}` : null,
+    run.checks?.length ? `The checks (cite one that found something by its id in square brackets):\n${run.checks.map((c) => `- [${c.id}] ${c.label}: ${K.checkLine(c, { caveat: true })}`).join("\n")}` : null,
     `What the original run checked:\n${JSON.stringify(run.checked.map((c) => ({ dataset: c.dataset, publisher: c.publisher, result: c.result, ...(c.why ? { why: c.why } : {}) })))}`,
     `Gaps from the original run:\n${JSON.stringify(run.data_gaps)}`,
     insideOnly
@@ -1594,7 +1594,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         checked: r.checked.map((c) => ({ dataset: c.dataset, publisher: c.publisher, result: c.result, ...(c.count ? { count: c.count } : {}), ...(c.why ? { why: c.why.slice(0, 160) } : {}) })),
         data_gaps: r.data_gaps.map(gapWords),
         // In the reader's units with the metric value beside each distance: the agent quotes, never converts (package C).
-        ...(r.checks ? { checks: r.checks.map((c) => `${c.label}${c.must ? " (must)" : ""}: ${K.checkLine(c, { units: U.getUnits(), both: true })}`) } : {}),
+        ...(r.checks ? { checks: r.checks.map((c) => `${c.label}${c.must ? " (must)" : ""}: ${K.checkLine(c, { units: U.getUnits(), both: true, caveat: true })}`) } : {}),
         ...(r.sea ? { sea: seaLines(r.sea) } : {}),
         ...(r.elevation ? { elevation: elevationLine(r.elevation, r.elevation.significance) } : {}),
         ...(r.offer?.items?.length ? { offered_after_run: r.offer.items.map((x) => ({ id: x.id, for: x.label, dataset: x.dataset.title, publisher: x.dataset.publisher, licence: x.dataset.licence_short, state: x.state })) } : {}),

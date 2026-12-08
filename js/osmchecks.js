@@ -22,7 +22,7 @@ export const OSM_KINDS = {
   railway: { sel: ['way["railway"="rail"]'], match: (t) => t.railway === "rail", name: () => "Railway", line: true },
   aerodrome: { sel: ['nwr["aeroway"="aerodrome"]'], match: (t) => t.aeroway === "aerodrome", name: () => "Aerodrome" },
   "wind turbine": { sel: ['node["power"="generator"]["generator:source"="wind"]'], match: (t) => t.power === "generator" && t["generator:source"] === "wind", name: () => "Wind turbine" },
-  homes: { sel: ['nwr["landuse"="residential"]'], match: (t) => t.landuse === "residential", name: () => "Homes (residential land)", byName: true },
+  homes: { sel: ['nwr["landuse"="residential"]'], match: (t) => t.landuse === "residential", name: () => "Residential land", byName: true },
   school: { sel: ['nwr["amenity"~"^(school|kindergarten|college)$"]'], match: (t) => /^(school|kindergarten|college)$/.test(t.amenity || ""), name: (t) => cap(t.amenity) },
   "health care": { sel: ['nwr["amenity"~"^(hospital|clinic|nursing_home)$"]', 'nwr["social_facility"="nursing_home"]'],
     match: (t) => /^(hospital|clinic|nursing_home)$/.test(t.amenity || "") || t.social_facility === "nursing_home", name: (t) => (t.amenity === "hospital" ? "Hospital" : t.amenity === "clinic" ? "Clinic" : "Care home") },

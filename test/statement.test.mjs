@@ -158,3 +158,14 @@ await t("the run card counts lines as the link does: a row in two entities is on
   const src = (await import("node:fs")).readFileSync(new URL("../js/ws/runcard.js", import.meta.url), "utf8");
   assert.ok(/lineKeys\(/.test(src) && !/lineKey\(f\.properties\)/.test(src));
 });
+
+await t("residential land (8 Dec): the caveat goes in the line only where asked (pack, analyst, MCP), never twice, never on not checked", () => {
+  const c = { id: "community.homes", label: "Residential land (OpenStreetMap)", state: "none", answer: "count_by_band", reach_km: 0.5, count: 0, bands: [],
+    caveat: "This isn't a check for homes: farmhouses and cottages often aren't mapped as residential land." };
+  const st = statementOf(c);
+  assert.equal(line(st), "none found within 500 m");
+  assert.equal(line(st, { caveat: true }), "none found within 500 m. This isn't a check for homes: farmhouses and cottages often aren't mapped as residential land.");
+  assert.equal((line(st, { caveat: true }).match(/isn't a check for homes/g) || []).length, 1);
+  assert.doesNotMatch(line(statementOf({ ...c, state: "not_checked", reason: "failed" }), { caveat: true }), /homes/);
+  assert.ok(sameAnswer(c, { ...c, caveat: undefined }), "a caveat isn't part of the answer");
+});

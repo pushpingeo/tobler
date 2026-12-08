@@ -24,7 +24,7 @@ export const REASONS = {
 
 // What a check's answer says, as values. kind: not_checked, value, classes, irz, inside, count.
 export function statementOf(r = {}) {
-  const common = { id: r.id, label: r.label, must: !!r.must, topic: r.topic, state: r.state };
+  const common = { id: r.id, label: r.label, must: !!r.must, topic: r.topic, state: r.state, ...(r.caveat ? { caveat: r.caveat } : {}) };
   if (r.state === "not_checked") {
     return { ...common, kind: "not_checked", reason: r.reason || null, why: r.why || REASONS[r.reason] || "no reason given", reach_km: r.reach_km ?? null,
       ...(r.sampled ? { sampled: r.sampled } : {}), ...(r.none_within_km != null ? { none_within_km: r.none_within_km } : {}), ...(r.partly ? { partly: r.partly } : {}) };
@@ -105,7 +105,14 @@ export function whyOf(st, { units = "metric", both = false } = {}) {
 // How much of the site a class covers: "all of it", "18%", "under 1%".
 const coverWords = (v) => (v >= 0.995 ? "all of it" : shareWords(v));
 export { kmMetric };
-export function line(st, { nearest: withNearest = true, units = "metric", both = false } = {}) {
+// caveat: true adds the check's caveat to the line, for readers that don't show the card's caveats block (the data
+// pack's result, the analyst's checks block, MCP); the card and report show it once, in that block.
+export function line(st, { caveat = false, ...opts } = {}) {
+  const text = lineOnly(st, opts);
+  if (!caveat || !st.caveat || st.kind === "not_checked") return text;
+  return `${text.replace(/\.$/, "")}. ${st.caveat}`;
+}
+function lineOnly(st, { nearest: withNearest = true, units = "metric", both = false } = {}) {
   const km = units === "metric" ? kmMetric : both ? (v) => distBoth(v, units) : (v) => uDist(v, units);
   // A sample asked again close in and whole there (Rob, 8 Dec ~17:50: no new state): "not checked beyond 100 m: none
   // within 100 m (complete data); …". Still not checked: a must topic can't be called clear on it.
@@ -241,7 +248,7 @@ export function cellsOf(st) {
 // must not show a rewording as a change). The reason's words are left out; what it rests on (sampled, how far whole)
 // is kept.
 export function sameAnswer(a, b) {
-  const val = (c) => { const { why, label, id, topic, must, ...v } = statementOf(c); return v; };
+  const val = (c) => { const { why, label, id, topic, must, caveat, ...v } = statementOf(c); return v; };
   const x = val(a), y = val(b);
   // A field only one record has (an older run before sampled or presence) isn't a change.
   const keys = Object.keys(x).filter((k) => k in y && (x[k] != null) === (y[k] != null));
