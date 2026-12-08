@@ -165,4 +165,14 @@ await test("I12 a query says whether it's complete: every layer answer carries i
   assert.equal(close.state, "not_checked");
 });
 
+await test("the statement: a check's qualifiers are read only by js/statement.js (and js/checks.js, which sets them)", () => {
+  // One writer for a check's answer (the statement step, 8 Dec): any other file reading these fields off a check is
+  // writing words for an answer of its own. "capped" and "partial" also name layer answers' fields, so they're held by
+  // review, not here.
+  const fields = /\.(on_site_unclear|only_partial|none_within_km|bands_imperial|presence|sampled)\b/;
+  const allowed = { "js/statement.js": "the writer", "js/checks.js": "sets them" };
+  const hits = [...pageCode, ...files.filter((f) => /^mcp\/[^/]+\.mjs$/.test(f))].filter((f) => !allowed[f] && fields.test(read(f)));
+  assert.deepEqual(hits, [], `read only through js/statement.js: ${hits.join(", ")}`);
+});
+
 console.log(`${passed} invariant tests passed`);
