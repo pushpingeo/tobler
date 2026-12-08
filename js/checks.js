@@ -3,7 +3,7 @@
 // with the reason, and the analyst judges what it means. Pure (no DOM, no fetching), so the run, the card, the report
 // and the tests share it. The run (js/ntrrun.js) does the fetching with the existing tools and hands the outputs here.
 
-import { sampledAnswers, sampledOf, completeWithinKm } from "./query.js";
+import { sampledAnswers, sampledOf, completeWithinKm, completenessOf } from "./query.js";
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { localise } from "./units.js";
 import { isOnSite, relationPart as relOf, entityRelation, zonesAtSite, partDistancesKm } from "./relation.js";
@@ -277,6 +277,9 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   const missing = answers.filter((a) => a.not_checked || a.source.pending);
   const sources = answers.map((a) => ({ ...srcOf(plan, a.meta || {}, a.source), ...(a.query ? { query: a.query } : {}), state: a.not_checked || a.source.pending ? "not_checked" : "answered",
     ...(!a.not_checked && ["capped", "partial"].includes(a.meta?.completeness) ? { completeness: a.meta.completeness } : {}),
+    // The query's own words for the data pack's columns (8 Dec): every answer's completeness, reason and limit.
+    ...(!a.source.pending ? ((q) => ({ query_completeness: q.completeness, ...(q.reason ? { query_reason: firstSentence(q.reason) } : {}), ...(q.limit ? { service_limit: q.limit } : {}) }))(completenessOf(a)) : {}),
+    ...(a.source.supplementary ? { supplementary: true } : {}),
     ...(a.not_checked || a.source.pending ? { why: firstSentence(a.not_checked || pendingWhy(a.source)) } : {}) }));
   if (!ok.length) {
     const licence = missing.every((a) => /licen[cs]e|non-commercial|Master License/i.test(a.not_checked || ""));

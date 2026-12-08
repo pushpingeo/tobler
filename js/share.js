@@ -116,7 +116,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
         // The check's other features whose shapes travel, by map id only, so a link's joins name the same check as the run's.
         ...((also) => (also.length ? { fids_also: also } : {}))([...new Set(c.features.slice(10).map((f) => f.fid).filter((fid) => fid && flagged.has(fid)).map(asFid))]) } : {}),
       ...(c.why ? { why: String(c.why).slice(0, 160) } : {}), ...(c.source ? { source: pick(c.source, ["atlas_id", "tool", "dataset", "publisher", "licence", "checked_at", "query"]) } : {}),
-      ...(c.sources?.length ? { sources: c.sources.map((x) => pick(x, ["region", "atlas_id", "dataset", "publisher", "licence", "checked_at", "state", "completeness", "query", "ids_set_aside"])) } : {}) })),
+      ...(c.sources?.length ? { sources: c.sources.map((x) => pick(x, ["region", "atlas_id", "dataset", "publisher", "licence", "checked_at", "state", "completeness", "query_completeness", "query_reason", "service_limit", "supplementary", "query", "ids_set_aside"])) } : {}) })),
       checks_scale: r.checks_scale, ...pick(r, ["checks_version", "checks_merge_shapes", "no_check_topics", "topic_labels"]) } : {}),
     data_gaps: r.data_gaps, summary: r.summary, disclaimer: r.disclaimer,
     ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.follows ? { follows: r.follows } : {}), ...(r.out_of_date ? { out_of_date: r.out_of_date } : {}),

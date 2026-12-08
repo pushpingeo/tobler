@@ -217,3 +217,31 @@ await t("a network parcel in several parts: each part has its own band (Rob, 8 D
   const r = fromSources(plan, [{ source: { atlas_id: "x", kind: "network", region: "Zuid-Holland" }, features: [{ name: "P", unnamed: true, distance_km: ds[0], geometry: g, extra: {} }], meta: { dataset: "NNN" } }], LADDER, { site });
   assert.deepEqual(r.presence[0].bands.map((b) => b.label), ["0–100 m", "1–2 km"]);
 });
+
+await t("the data pack's qualifiers as columns (8 Dec): the worst query's completeness, reason and limit; blank for an old run", () => {
+  const c = { id: "x", state: "found", answer: "count_by_band", count: 500, capped: true, reach_km: 2, bands: [], none_within_km: 0.1,
+    sources: [{ query_completeness: "complete" }, { query_completeness: "capped", query_reason: "The service stopped at its limit, so there may be more.", service_limit: 500 }, { query_completeness: "failed", supplementary: true }] };
+  const cells = cellsOf(statementOf(c));
+  assert.equal(cells.query_completeness, "capped");
+  assert.equal(cells.service_limit, 500);
+  assert.match(cells.query_reason, /stopped at its limit/);
+  assert.equal(cells.whole_within_m, 100);
+  const old = cellsOf(statementOf({ ...c, sources: [{ completeness: "capped" }] }));
+  assert.equal(old.query_completeness, "", "a run before 8 Dec: blank, never complete");
+  assert.equal(cellsOf(statementOf({ ...c, sources: [{ query_completeness: "partial" }, { query_completeness: "failed" }] })).query_completeness, "failed");
+  assert.ok(sameAnswer(c, { ...c, sources: [] }), "the query's columns aren't part of the answer");
+});
+await t("a link keeps the new values (8 Dec): caveat, presence bands and precision, sampled classes, the query's columns", async () => {
+  const chk = { id: "c", state: "found", answer: "classes", caveat: "C.", near_sampled: true, whole_within_km: 0.1, classes: [{ label: "A", on_site: false, nearest_km: 0.3 }],
+    sources: [{ dataset: "D", state: "answered", query_completeness: "capped", query_reason: "R", service_limit: 500 }],
+    presence: [{ name: "N", why: "is a network of parcels", on_site: false, nearest_km: 0.2, precision_m: 50, bands: [{ from_km: 0.1, to_km: 0.25, label: "100–250 m" }] }] };
+  const rec = { type: "FeatureCollection", tobler_run: { id: "r", site: { name: "S" }, flags: [], checked: [], data_gaps: [], checks: [chk] }, features: [] };
+  const back = (await decodeRun(await encodeRun(slimRun(rec)))).tobler_run.checks[0];
+  assert.equal(back.caveat, "C.");
+  assert.equal(back.near_sampled, true);
+  assert.equal(back.whole_within_km, 0.1);
+  assert.deepEqual(back.presence[0].bands, chk.presence[0].bands);
+  assert.equal(back.presence[0].precision_m, 50);
+  assert.equal(back.sources[0].service_limit, 500);
+  assert.equal(back.sources[0].query_completeness, "capped");
+});

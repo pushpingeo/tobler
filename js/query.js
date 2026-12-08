@@ -75,3 +75,14 @@ export function layerReadResult(out = {}) {
   return { result: "not checked", ...(k != null ? { complete_within_km: k } : {}),
     why: k != null ? `None within ${dist(k)} (complete data); beyond that only a sample came back.` : `${out.capped} None of what came back is within reach, so this isn't a clear none.` };
 }
+
+// A check's completeness from its sources (the data pack's columns, 8 Dec): the worst of the primary queries that
+// were asked (failed, then partial, then capped, then complete), with that query's reason and limit. Null for a run
+// before 8 Dec (its sources don't carry the query's word), never "complete" by default.
+const WORST = ["failed", "partial", "capped", "complete"];
+export function checkCompleteness(sources = []) {
+  const qs = sources.filter((x) => x?.query_completeness && !x.supplementary);
+  if (!qs.length) return null;
+  const w = qs.slice().sort((a, b) => WORST.indexOf(a.query_completeness) - WORST.indexOf(b.query_completeness))[0];
+  return { completeness: w.query_completeness, ...(w.query_reason ? { reason: w.query_reason } : {}), ...(w.service_limit ? { limit: w.service_limit } : {}) };
+}

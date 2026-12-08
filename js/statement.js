@@ -9,6 +9,7 @@
 import { bandLabel } from "./reach.js";
 import { dist as uDist, distBoth, localise, shareWords, kmMetric } from "./units.js";
 import { whereWords, distanceWords } from "./relation.js";
+import { checkCompleteness } from "./query.js";
 
 // Why a check wasn't checked, when the check itself doesn't say. "no_check" is for a topic, not a check.
 export const REASONS = {
@@ -24,7 +25,8 @@ export const REASONS = {
 
 // What a check's answer says, as values. kind: not_checked, value, classes, irz, inside, count.
 export function statementOf(r = {}) {
-  const common = { id: r.id, label: r.label, must: !!r.must, topic: r.topic, state: r.state, ...(r.caveat ? { caveat: r.caveat } : {}) };
+  const query = checkCompleteness(r.sources || []);
+  const common = { id: r.id, label: r.label, must: !!r.must, topic: r.topic, state: r.state, ...(r.caveat ? { caveat: r.caveat } : {}), ...(query ? { query } : {}) };
   if (r.state === "not_checked") {
     return { ...common, kind: "not_checked", reason: r.reason || null, why: r.why || REASONS[r.reason] || "no reason given", reach_km: r.reach_km ?? null,
       ...(r.sampled ? { sampled: r.sampled } : {}), ...(r.none_within_km != null ? { none_within_km: r.none_within_km } : {}), ...(r.partly ? { partly: r.partly } : {}) };
@@ -34,7 +36,7 @@ export function statementOf(r = {}) {
     // A nearby class's distance from a sample is the sample's (8 Dec), unless a close-in answer came back whole that
     // far; a run before 8 Dec marks only a site it couldn't settle.
     const sampled = (km) => (r.near_sampled ? !(r.whole_within_km != null && km != null && km <= r.whole_within_km + 1e-9) : !!r.on_site_unclear);
-    return { ...common, kind: "classes", search_area: !!r.search_area, reach_km: r.reach_km, none: r.state === "none", unclear: !!r.on_site_unclear,
+    return { ...common, kind: "classes", search_area: !!r.search_area, reach_km: r.reach_km, none: r.state === "none", unclear: !!r.on_site_unclear, ...(r.whole_within_km != null ? { whole_within_km: r.whole_within_km } : {}),
       on: (r.classes || []).filter((c) => c.on_site).map((c) => ({ label: c.label, coverage: c.coverage || null })),
       near: (r.classes || []).filter((c) => !c.on_site).map((c) => ({ label: c.label, nearest_km: c.nearest_km, ...(sampled(c.nearest_km) ? { sampled: true } : {}) })) };
   }
@@ -284,14 +286,17 @@ export function cellsOf(st) {
   const n = st.kind === "count" ? nearestOf({ nearest: st.nearest, presence: st.presence }) : st.nearest;
   return { count: counted ? st.count : st.kind === "classes" ? (st.on.length + st.near.length) || null : null,
     count_is: counted ? (st.at_least ? "at least" : "exact") : "",
-    nearest: n?.name || "", nearest_km: n?.distance_km ?? null, qualifiers: q.join("; "), present_in_bands: presentIn };
+    nearest: n?.name || "", nearest_km: n?.distance_km ?? null, qualifiers: q.join("; "), present_in_bands: presentIn,
+    // The query's qualifiers as columns (8 Dec), so they filter in QGIS; blank for a run before them.
+    query_completeness: st.query?.completeness || "", query_reason: st.query?.reason || "", service_limit: st.query?.limit ?? null,
+    whole_within_m: ((km) => (km != null ? Math.round(km * 1000) : null))(st.none_within_km ?? st.whole_within_km ?? st.presence?.find((p) => p.whole_within_km != null)?.whole_within_km ?? null) };
 }
 
 // Whether two runs' checks give the same answer, as values (the words can change between versions: a re-run's diff
 // must not show a rewording as a change). The reason's words are left out; what it rests on (sampled, how far whole)
 // is kept.
 export function sameAnswer(a, b) {
-  const val = (c) => { const { why, label, id, topic, must, caveat, ...v } = statementOf(c); return v; };
+  const val = (c) => { const { why, label, id, topic, must, caveat, query, ...v } = statementOf(c); return v; };
   const x = val(a), y = val(b);
   // A network's bands (8 Dec) and its precision: a run before them isn't changed by not having them.
   const strip = (v, w) => { if (!v.presence?.length) return; v.presence = v.presence.map((p, i) => { const o = w.presence?.[i] || {}; const q = { ...p }; for (const k of ["bands", "bands_imperial", "precision_m", "whole_within_km"]) if (!(k in o)) delete q[k]; return q; }); };
