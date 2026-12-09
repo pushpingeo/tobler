@@ -1206,11 +1206,11 @@ await test("the UK pack on land: flood zones and farmland by share of the site, 
   assert.deepEqual(lb.map((f) => [f.name, f.detail, f.publisher, !!f.fid]), [["Church of St Mary", "Grade I", "Historic England", true], ["Barn", "Grade II", "Historic England", true]]);
   assert.ok(lb[0].distance_km < lb[1].distance_km);
   assert.deepEqual(by["water.flood-zones"].features.map((f) => [f.detail, f.coverage]), [["Flood Zone 3", 0.5]]);
-  // Every topic has a check on an English site since the coverage drive (24 Nov). England's permitted sites are a
-  // download only, so that check is honestly not checked, with the reason.
+  // Every topic has a check on an English site since the coverage drive (24 Nov). England's permitted sites answer
+  // from the atlas's hosted EA copies since 9 Dec (both registers read), so none found here is a real none.
   assert.equal(r.no_check_topics, undefined);
-  assert.equal(by["air.permitted-sites"].state, "not_checked");
-  assert.match(by["air.permitted-sites"].why, /downloads/);
+  assert.equal(by["air.permitted-sites"].state, "none");
+  assert.ok(["e96296234c630eca", "81ad43b046380b3d"].every((id) => asked.some((x) => x.id === id)), "both EA permit registers asked");
   // The contamination checks carry one caveat, shown once on the card and in the report.
   assert.ok(by["ground.landfill"] && by["community.radon"]);
   const view = K.checksView(r);
