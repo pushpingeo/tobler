@@ -3885,16 +3885,56 @@
   ],
   "landscape.local-designations": [
    {
-    "id": "uk.landscape.local-designations.scotland-missing-councils",
-    "region": "Six Scottish councils",
+    "id": "uk.landscape.local-designations.aberdeen-city",
+    "region": "Aberdeen City",
     "pending": "this council has nothing in the Spatial Hub's local landscape layer: it may have no local designation, or may not have sent it",
     "ask": "the council's planning department (its local development plan)",
     "in": [
-     "Aberdeen City",
-     "Angus",
-     "Dundee City",
-     "East Renfrewshire",
-     "Renfrewshire",
+     "Aberdeen City"
+    ]
+   },
+   {
+    "id": "uk.landscape.local-designations.angus",
+    "region": "Angus",
+    "pending": "this council has nothing in the Spatial Hub's local landscape layer: it may have no local designation, or may not have sent it",
+    "ask": "the council's planning department (its local development plan)",
+    "in": [
+     "Angus"
+    ]
+   },
+   {
+    "id": "uk.landscape.local-designations.dundee-city",
+    "region": "Dundee City",
+    "pending": "this council has nothing in the Spatial Hub's local landscape layer: it may have no local designation, or may not have sent it",
+    "ask": "the council's planning department (its local development plan)",
+    "in": [
+     "Dundee City"
+    ]
+   },
+   {
+    "id": "uk.landscape.local-designations.east-renfrewshire",
+    "region": "East Renfrewshire",
+    "pending": "this council has nothing in the Spatial Hub's local landscape layer: it may have no local designation, or may not have sent it",
+    "ask": "the council's planning department (its local development plan)",
+    "in": [
+     "East Renfrewshire"
+    ]
+   },
+   {
+    "id": "uk.landscape.local-designations.renfrewshire",
+    "region": "Renfrewshire",
+    "pending": "this council has nothing in the Spatial Hub's local landscape layer: it may have no local designation, or may not have sent it",
+    "ask": "the council's planning department (its local development plan)",
+    "in": [
+     "Renfrewshire"
+    ]
+   },
+   {
+    "id": "uk.landscape.local-designations.na-h-eileanan-siar",
+    "region": "Na h-Eileanan Siar",
+    "pending": "this council has nothing in the Spatial Hub's local landscape layer: it may have no local designation, or may not have sent it",
+    "ask": "the council's planning department (its local development plan)",
+    "in": [
      "Na h-Eileanan Siar"
     ]
    },
