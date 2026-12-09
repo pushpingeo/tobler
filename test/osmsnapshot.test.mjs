@@ -7,7 +7,7 @@ import http from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
 import { OSM_KINDS, osmAnswers } from "../js/osmchecks.js";
-import { osmSnapshot, covers, forgetManifests } from "../js/osmsnapshot.js";
+import { osmSnapshot, covers, forgetManifests, fetchWhy, retryable } from "../js/osmsnapshot.js";
 import { findFeaturesNear, overpassQuery, overpassLatched, resetOverpass, OVERPASS_SPEEDS, ServiceDown } from "../js/gazetteer.js";
 import { osmQuery } from "../js/osmchecks.js";
 
@@ -18,10 +18,12 @@ const spec = JSON.parse(readFileSync(new URL("../catalogue/osm-snapshot.json", i
 
 // A static server that answers range requests, as R2 does; it counts requests and bytes.
 const root = new URL("./fixtures/osm-copy/", import.meta.url);
-const served = { requests: 0, bytes: 0, refuse: false };
+const served = { requests: 0, bytes: 0, refuse: false, drop: 0 };
 const server = http.createServer((req, res) => {
   served.requests++;
   if (served.refuse) { res.writeHead(503); return res.end(); }
+  // drop: close the connection on the next n file reads with no answer, as a dropped connection does (9 Dec gate).
+  if (served.drop > 0 && /\.fgb/.test(req.url)) { served.drop--; return req.socket.destroy(); }
   const path = new URL(req.url.replace(/^\//, ""), root);
   let size;
   try { size = statSync(path).size; } catch { res.writeHead(404); return res.end(); }
@@ -127,6 +129,35 @@ await test("inside the copy: answers come from it, measured as before, with the 
   assert.equal(got.get("wind turbine").features.length, 1, "the wind generator, not the solar one");
   assert.equal(got.get("aerodrome").features.length, 0, "none found, from the copy");
   assert.ok(served.requests < 40, `${served.requests} requests`);
+});
+
+// The gate lost the copy at its first site about one run in seven (9 Dec): a bare "fetch failed", one dropped
+// connection losing every kind. Now a group's read is tried once more, and the cause is said.
+await test("a dropped connection: the group is read once more, with the same answer and nothing twice", async () => {
+  const wants = new Map([["railway", 0.5], ["building", 0.5], ["school", 1], ["water body", 3], ["wind turbine", 1]]);
+  const names = (got) => JSON.stringify([...got].map(([k, a]) => [k, (a.features || []).map((f) => f.name).sort()]));
+  forgetManifests();
+  const clean = await osmAnswers({ wants, site, snapshot: osmSnapshot({ base, markets: ["uk"] }), query: overpassNever });
+  forgetManifests(); served.drop = 1;
+  try {
+    const raw = await osmSnapshot({ base, markets: ["uk"] })([...wants.keys()], () => turf.bbox(turf.buffer(site, 3, { units: "kilometers" })));
+    assert.equal(raw.retried, 1, "one group read again");
+    assert.equal(new Set(raw.elements.map((e) => `${e.type}/${e.id}`)).size, raw.elements.length, "nothing twice");
+    forgetManifests(); served.drop = 1;
+    const again = await osmAnswers({ wants, site, snapshot: osmSnapshot({ base, markets: ["uk"] }), query: overpassNever });
+    assert.equal(names(again), names(clean), "the same answer as with no drop");
+    assert.ok([...again.values()].every((a) => a.meta?.via === "copy"));
+  } finally { served.drop = 0; }
+});
+await test("a connection that keeps dropping: not checked, saying why (the cause Node keeps apart), after one more try", async () => {
+  forgetManifests(); served.drop = 1000;
+  try {
+    await assert.rejects(osmSnapshot({ base, markets: ["uk"] })(["railway"], () => turf.bbox(site)),
+      (e) => /couldn't be read \(fetch failed: .*(other side closed|socket|ECONNRESET).*after one more try\)/i.test(e.message) || assert.fail(e.message));
+  } finally { served.drop = 0; }
+  // A refusal or our own time limit isn't retried.
+  assert.ok(!retryable(new Error("403")) && !retryable(new Error("timed out after 45 s")) && retryable(new TypeError("Failed to fetch")));
+  assert.equal(fetchWhy(Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET", message: "read ECONNRESET" } })), "fetch failed: ECONNRESET read ECONNRESET");
 });
 
 await test("outside the copy's outline: straight to Overpass", async () => {

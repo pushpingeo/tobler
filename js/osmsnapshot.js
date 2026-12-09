@@ -12,6 +12,18 @@ import { deserialize } from "./vendor/flatgeobuf.js";
 import { CONFIG } from "./config.js";
 
 export const MAX_PER_GROUP = 20000;
+
+// What went wrong, with the cause Node keeps apart (9 Dec: the gate logged 1,425 lines of a bare "fetch failed"; undici
+// puts the reason, a reset connection or a socket the server closed, in e.cause).
+export function fetchWhy(e) {
+  const m = String(e?.message || e);
+  const c = e?.cause;
+  const why = c ? [c.code, c.message].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" ") : "";
+  return why && !m.includes(why) ? `${m}: ${why}` : m;
+}
+// A network failure worth one more try: a fetch that failed before an answer came (dropped or refused connection), not
+// a refusal (403) or our own time limit.
+export const retryable = (e) => /fetch failed|Failed to fetch|Load failed|NetworkError|ECONNRESET|socket|other side closed|ETIMEDOUT|EPIPE/i.test(fetchWhy(e));
 const MANIFEST_TTL_MS = 10 * 60 * 1000;
 const manifests = new Map(); // url → { at, promise }
 
@@ -92,14 +104,15 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
     for (const market of markets) {
       const url = new URL(`${market}.json`, base).href;
       try {
-        const j = await manifest(url, fetchFn);
+        // One more try after a dropped connection (the manifest is one small file).
+        const j = await manifest(url, fetchFn).catch((e) => (retryable(e) ? manifest(url, fetchFn) : Promise.reject(e)));
         const ok = kinds.filter((k) => j.kind_groups?.[k] && covers(j.outline, boxOf(k)));
         if (ok.length > served.length) { m = j; mUrl = url; served = ok; }
         if (served.length === kinds.length) break;
       } catch (e) { lastErr = e; }
     }
     if (!m) {
-      if (lastErr) throw new Error(`Tobler's copy of OpenStreetMap couldn't be read (${lastErr.message || lastErr})`);
+      if (lastErr) throw new Error(`Tobler's copy of OpenStreetMap couldn't be read (${fetchWhy(lastErr)})`);
       return null; // outside the copy: Overpass
     }
     const groups = new Map(); // group → box
@@ -111,22 +124,34 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
     const seen = new Set(), elements = [], used = new Set();
     let capped = false;
     const cappedGroups = new Set();
+    // Each group is read on its own and, after a dropped connection, read once more (lesson 6: per item; 9 Dec: one
+    // dropped connection lost the whole copy for the gate's first site, about one run in seven). A second read skips
+    // what the first kept (by OSM type and id), so nothing counts twice; n carries over, so the limit is the same.
+    let retried = 0;
     const read = async () => {
       await Promise.all([...groups].map(async ([g, b]) => {
         const rect = { minX: b[0], minY: b[1], maxX: b[2], maxY: b[3] };
         let n = 0;
-        for (const r of m.regions.filter((x) => overlaps(x.bbox, b) && x.files?.[g])) {
-          used.add(r);
-          if (!r.files[g].features) continue;
-          for await (const f of deserialize(new URL(r.files[g].path, fileBase).href, { rect })) {
-            const el = element(f);
-            const key = `${el.type}/${el.id}`;
-            if (seen.has(key)) continue; // an extract's edge overlaps its neighbour's
-            seen.add(key);
-            elements.push(el);
-            if (++n >= maxPerGroup) { capped = true; cappedGroups.add(g); break; }
+        const once = async () => {
+          for (const r of m.regions.filter((x) => overlaps(x.bbox, b) && x.files?.[g])) {
+            used.add(r);
+            if (!r.files[g].features) continue;
+            for await (const f of deserialize(new URL(r.files[g].path, fileBase).href, { rect })) {
+              const el = element(f);
+              const key = `${el.type}/${el.id}`;
+              if (seen.has(key)) continue; // an extract's edge overlaps its neighbour's, or a second read
+              seen.add(key);
+              elements.push(el);
+              if (++n >= maxPerGroup) { capped = true; cappedGroups.add(g); break; }
+            }
+            if (n >= maxPerGroup) break;
           }
-          if (n >= maxPerGroup) break;
+        };
+        try { await once(); }
+        catch (e) {
+          if (!retryable(e)) throw e;
+          retried++;
+          await once();
         }
       }));
     };
@@ -134,11 +159,11 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
     try {
       await Promise.race([read(), new Promise((_, no) => { timer = setTimeout(() => no(new Error(`timed out after ${timeoutMs / 1000} s`)), timeoutMs); })]);
     } catch (e) {
-      throw new Error(`Tobler's copy of OpenStreetMap couldn't be read (${e.message || e})`);
+      throw new Error(`Tobler's copy of OpenStreetMap couldn't be read (${fetchWhy(e)}${retried ? ", after one more try" : ""})`);
     } finally { clearTimeout(timer); }
     const dates = [...used].map((r) => r.data_as_of).filter(Boolean).sort();
     // capped_kinds: the kinds whose group stopped at its limit, so one dense group (buildings) doesn't mark every
     // kind as a sample (the query, 8 Dec; Fable's review).
-    return { elements, via: "copy", release: m.release, data_as_of: dates[0] || null, capped, capped_kinds: served.filter((k) => cappedGroups.has(m.kind_groups[k])), kinds: served };
+    return { elements, via: "copy", release: m.release, data_as_of: dates[0] || null, capped, ...(retried ? { retried } : {}), capped_kinds: served.filter((k) => cappedGroups.has(m.kind_groups[k])), kinds: served };
   };
 }
