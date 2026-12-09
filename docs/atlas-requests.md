@@ -4,7 +4,9 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
-- **9 Dec (~11:30): UK gaps for the robustness pass.** From the count in the project
+- **9 Dec (~11:30): UK gaps for the robustness pass.** *Answered 9 Dec (`claude/uk-gaps-reply-2026-12-09.md` in the
+  project): EMODnet fixed, Welsh peat hosted, OSM published; surface water, Welsh battlefields and person-named permit
+  sites are Rob's calls; full consented discharges can't be hosted as licensed.* From the count in the project
   (`claude/gaps-and-judgement-2026-12-09.md`). Tobler binds what the atlas already has (Scotland's Local Landscape
   Areas `23e9f9f5e575b7f3`, England's peaty soil extent `9c44057149e34495`, the EA's hosted permits
   `e96296234c630eca`, `81ad43b046380b3d` and serious incidents `d4e38afd394a1bf4`). Asked, most useful first:

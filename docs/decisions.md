@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~13:50): UK bindings on main; the gate matches a designation named by its council (Rob, 13:19)
+- **Live:** Scotland's Local Landscape Areas (the six councils missing from the layer each read "not checked"),
+  England's peat, Wales's peat (Peatlands of Wales, "mapped as peat", modelled), the EA's industrial and waste
+  permits, its serious incidents to water, and England's abstraction licences (partial: as at December 2023). Scotland's
+  source protection, incidents and landfill, and Wales's battlefields, read "not published", with who to ask.
+- **Permits are named by permit number, not site name**, until Rob decides on site names that are a person's name
+  (the atlas's reply: about 620 of 19,092 waste sites). The abstraction holder's name and address are never read.
+- **The gate:** a fact named by its council ("East Ayrshire Local Landscape Area") matches a feature whose council or
+  authority field is that council, where the document puts it (`namedByCouncil`, Rob's go). Listed under "named
+  differently" in the report.
+- **EMODnet** works again (the atlas's fix, 9 Dec): no failures on the Aberdeen coast replay.
+- **Gate:** 64 of 64 must facts with a check, threshold met, no regressions. **Tested:** `npm test`;
+  `browser-run-card` (237 passed); live replays at Cors Caron (Welsh peat found), south of Cambridge (abstractions 2,
+  permits 4) and the Aberdeen coast (no failed checks). Not tested: a live screen on asktobler.com after deploy.
+
 ## 9 Dec 2026 (~12:30): the analyst on or off; the OpenStreetMap Great Britain copy timed; UK bindings on a branch (Rob, 11:23)
 - **Settings → The analyst: "Judge the checks with AI"** (on by default). Off, a screen skips the one model call:
   the record is the checks alone (`analyst: "off"`, kept by the share link), the headline says "Checks only: the
