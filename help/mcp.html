@@ -84,7 +84,9 @@
   <tr><th>What you see</th><th>What to do</th></tr>
   <tr><td>"A Tobler key is needed", or the connector won't connect</td><td>Check the sign-in method is API key, sent as Authorization: Bearer, and that the key was pasted whole (it starts <code>tk_</code>). Still stuck? Email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</td></tr>
   <tr><td>"Tobler's engine is still starting"</td><td>The first call after a quiet spell can take a minute or two. Try again.</td></tr>
-  <tr><td>"…used its 10 screens for today"</td><td>That's the daily limit. Planning and the other tools still work.</td></tr>
+  <tr><td>"…used its 10 screens for today"</td><td>That's the daily limit. Planning and the other tools still work. The screen that was refused isn't counted.</td></tr>
+  <tr><td>"Tobler has reached its spending limit (or its limit of screens) for today, shared by everyone testing it"</td><td>A ceiling across every tester, reset at midnight UTC. Nothing ran and nothing was counted.</td></tr>
+  <tr><td>A screen that says "Checks only: the analyst couldn't judge this screen"</td><td>A usage limit stopped the analyst after the checks were measured. Every check's answer is there; the flags need the analyst, so screen again once the limit has reset.</td></tr>
   <tr><td>Claude doesn't seem to use Tobler at all</td><td>Check Tobler is switched on for this chat (<strong>+</strong>, then <strong>Connectors</strong>), or ask Claude to use Tobler by name.</td></tr>
   <tr><td>ChatGPT won't connect</td><td>Check <strong>Authentication</strong> is set to <strong>No authentication</strong>, and that the address has your whole key between <code>/k/</code> and <code>/mcp</code>.</td></tr>
   <tr><td>The map doesn't appear, or ChatGPT says it couldn't open it</td><td>Ask it to try again; the first map in a ChatGPT chat sometimes needs a second go. If the map shows but looks wrong, open "Details for Tobler" under it, press Copy details and send them to <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</td></tr>

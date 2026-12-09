@@ -89,10 +89,12 @@ async function showInterim(ev, p) {
     W.interim = { record, km: record.tobler_run.assessed_within_km };
     // The early run card (9 Dec): the checks readable now, the flags filling in when the analyst is done. A study and
     // the developable area keep the one card at the end (no interim record reaches them).
-    try { showRun(record, { interim: true }); } catch (e) { console.warn("early run card", e); }
+    let early = false;
+    try { showRun(record, { interim: true }); early = true; } catch (e) { console.warn("early run card", e); }
     p.judging = true;
     p.step = "";
-    setStep(p, "read", "done", `${interimWords(record)}.`);
+    // On a phone the early card sits above this one, out of view: say where the checks are.
+    setStep(p, "read", "done", `${interimWords(record)}.${early ? " Each check is in the card above." : ""}`);
     setStep(p, "draw", "on");
     const n = findingCount(record);
     showRunOnMap(record, { staged: (st) => {

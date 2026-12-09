@@ -184,7 +184,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForSelector('.progress-list [data-step="read"].done', { timeout: 20000 });
   const b0 = await page.evaluate(() => { const ws = window.__ws; const step = (id) => { const li = document.querySelector(`.progress-list [data-step="${id}"]`); return { state: li.className, text: li.textContent }; };
     return { building: ws.building(), labels: (ws.map.getSource("find-labels")?._data?.features || []).length, rings: (ws.map.getSource("rings")?._data?.features || []).length, read: step("read"), draw: step("draw"), judge: step("judge") }; });
-  check(/^\d+ checks read: \d+ found something, \d+ found nothing(, \d+ not checked)?\.$/.test(b0.read.text), `${label}: the first step is done and says what was read (${b0.read.text})`);
+  check(/^\d+ checks read: \d+ found something, \d+ found nothing(, \d+ not checked)?\.( Each check is in the card above\.)?$/.test(b0.read.text), `${label}: the first step is done and says what was read (${b0.read.text})`);
   check(b0.building && b0.labels === 0 && b0.draw.state === "on" && /^Putting what was found on the map(: within [\d.,]+ k?m)?$/.test(b0.draw.text) && b0.judge.state === "", `${label}: the findings are built up ring by ring, with no names yet, and the card says how far it has got (${JSON.stringify({ building: b0.building, labels: b0.labels, draw: b0.draw })})`);
   await page.waitForFunction(() => !window.__ws.building(), null, { timeout: 15000 });
   await page.waitForSelector('.progress-list [data-step="judge"].on', { timeout: 5000 });
