@@ -398,16 +398,21 @@ function render(record) {
   // what wasn't checked.
   listsSec.append(el("h2", "Findings and distances", "lists-head"), cols);
 
-  const tp = topicPages(r, U.getUnits());
+  const tp = topicPages(r, U.getUnits(), record);
   const topicSecs = tp.pages.map((t, i) => {
     const sec = el("section", null, "topic new-page");
     // One heading over the per-theme pages (Rob, 8 Dec), on the first of them so it doesn't print a page of its own.
     if (i === 0) sec.append(el("h2", "Maps by theme", "group-head"));
     const h = el("h2"); const sw = el("span", null, "sw"); sw.style.background = t.colour; h.append(sw, document.createTextNode(` ${t.label}`)); sec.append(h);
-    const fig = reportFigure(`map-${t.topic}`, `${t.label}: the features behind this theme's findings, numbered, with other features found shown fainter. Shapes are simplified for display.`);
+    // A theme with the land itself on the site and no finding (radon, farmland grade, peat; Rob, 9 Dec 20:13) has its
+    // map too, so what the site sits on is on a map; said plainly that nothing in it was flagged.
+    const fig = reportFigure(`map-${t.topic}`, t.land_only
+      ? `${t.label}: what this theme's checks found, including the ground the site itself sits on. Nothing in this theme was flagged. Shapes are simplified for display.`
+      : `${t.label}: the features behind this theme's findings, numbered, with other features found shown fainter. Shapes are simplified for display.`);
     sec.append(fig.fig);
     // The findings with their evidence; the separate evidence table repeated them, so it's gone (Rob, 29 Nov).
-    sec.append(findingsTable(r, findingRows({ ...r, flags: r.flags.filter((f) => topicOf(f.theme || f.topic) === t.topic) }), { compact: true }));
+    if (t.land_only) sec.append(el("p", "No finding in this theme. The map shows what its checks found, with the ground the site itself sits on; the checks' answers are below.", "made"));
+    else sec.append(findingsTable(r, findingRows({ ...r, flags: r.flags.filter((f) => topicOf(f.theme || f.topic) === t.topic) }), { compact: true }));
     if (t.checks.length) { sec.append(el("h3", "This theme's checks")); sec.append(checkLines(t.checks)); }
     return { sec, fig, topic: t.topic };
   });

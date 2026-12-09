@@ -5,7 +5,7 @@
 //   planSheet(inputs, projector) → a plan: frame, scale, ticks, legend, north-arrow corner, paths in millimetres.
 //   sheetSvg(plan, { basemap }) → the sheet as an SVG string (millimetre units, A3 landscape).
 //   sheetInputs(record, { kind, topic }) → the inputs for planSheet from a run record (full or from a share link).
-import { runJoins, entityGroups, siteOnlyFids } from "./joins.js";
+import { runJoins, entityGroups, siteOnlyFids, landItselfTopics } from "./joins.js";
 import * as turf from "./vendor/turf.js";
 import { topicOf, topicInfo } from "./findings.js";
 import { presentationLine, gridLabel, gridUnits, groupMetres } from "./presentation.js";
@@ -749,7 +749,10 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   // A topic sheet reaches its furthest finding (skill, section 2), not the furthest thing found: with the whole run
   // to hand, context far out would otherwise shrink the map. With no finding in the topic, the furthest feature.
   const cited = evidence.filter((f) => f.properties.flag);
-  const extent_km = kind === "site" ? 0 : Math.min(furthestOf(kind === "topic" && cited.length ? cited : evidence) || (kind === "around" ? Math.min(furthestReach, 1) : 0.5), furthestReach);
+  // A topic sheet with no finding but the land itself on the site (series and report, 9 Dec) frames the site, not the
+  // furthest thing the topic found.
+  const landHere = kind === "topic" && !cited.length ? (() => { const so = siteOnlyFids(record); return evidence.filter((f) => so.has(f.properties.fid)); })() : [];
+  const extent_km = kind === "site" ? 0 : Math.min(furthestOf(kind === "topic" && cited.length ? cited : landHere.length ? landHere : evidence) || (kind === "around" ? Math.min(furthestReach, 1) : 0.5), furthestReach);
   const rings = (r.reach?.ladder || []).filter((v) => v <= extent_km * 1.5 + 1e-9);
   const place = s.name || "The site";
   const what = kind === "site" ? "on the site" : kind === "around" ? "around the site" : topicInfo(t).label.toLowerCase();
@@ -770,7 +773,8 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   };
 }
 // The map series (plan step 2c): on the site, around the site, then one sheet per topic with a finding, in the card's
-// order (the topic of F-01 first). [{ kind, topic, label }]
+// order (the topic of F-01 first), then one per topic with the land itself on the site and no finding (radon, farmland
+// grade, peat; Rob, 9 Dec 20:13), as the report's topic pages (js/report.js topicPages). [{ kind, topic, label }]
 export function seriesSheets(record) {
   const out = [{ kind: "site", topic: null, label: "On the site" }, { kind: "around", topic: null, label: "Around the site" }];
   const seen = new Set();
@@ -781,6 +785,8 @@ export function seriesSheets(record) {
     seen.add(t);
     out.push({ kind: "topic", topic: t, label: topicInfo(t).label });
   }
+  const land = landItselfTopics(record, topicOf).filter((t) => !seen.has(t));
+  for (const t of land) out.push({ kind: "topic", topic: t, label: topicInfo(t).label });
   return out;
 }
 const fmtArea = (km2) => (km2 >= 1 ? `${km2.toLocaleString("en-GB", { maximumFractionDigits: 1 })} km²` : `${(km2 * 100).toLocaleString("en-GB", { maximumFractionDigits: 1 })} ha`);

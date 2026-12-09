@@ -4,6 +4,24 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~21:00): the land itself on its theme's report map, even without a flag (Rob, 20:13)
+
+- **What:** a theme with a land-itself row on the site (a row only `map: "site"` checks read, within, crossing or
+  covering the site, or at 0 km) gets its report page with a map, and its map-series sheet, even with no flag. Before,
+  with no land-use flag the farmland grade was on no report map. Topics unchanged (radon stays under community and
+  health). One owner: `landItselfTopics` in `js/joins.js`, read by `topicPages` (`js/report.js`, which now takes the
+  record) and `seriesSheets` (`js/mapsheet.js`). Such pages come after the flagged themes, in the checks' order, say
+  "No finding in this theme" in place of the findings table, and leave "Other themes checked".
+- **Judgement calls:** the sheet for such a theme frames the site (the land itself is at 0 km, so 500 m round it),
+  not the furthest thing the theme found; the theme's other features are drawn as context. A land-itself row off the
+  site (a radon cell nearby) makes no page.
+- **Not changed:** a link that carries only cited shapes (a run that read a secured service) doesn't carry the
+  farmland grade, so from such a link the theme stays under "Other themes checked", as before. Runs from before
+  9 Dec have no `map: "site"` checks and are unchanged.
+- **Tested:** `test/joins.test.mjs` (Hackney: land use added, order, extent, an older run unchanged, off-site makes no
+  page); `npm test`; `scripts/browser-sheet.mjs` (desktop and phone: six series sheets, Land use page with its map
+  before "Other themes checked", PDFs). Docs: `help/outputs.html` updated and recorded as read.
+
 ## 9 Dec 2026 (~20:00): the land itself off the map (radon, farmland grade, peat)
 **Rob (19:21–19:28):** the radon grid and farmland grades "ruin the display": off the map by default, like elevation,
 kept in the data pack and on their theme's map; topics unchanged; peat with them; source protection zones and the

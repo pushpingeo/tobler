@@ -35,8 +35,8 @@
   <tr><th>Part</th><th>Holds</th></tr>
   <tr><td>Page one</td><td>Stands alone. A headline in plain words, then <strong>On the site</strong>, <strong>Not checked</strong> (how many of how many checks, each with its reason) and <strong>Around the site</strong> by distance band. Every line is written by code from the checks.</td></tr>
   <tr><td>Findings and distances</td><td>The flags, F-01 onwards, with where each one's closest evidence is.</td></tr>
-  <tr><td>Maps by theme</td><td>A map for each theme that has flags, in the country's grid, with that theme's findings and their evidence, nearest first. Radon, farmland grade and peat describe the site's own ground: they're drawn on their theme's map and on the site's sheet in the map series, not on page one's map.</td></tr>
-  <tr><td>Other themes checked</td><td>The themes with no flags, and what their checks found.</td></tr>
+  <tr><td>Maps by theme</td><td>A map for each theme that has flags, in the country's grid, with that theme's findings and their evidence, nearest first. Radon, farmland grade and peat describe the site's own ground: they're drawn on their theme's map and on the site's sheet in the map series, not on page one's map. A theme with one of these on the site gets its map even with no flag (land use, for the farmland grade), saying nothing in it was flagged.</td></tr>
+  <tr><td>Other themes checked</td><td>The themes with no flags and no map, and what their checks found.</td></tr>
   <tr><td>What still needs checking</td><td>The gaps the screen named.</td></tr>
   <tr><td>Method</td><td>The skill and its version, the configuration version, the distances used and anything you changed.</td></tr>
   <tr><td>Appendix: sources and licences</td><td>Every layer read, grouped by publisher and licence, with dates.</td></tr>
@@ -58,7 +58,7 @@
 
 <h2 id="maps">Map sheets</h2>
 <ul>
-  <li><strong>Map series</strong> gives one A3 landscape sheet for the site, one for its surroundings, and one for each theme with flags.</li>
+  <li><strong>Map series</strong> gives one A3 landscape sheet for the site, one for its surroundings, and one for each theme with flags or with radon, farmland grade or peat on the site.</li>
   <li><strong>One coordinate system per run.</strong> Every sheet is in the country's standard grid where there is one, otherwise WGS 84 / UTM, and says which.</li>
   <li><strong>Standard scales:</strong> the standard scale that fits what the sheet shows, from 1:2,500 to 1:250,000, stated as a ratio at A3 with a scale bar.</li>
   <li><strong>Ticks, not grid lines.</strong> Coordinate labels are whole metres round the edge. A screening map doesn't claim survey accuracy.</li>

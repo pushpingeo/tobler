@@ -55,10 +55,13 @@ const code = await encodeRun(record);
 // The same run as the app keeps it: 40 more listed buildings no finding cites, and a finding that cites a check's
 // result (surface water flooding), whose shapes no finding cites by id. Its link carries only the cited shapes.
 const SW = "Surface water flooding, medium likelihood (made up)";
+const ALC = "Farmland grade (made up)";
 const fullRecord = { ...record, features: [...record.features,
   ...Array.from({ length: 40 }, (_, i) => evid({ type: "Point", coordinates: [-1.25 + (i % 8) * 0.005, 51.645 + Math.floor(i / 8) * 0.004] }, { fid: `lb${i}`, name: `Listed building ${i}`, theme: "heritage", dataset: "Listed buildings", publisher: "Historic England", licence: "OGL v3.0", distance_km: 0.5 + i * 0.01 })),
   evid(sq(-1.234, 51.6525, -1.232, 51.6535).geometry, { fid: "sw1", name: "Surface water flooding", theme: "water", dataset: SW, publisher: "A publisher", distance_km: 0 }),
-  evid(sq(-1.228, 51.656, -1.226, 51.657).geometry, { fid: "sw2", name: "Surface water flooding", theme: "water", dataset: SW, publisher: "A publisher", distance_km: 0.1 })],
+  evid(sq(-1.228, 51.656, -1.226, 51.657).geometry, { fid: "sw2", name: "Surface water flooding", theme: "water", dataset: SW, publisher: "A publisher", distance_km: 0.1 }),
+  // The land itself (9 Dec 20:13): a farmland grade covering the site, no land-use flag; its theme still gets a map.
+  evid(sq(-1.245, 51.648, -1.225, 51.660).geometry, { fid: "alc", name: ALC, theme: "land-use", dataset: ALC, publisher: "Natural England", licence: "Open Government Licence v3.0", distance_km: 0, relation: "covers", class: "Grade 3" })],
   tobler_run: { ...record.tobler_run, started_at: "2026-11-28T11:59:00Z", data_gaps: [], assessments: [],
     flags: [...record.tobler_run.flags.map((f, i) => ({ ...f, theme: ["water", "community-health", "material-assets"][i] })), { id: "F-04", risk: "Surface water flooding on the site", theme: "water", fids: [], evidence: [{ ref: "surface-water", check: "surface-water", traced: true }] }],
     checks: [...record.tobler_run.checks, { id: "surface-water", topic: "water", label: "Surface water flooding", state: "found", source: { dataset: SW, publisher: "A publisher" } },
@@ -68,7 +71,7 @@ const fullRecord = { ...record, features: [...record.features,
         nearest: { name: "A school", distance_km: 0.4, relation: "outside" } },
       { id: "material.power-lines", topic: "material-assets", label: "Overhead power lines", state: "found", answer: "count_by_band", count: 1, reach_km: 0.5,
         bands: [{ label: "on site", count: 1 }, { from_km: 0, to_km: 0.1, label: "0–100 m", count: 0 }], nearest: { name: "Power line (132 kV)", distance_km: 0, relation: "crosses" } },
-      { id: "land.farmland-grade", topic: "land-use", label: "Farmland grade", state: "found", answer: "classes", count: 1, reach_km: 0, classes: [{ label: "Grade 3", on_site: true, coverage: 1 }] },
+      { id: "land.farmland-grade", topic: "land-use", label: "Farmland grade", state: "found", answer: "classes", count: 1, reach_km: 0, map: "site", source: { dataset: ALC, publisher: "Natural England" }, classes: [{ label: "Grade 3", on_site: true, coverage: 1 }] },
       { id: "ground.peat", topic: "ground-soil", label: "Peat and carbon-rich soils", state: "not_checked", answer: "classes", reach_km: 0, why: "not in Tobler's data yet" },
       { id: "heritage.battlefields", topic: "heritage", label: "Battlefields", state: "none", answer: "count_by_band", count: 0, reach_km: 0.5, bands: [] }] } };
 const slimCode = await encodeRun(slimRun(fullRecord));
@@ -224,8 +227,8 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   await page.goto(`http://localhost:8000/sheet.html?kind=around&p=p-none#${slimCode}`);
   await page.reload(); await page.waitForFunction(() => window.__sheet?.ready, null, { timeout: 90000 });
   const fromLink = await look();
-  check(!fromLink.error && fromLink.full === false && fromLink.context === 0 && /Drawn from a shared link: 6 of the 51 features found/.test(fromLink.text) && /F-04/.test(fromLink.text) && /not drawn on this map/.test(fromLink.text) && !fromLink.labels.includes("F-04"),
-    `${label}: from a link alone, the sheet says it draws 6 of 51 features and that F-04 isn't drawn (${fromLink.error || `full ${fromLink.full}, context ${fromLink.context}, ${fromLink.text.match(/Drawn from[^.]*\./)?.[0]}, labels ${fromLink.labels.join(",")}`})`);
+  check(!fromLink.error && fromLink.full === false && fromLink.context === 0 && /Drawn from a shared link: 6 of the 52 features found/.test(fromLink.text) && /F-04/.test(fromLink.text) && /not drawn on this map/.test(fromLink.text) && !fromLink.labels.includes("F-04"),
+    `${label}: from a link alone, the sheet says it draws 6 of 52 features (51 before the farmland grade, 9 Dec) and that F-04 isn't drawn (${fromLink.error || `full ${fromLink.full}, context ${fromLink.context}, ${fromLink.text.match(/Drawn from[^.]*\./)?.[0]}, labels ${fromLink.labels.join(",")}`})`);
   await page.evaluate((project) => new Promise((res, rej) => { const rq = indexedDB.open("tobler", 1);
     rq.onupgradeneeded = () => rq.result.createObjectStore("projects", { keyPath: "id" });
     rq.onsuccess = () => { const t = rq.result.transaction("projects", "readwrite"); t.objectStore("projects").put(project); t.oncomplete = () => { rq.result.close(); res(); }; t.onerror = () => rej(t.error); };
@@ -253,8 +256,8 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   const ser = await page.evaluate(() => ({ error: window.__series.error || null, full: window.__series.full, sheets: window.__series.sheets, status: document.getElementById("status").textContent,
     svgs: document.querySelectorAll("#sheets .page svg").length, images: document.querySelectorAll("#sheets .page svg image").length, maps: document.querySelectorAll(".maplibregl-map").length,
     contents: [...document.querySelectorAll("#contents a")].map((a) => a.textContent), wide: document.documentElement.scrollWidth > window.innerWidth + 1 }));
-  check(!ser.error && ser.full === true && ser.svgs === 5 && ser.images === 5 && ser.sheets.every((x) => x.basemap === "drawn") && ser.maps === 0,
-    `${label}: the series draws five sheets, each with its warped basemap, and leaves no MapLibre behind (${ser.error || ser.sheets.map((x) => `${x.kind}${x.topic ? `:${x.topic}` : ""} 1:${x.scale}`).join(", ")})`);
+  check(!ser.error && ser.full === true && ser.svgs === 6 && ser.images === 6 && ser.sheets.every((x) => x.basemap === "drawn") && ser.maps === 0,
+    `${label}: the series draws six sheets (land use for the farmland grade on the site, with no flag), each with its warped basemap, and leaves no MapLibre behind (${ser.error || ser.sheets.map((x) => `${x.kind}${x.topic ? `:${x.topic}` : ""} 1:${x.scale}`).join(", ")})`);
   // One map engine draws every sheet, moved and resized between them (9 Dec): each sheet's dots must still land within a
   // pixel of where the projector puts them, at its own scale.
   const perSheet = [];
@@ -281,7 +284,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   }
   // A sheet at 1:2500 or 1:5000 can hold none of the dots (2 km apart); three sheets after the first must hold some.
   check(perSheet.every((x) => x.n === 0 || (x.ok === x.n && x.worst < 1)) && perSheet.slice(1).filter((x) => x.n > 0).length >= 3, `${label}: every series sheet's basemap dots land within a pixel of the projector's place, sheet after sheet from one engine (${perSheet.map((x) => `${x.ok}/${x.n}, worst ${x.worst.toFixed(2)} px`).join("; ")})`);
-  check(ser.contents.join("|") === "On the site|Around the site|Water|Community and health|Material assets" && /5 sheets, ready/.test(ser.status) && !ser.wide,
+  check(ser.contents.join("|") === "On the site|Around the site|Water|Community and health|Material assets|Land use" && /6 sheets, ready/.test(ser.status) && !ser.wide,
     `${label}: its contents line names the sheets in the card's order, and the page isn't wider than the screen (${ser.contents.join(" | ")})`);
   const seriesFaults = auditOutputs({ record, sheets: await page.evaluate(() => [...document.querySelectorAll("#sheets .page svg")].map((svg, i) => ({ name: `series sheet ${i + 1}`, svg: svg.outerHTML }))) });
   check(!seriesFaults.length, `${label}: every sheet in the series labels its grid in the run's CRS and units (${seriesFaults.join("; ") || "no faults"})`);
@@ -291,7 +294,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   if (label === "desktop") {
     await page.pdf({ path: `${OUT}/series.pdf`, preferCSSPageSize: true, printBackground: true });
     const pdf = readFileSync(`${OUT}/series.pdf`), pages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
-    check(pages === 5, `${label}: the series prints as five pages, a sheet on each (${pages} page(s), ${Math.round(pdf.length / 1024)} KB)`);
+    check(pages === 6, `${label}: the series prints as six pages, a sheet on each (${pages} page(s), ${Math.round(pdf.length / 1024)} KB)`);
   }
   // The report (step 2d), opened from the run: page 1 from the checks, a page per theme with findings, each with an
   // engine map in the run's grid and its warped basemap; the download is the whole run.
@@ -302,11 +305,11 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     h2: [...document.querySelectorAll("main h2")].map((h) => h.textContent.trim()), on: document.querySelector(".on-site")?.textContent || "", around: document.querySelector(".around")?.textContent || "",
     nc: document.querySelector(".not-checked")?.textContent || "", keys: [...document.querySelectorAll(".report-map .key")].map((k) => k.textContent), wide: document.documentElement.scrollWidth > window.innerWidth + 1,
     error: document.querySelector("main .error")?.textContent || null }));
-  check(!rep.error && rep.engine === "engine" && rep.full === true && rep.svgs === 4 && rep.images === 4 && rep.basemaps === "drawn" && rep.live === 0,
-    `${label}: the report draws page 1's map and one per topic with the map engine, each with its basemap, no live maps left (${rep.error || rep.engine}; ${rep.svgs} maps; ${JSON.stringify(rep.plans)})`);
+  check(!rep.error && rep.engine === "engine" && rep.full === true && rep.svgs === 5 && rep.images === 5 && rep.basemaps === "drawn" && rep.live === 0,
+    `${label}: the report draws page 1's map and one per topic (land use too, for the farmland grade) with the map engine, each with its basemap, no live maps left (${rep.error || rep.engine}; ${rep.svgs} maps; ${JSON.stringify(rep.plans)})`);
   // The lists after the summary under their own heading (Rob, 4 Dec: "Findings and distances").
   rep.h2 = rep.h2.filter((h) => h !== "Summary");
-  check(rep.h2.slice(0, 3).join("|") === "Findings and distances|On the site|Around the site" && /^Not checked: 1 of \d+ checks$/.test(rep.h2[3]) && rep.h2.includes("Water") && rep.h2.includes("Community and health") && rep.h2.includes("Material assets") && rep.h2.includes("Maps by theme") && rep.h2.indexOf("Maps by theme") < rep.h2.indexOf("Water") && rep.h2.includes("Other themes checked") && rep.h2.includes("Appendix: sources and licences"),
+  check(rep.h2.slice(0, 3).join("|") === "Findings and distances|On the site|Around the site" && /^Not checked: 1 of \d+ checks$/.test(rep.h2[3]) && rep.h2.includes("Water") && rep.h2.includes("Community and health") && rep.h2.includes("Material assets") && rep.h2.includes("Land use") && rep.h2.indexOf("Land use") < rep.h2.indexOf("Other themes checked") && rep.h2.includes("Maps by theme") && rep.h2.indexOf("Maps by theme") < rep.h2.indexOf("Water") && rep.h2.includes("Other themes checked") && rep.h2.includes("Appendix: sources and licences"),
     `${label}: page 1 (on the site, around, not checked), then topic pages, other topics and the sources appendix (${rep.h2.join(" | ")})`);
   check(/Overhead power lines: 1 on or crossing the site, among them Power line/.test(rep.on) && /Farmland grade: Grade 3 \(all of it\)/.test(rep.on) && /250–500 mSchools and nurseries: 1, nearest A school at 400 m/.test(rep.around) && /500 m–1 kmSchools and nurseries: 1/.test(rep.around) && /Peat and carbon-rich soils: not in Tobler's data yet/.test(rep.nc),
     `${label}: page 1's lines come from the checks (${rep.on.slice(0, 80)} | ${rep.around.slice(0, 90)} | ${rep.nc.slice(0, 60)})`);

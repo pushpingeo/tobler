@@ -100,6 +100,7 @@ await test("the contamination page reads its lists from the profile, and typed l
   for (const ext of ["geojson", "kml", "kmz", "shp", "zip"]) assert.ok(ACCEPT.includes(`.${ext}`), `places.html says ${ext} files are read`);
   const { seriesSheets } = await import("../js/mapsheet.js");
   assert.deepEqual(seriesSheets({ tobler_run: { flags: [] } }).map((x) => x.kind), ["site", "around"], "outputs.html: one sheet for the site, one for its surroundings, then one per theme with flags");
+  assert.ok(read("outputs.html").includes("with radon, farmland grade or peat on the site"), "outputs.html: and one per theme with the land itself on the site (9 Dec)");
 });
 
 console.log(`help: ${n} tests`);

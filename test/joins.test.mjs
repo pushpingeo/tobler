@@ -2,8 +2,10 @@
 import assert from "node:assert/strict";
 import { lineKeys } from "../js/lines.js";
 import { readFileSync, readdirSync } from "node:fs";
-import { runJoins, legacyTitleJoin, hasQueryIds, layerKey, entityGroups, siteOnlyFids } from "../js/joins.js";
-import { sheetInputs } from "../js/mapsheet.js";
+import { runJoins, legacyTitleJoin, hasQueryIds, layerKey, entityGroups, siteOnlyFids, landItselfTopics } from "../js/joins.js";
+import { topicPages } from "../js/report.js";
+import { topicOf } from "../js/findings.js";
+import { sheetInputs, seriesSheets } from "../js/mapsheet.js";
 import { slimRun, encodeRun, decodeRun } from "../js/share.js";
 
 let passed = 0;
@@ -189,5 +191,33 @@ test("the land itself: off the sheet around the site, on its topic's sheet; an o
   assert.ok(fids(sheetInputs(rec, { kind: "site" })).has("E5"), "and on the site sheet");
   // The setting travels in a share link.
   assert.equal(slimRun(rec).tobler_run.checks.find((c) => c.id === "community.radon").map, "site");
+});
+// The land itself on its theme's map even without a flag (Rob, 9 Dec 20:13): Hackney has no land-use flag, so before
+// this the farmland grade (E1, covering the site) was on no report map or series sheet.
+test("the land itself: its theme gets a report page and a series sheet without a flag", () => {
+  const old = JSON.parse(readFileSync(new URL("./fixtures/runs/hackney-warehouse.json", import.meta.url), "utf8"));
+  const rec = { ...old, tobler_run: { ...old.tobler_run, checks: old.tobler_run.checks.map((c) => ["community.radon", "land.farmland-grade", "ground.peat"].includes(c.id) ? { ...c, map: "site" } : c) } };
+  const flagged = [...new Set(old.tobler_run.flags.map((f) => topicOf(f.theme || f.topic)))];
+  assert.ok(!flagged.includes("land-use"), "the fixture has no land-use flag");
+  assert.deepEqual(landItselfTopics(old, topicOf), [], "a run from before: no extra theme");
+  assert.deepEqual(landItselfTopics(rec, topicOf), ["community-health", "land-use"], "radon and farmland grade, in the checks' order");
+  // The report: flagged themes first, in the card's order, then land use, marked; its checks on its page, not in the rest.
+  const tp = topicPages(rec.tobler_run, "metric", rec), was = topicPages(old.tobler_run, "metric", old);
+  assert.deepEqual(tp.pages.map((p) => p.topic), [...flagged, "land-use"]);
+  assert.deepEqual(was.pages.map((p) => p.topic), flagged, "an older run unchanged");
+  const lu = tp.pages.at(-1);
+  assert.ok(lu.land_only && !lu.findings.length && lu.checks.some((c) => c.id === "land.farmland-grade"));
+  assert.ok(!tp.rest.some((g) => g.topic === "land-use") && was.rest.some((g) => g.topic === "land-use"), "out of Other themes");
+  assert.deepEqual(topicPages(rec.tobler_run).pages.map((p) => p.topic), flagged, "without the record, flagged themes only");
+  // The series: the same extra sheet, framed on the site (the land itself is at 0 km), with the farmland grade drawn.
+  const ss = seriesSheets(rec);
+  assert.deepEqual(ss.filter((x) => x.kind === "topic").map((x) => x.topic), [...flagged, "land-use"]);
+  assert.deepEqual(seriesSheets(old).filter((x) => x.kind === "topic").map((x) => x.topic), flagged);
+  const sh = sheetInputs(rec, { kind: "topic", topic: "land-use" });
+  assert.ok(sh.evidence.some((f) => f.properties.fid === "E1"), "the farmland grade is on it");
+  assert.equal(sh.extent_km, 0.5, "framed on the site, not the furthest land-use feature");
+  // A land-itself row off the site doesn't make a page: radon moved out to 3 km and community health unflagged.
+  const off = { ...rec, tobler_run: { ...rec.tobler_run, flags: [] }, features: rec.features.map((f) => (["E1", "E5"].includes(f.properties.fid) ? { ...f, properties: { ...f.properties, relation: "outside", distance_km: 3 } } : f)) };
+  assert.deepEqual(landItselfTopics(off, topicOf), [], "not on the site: no page");
 });
 console.log(`${passed} joins tests passed`);

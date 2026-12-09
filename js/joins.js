@@ -226,3 +226,22 @@ export function siteOnlyFids(record) {
   }
   return out;
 }
+
+// The topics with something of the land itself on the site (Rob, 9 Dec 20:13): a land-itself row (siteOnlyFids) that
+// is within, crosses, covers or touches the site. Such a topic gets its report map and series sheet even with no flag,
+// so the farmland grade is on a map when nothing in land use was flagged. In the order of the run's checks (the card's).
+const ON_SITE = new Set(["within", "crosses", "covers"]);
+export function landItselfTopics(record, topicOf) {
+  const only = siteOnlyFids(record);
+  const out = [];
+  if (!only.size) return out;
+  for (const f of record.features || []) {
+    const p = f.properties || {};
+    if (!only.has(p.fid)) continue;
+    if (!(ON_SITE.has(p.relation) || p.distance_km === 0)) continue;
+    const t = topicOf(p.theme);
+    if (t && !out.includes(t)) out.push(t);
+  }
+  const at = (t) => { const i = (record.tobler_run?.checks || []).findIndex((c) => topicOf(c.topic) === t); return i < 0 ? 1e9 : i; };
+  return out.sort((a, b) => at(a) - at(b));
+}

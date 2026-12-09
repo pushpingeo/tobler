@@ -2,7 +2,7 @@
 // Layout follows the outline in the plan ("Outputs", PDF), from the ESIA read: decision first, a site map, a map of
 // numbered findings, one row per finding, the evidence and gaps, the method, sources and licences, the disclaimer.
 // No DOM, so it can be tested; js/reportpage.js draws it.
-import { runJoins, entityGroups } from "./joins.js";
+import { runJoins, entityGroups, landItselfTopics } from "./joins.js";
 import { CLASSES, sourceNote, headlineText, isRelevanceRun, isDirect, inSentence, shortLabel, riskLine } from "./relevance.js";
 import { relationPart } from "./relation.js";
 import * as turf from "./vendor/turf.js";
@@ -193,9 +193,11 @@ export function pageOne(run, { km = (v) => `${v} km`, units = "metric" } = {}) {
   return { ...pageOneOf(run, { km, units }), noCheck: noCheckGap(run) };
 }
 
-// Topic pages: one per topic with findings, in the card's order (the topic of F-01 first); then one page for every
-// other topic checked, with its checks. rows: the findings' evidence, nearest first.
-export function topicPages(run, units = "metric") {
+// Topic pages: one per topic with findings, in the card's order (the topic of F-01 first); then one per topic with the
+// land itself on the site and no finding (radon, farmland grade, peat; Rob, 9 Dec 20:13), in the checks' order, marked
+// land_only; then one page for every other topic checked, with its checks. rows: the findings' evidence, nearest first.
+// record: the whole record, whose features say where the land itself is; without it, topics with findings only.
+export function topicPages(run, units = "metric", record = null) {
   const view = checksView(run, units);
   const groupOf = (t) => view?.groups.find((g) => topicOf(g.topic) === t) || null;
   const flags = findingRows(run);
@@ -210,6 +212,11 @@ export function topicPages(run, units = "metric") {
     })).sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9));
     return { topic: t, label: topicInfo(t).label, colour: topicInfo(t).colour, findings: fs, rows, checks: groupOf(t)?.items || [] };
   });
+  const land = record ? landItselfTopics(record, topicOf).filter((t) => !order.includes(t)) : [];
+  for (const t of land) {
+    order.push(t);
+    pages.push({ topic: t, label: topicInfo(t).label, colour: topicInfo(t).colour, findings: [], rows: [], checks: groupOf(t)?.items || [], land_only: true });
+  }
   const rest = (view?.groups || []).filter((g) => !order.includes(topicOf(g.topic))).map((g) => ({ topic: topicOf(g.topic), label: g.label && g.label !== g.topic ? g.label : topicInfo(topicOf(g.topic)).label, checks: g.items }));
   return { pages, rest };
 }
