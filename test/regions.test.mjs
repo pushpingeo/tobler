@@ -116,15 +116,17 @@ await test("a province's or state's layers answer only there; the rest of the co
   };
   const ids = (plans, check) => (plans.find((p) => p.check.id === check)?.sources || []).map((s) => s.id || s.pending || s.record?.title);
   const zh = await plan(4.37, 51.79, ["Netherlands"]);
+  // Since 9 Dec the national NNN (hosted by the atlas) answers in every province, alone: Zuid-Holland's own NNN layer
+  // is no longer bound, because a site near the provincial border got both and stated the network twice.
   const nnn = zh.find((p) => p.check.id === "bio.national-sites").sources;
-  assert.ok(nnn.some((s) => s.atlas_id && /Zuid-Holland/.test(s.record?.title)), "Zuid-Holland's NNN answers there");
-  // The national NNN (hosted by the atlas, 7 Dec) answers where Zuid-Holland's own layer doesn't.
-  assert.ok(!nnn.some((s) => s.atlas_id === "fc9f45c1e7d37e4e"), "the national NNN doesn't, in Zuid-Holland at 5 km");
+  assert.deepEqual(nnn.map((s) => s.atlas_id), ["fc9f45c1e7d37e4e"], "one NNN layer in Zuid-Holland, the national one");
+  // A province's own layer still answers only there: Zuid-Holland's quiet areas.
+  const quiet = (plans) => plans.find((p) => p.check.id === "landscape.local-designations").sources;
+  assert.ok(quiet(zh).some((s) => s.atlas_id && /Zuid-Holland/.test(s.record?.title)), "Zuid-Holland's quiet areas answer there");
   const gld = await plan(5.62, 52.15, ["Netherlands"]);
+  assert.ok(!quiet(gld).some((s) => s.atlas_id && /Zuid-Holland/.test(s.record?.title || "")), "not in Gelderland");
   const nnnG = gld.find((p) => p.check.id === "bio.national-sites").sources;
-  assert.ok(!nnnG.some((s) => s.atlas_id && /Zuid-Holland/.test(s.record?.title || "")), "not in Gelderland");
-  assert.ok(nnnG.some((s) => s.atlas_id === "fc9f45c1e7d37e4e"), "Gelderland gets the national NNN");
-  assert.ok(!nnnG.some((s) => s.pending), "and no gap line");
+  assert.deepEqual(nnnG.map((s) => s.atlas_id), ["fc9f45c1e7d37e4e"], "Gelderland gets the national NNN, and no gap line");
   // Peat anywhere in the Netherlands: the national soil map, its two peat classes only (7 Dec).
   const peat = gld.find((p) => p.check.id === "ground.peat")?.sources || [];
   assert.deepEqual(peat.find((s) => s.atlas_id === "1974a617115df3b0")?.filter, { field: "soil_class", values: ["Veengronden", "Moerige gronden"] });

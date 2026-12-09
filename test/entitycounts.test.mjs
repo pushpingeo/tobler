@@ -30,7 +30,11 @@ const feat = (name, km, extra = {}, more = {}) => { const geometry = more.geomet
 
 // The probe's six cases (review, section 2): what the rule gave on main at 620394f, and what's true.
 const nnn = plan("bio.national-sites", 5);
-const zh = src("bio.national-sites", (x) => x.region === "Zuid-Holland");
+// Zuid-Holland's own NNN layer as it was bound until 9 Dec (the national layer answers there now): kept here as a
+// fixture, so these cases don't move with the Dutch draft. Made from the national line, with the province's fields.
+const zh = { ...src("bio.national-sites", (x) => x.atlas_id === "fc9f45c1e7d37e4e"), id: "nl.bio.national-sites.zh-natuurnetwerk", region: "Zuid-Holland", atlas_id: "4c505f40f1311973",
+  record: { title: "Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)", publisher: "Provincie Zuid-Holland", licence: "Public domain (Publiek domein)", as_of: "2026-12-07" },
+  code_field: undefined, class_field: "Onderverdeling", dense: undefined, in: ["Zuid-Holland"] };
 await test("probe 1: five unnamed parcels at 1.0, 1.2, 1.4, 3.0 and 3.3 km, the layer's title as their name, are five (was 2)", () => {
   const title = "Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)";
   const parcels = [1.0, 1.2, 1.4, 3.0, 3.3].map((km) => feat(title, km, {}, { unnamed: true, geometry: sq(km, 0.1) }));

@@ -6,7 +6,7 @@ export const GUIDE_VERSION = "1.1";
 
 // Since 9 Dec the documentation (help/, asktobler.com/help/) explains how Tobler works; the guide only says where
 // things are. A section's `more` names the docs page that carries on from it (a file in help/nav.js; a test checks).
-export const GUIDE_DOCS = { file: "index.html", label: "Documentation: how Tobler works" };
+export const GUIDE_DOCS = { file: "index.html", label: "Documentation" };
 export const GUIDE_INTRO = "Where things are, in brief. How Tobler works, what each screen checks and how to read a report are in the";
 export const HELP_BASE = "asktobler.com/help/";
 

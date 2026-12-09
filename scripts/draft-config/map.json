@@ -70,27 +70,13 @@
           ],
           "layers": [
             {
-              "record": "nl-zh-natuurnetwerk",
-              "in": [
-                "Zuid-Holland"
-              ],
-              "fields": {
-                "class": "Onderverdeling"
-              },
-              "note": "no site names: a flag lists the layer's title",
-              "kind": "network"
-            },
-            {
               "record": "nl-nnn-national",
-              "not_in": [
-                "Zuid-Holland"
-              ],
               "fields": {
                 "code": "localId",
                 "class": "text"
               },
               "dense": true,
-              "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features",
+              "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features; used in every province (9 Dec 2026): Zuid-Holland's own NNN layer (nl-zh-natuurnetwerk) is no longer bound, because a site near the provincial border got both and stated the network twice",
               "kind": "network"
             }
           ]

@@ -697,58 +697,7 @@
   ],
   "bio.national-sites": [
    {
-    "id": "nl.bio.national-sites.zh-natuurnetwerk",
-    "region": "Zuid-Holland",
-    "atlas_id": "4c505f40f1311973",
-    "record": {
-     "title": "Natuurnetwerk Nederland (NNN), Zuid-Holland (Provincie Zuid-Holland)",
-     "publisher": "Provincie Zuid-Holland",
-     "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
-     "as_of": "2026-12-07"
-    },
-    "fields": {
-     "class": "Onderverdeling"
-    },
-    "kind": "network",
-    "in": [
-     "Zuid-Holland"
-    ],
-    "countries": [
-     "Netherlands"
-    ],
-    "role": "primary",
-    "drafted_from": {
-     "pack": "nl-pack.yaml",
-     "atlas_slug": "nl-zh-natuurnetwerk",
-     "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open",
-     "note": "no site names: a flag lists the layer's title"
-    },
-    "evidence": {
-     "probe": "atlas-probe run 47773964897, 2026-12-07",
-     "reads": [
-      {
-       "box": [
-        4.4,
-        51.8,
-        4.9,
-        52.05
-       ],
-       "returned": 25,
-       "read": 25,
-       "fields_missing": [],
-       "values_seen": {
-        "Onderverdeling": [
-         "NatuurNetwerk Nederland: bestaande en nieuwe natuur"
-        ]
-       }
-      }
-     ]
-    },
-    "approved": null
-   },
-   {
-    "id": "nl.bio.national-sites.nnn-national",
+    "id": "nl.bio.national-sites.netherlands",
     "region": "Netherlands",
     "atlas_id": "fc9f45c1e7d37e4e",
     "record": {
@@ -762,19 +711,6 @@
      "class": "text"
     },
     "kind": "network",
-    "in": [
-     "Groningen",
-     "Fryslân",
-     "Drenthe",
-     "Overijssel",
-     "Flevoland",
-     "Gelderland",
-     "Utrecht",
-     "Noord-Holland",
-     "Zeeland",
-     "Noord-Brabant",
-     "Limburg"
-    ],
     "countries": [
      "Netherlands"
     ],
@@ -785,7 +721,7 @@
      "atlas_slug": "nl-nnn-national",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features"
+     "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features; used in every province (9 Dec 2026): Zuid-Holland's own NNN layer (nl-zh-natuurnetwerk) is no longer bound, because a site near the provincial border got both and stated the network twice"
     },
     "evidence": null,
     "approved": null
