@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rpc, keyFrom, whichKey, deskCall, screenCost, sha256hex, PROTOCOLS, INSTRUCTIONS, feedbackEntry, loggedDeskCall, callEntry } from "../desk.mjs";
-import { screenText } from "../replies.mjs";
+import { screenText, planText, briefingText } from "../replies.mjs";
 
 const TOOLS = JSON.parse(readFileSync("mcp/tools.json", "utf8")).tools;
 
@@ -148,6 +148,29 @@ assert.match(r.content[0].text, /used its 1 calls for today/);
 
 // The screen reply never claims "none" for a source that wasn't checked.
 assert.doesNotMatch(screenText({ site: "S", checked: [{ dataset: "A", result: "not checked" }], flags: [] }), /none found/i);
+// What a host's model reads is the text (9 Dec, a tester driving the server by hand): a flag's caveat and next step,
+// and the layers offered after the run, were in structuredContent only.
+{
+  const t = screenText({ site: "S", checked: [], flags: [{ risk: "Landfill on the site", where: "on the site", why: "One record's name doesn't read like a landfill, so check its source.", next_step: "a ground investigation" }],
+    offered_after_run: [{ id: "L1", for: "Surface water flooding", dataset: "Risk of Flooding from Surface Water", publisher: "Environment Agency", licence: "OGL v3", state: "offered" }, { id: "L2", for: "Peat", dataset: "P", state: "added" }] });
+  assert.match(t, /Note: One record's name doesn't read like a landfill/);
+  assert.match(t, /Next step: a ground investigation\./);
+  assert.match(t, /Not used in this screen: the atlas lists a layer[^\n]*\n- Surface water flooding: Risk of Flooding from Surface Water \(Environment Agency\), licence as stated: OGL v3/);
+  assert.doesNotMatch(t, /- Peat: P/, "only layers still on offer are listed");
+}
+// The plan names every check, how far it looks and what has no data, so there is something to say yes to.
+{
+  const t = planText({ place: { name: "S" }, plan_id: "abc", will: { checks: 3, no_data: 1, range: "500 m to 5 km, by check", furthest_km: 5, asset_label: "solar farm", changes: ["every count check to 5 km (was 500 m to 20 km, by check)"],
+    list: [{ check: "bio.sac", topic: "Biodiversity", label: "Special Areas of Conservation", reach_km: 5, must: true }, { check: "bio.sssi-irz", topic: "Biodiversity", label: "SSSI Impact Risk Zones", reach_km: 0 },
+      { check: "water.surface-water", topic: "Water", label: "Surface water flooding", reach_km: 0.5, no_data: "England's surface water map isn't in Tobler's data yet" }] } });
+  assert.match(t, /- Biodiversity: Special Areas of Conservation \(5 km, must\); SSSI Impact Risk Zones \(on the site\)/);
+  assert.match(t, /will come back "not checked" \(never "none"\):\n- Surface water flooding: England's surface water map isn't in Tobler's data yet/);
+  assert.match(t, /Changed from the defaults, as asked: every count check to 5 km/);
+  // A plan from an older engine (no list) still reads as before.
+  assert.match(planText({ place: { name: "S" }, plan_id: "abc", will: { checks: 3, no_data: 1, range: "r", furthest_km: 5 } }), /1 check has no data source for this place/);
+}
+// The briefing's first scene opens with the site's name already: not said twice.
+assert.ok(briefingText({ seconds: 60, scenes: [{ title: "S", text: "S: a desk screen for a solar farm." }, { title: "The site", text: "It covers 70 ha." }] }, { id: "R".repeat(22), base: "https://a.example" }).startsWith("S: a desk screen for a solar farm.\n\nThe site: It covers 70 ha."));
 // A flag's source is said once (the grounding rerun, 6 Dec, read "Source: Source: …").
 {
   const t = screenText({ site: "S", checked: [], flags: [{ risk: "R", where: "on the site", source: "Source: A; also B." }] });

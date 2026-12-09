@@ -4,6 +4,46 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~15:00): a tester's feedback on the MCP (Phil, with Claude driving the server by hand; Rob: "fix the ones that make sense")
+A 45 MW solar farm, 70 ha, north-west of Wimborne Minster. Twelve points; each was reproduced in the raw replies or
+in code before anything changed. No screen's answer changes in this entry (the two new checks are separate, below).
+- **`find_features_near` returned the wrong kind from Tobler's OpenStreetMap copy** (a real fault, on the page too):
+  the copy reads a whole group's file, and the lookup didn't test each element against the kind asked for. "Substation"
+  listed pipelines and power lines first; "main road" could return B roads and railways. Now tested against
+  `OSM_KINDS[kind].match`, as the checks do.
+- **"found" was how many were kept, said as a total.** Each source keeps 200 at most round a shape, so 308
+  substations read "200 found", with the instruction to quote it. Now: the count is each source's own; when only a
+  sample was measured from the edge, or a catalogue layer returned as many as it was asked for, the reply says
+  `found_is: "at least"`, why, and `Say "at least N found"`. Extends the old place that words this; the query (invariant
+  12) isn't built for place searches yet.
+- **A radius over 50 km** is searched to 50 and says so (it used to blame the shape's size).
+- **`measure` to a town with a published outline** measures to the outline (it measured to the centre and called it
+  "a point").
+- **The plan lists what will be checked.** `preview` now returns each check (label, topic, reach, must, and why for
+  one with no data) and what the person's distances changed; MCP's plan text prints them by topic. The page's plan card
+  is unchanged (it could use the list later).
+- **What was only in `structuredContent` is in the text too:** each flag's note and next step ("one record's name
+  doesn't read like a landfill"), and the layers offered after the run, said as "not used in this screen" (there is no
+  way to accept one through MCP yet).
+- **Two distances to one town:** a place's `where` line now comes with `where_measured` (centre to the town's centre
+  point; `measure` is edge to edge). MCP only; the line itself is the run's and didn't change.
+- **Briefing text:** the first scene's title isn't said twice.
+- **Tool descriptions:** `find_features_near` says catalogue layers are matched by topic and to use the screen for
+  designations; `plan_screen` says what it lists.
+- **Not changed, and why:** the SSSI Impact Risk Zone leading the headline though it needs no consultation (the
+  headline follows the analyst's flag order: it belongs with the relevance classes, plan step 2, and needs the gate);
+  `confidence: low` on a site the person defined; no `outputSchema`; no OS grid reference in the site line
+  (enhancements). OAuth: Claude takes an API key and ChatGPT the key in the address (help/mcp.html), so not a blocker
+  for the beta. The map's tools are listed only for a host that says it can show MCP Apps (lesson, 6 Dec); the tester's
+  client was curl, so it saw the resource and no tool. By design.
+- **Asked of the atlas** (`docs/atlas-requests.md`): Green Belt and conservation area layers, concept tags that pull in
+  the wrong kind of layer (LSOAs as settlements, stewardship agreements as protected areas, HLC squares as heritage, a
+  dataset in twice), and the retired surface water layer still on offer.
+- **Tested:** `npm test`; `mcp/test/engine.test.mjs`; `browser-measure`, `browser-osmcopy`, `browser-run-card`. New
+  tests: the copy keeps only the kind asked for; "at least" on a sample; the radius note; measure to an outline; the
+  plan's list; the flag note, next step and offered layers in the text. Not tested: a live call through the deployed
+  MCP until the deploy check has run.
+
 ## 9 Dec 2026 (~13:50): UK bindings on main; the gate matches a designation named by its council (Rob, 13:19)
 - **Live:** Scotland's Local Landscape Areas (the six councils missing from the layer each read "not checked"),
   England's peat, Wales's peat (Peatlands of Wales, "mapped as peat", modelled), the EA's industrial and waste

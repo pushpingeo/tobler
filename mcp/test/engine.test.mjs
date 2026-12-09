@@ -39,6 +39,12 @@ assert.equal(desk.candidates.length, 2);
 r = await engine.call("plan_screen", { place: "Test site", asset_type: "solar" }, desk);
 assert.equal(modelCalls, 0, "a plan asks no model");
 assert.ok(r.result.will?.checks > 0, `the plan lists checks (${JSON.stringify(r.result.will)})`);
+// Every check by name, with how far it looks; the ones with no data here say why (9 Dec).
+assert.equal(r.result.will.list?.length, r.result.will.checks, "one line per check");
+assert.equal(r.result.will.list.filter((c) => c.no_data).length, r.result.will.no_data, "the no-data count is the list's");
+assert.ok(r.result.will.list.every((c) => c.label && c.topic && (c.reach_km === null || c.reach_km >= 0)), "each has a label, a topic and a reach");
+assert.ok(r.result.will.list.some((c) => c.must), "must-checks are marked");
+assert.ok(!coordsIn(r.result), "a plan has no coordinate lists");
 
 const planIdSolar = r.result.plan_id;
 assert.ok(/^[A-Za-z0-9_-]{12}$/.test(planIdSolar || ""), "the plan has an id");

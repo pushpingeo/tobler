@@ -310,7 +310,7 @@
   {
    "name": "find_features_near",
    "title": "Find features near a place",
-   "description": "Find features of a type (from the atlas catalogue and OpenStreetMap) within a radius of a candidate or a place, with each one's distance from the place's edge (0 = inside or touching), its source and licence. Reports how many were found in all and how many are listed. Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.",
+   "description": "Find features of a type (from the atlas catalogue and OpenStreetMap) within a radius of a candidate or a place (50 km at most), with each one's distance from the place's edge (0 = inside or touching), its source and licence. Reports how many were found and how many are listed; when the count is a sample it says \"at least\". Catalogue layers are matched by topic, so a search can return related layers as well as the thing itself (habitat inventories and land management agreements under \"protected area\", landscape character areas under \"heritage site\", statistical areas under \"settlement\"): read each one's type and source before calling it one. For designated sites, heritage assets and flood zones with their distances, use the screen (plan_screen, screen_place), which reads each from its named national layer. Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -373,7 +373,7 @@
   {
    "name": "measure",
    "title": "Measure",
-   "description": "Measure in code: with from alone, a thing's own size (area and perimeter, or length); with to as well, the shortest distance between the two, edge to edge, and for two points the bearing. Each is a place name or a candidate id. Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.",
+   "description": "Measure in code: with from alone, a thing's own size (area and perimeter, or length); with to as well, the shortest distance between the two, edge to edge, and for two points the bearing. Each is a place name or a candidate id; a candidate that came with a published outline (a town's boundary) is measured as that outline. Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -398,7 +398,7 @@
   {
    "name": "plan_screen",
    "title": "Plan a constraints screen",
-   "description": "What a constraints screen of a place would check and how far out, before it runs: the number of checks, how many have no data for this place, the distances used and the scale. Nothing is fetched and no model is called. Show this plan to the person and get their yes before screen_place, which needs the plan_id it gives. Any change to the site, what's planned or the distances makes a new plan, to show again. It is what the page's plan card shows.",
+   "description": "What a constraints screen of a place would check and how far out, before it runs: every check by name with how far it looks, which are must-checks, which have no data for this place and why, and what the person's distances changed. Nothing is fetched and no model is called. Show this plan to the person, including what has no data, and get their yes before screen_place, which needs the plan_id it gives. Any change to the site, what's planned or the distances makes a new plan, to show again. It is what the page's plan card shows.",
    "inputSchema": {
     "type": "object",
     "properties": {

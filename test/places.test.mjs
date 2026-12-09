@@ -576,6 +576,20 @@ await test("a road is found by its number in Tobler's copy of OpenStreetMap (the
   assert.equal(byName.candidates.length, 1);
 });
 
+await test("a lookup in Tobler's copy keeps only the kind asked for (the copy's file holds a whole group)", async () => {
+  const { findFeaturesNearCopy } = await import("../js/gazetteer.js");
+  const at = [-2.0175, 50.8186];
+  const line = (dx) => ({ type: "LineString", coordinates: [[-2.02 + dx, 50.818], [-2.015 + dx, 50.819]] });
+  const snapshot = async () => ({ data_as_of: "2026-11-27", elements: [
+    { type: "way", id: 1, tags: { man_made: "pipeline", name: "Purbeck to Southampton Pipeline" }, geojson: line(0) },
+    { type: "way", id: 2, tags: { power: "line", name: "Mannington-Chickerell" }, geojson: line(0.005) },
+    { type: "node", id: 3, tags: { power: "substation", name: "King Street S/S" }, geojson: { type: "Point", coordinates: [-2.0, 50.81] } }] });
+  const kinds = async (type) => (await findFeaturesNearCopy(at, type, 5, { snapshot })).candidates.map((c) => c.type);
+  assert.deepEqual(await kinds("substation"), ["power=substation"]);
+  assert.deepEqual(await kinds("power line"), ["power=line"]);
+  assert.deepEqual(await kinds("pipeline"), ["man_made=pipeline"]);
+});
+
 await test("lookups in one step run at the same time; map changes run after them, in order", async () => {
   const { runTurn } = await import("../js/converse.js");
   const log = [];

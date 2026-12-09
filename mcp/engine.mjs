@@ -92,7 +92,11 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     return { name: p.name, made: p.origin?.method || "drawn", geometry: p.feature.geometry.type,
       ...(d?.area_km2 != null ? { area_km2: d.area_km2 } : {}), ...(d?.length_km != null ? { length_km: d.length_km } : {}), ...(d?.parts ? { parts: d.parts } : {}),
       ...(c ? { centre: { lat: +(+c[1]).toFixed(4), lon: +(+c[0]).toFixed(4) } } : {}),
-      ...(d ? { where: R.summaryLine(d, undefined, { withParts: true }) } : {}), ...(p.origin?.confidence ? { confidence: p.origin.confidence } : {}) };
+      ...(d ? { where: R.summaryLine(d, undefined, { withParts: true }) } : {}),
+      // How the line's distances were measured (9 Dec: "nearest town Wimborne Minster, 4.6 km" beside measure's 2.41 km
+      // to the same town read as two answers to one question; they are centre to centre and edge to edge).
+      ...(d && (d.nearest_places?.[0] || d.coast_km != null) ? { where_measured: `Distances in "where" are from the site's centre${d.nearest_places?.[0] ? ", the town's to its centre point (GeoNames)" : ""}. For a distance from the site's edge, use measure.` } : {}),
+      ...(p.origin?.confidence ? { confidence: p.origin.confidence } : {}) };
   }
 
   // The person's own file (5 Dec, Rob's go: through MCP a person's file is read and measured by Tobler's server, used

@@ -349,6 +349,26 @@ await test("find_features_near from an area: distances from its edge, all found 
   assert.equal(added.length, 8);
 });
 
+await test("find_features_near: a count from a sample says 'at least', and a radius over 50 km says it was cut (9 Dec)", async () => {
+  const h = host();
+  h.list.push({ name: "Area 1", feature: G.squareAround(MARS, 100, 0), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
+  const t = createPlaceTools(h);
+  // Everything measured: a plain count, as before.
+  const whole = await t.exec("find_features_near", { anchor: "Area 1", feature_type: "pipeline", radius_km: 2.2 });
+  assert.equal(whole.found_is, undefined);
+  // 250 pipelines from the atlas: only the 200 nearest the centre are measured from the edge, so 200 is "at least".
+  h.atlas = async (tool) => (tool === "find_datasets" ? { matches: 1, results: [{ id: "many", title: "Pipes", publisher: "Agency", publisher_type: "central-gov", licence: "OGL v3" }] }
+    : { returned: 250, features: Array.from({ length: 250 }, (_, i) => ({ type: "Feature", properties: { name: `P${i}`, objectid: i }, geometry: { type: "LineString", coordinates: [[MARS[0] - 0.001, MARS[1] + i * 1e-5], [MARS[0] + 0.001, MARS[1] + i * 1e-5]] } })) });
+  const many = await createPlaceTools(h).exec("find_features_near", { anchor: "Area 1", feature_type: "pipeline", radius_km: 2.2 });
+  assert.equal(many.found_is, "at least", JSON.stringify(many).slice(0, 300));
+  assert.match(many.not_listed, /Say "at least \d+ found"/);
+  assert.match(many.found_why, /nearest the centre/);
+  // 200 km asked: searched to 50 km, and the reply says so (it used to blame the shape's size).
+  const wide = await createPlaceTools(h).exec("find_features_near", { anchor: "Area 1", feature_type: "pipeline", radius_km: 200 });
+  assert.equal(wide.radius_km, 50);
+  assert.match(wide.radius_note, /200 km was asked for/);
+});
+
 await test("show_on_map: fits to findings, or clears them", async () => {
   const h = host();
   let shown = null, cleared = false;
@@ -518,6 +538,14 @@ await test("measure: a place's size, and the distance between two things, in cod
   h.list.push({ name: "Field", feature: field, origin: { method: "drawn" }, status: "accepted", edits: [] });
   h.list.push({ name: "School", feature: turf.point([-3.58, 55.97]), origin: { method: "drawn" }, status: "accepted", edits: [] });
   const t = createPlaceTools(h);
+  // A found candidate with a published outline (a town's boundary) is measured as that outline, not its centre (9 Dec).
+  t.candidates.set("C900", { id: "C900", name: "Town", lonlat: [-3.55, 55.97], geometry: { type: "Point", coordinates: [-3.55, 55.97] },
+    outline: { type: "Polygon", coordinates: [[[-3.57, 55.96], [-3.53, 55.96], [-3.53, 55.98], [-3.57, 55.98], [-3.57, 55.96]]] } });
+  const town = await t.exec("measure", { from: "Field", to: "C900" });
+  assert.equal(town.to.measured_as, "its published outline");
+  assert.match(town.to.area, /km²$/);
+  assert.ok(parseFloat(town.distance) > 1.7 && parseFloat(town.distance) < 2.1, `to the outline's west edge, not the centre 3 km away (${town.distance})`);
+  lines.length = 0;
   const size = await t.exec("measure", { from: "Field" });
   assert.match(size.area, /ha$/);
   assert.match(size.perimeter, /m$/);

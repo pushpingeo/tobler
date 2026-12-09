@@ -1513,8 +1513,18 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         }
         await gatherChecks(run, { preview: true });
         const noData = run.plans.filter((p) => K.unsourced(p)).length;
+        // Each check by name, so a plan can be read and agreed, not only counted (9 Dec, a tester through MCP: "48
+        // checks, 12 with no data" gave the person nothing to say yes to): its topic, how far it looks (null where it
+        // reads the site itself), whether it's a must-check, and for one with no data here, why. And what the person
+        // changed, in the run's own words.
+        const list = run.plans.map((p) => {
+          const u = K.unsourced(p);
+          return { check: p.check.id, topic: K.topicLabel(run.catalogue, p.check.topic), label: p.check.label, reach_km: p.check.answer === "value_at_site" ? null : p.reach_km ?? null,
+            ...((p.must ?? !!p.check.must) ? { must: true } : {}), ...(u ? { no_data: u.why } : {}) };
+        });
+        const changes = (run.reachRec.changes || []).map((c) => c.line).filter(Boolean);
         return { checks: run.plans.length, no_data: noData, range: run.reachRec.range, furthest_km: run.reachRec.furthest_km, inside: !!run.inside, offshore: !!run.offshore,
-          ...(run.fp.note ? { footprint_note: run.fp.note } : {}), ...extra };
+          ...(run.fp.note ? { footprint_note: run.fp.note } : {}), ...extra, list, ...(changes.length ? { changes } : {}) };
       } catch (e) {
         return { unknown: String(e.message || e).slice(0, 160) };
       }

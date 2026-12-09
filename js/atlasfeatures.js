@@ -261,6 +261,8 @@ export function describeChecked(list) {
   };
 }
 
+// The most features one layer is asked for in a "features near" search. A layer that returns this many may hold more.
+export const ATLAS_LAYER_LIMIT = 100;
 // call(tool, args) → structuredContent. Returns { candidates, total, checked: [ { dataset, publisher, returned | error } ] }.
 export async function atlasFeaturesNear(lonlat, featureType, radiusKm, { call, name = null, limit = 15, maxDatasets = 20, budgetMs = 30000, allow = {} } = {}) {
   const map = ATLAS_CONCEPTS[featureType];
@@ -272,7 +274,7 @@ export async function atlasFeaturesNear(lonlat, featureType, radiusKm, { call, n
   const cands = [];
   let fitting = 0;
   const ask = async (d, isLate) => {
-    const g = await call("fetch_features", { id: d.id, lon: lonlat[0], lat: lonlat[1], radius_km: r, limit: 100, ...(name ? { text: name } : {}) });
+    const g = await call("fetch_features", { id: d.id, lon: lonlat[0], lat: lonlat[1], radius_km: r, limit: ATLAS_LAYER_LIMIT, ...(name ? { text: name } : {}) });
     if (isLate()) return null;
     let kept = 0, wrong = 0;
     for (const f of g.features || []) {

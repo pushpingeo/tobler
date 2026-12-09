@@ -4,6 +4,41 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **9 Dec (~15:00): Green Belt and conservation areas; concept tags that are too wide; England's surface water offer.**
+  From a tester who drove Tobler's MCP by hand at a solar site north-west of Wimborne Minster (Dorset) and checked it
+  against planning.data.gov.uk. Nothing here blocks a push.
+  1. **Green Belt (England).** The site is in Green Belt and Tobler had no check for it. Tobler now has the check
+     (`land.green-belt`, pending in every UK nation). Wanted: a national layer Tobler can query. planning.data.gov.uk's
+     `green-belt` dataset is MHCLG's compilation, stated as OGL v3 with an OS OpenData attribution (read 9 Dec; its
+     collector last ran April 2025; it says some of it is MHCLG's own and is being replaced by authoritative data).
+     The same data is on data.gov.uk as the *English local authority Green Belt dataset*. Please say: the atlas id,
+     the name field (the tester saw "Dorset", so names look like green belt groups, not councils), the licence as
+     stated, the data's date, and whether every council's Green Belt is in it. Then Scotland, Wales and Northern
+     Ireland: is there anything national, or only each council's plan? (Asked first on 29 Nov, item 6.)
+  2. **Conservation areas.** Tobler now has the check (`heritage.conservation-areas`, pending UK-wide). England:
+     Historic England's *Conservation Areas* (ArcGIS FeatureServer, OGL; councils that haven't supplied data are
+     marked "No data currently available for this district"), and planning.data.gov.uk's `conservation-area`
+     (OGL v3, says it is incomplete, part Historic England, part councils). Please say which is better to bind, the
+     name field, and **how a council with no data can be told from a council with no conservation areas**, since
+     Tobler must say "not checked" there, not "none". Scotland (HES), Wales (Cadw) and Northern Ireland: what exists?
+  3. **Concept tags that pull in the wrong kind of layer** (Tobler's `find_features_near` asks the atlas by concept):
+     - `protected-area`: Local Nature Recovery Strategy areas (a whole county), Environmental and Countryside
+       Stewardship agreements, the Priority Habitats Inventory, Catchment Sensitive Farming air quality priority
+       areas, gamebird licence buffers, SSSI condition units. None is a designation. 20 layers were asked and SSSI,
+       SAC and SPA weren't in the first 15 results.
+     - `heritage-site`: National Historic Landscape Characterisation grid squares (NHLC 250 and 500) came ahead of
+       listed buildings and scheduled monuments.
+     - `settlement`: Lower layer Super Output Areas, and four editions of Built Up Areas at once (2011, 2022, 2024,
+       BUASD).
+     - `river`: *Chalk Rivers (England)* is in twice (Natural England, and the Defra group ArcGIS Online
+       organisation's copy), so each feature came back twice.
+     Could the concept be narrowed (or a second tag say "designation" against "inventory or scheme"), superseded
+     editions be marked, and a copy of the same dataset under two publishers be joined or one marked as the copy?
+  4. **The retired 2015 surface water layer `50580970eebca32e` is still offered** after a screen ("Risk of Flooding
+     from Surface Water Extent: 1 percent annual chance", Defra Group Open), beside Tobler's line that England's map
+     isn't in its data yet. The reply of 9 Dec says it should stop being offered once `41de546bf15fc7fa` is in: could
+     it be marked superseded now, so `find_datasets` stops returning it for the gap? Tobler binds the new record
+     separately.
 - **9 Dec (~11:30): UK gaps for the robustness pass.** *Answered 9 Dec (`claude/uk-gaps-reply-2026-12-09.md` in the
   project): EMODnet fixed, Welsh peat hosted, OSM published; surface water, Welsh battlefields and person-named permit
   sites are Rob's calls; full consented discharges can't be hosted as licensed.* From the count in the project

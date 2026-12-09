@@ -685,10 +685,13 @@ export function createPlaceTools(host) {
         note: list.length ? undefined : "Nothing found." };
     },
 
-    async find_features_near({ anchor, feature_type, radius_km, name, theme, query = null }) {
+    async find_features_near({ anchor, feature_type, radius_km: asked_km, name, theme, query = null }) {
       const a = resolve(anchor);
       const g = a.feature.geometry;
       const shaped = g.type !== "Point";
+      // Nothing is searched beyond 50 km. A wider ask is searched to 50 km and says so (9 Dec: 200 km was taken, the
+      // search stopped at 50, and the note blamed the shape's size).
+      const radius_km = Math.min(+asked_km || 0, 50);
       // For an area or line, search a circle that covers the shape plus the radius, then measure each feature from
       // the shape's edge (Rosebank, 17 Nov: distances were from the field's centre and read as from its edge).
       const reach = shaped ? maxOf(walkCoords(g).map((c) => turf.distance(a.lonlat, c))) : 0;
@@ -699,16 +702,28 @@ export function createPlaceTools(host) {
         found = found.filter((c) => c.distance_km != null && c.distance_km <= radius_km).sort((x, y) => x.distance_km - y.distance_km);
       }
       const total = shaped ? found.length : r.total;
+      // Round a shape only the nearest 200 (to its centre) are measured from its edge. When more than that came back,
+      // the count is of that sample, not of everything in the radius: "at least", never a total (invariant 12; 9 Dec:
+      // the reply said to quote "200 found" when OpenStreetMap alone held 308). The same when a catalogue layer
+      // answered with as many as it was asked for: it may hold more.
+      const cut = shaped && r.total > r.candidates.length;
+      const sampled = cut || !!r.layer_capped;
       const list = found.slice(0, 15).map((c) => cands.get(keep(c)));
       // Drawn when the search is round a place, or the person asked for these by name; a search round a candidate
       // while the place is still being found is the analyst's working and stays off the map and its key (Rob's
       // Wirral log, 28 Nov: 25 M53 and green-space features drew before any site existed).
       const drawn = !a.cand || askedForType(feature_type, host.personMessages?.()?.at(-1) ?? host.personSaid?.() ?? "");
       if (list.length && drawn) (host.addFindings ? host.addFindings(list, { theme: themeFor({ theme, featureType: feature_type }), dataset: feature_type, place: a.feature, ...(query ? { query } : {}), ...(r.sources?.some((x) => /^OpenStreetMap/.test(x.source) && x.found) && !r.sources.some((x) => !/^OpenStreetMap/.test(x.source) && x.found) ? { publisher: "OpenStreetMap", licence: "ODbL" } : {}) }) : host.onCandidates?.(list));
+      const count = sampled ? `at least ${total}` : `${total}`;
       return {
-        anchor: a.label, feature_type, radius_km, measured_from: shaped ? `the edge of ${a.label} (0 = inside or touching)` : `the point ${a.label}`,
-        found: total, listed: list.length, ...(list.length && !drawn ? { on_map: "not drawn: searched round a candidate while the place is still being found. Make the place first if the person wants to see them." } : {}), ...(total > list.length ? { not_listed: `${total - list.length} more found but not listed (nearest ${list.length} shown). Say "${total} found", not ${list.length}.` } : {}),
-        ...(shaped && reach + radius_km > 50 ? { note_reach: "The shape is large, so the search was capped at 50 km from its centre; features further along it may be missed." } : {}),
+        anchor: a.label, feature_type, radius_km, ...(asked_km > 50 ? { radius_note: `${asked_km} km was asked for; a search goes out 50 km at most, so 50 km was used.` } : {}),
+        measured_from: shaped ? `the edge of ${a.label} (0 = inside or touching)` : `the point ${a.label}`,
+        found: total, ...(sampled ? { found_is: "at least", found_why: [
+          cut ? `only the ${r.candidates.length} nearest the centre of ${a.label} were measured from its edge, of ${r.total} the sources returned in the wider circle searched` : null,
+          r.layer_capped ? `${r.layer_capped} catalogue layer${r.layer_capped > 1 ? "s" : ""} returned as many features as ${r.layer_capped > 1 ? "they were" : "it was"} asked for, so ${r.layer_capped > 1 ? "they" : "it"} may hold more` : null,
+        ].filter(Boolean).join("; ") + `; there may be more within ${radius_km} km` } : {}),
+        listed: list.length, ...(list.length && !drawn ? { on_map: "not drawn: searched round a candidate while the place is still being found. Make the place first if the person wants to see them." } : {}), ...(total > list.length ? { not_listed: `${sampled ? "at least " : ""}${total - list.length} more found but not listed (nearest ${list.length} shown). Say "${count} found", not ${list.length}.` } : {}),
+        ...(shaped && reach + radius_km > 50 ? { note_reach: "The search stops 50 km from the shape's centre, so features near the far end of the radius may be missed." } : {}),
         sources: r.sources, wind_turbines: r.wind_turbines, ...(r.note ? { note: r.note } : {}), candidates: list.map(compact),
       };
     },
@@ -1029,15 +1044,19 @@ export function createPlaceTools(host) {
   // so the analyst quotes and never converts; the line is drawn by the page. Nothing is made or kept.
   run.measure = async ({ from, to }) => {
     const f = U.forModel();
+    // A found candidate that came with its published outline (a town's boundary) is measured as that outline, not as
+    // the centre it anchors on (9 Dec: Wimborne Minster, 4.7 km², was measured to as "a point").
+    const shapeOf = (r) => r.cand?.outline || r.feature.geometry;
     const sizeOf = (r) => {
-      const m = shapeMeasure(r.feature.geometry);
-      if (!m) return { name: r.label, kind: r.feature.geometry.type === "Point" ? "a point" : "no size" };
-      return { name: r.label, ...(m.area_km2 != null ? { area: f.area(m.area_km2), perimeter: f.dist(m.perimeter_km) } : { length: f.dist(m.length_km) }) };
+      const g = shapeOf(r);
+      const m = shapeMeasure(g);
+      if (!m) return { name: r.label, kind: g.type === "Point" ? "a point" : "no size" };
+      return { name: r.label, ...(r.cand?.outline ? { measured_as: "its published outline" } : {}), ...(m.area_km2 != null ? { area: f.area(m.area_km2), perimeter: f.dist(m.perimeter_km) } : { length: f.dist(m.length_km) }) };
     };
     const a = resolve(from);
     if (!to) return { ...sizeOf(a), method: "area on the ellipsoid's sphere (turf), lengths geodesic, from the WGS84 shape; not Web Mercator" };
     const b = resolve(to);
-    const ga = a.feature.geometry, gb = b.feature.geometry;
+    const ga = shapeOf(a), gb = shapeOf(b);
     const m = between(ga, gb);
     const km = m ? m.distance_km : geometryDistanceKm(ga, gb);
     if (km == null) throw new Error(`Couldn't measure between ${a.label} and ${b.label} here.`);

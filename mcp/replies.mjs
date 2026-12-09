@@ -52,12 +52,24 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
     L.push(`- ${f.risk}${f.where ? ` (${f.where})` : ""}${f.source ? `. Source: ${String(f.source).replace(/^Source:\s*/, "")}` : ""}`);
     const each = f.nearest_of_each ?? nearestOfEach(f);
     if (each) L.push(`  Nearest of each: ${each}.`);
+    // The flag's caveat and next step (9 Dec): they were in structuredContent only, and most hosts give their model
+    // the text alone, so "one record's name doesn't read like a landfill" never reached it.
+    if (f.why) L.push(`  Note: ${String(f.why).trim()}`);
+    if (f.next_step) L.push(`  Next step: ${String(f.next_step).trim().replace(/\.$/, "")}.`);
   }
   const checked = d.checked || [];
   const not = checked.filter((c) => c.result === "not checked");
   L.push("", `Checked ${plural(checked.length, "source")}; ${not.length ? `${not.length} not checked, so nothing is known from them (not checked is not "none"):` : "every source answered."}`);
   for (const c of not) L.push(`- ${c.dataset}${c.publisher ? ` (${c.publisher})` : ""}: ${c.why || "no answer"}`);
   if (d.data_gaps?.length) L.push("", "Gaps:", ...d.data_gaps.map((g) => `- ${g}`));
+  // Layers the atlas holds for a check that wasn't answered: found after the run, looked at, with something in reach.
+  // They weren't used in this screen, and can't be brought in through this connection yet; said in the text so a
+  // "not in Tobler's data" line above doesn't read as "no data exists" (9 Dec).
+  const offered = (d.offered_after_run || []).filter((o) => o.state === "offered");
+  if (offered.length) {
+    L.push("", `Not used in this screen: the atlas lists ${offered.length === 1 ? "a layer" : "layers"} with something in reach for ${offered.length === 1 ? "a check" : "checks"} that came back not checked. ${offered.length === 1 ? "It hasn't" : "They haven't"} been measured or judged, and can't be added to a screen through this connection yet:`);
+    for (const o of offered) L.push(`- ${o.for}: ${o.dataset}${o.publisher ? ` (${o.publisher})` : ""}${o.licence ? `, licence as stated: ${o.licence}` : ""}`);
+  }
   if (id && base) {
     const l = links(base, id);
     L.push("", `Report: ${l.report}`, `Briefing (narrated, with a map): ${l.briefing}`,
@@ -69,22 +81,46 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
   return L.join("\n");
 }
 
+// How far a check looks, in the plan's list: "on the site" for one that reads the site itself.
+const reachWords = (km) => (km == null || km === 0 ? "on the site" : km < 1 ? `${Math.round(km * 1000)} m` : `${+(+km).toFixed(1)} km`);
+// The plan's checks by topic, one line a topic: each check with how far it looks, and "must" on a must-check. Then
+// the ones with no data here, each with why (9 Dec: a count alone gave the person nothing to say yes to).
+export function planList(list = []) {
+  const withData = list.filter((c) => !c.no_data), none = list.filter((c) => c.no_data);
+  const topics = [...new Set(withData.map((c) => c.topic))];
+  const L = [];
+  if (withData.length) {
+    L.push("What will be checked, and how far from the site's edge (must = a topic can't be called clear without it):");
+    for (const t of topics) L.push(`- ${t}: ${withData.filter((c) => c.topic === t).map((c) => `${c.label} (${reachWords(c.reach_km)}${c.must ? ", must" : ""})`).join("; ")}`);
+  }
+  if (none.length) {
+    L.push(`No data source for this place, so ${none.length === 1 ? "this" : "these"} will come back "not checked" (never "none"):`);
+    for (const c of none) L.push(`- ${c.label}: ${c.no_data}`);
+  }
+  return L;
+}
+
 export function planText(plan) {
   const w = plan.will || {};
   const p = plan.place || {};
   if (w.unknown) return `The plan for ${p.name} can't be worked out here: ${w.unknown}. screen_place will say why if it can't run.`;
+  const listed = Array.isArray(w.list) && w.list.length;
   return [
     `Plan for ${p.name}${p.where ? ` (${p.where})` : p.area_km2 != null ? ` (${p.area_km2} km²)` : ""}: a constraints screen for ${w.asset_label || "a site of unknown type"}.`,
     `${plural(w.checks || 0, "check")}, out to ${w.furthest_km} km (${w.range})${w.inside ? ", inside the area only" : ""}${w.offshore ? ", offshore" : ""}.`,
-    w.no_data ? `${plural(w.no_data, "check")} ${w.no_data === 1 ? "has" : "have"} no data source for this place, so ${w.no_data === 1 ? "it" : "they"} will come back "not checked".` : "Every check has a data source for this place.",
+    ...(w.changes?.length ? [`Changed from the defaults, as asked: ${w.changes.join("; ")}. A check that reads the site itself has no distance to change.`] : []),
+    ...(listed ? planList(w.list)
+      : [w.no_data ? `${plural(w.no_data, "check")} ${w.no_data === 1 ? "has" : "have"} no data source for this place, so ${w.no_data === 1 ? "it" : "they"} will come back "not checked".` : "Every check has a data source for this place."]),
+    ...(listed && !w.no_data ? ["Every check has a data source for this place."] : []),
     ...(w.footprint_note ? [w.footprint_note] : []),
-    `Show this plan to the person and ask before running screen_place, with plan_id ${plan.plan_id}. If anything changes first (the site, what's planned, the distances), make a new plan and show it: screen_place won't run a plan the person hasn't seen.`,
+    `Show this plan to the person, with what will be checked and what has no data, and ask before running screen_place, with plan_id ${plan.plan_id}. If anything changes first (the site, what's planned, the distances), make a new plan and show it: screen_place won't run a plan the person hasn't seen.`,
   ].join("\n");
 }
 
 export function briefingText(b, { id, base }) {
   if (b?.not_available) return b.not_available;
-  const said = (b?.scenes || []).map((s) => `${s.title}: ${s.text}`).join("\n\n");
+  // A scene whose words already open with its title (the first: "<site>: a desk screen…") isn't given the title twice.
+  const said = (b?.scenes || []).map((s) => (String(s.text || "").startsWith(`${s.title}:`) ? s.text : `${s.title}: ${s.text}`)).join("\n\n");
   return `${said}\n\nAbout ${Math.round((b.seconds || 0) / 60 * 10) / 10} minutes spoken. Play it with a map and voice: ${links(base, id).briefing}\nThe briefing is written by code from the run, not by a model; quote it rather than rewording its figures.`;
 }
 

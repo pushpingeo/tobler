@@ -152,10 +152,10 @@
     },
     "mcp.html": {
       "sources": {
-        "mcp/tools.json": "fd1f9e1787a3",
+        "mcp/tools.json": "7252d8cd0551",
         "js/fileimport.js#ACCEPT": "752de93b5f3b"
       },
-      "reviewed": "2026-12-08"
+      "reviewed": "2026-12-09"
     }
   }
 }

@@ -3,9 +3,10 @@
 // OpenStreetMap through Nominatim, Natural Earth towns, and OpenStreetMap features near a point (Overpass).
 // No DOM, so it runs in the page and in the evaluation. fetchFn is injectable for tests and for Node.
 import * as turf from "./vendor/turf.js";
-import { atlasFeaturesNear, ATLAS_CONCEPTS, describeChecked } from "./atlasfeatures.js";
+import { atlasFeaturesNear, ATLAS_CONCEPTS, ATLAS_LAYER_LIMIT, describeChecked } from "./atlasfeatures.js";
 import { osmSnapshot } from "./osmsnapshot.js";
 import { nearestKm } from "./nearness.js";
+import { OSM_KINDS } from "./osmchecks.js";
 
 const round = (v, d = 4) => Math.round(v * 10 ** d) / 10 ** d;
 
@@ -339,9 +340,14 @@ export async function findFeaturesNearCopy(lonlat, featureType, radiusKm, { name
   if (!got) return null;
   const nameRe = name ? new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") : null;
   const pt = { type: "Point", coordinates: lonlat };
+  const kindMatch = OSM_KINDS[ft.kind]?.match || null;
   const cands = [];
   for (const el of got.elements || []) {
     const t = el.tags || {};
+    // The copy reads a whole group's file (utilities: power lines, substations, pipelines, turbines), so each element
+    // is tested against the kind asked for, as the checks do (9 Dec: "substation" listed pipelines and power lines
+    // first, and "main road" could return B roads and railways).
+    if (kindMatch && !kindMatch(t)) continue;
     if (ft.extra && !ft.extra(t)) continue;
     if (nameRe && !nameRe.test(t.name || "") && !nameRe.test(t.ref || "")) continue; // roads go by number (M53)
     const geometry = el.geojson;
@@ -419,8 +425,14 @@ export async function findFeaturesNear(lonlat, featureType, radiusKm, { name = n
   const bySize = /farm|hydro|power plant|mine|port|platform|industrial|airport/.test(featureType);
   const near = (c) => c.edge_km ?? c.distance_km;
   cands.sort(bySize ? (a, b) => (b.area_km2 || 0) - (a.area_km2 || 0) || near(a) - near(b) : (a, b) => near(a) - near(b));
+  // How many were found is each source's own count, not how many of them were kept for the list (each source keeps
+  // `limit` at most; 9 Dec: 308 substations read as "200 found"). layer_capped: an atlas layer answered with as many
+  // features as it was asked for (ATLAS_LAYER_LIMIT), so it may hold more here.
+  const atOk = at.status === "fulfilled" && at.value, osmOk = osm.status === "fulfilled";
+  const total = Math.max(cands.length, (atOk ? at.value.total || 0 : 0) + (osmOk ? osm.value.total || 0 : 0));
+  const layerCapped = atOk ? (at.value.checked || []).filter((c) => c.returned >= ATLAS_LAYER_LIMIT).length : 0;
   return {
-    candidates: cands.slice(0, limit), total: cands.length, sources,
+    candidates: cands.slice(0, limit), total, sources, ...(layerCapped ? { layer_capped: layerCapped } : {}),
     wind_turbines: osm.status === "fulfilled" ? osm.value.wind_turbines : undefined,
     ...(osm.status === "fulfilled" && osm.value.note ? { note: osm.value.note } : {}),
   };
