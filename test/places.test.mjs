@@ -6,7 +6,7 @@ import * as R from "../js/reference.js";
 import { createPlaceTools, placeToolDefs, projectSummary, cleanName, placeName } from "../js/placetools.js";
 import { buildMessages, runTurn, resultFor } from "../js/converse.js";
 import { skillMethod, isSkillMarker } from "../js/skillref.js";
-import { BLOCK_REF, findFeaturesNear } from "../js/gazetteer.js";
+import { BLOCK_REF, findFeaturesNear, searchAnchors, settlementNear, REVERSE_CALL_MS } from "../js/gazetteer.js";
 import { rateConfidence, runCheck } from "../js/confidence.js";
 
 let passed = 0;
@@ -1035,6 +1035,24 @@ await test("find_place says when a source didn't answer (fault 28)", async () =>
   const quiet = await ok.exec("find_place", { query: "Nowhere-in-particular" });
   assert.equal(quiet.not_answered, undefined, JSON.stringify(quiet.problems || []));
   assert.equal(quiet.note, "Nothing found.");
+});
+
+// A faster place search (robustness pass, 9 Dec; the digest: up to 16 s, a grid reference 13.5 s): the anchor services
+// side by side, each with a time limit, and one that runs out named, never an empty answer.
+await test("place search: anchor services asked side by side, a silent one cut off and named", async () => {
+  const src = (id, n) => ({ id, title: `Layer ${n}`, url: `https://x.test/${id}`, name_field: "NAME", coverage: [-10, 50, 5, 62], publisher: "P" });
+  const sources = [src("a", 1), src("b", 2), src("c", 3), src("hang", 4)];
+  const fetchFn = (url) => (String(url).includes("/hang/") ? new Promise(() => {})
+    : new Promise((ok) => setTimeout(() => ok({ ok: true, json: async () => ({ features: [{ type: "Feature", geometry: { type: "Point", coordinates: [-3, 56] }, properties: { NAME: String(url).match(/x\.test\/(\w)/)[1] } }] }) }), 200)));
+  const t0 = Date.now();
+  const out = await searchAnchors(sources, "Somewhere Field", { fetchFn, ms: 400 });
+  const took = Date.now() - t0;
+  assert.ok(took < 700, `side by side, not in turn (${took} ms; in turn it would be 600 ms before the cut-off)`);
+  assert.deepEqual(out.filter((x) => !x.error).map((x) => x.name), ["a", "b", "c"], "results keep the sources' order");
+  assert.match(out.find((x) => x.error).error, /^Layer 4: Layer 4 didn't answer in 0.4 s$/);
+  // The reverse lookup (only "near Lairg") gives up quickly.
+  assert.ok(REVERSE_CALL_MS <= 5000);
+  await assert.rejects(Promise.race([settlementNear([-4.4, 58.0], { fetchFn: () => new Promise(() => {}) }), new Promise((ok) => setTimeout(ok, REVERSE_CALL_MS + 2500, "hung"))]).then((v) => { if (v === "hung") throw new Error("hung"); }), /didn't answer/);
 });
 
 console.log(`${passed} place tests passed`);

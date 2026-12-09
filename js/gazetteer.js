@@ -109,32 +109,46 @@ export function candidate({ name, type, geometry, source, extra = {} }) {
   return c;
 }
 
+// One outside call with a time limit (the robustness pass, 9 Dec: a place search took up to 16 s, a grid reference 13.5 s
+// waiting on Nominatim's reverse lookup). A call that runs out is an error the search names (find_place's
+// not_answered), never an empty answer. The request is aborted where the fetch honours a signal; a fake that doesn't is
+// still cut off by the race.
+export const PLACE_CALL_MS = 10000, REVERSE_CALL_MS = 4000;
+export function timed(fetchFn, url, init = {}, ms = PLACE_CALL_MS, who = "The service") {
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  let timer;
+  const late = new Promise((_, no) => { timer = setTimeout(() => { ctl?.abort(); no(new Error(`${who} didn't answer in ${ms / 1000} s`)); }, ms); });
+  return Promise.race([fetchFn(url, { ...init, ...(ctl ? { signal: ctl.signal } : {}) }), late]).finally(() => clearTimeout(timer));
+}
+
 // ---- authoritative layers from the atlas -------------------------------------------------
 export const BLOCK_REF = /\b(\d{1,3})\s*\/\s*(\d{1,2})([a-z])?\b/i;
 
 const esc = (s) => String(s).replace(/'/g, "''").toUpperCase();
 const intersects = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 
-export async function searchAnchors(sources, term, { near = null, fetchFn = fetch, limit = 8 } = {}) {
-  const out = [];
+// The services are asked side by side (they were asked in turn: four slow ArcGIS services per spelling added up), each
+// with its own time limit; results keep the sources' order.
+export async function searchAnchors(sources, term, { near = null, fetchFn = fetch, limit = 8, ms = PLACE_CALL_MS } = {}) {
   const block = term.match(BLOCK_REF);
-  for (const s of sources) {
-    if (near && !intersects(s.coverage, [near[0] - 2, near[1] - 2, near[0] + 2, near[1] + 2])) continue;
+  const each = await Promise.all(sources.map(async (s) => {
+    const out = [];
+    if (near && !intersects(s.coverage, [near[0] - 2, near[1] - 2, near[0] + 2, near[1] + 2])) return out;
     let where;
     if (s.search === "block_ref") {
-      if (!block) continue;
+      if (!block) return out;
       where = `${s.name_field} = '${block[1]}/${block[2]}'`;
     } else {
       // Search on the distinctive name: drop words that describe the kind of thing.
       const words = term.replace(BLOCK_REF, "").replace(/\b(offshore|onshore|wind ?farms?|wind|farm|project|site|lease|area|platform|gas|oil|field|installation|fpso|the)\b/gi, " ").replace(/\s+/g, " ").trim();
-      if (words.length < 3) continue;
+      if (words.length < 3) return out;
       where = `UPPER(${s.name_field}) LIKE '%${esc(words)}%'`;
     }
     if (s.where) where = `(${where}) AND ${s.where}`;
     const fields = [s.name_field, s.type_field, ...(s.extra_fields || [])].filter(Boolean).join(",");
     const url = `${s.url}/query?where=${encodeURIComponent(where)}&outFields=${fields}&outSR=4326&f=geojson&resultRecordCount=${limit}`;
     try {
-      const r = await fetchFn(url);
+      const r = await timed(fetchFn, url, {}, ms, s.title);
       if (!r.ok) throw new Error(`${r.status}`);
       const j = await r.json();
       for (const f of j.features || []) {
@@ -152,8 +166,9 @@ export async function searchAnchors(sources, term, { near = null, fetchFn = fetc
     } catch (e) {
       out.push({ error: `${s.title}: ${e.message}` });
     }
-  }
-  return out;
+    return out;
+  }));
+  return each.flat();
 }
 
 // ---- OpenStreetMap: Nominatim ------------------------------------------------------------
@@ -177,7 +192,7 @@ export async function searchNominatim(term, { near = null, country = null, fetch
   if (near) q.set("viewbox", [near[0] - 1, near[1] + 1, near[0] + 1, near[1] - 1].join(","));
   const j = await remembered(`nominatim:${q}`, async () => {
     await nominatimSlot();
-    const r = await fetchFn(`${NOMINATIM}?${q}`, { headers });
+    const r = await timed(fetchFn, `${NOMINATIM}?${q}`, { headers }, PLACE_CALL_MS, "Nominatim");
     if (!r.ok) throw new Error(`Nominatim ${r.status}`);
     return r.json();
   });
@@ -213,7 +228,8 @@ export async function settlementNear(lonlat, { fetchFn = fetch, headers = {} } =
   const q = new URLSearchParams({ lat: lonlat[1].toFixed(5), lon: lonlat[0].toFixed(5), format: "jsonv2", zoom: "14", addressdetails: "1" });
   const j = await remembered(`nominatim-reverse:${q}`, async () => {
     await nominatimSlot();
-    const r = await fetchFn(`https://nominatim.openstreetmap.org/reverse?${q}`, { headers });
+    // Only a nicety ("near Lairg"): a short wait, and none is fine (the callers skip it on failure).
+    const r = await timed(fetchFn, `https://nominatim.openstreetmap.org/reverse?${q}`, { headers }, REVERSE_CALL_MS, "Nominatim's reverse lookup");
     if (!r.ok) throw new Error(`Nominatim ${r.status}`);
     return r.json();
   });
@@ -496,7 +512,7 @@ export async function searchWikidata(term, { fetchFn = fetch, headers = {}, limi
   const get = (params) => {
     const url = `${WD}?${new URLSearchParams({ format: "json", origin: "*", ...params })}`;
     return remembered(url, async () => {
-      const r = await fetchFn(url, { headers });
+      const r = await timed(fetchFn, url, { headers }, PLACE_CALL_MS, "Wikidata");
       if (!r.ok) throw new Error(`Wikidata ${r.status}`);
       return r.json();
     });

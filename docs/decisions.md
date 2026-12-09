@@ -4,6 +4,22 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~21:50): a faster place search (robustness pass)
+
+- **The digest (2 to 9 Dec, 52 `find_place` calls):** median 3 s, p90 12.5 s, worst 16 s. Slowest: a typed grid
+  reference (NY 155 985, 13.5 s), which only waits on Nominatim's reverse lookup for "near X"; "Linlithgow" with two
+  other spellings (12.9 s, no catalogue search); catalogue "kind" searches over 20 layers (12 to 16 s, budgeted by
+  design: 8 s a layer, 25 s in all).
+- **What:** the anchor services (NSTA and the offshore wind layers) are asked side by side, not one after another, per
+  spelling; every outside call in a place search has a time limit (`timed` in `js/gazetteer.js`: 10 s for searches,
+  4 s for the reverse lookup). One that runs out is an error named in `problems` and `not_answered`, never an empty
+  answer.
+- **Judgement call:** 10 s, not shorter: Nominatim and Wikidata usually answer in 1 to 3 s, and a cut-off loses a
+  candidate (said, but lost). The catalogue's own budgets are unchanged.
+- **Not measured yet:** the gain on the live site. The next digest's `find_place` timings will show it.
+- **Tested:** `test/places.test.mjs` (four services in parallel inside one service's time, a silent one named; the
+  reverse lookup gives up); `npm test`; `scripts/browser-draw.mjs`.
+
 ## 9 Dec 2026 (~21:30): finding a place says what didn't answer (fault 28; robustness pass)
 
 - **What:** `find_place` returns `not_answered` (`notAnswered` in `js/placetools.js`): the name searches that failed,
