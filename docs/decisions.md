@@ -4,6 +4,26 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~11:00): the gap count; the thinking trial; browser checks stay out of the session logs (Rob, 09:04)
+- **The count** (digest 2 to 8 Dec, the latest gate, the configuration): most "not checked" lines are standing gaps
+  that come up on every screen in a nation, not failures. Detail and a ranked shortlist for Rob to pick from are in
+  the project (`claude/gaps-and-judgement-2026-12-09.md`); nothing is built from it yet. Three of the top gaps
+  already have records in the atlas that Tobler doesn't bind (Scotland's Local Landscape Areas, England's peat,
+  the EA's permits and serious pollution incidents, hosted since 4 Dec): the gap text "downloads only" is now wrong.
+- **56 of the digest's 96 screens were browser checks.** Their faked model calls posted turns to tobler-api's real
+  `/logs`, because `scripts/route-local.mjs` didn't answer it. It does now (a context route; a check that reads its
+  own logs routes them on its page, which wins). `browser-run-card` (230 passed) and `browser-choice` pass with it.
+  The digest isn't changed: older weeks still hold check sessions (their model rounds are 100/10 or 1/1 tokens).
+- **The gate records each model call's time, tokens and stop** (`model_calls` in a site's saved run). Scores ignore
+  it. No answer can change.
+- **The thinking trial** (four gate runs with `--sites` so the baseline didn't move; settings on `tobler-skills`
+  trial branches, main unchanged): the model call takes 32 s now, 23 s at low effort, 15 s with thinking off, 16 s
+  with thinking off and a slimmer prompt. Must facts held in all. Without thinking the analyst ignores the flag limit
+  (up to 20) and writes the place words it's told not to (code overrules them). The slim prompt didn't shorten the
+  reply. Left for Rob: thinking off with the flag limit in code, or low effort alone. Figures in the project doc.
+- **Tested:** `npm test`; browser checks `run-card`, `choice` (Chromium). The gate runs above. Not tested: a live
+  screen with any of the trial settings.
+
 ## 9 Dec 2026 (~08:45): "Analysing"; the gap search starts during the analysis; candidates leave the map; cards scroll into view (Rob, 08:11)
 - **"Analysing what was found"** is the card's third step (was "Judging which findings matter"): Rob's word. British
   spelling for now; the docs still call the step "the judgement", which is what it is.
