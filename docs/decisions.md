@@ -4,6 +4,31 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~12:30): the analyst on or off; the OpenStreetMap Great Britain copy timed; UK bindings on a branch (Rob, 11:23)
+- **Settings → The analyst: "Judge the checks with AI"** (on by default). Off, a screen skips the one model call:
+  the record is the checks alone (`analyst: "off"`, kept by the share link), the headline says "Checks only: the
+  analyst is off, so no flags were judged", the card and the report's summary say the same, never "No flags raised".
+  Studies always use the analyst; the gate, try-requests and MCP don't set it, so no answer they give can change.
+  Rob's ask was for demonstrating what the analyst adds; it's also a quick screen that costs nothing. Not done: the
+  progress card still shows "Analysing what was found" for a moment.
+- **The OpenStreetMap copy is Great Britain in one extract** (atlas release 2026-12-09, two regions). Timed from
+  GitHub's runners (`osm-timing.yml`, three sites plus Doncaster town centre and a 20 km box from Doncaster to Bawtry
+  across the old county border): every lookup answered from the copy, cold 1.2 to 3.0 s, 0.3 to 3.9 MB. Slower than
+  the county copy on 7 Dec (warm 0.1 to 0.5 s then, 0.9 to 3 s now): the 5.3 GB buildings file has a deeper index, so
+  more range requests, and the edge reported DYNAMIC, not a cache hit. Well inside a screen's fetch; worth a look if
+  the developable area feels slow. Nothing in Tobler reads region ids: files are picked by each region's box.
+- **UK bindings (branch `uk-bind-batch1b`, not on main):** Scotland's Local Landscape Areas, England's peaty soil
+  extent, the EA's industrial and waste permits, and its serious incidents with a water impact. The six councils
+  missing from the Spatial Hub layer each have their own gap line, so a site in Angus reads "Angus isn't in Tobler's
+  data yet". Scotland's source protection, incidents and landfill now read "not published", with who to ask. The
+  weekly digest lists gaps the atlas may now answer (`scripts/gap-candidates.mjs`). Gate: no regression from the
+  change; the threshold fails on one fact, explained to Rob (the East Ayrshire LLA is found at 3.46 km as "Uplands and
+  Moorlands", East Ayrshire; the scorer matches by name). Held for Rob's call.
+- **Tested:** `npm test`; `browser-run-card` (237 passed, desktop and phone: the setting and an analyst-off screen
+  with no judging call); live replays on main and the branch (Norfolk, Scoop Hill, Angus, Doncaster). Not tested:
+  the setting on a real phone, Safari; `gap-candidates.mjs` against the live atlas (unit-tested only; its first live
+  run is the next digest).
+
 ## 9 Dec 2026 (~11:00): the gap count; the thinking trial; browser checks stay out of the session logs (Rob, 09:04)
 - **The count** (digest 2 to 8 Dec, the latest gate, the configuration): most "not checked" lines are standing gaps
   that come up on every screen in a nation, not failures. Detail and a ranked shortlist for Rob to pick from are in
