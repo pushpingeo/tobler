@@ -1215,7 +1215,10 @@ await test("the UK pack on land: flood zones and farmland by share of the site, 
   assert.ok(by["ground.landfill"] && by["community.radon"]);
   const view = K.checksView(r);
   // Residential land carries its own (8 Dec: it isn't a check for homes), shown whenever it runs, none included.
-  assert.deepEqual(view.caveats, ["This isn't a check for homes: farmhouses and cottages often aren't mapped as residential land.", "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search."]);
+  // Water abstractions answer in England since 9 Dec (the EA's licences), so their caveat shows too.
+  assert.deepEqual(view.caveats.slice(0, 2), ["This isn't a check for homes: farmhouses and cottages often aren't mapped as residential land.", "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search."]);
+  assert.match(view.caveats[2], /In England each point is one Environment Agency licence/);
+  assert.equal(view.caveats.length, 3);
   // OpenStreetMap answered with nothing here: none found, from OpenStreetMap, never a must.
   const pl = by["material.power-lines"];
   assert.equal(pl.state, "none");

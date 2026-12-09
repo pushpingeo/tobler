@@ -1,7 +1,7 @@
 // The replay gate's scoring (scripts/replay-score.mjs), on made-up run records. The real replay set's answers are
 // in eval/replay/ and aren't read here.
 import assert from "node:assert/strict";
-import { checksFor, sameName, nameTokens, inPlace, consonantKey, namedDifferently, scoreFact, scoreSite, regressions, gateReport, belowThreshold } from "../scripts/replay-score.mjs";
+import { checksFor, sameName, nameTokens, inPlace, consonantKey, namedDifferently, namedByCouncil, scoreFact, scoreSite, regressions, gateReport, belowThreshold } from "../scripts/replay-score.mjs";
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok ${name}`); };
@@ -55,6 +55,14 @@ test("found, found elsewhere, missed and not checked are told apart", () => {
 
 test("named differently: same consonants once the fact's kind word, spaces and vowels are set aside", () => {
   // Made-up names in the shape of the drift seen: vowels change, words join or split.
+  // Named by its council (9 Dec): the document's "East Ayrshire Local Landscape Area" is the layer's "Uplands and
+  // Moorlands", whose local_authority is East Ayrshire. Only the whole council name, only a council or authority field.
+  const lla = (council) => ({ name: "Uplands and Moorlands", details: { site_name: "Uplands and Moorlands", local_authority: council } });
+  assert.ok(namedByCouncil({ feature: "East Ayrshire Local Landscape Area", kind: "local landscape designation" }, lla("East Ayrshire")));
+  assert.ok(!namedByCouncil({ feature: "East Ayrshire Local Landscape Area" }, lla("South Ayrshire")), "another council");
+  assert.ok(!namedByCouncil({ feature: "Ayrshire Local Landscape Area" }, lla("East Ayrshire")), "part of a council name");
+  assert.ok(!namedByCouncil({ feature: "Local Landscape Area" }, lla("East Ayrshire")), "no council named");
+  assert.ok(!namedByCouncil({ feature: "East Ayrshire Local Landscape Area" }, { name: "x", details: { site_name: "East Ayrshire" } }), "not a council field");
   assert.ok(namedDifferently({ feature: "Loch Achadale", kind: "loch" }, "Loch Achadail"));
   assert.ok(namedDifferently({ feature: "Lochbrae Reservoir", kind: "reservoir" }, "Loch Brae"));
   assert.ok(namedDifferently({ feature: "Allt na Mhorag", kind: "watercourse" }, "Allt na Mhòrag"), "accents fold");
