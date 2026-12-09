@@ -370,7 +370,8 @@ export async function interimRecord(run) {
 function announceChecks(run) {
   if (run.study || run.budget) return;
   const held = { ...run };
-  try { run.onEvent({ type: "checks_done", record: () => interimRecord(held) }); } catch { /* a preview never stops a run */ }
+  let made = null; // made once, however many listeners ask (the page's map, the early gap search)
+  try { run.onEvent({ type: "checks_done", record: () => (made ||= interimRecord(held)) }); } catch { /* a preview never stops a run */ }
 }
 
 // A check's plan that is answered by a tool (boundaries, depth, elevation, traffic) and has no answer yet.
@@ -1401,16 +1402,35 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
   };
   // After a screen or a study, the atlas is searched for what wasn't checked, and what it has is offered (plan item 1,
   // 26 Nov; js/bringin.js). A failed search is said, never hidden; it doesn't fail the run.
-  const offer = async (record) => {
+  const offerOpts = (atlas) => { const pats = host.trusted?.publishers?.patterns || []; return { atlas: atlas || null, catalogue: catalogue(),
+    allow: { esri: !!host.esriLicence?.(), nonCommercial: !!host.nonCommercial?.() }, trusted: pats.length ? new RegExp(pats.join("|"), "i") : null, ...(now ? { now } : {}) }; };
+  const offer = async (record, atlas = host.atlas) => {
     onEvent({ type: "offer_start", run: record.tobler_run.id });
-    const pats = host.trusted?.publishers?.patterns || [];
     try {
-      record.tobler_run.offer = await offerFor(record, { atlas: host.atlas || null, catalogue: catalogue(),
-        allow: { esri: !!host.esriLicence?.(), nonCommercial: !!host.nonCommercial?.() }, trusted: pats.length ? new RegExp(pats.join("|"), "i") : null, ...(now ? { now } : {}) });
+      record.tobler_run.offer = await offerFor(record, offerOpts(atlas));
     } catch (e) {
       record.tobler_run.offer = { at: (now || (() => new Date().toISOString()))(), searched: [], items: [], nothing: [], failed: [], state: "none", error: String(e.message || e).slice(0, 160) };
     }
     onEvent({ type: "offer", run: record.tobler_run.id, offered: record.tobler_run.offer.items.length });
+  };
+  // The gap search starts while the model judges (9 Dec, Rob: a screen seemed to hang at the end, searching for what
+  // wasn't checked). Most gaps are the checks' own, known before the judgement; only the few kinds the analyst names
+  // (look_for) wait for it. So the same search is run early on the interim record, through an atlas that remembers
+  // its answers for this run, and thrown away; the search after the judgement is the one that counts, unchanged, and
+  // finds most of its answers already in. A failed call isn't remembered, so it is asked again.
+  const rememberingAtlas = () => {
+    const base = host.atlas;
+    if (!base) return null;
+    const seen = new Map();
+    return (tool, args) => {
+      const k = `${tool}|${JSON.stringify(args)}`;
+      if (!seen.has(k)) { const p = Promise.resolve().then(() => base(tool, args)); p.catch(() => seen.delete(k)); seen.set(k, p); }
+      return seen.get(k);
+    };
+  };
+  const searchEarly = (atlas) => (ev) => {
+    if (ev.type === "checks_done" && atlas) Promise.resolve().then(() => ev.record()).then((interim) => offerFor(interim, offerOpts(atlas))).catch(() => {});
+    onEvent(ev);
   };
   // What a screen is for and how far the person said to look, from what was asked: used by the run and by its
   // preview, so the plan shown before a run is the plan the run follows.
@@ -1515,8 +1535,9 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       // For the page's progress line: what's being screened, so it can say roughly how long it takes.
       onEvent({ type: "screen_start", run: id, site: place.name, setting: site.offshore ? "offshore" : "onshore",
         inside: i.extent === "inside" && /Polygon/.test(place.feature.geometry.type), wider_km: furthestFor(catalogue(), asset, said, null, { practice: config().practice, countries: d0.countries || [] }) });
+      const atlas = rememberingAtlas();
       const record = await runScreening({
-        host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, callClaude, model, runId: id, onEvent, ...(now ? { now } : {}), broughtIn: carried(place, "ntr-screen"),
+        host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, callClaude, model, runId: id, onEvent: searchEarly(atlas), ...(now ? { now } : {}), broughtIn: carried(place, "ntr-screen"),
         inputs: { asset_type: assetId || "other", asset_label: assetId ? tb.assets[assetId].label : planned || "site of unknown type", asset_assumed: assetId ? !!i.assumed : !planned,
           ...(planned ? { outside_profile: host.profile?.()?.wording?.outside || OUTSIDE_PROFILE } : {}),
           stage: i.stage || "", capacity_mw: site.capacity_mw, tip_height_m: site.tip_height_m, focus: i.focus || "", extent: i.extent === "inside" ? "inside" : "around",
@@ -1531,7 +1552,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       // A re-run after the site was edited: which run it replaces, and why. From the card's re-run button (replaces),
       // or found here when the analyst screens a place again whose latest run is out of date.
       linkPrevious(record, place, i, "ntr-screen");
-      await offer(record);
+      await offer(record, atlas || host.atlas);
       runs.set(id, record);
       onRun(record, place);
       return headline(record);

@@ -1,7 +1,7 @@
 // The progress card while a screen runs: how long it usually takes and where it has got to.
 import { activityFor } from "../converse.js";
 import { W, $, store } from "./state.js";
-import { el, activity } from "./chat.js";
+import { el, activity, showCard } from "./chat.js";
 import { showRunOnMap, clearFindings } from "./map.js";
 import { statementOf } from "../statement.js";
 import { evidenceWithin } from "../ntrrun.js";
@@ -39,7 +39,7 @@ function startProgress(ev) {
   // A screen's card lists its three steps; a study or a developable area keeps the one line.
   if (!ev.study) {
     const list = el("ol", null, "progress-list");
-    for (const [id, text] of [["read", "Reading the checks"], ["draw", "Putting what was found on the map"], ["judge", "Judging which findings matter"]]) {
+    for (const [id, text] of [["read", "Reading the checks"], ["draw", "Putting what was found on the map"], ["judge", "Analysing what was found"], ["gaps", "Looking in the atlas for what wasn't checked"]]) {
       const li = el("li", null, id === "read" ? "on" : ""); li.dataset.step = id;
       li.append(el("i"), el("span", text));
       list.append(li);
@@ -49,7 +49,7 @@ function startProgress(ev) {
   box.append(bar, el("p", "Starting…", "progress-step"));
   const host = W.pendingReply?.isConnected ? W.pendingReply : $("conversation");
   host.append(box);
-  box.scrollIntoView({ block: "end", behavior: "smooth" });
+  showCard(box);
   W.progress = { box, kind, est: est.secs, t0: Date.now(), base: 0, baseDone: 0, round: 0, step: "Starting", writing: false };
   W.progress.timer = setInterval(paintProgress, 1000);
   activity("");
@@ -71,8 +71,8 @@ function findingCount(record) {
   const keys = lineKeys(rows);
   return new Set(rows.map((r) => keys.get(r))).size;
 }
-// The card's three steps for a screen (9 Dec, Rob: more confidence that something is happening). Each is a real stage
-// with a real figure: reading the checks, putting what was found on the map (ring by ring), judging. A step is waiting,
+// The card's steps for a screen (9 Dec, Rob: more confidence that something is happening). Each is a real stage
+// with a real figure: reading the checks, putting what was found on the map (ring by ring), analysing (the model's judgement: "analysing" is Rob's word for the card, 9 Dec). A step is waiting,
 // on (the one in hand) or done.
 function setStep(p, id, state, text) {
   const li = p.box.querySelector(`.progress-list [data-step="${id}"]`);
@@ -99,7 +99,7 @@ async function showInterim(ev, p) {
     p.box.classList.add("judging");
     paintProgress();
     // The card has grown: keep its last line in view (it sat under the composer, Rob's screenshot of 9 Dec).
-    p.box.scrollIntoView({ block: "end", behavior: "smooth" });
+    showCard(p.box);
   } catch { /* a preview never stops a run */ }
 }
 export function progressEvent(ev) {
@@ -111,11 +111,11 @@ export function progressEvent(ev) {
   if (ev.type === "tool" && ev.baseline) p.baseDone++;
   // The run's own steps go on the card, not on the activity line under the conversation: one indicator at a time.
   if (ev.type === "tool_start" && ev.name === "openstreetmap" && !p.round) p.step = activityFor(ev.name, ev.input);
-  if (ev.type === "offer_start") p.step = activityFor("offer_start");
+  if (ev.type === "offer_start") { p.step = p.judging ? "" : activityFor("offer_start"); if (p.judging) { setStep(p, "judge", "done"); setStep(p, "gaps", "on"); } }
   if (ev.type === "tool_start" && !p.writing && p.round > 0) p.step = `Analyst, step ${p.round + 1}: ${activityFor(ev.name, ev.input)}`;
   if (ev.type === "round") {
     p.round = ev.round;
-    if (!ev.tools) { p.writing = true; p.step = "Writing up the flags"; if (p.judging) setStep(p, "judge", "done"); }
+    if (!ev.tools) { p.writing = true; p.step = p.judging ? "" : "Writing up the flags"; if (p.judging) setStep(p, "judge", "done"); }
     else if (p.round === 1 || !p.step.startsWith("Analyst")) p.step = `Analyst, step ${p.round + 1}: searching the catalogue and fetching data`;
   }
   paintProgress();

@@ -9,7 +9,7 @@ import { W, $ } from "./state.js";
 import { fitTo, showSiteFileShapes } from "./map.js";
 import { openTray } from "./places.js";
 import { host } from "./host.js";
-import { el, note, activity, send } from "./chat.js";
+import { el, note, activity, send, showCard } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 // Datum transformations for files come from the live EPSG registry, chosen in code by where the data is, as for typed
 // coordinates (js/epsgtools.js). Only a real judgement goes to the analyst and the coordinate-reference skill.
@@ -77,7 +77,7 @@ export function showFileCard(file, problems) {
   fitTo(fc, { maxZoom: 16, instant: true });
   if (file.features.length === 1) W.siteFile.picked.add(file.features[0].fid);
   paintFileCard();
-  card.scrollIntoView({ block: "end", behavior: "smooth" });
+  showCard(card);
   const waiting = file.layers.filter((l) => l.crs.pending);
   // One outline is the site: nothing to choose, unless its coordinates need a decision first.
   if (!waiting.length && file.features.length === 1 && file.features[0].kind === "polygon") { usePicked("parts"); return; }

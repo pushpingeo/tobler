@@ -8,7 +8,7 @@ import { W, $, ref, places } from "./state.js";
 import { scheduleRefresh, showCandidates, autoUnits, zoomTo, fitTo, flyToPoint } from "./map.js";
 import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, removePlace, applyGeometry } from "./places.js";
 import { tools } from "./host.js";
-import { el, activity, send, askAssetType, wireFold } from "./chat.js";
+import { el, activity, send, askAssetType, wireFold, showCard } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 
 // ---- cards ----------------------------------------------------------------------------
@@ -94,7 +94,7 @@ export function makeCard(p) {
   // A place the analyst makes goes above its reply, so the reply reads as the caption.
   if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
   else $("conversation").append(card);
-  card.scrollIntoView({ block: "end", behavior: "smooth" });
+  showCard(card);
   expandSheet();
   return card;
 }

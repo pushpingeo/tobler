@@ -259,6 +259,19 @@ async function runDirect({ name, input }, turnLog, steps) {
   return { text, ...(f?.shown != null ? { shown: f.shown } : {}), usage: { input_tokens: 0, output_tokens: 0 }, stopReason: "finished_in_code" };
 }
 
+// Bring a card that has just arrived or grown into view (Rob, 9 Dec): all of it when it fits, and its top when it
+// doesn't, so a new part of the conversation is read from its start and never left half under the composer.
+export function showCard(card) {
+  const conv = $("conversation");
+  if (!card?.isConnected || !conv) return;
+  requestAnimationFrame(() => {
+    const c = conv.getBoundingClientRect(), r = card.getBoundingClientRect();
+    const toTop = r.top - c.top - 8, toBottom = r.bottom - c.bottom + 8;
+    // Below the view: scroll down just enough to show its end, but never past its top. Above the view: up to its top.
+    const by = toBottom > 0 ? Math.min(toBottom, toTop) : toTop < 0 ? toTop : 0;
+    if (by) conv.scrollBy({ top: by, behavior: "smooth" });
+  });
+}
 // At the end of a turn, the first thing it produced (a shape card, a run card, the reply) goes to the top of the
 // conversation, so results can be read from the start without scrolling back up. Short turns that fit stay put.
 function showTurnTop(asked) {

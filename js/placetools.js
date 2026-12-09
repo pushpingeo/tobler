@@ -985,7 +985,7 @@ export function createPlaceTools(host) {
     resolve,
     area: (ref) => catalogueArea(ref, null),
     keep: (c) => keep(c),
-    onCandidates: (list, meta) => { const l = list.map((c) => cands.get(c.id)); host.addFindings ? host.addFindings(l, meta) : host.onCandidates?.(l); },
+    onCandidates: (list, meta) => { const l = list.map((c) => cands.get(c.id)); host.addFindings ? host.addFindings(l, { ...meta, candidates: true }) : host.onCandidates?.(l); },
     now: host.now,
   });
   run.find_data = (i) => data.find_data(i);

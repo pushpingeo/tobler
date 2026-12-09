@@ -80,10 +80,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|tiles|openfreemap/i.test(m.text())) errors.push(m.text()); });
   await page.route(/openfreemap|nominatim|wikidata|overpass/, (r) => r.abort());
-  // The sealed run's write-up is held back 3 s, so the progress block can be seen while it runs.
+  // The sealed run's write-up is held back 6 s, so the progress card, the build-up on the map and the wait can be seen.
   await page.route(/tobler-api.*\/v1\/messages/, async (r) => {
     const out = model(JSON.parse(r.request().postData()));
-    if (out.held) { delete out.held; await new Promise((ok) => setTimeout(ok, 3000)); }
+    if (out.held) { delete out.held; await new Promise((ok) => setTimeout(ok, 6000)); }
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(out) });
   });
   // Water depth (NOAA) and vessel traffic (EMODnet), read in code for sites at sea.
@@ -124,7 +124,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(h.hidden && h.mode === "select", `${label}: Cancel stops drawing`);
   await page.click('#tools [data-action="done"]');
   check(await page.evaluate(() => document.getElementById("tools").hidden), `${label}: Done closes the tray`);
+  // A search's other candidates leave the map once a place is made from it (9 Dec); what a "near here" search found stays.
+  await page.evaluate(() => { const h = window.__ws.host; const pt = (x) => ({ type: "Point", coordinates: [x, 61] });
+    h.addFindings([{ id: "C1", name: "Another Rosebank", geometry: pt(-4) }, { id: "C2", name: "Rosebank Farm", geometry: pt(-4.1) }], { candidates: true });
+    h.addFindings([{ id: "C3", name: "A wreck nearby", geometry: pt(-4.2) }], { theme: "heritage" }); });
   await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, origin: { method: "words", words: "Rosebank", confidence: "high", anchor: { name: "Rosebank", source: { title: "UKCS offshore hydrocarbon fields (WGS84)", publisher: "North Sea Transition Authority", licence: "not stated" } }, steps: ["outline of Rosebank"], at: new Date().toISOString() } }), SQUARE);
+  { const left = await page.evaluate(() => (window.__ws.map.getSource("findings")?._data?.features || []).map((f) => f.properties.label));
+    check(left.length === 1 && left[0] === "A wreck nearby", `${label}: with the place made, the search's other candidates are off the map and a nearby search's finding stays (${left.join(", ")})`);
+    await page.evaluate(() => document.getElementById("key-clear")?.click()); }
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
   // A shape card: one row of actions; a click on the shape only focuses its card; Adjust gives handles and controls.
   const card = () => page.evaluate(() => { const c = document.querySelector(".shape"); const ws = window.__ws; return {
@@ -181,14 +188,19 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(b0.building && b0.labels === 0 && b0.draw.state === "on" && /^Putting what was found on the map(: within [\d.,]+ k?m)?$/.test(b0.draw.text) && b0.judge.state === "", `${label}: the findings are built up ring by ring, with no names yet, and the card says how far it has got (${JSON.stringify({ building: b0.building, labels: b0.labels, draw: b0.draw })})`);
   await page.waitForFunction(() => !window.__ws.building(), null, { timeout: 15000 });
   await page.waitForSelector('.progress-list [data-step="judge"].on', { timeout: 5000 });
+  // The gap search has started while the model is still analysing (9 Dec): the atlas has been asked for the checks' gaps.
+  check(atlasLog.slice(log0).some((x) => x.tool === "find_datasets") && await page.evaluate(() => /^Analysing what was found$/.test(document.querySelector('.progress-list [data-step="judge"]').textContent) && document.querySelector('.progress-list [data-step="gaps"]').className === ""),
+    `${label}: while the model analyses, the atlas is already being searched for what wasn't checked (${atlasLog.slice(log0).filter((x) => x.tool === "find_datasets").length} searches so far)`);
   // The names (js/maplabels.js): one point each, each name once, and never a dataset's title or a bare kind of thing.
   const nm = await page.evaluate(() => { const ws = window.__ws; const L = (ws.map.getSource("find-labels")?._data?.features || []); const F = ws.map.getSource("findings")?._data?.features || [];
     return { labels: L.map((f) => f.properties.label), points: L.every((f) => f.geometry.type === "Point"), titles: [...new Set(F.map((f) => f.properties.dataset))], drawn: F.length }; });
   check(nm.labels.length > 0 && nm.points && new Set(nm.labels).size === nm.labels.length && !nm.labels.some((l) => nm.titles.includes(l)), `${label}: names on the map are one point each, each once, none a dataset's title (${nm.labels.join("; ")}; ${nm.drawn} drawn)`);
   // While the model judges: what the checks found is on the map, and nothing yet looks like a finished run.
+  await page.waitForTimeout(500);
   const im = await page.evaluate(() => { const ws = window.__ws; const i = ws.interim(); const box = document.querySelector(".progress").getBoundingClientRect(); const pane = document.getElementById("conversation").getBoundingClientRect();
     return { interim: !!i, flags: i?.record.tobler_run.flags.length, evidence: i ? i.record.features.filter((f) => f.properties.role === "evidence").length : 0, onMap: (ws.map.getSource("findings")?._data?.features || []).length,
-      draw: document.querySelector('.progress-list [data-step="draw"]').textContent, step: document.querySelector(".progress-step")?.textContent || "", card: !!document.querySelector(".run"), inView: box.bottom <= pane.bottom + 2 }; });
+      draw: document.querySelector('.progress-list [data-step="draw"]').textContent, step: document.querySelector(".progress-step")?.textContent || "", card: !!document.querySelector(".run"), inView: box.bottom <= pane.bottom + 2 || Math.abs(box.top - pane.top - 8) <= 4, box: [Math.round(box.top), Math.round(box.bottom)], pane: [Math.round(pane.top), Math.round(pane.bottom)] }; });
+  check(im.inView, `${label}: the progress card is in view after it grew: all of it, or its top when it's taller than the space (card ${im.box}, pane ${im.pane})`);
   check(im.interim && im.flags === 0 && im.evidence > 0 && im.onMap > 0 && !im.card, `${label}: before the judgement, the checks' findings are on the map and there's no run card yet (${im.evidence} evidence rows, ${im.onMap} drawn)`);
   check(/^\d+ findings? on the map\.$/.test(im.draw) && /^\d+\u00a0s so far/.test(im.step), `${label}: the card says how many findings are on the map and that the judging is in hand (${im.draw} | ${im.step})`);
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.add("collapsed"));

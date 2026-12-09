@@ -329,6 +329,18 @@ await test("screen_site from the conversation: needs a place, runs sealed, retur
   assert.equal(plan.will.furthest_km, ran.reach.furthest_km);
   assert.ok(plan.will.no_data <= ran.checks.filter((c) => c.state === "not_checked").length, "every check with no data here is among the run's not checked");
   assert.equal(plan.will.asset_label, "offshore oil or gas field");
+  // The gap search (9 Dec): it starts while the model judges, on the interim record, through an atlas that remembers
+  // its answers for the run. So the offer is what a fresh search of the finished record gives, and no catalogue
+  // search is asked of the atlas twice.
+  {
+    const { offerFor } = await import("../js/bringin.js");
+    const finds = atlasCalls.filter(([tool]) => tool === "find_datasets").map(([, a]) => JSON.stringify(a));
+    assert.ok(finds.length > 0, "the run searched the catalogue for its gaps");
+    assert.equal(new Set(finds).size, finds.length, "each catalogue search asked once, though the gaps were searched early and again after the judgement");
+    const fresh = await offerFor(shown[0], { atlas, catalogue: checksCat, allow: { esri: false, nonCommercial: true }, trusted: null });
+    const still = (o) => JSON.parse(JSON.stringify({ ...o, at: null }));
+    assert.deepEqual(still(shown[0].tobler_run.offer), still(fresh));
+  }
   // Run from the conversation, with nothing brought in: the pipelines come from their check; the wreck the result cites
   // was never fetched, so that flag isn't raised.
   assert.equal(out.flags, 1);

@@ -475,7 +475,7 @@ export function addFindings(list, meta = {}) {
   for (const c of list) {
     findings.set(c.id, { type: "Feature", geometry: c.geometry, properties: {
       id: c.id, label: c.name || c.type || "", type: c.type || "", ...(c.unnamed || !c.name ? { named: false } : {}), theme, band: bandOf(c.distance_km), distance_km: c.distance_km ?? null, ...(c.around_site ? {} : relationPart(c)),
-      area_km2: c.area_km2 ?? null, dataset: meta.dataset || "", publisher: meta.publisher || c.source?.publisher || "",
+      area_km2: c.area_km2 ?? null, ...(meta.candidates ? { candidate: true } : {}), dataset: meta.dataset || "", publisher: meta.publisher || c.source?.publisher || "",
       licence: meta.licence || c.source?.licence || "",
     } });
   }
@@ -499,6 +499,13 @@ async function drawRings(place, kms = null) {
     return f;
   });
   map.getSource("rings")?.setData(turf.featureCollection(rings));
+}
+// The places a search turned up are on the map only while one is being chosen (Rob, 9 Dec: with the site made, eight
+// other candidates stayed on the map as "Context"). What a "what's near here" search found stays until it's cleared.
+export function clearCandidateFindings() {
+  let any = false;
+  for (const [id, f] of findings) if (f.properties.candidate) { findings.delete(id); any = true; }
+  if (any) drawFindings();
 }
 export function clearFindings() {
   stopBuild();

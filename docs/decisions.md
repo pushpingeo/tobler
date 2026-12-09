@@ -4,6 +4,32 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~08:45): "Analysing"; the gap search starts during the analysis; candidates leave the map; cards scroll into view (Rob, 08:11)
+- **"Analysing what was found"** is the card's third step (was "Judging which findings matter"): Rob's word. British
+  spelling for now; the docs still call the step "the judgement", which is what it is.
+- **The screen seemed to hang at the end.** After the model's reply the run searched the atlas for what wasn't
+  checked (about 4 s in Rob's HAR), with the card saying little. Two changes. The card has a fourth step, "Looking in
+  the atlas for what wasn't checked". And the search now starts while the model is still working (`searchEarly` in
+  `js/ntrrun.js`): most gaps are the checks' own and known before the judgement; only the few kinds the analyst
+  names wait for it. The same `offerFor` runs early on the interim record through an atlas that remembers its answers
+  for the run, and that result is thrown away; the search after the judgement is unchanged and finds most answers
+  already in. A failed call isn't remembered.
+  - **Can it change an answer?** Not a check, a count or a flag. The offer is the same function on the same finished
+    record; a test compares it with a fresh search and checks no catalogue search is asked twice. Not gated.
+  - **Cost:** when the analyst's own gaps push a check's gap past the limit of gaps searched, the early pass has
+    searched one the final doesn't use: a few wasted atlas calls, never a different offer.
+  - The interim record is now made in the gate, try-requests and MCP too (the early search asks for it), once per
+    run. The 06:00 entry said they didn't ask; the test that asking changes nothing still holds.
+- **Candidates left on the map.** A place search draws its candidates as findings ("Context 8" in the key) and
+  nothing took them off once the site was made. A place made from words now clears them
+  (`clearCandidateFindings`); what a "what's near here" search found stays until cleared.
+- **Scrolling:** a card that arrives or grows is brought into view by one helper (`showCard` in `js/ws/chat.js`): all
+  of it when it fits, its top when it's taller than the space. Used by the progress card, a new place card and a
+  site-file card. The end of a turn still scrolls to the turn's first card (`showTurnTop`).
+- **Tested:** `npm test`; `mcp/test/engine.test.mjs`; browser checks `run-card` (the four steps, the early search, the
+  candidates, the card in view), `cards`, `sitefile`, `ux`, `study`, `budget`, `choice`, `search-area`, `guide`,
+  `outofdate`, `popups`, in Chromium at desktop and phone sizes. Not tested: a live screen, a real phone, Safari.
+
 ## 9 Dec 2026 (~08:00): the wait as three steps; findings arrive ring by ring; a point's name on any free side (Rob, 07:30 and 07:44)
 - **What Rob saw** on a real screen: the new line on the progress card was cut off under the composer, the findings
   still felt dropped on the map, and the middle of a busy map had the fewest names.
