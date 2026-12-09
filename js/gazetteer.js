@@ -412,6 +412,8 @@ export async function findFeaturesNear(lonlat, featureType, radiusKm, { name = n
     cands.push(...at.value.candidates);
     sources.push({ source: "AI Living World Atlas", found: at.value.total, layers_checked: describeChecked(at.value.checked),
       ...(at.value.layers_not_checked ? { more_layers_not_checked: at.value.layers_not_checked } : {}),
+      // Fault 28: a layer search that didn't answer; with no layers found at all, the atlas wasn't really searched.
+      ...(at.value.search_failed ? { layer_search_failed: at.value.search_failed, ...(!at.value.datasets_found ? { not_checked: "The catalogue's layer search didn't answer, so no layers were searched." } : {}) } : {}),
       ...(at.value.left_out?.length ? { left_out_for_licence: `${at.value.left_out.length} layer${at.value.left_out.length > 1 ? "s" : ""} (${at.value.left_out.slice(0, 2).map((x) => x.title).join("; ")}): ${at.value.left_out[0].why}` } : {}) });
   } else if (atlas && ATLAS_CONCEPTS[featureType]) sources.push({ source: "AI Living World Atlas", not_checked: String(at.reason?.message || at.reason || "unavailable").slice(0, 120) });
   if (osm.status === "fulfilled") {

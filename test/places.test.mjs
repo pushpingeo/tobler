@@ -1018,4 +1018,23 @@ await test("a place built from words: one yes for the place and the asset read f
   assert.equal(h2.planned.ask, "guess");
 });
 
+// Fault 28 (robustness pass, 9 Dec): finding a place says what didn't answer. A catalogue layer search that failed
+// isn't "no layers here", a failed name search is named, and nothing found with a source down isn't "nothing found".
+await test("find_place says when a source didn't answer (fault 28)", async () => {
+  const down = async (url) => { const u = decodeURIComponent(String(url)); if (u.includes("wikidata")) throw new Error("HTTP 503"); return fetchFn(url); };
+  const host = { ...memoryHost(), fetchFn: down, atlas: async (tool) => { if (tool === "find_datasets") throw new Error("D1 DB is overloaded"); return { returned: 0, features: [] }; } };
+  const t = createPlaceTools(host);
+  const out = await t.exec("find_place", { query: "Glenmorie wind farm", kind: "wind farm or lease", area: "United Kingdom" });
+  assert.equal(out.candidates.length, 0);
+  assert.ok(out.atlas.failed && /layer search|didn't answer/.test(out.atlas.not_checked), `the catalogue's failed layer search isn't "no layers" (${JSON.stringify(out.atlas)})`);
+  assert.ok(!/has no/.test(out.atlas.note || ""), "never \"the catalogue has no … layers\"");
+  assert.ok(out.not_answered.some((x) => /Wikidata/.test(x)) && out.not_answered.some((x) => /catalogue/i.test(x)), `both named (${JSON.stringify(out.not_answered)})`);
+  assert.match(out.note, /may still exist; don't say it doesn't/);
+  // All answering, nothing found: the plain note, nothing listed.
+  const ok = createPlaceTools({ ...memoryHost(), fetchFn: async (url) => (String(url).includes("wikidata") ? { ok: true, status: 200, json: async () => ({ search: [] }), text: async () => "{}" } : fetchFn(url)) });
+  const quiet = await ok.exec("find_place", { query: "Nowhere-in-particular" });
+  assert.equal(quiet.not_answered, undefined, JSON.stringify(quiet.problems || []));
+  assert.equal(quiet.note, "Nothing found.");
+});
+
 console.log(`${passed} place tests passed`);

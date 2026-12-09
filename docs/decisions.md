@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~21:30): finding a place says what didn't answer (fault 28; robustness pass)
+
+- **What:** `find_place` returns `not_answered` (`notAnswered` in `js/placetools.js`): the name searches that failed,
+  the catalogue's layer search when it failed (it was swallowed, then read as "the catalogue has no … layers covering
+  …", a false none), and catalogue layers that failed or were too slow (now named, not only counted). With nothing found
+  and anything in that list, the note says the search was incomplete and the place may still exist; with candidates,
+  it says a match could be missing. `find_features_near` passes a failed layer search on too
+  (`layer_search_failed`, and `not_checked` when no layer was found at all).
+- **Why in code:** the analyst only reports it; it never decides whether a search was whole (lesson 1).
+- **Tested:** `test/places.test.mjs` (a failed layer search and a failed Wikidata search, both named, the note; all
+  answering gives the plain "Nothing found."); `npm test`. Not tested: the place eval (in `tobler-skills`, which this
+  chat couldn't attach), a live replay, any browser check (nothing on the page changed).
+
 ## 9 Dec 2026 (~21:00): the land itself on its theme's report map, even without a flag (Rob, 20:13)
 
 - **What:** a theme with a land-itself row on the site (a row only `map: "site"` checks read, within, crossing or

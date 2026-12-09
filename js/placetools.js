@@ -23,6 +23,19 @@ import { parseCoordinates, formatLatLon } from "./coords.js";
 import { shapeMeasure, between, lineText } from "./measures.js";
 import { maxOf } from "./arrays.js";
 
+// What didn't answer in a find_place search (fault 28), as short lines: the name searches that failed, the catalogue's
+// layer search, and catalogue layers that failed or were too slow. Code decides; the analyst only reports it.
+export function notAnswered({ errors = [], atlas = null } = {}) {
+  const out = [...new Set(errors)];
+  // Only a search that failed: "the atlas isn't connected" or "the map view is too wide" is a choice, said elsewhere.
+  if (atlas?.not_checked && atlas.failed) out.push(`The catalogue: ${atlas.not_checked}`);
+  else if (atlas?.layer_search_failed?.length) out.push(`The catalogue's layer search, in part: ${atlas.layer_search_failed.join("; ")}`);
+  const lc = atlas?.layers_checked;
+  if (lc?.failed?.length) out.push(`Catalogue layers that failed: ${lc.failed.join("; ")}${lc.more_failed ? ` and ${lc.more_failed} more` : ""}`);
+  if (lc?.too_slow) out.push(`Catalogue layers too slow to answer: ${(lc.too_slow_layers || []).join("; ")}${lc.too_slow > (lc.too_slow_layers || []).length ? ` (${lc.too_slow} in all)` : ""}`);
+  return out;
+}
+
 // Candidates of one name within this distance are one place, not a choice.
 export const SAME_PLACE_KM = 0.3;
 const sameNameNear = (a, b) => {
@@ -591,11 +604,12 @@ export function createPlaceTools(host) {
         searched: `${kind} layers covering ${where.label}`, found: r.candidates.length,
         layers_checked: describeChecked(r.checked), layers_found: r.layers_found,
         ...(r.layers_not_checked ? { more_layers_not_checked: r.layers_not_checked } : {}),
-        ...(r.layers_found ? {} : { note: `The catalogue has no ${kind} layers covering ${where.label}.` }),
+        ...(r.search_failed ? { layer_search_failed: r.search_failed } : {}),
+        ...(r.layers_found ? {} : r.search_failed ? { failed: true, not_checked: `The catalogue's search for ${kind} layers covering ${where.label} didn't answer, so its layers weren't searched for the name.` } : { note: `The catalogue has no ${kind} layers covering ${where.label}.` }),
         ...(r.left_out?.length ? { left_out_for_licence: `${r.left_out.length} layer${r.left_out.length > 1 ? "s" : ""} (${r.left_out.slice(0, 2).map((x) => x.title).join("; ")}): ${r.left_out[0].why}` } : {}),
       } };
     } catch (e) {
-      return { report: { not_checked: String(e.message || e).slice(0, 160) } };
+      return { report: { failed: true, not_checked: String(e.message || e).slice(0, 160) } };
     }
   }
 
@@ -680,9 +694,14 @@ export function createPlaceTools(host) {
         return cands.get(keep(c));
       });
       host.onCandidates?.(list);
+      // Fault 28: what didn't answer is said, in code, beside what was found, and a search with nothing found where a
+      // source failed isn't "nothing found": the place may be in what wasn't read.
+      const unread = notAnswered({ errors, atlas: atlas?.report });
       return { searched_for: names, candidates: list.slice(0, 12).map(compact), ...(list.length > 12 ? { more_candidates: list.length - 12 } : {}),
         ...(atlas ? { atlas: atlas.report } : {}), ...(errors.length ? { problems: [...new Set(errors)] } : {}), ...(nearNote ? { near_ignored: nearNote } : {}),
-        note: list.length ? undefined : "Nothing found." };
+        ...(unread.length ? { not_answered: unread } : {}),
+        note: list.length ? (unread.length ? `Some sources didn't answer (not_answered), so a match could be missing; say so if the person's place isn't among these.` : undefined)
+          : unread.length ? `Nothing found in the sources that answered, but ${unread.length === 1 ? "one didn't" : `${unread.length} didn't`} (not_answered). Say the search was incomplete and the place may still exist; don't say it doesn't. Try again, or another spelling.` : "Nothing found." };
     },
 
     async find_features_near({ anchor, feature_type, radius_km: asked_km, name, theme, query = null }) {

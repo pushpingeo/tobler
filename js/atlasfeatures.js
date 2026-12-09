@@ -256,7 +256,7 @@ export function describeChecked(list) {
     found_in: hits.map((x) => `${label(x)}: ${x.kept ?? x.returned}`),
     nothing_in: list.length - hits.length - failed.length - slow.length,
     ...(failed.length ? { failed: failed.slice(0, 5).map(label), ...(failed.length > 5 ? { more_failed: failed.length - 5 } : {}) } : {}),
-    ...(slow.length ? { too_slow: slow.length } : {}),
+    ...(slow.length ? { too_slow: slow.length, too_slow_layers: slow.slice(0, 5).map(label) } : {}),
     ...(wrong ? { skipped_wrong_geometry: wrong } : {}),
   };
 }
@@ -268,8 +268,11 @@ export async function atlasFeaturesNear(lonlat, featureType, radiusKm, { call, n
   const map = ATLAS_CONCEPTS[featureType];
   if (!map) return null; // not a kind of thing the atlas indexes; OpenStreetMap only
   const r = Math.min(Math.max(radiusKm, 0.5), 50);
+  // A layer search that fails is said (fault 28): an empty list from a failed search isn't "no layers here".
+  const searchFailed = [];
   const finds = await Promise.all([map.concept, map.also].filter(Boolean).map((concept) =>
-    call("find_datasets", { lon: lonlat[0], lat: lonlat[1], radius_km: r, concept, capability: "query", limit: 100, ...serverGeometry(map.geom) }).catch(() => ({ results: [] }))));
+    call("find_datasets", { lon: lonlat[0], lat: lonlat[1], radius_km: r, concept, capability: "query", limit: 100, ...serverGeometry(map.geom) })
+      .catch((e) => { searchFailed.push(`${concept}: ${String(e.message || e).slice(0, 100)}`); return { results: [] }; })));
   const { layers, unlisted, left_out } = pickLayers(finds, { geom: map.geom, allow });
   const cands = [];
   let fitting = 0;
@@ -321,7 +324,7 @@ export async function atlasFeaturesNear(lonlat, featureType, radiusKm, { call, n
     return first;
   });
   uniq.sort((a, b) => (b.area_km2 || 0) - (a.area_km2 || 0) || a.distance_km - b.distance_km);
-  return { candidates: uniq.slice(0, limit), total: uniq.length, checked, datasets_found: layers.length, layers_not_checked: unasked + unlisted, left_out };
+  return { candidates: uniq.slice(0, limit), total: uniq.length, checked, datasets_found: layers.length, layers_not_checked: unasked + unlisted, left_out, ...(searchFailed.length ? { search_failed: searchFailed } : {}) };
 }
 
 // ---- finding a named thing in the catalogue ---------------------------------------------------
@@ -365,13 +368,16 @@ const serverText = (name) => {
   return (w.filter((x) => /\d/.test(x)).sort((a, b) => b.length - a.length)[0]) || w.sort((a, b) => b.length - a.length)[0] || name;
 };
 
-// names: one name or several spellings of it. bbox: [w, s, e, n]. Returns { candidates, checked, layers_found, layers_not_checked }.
+// names: one name or several spellings of it. bbox: [w, s, e, n]. Returns { candidates, checked, layers_found, layers_not_checked,
+// search_failed? } (search_failed: the layer searches that didn't answer, so "no layers" may not be true).
 export async function atlasFindNamed(names, kind, bbox, { call, limit = 8, max = 40, budgetMs = 25000, layerMs = 8000, allow = {} } = {}) {
   const k = NAMED_KINDS[kind];
   if (!k) throw new Error(`Unknown kind. Use one of: ${Object.keys(NAMED_KINDS).join(", ")}.`);
   names = (Array.isArray(names) ? names : [names]).filter(Boolean);
+  const searchFailed = []; // fault 28: as atlasFeaturesNear
   const finds = await Promise.all(k.concepts.map((concept) =>
-    call("find_datasets", { bbox, concept, capability: "query", limit: 100, ...serverGeometry(k.geom) }).catch(() => ({ results: [] }))));
+    call("find_datasets", { bbox, concept, capability: "query", limit: 100, ...serverGeometry(k.geom) })
+      .catch((e) => { searchFailed.push(`${concept}: ${String(e.message || e).slice(0, 100)}`); return { results: [] }; })));
   const { layers, unlisted, left_out } = pickLayers(finds, { geom: k.geom, titles: k.titles, allow });
   const cands = [];
   // One server-side search per distinct distinctive word ("145" serves both "OML 145" and "Oil Mining Lease 145").
@@ -408,5 +414,5 @@ export async function atlasFindNamed(names, kind, bbox, { call, limit = 8, max =
   const off = (c) => (k.titles && !k.titles.test(c.source.title) ? 1 : 0);
   const pointy = (c) => (k.prefer === "area" && !/Polygon/.test(c.geometry?.type || "") ? 1 : 0);
   cands.sort((a, b) => off(a) - off(b) || pointy(a) - pointy(b) || authorityRank(a.source) - authorityRank(b.source));
-  return { candidates: cands.slice(0, limit), checked, layers_found: layers.length, layers_not_checked: unasked + unlisted, left_out };
+  return { candidates: cands.slice(0, limit), checked, layers_found: layers.length, layers_not_checked: unasked + unlisted, left_out, ...(searchFailed.length ? { search_failed: searchFailed } : {}) };
 }
