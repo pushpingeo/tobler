@@ -1618,6 +1618,52 @@
   ],
   "air.permitted-sites": [
    {
+    "id": "uk.air.permitted-sites.england",
+    "region": "England",
+    "atlas_id": "e96296234c630eca",
+    "record": {
+     "title": "Environmental permits for industrial installations, England (Environment Agency)",
+     "publisher": "Environment Agency",
+     "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, licence holder and contact names and street addresses; one-year term, re-read by Nov 2027)",
+     "as_of": "2026-12-04"
+    },
+    "fields": {
+     "name": "Installation_Name",
+     "code": "Permit_Number",
+     "keep": [
+      "Status",
+      "primary_activity"
+     ]
+    },
+    "in": [
+     "England"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "uk.air.permitted-sites.england-2",
+    "region": "England",
+    "atlas_id": "81ad43b046380b3d",
+    "record": {
+     "title": "Environmental permits for waste sites, England (Environment Agency)",
+     "publisher": "Environment Agency",
+     "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, licence holder and contact names and street addresses; one-year term, re-read by Nov 2027)",
+     "as_of": "2026-12-04"
+    },
+    "fields": {
+     "name": "LIC_SITE",
+     "code": "LIC_NMBR",
+     "keep": [
+      "STAT_SDESC",
+      "licence_type"
+     ]
+    },
+    "in": [
+     "England"
+    ],
+    "role": "primary"
+   },
+   {
     "id": "uk.air.permitted-sites.scotland",
     "region": "Scotland",
     "atlas_id": "b32daeca2c368112",
@@ -2892,6 +2938,28 @@
   ],
   "landscape.local-designations": [
    {
+    "id": "uk.landscape.local-designations.scotland",
+    "region": "Scotland",
+    "atlas_id": "23e9f9f5e575b7f3",
+    "record": {
+     "title": "Local Landscape Areas, Scotland (councils' local landscape designations, via the Spatial Hub)",
+     "publisher": "Improvement Service (Spatial Hub Scotland), from Scotland's local authorities",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-11-29"
+    },
+    "fields": {
+     "name": "site_name",
+     "code": "policy_ref",
+     "keep": [
+      "local_authority"
+     ]
+    },
+    "in": [
+     "Scotland"
+    ],
+    "role": "primary"
+   },
+   {
     "id": "uk.landscape.local-designations.wales",
     "region": "Wales",
     "atlas_id": "59dcdad44dc244ad",
@@ -3229,6 +3297,39 @@
   ],
   "water.pollution-incidents": [
    {
+    "id": "uk.water.pollution-incidents.england",
+    "region": "England",
+    "atlas_id": "d4e38afd394a1bf4",
+    "record": {
+     "title": "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
+     "publisher": "Environment Agency",
+     "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, licence holder and contact names and street addresses; one-year term, re-read by Nov 2027)",
+     "as_of": "2026-12-04"
+    },
+    "fields": {
+     "name": "pollutants",
+     "code": "NOT_ID",
+     "keep": [
+      "NOT_DATE",
+      "EIL_WATER",
+      "pollutant_types"
+     ]
+    },
+    "filter": {
+     "field": "EIL_WATER",
+     "values": [
+      "Category 1 (Major)",
+      "Category 2 (Significant)"
+     ]
+    },
+    "name_missing": "Pollution incident (pollutant not stated)",
+    "partial": "the Environment Agency's serious incidents (Category 1 and 2 to water) since 2001; minor incidents aren't published",
+    "in": [
+     "England"
+    ],
+    "role": "primary"
+   },
+   {
     "id": "uk.water.pollution-incidents.northern-ireland",
     "region": "Northern Ireland",
     "atlas_id": "ca262452381e06c6",
@@ -3404,6 +3505,27 @@
    }
   ],
   "ground.peat": [
+   {
+    "id": "uk.ground.peat.england",
+    "region": "England",
+    "atlas_id": "9c44057149e34495",
+    "record": {
+     "title": "Peaty soil extent, England (Natural England, England Peat Map)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2025-02-28"
+    },
+    "fields": {
+     "class": "DN"
+    },
+    "classes": {
+     "1": "Peaty soil (deep peat or shallow peaty soil, modelled; England Peat Map)"
+    },
+    "in": [
+     "England"
+    ],
+    "role": "primary"
+   },
    {
     "id": "uk.ground.peat.scotland",
     "region": "Scotland",
@@ -3669,14 +3791,6 @@
   ],
   "air.permitted-sites": [
    {
-    "id": "uk.air.permitted-sites.england",
-    "region": "England",
-    "pending": "the Environment Agency publishes permits only as downloads, not as a service",
-    "in": [
-     "England"
-    ]
-   },
-   {
     "id": "uk.air.permitted-sites.wales",
     "region": "Wales",
     "pending": "Natural Resources Wales doesn't grant re-use of its full data (a redacted copy under its own licence): not used until Rob decides",
@@ -3771,11 +3885,17 @@
   ],
   "landscape.local-designations": [
    {
-    "id": "uk.landscape.local-designations.scotland",
-    "region": "Scotland",
-    "pending": "Scotland's Local Landscape Areas aren't in Tobler's data (on the Spatial Hub)",
+    "id": "uk.landscape.local-designations.scotland-missing-councils",
+    "region": "Six Scottish councils",
+    "pending": "this council has nothing in the Spatial Hub's local landscape layer: it may have no local designation, or may not have sent it",
+    "ask": "the council's planning department (its local development plan)",
     "in": [
-     "Scotland"
+     "Aberdeen City",
+     "Angus",
+     "Dundee City",
+     "East Renfrewshire",
+     "Renfrewshire",
+     "Na h-Eileanan Siar"
     ]
    },
    {
@@ -3874,14 +3994,6 @@
   ],
   "water.pollution-incidents": [
    {
-    "id": "uk.water.pollution-incidents.england",
-    "region": "England",
-    "pending": "the Environment Agency publishes incidents only as downloads",
-    "in": [
-     "England"
-    ]
-   },
-   {
     "id": "uk.water.pollution-incidents.wales",
     "region": "Wales",
     "pending": "Natural Resources Wales publishes incidents only as a download",
@@ -3910,11 +4022,10 @@
   ],
   "ground.peat": [
    {
-    "id": "uk.ground.peat.england-and-wales",
-    "region": "England and Wales",
-    "pending": "England's and Wales's peat maps aren't in Tobler's data yet",
+    "id": "uk.ground.peat.wales",
+    "region": "Wales",
+    "pending": "Wales's peat map (Peatlands of Wales, NRW) isn't in Tobler's data yet; asked of the atlas",
     "in": [
-     "England",
      "Wales"
     ]
    },

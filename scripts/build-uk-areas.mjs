@@ -28,7 +28,10 @@ for (const c of checks.checks) {
   for (const n of c.applies?.in || []) named.add(n);
   for (const s of c.sources || []) for (const n of s.in || []) named.add(n);
 }
-const councils = [...named].filter((n) => !NATION_NAMES.includes(n)).sort();
+// Names the NL provinces and AU states use (7 Dec) are outlined by build-region-areas.mjs, not here (9 Dec: the build
+// stopped on "Australian Capital Territory").
+const elsewhere = new Set(["nl", "au"].flatMap((m) => JSON.parse(readFileSync(`data/ref/${m}-areas.json`, "utf8")).features.map((f) => f.properties.name)));
+const councils = [...named].filter((n) => !NATION_NAMES.includes(n) && !elsewhere.has(n)).sort();
 
 async function fetchOne(layer, name) {
   const where = encodeURIComponent(`${layer.name}='${name.replace(/'/g, "''")}'`);
