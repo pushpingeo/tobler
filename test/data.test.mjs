@@ -426,10 +426,20 @@ await test("show_area: moves the map to a found area and makes nothing; with pla
   const before = moved.length;
   const held = await t.exec("show_area", { area });
   assert.equal(held.map_moved, false);
-  assert.match(held.because, /already on the map/);
+  assert.match(held.because, /didn't ask/);
+  assert.deepEqual(held.map_shows, ["Area 1"], "the result says what the map shows, so the reply needn't guess");
   assert.equal(moved.length, before);
   said = "zoom to Northtown Test";
   assert.equal((await t.exec("show_area", { area })).map_moved, true);
+  // A follow-up that takes its verb from the turn before (9 Dec: "now to Edinburgh").
+  said = "now to Northtown Test";
+  assert.equal((await t.exec("show_area", { area })).map_moved, true);
+  // With no place in view there's no view of a site to protect: it moves (9 Dec: Clapham, then Edinburgh).
+  said = "Northtown Test";
+  const view = h.view;
+  h.view = () => [10, 50, 11, 51];
+  assert.equal((await t.exec("show_area", { area })).map_moved, true);
+  h.view = view;
   // A place itself is always shown.
   said = "anything";
   assert.equal((await t.exec("show_area", { area: "Area 1" })).showing, "Area 1");

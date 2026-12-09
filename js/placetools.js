@@ -99,7 +99,8 @@ export function projectKind(names = []) {
 const GENERIC_WORDS = /^(the|of|a|an|platform|platforms|field|fields|block|blocks|licen[cs]e|lease|mine|mines|farm|wind|solar|offshore|onshore|oil|gas|plant|power|station|project|site|terminal|port|harbour|harbor|tlp|spar|fpso|installation|facility|development|area|park|reserve)$/i;
 
 // Words in the person's message that ask for the map to move (show_area).
-const SEE_WORDS = /\b(zoom|show|go to|take me|move the map|pan|cent(?:re|er)|fly|let me see|can i see|look at|where is|where's)\b/i;
+// "now to Edinburgh" and the like (9 Dec): a follow-up that takes its verb from the turn before.
+const SEE_WORDS = /\b(zoom|show|go to|take me|move the map|pan|cent(?:re|er)|fly|let me see|can i see|look at|where is|where's|(?:now|over|across|back|then|next|onto|on) to|head (?:to|over)|jump to|switch to|hop to)\b/i;
 
 // Kinds of place that are wide: a centre-only result of one of these is shown with 15 km round it, not 5.
 const WIDE_KINDS = /region|county|district|borough|province|city|metropolitan|area\b/i;
@@ -315,7 +316,7 @@ export function placeToolDefs(skills) {
     },
     {
       name: "show_area",
-      description: "Move the map to a found candidate or a place, and nothing else: no place is made and nothing is added to the map or the project. For when the person names somewhere real that is too wide or too vague to be a site (part of a city, a borough, a district, 'near Leeds'): the map goes there, so they can draw the site or say where in it. Also when the person asks to see or go to somewhere. A town or an area is shown whole; a point with about 5 km round it. When places are already on the map and the person's message didn't ask to see or move to somewhere, the map is left where it is and the reply says so.",
+      description: "Move the map to a found candidate or a place, and nothing else: no place is made and nothing is added to the map or the project. For when the person names somewhere real that is too wide or too vague to be a site (part of a city, a borough, a district, 'near Leeds'): the map goes there, so they can draw the site or say where in it. Also when the person asks to see or go to somewhere. A town or an area is shown whole; a point with about 5 km round it. When places on the map are in view and the person's message didn't ask to see or move to somewhere, the map is left where it is, and the result names what it shows; say that, not a guess. Of several candidates for the same place, pass the one with an outline or an OpenStreetMap extent over a centre-only one.",
       input_schema: { type: "object", properties: { area: { type: "string", description: "Candidate id (e.g. C2) from find_place, or a place name" } }, required: ["area"] },
     },
   ];
@@ -1040,8 +1041,13 @@ export function createPlaceTools(host) {
   run.show_area = async ({ area }) => {
     const a = resolve(area);
     const asked = SEE_WORDS.test(host.lastPersonText?.() || "");
-    if (a.cand && host.places().length && !asked) {
-      return { map_moved: false, area: a.label, because: "places are already on the map and the person's message didn't ask to see or move to somewhere, so the view was left where it is" };
+    // What's being protected is the person's view of their places. If none is in view (they've already moved away,
+    // 9 Dec: Clapham, then "now to Edinburgh" was held for a site 500 km off screen), there's nothing to take away.
+    // Without a map (MCP, the gate) every place counts as in view, as before.
+    const box = host.view?.();
+    const inView = host.places().filter((p) => !box || turf.booleanIntersects(p.feature, turf.bboxPolygon(box))).map((p) => p.name);
+    if (a.cand && inView.length && !asked) {
+      return { map_moved: false, area: a.label, map_shows: inView, because: "the map shows the places listed, and the person's message didn't ask to see or move to somewhere, so the view was left where it is" };
     }
     const c = a.cand;
     const point = { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: a.lonlat } };
