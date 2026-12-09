@@ -14,6 +14,14 @@ Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-ar
   who to ask. So every UK screen gains two "not checked" lines until the atlas has layers (asked, 9 Dec).
 - **Calls for Rob:** should Green Belt be a must-check in England once it has data? Is two more "not checked" lines
   on every UK screen right meanwhile (the alternative is silence)?
+- **Gate (branch `phil-feedback`):** every must fact with a check surfaced, threshold met. The first run showed 7
+  regressions at R1 and R5, all "Tobler's copy of OpenStreetMap couldn't be read (fetch failed)" from the runner; the
+  one re-run cleared R5 and repeated R1's four; R1 alone then matched the last good run (10 of 10). So no regression
+  from this change, but **the gate's baseline is now the re-run, with R1's four OpenStreetMap facts "not checked"**:
+  the next full run will show them as recovered, not as held. The copy failed to fetch from GitHub's runners twice in
+  twenty minutes; worth a look in the robustness pass. The gate's documents hold a green belt fact and a conservation
+  area fact; both still count under "no check" (how facts map to checks is in the answer sheet, not opened).
+- **Tested:** `npm test`, `mcp/test/engine.test.mjs`; the plan for the Wimborne site lists both as "not checked".
 - **Approximation:** the wording for Scotland, Wales and Northern Ireland ("drawn in each council's development plan,
   no national layer in Tobler's data") is from general knowledge, not a search of each nation's publishers; the atlas
   request asks.
