@@ -3,6 +3,7 @@ import { activityFor } from "../converse.js";
 import { W, $, store } from "./state.js";
 import { el, activity, showCard } from "./chat.js";
 import { showRunOnMap, clearFindings } from "./map.js";
+import { showRun } from "./runcard.js";
 import { statementOf } from "../statement.js";
 import { evidenceWithin } from "../ntrrun.js";
 import { lineKeys } from "../lines.js";
@@ -86,6 +87,9 @@ async function showInterim(ev, p) {
     // The run may have landed, or another started, while the record was being put together.
     if (W.progress !== p || !p.box.isConnected) return;
     W.interim = { record, km: record.tobler_run.assessed_within_km };
+    // The early run card (9 Dec): the checks readable now, the flags filling in when the analyst is done. A study and
+    // the developable area keep the one card at the end (no interim record reaches them).
+    try { showRun(record, { interim: true }); } catch (e) { console.warn("early run card", e); }
     p.judging = true;
     p.step = "";
     setStep(p, "read", "done", `${interimWords(record)}.`);
@@ -140,8 +144,9 @@ export function stopProgress(record) {
   if (!p) return;
   clearInterval(p.timer);
   W.progress = null;
-  // A run that failed leaves nothing on the map that looks like one.
+  // A run that failed leaves nothing on the map, or in the conversation, that looks like one.
   if (!record && W.interim) { W.interim = null; clearFindings(); }
+  if (!record) document.querySelectorAll(".run.interim").forEach((c) => c.remove());
   if (record) {
     const secs = Math.round((Date.now() - p.t0) / 1000);
     record.tobler_run.screen_seconds = secs;

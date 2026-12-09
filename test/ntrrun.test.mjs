@@ -1154,6 +1154,23 @@ await test("the analyst off (Rob, 9 Dec): a screen is the checks alone, with no 
   assert.equal(on.tobler_run.analyst, undefined);
 });
 
+await test("a usage limit as the analyst is asked (9 Dec): the screen ends as checks only and says why; other failures still fail", async () => {
+  const C = [-1.08, 53.9];
+  const yard = { name: "York solar", feature: G.squareAround(C, 1, 0), origin: { method: "drawn" } };
+  const d = chooseAsset(table, { asset_type: "solar", offshore: false, area_km2: 1 });
+  const capped = async () => { throw Object.assign(new Error("Tobler's analyst has reached its spending limit until 2027-01-01 00:00 UTC, so it can't take more requests for now."), { code: "spend_cap" }); };
+  const rec = await runScreening({ broughtIn: BROUGHT, host: host(), site: yard, asset: d, skill, callClaude: capped, inputs: { asset_type: "solar", asset_label: "solar farm" } });
+  const r = rec.tobler_run;
+  assert.equal(r.analyst, "off");
+  assert.match(r.analyst_why, /spending limit until 2027-01-01/);
+  assert.ok(r.checks.length > 10, "the checks measured before the cap are all kept");
+  assert.equal(r.flags.length, 0);
+  assert.match(r.summary, /^Checks only: the analyst couldn't judge this screen\. Tobler's analyst has reached its spending limit/);
+  assert.match(headlineText(r.headline), /Checks only: a usage limit stopped the analyst/);
+  const dropped = async () => { throw new Error("the connection to the analyst dropped (twice)"); };
+  await assert.rejects(runScreening({ broughtIn: BROUGHT, host: host(), site: yard, asset: d, skill, callClaude: dropped, inputs: { asset_type: "solar", asset_label: "solar farm" } }), /dropped/);
+});
+
 await test("the UK pack on land: flood zones and farmland by share of the site, the IRZ read for solar, heritage counted", async () => {
   // A 1 km square solar farm south of York. England's layers answer; the rest of the UK isn't in reach.
   const C = [-1.08, 53.9];

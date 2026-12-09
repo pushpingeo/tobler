@@ -3,6 +3,7 @@
 // mcp/worker.js wires these to Durable Objects, R2 and the container; mcp/test/desk.test.mjs runs them with fakes.
 import { screenText, planText, briefingText, toolResult, toolError, KEPT_DAYS } from "./replies.mjs";
 import { appCall } from "./apps.mjs";
+import { STILL_WORKS } from "../js/modellimit.js";
 
 export const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 export const SERVER = { name: "tobler", title: "Tobler", version: "1.0.0" };
@@ -224,9 +225,11 @@ export async function deskCall(name, args, key, deps) {
       await saveDesk(chk.desk || desk);
       return heldReply(chk);
     };
-    if ((await ledger.spent()) >= capUsd || (await ledger.screens()) >= capScreens) return (await held()) || toolError("Tobler's daily limit for screens is reached across all users. It resets at midnight UTC; plan_screen and the other tools still work.");
+    // Which ceiling, in words (robustness pass, 9 Dec): spend or screens, shared by every tester, reset at midnight UTC.
+    const spentOut = (await ledger.spent()) >= capUsd, screensOut = (await ledger.screens()) >= capScreens;
+    if (spentOut || screensOut) return (await held()) || toolError(`Tobler has reached its ${spentOut ? "spending limit" : `limit of ${capScreens} screens`} for today, shared by everyone testing it, so this screen didn't run and wasn't counted. It resets at midnight UTC. ${STILL_WORKS.mcp}`);
     const used = await count("screens", 1);
-    if (used > key.screens_per_day) { await count("screens", -1); return (await held()) || toolError(`This key has used its ${key.screens_per_day} screens for today. They reset at midnight UTC; plan_screen and the other tools still work.`); }
+    if (used > key.screens_per_day) { await count("screens", -1); return (await held()) || toolError(`This key has used its ${key.screens_per_day} screens for today, so this screen didn't run and wasn't counted. They reset at midnight UTC. ${STILL_WORKS.mcp}`); }
     let out;
     try { out = await engine(name, args, desk, {}); }
     catch (e) { await count("screens", -1); throw e; }

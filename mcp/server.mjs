@@ -10,6 +10,7 @@ import { withManifest, anthropicBody } from "../scripts/private-skills.mjs";
 import { atlasCall } from "../scripts/atlas-client.mjs";
 import { firmsCall } from "../scripts/firms-client.mjs";
 import { CONFIG } from "../js/config.js";
+import { modelLimit } from "../js/modellimit.js";
 
 const model = CONFIG.model; // invariant 8: the model is set in js/config.js
 async function callClaude({ prompt, messages, tools, maxTokens }) {
@@ -21,8 +22,13 @@ async function callClaude({ prompt, messages, tools, maxTokens }) {
       body: JSON.stringify(await anthropicBody({ prompt, messages, tools, maxTokens }, { model })),
     }); } catch { await new Promise((ok) => setTimeout(ok, 3000)); continue; }
     if (r.ok) return r.json();
+    // A spending limit ends the call at once, in plain words (js/modellimit.js): a screen then ends as checks only
+    // (js/ntrrun.js judge, CAP_CODES). A rate limit or overload is worth the retries.
+    const body = await r.json().catch(() => null);
+    const limit = modelLimit(r.status, body);
+    if (limit && !limit.retry) throw Object.assign(new Error(limit.message), { code: limit.code });
     if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, 5000 * (attempt + 1))); continue; }
-    throw new Error(`The model answered ${r.status}`);
+    throw new Error(`The model answered ${r.status}${body?.error?.message ? `: ${String(body.error.message).slice(0, 160)}` : ""}`);
   }
   throw new Error("Tobler couldn't reach its model, so the screen didn't run and wasn't counted. Try again in a minute.");
 }

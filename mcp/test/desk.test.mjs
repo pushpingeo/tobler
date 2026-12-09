@@ -97,7 +97,7 @@ assert.equal(r.structuredContent.run_id, "AAAAAAAAAAAAAAAAAAAAAA");
 await deskCall("screen_place", { place: "Test site", asset_type: "solar" }, key, deps);
 r = await deskCall("screen_place", { place: "Test site", asset_type: "solar" }, key, deps);
 assert.equal(r.isError, true);
-assert.match(r.content[0].text, /used its 2 screens for today/);
+assert.match(r.content[0].text, /used its 2 screens for today, so this screen didn't run and wasn't counted/);
 assert.equal(st.counts.screens, 2, "a refused screen gives its count back");
 r = await deskCall("plan_screen", { place: "Test site", asset_type: "solar" }, key, deps);
 assert.match(r.content[0].text, /40 checks, out to 5 km/);
@@ -108,11 +108,12 @@ assert.match(r.content[0].text, /ask before running screen_place/);
 ({ st, deps } = setup({ spent: 6.01 }));
 r = await deskCall("screen_place", { place: "Test site" }, key, deps);
 assert.equal(r.isError, true);
-assert.match(r.content[0].text, /daily limit for screens is reached across all users/);
+assert.match(r.content[0].text, /reached its spending limit for today, shared by everyone testing it, so this screen didn't run and wasn't counted\. It resets at midnight UTC\. plan_screen, find_place, the map and earlier runs still work\./);
 assert.ok(st.calls.every((c) => c.checkOnly), "with the breaker open, only the plan is checked: no screen runs");
 ({ st, deps } = setup({ screensAll: 60 }));
 r = await deskCall("screen_place", { place: "Test site" }, key, deps);
 assert.equal(r.isError, true);
+assert.match(r.content[0].text, /reached its limit of 60 screens for today/, "says which ceiling");
 
 // A failed screen isn't counted against the key.
 ({ st, deps } = setup({ engineFails: true }));
@@ -223,7 +224,7 @@ console.log("feedback tests passed");
   const h2 = await deskCall("screen_place", { place: "Test site", hold: "changed" }, key, full.deps);
   assert.ok(!h2.isError && /Nothing was run/.test(h2.content[0].text), h2.content[0].text.slice(0, 160));
   const h3 = await deskCall("screen_place", { place: "Test site" }, key, full.deps);
-  assert.ok(h3.isError && /daily limit/.test(h3.content[0].text), "a matching plan over the limit is refused as before");
+  assert.ok(h3.isError && /spending limit for today/.test(h3.content[0].text), "a matching plan over the limit is refused as before");
   console.log("held-plan tests passed");
 }
 

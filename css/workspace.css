@@ -817,3 +817,6 @@ button > .ic { margin-right: 6px; }
   padding: 3px 7px; box-shadow: 0 1px 3px rgba(21, 48, 60, 0.18);
 }
 .measure-tag.tool { background: #15303c; color: #fff; border-color: #15303c; }
+
+/* The early run card (9 Dec): the checks while the analyst judges (its buttons are hidden in ws/runcard.js). */
+.run.interim .flag.note.judging { color: var(--ink-2); font-style: italic; }

@@ -14,6 +14,9 @@ const upstreamCalls = { claude: [], atlas: [] };
 const OPTIONS = {
   scriptPath: new URL("./worker.js", import.meta.url).pathname,
   modules: true,
+  // Shared modules from the page's js/ (js/modellimit.js, 9 Dec) are ES modules, as wrangler's bundle reads them.
+  modulesRules: [{ type: "ESModule", include: ["**/*.js", "**/*.mjs"] }],
+  modulesRoot: new URL("..", import.meta.url).pathname,
   compatibilityDate: "2026-08-01",
   durableObjects: { COUNTER: "Counter", LOGS: { className: "LogStore", useSQLite: true } },
   bindings: {
@@ -56,6 +59,12 @@ const OPTIONS = {
     }
     const body = await req.json();
     upstreamCalls.claude.push({ url: req.url, key: req.headers.get("x-api-key"), body });
+    // Anthropic's limits, as it answers them (robustness pass, 9 Dec), when a test's message asks.
+    const said = JSON.stringify(body.messages || []);
+    const anthropicError = (status, type, message) => new Response(JSON.stringify({ type: "error", error: { type, message } }), { status, headers: { "content-type": "application/json" } });
+    if (said.includes("[spend-limit]")) return anthropicError(400, "invalid_request_error", "You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.");
+    if (said.includes("[rate-limit]")) return anthropicError(429, "rate_limit_error", "Number of request tokens has exceeded your per-minute rate limit");
+    if (said.includes("[bad-request]")) return anthropicError(400, "invalid_request_error", "messages: text content blocks must be non-empty");
     return new Response(JSON.stringify({ content: [{ type: "text", text: "ok" }], model: body.model }), { headers: { "content-type": "application/json" } });
   },
 };
@@ -156,7 +165,8 @@ try {
     assert.equal(codes.filter((c) => c === 200).length, 4, codes.join(","));
     assert.equal(codes.filter((c) => c === 429).length, 6);
     const j = await rs.find((r) => r.status === 429).json();
-    assert.match(j.message, /today's limit/);
+    assert.match(j.message, /^You've used today's free analyst requests\. They reset at midnight UTC/);
+    assert.equal(j.code, "visitor_daily");
   });
 
   await t("Claude: daily total (8) across visitors", async () => {
@@ -166,7 +176,9 @@ try {
     assert.deepEqual(codes, [200, 200, 200, 429, 429]);
     const r = await post("/v1/messages", msg(), { ip: "4.4.4.4" });
     assert.equal(r.status, 429);
-    assert.match((await r.json()).message, /daily limit/);
+    const j = await r.json();
+    assert.match(j.message, /used its allowance for today, across everyone/);
+    assert.equal(j.code, "total_daily");
     assert.equal(upstreamCalls.claude.length, 8);
   });
 
@@ -180,6 +192,21 @@ try {
     const bad = await post("/v1/messages", msg({ own_key: "hello" }), { ip: "4.4.4.4" });
     assert.equal(bad.status, 400);
     assert.ok(!(await bad.text()).includes("hello"));
+  });
+
+  await t("Anthropic's limits in plain words: the spending limit (429, with its date), a rate limit (503, busy), anything else as it came", async () => {
+    const ask = (text) => post("/v1/messages", msg({ own_key: OWN, messages: [{ role: "user", content: text }] }), { ip: "4.4.4.5" });
+    const spend = await ask("[spend-limit]");
+    assert.equal(spend.status, 429);
+    const sj = await spend.json();
+    assert.equal(sj.code, "own_key_spend", "on a visitor's own key, the limit is theirs");
+    assert.match(sj.message, /^Your Anthropic key has reached its spending limit or has no credit left until 2027-01-01 00:00 UTC/);
+    const busy = await ask("[rate-limit]");
+    assert.equal(busy.status, 503, "a rate limit is never the daily cap");
+    assert.equal((await busy.json()).code, "busy");
+    const other = await ask("[bad-request]");
+    assert.equal(other.status, 400);
+    assert.match((await other.json()).error.message, /must be non-empty/);
   });
 
   await t("B3: a load_skill marker becomes the skill's text (own key, after the day's total is spent)", async () => {

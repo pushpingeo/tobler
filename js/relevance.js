@@ -198,7 +198,7 @@ export function headlineText(h) {
   }
   if (h.in_range) parts.push(`${h.in_range} ${h.direct ? "more " : ""}flag${h.in_range > 1 ? "s" : ""} within range`);
   if (h.beyond_range) parts.push(`${h.beyond_range} beyond the usual range`);
-  if (h.analyst_off) parts.push("Checks only: the analyst is off, so no flags were judged");
+  if (h.analyst_off) parts.push(h.analyst_capped ? "Checks only: a usage limit stopped the analyst, so no flags were judged" : "Checks only: the analyst is off, so no flags were judged");
   else if (!h.flags) parts.push("No flags raised");
   if (h.checks) parts.push(h.not_checked
     ? `${h.not_checked} of ${h.checks} checks couldn't be answered${h.not_checked_must ? `, ${h.not_checked_must} of them must-checks` : ""}`

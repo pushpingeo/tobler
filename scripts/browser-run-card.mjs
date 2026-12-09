@@ -199,17 +199,22 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(500);
   const im = await page.evaluate(() => { const ws = window.__ws; const i = ws.interim(); const box = document.querySelector(".progress").getBoundingClientRect(); const pane = document.getElementById("conversation").getBoundingClientRect();
     return { interim: !!i, flags: i?.record.tobler_run.flags.length, evidence: i ? i.record.features.filter((f) => f.properties.role === "evidence").length : 0, onMap: (ws.map.getSource("findings")?._data?.features || []).length,
-      draw: document.querySelector('.progress-list [data-step="draw"]').textContent, step: document.querySelector(".progress-step")?.textContent || "", card: !!document.querySelector(".run"), inView: box.bottom <= pane.bottom + 2 || Math.abs(box.top - pane.top - 8) <= 4, box: [Math.round(box.top), Math.round(box.bottom)], pane: [Math.round(pane.top), Math.round(pane.bottom)] }; });
+      draw: document.querySelector('.progress-list [data-step="draw"]').textContent, step: document.querySelector(".progress-step")?.textContent || "", card: !!document.querySelector(".run:not(.interim)"),
+      early: ((c) => c && { checksOpen: c.querySelector(".checks").open, checkLines: c.querySelectorAll(".checks li.check").length, judging: /analyst is judging these checks/.test(c.querySelector(".flags").textContent),
+        lead: c.querySelector(".decision").textContent, hidden: ["report", "share", "rerun", "reassess"].every((op) => { const b = c.querySelector(`[data-op="${op}"]`); return !b || getComputedStyle(b).display === "none"; }), feedback: !!c.querySelector(".feedback") })(document.querySelector(".run.interim")), inView: box.bottom <= pane.bottom + 2 || Math.abs(box.top - pane.top - 8) <= 4, box: [Math.round(box.top), Math.round(box.bottom)], pane: [Math.round(pane.top), Math.round(pane.bottom)] }; });
   check(im.inView, `${label}: the progress card is in view after it grew: all of it, or its top when it's taller than the space (card ${im.box}, pane ${im.pane})`);
-  check(im.interim && im.flags === 0 && im.evidence > 0 && im.onMap > 0 && !im.card, `${label}: before the judgement, the checks' findings are on the map and there's no run card yet (${im.evidence} evidence rows, ${im.onMap} drawn)`);
+  check(im.interim && im.flags === 0 && im.evidence > 0 && im.onMap > 0 && !im.card, `${label}: before the judgement, the checks' findings are on the map and no finished run card yet (${im.evidence} evidence rows, ${im.onMap} drawn)`);
+  // The early run card (9 Dec): the checks readable now, the flags part saying they're being judged, nothing to share.
+  check(im.early && im.early.checksOpen && im.early.checkLines > 5 && im.early.judging && /^Checks read; the analyst is judging them\.$/.test(im.early.lead) && im.early.hidden && !im.early.feedback,
+    `${label}: the early run card shows the checks open and says the flags are being judged; no report, share or re-run yet (${JSON.stringify(im.early)})`);
   check(/^\d+ findings? on the map\.$/.test(im.draw) && /^\d+\u00a0s so far/.test(im.step), `${label}: the card says how many findings are on the map and that the judging is in hand (${im.draw} | ${im.step})`);
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.add("collapsed"));
   await page.screenshot({ path: `/tmp/ux-${label}-judging-map.png` });
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
   await page.$eval(".progress", (e) => e.scrollIntoView({ block: "end" }));
   await page.screenshot({ path: `/tmp/ux-${label}-progress.png` });
-  await page.waitForSelector(".run .flag", { timeout: 30000 });
-  check(await page.evaluate(() => window.__ws.interim() === null && window.__ws.runs.size === 1), `${label}: when the run lands it takes the interim one's place`);
+  await page.waitForSelector(".run:not(.interim) .flag", { timeout: 30000 });
+  check(await page.evaluate(() => window.__ws.interim() === null && window.__ws.runs.size === 1 && !document.querySelector(".run.interim") && document.querySelectorAll(".run").length === 1), `${label}: when the run lands it takes the interim one's place, on the map and in the conversation (one card)`);
   check(await page.evaluate(() => !document.querySelector(".progress") && /^R1 · \d/.test(document.querySelector(".run .meta").textContent) && !/method/.test(document.querySelector(".run .meta").textContent) && /took \d+ s/.test(document.querySelector(".run .meta").title)), `${label}: progress gone; the card shows the run and time, the method and timing on hover`);
   await page.waitForTimeout(300);
   const lg = logs.find((l) => /Screen/.test(l.body.log?.user || ""));

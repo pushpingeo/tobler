@@ -98,14 +98,19 @@ export function sendFeedback(entry) {
   return sharer.share(entry) !== null;
 }
 
-export function showRun(record) {
+// interim (9 Dec, the early run card): the run's checks as code measured them, shown while the analyst judges. The same
+// card, marked interim: its checks open and readable, its flags part saying they're being judged, and no buttons that
+// would share, re-run or report a run that isn't finished. The finished run replaces it in place (same run id).
+export function showRun(record, { interim = false } = {}) {
   const card = $("run-card").content.firstElementChild.cloneNode(true);
   wireFold(card);
   const r = record.tobler_run;
+  const early = !interim ? $("conversation").querySelector(`.run.interim[data-run="${CSS.escape(r.id)}"]`) : null;
+  if (interim) card.classList.add("interim");
   const siteF = record.features.find((f) => f.properties.role === "site");
   const entry = { record, card, km: r.assessed_within_km, area: isArea(siteF) };
-  runs.set(r.id, entry);
-  queueMicrotask(paintTree);
+  // An early card isn't a run yet: it joins the project's runs when the finished one replaces it.
+  if (!interim) { runs.set(r.id, entry); queueMicrotask(paintTree); }
   card.dataset.run = r.id;
   paintAdded(entry);
   card.querySelector(".site").textContent = r.site.name;
@@ -126,7 +131,7 @@ export function showRun(record) {
   // The short form on the card; the full wording is in the report and the downloaded run (Rob, 22 Nov).
   card.querySelector(".disclaimer").textContent = `${DISCLAIMER_SHORT} The report has the full wording.`;
   card.querySelector(".disclaimer").title = DISCLAIMER;
-  card.querySelector(".disclaimer").before(feedbackRow({ on: "run", run: r.id, excerpt: `${r.id} ${r.site.name}: ${r.decision?.value || ""}, ${r.flags.length} flags`, send: sendFeedback }));
+  if (!interim) card.querySelector(".disclaimer").before(feedbackRow({ on: "run", run: r.id, excerpt: `${r.id} ${r.site.name}: ${r.decision?.value || ""}, ${r.flags.length} flags`, send: sendFeedback }));
   { const o = card.querySelector(".outside"); o.hidden = !r.site.outside_profile; o.textContent = r.site.outside_profile || ""; }
   // Where what's planned came from (package E): the person's words, quoted, with a way to change it and re-run.
   { const a = card.querySelector(".asset-from");
@@ -228,9 +233,19 @@ export function showRun(record) {
         : `Link copied. It opens this run's report and holds the run itself, so nothing is stored online.${c.why === "secured" ? " (A run with data from a secured service is never stored.)" : ""}${s.long ? " It's a long link: email is safer than some chat apps, which cut long links." : ""}`;
     } catch (e) { shareNote.textContent = `The link couldn't be made: ${e.message}`; }
   });
+  // Nothing on the early card shares, re-runs or reports a run that isn't finished.
+  if (interim) for (const op of ["reassess", "report", "share", "rerun"]) card.querySelectorAll(`[data-op="${op}"]`).forEach((b) => { b.hidden = true; b.style.display = "none"; });
+  // The finished card starts with its checks closed, so the flags lead (2 Dec), unless the person opened or closed them
+  // on the early card themselves: then it keeps what they chose.
+  if (interim) card.querySelector(".checks > summary")?.addEventListener("click", () => { card.querySelector(".checks").dataset.touched = "1"; });
+  if (early) { const was = early.querySelector(".checks"); if (was?.dataset.touched) { card.querySelector(".checks").dataset.painted = "1"; queueMicrotask(() => { card.querySelector(".checks").open = was.open; }); } }
   paintRun(entry);
-  if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
+  if (early?.isConnected) early.replaceWith(card);
+  else if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
   else $("conversation").append(card);
+  // The early card stops here: its findings are already on the map (ws/progress.js showInterim), and nothing folds or
+  // moves until the run is finished.
+  if (interim) return;
   // Its findings may already be on the map from before the judgement (ws/progress.js showInterim): then the view the
   // person has moved to in the meantime is left alone.
   showRunOnMap(record, { fit: W.interim?.record.tobler_run.id !== r.id });
@@ -348,8 +363,9 @@ function ncWords(node, text) {
 }
 export function paintRun(entry) {
   const { record, card } = entry;
-  prepShare(entry);
   const r = record.tobler_run;
+  // An early card isn't shared or reported: the link would hold a run with no judgement.
+  if (!r.interim) prepShare(entry);
   const list = card.querySelector(".flags");
   list.replaceChildren(...r.flags.map((f) => {
     const li = el("li", null, "flag");
@@ -418,16 +434,22 @@ export function paintRun(entry) {
   // An area budget (the developable area): a table instead of flags, and no distance slider.
   card.classList.toggle("is-budget", !!r.budget);
   if (r.budget) { paintBudget(entry); list.replaceChildren(); }
-  else if (!r.flags.length && !r.parse_error) list.replaceChildren(el("li", r.study ? "No contaminant linkages identified in the open records. See what a full desk study would add below." : r.analyst === "off" ? "The analyst is switched off in Settings, so no flags were judged. Every check's answer is below and on the map." : "No flags raised. See what still needs checking below.", "flag note"));
+  else if (r.interim) list.replaceChildren(el("li", "The analyst is judging these checks now. Flags and what matters for this project will fill in here; every check below is measured already.", "flag note judging"));
+  else if (!r.flags.length && !r.parse_error) list.replaceChildren(el("li", r.study ? "No contaminant linkages identified in the open records. See what a full desk study would add below." : r.analyst === "off" ? (r.analyst_why ? `The analyst couldn't judge this screen: ${r.analyst_why} Every check's answer is below and on the map.` : "The analyst is switched off in Settings, so no flags were judged. Every check's answer is below and on the map.") : "No flags raised. See what still needs checking below.", "flag note"));
   // What a folded card keeps under its header: the headline, the budget's summary or the decision.
   { const fl = card.querySelector(".fold-line");
-    const line = r.budget ? U.localise(r.summary || "") : isRelevanceRun(r) ? headlineText(r.headline) : r.decision ? `${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}.` : `${r.flags.length} flag${r.flags.length === 1 ? "" : "s"}.`;
+    const line = r.interim ? "Checks read; the analyst is judging them." : r.budget ? U.localise(r.summary || "") : isRelevanceRun(r) ? headlineText(r.headline) : r.decision ? `${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}.` : `${r.flags.length} flag${r.flags.length === 1 ? "" : "s"}.`;
     fl.textContent = line; fl.hidden = !line; }
   // The decision first (from the ESIA read, 20 Nov): what the screen suggests, in the analyst's words, and why.
   const dec = card.querySelector(".decision");
   // A screen leads with its headline, written in code from the flags' classes; "insufficient evidence" is its only
   // decision, also set in code (Rob, 27 Nov).
-  if (isRelevanceRun(r)) {
+  // The early card's lead: what's known now, never "no flags raised" (nothing has been judged yet).
+  if (r.interim) {
+    dec.hidden = false;
+    dec.replaceChildren(document.createTextNode("Checks read; the analyst is judging them."));
+    dec.title = "Measured in code. The flags come from the analyst and arrive when it's done.";
+  } else if (isRelevanceRun(r)) {
     dec.hidden = false;
     dec.replaceChildren(document.createTextNode(headlineText(r.headline)),
       ...(r.decision ? [el("span", ` ${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}: ${r.decision.why}`, "changed")] : []));
@@ -533,7 +555,8 @@ export function paintRun(entry) {
     ck.querySelectorAll(":scope > p.caveat").forEach((p) => p.remove());
     for (const c of cv.caveats || []) nc.after(el("p", c, "caveat"));
     // Closed on every screen (2 Dec): the summary line says how many found something and how many weren't checked.
-    if (!ck.dataset.painted) { ck.open = false; ck.dataset.painted = "1"; }
+    // The early card (9 Dec) opens them: reading the checks is what it's for.
+    if (!ck.dataset.painted) { ck.open = !!r.interim; ck.dataset.painted = "1"; }
     paintChecksOpen(card, entry);
   }
   card.querySelector('input[type="range"]').value = String(entry.km);

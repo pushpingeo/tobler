@@ -25,6 +25,8 @@ import { DurableObject } from "cloudflare:workers";
 // Tobler's prompts and the skills the model reads (B3, 5 Dec 2026): the private repo pushpingeo/tobler-skills, checked
 // out here by the deploy (and for local tests) and bundled into the Worker. Never served to a browser.
 import { buildRequest, manifest, RequestError } from "./private/src/index.mjs";
+// Anthropic's limits in plain words, shared with the page and MCP (robustness pass, 9 Dec).
+import { modelLimit } from "../js/modellimit.js";
 
 const ATLAS_TOOLS = new Set(["find_datasets", "get_dataset", "fetch_features", "vocabulary"]);
 const MAX_BODY = 120_000;
@@ -321,9 +323,10 @@ export default {
     if (!ownKey) {
       // The visitor's allowance first, then the day's total.
       const mine = await visitor.hit("claude", +env.PER_VISITOR_DAILY || 200);
-      if (!mine.ok) return reply(429, { message: "You've reached today's limit for the free demo." });
+      // code: which cap, so the page can say what still works (js/claude.js). Both reset at midnight UTC.
+      if (!mine.ok) return reply(429, { code: "visitor_daily", message: "You've used today's free analyst requests. They reset at midnight UTC; to carry on now, add your own Anthropic key in Settings." });
       const all = await counter(env, `${day}:all`).hit("claude", +env.TOTAL_DAILY || 5000);
-      if (!all.ok) return reply(429, { message: "Tobler has reached its daily limit. Try again tomorrow." });
+      if (!all.ok) return reply(429, { code: "total_daily", message: "Tobler's analyst has used its allowance for today, across everyone. It resets at midnight UTC; to carry on now, add your own Anthropic key in Settings." });
     }
 
     let upstream;
@@ -342,6 +345,14 @@ export default {
     } catch (e) {
       return reply(502, { message: `Claude didn't answer: ${String(e.message || e).slice(0, 120)}` });
     }
-    return new Response(upstream.body, { status: upstream.status, headers: { ...cors, "content-type": "application/json" } });
+    if (upstream.ok) return new Response(upstream.body, { status: upstream.status, headers: { ...cors, "content-type": "application/json" } });
+    // Not ok: a spending limit, a rate limit or overload says so in plain words (429 for a limit the person can't
+    // retry past, 503 for one a minute's wait clears); anything else goes back as Anthropic said it.
+    const text = await upstream.text();
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch { /* not JSON */ }
+    const limit = modelLimit(upstream.status, parsed, { ownKey: !!ownKey });
+    if (limit) return reply(limit.retry ? 503 : 429, { code: limit.code, message: limit.message, ...(limit.until ? { until: limit.until } : {}) });
+    return new Response(text, { status: upstream.status, headers: { ...cors, "content-type": "application/json" } });
   },
 };

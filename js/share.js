@@ -118,7 +118,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
       ...(c.why ? { why: String(c.why).slice(0, 160) } : {}), ...(c.source ? { source: pick(c.source, ["atlas_id", "tool", "dataset", "publisher", "licence", "checked_at", "query"]) } : {}),
       ...(c.sources?.length ? { sources: c.sources.map((x) => pick(x, ["region", "atlas_id", "dataset", "publisher", "licence", "checked_at", "state", "completeness", "query_completeness", "query_reason", "service_limit", "supplementary", "query", "ids_set_aside", "policy", "no_data"])) } : {}) })),
       checks_scale: r.checks_scale, ...pick(r, ["checks_version", "checks_merge_shapes", "no_check_topics", "topic_labels"]) } : {}),
-    data_gaps: r.data_gaps, summary: r.summary, disclaimer: r.disclaimer, ...(r.analyst === "off" ? { analyst: "off" } : {}),
+    data_gaps: r.data_gaps, summary: r.summary, disclaimer: r.disclaimer, ...(r.analyst === "off" ? { analyst: "off", ...(r.analyst_why ? { analyst_why: String(r.analyst_why).slice(0, 300) } : {}) } : {}),
     ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.follows ? { follows: r.follows } : {}), ...(r.out_of_date ? { out_of_date: r.out_of_date } : {}),
     assessments: (r.assessments || []).map((a) => ({ at: a.at, within_km: a.within_km, flags: a.flags?.length ?? 0, decision: a.decision?.value ?? null })),
     // Rows found (the map sheet and the report read it as rows); and how many lines they read as (one source, name,

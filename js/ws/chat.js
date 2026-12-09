@@ -6,7 +6,7 @@ import { conversationPrompt, buildMessages, runTurn, activityFor } from "../conv
 import { finishTurn, planLines } from "../runreply.js";
 import { lower as lowerLabel } from "../bringin.js";
 import * as SV from "../servicesite.js";
-import { callClaude, LimitReached } from "../claude.js";
+import { callClaude, LimitReached, STILL_WORKS } from "../claude.js";
 import { CONFIG } from "../config.js";
 import * as U from "../units.js";
 import { pickStarts } from "../examples.js";
@@ -208,9 +208,10 @@ export async function send(text, forModel = text, direct = null) {
     activity("");
   } catch (err) {
     // Leave no half exchange behind: nothing is remembered from a failed turn.
+    // A cap: its own words (what it is, when it resets, what to do), then what still works. Anything else: try again.
     reply.replaceChildren(el("p", err instanceof LimitReached
-      ? `${err.message} You can carry on drawing and editing; the analyst will be back tomorrow.`
-      : `That didn't work: ${err.message}. Nothing was changed by this request; try again.`));
+      ? `${err.message} ${STILL_WORKS.page}`
+      : `That didn't work: ${String(err.message).replace(/\.$/, "")}. Nothing was changed by this request; try again.`));
     reply.classList.add("error");
     turnLog.error = String(err.message || err);
     activity("");
