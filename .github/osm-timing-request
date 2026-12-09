@@ -1,3 +1,4 @@
 # Change this file to re-run .github/workflows/osm-timing.yml.
 # 25 Nov: first timing against R2.
 # 25 Nov 12:15: again, with npm ci (js/tools.js imports turf from npm).
+# 9 Dec ~21:10: wind-farm reaches at the two Highland gate sites (Garvary, Beinn Tharsuinn) and Whitelee.

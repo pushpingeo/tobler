@@ -24,11 +24,19 @@ const SITES = [
   // South Yorkshire and Nottinghamshire border, where the county copy's outline had its strips.
   { name: "Doncaster town centre", box: [-1.1400, 53.5200, -1.1250, 53.5280] },
   { name: "20 km box, Doncaster to Bawtry", box: [-1.1500, 53.3900, -0.8500, 53.5700], scenarios: ["constraints screen (local)"] },
+  // 9 Dec evening: the gate lost the copy at its two Highland wind farms. Garvary (~18 km², S of Lairg) and Beinn
+  // Tharsuinn (~15 km², Easter Ross), as boxes of their area, at a large onshore wind farm's reaches (the run's own
+  // planChecks and resolveReaches, global scale), and again without the two wide kinds, which set each group's box.
+  { name: "Garvary (wind farm box)", box: [-4.4361, 57.9609, -4.3639, 57.9991], scenarios: ["wind farm screen", "wind farm, no turbines or aerodromes"] },
+  { name: "Beinn Tharsuinn (wind farm box)", box: [-4.3867, 57.7853, -4.3213, 57.8201], scenarios: ["wind farm screen", "wind farm, no turbines or aerodromes"] },
+  { name: "Whitelee (wind farm box, Central Belt)", box: [-4.33, 55.65, -4.21, 55.70], scenarios: ["wind farm screen"] },
 ];
 // km per kind. Developable area, solar: homes 50 m, power lines 30 m, pipelines 10 m, roads and rail 15 m,
 // watercourses 8 m; buildings and open water on the site only.
 const SCENARIOS = {
   "developable area": { building: 0, "water body": 0, watercourse: 0.008, homes: 0.05, "power line": 0.03, pipeline: 0.01, "main road": 0.015, railway: 0.015 },
+  "wind farm screen": { homes: 2, school: 2, "health care": 2, "power line": 2, substation: 5, pipeline: 2, "main road": 2, "b road": 2, railway: 2, aerodrome: 30, "wind turbine": 45, "water body": 0.5, watercourse: 0.5 },
+  "wind farm, no turbines or aerodromes": { homes: 2, school: 2, "health care": 2, "power line": 2, substation: 5, pipeline: 2, "main road": 2, "b road": 2, railway: 2, "water body": 0.5, watercourse: 0.5 },
   "constraints screen (local)": { homes: 0.5, school: 1, "health care": 1, "power line": 0.5, substation: 2, pipeline: 0.5, "main road": 0.5, railway: 0.5, aerodrome: 5, "wind turbine": 2 },
 };
 
