@@ -79,21 +79,7 @@ export const BAND_OPACITY = { near: 1, close: 0.75, wider: 0.45 };
 // Areas over this size get an outline and the faintest fill, and are drawn under smaller ones.
 export const BIG_AREA_KM2 = 200;
 
-// Which findings get a label on the map: everything near the site, and the nearest three of each topic.
-// The rest are named on tap. features: [{ properties: { theme, distance_km } }]; sets properties.label_on.
-export function chooseLabels(features, { perTheme = 3, nearKm = 1 } = {}) {
-  const byTheme = new Map();
-  for (const f of features) {
-    const t = f.properties.theme;
-    if (!byTheme.has(t)) byTheme.set(t, []);
-    byTheme.get(t).push(f);
-  }
-  for (const list of byTheme.values()) {
-    list.sort((a, b) => (a.properties.distance_km ?? 1e9) - (b.properties.distance_km ?? 1e9));
-    list.forEach((f, i) => { f.properties.label_on = i < perTheme || (f.properties.distance_km ?? 1e9) <= nearKm; });
-  }
-  return features;
-}
+// Which findings get a name on the map: js/maplabels.js (9 Dec), the cartography skill's section 8.
 
 // The distance rings drawn round the site that was searched from: the NTR skill's default bands.
 export function ringDistances(offshore) {

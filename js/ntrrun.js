@@ -528,6 +528,9 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
     }
     return { type: "Feature", geometry: c.geometry, properties: {
       role: "evidence", fid, run: runId, name: c.name || c.type || "Unnamed feature", type: c.type || "", theme: meta.theme || "context",
+      // Its name isn't its own (a stock word, a class, the layer's title: js/identity.js rule 3), so the map doesn't
+      // print it (js/maplabels.js, 9 Dec). For display only: the analyst never reads it.
+      ...(c.unnamed || !c.name ? { unnamed: true } : {}),
       // A feature that only touches the edge from outside is next to the site, in the first band, not "on site".
       distance_km: round(c.distance_km, 3), band: around ? AROUND : where ? SEARCH_BAND : ladderBand(c.relation === "adjacent" ? Math.max(c.distance_km, 1e-9) : c.distance_km, run.reach || MAX_KM),
       ...(around ? {} : relationPart(c)), area_km2: c.area_km2 ?? (around ? Math.round(around) : null),
@@ -818,9 +821,9 @@ export async function fetchLayers(run) {
       // The layer's precision (every OpenStreetMap binding, 50 m; 8 Dec): every reader words a near distance the same way.
       const prec = plan?.sources.find((x) => x.osm === kind)?.precision_m ? { precision_m: plan.sources.find((x) => x.osm === kind).precision_m } : {};
       capture(a.features.flatMap((f) => [
-        { name: f.name, type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f), ...prec, osm: f.osm_key, source: src(f) },
+        { name: f.name, ...(f.unnamed ? { unnamed: true } : {}), type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f), ...prec, osm: f.osm_key, source: src(f) },
         // A piece's own relation (measured in js/osmchecks.js), not the whole line's.
-        ...(isLine ? (f.pieces || []).filter((p) => p.osm_key).map((p) => ({ name: p.name || f.name, type: kind, geometry: p.geometry, distance_km: p.distance_km, extra: f.extra, ...relationPart(p), ...prec, osm: p.osm_key, source: src(p) })) : []),
+        ...(isLine ? (f.pieces || []).filter((p) => p.osm_key).map((p) => ({ name: p.name || f.name, ...((p.name ? p.unnamed : f.unnamed) ? { unnamed: true } : {}), type: kind, geometry: p.geometry, distance_km: p.distance_km, extra: f.extra, ...relationPart(p), ...prec, osm: p.osm_key, source: src(p) })) : []),
       ]), { theme: topicOf(plan.check.topic), query });
     }
     onEvent({ type: "tool", name: "openstreetmap", input: { kinds }, ms: Date.now() - t0, baseline: true,

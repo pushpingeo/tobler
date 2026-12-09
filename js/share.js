@@ -51,7 +51,7 @@ export function simplifyGeometry(g, tol) {
 
 // queries (tobler-run/3): every answer that held the row, so a link's outputs join by id as the run's do (js/joins.js).
 const KEEP_PROPS = ["role", "fid", "entities", "name", "type", "theme", "distance_km", "band", "dataset", "publisher", "licence", "checked_at", "surrounds", "in_search_area", "coverage", "side",
-  "part", "deduction", "label", "kind", "ha", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "net_bound", "queries"];
+  "part", "deduction", "label", "kind", "ha", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "net_bound", "queries", "unnamed"];
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] != null).map((k) => [k, o[k]]));
 
 // The run, slimmed for a link. tol: simplification in degrees (0.0002 ≈ 20 m).
