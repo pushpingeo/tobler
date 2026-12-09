@@ -27,6 +27,8 @@ Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-ar
   case: no place in view, a bare name moves the map); live replays: Clapham, Edinburgh and the held screen's "yes"
   (it ran), and north London then "a 2 hectare site near Finsbury Park station" (made). No gate: screening answers
   don't change.
+- **Open idea (Rob):** a search box on the map for moving around, in code with no model, leaving the chat for
+  making sites. MCP is unaffected (no map). Not decided; for `claude/enhancements.md` and the plan.
 
 ## 9 Dec 2026 (~22:40): the gate losing the OpenStreetMap copy: found, and one more try (robustness pass)
 
