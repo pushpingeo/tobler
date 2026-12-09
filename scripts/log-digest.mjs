@@ -189,7 +189,16 @@ async function main() {
     if (reading instanceof Error) { failed = reading.message; body = `**The reading failed:** ${failed}. The numbers above are complete.\n`; }
     else body = reading + "\n";
   } else if (sessions.length) body = "(DRY run: no Claude call.)\n";
-  writeFileSync(`${OUT_DIR}/${label}.md`, head + body);
+  // Gaps the atlas may now answer (9 Dec): worked out in code, after the reading; a failure here never stops the digest.
+  let gapsMd = "";
+  if (process.env.ATLAS_MCP_KEY) {
+    try {
+      const { gapCandidates, markdown } = await import("./gap-candidates.mjs");
+      const { atlasCall } = await import("./atlas-client.mjs");
+      gapsMd = `\n${markdown(await gapCandidates(atlasCall), { at: label })}`;
+    } catch (e) { gapsMd = `\n## Gaps the atlas may now answer\n\nNot worked out this week: ${String(e.message || e).slice(0, 160)}\n`; }
+  }
+  writeFileSync(`${OUT_DIR}/${label}.md`, head + body + gapsMd);
   writeFileSync(`${OUT_DIR}/${label}-sessions.json`, JSON.stringify(sessions, null, 1));
   writeFileSync(`${OUT_DIR}/${label}-checks.json`, JSON.stringify({ days: [days[0], days.at(-1)], counts: checks.counts }, null, 1));
   if (failed) { console.error(`The reading failed: ${failed}`); process.exit(1); }
