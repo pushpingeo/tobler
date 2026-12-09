@@ -1,6 +1,6 @@
 ---
 name: cartography
-version: 1.1-draft
+version: 1.2-draft
 description: How to make a printed map from a site screen that a consultant can hand on: the sheet, the projection, the furniture every map must carry, what goes in the legend, how the extent and scale are chosen, and how the map says what it is and isn't. Use whenever a map leaves the screen as a page (a report page, a map series sheet, an image for a document).
 ---
 
@@ -138,10 +138,12 @@ or ChatGPT alike.
   the nearest alone.
 - **A wide area the site lies within isn't named** (a sea, a region, a very large designation): its name would sit
   somewhere arbitrary.
-- **Placement:** a point's name under its dot; an area's inside it; a line's on it where it passes the site, not at
-  its middle. One label point per thing, so a big area isn't named again in every map tile it crosses. A name that
-  would overlap another is left off.
-- **Build-up:** a screen's findings arrive in order, areas, then lines, then points, then the names, a beat apart;
-  all at once for someone who has asked their system for less motion. It shows what was found in a readable order.
-  It never stands for work still going on: the checks have all been read by then, and the card says so.
+- **Placement:** a point's name beside its dot, on whichever side is free (under it first), so names survive where
+  points crowd; an area's inside it; a line's on it where it passes the site, not at its middle. One label point per
+  thing, so a big area isn't named again in every map tile it crosses. A name that would overlap another is left
+  off. Callouts with leader lines are for the printed sheet, where the view is fixed.
+- **Build-up:** a screen's findings arrive ring by ring outwards from the site, each distance ring appearing with
+  what lies inside it, then the names, a beat apart; all at once for someone who has asked their system for less
+  motion. Near first is the order a reader looks. It never stands for work still going on: the checks have all been
+  read by then, and the card beside it says so, step by step.
 

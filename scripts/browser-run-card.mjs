@@ -173,20 +173,24 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(!/\b[CD]\d+\b/.test(pr.step), `${label}: no internal ids in the progress line (${pr.step.slice(0, 50)})`);
   // While the model judges (9 Dec): what the checks found is already on the map, the card says how many checks were read
   // and that the judging is still to come, and nothing yet looks like a finished run (no run card, no flags).
-  await page.waitForSelector(".progress-found", { timeout: 20000 });
-  // The findings are built up: areas first, then lines, points and the names (9 Dec). Caught at the start, then waited out.
-  const b0 = await page.evaluate(() => { const ws = window.__ws; const d = ws.map.getSource("findings")?._data?.features || []; return { building: ws.building(), types: [...new Set(d.map((f) => f.geometry.type.replace("Multi", "")))], labels: (ws.map.getSource("find-labels")?._data?.features || []).length }; });
-  check(b0.building && b0.types[0] === "Polygon" && b0.labels === 0, `${label}: the findings are built up, areas first and no names yet (${JSON.stringify(b0)})`);
-  await page.waitForFunction(() => !window.__ws.building(), null, { timeout: 10000 });
+  // The card's three steps (9 Dec): reading the checks, putting what was found on the map ring by ring, judging.
+  await page.waitForSelector('.progress-list [data-step="read"].done', { timeout: 20000 });
+  const b0 = await page.evaluate(() => { const ws = window.__ws; const step = (id) => { const li = document.querySelector(`.progress-list [data-step="${id}"]`); return { state: li.className, text: li.textContent }; };
+    return { building: ws.building(), labels: (ws.map.getSource("find-labels")?._data?.features || []).length, rings: (ws.map.getSource("rings")?._data?.features || []).length, read: step("read"), draw: step("draw"), judge: step("judge") }; });
+  check(/^\d+ checks read: \d+ found something, \d+ found nothing(, \d+ not checked)?\.$/.test(b0.read.text), `${label}: the first step is done and says what was read (${b0.read.text})`);
+  check(b0.building && b0.labels === 0 && b0.draw.state === "on" && /^Putting what was found on the map(: within [\d.,]+ k?m)?$/.test(b0.draw.text) && b0.judge.state === "", `${label}: the findings are built up ring by ring, with no names yet, and the card says how far it has got (${JSON.stringify({ building: b0.building, labels: b0.labels, draw: b0.draw })})`);
+  await page.waitForFunction(() => !window.__ws.building(), null, { timeout: 15000 });
+  await page.waitForSelector('.progress-list [data-step="judge"].on', { timeout: 5000 });
   // The names (js/maplabels.js): one point each, each name once, and never a dataset's title or a bare kind of thing.
   const nm = await page.evaluate(() => { const ws = window.__ws; const L = (ws.map.getSource("find-labels")?._data?.features || []); const F = ws.map.getSource("findings")?._data?.features || [];
     return { labels: L.map((f) => f.properties.label), points: L.every((f) => f.geometry.type === "Point"), titles: [...new Set(F.map((f) => f.properties.dataset))], drawn: F.length }; });
   check(nm.labels.length > 0 && nm.points && new Set(nm.labels).size === nm.labels.length && !nm.labels.some((l) => nm.titles.includes(l)), `${label}: names on the map are one point each, each once, none a dataset's title (${nm.labels.join("; ")}; ${nm.drawn} drawn)`);
-  const im = await page.evaluate(() => { const ws = window.__ws; const i = ws.interim(); const onMap = ws.map.getSource("findings")?._data?.features?.length ?? ws.map.getSource("findings")?.serialize?.().data?.features?.length ?? null;
-    return { interim: !!i, flags: i?.record.tobler_run.flags.length, evidence: i ? i.record.features.filter((f) => f.properties.role === "evidence").length : 0, onMap,
-      found: document.querySelector(".progress-found")?.textContent || "", step: document.querySelector(".progress-step")?.textContent || "", card: !!document.querySelector(".run"), key: !document.getElementById("key")?.hidden }; });
+  // While the model judges: what the checks found is on the map, and nothing yet looks like a finished run.
+  const im = await page.evaluate(() => { const ws = window.__ws; const i = ws.interim(); const box = document.querySelector(".progress").getBoundingClientRect(); const pane = document.getElementById("conversation").getBoundingClientRect();
+    return { interim: !!i, flags: i?.record.tobler_run.flags.length, evidence: i ? i.record.features.filter((f) => f.properties.role === "evidence").length : 0, onMap: (ws.map.getSource("findings")?._data?.features || []).length,
+      draw: document.querySelector('.progress-list [data-step="draw"]').textContent, step: document.querySelector(".progress-step")?.textContent || "", card: !!document.querySelector(".run"), inView: box.bottom <= pane.bottom + 2 }; });
   check(im.interim && im.flags === 0 && im.evidence > 0 && im.onMap > 0 && !im.card, `${label}: before the judgement, the checks' findings are on the map and there's no run card yet (${im.evidence} evidence rows, ${im.onMap} drawn)`);
-  check(/^\d+ checks read: \d+ found something, \d+ found nothing(, \d+ not checked)?\. What was found is on the map\.$/.test(im.found) && /^Now judging which findings matter · \d+\u00a0s so far/.test(im.step), `${label}: the card says what was read and that the judging is still to come (${im.found} | ${im.step})`);
+  check(/^\d+ findings? on the map\.$/.test(im.draw) && /^\d+\u00a0s so far/.test(im.step), `${label}: the card says how many findings are on the map and that the judging is in hand (${im.draw} | ${im.step})`);
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.add("collapsed"));
   await page.screenshot({ path: `/tmp/ux-${label}-judging-map.png` });
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));

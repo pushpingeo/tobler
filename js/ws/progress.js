@@ -4,6 +4,9 @@ import { W, $, store } from "./state.js";
 import { el, activity } from "./chat.js";
 import { showRunOnMap, clearFindings } from "./map.js";
 import { statementOf } from "../statement.js";
+import { evidenceWithin } from "../ntrrun.js";
+import { lineKeys } from "../lines.js";
+import * as U from "../units.js";
 
 // ---- screening progress: how long it usually takes, and where it's got to ----------------------
 // A screen takes a minute or two, so the reply shows it at once: an estimate from this browser's recent screens
@@ -33,6 +36,16 @@ function startProgress(ev) {
   box.append(head);
   const bar = el("div", null, "progress-bar"); bar.append(el("span"));
   bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", "Screening progress");
+  // A screen's card lists its three steps; a study or a developable area keeps the one line.
+  if (!ev.study) {
+    const list = el("ol", null, "progress-list");
+    for (const [id, text] of [["read", "Reading the checks"], ["draw", "Putting what was found on the map"], ["judge", "Judging which findings matter"]]) {
+      const li = el("li", null, id === "read" ? "on" : ""); li.dataset.step = id;
+      li.append(el("i"), el("span", text));
+      list.append(li);
+    }
+    box.append(list);
+  }
   box.append(bar, el("p", "Starting…", "progress-step"));
   const host = W.pendingReply?.isConnected ? W.pendingReply : $("conversation");
   host.append(box);
@@ -50,7 +63,22 @@ export function interimWords(record) {
   const n = (state) => sts.filter((s) => s.state === state).length;
   const [found, none, not] = [n("found"), n("none"), n("not_checked")];
   const s = (k) => (k === 1 ? "" : "s");
-  return `${sts.length} check${s(sts.length)} read: ${found} found something, ${none} found nothing${not ? `, ${not} not checked` : ""}. What was found is on the map`;
+  return `${sts.length} check${s(sts.length)} read: ${found} found something, ${none} found nothing${not ? `, ${not} not checked` : ""}`;
+}
+// How many findings the run card will count within the run's reach: the same lines it counts (ws/runcard.js paintReach).
+function findingCount(record) {
+  const rows = evidenceWithin(record, record.tobler_run.assessed_within_km).filter((f) => !f.properties.surrounds).map((f) => f.properties);
+  const keys = lineKeys(rows);
+  return new Set(rows.map((r) => keys.get(r))).size;
+}
+// The card's three steps for a screen (9 Dec, Rob: more confidence that something is happening). Each is a real stage
+// with a real figure: reading the checks, putting what was found on the map (ring by ring), judging. A step is waiting,
+// on (the one in hand) or done.
+function setStep(p, id, state, text) {
+  const li = p.box.querySelector(`.progress-list [data-step="${id}"]`);
+  if (!li) return;
+  li.className = state;
+  if (text != null) li.querySelector("span").textContent = text;
 }
 async function showInterim(ev, p) {
   try {
@@ -58,12 +86,20 @@ async function showInterim(ev, p) {
     // The run may have landed, or another started, while the record was being put together.
     if (W.progress !== p || !p.box.isConnected) return;
     W.interim = { record, km: record.tobler_run.assessed_within_km };
-    showRunOnMap(record, { staged: true });
     p.judging = true;
-    p.found = interimWords(record);
-    p.step = "Now judging which findings matter";
+    p.step = "";
+    setStep(p, "read", "done", `${interimWords(record)}.`);
+    setStep(p, "draw", "on");
+    const n = findingCount(record);
+    showRunOnMap(record, { staged: (st) => {
+      if (W.progress !== p) return;
+      if (st.done) { setStep(p, "draw", "done", n ? `${n} finding${n === 1 ? "" : "s"} on the map.` : "Nothing found to put on the map."); setStep(p, "judge", "on"); }
+      else setStep(p, "draw", "on", `Putting what was found on the map: within ${U.dist(st.km)}`);
+    } });
     p.box.classList.add("judging");
     paintProgress();
+    // The card has grown: keep its last line in view (it sat under the composer, Rob's screenshot of 9 Dec).
+    p.box.scrollIntoView({ block: "end", behavior: "smooth" });
   } catch { /* a preview never stops a run */ }
 }
 export function progressEvent(ev) {
@@ -79,7 +115,7 @@ export function progressEvent(ev) {
   if (ev.type === "tool_start" && !p.writing && p.round > 0) p.step = `Analyst, step ${p.round + 1}: ${activityFor(ev.name, ev.input)}`;
   if (ev.type === "round") {
     p.round = ev.round;
-    if (!ev.tools) { p.writing = true; p.step = "Writing up the flags"; }
+    if (!ev.tools) { p.writing = true; p.step = "Writing up the flags"; if (p.judging) setStep(p, "judge", "done"); }
     else if (p.round === 1 || !p.step.startsWith("Analyst")) p.step = `Analyst, step ${p.round + 1}: searching the catalogue and fetching data`;
   }
   paintProgress();
@@ -96,10 +132,7 @@ function paintProgress() {
   const over = secs > p.est * 1.3;
   // "12 of 29 layers" while the must-check layers are being read; the time so far, its unit kept on the same line.
   const count = p.base && !p.round && !p.writing && p.step.startsWith("Checking the must-check") ? `: ${Math.min(p.baseDone, p.base)} of ${p.base} done` : "";
-  { let f = p.box.querySelector(".progress-found");
-    if (p.found && !f) { f = el("p", "", "progress-found"); p.box.querySelector(".progress-bar").before(f); }
-    if (f) f.textContent = `${p.found}.`; }
-  p.box.querySelector(".progress-step").textContent = `${p.step}${count} · ${Math.round(secs)}\u00a0s so far${over ? " · taking longer than usual: busy areas need more searches" : ""}`;
+  p.box.querySelector(".progress-step").textContent = `${p.step}${count}${p.step ? " · " : ""}${Math.round(secs)}\u00a0s so far${over ? " · taking longer than usual: busy areas need more searches" : ""}`;
 }
 // record: the finished run (its time is kept for the next estimate), or null when the turn failed.
 export function stopProgress(record) {

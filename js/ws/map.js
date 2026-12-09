@@ -229,9 +229,11 @@ function start() {
   });
   if (map.getStyle().glyphs) {
     const text = { "text-size": 12, "text-font": ["Noto Sans Bold"], "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true };
-    map.addLayer({ id: "find-label", type: "symbol", source: "find-labels", layout: { ...text, "text-field": ["get", "label"], "text-size": 11,
-      // A point's name sits under its dot; a line's or an area's sits on it.
-      "text-offset": ["case", ["==", ["get", "at"], "point"], ["literal", [0, 1.3]], ["literal", [0, 0]]], "text-anchor": ["case", ["==", ["get", "at"], "point"], "top", "center"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    // A point's name sits beside its dot, on whichever side is free (under it first), so more names survive where points
+    // crowd (Rob, 9 Dec: the middle of a busy map had the fewest names). A line's or an area's sits on it.
+    const labelPaint = { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 };
+    map.addLayer({ id: "find-label-shape", type: "symbol", source: "find-labels", filter: ["!=", ["get", "at"], "point"], layout: { "text-font": ["Noto Sans Bold"], "text-field": ["get", "label"], "text-size": 11, "text-anchor": "center", "text-optional": true }, paint: labelPaint });
+    map.addLayer({ id: "find-label", type: "symbol", source: "find-labels", filter: ["==", ["get", "at"], "point"], layout: { "text-font": ["Noto Sans Bold"], "text-field": ["get", "label"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 1.1, "text-justify": "auto", "text-optional": true }, paint: labelPaint });
     map.addLayer({ id: "rings-label", type: "symbol", source: "rings", layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 10, "text-font": ["Noto Sans Bold"] }, paint: { "text-color": C.ink, "text-opacity": 0.6, "text-halo-color": C.white, "text-halo-width": 1.4 } });
     map.addLayer({ id: "sitefile-label", type: "symbol", source: "sitefile", layout: { ...text, "text-field": ["get", "label"], "text-size": 11.5 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
     map.addLayer({ id: "cands-label", type: "symbol", source: "cands", layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.sea, "text-halo-color": C.white, "text-halo-width": 1.4 } });
@@ -428,31 +430,38 @@ function labelNear() {
   const site = shownEntry()?.record.features.find((f) => f.properties.role === "site");
   try { return site ? turf.centroid(site).geometry.coordinates : null; } catch { return null; }
 }
-// A screen's findings arriving for the first time are built up, not dropped on the map at once (Rob, 9 Dec): areas,
-// then lines, then points, then the names, a beat apart. It shows what was found in a readable order; the checks have
-// all been read by then, and the card beside it says so. Someone who has asked their system for less motion gets it
-// all at once.
-const BUILD_MS = 450;
-let build = null; // { stage: 1 areas | 2 and lines | 3 and points, timer }
-const stageOf = (f) => (/Polygon/.test(f.geometry?.type || "") ? 1 : /Line/.test(f.geometry?.type || "") ? 2 : 3);
+// A screen's findings arriving for the first time are built up, not dropped on the map at once (Rob, 9 Dec): ring by
+// ring outwards from the site, each distance ring appearing with what lies inside it, then the names. It shows what
+// was found in the order a reader looks, near first; the checks have all been read by then, and the card beside it
+// says so. Someone who has asked their system for less motion gets it all at once.
+const BUILD_MS = 550;
+const BUILD_STAGES = 5; // the outermost rings of the run's ladder; everything nearer comes with the first
+let build = null; // { kms: the rings to step through, i: the one reached, timer, onStage }
 function stopBuild() { if (build) { clearTimeout(build.timer); build = null; } }
-function buildUp() {
+// onStage({ km }) as each ring is reached, then onStage({ done: true }).
+function buildUp(record, onStage = () => {}) {
   stopBuild();
-  if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return drawFindings();
-  build = { stage: 1, timer: null };
+  const kms = ringsFor(record.tobler_run).slice(-BUILD_STAGES);
+  if (kms.length < 2 || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { drawFindings(); onStage({ done: true }); return; }
+  build = { kms, i: 0, timer: null };
+  const paint = () => { drawFindings(); paintMask(); };
   const next = () => {
     if (!build) return;
-    build.stage++;
-    if (build.stage > 3) build = null;
-    drawFindings();
+    build.i++;
+    const done = build.i >= build.kms.length;
+    if (done) build = null;
+    paint();
+    onStage(done ? { done: true } : { km: build.kms[build.i] });
     if (build) build.timer = setTimeout(next, BUILD_MS);
   };
-  drawFindings();
+  paint();
+  onStage({ km: kms[0] });
   build.timer = setTimeout(next, BUILD_MS);
 }
+const inBuild = (f) => !build || (f.properties.surrounds ? false : (f.properties.distance_km ?? 0) <= build.kms[build.i] + 1e-9);
 export function drawFindings() {
   const all = [...findings.values()].filter((f) => !hiddenThemes.has(f.properties.theme) && !(f.properties.run && f.properties.distance_km > W.findingLimit + 1e-9));
-  const feats = build ? all.filter((f) => stageOf(f) <= build.stage) : all;
+  const feats = build ? all.filter(inBuild) : all;
   chooseLabels(all);
   map.getSource("findings")?.setData(turf.featureCollection(feats));
   // The names come last, once everything they belong to is drawn.
@@ -692,7 +701,7 @@ export function featureList(rawItems, { record = null, label = "" } = {}) {
 // full strength, every other finding faded, until "Show all findings" or the list closes. focus: finding ids.
 let focus = null;
 const FADED = 0.08;
-const FOCUS_PAINT = [["find-fill", "fill-opacity"], ["find-line", "line-opacity"], ["find-pt", "circle-opacity"], ["find-pt", "circle-stroke-opacity"], ["find-label", "text-opacity"]];
+const FOCUS_PAINT = [["find-fill", "fill-opacity"], ["find-line", "line-opacity"], ["find-pt", "circle-opacity"], ["find-pt", "circle-stroke-opacity"], ["find-label", "text-opacity"], ["find-label-shape", "text-opacity"]];
 const focusBase = new Map();
 function paintFocus() {
   for (const [layer, prop] of FOCUS_PAINT) {
@@ -779,7 +788,7 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
   if (W.interim && W.interim.record !== record) W.interim = null;
   ringsAround = null;
   map.getSource("hl")?.setData(turf.featureCollection([]));
-  if (staged) buildUp(); else { stopBuild(); drawFindings(); }
+  if (staged) buildUp(record, typeof staged === "function" ? staged : undefined); else { stopBuild(); drawFindings(); }
   paintMask();
   const inside = r.extent === "inside" || W.findingLimit === 0 || !!r.budget;
   // Fit to the middle of the reach (an old run's close band), not the furthest ring: a wind farm's 45 km would lose the site.
@@ -806,7 +815,7 @@ export function paintMask() {
   map.getSource("mask")?.setData(on ? maskOutside(site) : part ? maskOutside(reachShape(r.id, site, e.km)) : turf.featureCollection([]));
   if (!e || !site) return;
   if (on || e.record.tobler_run.extent === "inside") { ringsAround = null; ringsArgs = null; map.getSource("rings")?.setData(turf.featureCollection([])); }
-  else drawRings(site, ringsFor(e.record.tobler_run));
+  else { const kms = ringsFor(e.record.tobler_run); drawRings(site, build ? kms.filter((k) => k <= build.kms[build.i] + 1e-9) : kms); }
 }
 // The site grown by a distance, kept per run and distance so dragging the slider back and forth buffers each step once.
 const reachShapes = new Map();

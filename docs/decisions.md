@@ -4,6 +4,28 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~08:00): the wait as three steps; findings arrive ring by ring; a point's name on any free side (Rob, 07:30 and 07:44)
+- **What Rob saw** on a real screen: the new line on the progress card was cut off under the composer, the findings
+  still felt dropped on the map, and the middle of a busy map had the fewest names.
+- **The card** (`js/ws/progress.js`) lists a screen's three steps, each a real stage with a real figure: "53 checks
+  read: 28 found something, 14 found nothing, 11 not checked." / "Putting what was found on the map: within 5 km",
+  then "514 findings on the map." (the count the run card will show) / "Judging which findings matter". The step in
+  hand pulses; the line under the bar keeps the time. The card is scrolled back into view when it grows. A study and
+  the developable area keep the one line. Three options were mocked in the chat; Rob picked this one, with the run
+  card arriving early and filling in as the later destination.
+- **Ring by ring** (`js/ws/map.js` `buildUp`): the build-up now steps outwards through the last five rings of the
+  run's ladder, each ring drawn with what lies inside it, 550 ms apart, then the names. It replaces areas, lines,
+  points (two hours old): near first is the order a reader looks, and the card can say how far it has got.
+- **Names:** a point's name may sit under, over, left or right of its dot (MapLibre's variable anchor), so more
+  survive in a cluster; lines and areas are a second label layer, centred. Cartography skill 1.2-draft, section 8.
+- **Not done:** clustering dots when zoomed out (Rob: a good idea, later; in the plan's "Next"); callouts
+  with leader lines stay a printed-sheet thing.
+- **Can't change an answer:** the page only. No gate.
+- **Tested:** `npm test`; browser checks `run-card` (the three steps, the build-up, the card in view), `popups`,
+  `search-area`, `ux`, `cards`, `outofdate`, `study`, `budget`, `units`, `credits`, in Chromium at desktop and phone
+  sizes. Not tested: a live screen, how the names sit round their dots (labels can't be seen in this workspace), a
+  real phone, Safari.
+
 ## 9 Dec 2026 (~07:00): the map names only things with a name of their own; findings are built up (Rob, 06:13 and 06:20)
 - **What Rob saw** (a solar site in Norfolk, on asktobler.com): the map covered in "Provisional Agricultural Land
   Classification, England (Natural England)", radon cells and the like, many times over; and the interim findings

@@ -85,7 +85,7 @@
     "constraints-screen.html": {
       "sources": {
         "js/ntrrun.js#FLAG_LIMIT": "04b7421d0431",
-        "js/ws/progress.js#interimWords": "c2c638318449",
+        "js/ws/progress.js#interimWords": "e929d15e621f",
         "js/maplabels.js#LABEL_MAX": "f1dec5f043b5",
         "js/relevance.js#CLASSES": "abf85e4dca3c",
         "js/reach.js#resolveReaches": "24e703f0ec71",
@@ -145,7 +145,7 @@
         "js/report.js#topicPages": "d5cb27ae3ccc",
         "js/report.js#reportHeadline": "6c6a976c109d",
         "skills/video-briefing/SKILL.md#version": "cc7af3f82854",
-        "skills/cartography/SKILL.md#version": "dddf40ae3860",
+        "skills/cartography/SKILL.md#version": "3223af4efb01",
         "js/units.js#unitsFor": "d9ac70862f38"
       },
       "reviewed": "2026-12-09"
