@@ -4,6 +4,29 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~06:35): the national NNN answers in every Dutch province, alone; "Quick guide · Documentation" (Rob, 06:04)
+- **The NNN said twice is fixed by binding one layer** (Rob's pick of three). Zuid-Holland's own NNN layer
+  (`nl-zh-natuurnetwerk`) is no longer bound to `bio.national-sites`; the national hosted copy (`fc9f45c1e7d37e4e`),
+  which holds Zuid-Holland's parcels too, answers everywhere. Not chosen: merging the two layers' statements in
+  `js/checks.js` (code UK screens run through, so a gate), and the national layer only for sites outside Zuid-Holland
+  (a border site would miss the neighbour province's parcels without a word). `map.json` edited, `nl.json` regenerated
+  (18 layers, was 19; coverage figures unchanged).
+- **Lost:** Zuid-Holland's `Onderverdeling` class on each parcel; a live service swapped for the monthly hosted copy
+  (whether the province's own layer is newer than PDOK's compilation of 19 Oct 2026 is still not checked). Zuid-Holland's
+  other layers (archaeology, quiet areas, peat meadows) are untouched.
+- **Replays, main and branch** (try-requests, CHECKS compared): Oud-Beijerland 37 of 38 identical, Nieuwkoop 37 of
+  38, Otterlo 38 of 38; only `bio.national-sites` moved, and only its source. Oud-Beijerland reads the same from
+  either layer (under 1% of the site, the same five bands). Nieuwkoop now says the network once (24% of the site).
+- **Tests:** the regions test shows "a province's layer answers only there" with Zuid-Holland's quiet areas;
+  `test/entitycounts.test.mjs` keeps the old Zuid-Holland line as a fixture so its cases don't move with the draft.
+- **Welcome panel:** the two links read "Quick guide · Documentation" (were "How to use Tobler: where everything is"
+  and "Documentation: how Tobler works"); the docs label in Settings' About and at the foot of the guide's text
+  (`GUIDE_DOCS.label`) is "Documentation" too. The ? button's title and the guide card's heading keep "How to use Tobler".
+- **UK:** nothing a UK screen reads changed (`nl.json` apart): the 144 UK plans' applied sources are identical to main.
+- **Tested:** `npm test` (exit 0), the draft `--check`, `browser-run-card`, `browser-guide`, `browser-checks-view`
+  (all pass), the three replays on both sides. **Not tested:** the gate (not needed); the welcome line by eye on a
+  phone (the checks pass; nobody has looked at how it wraps); the Groene Hart double count is still there (fault 72).
+
 ## 9 Dec 2026 (~06:00): what the checks found goes on the map while the model judges (Rob's go, 05:32)
 - **Why:** a HAR of a Whitelee screen (Rob, 9 Dec) showed 3.5 s of fetching and 27.9 s waiting on the one model call,
   with nothing new on the page in between. A tester's session on 7 Dec had the same shape (21.6 s of 32.5 s).
