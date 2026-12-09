@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~05:15): the guide card points to the documentation and is shorter (Rob, 04:54)
+- **The split:** the guide card (`js/guide.js`, the ? in the header) says where things are; the documentation
+  (`help/`) explains how Tobler works. The card opens with a line linking the documentation, and six of its eight
+  sections end with "More:" and the docs page that carries on from them (`more` on a section; a test checks each is a
+  page in `help/nav.js` under that label). Links open in a new tab, as the welcome panel's does.
+- **Shorter:** 26 lines to 19, none of a section over three (a test). Cut because the docs now say it: what the data
+  pack holds, the sources and licences line, cards folding themselves, sizes while drawing, the measure line's detail.
+  Section ids are unchanged, so `show_guide`'s topics and `mcp/tools.json` are too.
+- **The analyst's text** (`guideText`, `show_guide`'s result) carries each section's docs address as a fact, so it can
+  say where the longer answer is. The prompt in `tobler-skills` is unchanged. Can't change a screen's answer: the
+  guide is read only in conversation.
+
 ## 9 Dec 2026 (~01:00): the rest of the docs written; no name on the pages; "Tobler documentation" (Rob, 8 Dec ~23:09, then away)
 - **Written, so no page says "to come":** `help/outputs.html` (the report's parts, the briefing, map sheets, the data
   pack file by file, sharing a run, units and wording), `help/places.html` (ways to give a site, how a place is found

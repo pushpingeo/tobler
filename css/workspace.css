@@ -790,6 +790,8 @@ button > .ic { margin-right: 6px; }
 .brand h1 .gear + .gear { margin-left: 2px; }
 .welcome .guide-link { margin: 10px 0 0; font-size: 0.92em; color: var(--ink-2); }
 .guide-card .guide-title { font-weight: 600; margin: 0 0 6px; }
+.guide-card .guide-intro { margin: 0 0 8px; color: var(--ink-2); font-size: 0.92em; }
+.guide-card .guide-more { margin: 2px 0 4px 18px; font-size: 0.92em; color: var(--ink-2); }
 .guide-card details { border-top: 1px solid var(--rule); padding: 6px 0; }
 .guide-card details:last-of-type { border-bottom: 1px solid var(--rule); }
 .guide-card summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; min-height: 32px; }

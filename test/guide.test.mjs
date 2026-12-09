@@ -1,7 +1,8 @@
 // The guide (js/guide.js; 3 Dec 2026): every control it names by its label is on the page under that label.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { GUIDE, guideText } from "../js/guide.js";
+import { GUIDE, GUIDE_DOCS, HELP_BASE, guideText } from "../js/guide.js";
+import { PAGES } from "../help/nav.js";
 import { placeToolDefs } from "../js/placetools.js";
 
 let passed = 0;
@@ -25,6 +26,19 @@ await test("show_guide is offered to the analyst, with the sections as its topic
   const d = placeToolDefs([]).find((t) => t.name === "show_guide");
   assert.ok(d);
   assert.deepEqual(d.input_schema.properties.topic.enum, GUIDE.map((s) => s.id));
+});
+
+await test("the guide points to the documentation: every page it names is a docs page under that label, and the analyst's text carries them", () => {
+  const label = (file) => PAGES.find((p) => p.file === file)?.label;
+  assert.ok(label(GUIDE_DOCS.file));
+  assert.ok(guideText().includes(HELP_BASE));
+  for (const s of GUIDE.filter((x) => x.more)) {
+    assert.equal(s.more.label, label(s.more.file), `${s.id}: ${s.more.file}`);
+    assert.ok(guideText().includes(`${HELP_BASE}${s.more.file}`));
+  }
+  assert.ok(GUIDE.filter((x) => x.more).length >= 5);
+  // The guide says where things are; the docs explain. Kept short on purpose.
+  assert.ok(GUIDE.every((s) => s.lines.length <= 3));
 });
 
 console.log(`guide: ${passed} passed`);
