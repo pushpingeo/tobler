@@ -438,9 +438,10 @@ export function createPlaceTools(host) {
     }
     return null;
   }
-  // What's asked and waiting, for the project summary: the person's yes runs it.
+  // What's asked and waiting, for the project summary: the person's yes runs it. A held plan says it's on screen and
+  // already told (9 Dec: every later reply ended "the screen is still waiting for your go-ahead"). Facts, not a rule.
   const pendingLines = () => [...pending.values()].filter((x) => host.findPlace(x.place))
-    .map((x) => `- ${x.place}: ${queued(x.tool, x.input)} is waiting for the person's ${x.held === "which_part" ? "answer on which part of it is the site" : x.held === "plan" ? `go-ahead on the plan shown on its card (the site, what's planned, what will be checked and how far)${x.ask ? "; what's planned wasn't said, and the card has the picks" : ""}` : "yes that the place is right"} (${x.tool} ${JSON.stringify(x.input)})`);
+    .map((x) => `- ${x.place}: ${queued(x.tool, x.input)} is waiting for the person's ${x.held === "which_part" ? "answer on which part of it is the site" : x.held === "plan" ? `go-ahead on the plan shown on its card (the site, what's planned, what will be checked and how far)${x.ask ? "; what's planned wasn't said, and the card has the picks" : ""}; the card and its button stay on screen, and the person was told about it when it was held` : "yes that the place is right"} (${x.tool} ${JSON.stringify(x.input)})`);
 
   const resolve = (ref) => {
     if (!ref) throw new Error("No anchor given.");

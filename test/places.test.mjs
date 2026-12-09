@@ -744,6 +744,7 @@ await test("a place found from words isn't screened in the same turn: shown and 
   assert.ok(!("next" in held) && !("not_yet" in held), "no instructions to the model: code writes the question");
   assert.equal(screened.length, 0);
   assert.match(t.pendingLines()[0], /constraints screen .* is waiting for the person's go-ahead on the plan/);
+  assert.match(t.pendingLines()[0], /stay on screen, and the person was told about it when it was held/);
   // Asked again in the same message (the analyst retrying): still held.
   assert.equal((await t.exec("screen_site", { place: name, asset_type: "platform" })).held, "plan");
   // Next message ("yes, that's it"): screened, with what was asked kept in code even if the analyst forgets it.
