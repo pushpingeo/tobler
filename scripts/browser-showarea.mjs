@@ -67,6 +67,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const gone = await view(page);
   check(gone.w <= -0.30 && gone.e >= 0.02 && gone.s <= 51.52 && gone.n >= 51.69, `${label}: asked, it moves (${gone.lng.toFixed(2)}, ${gone.lat.toFixed(2)})`);
   check((await page.evaluate(() => window.__ws.host.places().length)) === 1, `${label}: the person's place is untouched`);
+  // The site is now off screen: a bare follow-up moves the map, as there's no view of a site to take away (9 Dec).
+  await page.evaluate(() => window.__ws.map.jumpTo({ center: [10.5, 50.5], zoom: 9 }));
+  await send(page, "north london");
+  const away = await view(page);
+  check(away.w <= -0.30 && away.e >= 0.02 && away.s <= 51.52 && away.n >= 51.69, `${label}: with no place in view, it moves unasked (${away.lng.toFixed(2)}, ${away.lat.toFixed(2)})`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await page.close();
 }
