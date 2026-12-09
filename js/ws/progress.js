@@ -58,7 +58,7 @@ async function showInterim(ev, p) {
     // The run may have landed, or another started, while the record was being put together.
     if (W.progress !== p || !p.box.isConnected) return;
     W.interim = { record, km: record.tobler_run.assessed_within_km };
-    showRunOnMap(record);
+    showRunOnMap(record, { staged: true });
     p.judging = true;
     p.found = interimWords(record);
     p.step = "Now judging which findings matter";

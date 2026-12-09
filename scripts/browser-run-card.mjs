@@ -174,6 +174,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // While the model judges (9 Dec): what the checks found is already on the map, the card says how many checks were read
   // and that the judging is still to come, and nothing yet looks like a finished run (no run card, no flags).
   await page.waitForSelector(".progress-found", { timeout: 20000 });
+  // The findings are built up: areas first, then lines, points and the names (9 Dec). Caught at the start, then waited out.
+  const b0 = await page.evaluate(() => { const ws = window.__ws; const d = ws.map.getSource("findings")?._data?.features || []; return { building: ws.building(), types: [...new Set(d.map((f) => f.geometry.type.replace("Multi", "")))], labels: (ws.map.getSource("find-labels")?._data?.features || []).length }; });
+  check(b0.building && b0.types[0] === "Polygon" && b0.labels === 0, `${label}: the findings are built up, areas first and no names yet (${JSON.stringify(b0)})`);
+  await page.waitForFunction(() => !window.__ws.building(), null, { timeout: 10000 });
+  // The names (js/maplabels.js): one point each, each name once, and never a dataset's title or a bare kind of thing.
+  const nm = await page.evaluate(() => { const ws = window.__ws; const L = (ws.map.getSource("find-labels")?._data?.features || []); const F = ws.map.getSource("findings")?._data?.features || [];
+    return { labels: L.map((f) => f.properties.label), points: L.every((f) => f.geometry.type === "Point"), titles: [...new Set(F.map((f) => f.properties.dataset))], drawn: F.length }; });
+  check(nm.labels.length > 0 && nm.points && new Set(nm.labels).size === nm.labels.length && !nm.labels.some((l) => nm.titles.includes(l)), `${label}: names on the map are one point each, each once, none a dataset's title (${nm.labels.join("; ")}; ${nm.drawn} drawn)`);
   const im = await page.evaluate(() => { const ws = window.__ws; const i = ws.interim(); const onMap = ws.map.getSource("findings")?._data?.features?.length ?? ws.map.getSource("findings")?.serialize?.().data?.features?.length ?? null;
     return { interim: !!i, flags: i?.record.tobler_run.flags.length, evidence: i ? i.record.features.filter((f) => f.properties.role === "evidence").length : 0, onMap,
       found: document.querySelector(".progress-found")?.textContent || "", step: document.querySelector(".progress-step")?.textContent || "", card: !!document.querySelector(".run"), key: !document.getElementById("key")?.hidden }; });

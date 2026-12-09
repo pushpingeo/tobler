@@ -408,7 +408,7 @@ await test("show_area: moves the map to a found area and makes nothing; with pla
   assert.equal((await t.exec("show_area", { area })).map_moved, false);
 });
 
-await test("findings: themes from the analyst, the feature type or the atlas concept; bands; labels for the nearest and the near", async () => {
+await test("findings: themes from the analyst, the feature type or the atlas concept; bands (labels: test/maplabels.test.mjs)", async () => {
   const F = await import("../js/findings.js");
   assert.equal(F.themeFor({ theme: "heritage", featureType: "protected area" }), "heritage");
   assert.equal(F.themeFor({ featureType: "protected area" }), "biodiversity");
@@ -416,9 +416,6 @@ await test("findings: themes from the analyst, the feature type or the atlas con
   assert.equal(F.themeFor({ concepts: ["oil-gas"] }), "context");
   assert.equal(F.themeFor({}), "context");
   assert.deepEqual([0, 0.9, 3, 12, null].map(F.bandOf), ["near", "near", "close", "wider", "wider"]);
-  const feats = [7, 0.5, 2, 9, 30, 0.2].map((d, i) => ({ properties: { theme: i < 5 ? "biodiversity" : "community", distance_km: d } }));
-  F.chooseLabels(feats);
-  assert.deepEqual(feats.map((f) => f.properties.label_on), [true, true, true, false, false, true]);
   assert.deepEqual(F.ringDistances(true), [2, 10, 50]);
 });
 

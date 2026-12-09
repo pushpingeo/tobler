@@ -1,6 +1,6 @@
 ---
 name: cartography
-version: 1.0-draft
+version: 1.1-draft
 description: How to make a printed map from a site screen that a consultant can hand on: the sheet, the projection, the furniture every map must carry, what goes in the legend, how the extent and scale are chosen, and how the map says what it is and isn't. Use whenever a map leaves the screen as a page (a report page, a map series sheet, an image for a document).
 ---
 
@@ -119,3 +119,29 @@ template makes by the rules written here; a person can override them.
 - Show a feature the run didn't fetch without saying where it came from.
 - Hide that a check wasn't run: a topic map whose main check failed says so on the sheet.
 - Use a scale bar or coordinate ticks that weren't computed in the map's CRS.
+
+## 8. Labels on the interactive map (always)
+The printed sheet is read on its own, so its labels are finding numbers and a key says what each is (section 6). The
+map in the workspace is read beside the panel: a finding is read there and clicked, and the map answers by showing
+where it is. So the map's labels have a different job: to help someone find their place. They are names, never
+finding numbers, and there are few of them. Enforced in code (`js/maplabels.js`), for the page and the map in Claude
+or ChatGPT alike.
+
+- **Only a thing with a name of its own is named.** A designated site, a monument, a river, a road. A class or a
+  zone isn't: farmland grade, radon, flood zones, impact risk zones, a network such as residential land. Nor is
+  anything whose "name" is only what kind of thing it is ("Stream", "Power line (400 kV)") or the title of its
+  dataset. The key, a tap and the checks list say what those are. (Rob, 9 Dec: a solar site's map was covered in
+  "Provisional Agricultural Land Classification, England (Natural England)".)
+- **Once each.** A real thing in several pieces is named once; a name appears once.
+- **What a flag cites comes first,** up to four per flag in the flags' order, as on the sheet. Then the nearest named
+  things, three per topic at most. Twenty names on the map in all. Before the judgement there are no flags, so it is
+  the nearest alone.
+- **A wide area the site lies within isn't named** (a sea, a region, a very large designation): its name would sit
+  somewhere arbitrary.
+- **Placement:** a point's name under its dot; an area's inside it; a line's on it where it passes the site, not at
+  its middle. One label point per thing, so a big area isn't named again in every map tile it crosses. A name that
+  would overlap another is left off.
+- **Build-up:** a screen's findings arrive in order, areas, then lines, then points, then the names, a beat apart;
+  all at once for someone who has asked their system for less motion. It shows what was found in a readable order.
+  It never stands for work still going on: the checks have all been read by then, and the card says so.
+

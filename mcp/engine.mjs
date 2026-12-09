@@ -24,7 +24,8 @@ import { createEpsgTools } from "../js/epsgtools.js";
 import { sheetInputs, planSheet, sheetSvg, frameBox, SHEET_KINDS } from "../js/mapsheet.js";
 import { projectorFor, gridUnits } from "../js/presentation.js";
 import { warpPlan, pixelsFor } from "../js/basemapwarp.js";
-import { topicInfo, topicOf, bandOf, chooseLabels, BIG_AREA_KM2 } from "../js/findings.js";
+import { topicInfo, topicOf, bandOf, BIG_AREA_KM2 } from "../js/findings.js";
+import { chooseLabels, labelFacts } from "../js/maplabels.js";
 import * as G from "../js/geometry.js";
 import * as turf from "../js/vendor/turf.js";
 
@@ -290,7 +291,9 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     // Over the cap, the furthest go first (a stream's every way is a row since the entity, step 6: drop far ways, not
     // arbitrary ones in the middle of a line).
     const all = s.evidence.filter((f) => f.geometry).length;
-    const labelled = new Set(chooseLabels(ev.map((f) => ({ ...f, properties: { ...f.properties, theme: topicOf(f.properties.theme) } }))).map((f) => f.properties.fid));
+    // The names on the map: the one rule the page uses (js/maplabels.js; before 9 Dec this named every row).
+    const facts = labelFacts(record);
+    const labelled = new Set(chooseLabels(ev.map((f) => ({ ...f, properties: { ...f.properties, label: f.properties.name, theme: topicOf(f.properties.theme), ...(facts.get(f.properties.fid) || {}) } }))).filter((f) => f.properties.label_on).map((f) => f.properties.fid));
     const out = ev.map((f) => {
       const t = topicInfo(f.properties.theme), sl = slim(f, KEEP);
       const area = /Polygon/.test(f.geometry.type) ? turf.area(f) / 1e6 : 0;

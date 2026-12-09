@@ -6,7 +6,8 @@ import { sameFeatureInParts } from "../joins.js";
 import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
 import * as turf from "../vendor/turf.js";
 import * as R from "../reference.js";
-import { TOPICS, topicOf, topicInfo, colourExpression, themeFor, bandOf, BAND_OPACITY, BIG_AREA_KM2, chooseLabels, ringDistances } from "../findings.js";
+import { TOPICS, topicOf, topicInfo, colourExpression, themeFor, bandOf, BAND_OPACITY, BIG_AREA_KM2, ringDistances } from "../findings.js";
+import { chooseLabels, labelFacts, labelPoints } from "../maplabels.js";
 import { evidenceOf, isArea } from "../ntrrun.js";
 import * as U from "../units.js";
 import { relationPart, whereWords } from "../relation.js";
@@ -187,6 +188,9 @@ function start() {
   map.addSource("rings", { type: "geojson", data: turf.featureCollection([]) });
   map.addLayer({ id: "rings-line", type: "line", source: "rings", paint: { "line-color": C.ink, "line-width": 1, "line-opacity": 0.35, "line-dasharray": [3, 3] } });
   map.addSource("findings", { type: "geojson", data: turf.featureCollection([]) });
+  // The findings' names, one point each (js/maplabels.js labelPoints): a polygon labelled from the findings source
+  // itself is named again in every tile it crosses.
+  map.addSource("find-labels", { type: "geojson", data: turf.featureCollection([]) });
   map.addLayer({ id: "find-fill", type: "fill", source: "findings", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
     layout: { "fill-sort-key": ["-", 0, ["coalesce", ["get", "area_km2"], 0]] },
     // Operating context (blocks, licences, infrastructure) is background: outlines with a whisper of fill.
@@ -225,7 +229,9 @@ function start() {
   });
   if (map.getStyle().glyphs) {
     const text = { "text-size": 12, "text-font": ["Noto Sans Bold"], "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true };
-    map.addLayer({ id: "find-label", type: "symbol", source: "findings", filter: ["==", ["get", "label_on"], true], layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    map.addLayer({ id: "find-label", type: "symbol", source: "find-labels", layout: { ...text, "text-field": ["get", "label"], "text-size": 11,
+      // A point's name sits under its dot; a line's or an area's sits on it.
+      "text-offset": ["case", ["==", ["get", "at"], "point"], ["literal", [0, 1.3]], ["literal", [0, 0]]], "text-anchor": ["case", ["==", ["get", "at"], "point"], "top", "center"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
     map.addLayer({ id: "rings-label", type: "symbol", source: "rings", layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 10, "text-font": ["Noto Sans Bold"] }, paint: { "text-color": C.ink, "text-opacity": 0.6, "text-halo-color": C.white, "text-halo-width": 1.4 } });
     map.addLayer({ id: "sitefile-label", type: "symbol", source: "sitefile", layout: { ...text, "text-field": ["get", "label"], "text-size": 11.5 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
     map.addLayer({ id: "cands-label", type: "symbol", source: "cands", layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.sea, "text-halo-color": C.white, "text-halo-width": 1.4 } });
@@ -289,7 +295,7 @@ function start() {
   W.draw.on("select", onSelect);
   W.draw.on("deselect", () => onSelect(null));
   setMode("select");
-  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, project: () => project, clickPlace: (id) => onSelect(id) }; // for testing in the browser console
+  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, building: () => !!build, project: () => project, clickPlace: (id) => onSelect(id) }; // for testing in the browser console
   restoreProject();
 }
 
@@ -417,10 +423,40 @@ const findings = new Map();
 const hiddenThemes = new Set();
 let ringsAround = null;
 // A run's evidence is fetched out to its widest band once; the run card's slider sets how far is shown.
+// Where a line's name is put: beside the site of the run shown, so a river is named where it passes, not at its middle.
+function labelNear() {
+  const site = shownEntry()?.record.features.find((f) => f.properties.role === "site");
+  try { return site ? turf.centroid(site).geometry.coordinates : null; } catch { return null; }
+}
+// A screen's findings arriving for the first time are built up, not dropped on the map at once (Rob, 9 Dec): areas,
+// then lines, then points, then the names, a beat apart. It shows what was found in a readable order; the checks have
+// all been read by then, and the card beside it says so. Someone who has asked their system for less motion gets it
+// all at once.
+const BUILD_MS = 450;
+let build = null; // { stage: 1 areas | 2 and lines | 3 and points, timer }
+const stageOf = (f) => (/Polygon/.test(f.geometry?.type || "") ? 1 : /Line/.test(f.geometry?.type || "") ? 2 : 3);
+function stopBuild() { if (build) { clearTimeout(build.timer); build = null; } }
+function buildUp() {
+  stopBuild();
+  if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return drawFindings();
+  build = { stage: 1, timer: null };
+  const next = () => {
+    if (!build) return;
+    build.stage++;
+    if (build.stage > 3) build = null;
+    drawFindings();
+    if (build) build.timer = setTimeout(next, BUILD_MS);
+  };
+  drawFindings();
+  build.timer = setTimeout(next, BUILD_MS);
+}
 export function drawFindings() {
-  const feats = [...findings.values()].filter((f) => !hiddenThemes.has(f.properties.theme) && !(f.properties.run && f.properties.distance_km > W.findingLimit + 1e-9));
-  chooseLabels(feats);
+  const all = [...findings.values()].filter((f) => !hiddenThemes.has(f.properties.theme) && !(f.properties.run && f.properties.distance_km > W.findingLimit + 1e-9));
+  const feats = build ? all.filter((f) => stageOf(f) <= build.stage) : all;
+  chooseLabels(all);
   map.getSource("findings")?.setData(turf.featureCollection(feats));
+  // The names come last, once everything they belong to is drawn.
+  map.getSource("find-labels")?.setData(turf.featureCollection(build ? [] : labelPoints(all, { near: labelNear() })));
   setCredits(mapCredits([...new Map(feats.map((f) => [f.properties.dataset || f.properties.publisher, f.properties])).values()]
     .map((p) => ({ dataset: p.dataset, publisher: p.publisher, licence: p.licence }))));
   drawKey();
@@ -429,7 +465,7 @@ export function addFindings(list, meta = {}) {
   const theme = topicOf(meta.theme || themeFor({}));
   for (const c of list) {
     findings.set(c.id, { type: "Feature", geometry: c.geometry, properties: {
-      id: c.id, label: c.name || c.type || "", theme, band: bandOf(c.distance_km), distance_km: c.distance_km ?? null, ...(c.around_site ? {} : relationPart(c)),
+      id: c.id, label: c.name || c.type || "", type: c.type || "", ...(c.unnamed || !c.name ? { named: false } : {}), theme, band: bandOf(c.distance_km), distance_km: c.distance_km ?? null, ...(c.around_site ? {} : relationPart(c)),
       area_km2: c.area_km2 ?? null, dataset: meta.dataset || "", publisher: meta.publisher || c.source?.publisher || "",
       licence: meta.licence || c.source?.licence || "",
     } });
@@ -456,6 +492,7 @@ async function drawRings(place, kms = null) {
   map.getSource("rings")?.setData(turf.featureCollection(rings));
 }
 export function clearFindings() {
+  stopBuild();
   setFocus(null);
   findings.clear(); hiddenThemes.clear(); ringsAround = null; W.findingLimit = Infinity;
   W.shownRun = null; paintMask();
@@ -716,17 +753,19 @@ export function initKey() {
 }
 
 // Put a run's evidence on the map (replacing other findings), up to the card's slider.
-export function showRunOnMap(record, { fit = true, instant = false } = {}) {
+export function showRunOnMap(record, { fit = true, instant = false, staged = false } = {}) {
   const r = record.tobler_run;
   if (W.shownRun !== r.id) setFocus(null);
   findings.clear(); hiddenThemes.clear();
+  // What the label rule needs for each row: a name of its own, its flag, the real thing it's a piece of.
+  const facts = labelFacts(record);
   // Layers brought in after the run (js/bringin.js) show with it, marked as added.
   for (const f of [...evidenceOf(record), ...record.features.filter((x) => x.properties?.role === "added")]) {
     const p = f.properties;
     // Emphasis on the map by distance (strong near the site, fainter further out): display only, never risk.
     const band = p.band === "on site" || p.band === SEARCH_BAND || !(p.distance_km > 0) ? "near" : bandOf(p.distance_km);
     findings.set(`${r.id}:${p.fid}`, { type: "Feature", geometry: f.geometry, properties: {
-      id: `${r.id}:${p.fid}`, run: r.id, label: p.name, theme: topicOf(p.theme), band: p.surrounds ? "wider" : band, ...(p.surrounds ? { surrounds: true } : {}),
+      id: `${r.id}:${p.fid}`, run: r.id, label: p.name, theme: topicOf(p.theme), named: !!facts.get(p.fid)?.named, flag_rank: facts.get(p.fid)?.flag_rank ?? null, entity: facts.get(p.fid)?.entity || null, band: p.surrounds ? "wider" : band, ...(p.surrounds ? { surrounds: true } : {}),
       ...(p.in_search_area ? { in_search_area: true, ...(p.coverage != null ? { coverage: p.coverage } : {}), ...(p.side ? { side: p.side } : {}) } : {}), distance_km: p.distance_km, area_km2: p.area_km2 ?? null, dataset: p.dataset, publisher: p.publisher, licence: p.licence || "",
       ...(p.role === "added" ? { added: true } : {}), ...(p.surrounds || p.in_search_area ? {} : relationPart(p)),
       // Which answers held it (the entity, step 4): the key's list groups a feature's parts by these, not by title.
@@ -740,7 +779,7 @@ export function showRunOnMap(record, { fit = true, instant = false } = {}) {
   if (W.interim && W.interim.record !== record) W.interim = null;
   ringsAround = null;
   map.getSource("hl")?.setData(turf.featureCollection([]));
-  drawFindings();
+  if (staged) buildUp(); else { stopBuild(); drawFindings(); }
   paintMask();
   const inside = r.extent === "inside" || W.findingLimit === 0 || !!r.budget;
   // Fit to the middle of the reach (an old run's close band), not the furthest ring: a wind farm's 45 km would lose the site.
