@@ -17,7 +17,11 @@ const serve = async (route) => {
 // tobler-api's /skills (B3): the stand-in manifest, so no check reaches the live Worker for it.
 const skills = async (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: await readFile(`${ROOT}/test/fixtures/skills-manifest.json`) });
 const SKILLS_URL = /tobler-api[^/]*\/skills$/;
-const routes = async (ctx) => { await ctx.route("http://localhost:8000/**", serve); await ctx.route(SKILLS_URL, skills); };
+// tobler-api's /logs: answered here, so a check's turns never reach the real session logs (9 Dec: 56 of last week's 96
+// "screens" in the digest were browser checks). A check that reads its logs routes them on its page, which wins.
+const LOGS_URL = /tobler-api[^/]*\/logs$/;
+const logs = (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"ok":true}' });
+const routes = async (ctx) => { await ctx.route("http://localhost:8000/**", serve); await ctx.route(SKILLS_URL, skills); await ctx.route(LOGS_URL, logs); };
 // Chromium and WebKit (Safari's engine, 8 Dec) both get the local routes.
 for (const engine of [chromium, webkit]) {
   const launch = engine.launch.bind(engine);
