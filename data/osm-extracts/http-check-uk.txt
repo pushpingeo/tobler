@@ -1,77 +1,97 @@
-## Manifest: https://asktobler.com/hosted/osm/uk.json
+## Manifest: https://data.asktobler.com/osm/uk.json
 HTTP/2 200 
-date: Mon, 07 Dec 2026 15:49:54 GMT
+date: Wed, 09 Dec 2026 11:26:58 GMT
 content-type: application/json
-content-length: 447076
-cf-cache-status: DYNAMIC
+content-length: 7114
+last-modified: Wed, 09 Dec 2026 08:54:50 GMT
+vary: Origin
+access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
 accept-ranges: bytes
+access-control-allow-origin: https://asktobler.com
 cache-control: public, max-age=300
-etag: "fce539d5739f9cee0c6db2e0457e935a"
-last-modified: Sun, 29 Nov 2026 07:28:58 GMT
-cross-origin-resource-policy: same-origin
-x-robots-tag: noindex, nofollow
-report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=2H2vReboxg%2BiGvHRPgLb2T2pTIC%2FhiqYGMEjzAQMVtSHKG5eKlRIzs2xYIiqJJlYhGf1fLf9zugaMYLWC8j3bwK8vBaCt4duyG2OIAqJjO55dCUgb4KHDiCF3vd%2BEtuA"}]}
+etag: "f817004d14988b83e2b842e6e69f3b01"
 nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
 server: cloudflare
-cf-ray: a664aed85accb1c7-SEA
-alt-svc: h3=":443"; ma=86400
+cf-cache-status: DYNAMIC
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=wgGqLTLITGbdFPoh9iGIS7FFu45esMxxd6DPbivJ4nkTcm12VhXMjo4%2FFXiZd42%2FHNXAHBni7wMGYnFrSqaUvtrNCWpo1lx%2FBPnt%2F%2BNvWqPP1aSKRcJngeKjnQwD93bP7SpjbDE%3D"}]}
+cf-ray: a673a86bbee50640-MSP
 
-release 2026-11-29 data_as_of {'oldest': '2026-11-27T21:21:21Z', 'newest': '2026-11-27T21:21:21Z'} regions 50
+release 2026-12-09 data_as_of {'oldest': '2026-12-08T21:21:32Z', 'newest': '2026-12-08T21:21:32Z'} regions 2
 
 ## Manifest uk.json, Origin https://asktobler.com
 HTTP/2 200 
+access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
+access-control-allow-origin: https://asktobler.com
 
 ## Manifest nl.json, Origin https://asktobler.com
 HTTP/2 200 
+access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
+access-control-allow-origin: https://asktobler.com
 
-## Range request: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-1023, Origin https://asktobler.com)
+## Range request: https://data.asktobler.com/osm/2026-12-09/great-britain/transport.fgb (bytes 0-1023, Origin https://asktobler.com)
 HTTP/2 206 
+access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
+access-control-allow-origin: https://asktobler.com
 ## Preflight (OPTIONS, Range header, Origin https://asktobler.com)
-HTTP/2 405 
+HTTP/2 204 
+access-control-allow-methods: GET, HEAD
+access-control-max-age: 3600
+access-control-allow-origin: https://asktobler.com
+access-control-allow-headers: range
 
 ## Manifest uk.json, Origin https://pushpingeo.github.io
 HTTP/2 200 
+access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
+access-control-allow-origin: https://pushpingeo.github.io
 
 ## Manifest nl.json, Origin https://pushpingeo.github.io
 HTTP/2 200 
+access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
+access-control-allow-origin: https://pushpingeo.github.io
 
-## Range request: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-1023, Origin https://pushpingeo.github.io)
+## Range request: https://data.asktobler.com/osm/2026-12-09/great-britain/transport.fgb (bytes 0-1023, Origin https://pushpingeo.github.io)
 HTTP/2 206 
+access-control-expose-headers: Content-Range,Content-Length,Accept-Ranges,ETag
+access-control-allow-origin: https://pushpingeo.github.io
 ## Preflight (OPTIONS, Range header, Origin https://pushpingeo.github.io)
-HTTP/2 405 
+HTTP/2 204 
+access-control-allow-methods: GET, HEAD
+access-control-max-age: 3600
+access-control-allow-origin: https://pushpingeo.github.io
+access-control-allow-headers: range
 
-## Edge cache, read 1: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-65535)
+## Edge cache, read 1: https://data.asktobler.com/osm/2026-12-09/great-britain/transport.fgb (bytes 0-65535)
 HTTP/2 206 
-content-range: bytes 0-65535/1286744
-cf-cache-status: HIT
-time_total 0.098659 s
+content-range: bytes 0-65535/164694256
+cf-cache-status: DYNAMIC
+time_total 0.221649 s
 
-## Edge cache, read 2: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-65535)
+## Edge cache, read 2: https://data.asktobler.com/osm/2026-12-09/great-britain/transport.fgb (bytes 0-65535)
 HTTP/2 206 
-content-range: bytes 0-65535/1286744
-cf-cache-status: HIT
-time_total 0.059232 s
+content-range: bytes 0-65535/164694256
+cf-cache-status: DYNAMIC
+time_total 0.195723 s
 
-## Edge cache, read 3: https://asktobler.com/hosted/osm/2026-11-29/bedfordshire/transport.fgb (bytes 0-65535)
+## Edge cache, read 3: https://data.asktobler.com/osm/2026-12-09/great-britain/transport.fgb (bytes 0-65535)
 HTTP/2 206 
-content-range: bytes 0-65535/1286744
-cf-cache-status: HIT
-time_total 0.070063 s
+content-range: bytes 0-65535/164694256
+cf-cache-status: DYNAMIC
+time_total 0.208091 s
 
-## Edge cache, read 1: https://asktobler.com/hosted/osm/2026-11-29/greater-london/buildings.fgb (bytes 0-65535)
+## Edge cache, read 1: https://data.asktobler.com/osm/2026-12-09/great-britain/water.fgb (bytes 0-65535)
 HTTP/2 206 
-content-range: bytes 0-65535/378384256
-cf-cache-status: HIT
-time_total 0.063299 s
+content-range: bytes 0-65535/506734608
+cf-cache-status: DYNAMIC
+time_total 0.197514 s
 
-## Edge cache, read 2: https://asktobler.com/hosted/osm/2026-11-29/greater-london/buildings.fgb (bytes 0-65535)
+## Edge cache, read 2: https://data.asktobler.com/osm/2026-12-09/great-britain/water.fgb (bytes 0-65535)
 HTTP/2 206 
-content-range: bytes 0-65535/378384256
-cf-cache-status: HIT
-time_total 0.079061 s
+content-range: bytes 0-65535/506734608
+cf-cache-status: DYNAMIC
+time_total 0.220794 s
 
-## Edge cache, read 3: https://asktobler.com/hosted/osm/2026-11-29/greater-london/buildings.fgb (bytes 0-65535)
+## Edge cache, read 3: https://data.asktobler.com/osm/2026-12-09/great-britain/water.fgb (bytes 0-65535)
 HTTP/2 206 
-content-range: bytes 0-65535/378384256
-cf-cache-status: HIT
-time_total 0.052883 s
+content-range: bytes 0-65535/506734608
+cf-cache-status: DYNAMIC
+time_total 0.214976 s

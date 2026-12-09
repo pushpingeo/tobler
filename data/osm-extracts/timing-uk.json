@@ -1,21 +1,21 @@
 {
-  "base": "https://asktobler.com/hosted/osm/",
-  "at": "2026-12-07T15:50:07.012Z",
-  "runner": "GitHub Actions 1000004197",
+  "base": "https://data.asktobler.com/osm/",
+  "at": "2026-12-09T11:27:10.907Z",
+  "runner": "GitHub Actions 1000004520",
   "results": [
     {
       "site": "Barnston (Wirral), by the railway",
       "ha": 10,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 6.09,
-        "requests": 44,
-        "kb": 492,
+        "seconds": 2.84,
+        "requests": 29,
+        "kb": 510,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
-          "building": 1,
+          "building": 4,
           "water body": 0,
           "watercourse": 1,
           "homes": 1,
@@ -26,14 +26,14 @@
         }
       },
       "copy_warm": {
-        "seconds": 0.41,
-        "requests": 43,
-        "kb": 492,
+        "seconds": 2.49,
+        "requests": 28,
+        "kb": 510,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
-          "building": 1,
+          "building": 4,
           "water body": 0,
           "watercourse": 1,
           "homes": 1,
@@ -44,16 +44,25 @@
         }
       },
       "overpass_quick": {
-        "seconds": 2.53,
+        "seconds": 15,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 3 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 7.04,
-        "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 7 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
-        "found": null
+        "seconds": 33.41,
+        "answered": true,
+        "error": null,
+        "found": {
+          "building": 4,
+          "water body": 0,
+          "watercourse": 1,
+          "homes": 1,
+          "power line": 0,
+          "pipeline": 0,
+          "main road": 1,
+          "railway": 0
+        }
       },
       "query_chars": 691
     },
@@ -62,11 +71,11 @@
       "ha": 10,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 1.26,
-        "requests": 37,
-        "kb": 1085,
+        "seconds": 1.69,
+        "requests": 25,
+        "kb": 1354,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
           "homes": 1,
@@ -82,11 +91,11 @@
         }
       },
       "copy_warm": {
-        "seconds": 0.32,
-        "requests": 36,
-        "kb": 1085,
+        "seconds": 1.24,
+        "requests": 24,
+        "kb": 1354,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
           "homes": 1,
@@ -102,16 +111,27 @@
         }
       },
       "overpass_quick": {
-        "seconds": 15,
+        "seconds": 1.22,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 7.96,
-        "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 8 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
-        "found": null
+        "seconds": 43.56,
+        "answered": true,
+        "error": null,
+        "found": {
+          "homes": 1,
+          "school": 1,
+          "health care": 0,
+          "power line": 2,
+          "substation": 3,
+          "pipeline": 0,
+          "main road": 1,
+          "railway": 1,
+          "aerodrome": 0,
+          "wind turbine": 0
+        }
       },
       "query_chars": 879
     },
@@ -120,14 +140,14 @@
       "ha": 22,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 0.66,
-        "requests": 36,
-        "kb": 584,
+        "seconds": 2.77,
+        "requests": 26,
+        "kb": 436,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
-          "building": 2,
+          "building": 20,
           "water body": 1,
           "watercourse": 1,
           "homes": 2,
@@ -138,14 +158,14 @@
         }
       },
       "copy_warm": {
-        "seconds": 0.49,
-        "requests": 35,
-        "kb": 584,
+        "seconds": 1.87,
+        "requests": 25,
+        "kb": 436,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
-          "building": 2,
+          "building": 20,
           "water body": 1,
           "watercourse": 1,
           "homes": 2,
@@ -156,25 +176,16 @@
         }
       },
       "overpass_quick": {
-        "seconds": 0.52,
+        "seconds": 15,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 49.07,
-        "answered": true,
-        "error": null,
-        "found": {
-          "building": 2,
-          "water body": 0,
-          "watercourse": 1,
-          "homes": 2,
-          "power line": 1,
-          "pipeline": 0,
-          "main road": 0,
-          "railway": 0
-        }
+        "seconds": 40.53,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 41 s; last: Overpass 429: <?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD X",
+        "found": null
       },
       "query_chars": 673
     },
@@ -183,11 +194,11 @@
       "ha": 22,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 0.67,
-        "requests": 27,
-        "kb": 2348,
+        "seconds": 1.83,
+        "requests": 23,
+        "kb": 2447,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
           "homes": 3,
@@ -203,11 +214,11 @@
         }
       },
       "copy_warm": {
-        "seconds": 0.43,
-        "requests": 26,
-        "kb": 2348,
+        "seconds": 1.27,
+        "requests": 22,
+        "kb": 2447,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
           "homes": 3,
@@ -229,7 +240,7 @@
         "found": null
       },
       "overpass_patient": {
-        "seconds": 33.84,
+        "seconds": 12.41,
         "answered": true,
         "error": null,
         "found": {
@@ -252,11 +263,11 @@
       "ha": 131,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 2.05,
-        "requests": 23,
-        "kb": 505,
+        "seconds": 2.09,
+        "requests": 24,
+        "kb": 747,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
           "building": 0,
@@ -270,11 +281,11 @@
         }
       },
       "copy_warm": {
-        "seconds": 1.97,
-        "requests": 22,
-        "kb": 505,
+        "seconds": 2.16,
+        "requests": 23,
+        "kb": 747,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
           "building": 0,
@@ -288,16 +299,25 @@
         }
       },
       "overpass_quick": {
-        "seconds": 1.49,
+        "seconds": 1.17,
         "answered": false,
         "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 7.07,
-        "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 7 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
-        "found": null
+        "seconds": 38.87,
+        "answered": true,
+        "error": null,
+        "found": {
+          "building": 0,
+          "water body": 0,
+          "watercourse": 0,
+          "homes": 0,
+          "power line": 0,
+          "pipeline": 0,
+          "main road": 1,
+          "railway": 0
+        }
       },
       "query_chars": 691
     },
@@ -306,11 +326,11 @@
       "ha": 131,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 0.43,
-        "requests": 14,
-        "kb": 138,
+        "seconds": 1.15,
+        "requests": 17,
+        "kb": 304,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
           "homes": 0,
@@ -326,11 +346,11 @@
         }
       },
       "copy_warm": {
-        "seconds": 0.11,
-        "requests": 13,
-        "kb": 138,
+        "seconds": 0.86,
+        "requests": 16,
+        "kb": 304,
         "via": "copy",
-        "data_as_of": "2026-11-27T21:21:21Z",
+        "data_as_of": "2026-12-08T21:21:32Z",
         "error": null,
         "found": {
           "homes": 0,
@@ -346,15 +366,216 @@
         }
       },
       "overpass_quick": {
-        "seconds": 0.55,
+        "seconds": 0.91,
         "answered": false,
         "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 38.65,
+        "seconds": 35.02,
+        "answered": true,
+        "error": null,
+        "found": {
+          "homes": 0,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 6,
+          "pipeline": 0,
+          "main road": 1,
+          "railway": 0,
+          "aerodrome": 0,
+          "wind turbine": 1
+        }
+      },
+      "query_chars": 879
+    },
+    {
+      "site": "Doncaster town centre",
+      "ha": 88,
+      "scenario": "developable area",
+      "copy_cold": {
+        "seconds": 2.95,
+        "requests": 26,
+        "kb": 1154,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "building": 443,
+          "water body": 1,
+          "watercourse": 2,
+          "homes": 1,
+          "power line": 0,
+          "pipeline": 0,
+          "main road": 6,
+          "railway": 11
+        }
+      },
+      "copy_warm": {
+        "seconds": 3,
+        "requests": 25,
+        "kb": 1154,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "building": 443,
+          "water body": 1,
+          "watercourse": 2,
+          "homes": 1,
+          "power line": 0,
+          "pipeline": 0,
+          "main road": 6,
+          "railway": 11
+        }
+      },
+      "overpass_quick": {
+        "seconds": 1.19,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 39 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 34.38,
+        "answered": true,
+        "error": null,
+        "found": {
+          "building": 441,
+          "water body": 1,
+          "watercourse": 2,
+          "homes": 1,
+          "power line": 0,
+          "pipeline": 0,
+          "main road": 6,
+          "railway": 11
+        }
+      },
+      "query_chars": 691
+    },
+    {
+      "site": "Doncaster town centre",
+      "ha": 88,
+      "scenario": "constraints screen (local)",
+      "copy_cold": {
+        "seconds": 1.39,
+        "requests": 21,
+        "kb": 1748,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 1,
+          "school": 12,
+          "health care": 3,
+          "power line": 2,
+          "substation": 16,
+          "pipeline": 1,
+          "main road": 11,
+          "railway": 14,
+          "aerodrome": 0,
+          "wind turbine": 0
+        }
+      },
+      "copy_warm": {
+        "seconds": 0.93,
+        "requests": 20,
+        "kb": 1748,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 1,
+          "school": 12,
+          "health care": 3,
+          "power line": 2,
+          "substation": 16,
+          "pipeline": 1,
+          "main road": 11,
+          "railway": 14,
+          "aerodrome": 0,
+          "wind turbine": 0
+        }
+      },
+      "overpass_quick": {
+        "seconds": 0.92,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 35.05,
+        "answered": true,
+        "error": null,
+        "found": {
+          "homes": 1,
+          "school": 12,
+          "health care": 3,
+          "power line": 2,
+          "substation": 16,
+          "pipeline": 1,
+          "main road": 11,
+          "railway": 14,
+          "aerodrome": 0,
+          "wind turbine": 0
+        }
+      },
+      "query_chars": 879
+    },
+    {
+      "site": "20 km box, Doncaster to Bawtry",
+      "ha": 39734,
+      "scenario": "constraints screen (local)",
+      "copy_cold": {
+        "seconds": 1.91,
+        "requests": 27,
+        "kb": 3946,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 29,
+          "school": 93,
+          "health care": 8,
+          "power line": 29,
+          "substation": 67,
+          "pipeline": 8,
+          "main road": 84,
+          "railway": 65,
+          "aerodrome": 5,
+          "wind turbine": 0
+        }
+      },
+      "copy_warm": {
+        "seconds": 1.88,
+        "requests": 26,
+        "kb": 3946,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 29,
+          "school": 93,
+          "health care": 8,
+          "power line": 29,
+          "substation": 67,
+          "pipeline": 8,
+          "main road": 84,
+          "railway": 65,
+          "aerodrome": 5,
+          "wind turbine": 0
+        }
+      },
+      "overpass_quick": {
+        "seconds": 15,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 7.44,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 7 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "query_chars": 879
