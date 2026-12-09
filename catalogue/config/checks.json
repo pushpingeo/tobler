@@ -1528,6 +1528,42 @@
    ]
   },
   {
+   "id": "heritage.conservation-areas",
+   "topic": "heritage",
+   "label": "Conservation areas",
+   "search": [
+    "conservation area"
+   ],
+   "answer": "count_by_band",
+   "reached_by": [
+    "sight"
+   ],
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 5,
+     "global": null
+    },
+    "must": false,
+    "why": "Areas of special architectural or historic interest, designated by the council: development in one, or in its setting, is judged on whether it preserves or enhances the area's character."
+   },
+   "applies": {
+    "setting": "land_or_coast",
+    "where": [
+     -14,
+     49.8,
+     2.5,
+     61
+    ],
+    "countries": [
+     "United Kingdom"
+    ]
+   },
+   "bound_in": [
+    "uk"
+   ]
+  },
+  {
    "id": "heritage.battlefields",
    "topic": "heritage",
    "label": "Battlefields",
@@ -2290,6 +2326,42 @@
     "Grade 3 ",
     "Grade 3b",
     "Class 3"
+   ]
+  },
+  {
+   "id": "land.green-belt",
+   "topic": "land-use",
+   "label": "Green Belt",
+   "search": [
+    "green belt"
+   ],
+   "answer": "inside",
+   "reached_by": [
+    "ground"
+   ],
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "Whether the site is in designated Green Belt, read for the site itself. In England most development there is inappropriate by definition and needs very special circumstances; Scotland, Wales and Northern Ireland have their own green belt policies."
+   },
+   "applies": {
+    "setting": "land",
+    "where": [
+     -14,
+     49.8,
+     2.5,
+     61
+    ],
+    "countries": [
+     "United Kingdom"
+    ]
+   },
+   "bound_in": [
+    "uk"
    ]
   },
   {

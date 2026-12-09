@@ -4,9 +4,23 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~15:30): Green Belt and conservation areas are checks, "not checked" until there's data
+- **Seen (the tester's cross-check on planning.data.gov.uk):** the Wimborne site is in Green Belt and touches Pamphill
+  Conservation Area. Tobler had no check for either, so neither was a finding nor a "not checked" line: silence,
+  which invariant 4 exists to stop. For solar in England, Green Belt is often the deciding constraint. The cross-check
+  used a square standing in for the site, so "touches Pamphill" is the tester's, not measured by Tobler.
+- **Now:** `land.green-belt` (inside, read for the site) and `heritage.conservation-areas` (counted, 500 m at site
+  scale, 5 km regional, as registered parks and gardens), both UK, neither a must-check, both pending in `uk.json` with
+  who to ask. So every UK screen gains two "not checked" lines until the atlas has layers (asked, 9 Dec).
+- **Calls for Rob:** should Green Belt be a must-check in England once it has data? Is two more "not checked" lines
+  on every UK screen right meanwhile (the alternative is silence)?
+- **Approximation:** the wording for Scotland, Wales and Northern Ireland ("drawn in each council's development plan,
+  no national layer in Tobler's data") is from general knowledge, not a search of each nation's publishers; the atlas
+  request asks.
+
 ## 9 Dec 2026 (~15:00): a tester's feedback on the MCP (Phil, with Claude driving the server by hand; Rob: "fix the ones that make sense")
 A 45 MW solar farm, 70 ha, north-west of Wimborne Minster. Twelve points; each was reproduced in the raw replies or
-in code before anything changed. No screen's answer changes in this entry (the two new checks are separate, below).
+in code before anything changed. No screen's answer changes in this entry (the two new checks are their own entry, above).
 - **`find_features_near` returned the wrong kind from Tobler's OpenStreetMap copy** (a real fault, on the page too):
   the copy reads a whole group's file, and the lookup didn't test each element against the kind asked for. "Substation"
   listed pipelines and power lines first; "main road" could return B roads and railways. Now tested against
