@@ -20,6 +20,10 @@ const SITES = [
   { name: "Barnston (Wirral), by the railway", box: [-3.0790, 53.3355, -3.0745, 53.3385] },
   { name: "London (Barking Riverside)", box: [0.1050, 51.5150, 0.1120, 51.5190] },
   { name: "Highland (west of Lairg)", box: [-4.4400, 58.0250, -4.4200, 58.0350] },
+  // 9 Dec: the Great Britain copy (one extract, 5.3 GB of buildings). A town centre, and a 20 km box across the
+  // South Yorkshire and Nottinghamshire border, where the county copy's outline had its strips.
+  { name: "Doncaster town centre", box: [-1.1400, 53.5200, -1.1250, 53.5280] },
+  { name: "20 km box, Doncaster to Bawtry", box: [-1.1500, 53.3900, -0.8500, 53.5700], scenarios: ["constraints screen (local)"] },
 ];
 // km per kind. Developable area, solar: homes 50 m, power lines 30 m, pipelines 10 m, roads and rail 15 m,
 // watercourses 8 m; buildings and open water on the site only.
@@ -42,7 +46,7 @@ const out = { base, at: new Date().toISOString(), runner: process.env.RUNNER_NAM
 for (const s of SITES) {
   const site = turf.bboxPolygon(s.box);
   const ha = Math.round(turf.area(site) / 1e4);
-  for (const [scenario, km] of Object.entries(SCENARIOS)) {
+  for (const [scenario, km] of Object.entries(SCENARIOS).filter(([n]) => !s.scenarios || s.scenarios.includes(n))) {
     const wants = new Map(Object.entries(km));
     const row = { site: s.name, ha, scenario };
     for (const pass of ["cold", "warm"]) {

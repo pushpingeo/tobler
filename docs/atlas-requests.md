@@ -4,6 +4,25 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **9 Dec (~11:30): UK gaps for the robustness pass.** From the count in the project
+  (`claude/gaps-and-judgement-2026-12-09.md`). Tobler binds what the atlas already has (Scotland's Local Landscape
+  Areas `23e9f9f5e575b7f3`, England's peaty soil extent `9c44057149e34495`, the EA's hosted permits
+  `e96296234c630eca`, `81ad43b046380b3d` and serious incidents `d4e38afd394a1bf4`). Asked, most useful first:
+  1. **England's surface water flooding, current edition, hosted** (range-readable like the OSM files; 1 in 30, 100
+     and 1000 extents; OGL; edition date; a class field). The FeatureServer record `50580970eebca32e` is the retired
+     2015 version and timed out on a 5 km box; `3de9d23815c2c1fb` and `5396debc02b14d05` are WMS only.
+  2. **EMODnet offshore wind farm polygons (`f70f5adfc354d387`) and offshore installations (`a38e968b2ce8d36a`)** fail
+     with an XML exception on every Scottish coastal gate site since at least 7 Dec: a working endpoint, or hosted.
+  3. **Peatlands of Wales** (NRW 2022, OGL, WFS on DataMapWales): curate.
+  4. **Cadw's registered historic battlefields (Wales):** an open layer?
+  5. (a) Do the hosted EA permit copies drop operator, licence holder and contact names and addresses? (b) For
+     `23e9f9f5e575b7f3`, the name and designation-type fields, and are Dumfries and Galloway's Regional Scenic Areas
+     there by name?
+  6. Does `02f871844d7c6748` (EA abstraction licences, the trading layer) hold every licence? Can the EA's full
+     Consented Discharges to Controlled Waters be hosted (the Rivers Trust copy `2a988540453a6869` is sewage outfalls
+     only, Feb 2023)?
+  7. Confirm the Great Britain OSM copy is published (release in `uk.json`), so Tobler can time lookups.
+  Back for each: atlas id, licence as stated, coverage, data date.
 - **9 Dec: the OpenStreetMap copy's outline has a gap along every English county border.** Found from a tester's
   wind farm near Doncaster (7 Dec): all 13 OpenStreetMap kinds went to public Overpass, which was down, and five checks
   came back not checked. The copy never failed; Tobler never asked it.
