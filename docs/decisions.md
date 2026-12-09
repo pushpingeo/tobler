@@ -4,6 +4,24 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~22:40): the gate losing the OpenStreetMap copy: found, and one more try (robustness pass)
+
+- **Found** (`tobler-skills` `eval/replay/runs/`, every gate since 7 Dec): R1 Lethen, the first site of every gate,
+  lost the copy 12 times in 85 runs and R5 3 times in 79; the other six sites never. Every one a bare "fetch failed"
+  (Node keeps the cause in `e.cause`, which the message dropped). R1's copy read is slow even when it works (median
+  16 s, against 1 to 8 s elsewhere), sharing the runner with 35 catalogue fetches, and one dropped connection lost
+  every kind. Not the wide boxes or the bucket (timed earlier today).
+- **What:** `js/osmsnapshot.js` reads each group once more after a network failure (dropped or reset connection; not
+  a refusal or the 45 s limit), skipping rows the first read kept, so nothing counts twice; the manifest likewise. The
+  message gives the cause (`fetchWhy`), and "after one more try" when the second read failed too. The answer records
+  `retried`.
+- **Judgement call:** one retry, inside the same 45 s; no more, so a copy that's really down still falls back to
+  Overpass in time.
+- **Tested:** `test/osmsnapshot.test.mjs` (a local server that drops the next file read: the same answer as a clean
+  read, nothing twice; one that keeps dropping: not checked, with the cause); `npm test`; the gate on the branch
+  (`gate-2026-12-09-osm-retry`): 64 of 64 must facts, no regressions, every site read the copy (no drop happened,
+  so it shows no harm, not the retry). It also covers today's ungated pushes (fault 28, the place search's limits).
+
 ## 9 Dec 2026 (~22:00): the gate losing the OpenStreetMap copy at the Highland sites: what's ruled out (robustness pass)
 
 - **Timed on a GitHub runner** (`osm-timing.yml`, `data/osm-extracts/timing-uk.json`, 20:27 UTC): Garvary and Beinn
