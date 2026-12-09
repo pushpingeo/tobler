@@ -4,6 +4,38 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~07:00): the map names only things with a name of their own; findings are built up (Rob, 06:13 and 06:20)
+- **What Rob saw** (a solar site in Norfolk, on asktobler.com): the map covered in "Provisional Agricultural Land
+  Classification, England (Natural England)", radon cells and the like, many times over; and the interim findings
+  "dumped" on the map at once.
+- **The old rule** named everything within 1 km plus the nearest three of each topic, straight from the findings'
+  polygons. A class or a zone has no name, so it carried its dataset's title; a big polygon was named again in every
+  tile. On three gate runs the old rule gave 415, 774 and 1,238 labels; the new one gives 20 or fewer.
+- **The rule now** (cartography skill 1.1-draft, section 8; one owner in code, `js/maplabels.js`, for the page and the
+  MCP map): only a thing with a name of its own is named; once per real thing and once per name; what a flag cites
+  first (four per flag), then the nearest, three per topic, twenty in all; a wide area round the site isn't named.
+  One label point per thing: a point's under its dot, an area's inside it, a line's where it passes the site.
+- **No finding numbers on the workspace map** (Rob, 06:20): on an interactive map a finding is read in the panel and
+  clicked, and the map answers; numbers belong on the printed sheet, which keeps them (section 6).
+- **`unnamed` on an evidence row** (new): set where the row is made when its name is a stock word, a class or the
+  layer's title (the identity rules' own mark, which the record didn't keep). For display only; the analyst's message
+  is built from picked fields and doesn't carry it. Kept by the share link. A run from before today has no mark and is
+  judged by `ownName` alone (not blank, not its kind, not its dataset's title), so an old run's map can still name a
+  "Stream".
+- **Build-up:** when a screen's findings first arrive (the interim record) they draw areas, then lines, then points,
+  then names, 450 ms apart; all at once under prefers-reduced-motion. Not used when a finished run is opened.
+- **The MCP map** asks the same rule. Before today `runLayers` in `mcp/engine.mjs` marked every row `label_on` (it
+  read the whole list back from `chooseLabels`, not the chosen ones). Its page still labels from the polygons, so a
+  big named area can repeat across tiles there: not done.
+- **Judgement calls:** twenty, four and three are first cuts; a name that is a reference number ("D169") still counts
+  as a name; an `inside` zone with a name (a coal high-risk area) isn't named, by the rule for zones.
+- **Can it change an answer?** No count, flag or statement reads the new field. Gated anyway, since the run's record
+  gained a field: see the push note.
+- **Gate** (`gate-2026-12-09-map-labels`, on the branch): 61 of 61 must facts with a check surfaced, no regressions.
+- **Tested:** `npm test` (with `test/maplabels.test.mjs`, new); `mcp/test/engine.test.mjs`; browser checks `run-card`
+  (the build-up and the names), `popups`, `search-area`, `credits`, `units`, `ux`, `cards`, `outofdate`, `study`,
+  `mcp-map`, in Chromium at desktop and phone sizes; the rule tried on today's gate records for R11 and R17. Not
+  tested: how the names look on a real map (labels can't be seen in this workspace), a real phone, Safari.
 ## 9 Dec 2026 (~06:35): the national NNN answers in every Dutch province, alone; "Quick guide · Documentation" (Rob, 06:04)
 - **The NNN said twice is fixed by binding one layer** (Rob's pick of three). Zuid-Holland's own NNN layer
   (`nl-zh-natuurnetwerk`) is no longer bound to `bio.national-sites`; the national hosted copy (`fc9f45c1e7d37e4e`),
