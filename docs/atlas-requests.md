@@ -4,7 +4,7 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
-- **9 Dec (~15:00): Green Belt and conservation areas; concept tags that are too wide; England's surface water offer.**
+- **9 Dec (~14:10): Green Belt and conservation areas; concept tags that are too wide; England's surface water offer.**
   From a tester who drove Tobler's MCP by hand at a solar site north-west of Wimborne Minster (Dorset) and checked it
   against planning.data.gov.uk. Nothing here blocks a push.
   1. **Green Belt (England).** The site is in Green Belt and Tobler had no check for it. Tobler now has the check
