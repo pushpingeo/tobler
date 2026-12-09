@@ -395,7 +395,8 @@
         "heritage.battlefields": "the UK's battlefield registers",
         "landscape.wild-land": "Scotland's wild land areas",
         "water.private-water-supplies": "the UK councils' registers",
-        "ground.ni-land-use": "Northern Ireland only"
+        "ground.ni-land-use": "Northern Ireland only",
+        "ground.gb-land-use": "Great Britain only"
       },
       "candidates": [
         {
@@ -1013,7 +1014,8 @@
         "landscape.national-landscapes": "no Australian equivalent of the UK's national landscapes (the atlas pack)",
         "landscape.wild-land": "Scotland's wild land areas",
         "water.private-water-supplies": "the UK councils' registers",
-        "ground.ni-land-use": "Northern Ireland only"
+        "ground.ni-land-use": "Northern Ireland only",
+        "ground.gb-land-use": "Great Britain only"
       },
       "candidates": [
         {

@@ -24,7 +24,7 @@ const OPTIONS = {
     ALLOWED_ORIGINS: "https://asktobler.com,https://pushpingeo.github.io,http://localhost:8000",
     // Small limits so they can be reached in a test.
     PER_VISITOR_DAILY: "5", TOTAL_DAILY: "8", ATLAS_PER_VISITOR_DAILY: "25",
-    ANTHROPIC_API_KEY: "sk-test", ATLAS_MCP_KEY: "atlas-test", FIRMS_MAP_KEY: "firmskey123", FIRMS_PER_VISITOR_DAILY: "3", EPSG_PER_VISITOR_DAILY: "6", ARCGIS_PER_VISITOR_DAILY: "6",
+    ANTHROPIC_API_KEY: "sk-test", ATLAS_MCP_KEY: "atlas-test", FIRMS_MAP_KEY: "firmskey123", FIRMS_PER_VISITOR_DAILY: "3", HISTORICAL_MAPS_API_KEY: "hmkey456", HISTORIC_MAPS_PER_VISITOR_DAILY: "3", EPSG_PER_VISITOR_DAILY: "6", ARCGIS_PER_VISITOR_DAILY: "6",
     LOGS_ENABLED: "yes", LOGS_PER_VISITOR_DAILY: "4", LOG_RETENTION_DAYS: "90",
   },
   // Fake atlas, behind the service binding.
@@ -50,6 +50,12 @@ const OPTIONS = {
       if (req.url.includes("/export")) return new Response(new Uint8Array([137, 80, 78, 71]), { headers: { "content-type": "image/png" } });
       if (req.url.includes("/Html/")) return new Response("<html>", { headers: { "content-type": "text/html" } });
       return new Response(JSON.stringify({ layers: [{ id: 0, name: "Parcels" }] }), { headers: { "content-type": "application/json; charset=utf-8" } });
+    }
+    if (req.url.includes("historical-maps-pollution")) {
+      upstreamCalls.historic = [...(upstreamCalls.historic || []), { url: req.url, key: req.headers.get("x-api-key") }];
+      if (req.url.includes("bbox=-3.7,")) return new Response(JSON.stringify({ error: "bad key hmkey456" }), { status: 401, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ query: {}, count: 1, truncated: false, coverage: { sources_read: [{ source: "os_six_inch_2nd_labels", complete: true }] },
+        observations: [{ id: "x1", label: "Gas Works", category: "gas_works", concern: "high", lat: 55.977, lon: -3.603 }], credit: ["GB1900 (CC0)"] }), { headers: { "content-type": "application/json" } });
     }
     if (req.url.includes("firms")) {
       upstreamCalls.firms = [...(upstreamCalls.firms || []), req.url];
@@ -262,6 +268,30 @@ try {
     const bad = await post("/firms", { source: "MODIS_NRT", bbox: [0, 0, 1, 1], days: 1 }, { ip: "7.7.7.7" });
     assert.equal(bad.status, 502);
     assert.doesNotMatch(JSON.stringify(await bad.json()), /firmskey123/);
+  });
+
+  await t("Historic maps: key added upstream, answer passed on, errors don't leak the key", async () => {
+    const r = await post("/historic-maps", { bbox: [-3.61, 55.97, -3.59, 55.98] }, { ip: "9.9.9.1" });
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.observations[0].label, "Gas Works");
+    assert.equal(j.truncated, false);
+    assert.ok(j.coverage.sources_read.length);
+    assert.equal(upstreamCalls.historic.at(-1).key, "hmkey456");
+    assert.match(upstreamCalls.historic.at(-1).url, /\/observations\?bbox=-3\.61,55\.97,-3\.59,55\.98$/);
+    const bad = await post("/historic-maps", { bbox: [-3.7, 55.97, -3.69, 55.98] }, { ip: "9.9.9.1" });
+    assert.equal(bad.status, 502);
+    assert.doesNotMatch(JSON.stringify(await bad.json()), /hmkey456/);
+  });
+
+  await t("Historic maps: Great Britain only, 10 km a side at most, its own daily limit (3)", async () => {
+    const n0 = (upstreamCalls.historic || []).length;
+    assert.equal((await post("/historic-maps", { bbox: [-3.7, 55.9, -3.5, 56.0] }, { ip: "9.9.9.2" })).status, 400); // 12.5 km wide
+    assert.equal((await post("/historic-maps", { bbox: [4.8, 52.3, 4.9, 52.4] }, { ip: "9.9.9.2" })).status, 400); // Amsterdam
+    assert.equal((await post("/historic-maps", { bbox: [0, 0, "1", 1] }, { ip: "9.9.9.2" })).status, 400);
+    assert.equal((upstreamCalls.historic || []).length, n0);
+    for (let i = 0; i < 3; i++) assert.equal((await post("/historic-maps", { bbox: [-3.61, 55.97, -3.59, 55.98] }, { ip: "9.9.9.3" })).status, 200);
+    assert.equal((await post("/historic-maps", { bbox: [-3.61, 55.97, -3.59, 55.98] }, { ip: "9.9.9.3" })).status, 429);
   });
 
   await t("FIRMS: checks inputs, and its own daily limit (3)", async () => {

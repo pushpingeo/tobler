@@ -6,7 +6,7 @@
 import { sampledAnswers, sampledOf, completeWithinKm, completenessOf } from "./query.js";
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { localise } from "./units.js";
-import { isOnSite, relationPart as relOf, entityRelation, zonesAtSite, partDistancesKm } from "./relation.js";
+import { isOnSite, relationPart as relOf, entityRelation, zonesAtSite, partDistancesKm, ADJACENT_KM } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
 import { REASONS, statementOf, line as statementLine, sampledWords, sameAnswer } from "./statement.js";
 import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
@@ -150,7 +150,7 @@ const base = (plan) => {
     ...(plan.reach_steps ? { reach_steps: plan.reach_steps } : {}) };
 };
 const srcOf = (plan, extra = {}, s = plan.source || {}) => {
-  return { region: s.region || null, ...(s.atlas_id ? { atlas_id: s.atlas_id } : {}), ...(s.tool ? { tool: s.tool } : {}),
+  return { region: s.region || null, ...(s.atlas_id ? { atlas_id: s.atlas_id } : {}), ...(s.service ? { service: s.service } : {}), ...(s.tool ? { tool: s.tool } : {}),
     dataset: extra.dataset || s.record?.title || null, publisher: extra.publisher || s.record?.publisher || null,
     licence: extra.licence || s.record?.licence || null, ...(extra.checked_at ? { checked_at: extra.checked_at } : {}), ...(extra.query ? { query: extra.query } : {}) };
 };
@@ -241,7 +241,9 @@ export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
     ];
   }
   if (around.length) out.around = around.length;
-  const adjacent = rest.filter((f) => f.relation === "adjacent").length;
+  // "Next to the site" only where the layer's positions support it: a historic map label (precision 150 m, 9 Dec) 30 m
+  // off isn't said to be next to the site; its distance reads "within 150 m" instead.
+  const adjacent = rest.filter((f) => f.relation === "adjacent" && !(f.precision_m > ADJACENT_KM * 1000)).length;
   if (adjacent) out.adjacent = adjacent;
   // Nearest: something on the site first, then the closest off it.
   const near = [...onSite].sort(nearer)[0] || [...rest].sort(nearer)[0] || [...around].sort(nearer)[0];
@@ -251,7 +253,7 @@ export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
 }
 
 // The layer a source reads, as identity sees it (js/identity.js): two bindings of one atlas record are one layer.
-export const layerOf = (src = {}) => (src.atlas_id ? `atlas:${src.atlas_id}` : src.osm ? `osm:${src.osm}` : `src:${src.region || src.label || "?"}`);
+export const layerOf = (src = {}) => (src.atlas_id ? `atlas:${src.atlas_id}` : src.service ? `svc:${src.service}` : src.osm ? `osm:${src.osm}` : `src:${src.region || src.label || "?"}`);
 // What a check reports for a source's layer: items are counted; lines are counted by name or strand; a network layer
 // (present, nearest, share of the site) is written in the config and waits for the statement step. A binding's own kind
 // wins over the check's default; items when neither says.

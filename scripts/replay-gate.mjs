@@ -15,6 +15,7 @@ import { loadCore, createCore } from "../js/core.js";
 import { withManifest, anthropicBody, PRIVATE_DIR } from "./private-skills.mjs";
 import { atlasCall } from "./atlas-client.mjs";
 import { firmsCall } from "./firms-client.mjs";
+import { historicMapsCall } from "./historic-maps-client.mjs";
 import { CONFIG } from "../js/config.js";
 import { encodeRun, slimRun, shareCode } from "../js/share.js";
 import { scoreSite, regressions, gateReport, belowThreshold } from "./replay-score.mjs";
@@ -94,6 +95,7 @@ async function screenSite(site) {
   const host = {
     ref, headers: UA, list, epsg: offline ? null : epsgCall,
     firms: process.env.FIRMS_MAP_KEY ? firmsCall : null,
+    historicMaps: offline ? null : process.env.HISTORICAL_MAPS_API_KEY ? historicMapsCall : null,
     transformationChoice: () => "choose", esriLicence: () => false, nonCommercial: () => false,
     fetchFn: offline ? async () => { throw new Error("offline"); } : (url, opts = {}) => fetch(url, { ...opts, headers: { ...UA, ...(opts.headers || {}) } }),
     atlas: offline ? async () => { throw new Error("offline"); } : process.env.ATLAS_MCP_KEY ? (tool, args) => atlasCall(tool, args) : null,

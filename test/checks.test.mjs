@@ -46,11 +46,13 @@ await test("the catalogue: twelve topics plus Indigenous Peoples for global work
     if (c.answer === "value_at_site") assert.equal(c.reach_km, null, `${c.id}: values read the site`);
     else for (const s of ["local", "regional", "global"]) assert.ok(s in c.reach_km, `${c.id}: reach at ${s}`);
     for (const s of c.sources) {
-      assert.ok(s.atlas_id || s.tool || s.osm || s.pending || s.policy, `${c.id}: each source is an atlas layer, a tool, an OpenStreetMap kind, a policy or pending`);
+      assert.ok(s.atlas_id || s.service || s.tool || s.osm || s.pending || s.policy, `${c.id}: each source is an atlas layer, a keyed service, a tool, an OpenStreetMap kind, a policy or pending`);
       // A policy line (9 Dec: Green Belt in Wales and Northern Ireland) answers "none" from a plan, so it names the plan.
       if (s.policy) { assert.ok(!s.atlas_id && !s.osm && !s.pending, `${c.id}: a policy line is only that`); assert.ok(s.record?.title && s.record?.publisher && s.record?.licence, `${c.id}: a policy line names its plan`); }
       // OpenStreetMap's completeness varies by place, so it never decides a topic on its own (24 Nov).
       if (s.osm) { assert.ok(OSM_KINDS[s.osm], `${c.id}: OpenStreetMap kind ${s.osm} is known`); assert.equal(c.must, false, `${c.id}: an OpenStreetMap check is never a must`); }
+      // A keyed service outside the atlas (9 Dec: the historic maps) is one js/datatools.js knows how to ask, with its record.
+      if (s.service) { assert.ok(["historic-maps"].includes(s.service), `${c.id}: service ${s.service} is known`); assert.ok(!s.atlas_id && !s.osm, `${c.id}: a service line is only that`); assert.ok(s.record?.title && s.record?.publisher && s.record?.licence && s.record?.as_of, `${c.id}: record kept`); }
       if (s.atlas_id) { assert.match(s.atlas_id, /^[0-9a-f]{16}$/); assert.ok(s.record?.title && s.record?.publisher && s.record?.licence && s.record?.as_of, `${c.id}: record kept`); }
     }
   }

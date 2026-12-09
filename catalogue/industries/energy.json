@@ -11,7 +11,7 @@
      "about": "An early contaminated-land look: the open records on and around the site, set out as sources, pathways and receptors, with what a full desk study would add.",
      "scale": "local",
      "groups": [
-      {"id": "sources", "label": "Potential sources", "checks": ["ground.landfill", "ground.mining-waste", "ground.council-records", "ground.ni-land-use", "air.permitted-sites", "water.pollution-incidents", "hazards.coal-mining", "ground.us-superfund", "ground.us-cleanup", "air.us-emission-sources", "water.us-discharges"]},
+      {"id": "sources", "label": "Potential sources", "checks": ["ground.landfill", "ground.mining-waste", "ground.council-records", "ground.ni-land-use", "ground.gb-land-use", "air.permitted-sites", "water.pollution-incidents", "hazards.coal-mining", "ground.us-superfund", "ground.us-cleanup", "air.us-emission-sources", "water.us-discharges"]},
       {"id": "pathways", "label": "Pathways", "checks": ["water.source-protection", "water.flood-zones", "water.surface-water", "ground.peat"]},
       {"id": "receptors", "label": "Receptors", "checks": ["community.homes", "community.schools", "community.health-care", "bio.national-sites", "bio.sac", "bio.spa", "bio.ramsar", "community.radon"]}
      ],

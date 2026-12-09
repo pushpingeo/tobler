@@ -12,6 +12,7 @@ import { relationFields, isOnSite } from "./relation.js";
 import { minOf } from "./arrays.js";
 import { filterKeeps } from "./layerfilter.js";
 import { isProperFrom } from "./identity.js";
+import { historicMapsIn, boxAround, categoryWords } from "./historicmaps.js";
 
 // Fault 63: the atlas's fetch_features (ArcGIS REST) simplifies to a thousandth of the box's width in degrees. These
 // estimate it in metres (north–south, the larger) until the atlas says what it used (docs/atlas-requests.md, 5 Dec).
@@ -111,7 +112,17 @@ function noneYet(g, p, filter, { below_km = 0, on_site = false } = {}) {
   return !ds.some((k) => k <= below_km + 1e-9) || (on_site && !ds.some((k) => k <= 1e-9));
 }
 
-// host: { atlas(tool, args), firms({source, bbox, days}) → GeoJSON, trusted (catalogue/trusted.json), esriLicence() → bool,
+// What the analyst and the evidence keep from a historic map record: what the map showed, when, how it was read and
+// how close its position is. Never the position itself (invariant 3).
+const HISTORIC_KEEP = ["category", "concern", "status", "map", "years", "position_of", "accuracy_m", "reader", "review", "map_tile"];
+function historicExtra(p) {
+  const out = {};
+  for (const k of HISTORIC_KEEP) if (p[k] != null && p[k] !== "") out[k] = p[k];
+  return out;
+}
+
+// host: { atlas(tool, args), firms({source, bbox, days}) → GeoJSON, historicMaps({ bbox }) → the historic maps API's
+//         answer (js/historicmaps.js), trusted (catalogue/trusted.json), esriLicence() → bool,
 //         resolve(ref) → { feature, lonlat, label }, area(ref) → { bbox, label } | null,
 //         keep(candidate) → id, onCandidates(list), now() }
 export function createDataTools(host) {
@@ -298,8 +309,16 @@ export function createDataTools(host) {
       const within = Math.max(0, Math.min(50, within_km ?? (isPoint ? 10 : 0)));
       const checkedAt = host.now ? host.now() : new Date().toISOString();
       const head = { dataset: d.title, publisher: d.publisher, ...(d.service || trustedPublisher.test(d.publisher || "") ? { trusted: true } : {}), licence: lic.short, licence_class: lic.class, checked_at: checkedAt, place: p.label, within_km: within };
-      let g, extra = {};
-      if (d.service?.access?.type === "firms") {
+      let g, extra = {}, svcCapped = null;
+      if (d.service?.access?.type === "historic-maps") {
+        // Old Ordnance Survey maps of Great Britain (js/historicmaps.js): the site grown by the reach, in tiles.
+        if (!host.historicMaps) return { ...head, not_checked: "The historic maps service isn't connected here." };
+        const h = await historicMapsIn(host.historicMaps, boxAround(p.feature, within));
+        if (h.not_checked) return { ...head, not_checked: `${h.not_checked} Report it as not checked, not as nothing found.` };
+        g = { features: h.features, returned: h.features.length, ...(h.capped ? { may_be_more: true } : {}) };
+        extra = { sources_read: h.sources_read, attribution: h.credit.join(" "), ...(h.caution ? { caution: h.caution } : {}), ...(h.partly ? { partly_checked: h.partly } : {}) };
+        svcCapped = h.capped || null;
+      } else if (d.service?.access?.type === "firms") {
         const f = await fetchFirms(d, p, within, days);
         if (f.not_checked) return { ...head, not_checked: f.not_checked };
         g = { features: f.features, returned: f.features.length };
@@ -340,7 +359,15 @@ export function createDataTools(host) {
         }
         let c, nameFrom;
         try {
-          if (d.service) {
+          if (d.service?.access?.type === "historic-maps") {
+            // A record's name is the label as printed ("Gas Works", "Old Quarry"): a description, never a proper name
+            // (the binding's name_is_label), shown and never matched. The map tile goes with it as its evidence link.
+            const pr = f.properties || {};
+            nameFrom = "description";
+            c = candidate({ name: tidyName(pr.label || categoryWords(pr.category)), type: categoryWords(pr.category), geometry: f.geometry,
+              source: { id: "service", service: d.service.key, title: d.title, publisher: d.publisher, licence: d.licence, authoritative: false, ...(pr.map_tile ? { url: pr.map_tile } : {}) } });
+            if (pr.id != null) c.fid = { field: "id", value: pr.id };
+          } else if (d.service) {
             nameFrom = "title";
             c = candidate({ name: d.service.title.split(",")[0], type: d.title, geometry: f.geometry, source: { id: "trusted", key: d.service.key, title: d.title, publisher: d.publisher, licence: d.licence, authoritative: true } });
           } else {
@@ -360,7 +387,7 @@ export function createDataTools(host) {
         if (around) { c.around_site = true; c.area_km2 = Math.round(around); }
         // How it sits against the site: on it, crossing its edge, next to it (js/relation.js). Sites with an outline.
         else Object.assign(c, relationFields(p.feature.geometry, f.geometry, dist));
-        c.extra = keyAttributes(f.properties || {});
+        c.extra = d.service?.access?.type === "historic-maps" ? historicExtra(f.properties || {}) : keyAttributes(f.properties || {});
         for (const k of fields) if (f.properties?.[k] != null && f.properties[k] !== "") c.extra[k] = f.properties[k];
         found.push(c);
       }
@@ -392,6 +419,7 @@ export function createDataTools(host) {
         // stopped short of it and couldn't page further, or a hosted copy read only some tiles), for the wide box or
         // the near one; or, from an older atlas, exactly the limit came back. The features are then a sample in the
         // server's order, not the nearest N (lesson 4), and counts show "+".
+        ...(svcCapped ? { capped: svcCapped } : {}),
         ...(!d.service && (returned >= lim || g.may_be_more || extra.outline_detail?.near_may_be_more)
           ? { capped: returned >= lim ? `The service returned its ${lim}-feature limit for this box, so there may be more.` : `The service returned ${returned} features for this box and says there may be more (its own page limit, or a hosted copy read in part).` } : {}),
         // Asked again close in (the query, Rob 8 Dec): everything the service holds within this distance came back.

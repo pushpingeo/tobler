@@ -23,7 +23,9 @@ isn't built.
   - **Practice** (`practice` in a country's file, keyed by where the site is): reach and must, with why and source;
     applied at run time second, after Tobler's default (`js/reach.js` `resolveReaches`; each step is recorded in the
     check's `reach_steps`). Only a file with a `country` has practice.
-  - **Bindings and gaps** (keyed by where the data is: `uk.json`, `world.json`, `eu.json`, `us.json`): a layer has an
+  - **Bindings and gaps** (keyed by where the data is: `uk.json`, `world.json`, `eu.json`, `us.json`): a layer is an
+    atlas record (`atlas_id`), an OpenStreetMap kind (`osm`) or a keyed service outside the atlas (`service`, 9 Dec:
+    `historic-maps`, asked by `js/datatools.js` through the Worker, its record held in the binding); it has an
     `id` (`<file>.<check>.<region>`), `role` (`primary` or `supplementary`) and `fields` (`name`, `code`, `class`,
     `keep`); a gap (no layer yet) is `pending`, with `ask` where there's a body to ask. A check's lines are read file
     by file in `bound_in` order, each file's layers before its gaps; a new file in `bound_in` needs lines there.

@@ -43,6 +43,24 @@ async function callWorker(tool, args) {
   return j.result.structuredContent;
 }
 
+// Past land uses from old Ordnance Survey maps (the lab's historic maps API, 9 Dec) through the Worker, which holds its
+// key: { bbox } → the API's answer (js/historicmaps.js). Remembered for the session like atlas answers.
+export async function historicMapsViaWorker(args) {
+  const key = `historic|${JSON.stringify(args)}`;
+  if (memory.has(key)) return memory.get(key);
+  const p = (async () => {
+    const r = await fetch(CONFIG.proxyUrl.replace(/\/$/, "") + "/historic-maps", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(args), signal: AbortSignal.timeout(30000),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.message || `The historic maps service answered ${r.status}`);
+    return j;
+  })();
+  memory.set(key, p);
+  p.catch(() => memory.delete(key));
+  return p;
+}
+
 // NASA FIRMS detections through the Worker, which holds the FIRMS key. Remembered for the session like atlas answers.
 export async function firmsViaWorker(args) {
   const key = `firms|${JSON.stringify(args)}`;

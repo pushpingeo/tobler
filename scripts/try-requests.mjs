@@ -17,6 +17,7 @@ import { evidenceOf } from "../js/ntrrun.js";
 import { loadCore, createCore, conversationSkillNames } from "../js/core.js";
 import { siteChange, runLines } from "../js/outofdate.js";
 import { firmsCall } from "./firms-client.mjs";
+import { historicMapsCall } from "./historic-maps-client.mjs";
 
 const UA = { "User-Agent": "tobler-try/1.0 (+https://github.com/pushpingeo/tobler)" };
 const ref = R.createReference(async (n) => JSON.parse(readFileSync(`data/ref/${n}.json`, "utf8")));
@@ -64,6 +65,7 @@ for (const conv of convs) {
   const host = {
     ref, headers: UA, list,
     firms: process.env.FIRMS_MAP_KEY ? firmsCall : null,
+    historicMaps: process.env.HISTORICAL_MAPS_API_KEY ? historicMapsCall : null,
     epsg: epsgCall,
     transformationChoice: () => (process.env.TRANSFORMATION_CHOICE === "ask" ? "ask" : "choose"),
     esriLicence: () => process.env.ESRI_LICENCE === "yes",

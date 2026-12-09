@@ -132,10 +132,10 @@
     "contamination.html": {
       "generated": "the checks by group, the conclusions and what a full study adds are worked out in the page from catalogue/industries/energy.json and catalogue/config/checks.json",
       "sources": {
-        "catalogue/industries/energy.json#skills_offered": "ec5998ff7830",
-        "private:skills/contamination-desk-study/SKILL.md#version": "487ee8814caf"
+        "catalogue/industries/energy.json#skills_offered": "a3246701be81",
+        "private:skills/contamination-desk-study/SKILL.md#version": "bb026a29b679"
       },
-      "reviewed": "2026-12-08"
+      "reviewed": "2026-12-09"
     },
     "outputs.html": {
       "sources": {
