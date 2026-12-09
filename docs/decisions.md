@@ -4,6 +4,30 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~23:00): moving the map between places (Rob's log, 21:39)
+
+- **Fault:** after a held wind farm screen, "zoom me to clapham in london" moved the map, but "now to Edinburgh in
+  scotland" didn't: `show_area` held the view whenever any place existed (the site was 500 km off screen) and only
+  moved on a listed verb. The reply then said the map "stayed on the wind farm site", a guess.
+- **Changed:** the guard holds only while a place is **in view** (`host.view()`; without a map, MCP and the gate,
+  every place counts as in view, as before). "now/over/back/next to X", "head to", "jump to", "switch to" count as
+  asking. A held view returns `map_shows` (the places in view). The tool description prefers a candidate with an
+  outline or extent over a centre-only one (live: Edinburgh now goes to the City of Edinburgh outline, not the
+  Wikidata point).
+- **The reminder:** every reply after the move ended "the wind farm screen is still waiting for your go-ahead". A
+  summary fact (the card stays on screen, the person was told) and a prompt line in `tobler-skills` (don't remind of
+  something waiting on a card) didn't stop it in live replays. **Code now writes the reply when `show_area` moves the
+  map** (`finishTurn`, soft: a line the analyst wrote in the same step is kept), and the turn ends: "The map is on X,
+  about N km across. Draw the site there, or name a street, postcode or neighbourhood and roughly how big it is." A
+  held view still goes back to the analyst. Rob: "whatever you think best". The cost: no model touches on those
+  turns (why this Clapham). The prompt line stays; it's general and harmless.
+- **Replays didn't match the page:** `try-requests` left the "Asked for and waiting" lines out of the summary, so a
+  replay couldn't show how the analyst treats a held plan. Now sent as the page sends them.
+- **Tested:** `npm test`; `worker/` tests with the private repo; `browser-showarea` 20/20 desktop and phone (a new
+  case: no place in view, a bare name moves the map); live replays: Clapham, Edinburgh and the held screen's "yes"
+  (it ran), and north London then "a 2 hectare site near Finsbury Park station" (made). No gate: screening answers
+  don't change.
+
 ## 9 Dec 2026 (~22:40): the gate losing the OpenStreetMap copy: found, and one more try (robustness pass)
 
 - **Found** (`tobler-skills` `eval/replay/runs/`, every gate since 7 Dec): R1 Lethen, the first site of every gate,
