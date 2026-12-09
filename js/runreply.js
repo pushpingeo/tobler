@@ -210,6 +210,14 @@ export function finishTurn(screening, { cards = false } = {}) {
     }
     // Layers brought in after a run (or the offer declined): what came back, written in code.
     if (name === "bring_in_layers") return bringInReply(out);
+    // The map moved (9 Dec): code says where it is and what next, and the turn ends. Left to the analyst, every such
+    // reply carried a reminder of a held plan whose card was on screen anyway, which a prompt line didn't stop. Soft:
+    // a line the analyst wrote in the same step (why this Clapham) is kept. Not moved: the analyst offers to move it.
+    if (name === "show_area" && out.map_moved) {
+      const across = out.about_km_across != null ? `, about ${U.dist(out.about_km_across)} across` : "";
+      const own = out.view_sized_by === "the place itself";
+      return { text: `The map is on ${out.showing}${across}.${own ? "" : " Draw the site there, or name a street, postcode or neighbourhood and roughly how big it is."}`, soft: true };
+    }
     // Buttons are on screen: the turn ends here, so nothing runs or gets built until the person picks.
     if (BUTTONS[name] && !out.not_available) return { text: BUTTONS[name](out, input), soft: true };
     return null;

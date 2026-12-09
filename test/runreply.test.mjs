@@ -237,4 +237,20 @@ await test("a rerun says what changed, and when nothing underneath did, that it'
   assert.match(t, /\n\nCompared with R1: Decision: was progress with targeted investigation, now major issue\. .* not in the data\.\n\n/);
 });
 
+
+await test("show_area: a move ends the turn with code's line; a held view or a place leaves or trims it (9 Dec)", async () => {
+  const fin = finishTurn(null);
+  const moved = fin("show_area", { area: "C14" }, { map_moved: true, showing: "City of Edinburgh", about_km_across: 23, view_sized_by: "its published outline" });
+  assert.equal(moved.soft, true);
+  assert.match(moved.text, /^The map is on City of Edinburgh, about 23 km across\. Draw the site there/);
+  assert.doesNotMatch(moved.text, /waiting|go-ahead/);
+  assert.equal(fin("show_area", {}, { map_moved: false, area: "Edinburgh", map_shows: ["Site 1"] }), null, "held: the analyst offers to move it");
+  assert.equal(fin("show_area", {}, { map_moved: true, showing: "Area 1", about_km_across: 2.1, view_sized_by: "the place itself" }).text, "The map is on Area 1, about 2.1 km across.");
+  // Through runTurn: the analyst's own line in the same step is kept; with none, code's line is the reply.
+  const calls = [{ stop_reason: "tool_use", content: [{ type: "tool_use", id: "a", name: "show_area", input: { area: "C14" } }], usage: {} }];
+  const r = await runTurn({ prompt: "", messages: [], tools: [], callClaude: async () => calls.shift(), exec: async () => ({ map_moved: true, showing: "Leeds", about_km_across: 12, view_sized_by: "its published outline" }), finish: fin });
+  assert.equal(r.stopReason, "finished_in_code");
+  assert.match(r.text, /^The map is on Leeds, about 12 km across\./);
+});
+
 console.log(`${passed} run reply tests passed`);

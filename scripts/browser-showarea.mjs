@@ -51,7 +51,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(v.e - v.w < 3, `${label}: and not much more than the area (${(v.e - v.w).toFixed(2)}° wide)`);
   check((await page.evaluate(() => window.__ws.host.places().length)) === 0 && !(await page.$(".shape")), `${label}: nothing was placed`);
   const said = await page.evaluate(() => document.getElementById("conv")?.textContent || document.body.textContent);
-  check(/The map is on north London/.test(said), `${label}: the reply says where the map is`);
+  check(/The map is on north London/i.test(said), `${label}: the reply says where the map is`);
   await page.screenshot({ path: `/tmp/showarea-${label}.png` });
   // A place on the map, far away: a vague area in the next message doesn't take the person's view.
   await page.evaluate(() => {
