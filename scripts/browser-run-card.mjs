@@ -166,14 +166,26 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(1200);
   const pr = await page.evaluate(() => ({ title: document.querySelector(".progress-title")?.textContent || "", step: document.querySelector(".progress-step")?.textContent || "",
     width: parseFloat(document.querySelector(".progress-bar span")?.style.width || "0"), one: !document.getElementById("activity").classList.contains("busy") && !document.querySelector("#activity .activity-text").textContent && !!document.querySelector(".progress .pulse") }));
-  check(/usually takes about/.test(pr.title) && /\d+\u00a0s so far/.test(pr.step) && /of \d+ done/.test(pr.step) && pr.width > 0, `${label}: progress shown while screening (${pr.title.slice(0, 60)} | ${pr.step.slice(0, 50)} | ${pr.width}%)`);
+  check(/usually takes about/.test(pr.title) && /\d+\u00a0s so far/.test(pr.step) && pr.width > 0, `${label}: progress shown while screening (${pr.title.slice(0, 60)} | ${pr.step.slice(0, 50)} | ${pr.width}%)`);
   check(pr.one, `${label}: one indicator while a screen runs: the card's pulse, no activity line or globe under it`);
   const big = await page.evaluate(() => { const p = document.querySelector(".progress .pulse"); if (!p) return null; const r = p.getBoundingClientRect(); return { w: r.width, anim: getComputedStyle(p.querySelector(".ring")).animationName }; });
   check(big && big.w >= 24 && big.anim === "buffer-ring", `${label}: the larger buffer pulse beside the progress title, animated (${JSON.stringify(big)})`);
   check(!/\b[CD]\d+\b/.test(pr.step), `${label}: no internal ids in the progress line (${pr.step.slice(0, 50)})`);
+  // While the model judges (9 Dec): what the checks found is already on the map, the card says how many checks were read
+  // and that the judging is still to come, and nothing yet looks like a finished run (no run card, no flags).
+  await page.waitForSelector(".progress-found", { timeout: 20000 });
+  const im = await page.evaluate(() => { const ws = window.__ws; const i = ws.interim(); const onMap = ws.map.getSource("findings")?._data?.features?.length ?? ws.map.getSource("findings")?.serialize?.().data?.features?.length ?? null;
+    return { interim: !!i, flags: i?.record.tobler_run.flags.length, evidence: i ? i.record.features.filter((f) => f.properties.role === "evidence").length : 0, onMap,
+      found: document.querySelector(".progress-found")?.textContent || "", step: document.querySelector(".progress-step")?.textContent || "", card: !!document.querySelector(".run"), key: !document.getElementById("key")?.hidden }; });
+  check(im.interim && im.flags === 0 && im.evidence > 0 && im.onMap > 0 && !im.card, `${label}: before the judgement, the checks' findings are on the map and there's no run card yet (${im.evidence} evidence rows, ${im.onMap} drawn)`);
+  check(/^\d+ checks read: \d+ found something, \d+ found nothing(, \d+ not checked)?\. What was found is on the map\.$/.test(im.found) && /^Now judging which findings matter · \d+\u00a0s so far/.test(im.step), `${label}: the card says what was read and that the judging is still to come (${im.found} | ${im.step})`);
+  if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.add("collapsed"));
+  await page.screenshot({ path: `/tmp/ux-${label}-judging-map.png` });
+  if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
   await page.$eval(".progress", (e) => e.scrollIntoView({ block: "end" }));
   await page.screenshot({ path: `/tmp/ux-${label}-progress.png` });
   await page.waitForSelector(".run .flag", { timeout: 30000 });
+  check(await page.evaluate(() => window.__ws.interim() === null && window.__ws.runs.size === 1), `${label}: when the run lands it takes the interim one's place`);
   check(await page.evaluate(() => !document.querySelector(".progress") && /^R1 · \d/.test(document.querySelector(".run .meta").textContent) && !/method/.test(document.querySelector(".run .meta").textContent) && /took \d+ s/.test(document.querySelector(".run .meta").title)), `${label}: progress gone; the card shows the run and time, the method and timing on hover`);
   await page.waitForTimeout(300);
   const lg = logs.find((l) => /Screen/.test(l.body.log?.user || ""));
@@ -496,7 +508,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForSelector("#settings[open]");
   check(await page.evaluate(() => !document.querySelector("#settings .links") && !document.querySelector('#settings a[href="lab.html"]')), `${label}: no links at the foot of Settings (Rob, 22 Nov)`);
   const about = await page.evaluate(() => document.querySelector("#settings p.about").textContent);
-  check(about === "Tobler does the desk screening before the desk study: what's on or near a site, who says so, and what still needs checking.", `${label}: About says what Tobler does, in Rob's words, with no "Coming next"`);
+  check(about === "Tobler does the desk screening before the desk study: what's on or near a site, who says so, and what still needs checking. Documentation: how Tobler works", `${label}: About says what Tobler does, in Rob's words, with a link to the documentation and no "Coming next"`);
   const ind = await page.evaluate(() => [...document.querySelectorAll('#settings select[name="industry"] option')].map((r) => `${r.value}:${r.selected ? "on" : ""}:${r.disabled ? "soon" : ""}`));
   check(ind.join(",") === "energy:on:,construction::soon,infrastructure::soon,property::soon,mining::soon,data-centres::soon", `${label}: Settings → Industry: Environment and Energy chosen, the five sectors coming soon (${ind.join(", ")})`);
   check(await page.evaluate(() => document.querySelector("#settings .industry-about").textContent.length > 10 && /coming soon/.test(document.querySelector('#settings option[value="mining"]').textContent)), `${label}: Industry is a dropdown with the chosen one's description under it`);

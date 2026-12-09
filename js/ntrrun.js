@@ -350,8 +350,27 @@ export async function runScreening(args) {
   await gatherChecks(run);
   await fetchChecks(run);
   traceChecks(run);
+  announceChecks(run);
   await judge(run);
   return settleRecord(run);
+}
+
+// What code alone knows once the checks are traced, before the model has judged (9 Dec): the record as settleRecord
+// would write it with no flags, marked `interim`. The page draws it while the judgement is awaited (a HAR on 9 Dec:
+// 3.5 s of fetching, 28 s of model). Made only when a host asks (the event carries a function), from a copy of the run,
+// so the gate, MCP and the finished record are untouched by it. A screen only: a study and a budget have their own shapes.
+const NO_JUDGEMENT = { json: { flags: [], data_gaps: [], checked: [] }, summary: "" };
+export async function interimRecord(run) {
+  const record = await settleRecord({ ...run, parsed: NO_JUDGEMENT, usage: { input_tokens: 0, output_tokens: 0 }, repaired: false, debug: {}, budgetOut: null });
+  record.tobler_run.interim = true;
+  delete record.tobler_run.not_raised;
+  record.tobler_run.data_gaps = [];
+  return record;
+}
+function announceChecks(run) {
+  if (run.study || run.budget) return;
+  const held = { ...run };
+  try { run.onEvent({ type: "checks_done", record: () => interimRecord(held) }); } catch { /* a preview never stops a run */ }
 }
 
 // A check's plan that is answered by a tool (boundaries, depth, elevation, traffic) and has no answer yet.

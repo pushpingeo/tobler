@@ -231,7 +231,9 @@ export function showRun(record) {
   paintRun(entry);
   if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
   else $("conversation").append(card);
-  showRunOnMap(record);
+  // Its findings may already be on the map from before the judgement (ws/progress.js showInterim): then the view the
+  // person has moved to in the meantime is left alone.
+  showRunOnMap(record, { fit: W.interim?.record.tobler_run.id !== r.id });
   // Older cards step back when a run lands (the cold UX review, 1 Dec; Rob: yes): the place's earlier run cards and
   // its own card fold to their header and one line. Nothing is removed, and a tap on the header opens one again.
   for (const e of runs.values()) if (e !== entry && e.record.tobler_run.place_id === r.place_id) setFold(e.card, true);

@@ -161,6 +161,31 @@ await test("parseResult takes the last JSON block and keeps the summary above it
   assert.equal(parseResult("no json here").json, null);
 });
 
+await test("the interim record: what code knows before the model judges, and asking for it changes nothing (9 Dec)", async () => {
+  const d = chooseAsset(table, { asset_type: "oil-gas-field", offshore: true });
+  const args = () => ({ broughtIn: BROUGHT, host: host(), site, asset: d, skill, callClaude: standardScript(), model: "claude-haiku-5-5", runId: "R1",
+    inputs: { asset_type: "oil-gas-field", asset_label: "offshore oil or gas field", asset_assumed: true }, now: () => "2026-11-18T05:00:00Z" });
+  const plain = await runScreening(args());
+  let interimP = null, modelCalledBefore = null, calls = 0;
+  const a = args(); const model = a.callClaude;
+  const asked = await runScreening({ ...a, callClaude: (...x) => { calls++; return model(...x); },
+    onEvent: (ev) => { if (ev.type === "checks_done") { modelCalledBefore = calls; interimP = ev.record(); } } });
+  const interim = await interimP;
+  // It arrives before the model is asked, holds every check and evidence row the finished run holds, and no judgement.
+  assert.equal(modelCalledBefore, 0);
+  assert.equal(interim.tobler_run.interim, true);
+  assert.deepEqual(interim.tobler_run.flags, []);
+  assert.equal(interim.tobler_run.summary, "");
+  assert.deepEqual(interim.tobler_run.checks, asked.tobler_run.checks);
+  assert.deepEqual(interim.features.map((f) => f.properties.fid), asked.features.map((f) => f.properties.fid));
+  assert.deepEqual(interim.tobler_run.checked, asked.tobler_run.checked);
+  // Asking for it leaves the finished record exactly as a run that never asked.
+  // (Wall-clock fields aside: a tool's own time and the moment a source was read.)
+  const still = (rec) => JSON.parse(JSON.stringify(rec, (k, v) => (k === "ms" || k === "checked_at" ? undefined : v)));
+  assert.deepEqual(still(asked), still(plain));
+  assert.equal(asked.tobler_run.interim, undefined);
+});
+
 let record;
 await test("sealed run: each check to its own reach, brought-in layers to the furthest, records evidence with provenance, traces flags, reports what failed", async () => {
   atlasCalls.length = 0;

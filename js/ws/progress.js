@@ -2,6 +2,8 @@
 import { activityFor } from "../converse.js";
 import { W, $, store } from "./state.js";
 import { el, activity } from "./chat.js";
+import { showRunOnMap, clearFindings } from "./map.js";
+import { statementOf } from "../statement.js";
 
 // ---- screening progress: how long it usually takes, and where it's got to ----------------------
 // A screen takes a minute or two, so the reply shows it at once: an estimate from this browser's recent screens
@@ -40,10 +42,35 @@ function startProgress(ev) {
   activity("");
   paintProgress();
 }
+// The checks are read and the model hasn't judged yet (9 Dec): what code found goes on the map and the card says so,
+// so the wait for the judgement isn't a blank one. Nothing here is a flag: the words say "found", never "matters".
+// The finished run replaces it (showRunOnMap drops W.interim for any other record).
+export function interimWords(record) {
+  const sts = (record.tobler_run.checks || []).map((c) => statementOf(c));
+  const n = (state) => sts.filter((s) => s.state === state).length;
+  const [found, none, not] = [n("found"), n("none"), n("not_checked")];
+  const s = (k) => (k === 1 ? "" : "s");
+  return `${sts.length} check${s(sts.length)} read: ${found} found something, ${none} found nothing${not ? `, ${not} not checked` : ""}. What was found is on the map`;
+}
+async function showInterim(ev, p) {
+  try {
+    const record = await ev.record();
+    // The run may have landed, or another started, while the record was being put together.
+    if (W.progress !== p || !p.box.isConnected) return;
+    W.interim = { record, km: record.tobler_run.assessed_within_km };
+    showRunOnMap(record);
+    p.judging = true;
+    p.found = interimWords(record);
+    p.step = "Now judging which findings matter";
+    p.box.classList.add("judging");
+    paintProgress();
+  } catch { /* a preview never stops a run */ }
+}
 export function progressEvent(ev) {
   if (ev.type === "screen_start") return startProgress(ev);
   const p = W.progress;
   if (!p) return;
+  if (ev.type === "checks_done") return void showInterim(ev, p);
   if (ev.type === "baseline") { p.base = ev.layers + 1; p.step = "Checking the must-check layers and boundaries"; }
   if (ev.type === "tool" && ev.baseline) p.baseDone++;
   // The run's own steps go on the card, not on the activity line under the conversation: one indicator at a time.
@@ -62,13 +89,16 @@ function paintProgress() {
   if (!p?.box.isConnected) return;
   const secs = (Date.now() - p.t0) / 1000;
   // Steps: the baseline is about a fifth; the analyst usually takes 5 to 8 rounds; writing up is the last bit.
-  const stepFrac = p.writing ? 0.92 : p.round ? 0.2 + 0.65 * (1 - Math.exp(-p.round / 3)) : p.base ? 0.2 * (p.baseDone / p.base) : 0.02;
+  const stepFrac = p.writing ? 0.92 : p.judging ? 0.3 : p.round ? 0.2 + 0.65 * (1 - Math.exp(-p.round / 3)) : p.base ? 0.2 * (p.baseDone / p.base) : 0.02;
   const frac = Math.min(0.96, Math.max(stepFrac, 0.9 * Math.min(1, secs / p.est) * (p.writing ? 1 : 0.9)));
   p.box.querySelector(".progress-bar span").style.width = `${Math.round(frac * 100)}%`;
   p.box.querySelector(".progress-bar").setAttribute("aria-valuenow", String(Math.round(frac * 100)));
   const over = secs > p.est * 1.3;
   // "12 of 29 layers" while the must-check layers are being read; the time so far, its unit kept on the same line.
   const count = p.base && !p.round && !p.writing && p.step.startsWith("Checking the must-check") ? `: ${Math.min(p.baseDone, p.base)} of ${p.base} done` : "";
+  { let f = p.box.querySelector(".progress-found");
+    if (p.found && !f) { f = el("p", "", "progress-found"); p.box.querySelector(".progress-bar").before(f); }
+    if (f) f.textContent = `${p.found}.`; }
   p.box.querySelector(".progress-step").textContent = `${p.step}${count} · ${Math.round(secs)}\u00a0s so far${over ? " · taking longer than usual: busy areas need more searches" : ""}`;
 }
 // record: the finished run (its time is kept for the next estimate), or null when the turn failed.
@@ -77,6 +107,8 @@ export function stopProgress(record) {
   if (!p) return;
   clearInterval(p.timer);
   W.progress = null;
+  // A run that failed leaves nothing on the map that looks like one.
+  if (!record && W.interim) { W.interim = null; clearFindings(); }
   if (record) {
     const secs = Math.round((Date.now() - p.t0) / 1000);
     record.tobler_run.screen_seconds = secs;

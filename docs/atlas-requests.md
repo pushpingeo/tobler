@@ -4,6 +4,37 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **9 Dec: the OpenStreetMap copy's outline has a gap along every English county border.** Found from a tester's
+  wind farm near Doncaster (7 Dec): all 13 OpenStreetMap kinds went to public Overpass, which was down, and five checks
+  came back not checked. The copy never failed; Tobler never asked it.
+
+  The cause is the `outline` in `uk.json` (release 2026-11-29). It's one polygon with 212 holes. One is the Irish Sea.
+  The other 211 are strips about 1 km wide (median 1.1 km) along the borders between regions, nearly all in England,
+  where the copy is built county by county. It looks as though each region's outline is shrunk before the regions are
+  joined, so two neighbours each step back from their shared border and leave a strip that belongs to neither.
+
+  Tobler uses the copy for a kind only when that kind's whole search box is inside the outline and no outline edge
+  reaches it (`js/osmsnapshot.js` `covers`), so any box that touches a strip goes to Overpass. Measured against the
+  live outline with 600 random points a country (rough boxes, so treat as estimates), the share of searches the copy
+  can take:
+
+  | Search out to | England | England, strips ignored | Scotland | Wales |
+  |---|---|---|---|---|
+  | 2 km | 92% | 99% | 100% | 100% |
+  | 5 km | 79% | 96% | 100% | 99% |
+  | 10 km | 55% | 89% | 99% | 96% |
+  | 20 km | 26% | 78% | 96% | 86% |
+
+  Asks:
+  1. **Join the regions first, then shrink once,** so the outline steps back only from the coast and the copy's outer
+     edge. Internal borders shouldn't appear in it at all.
+  2. **Confirm the data is whole across a border:** a feature that crosses from one county's file into the next is
+     either in both files or cut at the border with both halves kept. If a build ever drops border features, Tobler
+     needs to know before it trusts the wider outline.
+  3. The same check on `nl.json` and `au.json`: do their outlines have strips between provinces or states?
+  4. Tobler will not work round this by ignoring small holes itself: only the atlas knows whether a hole is a real gap
+     in the data.
+
 - **8 Dec: build the 29 Nov OpenStreetMap kinds (gate gaps, tidy A4).** Ten of the gate's must facts wait on the
   kinds asked for on 29 Nov (item 1 below): settlements (4), long-distance routes (2), paths (1), cemetery (1), power
   station (1), woodland (1). The atlas's reply (29 Nov night) said all five can be built and

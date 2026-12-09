@@ -4,6 +4,33 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~06:00): what the checks found goes on the map while the model judges (Rob's go, 05:32)
+- **Why:** a HAR of a Whitelee screen (Rob, 9 Dec) showed 3.5 s of fetching and 27.9 s waiting on the one model call,
+  with nothing new on the page in between. A tester's session on 7 Dec had the same shape (21.6 s of 32.5 s).
+- **What:** once the checks are traced, the run offers an interim record (`interimRecord` in `js/ntrrun.js`): the
+  record `settleRecord` would write with no flags, marked `interim`. The page draws it with `showRunOnMap` and the
+  progress card gains one line, written from the checks' statements (`interimWords` in `js/ws/progress.js`): "16
+  checks read: 5 found something, 10 found nothing, 1 not checked. What was found is on the map." Its step reads "Now
+  judging which findings matter". No run card and no flag appears until the judgement is back. When it lands the
+  finished run takes the interim one's place and the map isn't refitted, so a view the person moved to is kept. A run
+  that fails clears the map.
+- **The standing line "nothing on the map looks like a screen until one has run"** now reads "until its checks have
+  been read" (`CLAUDE.md`). The plan card still holds a first run; nothing is drawn before the person's go.
+- **Can't change an answer:** the interim record is made only when a listener asks (the event carries a function),
+  from a copy of the run. A test runs the same screen with and without asking and compares the finished records whole
+  (wall-clock fields aside). The gate, try-requests and MCP don't ask. So no gate run.
+- **The log gains `screen_checks_done_ms`** on a screening turn, so the digest can show the split between fetching and
+  judging without a HAR.
+- **Judgement calls:** a screen only (a study and a budget keep the old wait); the progress bar isn't re-timed; the
+  interim run isn't in the site tree or the run list, so nothing can open a report or a link from it.
+- **Also:** the run-card check's About line was stale since the guide change earlier today (the About text gained a
+  documentation link); the check now expects it.
+- **Found on the way, not fixed here:** the OpenStreetMap copy's outline has a strip along every English county
+  border, so a 10 km search in England uses the copy only about 55% of the time and the rest goes to public Overpass
+  (`docs/atlas-requests.md`, 9 Dec). This is the cause of the tester's five unanswered OpenStreetMap checks.
+- **Tested:** `npm test`; browser checks `run-card`, `search-area`, `osmcopy`, `outofdate`, `study`, `budget`,
+  `choice`, `popups`, `units`, `credits`, `ux`, `cards` (Chromium, desktop and phone sizes). Not tested: a real
+  phone, Safari, a live screen with the real model, and the failed-run path in a browser.
 ## 9 Dec 2026 (~06:00): the NL and AU hosted copies are on main; the national NNN is a network layer
 The 7 Dec branch (`nl-au-hosted-copies`, `06c84c6`; its entry is below at 7 Dec ~16:00) replayed on the consolidated
 main. Conflicts as expected: stamped pages (main's, restamped), this log (both kept), `scripts/draft-config/map.json`

@@ -8,6 +8,7 @@ import { activity } from "./chat.js";
 // variable that outlives the call (a copy goes stale). Maps that are only ever filled and emptied (places, runs)
 // are constants below. Each line says what it is; the file that mostly owns it is named in brackets.
 export const W = {
+  interim: null, // { record, km }: a screen's checks as code read them, shown on the map while the model judges (ws/progress.js showInterim); gone when the run lands (map)
   progress: null, // the screening progress card in hand (ws/progress.js startProgress); activity() reads it (state)
   started: false, // the map has its style and layers (ws/map.js start) (map)
   noMap: false, // no WebGL, so no map: the page says so where the map would be (map)

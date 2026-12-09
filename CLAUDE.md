@@ -265,7 +265,8 @@ The dated history and reasons are in `docs/decisions.md` (before 1 Dec: `docs/de
 - **Runs are sealed.** The first run of a skill on a place waits for its plan (1 Dec): one card, in code, saying the
   site, what's planned and what will be checked and how far, from the run's own preview; its button or a pick runs
   it, and a re-run on the same outline goes straight through. The screen judges its checks with no tools. Nothing on
-  the map looks like a screen until one has run.
+  the map looks like a screen until its checks have been read: what they found is drawn while the model judges (9 Dec),
+  and the run card and flags wait for the judgement.
 - **The offer:** code searches the atlas for the named gaps, looks at each layer first and offers only those with
   something in reach, saying what they hold. Nothing comes in without a yes; what comes in keeps publisher, licence
   and date, is held to the run's distances and isn't judged until the person re-runs.

@@ -85,6 +85,7 @@
     "constraints-screen.html": {
       "sources": {
         "js/ntrrun.js#FLAG_LIMIT": "04b7421d0431",
+        "js/ws/progress.js#interimWords": "c2c638318449",
         "js/relevance.js#CLASSES": "abf85e4dca3c",
         "js/reach.js#resolveReaches": "24e703f0ec71",
         "js/reach.js#MAX_KM": "1002443d0321",
@@ -93,7 +94,7 @@
         "js/relation.js#RELATIONS": "8fd4fb366e0b",
         "private:skills/ntr-screening/SKILL.md#version": "a46d3f9cb0ce"
       },
-      "reviewed": "2026-12-08"
+      "reviewed": "2026-12-09"
     },
     "flags.html": {
       "sources": {

@@ -160,6 +160,8 @@ export function initHost() {
       if (W.progress?.box.isConnected) { if (ev.type === "tool_start" || ev.type === "offer_start") activity(""); }
       else if (ev.type === "tool_start") activity(`Screening: ${activityFor(ev.name, ev.input)}…`, true, "pulse");
       else if (ev.type === "offer_start") activity(`${activityFor("offer_start")}…`, true);
+      // How long the checks took before the model was asked (9 Dec): the split the digest can read.
+      if (ev.type === "checks_done") W.runLog?.events.push({ screen_checks_done_ms: W.progress ? Date.now() - W.progress.t0 : null });
       if (ev.type === "offer") W.runLog?.events.push({ offer: { run: ev.run, offered: ev.offered } });
       if (ev.type === "round") W.runLog?.events.push({ screen_model_round: ev.round, ms: ev.ms, tokens_in: ev.input_tokens, tokens_out: ev.output_tokens, tool_calls: ev.tools });
       if (ev.type === "tool") {

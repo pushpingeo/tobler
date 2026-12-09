@@ -289,7 +289,7 @@ function start() {
   W.draw.on("select", onSelect);
   W.draw.on("deselect", () => onSelect(null));
   setMode("select");
-  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, project: () => project, clickPlace: (id) => onSelect(id) }; // for testing in the browser console
+  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, project: () => project, clickPlace: (id) => onSelect(id) }; // for testing in the browser console
   restoreProject();
 }
 
@@ -505,7 +505,7 @@ function drawKey() {
           // By entity (the entity, step 6: the key folded every unnamed "Stream" from one answer into "N parts"); a line's ways
           // are pieces of it, not parts.
           ...(f.properties.entities ? { entities: f.properties.entities } : {}), ...(/LineString/.test(f.geometry?.type || "") ? { line: true } : {}), ...relationPart(f.properties) }));
-      li.append(featureList(items, { record: W.shownRun ? runs.get(W.shownRun)?.record : null, label: t.label }));
+      li.append(featureList(items, { record: shownEntry()?.record || null, label: t.label }));
     }
     return li;
   }));
@@ -737,6 +737,7 @@ export function showRunOnMap(record, { fit = true, instant = false } = {}) {
   const site = record.features.find((f) => f.properties.role === "site");
   map.getSource("budget")?.setData(turf.featureCollection(record.features.filter((f) => f.properties.role === "budget")));
   W.findingLimit = runs.get(r.id)?.km ?? r.assessed_within_km;
+  if (W.interim && W.interim.record !== record) W.interim = null;
   ringsAround = null;
   map.getSource("hl")?.setData(turf.featureCollection([]));
   drawFindings();
@@ -753,8 +754,10 @@ export function showRunOnMap(record, { fit = true, instant = false } = {}) {
 const ringsFor = (r) => runRings(r, U.getUnits());
 
 // Inside the area only: dim the world outside the site and drop the rings; otherwise the rings come back.
+// The run on the map: a finished one from the list, or the interim one while its judgement is awaited.
+const shownEntry = () => (W.shownRun ? runs.get(W.shownRun) || (W.interim?.record.tobler_run.id === W.shownRun ? W.interim : null) : null);
 export function paintMask() {
-  const e = W.shownRun ? runs.get(W.shownRun) : null;
+  const e = shownEntry();
   const site = e?.record.features.find((f) => f.properties.role === "site");
   const on = !!(e && site && isArea(site) && e.km === 0);
   // Short of the furthest reach, everything beyond the slider's distance is dimmed too (Rob, 2 Dec): the same
