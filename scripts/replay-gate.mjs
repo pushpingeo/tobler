@@ -39,16 +39,24 @@ const UA = { "User-Agent": "tobler-replay-gate/1.0 (+https://github.com/pushping
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 const model = CONFIG.model;
 let spend = { input: 0, output: 0 };
+// Each model call's time and size, per site (9 Dec: the judgement's speed trial). Saved beside the run; scores ignore it.
+let modelCalls = [];
 
 async function callClaude({ prompt, messages, tools, maxTokens }) {
   if (offline) return { content: [{ type: "text", text: "Offline.\n```json\n{\"decision\":\"\",\"decision_why\":\"\",\"flags\":[],\"data_gaps\":[],\"checked\":[]}\n```" }], usage: { input_tokens: 0, output_tokens: 0 }, stop_reason: "end_turn" };
   for (let attempt = 0; attempt < 4; attempt++) {
+    const t0 = Date.now();
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
       body: JSON.stringify(await anthropicBody({ prompt, messages, tools, maxTokens }, { model })),
     });
-    if (r.ok) { const j = await r.json(); spend.input += j.usage?.input_tokens || 0; spend.output += j.usage?.output_tokens || 0; return j; }
+    if (r.ok) {
+      const j = await r.json(); spend.input += j.usage?.input_tokens || 0; spend.output += j.usage?.output_tokens || 0;
+      const chars = (t) => (j.content || []).filter((b) => b.type === t).reduce((n, b) => n + String(b.text ?? b.thinking ?? "").length, 0);
+      modelCalls.push({ ms: Date.now() - t0, tokens_in: j.usage?.input_tokens, tokens_out: j.usage?.output_tokens, stop: j.stop_reason, text_chars: chars("text"), thinking_blocks: (j.content || []).filter((b) => /thinking/.test(b.type)).length });
+      return j;
+    }
     if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, 5000 * (attempt + 1))); continue; }
     throw new Error(`API ${r.status}: ${(await r.text()).slice(0, 300)}`);
   }
@@ -123,6 +131,7 @@ for (const site of sites) {
       saved = json(path);
     } else {
       console.log(`== ${site.id} ${site.name}`);
+      modelCalls = [];
       const { record, events, ms } = await screenSite(site);
       // The share link's length, measured before the geometry is dropped (step 6: Rob asked how long a real link is).
       // first: the link at the page's first simplification; final: what Copy link would give (it simplifies harder past
@@ -134,8 +143,9 @@ for (const site of sites) {
         link = { first, final: s.chars, long: s.long, tooLong: s.tooLong, flags };
         console.log(`   share link: ${first} characters (${s.chars} as copied${s.long ? ", long to paste" : ""}${s.tooLong ? ", too long" : ""})`);
       } catch (e) { link = { error: String(e.message || e).slice(0, 160) }; }
-      saved = { site: site.id, ms, model, record: slim(record), events, link };
+      saved = { site: site.id, ms, model, model_calls: modelCalls, record: slim(record), events, link };
       writeFileSync(path, JSON.stringify(saved));
+      console.log(`   model: ${modelCalls.map((c) => `${(c.ms / 1000).toFixed(1)} s, ${c.tokens_out} out (${c.text_chars} chars of text, ${c.stop})`).join("; ")}`);
       console.log(`   ${record.tobler_run.id}: ${(ms / 1000).toFixed(0)} s, ${record.tobler_run.flags.length} flags, ${record.features.filter((f) => f.properties.role === "evidence").length} evidence features`);
       const pc = record.tobler_run.presentation_crs;
       console.log(`   presentation CRS: ${pc?.code ? `${pc.name} (EPSG:${pc.code})${pc.operation?.code ? ` by EPSG:${pc.operation.code}, ${pc.operation.accuracy_m} m` : ""}${pc.fallback_from ? `; not ${pc.fallback_from.name}: ${pc.fallback_from.reason}` : ""}` : `none (${pc?.why})`}`);
