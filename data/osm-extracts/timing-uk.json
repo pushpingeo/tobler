@@ -1,14 +1,14 @@
 {
   "base": "https://data.asktobler.com/osm/",
-  "at": "2026-12-09T11:27:10.907Z",
-  "runner": "GitHub Actions 1000004520",
+  "at": "2026-12-09T20:27:12.527Z",
+  "runner": "GitHub Actions 1000004687",
   "results": [
     {
       "site": "Barnston (Wirral), by the railway",
       "ha": 10,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 2.84,
+        "seconds": 4.1,
         "requests": 29,
         "kb": 510,
         "via": "copy",
@@ -26,7 +26,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 2.49,
+        "seconds": 3.32,
         "requests": 28,
         "kb": 510,
         "via": "copy",
@@ -50,28 +50,143 @@
         "found": null
       },
       "overpass_patient": {
-        "seconds": 33.41,
-        "answered": true,
-        "error": null,
-        "found": {
-          "building": 4,
-          "water body": 0,
-          "watercourse": 1,
-          "homes": 1,
-          "power line": 0,
-          "pipeline": 0,
-          "main road": 1,
-          "railway": 0
-        }
+        "seconds": 7.99,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 8 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
       },
       "query_chars": 691
     },
     {
       "site": "Barnston (Wirral), by the railway",
       "ha": 10,
+      "scenario": "wind farm screen",
+      "copy_cold": {
+        "seconds": 3.57,
+        "requests": 34,
+        "kb": 9184,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 2,
+          "school": 6,
+          "health care": 4,
+          "power line": 2,
+          "substation": 36,
+          "pipeline": 0,
+          "main road": 5,
+          "b road": 1,
+          "railway": 1,
+          "aerodrome": 7,
+          "wind turbine": 440,
+          "water body": 15,
+          "watercourse": 6
+        }
+      },
+      "copy_warm": {
+        "seconds": 2.52,
+        "requests": 33,
+        "kb": 9184,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 2,
+          "school": 6,
+          "health care": 4,
+          "power line": 2,
+          "substation": 36,
+          "pipeline": 0,
+          "main road": 5,
+          "b road": 1,
+          "railway": 1,
+          "aerodrome": 7,
+          "wind turbine": 440,
+          "water body": 15,
+          "watercourse": 6
+        }
+      },
+      "overpass_quick": {
+        "seconds": 1.54,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 2 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 40.43,
+        "answered": false,
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+        "found": null
+      },
+      "query_chars": 1167
+    },
+    {
+      "site": "Barnston (Wirral), by the railway",
+      "ha": 10,
+      "scenario": "wind farm, no turbines or aerodromes",
+      "copy_cold": {
+        "seconds": 1.76,
+        "requests": 27,
+        "kb": 1444,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 2,
+          "school": 6,
+          "health care": 4,
+          "power line": 2,
+          "substation": 36,
+          "pipeline": 0,
+          "main road": 5,
+          "b road": 1,
+          "railway": 1,
+          "water body": 15,
+          "watercourse": 6
+        }
+      },
+      "copy_warm": {
+        "seconds": 1.44,
+        "requests": 26,
+        "kb": 1444,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 2,
+          "school": 6,
+          "health care": 4,
+          "power line": 2,
+          "substation": 36,
+          "pipeline": 0,
+          "main road": 5,
+          "b road": 1,
+          "railway": 1,
+          "water body": 15,
+          "watercourse": 6
+        }
+      },
+      "overpass_quick": {
+        "seconds": 15,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 8.07,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 8 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
+      },
+      "query_chars": 1013
+    },
+    {
+      "site": "Barnston (Wirral), by the railway",
+      "ha": 10,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 1.69,
+        "seconds": 1.96,
         "requests": 25,
         "kb": 1354,
         "via": "copy",
@@ -91,7 +206,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 1.24,
+        "seconds": 2,
         "requests": 24,
         "kb": 1354,
         "via": "copy",
@@ -111,13 +226,13 @@
         }
       },
       "overpass_quick": {
-        "seconds": 1.22,
+        "seconds": 1.52,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 2 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 43.56,
+        "seconds": 37.69,
         "answered": true,
         "error": null,
         "found": {
@@ -140,7 +255,7 @@
       "ha": 22,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 2.77,
+        "seconds": 4.08,
         "requests": 26,
         "kb": 436,
         "via": "copy",
@@ -158,7 +273,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 1.87,
+        "seconds": 2.67,
         "requests": 25,
         "kb": 436,
         "via": "copy",
@@ -176,25 +291,167 @@
         }
       },
       "overpass_quick": {
-        "seconds": 15,
-        "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
-        "found": null
+        "seconds": 4.71,
+        "answered": true,
+        "error": null,
+        "found": {
+          "building": 20,
+          "water body": 0,
+          "watercourse": 1,
+          "homes": 2,
+          "power line": 1,
+          "pipeline": 0,
+          "main road": 0,
+          "railway": 0
+        }
       },
       "overpass_patient": {
-        "seconds": 40.53,
-        "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 41 s; last: Overpass 429: <?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD X",
-        "found": null
+        "seconds": 22.94,
+        "answered": true,
+        "error": null,
+        "found": {
+          "building": 20,
+          "water body": 0,
+          "watercourse": 1,
+          "homes": 2,
+          "power line": 1,
+          "pipeline": 0,
+          "main road": 0,
+          "railway": 0
+        }
       },
       "query_chars": 673
     },
     {
       "site": "London (Barking Riverside)",
       "ha": 22,
+      "scenario": "wind farm screen",
+      "copy_cold": {
+        "seconds": 3.74,
+        "requests": 38,
+        "kb": 26175,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 10,
+          "school": 21,
+          "health care": 5,
+          "power line": 9,
+          "substation": 226,
+          "pipeline": 7,
+          "main road": 0,
+          "b road": 0,
+          "railway": 0,
+          "aerodrome": 0,
+          "wind turbine": 78,
+          "water body": 12,
+          "watercourse": 3
+        }
+      },
+      "copy_warm": {
+        "seconds": 2.65,
+        "requests": 37,
+        "kb": 26175,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 10,
+          "school": 21,
+          "health care": 5,
+          "power line": 9,
+          "substation": 226,
+          "pipeline": 7,
+          "main road": 1,
+          "b road": 0,
+          "railway": 5,
+          "aerodrome": 10,
+          "wind turbine": 78,
+          "water body": 12,
+          "watercourse": 3
+        }
+      },
+      "overpass_quick": {
+        "seconds": 1.53,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 2 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 33.95,
+        "answered": false,
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+        "found": null
+      },
+      "query_chars": 1139
+    },
+    {
+      "site": "London (Barking Riverside)",
+      "ha": 22,
+      "scenario": "wind farm, no turbines or aerodromes",
+      "copy_cold": {
+        "seconds": 2.08,
+        "requests": 31,
+        "kb": 1797,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 10,
+          "school": 21,
+          "health care": 5,
+          "power line": 9,
+          "substation": 226,
+          "pipeline": 7,
+          "main road": 12,
+          "b road": 0,
+          "railway": 10,
+          "water body": 12,
+          "watercourse": 3
+        }
+      },
+      "copy_warm": {
+        "seconds": 1.68,
+        "requests": 30,
+        "kb": 1797,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 10,
+          "school": 21,
+          "health care": 5,
+          "power line": 9,
+          "substation": 226,
+          "pipeline": 7,
+          "main road": 12,
+          "b road": 0,
+          "railway": 10,
+          "water body": 12,
+          "watercourse": 3
+        }
+      },
+      "overpass_quick": {
+        "seconds": 10.21,
+        "answered": false,
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 52.24,
+        "answered": false,
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+        "found": null
+      },
+      "query_chars": 987
+    },
+    {
+      "site": "London (Barking Riverside)",
+      "ha": 22,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 1.83,
+        "seconds": 2.4,
         "requests": 23,
         "kb": 2447,
         "via": "copy",
@@ -214,7 +471,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 1.27,
+        "seconds": 1.7,
         "requests": 22,
         "kb": 2447,
         "via": "copy",
@@ -234,13 +491,13 @@
         }
       },
       "overpass_quick": {
-        "seconds": 15,
+        "seconds": 1.49,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 12.41,
+        "seconds": 51.98,
         "answered": true,
         "error": null,
         "found": {
@@ -248,7 +505,7 @@
           "school": 10,
           "health care": 3,
           "power line": 6,
-          "substation": 62,
+          "substation": 64,
           "pipeline": 0,
           "main road": 0,
           "railway": 2,
@@ -263,7 +520,7 @@
       "ha": 131,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 2.09,
+        "seconds": 3.17,
         "requests": 24,
         "kb": 747,
         "via": "copy",
@@ -281,7 +538,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 2.16,
+        "seconds": 2.02,
         "requests": 23,
         "kb": 747,
         "via": "copy",
@@ -299,13 +556,22 @@
         }
       },
       "overpass_quick": {
-        "seconds": 1.17,
-        "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
-        "found": null
+        "seconds": 2.17,
+        "answered": true,
+        "error": null,
+        "found": {
+          "building": 0,
+          "water body": 0,
+          "watercourse": 0,
+          "homes": 0,
+          "power line": 0,
+          "pipeline": 0,
+          "main road": 1,
+          "railway": 0
+        }
       },
       "overpass_patient": {
-        "seconds": 38.87,
+        "seconds": 54.2,
         "answered": true,
         "error": null,
         "found": {
@@ -324,9 +590,133 @@
     {
       "site": "Highland (west of Lairg)",
       "ha": 131,
+      "scenario": "wind farm screen",
+      "copy_cold": {
+        "seconds": 2.19,
+        "requests": 28,
+        "kb": 1993,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 1,
+          "school": 1,
+          "health care": 0,
+          "power line": 2,
+          "substation": 7,
+          "pipeline": 1,
+          "main road": 4,
+          "b road": 1,
+          "railway": 0,
+          "aerodrome": 2,
+          "wind turbine": 252,
+          "water body": 2,
+          "watercourse": 0
+        }
+      },
+      "copy_warm": {
+        "seconds": 1.69,
+        "requests": 27,
+        "kb": 1993,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 1,
+          "school": 1,
+          "health care": 0,
+          "power line": 2,
+          "substation": 7,
+          "pipeline": 1,
+          "main road": 4,
+          "b road": 1,
+          "railway": 0,
+          "aerodrome": 2,
+          "wind turbine": 252,
+          "water body": 2,
+          "watercourse": 0
+        }
+      },
+      "overpass_quick": {
+        "seconds": 1.15,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 30.82,
+        "answered": false,
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+        "found": null
+      },
+      "query_chars": 1167
+    },
+    {
+      "site": "Highland (west of Lairg)",
+      "ha": 131,
+      "scenario": "wind farm, no turbines or aerodromes",
+      "copy_cold": {
+        "seconds": 2.23,
+        "requests": 27,
+        "kb": 867,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 1,
+          "school": 1,
+          "health care": 0,
+          "power line": 2,
+          "substation": 7,
+          "pipeline": 1,
+          "main road": 4,
+          "b road": 1,
+          "railway": 0,
+          "water body": 2,
+          "watercourse": 0
+        }
+      },
+      "copy_warm": {
+        "seconds": 1.55,
+        "requests": 26,
+        "kb": 867,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 1,
+          "school": 1,
+          "health care": 0,
+          "power line": 2,
+          "substation": 7,
+          "pipeline": 1,
+          "main road": 4,
+          "b road": 1,
+          "railway": 0,
+          "water body": 2,
+          "watercourse": 0
+        }
+      },
+      "overpass_quick": {
+        "seconds": 15,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 3.9,
+        "answered": false,
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+        "found": null
+      },
+      "query_chars": 1013
+    },
+    {
+      "site": "Highland (west of Lairg)",
+      "ha": 131,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 1.15,
+        "seconds": 1.59,
         "requests": 17,
         "kb": 304,
         "via": "copy",
@@ -346,7 +736,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 0.86,
+        "seconds": 1.13,
         "requests": 16,
         "kb": 304,
         "via": "copy",
@@ -366,27 +756,16 @@
         }
       },
       "overpass_quick": {
-        "seconds": 0.91,
+        "seconds": 1.19,
         "answered": false,
         "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 35.02,
-        "answered": true,
-        "error": null,
-        "found": {
-          "homes": 0,
-          "school": 0,
-          "health care": 0,
-          "power line": 1,
-          "substation": 6,
-          "pipeline": 0,
-          "main road": 1,
-          "railway": 0,
-          "aerodrome": 0,
-          "wind turbine": 1
-        }
+        "seconds": 7.11,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 7 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
       },
       "query_chars": 879
     },
@@ -395,7 +774,7 @@
       "ha": 88,
       "scenario": "developable area",
       "copy_cold": {
-        "seconds": 2.95,
+        "seconds": 4.71,
         "requests": 26,
         "kb": 1154,
         "via": "copy",
@@ -413,7 +792,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 3,
+        "seconds": 2.93,
         "requests": 25,
         "kb": 1154,
         "via": "copy",
@@ -431,13 +810,13 @@
         }
       },
       "overpass_quick": {
-        "seconds": 1.19,
+        "seconds": 1.5,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 2 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 34.38,
+        "seconds": 40.83,
         "answered": true,
         "error": null,
         "found": {
@@ -456,9 +835,133 @@
     {
       "site": "Doncaster town centre",
       "ha": 88,
+      "scenario": "wind farm screen",
+      "copy_cold": {
+        "seconds": 3.81,
+        "requests": 41,
+        "kb": 11277,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 5,
+          "school": 29,
+          "health care": 4,
+          "power line": 3,
+          "substation": 36,
+          "pipeline": 1,
+          "main road": 24,
+          "b road": 0,
+          "railway": 28,
+          "aerodrome": 14,
+          "wind turbine": 331,
+          "water body": 6,
+          "watercourse": 5
+        }
+      },
+      "copy_warm": {
+        "seconds": 2.58,
+        "requests": 40,
+        "kb": 11277,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 5,
+          "school": 29,
+          "health care": 4,
+          "power line": 3,
+          "substation": 36,
+          "pipeline": 1,
+          "main road": 24,
+          "b road": 0,
+          "railway": 28,
+          "aerodrome": 14,
+          "wind turbine": 331,
+          "water body": 6,
+          "watercourse": 5
+        }
+      },
+      "overpass_quick": {
+        "seconds": 1.53,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 2 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 7.08,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 7 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
+      },
+      "query_chars": 1167
+    },
+    {
+      "site": "Doncaster town centre",
+      "ha": 88,
+      "scenario": "wind farm, no turbines or aerodromes",
+      "copy_cold": {
+        "seconds": 1.49,
+        "requests": 25,
+        "kb": 1533,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 5,
+          "school": 29,
+          "health care": 4,
+          "power line": 3,
+          "substation": 36,
+          "pipeline": 1,
+          "main road": 24,
+          "b road": 0,
+          "railway": 28,
+          "water body": 6,
+          "watercourse": 5
+        }
+      },
+      "copy_warm": {
+        "seconds": 1.22,
+        "requests": 24,
+        "kb": 1533,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 5,
+          "school": 29,
+          "health care": 4,
+          "power line": 3,
+          "substation": 36,
+          "pipeline": 1,
+          "main road": 24,
+          "b road": 0,
+          "railway": 28,
+          "water body": 6,
+          "watercourse": 5
+        }
+      },
+      "overpass_quick": {
+        "seconds": 15,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 36.02,
+        "answered": false,
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+        "found": null
+      },
+      "query_chars": 1013
+    },
+    {
+      "site": "Doncaster town centre",
+      "ha": 88,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 1.39,
+        "seconds": 1.76,
         "requests": 21,
         "kb": 1748,
         "via": "copy",
@@ -478,7 +981,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 0.93,
+        "seconds": 1.18,
         "requests": 20,
         "kb": 1748,
         "via": "copy",
@@ -498,19 +1001,19 @@
         }
       },
       "overpass_quick": {
-        "seconds": 0.92,
+        "seconds": 1.53,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 2 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 35.05,
+        "seconds": 2.7,
         "answered": true,
         "error": null,
         "found": {
           "homes": 1,
           "school": 12,
-          "health care": 3,
+          "health care": 2,
           "power line": 2,
           "substation": 16,
           "pipeline": 1,
@@ -527,7 +1030,7 @@
       "ha": 39734,
       "scenario": "constraints screen (local)",
       "copy_cold": {
-        "seconds": 1.91,
+        "seconds": 2.48,
         "requests": 27,
         "kb": 3946,
         "via": "copy",
@@ -547,7 +1050,7 @@
         }
       },
       "copy_warm": {
-        "seconds": 1.88,
+        "seconds": 2.1,
         "requests": 26,
         "kb": 3946,
         "via": "copy",
@@ -567,18 +1070,341 @@
         }
       },
       "overpass_quick": {
+        "seconds": 1.53,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 2 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 38.16,
+        "answered": true,
+        "error": null,
+        "found": {
+          "homes": 28,
+          "school": 93,
+          "health care": 8,
+          "power line": 30,
+          "substation": 67,
+          "pipeline": 8,
+          "main road": 84,
+          "railway": 65,
+          "aerodrome": 5,
+          "wind turbine": 0
+        }
+      },
+      "query_chars": 879
+    },
+    {
+      "site": "Garvary (wind farm box)",
+      "ha": 1808,
+      "scenario": "wind farm screen",
+      "copy_cold": {
+        "seconds": 2.02,
+        "requests": 25,
+        "kb": 2162,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 0,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 9,
+          "pipeline": 1,
+          "main road": 3,
+          "b road": 1,
+          "railway": 2,
+          "aerodrome": 2,
+          "wind turbine": 285,
+          "water body": 14,
+          "watercourse": 72
+        }
+      },
+      "copy_warm": {
+        "seconds": 1.37,
+        "requests": 24,
+        "kb": 2162,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 0,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 9,
+          "pipeline": 1,
+          "main road": 3,
+          "b road": 1,
+          "railway": 2,
+          "aerodrome": 2,
+          "wind turbine": 285,
+          "water body": 14,
+          "watercourse": 72
+        }
+      },
+      "overpass_quick": {
         "seconds": 15,
         "answered": false,
         "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
         "found": null
       },
       "overpass_patient": {
-        "seconds": 7.44,
+        "seconds": 28.87,
         "answered": false,
-        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 7 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
         "found": null
       },
-      "query_chars": 879
+      "query_chars": 1167
+    },
+    {
+      "site": "Garvary (wind farm box)",
+      "ha": 1808,
+      "scenario": "wind farm, no turbines or aerodromes",
+      "copy_cold": {
+        "seconds": 1.7,
+        "requests": 23,
+        "kb": 1064,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 0,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 9,
+          "pipeline": 1,
+          "main road": 3,
+          "b road": 1,
+          "railway": 2,
+          "water body": 14,
+          "watercourse": 72
+        }
+      },
+      "copy_warm": {
+        "seconds": 1.24,
+        "requests": 22,
+        "kb": 1064,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 0,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 9,
+          "pipeline": 1,
+          "main road": 3,
+          "b road": 1,
+          "railway": 2,
+          "water body": 14,
+          "watercourse": 72
+        }
+      },
+      "overpass_quick": {
+        "seconds": 15,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 45.43,
+        "answered": false,
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+        "found": null
+      },
+      "query_chars": 1013
+    },
+    {
+      "site": "Beinn Tharsuinn (wind farm box)",
+      "ha": 1499,
+      "scenario": "wind farm screen",
+      "copy_cold": {
+        "seconds": 1.71,
+        "requests": 25,
+        "kb": 2327,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 0,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 2,
+          "pipeline": 0,
+          "main road": 0,
+          "b road": 0,
+          "railway": 0,
+          "aerodrome": 6,
+          "wind turbine": 295,
+          "water body": 5,
+          "watercourse": 57
+        }
+      },
+      "copy_warm": {
+        "seconds": 1.56,
+        "requests": 24,
+        "kb": 2327,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 0,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 2,
+          "pipeline": 0,
+          "main road": 0,
+          "b road": 0,
+          "railway": 0,
+          "aerodrome": 6,
+          "wind turbine": 295,
+          "water body": 5,
+          "watercourse": 57
+        }
+      },
+      "overpass_quick": {
+        "seconds": 15,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 43.38,
+        "answered": false,
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+        "found": null
+      },
+      "query_chars": 1167
+    },
+    {
+      "site": "Beinn Tharsuinn (wind farm box)",
+      "ha": 1499,
+      "scenario": "wind farm, no turbines or aerodromes",
+      "copy_cold": {
+        "seconds": 1.7,
+        "requests": 24,
+        "kb": 515,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 0,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 2,
+          "pipeline": 0,
+          "main road": 0,
+          "b road": 0,
+          "railway": 0,
+          "water body": 5,
+          "watercourse": 57
+        }
+      },
+      "copy_warm": {
+        "seconds": 1.25,
+        "requests": 23,
+        "kb": 515,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 0,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 2,
+          "pipeline": 0,
+          "main road": 0,
+          "b road": 0,
+          "railway": 0,
+          "water body": 5,
+          "watercourse": 57
+        }
+      },
+      "overpass_quick": {
+        "seconds": 15,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 15 s; last: timed out after 15 s).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 40.19,
+        "answered": false,
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+        "found": null
+      },
+      "query_chars": 1013
+    },
+    {
+      "site": "Whitelee (wind farm box, Central Belt)",
+      "ha": 4183,
+      "scenario": "wind farm screen",
+      "copy_cold": {
+        "seconds": 2.41,
+        "requests": 32,
+        "kb": 9192,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 3,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 11,
+          "pipeline": 0,
+          "main road": 0,
+          "b road": 0,
+          "railway": 0,
+          "aerodrome": 3,
+          "wind turbine": 1579,
+          "water body": 10,
+          "watercourse": 77
+        }
+      },
+      "copy_warm": {
+        "seconds": 2.05,
+        "requests": 31,
+        "kb": 9192,
+        "via": "copy",
+        "data_as_of": "2026-12-08T21:21:32Z",
+        "error": null,
+        "found": {
+          "homes": 3,
+          "school": 0,
+          "health care": 0,
+          "power line": 1,
+          "substation": 11,
+          "pipeline": 0,
+          "main road": 0,
+          "b road": 0,
+          "railway": 0,
+          "aerodrome": 3,
+          "wind turbine": 1579,
+          "water body": 10,
+          "watercourse": 77
+        }
+      },
+      "overpass_quick": {
+        "seconds": 1.49,
+        "answered": false,
+        "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 1 s; last: Unexpected token '<', \"<?xml vers\"... is not valid JSON).",
+        "found": null
+      },
+      "overpass_patient": {
+        "seconds": 54.03,
+        "answered": false,
+        "error": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+        "found": null
+      },
+      "query_chars": 1167
     }
   ]
 }
