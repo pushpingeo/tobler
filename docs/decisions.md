@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~22:00): the gate losing the OpenStreetMap copy at the Highland sites: what's ruled out (robustness pass)
+
+- **Timed on a GitHub runner** (`osm-timing.yml`, `data/osm-extracts/timing-uk.json`, 20:27 UTC): Garvary and Beinn
+  Tharsuinn as boxes of their area, at a large onshore wind farm's reaches (the run's own: turbines 45 km, aerodromes
+  30 km, the rest 0.5 to 5 km). The copy answered both in about 2 s cold (25 requests, about 2 MB) and 1.4 to 1.6 s
+  warm, inside the run's 45 s; without the two wide kinds, 1.7 s. Bucket range reads 0.27 s each (not edge-cached,
+  `DYNAMIC`). So neither the wide group boxes nor a slow bucket explains it.
+- **The live site** has logged no copy failure since 5 Dec (digest of 9 Dec: the 403s and "Failed to fetch" were the
+  github.io address on 2 and 4 Dec; the timeouts were the old 20 s limit, 4 and 5 Dec).
+- **Still open:** the gate's own error text (in `tobler-skills`'s gate logs, which this chat couldn't attach). Next:
+  read it; if it's a 403 or "fetch failed", suspect many sites reading at once from one runner.
+- **Seen on the way:** at wind-farm reach a dense site reads much more (London 26 MB, Whitelee 9 MB, against 1.4 to
+  1.8 MB without turbines and aerodromes): a 45 km turbine box reads the whole utilities group. Fine on a runner
+  (2.4 to 3.7 s); a phone would feel it. An atlas ask if it shows in the digest: wind turbines in a group of their own.
+
 ## 9 Dec 2026 (~21:50): a faster place search (robustness pass)
 
 - **The digest (2 to 9 Dec, 52 `find_place` calls):** median 3 s, p90 12.5 s, worst 16 s. Slowest: a typed grid
