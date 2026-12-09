@@ -138,7 +138,7 @@ for (const conv of convs) {
     try {
       const res = await runTurn({
         prompt: conversationPrompt({ skills: convSkills, loaded, industry: profile.id }),
-        messages: buildMessages({ recent, summary: [await projectSummary(ref, list, list.at(-1)?.name, null, runLines([...host.screening.runs.values()].map((record) => ({ record, change: siteChange(record, list.find((q) => q.id === record.tobler_run.place_id) || null), replacedBy: record.tobler_run.replaced_by }))).concat([...host.screening.runs.values()].filter((x) => !x.tobler_run.replaced_by).map((x) => offerSummary(x.tobler_run)).filter(Boolean).map((l) => `- ${l}`))), industryNote(profile, industries)].join("\n"), userText: coordinateNote(text) ? `${text}\n\n${coordinateNote(text)}` : text }),
+        messages: buildMessages({ recent, summary: [await projectSummary(ref, list, list.at(-1)?.name, null, runLines([...host.screening.runs.values()].map((record) => ({ record, change: siteChange(record, list.find((q) => q.id === record.tobler_run.place_id) || null), replacedBy: record.tobler_run.replaced_by }))).concat([...host.screening.runs.values()].filter((x) => !x.tobler_run.replaced_by).map((x) => offerSummary(x.tobler_run)).filter(Boolean).map((l) => `- ${l}`))), ...(tools.pendingLines().length ? [["Asked for and waiting:", ...tools.pendingLines()].join("\n")] : []), industryNote(profile, industries)].join("\n"), userText: coordinateNote(text) ? `${text}\n\n${coordinateNote(text)}` : text }),
         tools: placeToolDefs(convSkills),
         maxRounds: 14,
         finish: finishTurn(host.screening),
