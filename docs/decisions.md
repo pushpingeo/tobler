@@ -4,6 +4,37 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~06:00): the NL and AU hosted copies are on main; the national NNN is a network layer
+The 7 Dec branch (`nl-au-hosted-copies`, `06c84c6`; its entry is below at 7 Dec ~16:00) replayed on the consolidated
+main. Conflicts as expected: stamped pages (main's, restamped), this log (both kept), `scripts/draft-config/map.json`
+(by hand). `nl.json` and `au.json` are the draft script's output, never edited.
+- **National NNN is `kind: network`** in `map.json`, as Zuid-Holland's is: not counted, read "on the site (3% of it);
+  also present at 250–500 m …" through `js/statement.js`; a capped read is "at least".
+- **Landscape policy stays items** (a call): 35 named areas (Veluwe, Hoeksche Waard, Groene Hart), which count and
+  name properly; it isn't a patchwork of unnamed parcels.
+- **Docs watch:** `help/countries.html` read against the change; only the atlas commit id in `nl.json`'s `how` moved.
+- **No UK answer can move.** The change touches no file a UK run reads apart from `nl.json` and `au.json`:
+  `uk.json`, `world.json`, `eu.json`, `us.json`, `checks.json`, `js/`, `data/`, `skills/`, `mcp/`, `worker/`, `web/`
+  are identical to main. And what a UK run reads from the catalogue was compared: `planChecks` for 12 UK sites
+  (Scotland, England, Wales, Northern Ireland, the Irish border, Dover and Lowestoft nearest the Dutch file) at three
+  scales, two sizes, land and coast, 144 plans and 6,812 applied sources, identical on main and the branch; no NL or
+  AU line applies in any. So no gate run (and this chat had `tobler-skills` read-only).
+- **Live replays, main and branch** (try-requests, 1 km squares by coordinates, CHECKS lines compared check by check):
+  Otterlo 35 of 38 identical, Oud-Beijerland 36 of 38, Nieuwkoop 35 of 38, Adelaide 39 of 40. Every check that moved
+  is one of the four bound: NNN (Otterlo "not checked" → on the site, 3%), landscape policy (not checked → Veluwe,
+  Hoeksche Waard, Groene Hart on site), peat (not checked or partly → none at Otterlo and Oud-Beijerland; Nieuwkoop
+  adds "mapped as soil with a thin peat layer", 22%), SA heritage (5 → 470+ within 2 km, capped and said so). The
+  "isn't in Tobler's data yet" partly lines went from all of them.
+- **Seen in the replays, not fixed (fault 72):** near a provincial border the national NNN answers beside
+  Zuid-Holland's own layer, so Nieuwkoop's line says the network twice, once per layer (same share, slightly different
+  bands). Nieuwkoop's landscape count is 2 for one landscape under two provinces' names ("Groene Hart", "Landschap
+  Groene Hart"). Both are honest but read oddly; the first wants a rule (one NNN statement per check, or the national
+  layer only where no provincial one is bound).
+- **Tested:** `npm test` (796 lines ok, exit 0), `test/regions.test.mjs`, the draft script's `--check`, the UK plan
+  comparison, `browser-checks-view` (40 passed, desktop and phone), the four live replays on both sides. **Not
+  tested:** the replay gate; the other browser checks (no page code changed; stamps only); the page or MCP live after
+  deploy.
+
 ## 9 Dec 2026 (~05:15): the guide card points to the documentation and is shorter (Rob, 04:54)
 - **The split:** the guide card (`js/guide.js`, the ? in the header) says where things are; the documentation
   (`help/`) explains how Tobler works. The card opens with a line linking the documentation, and six of its eight
