@@ -87,6 +87,7 @@
         "js/ntrrun.js#FLAG_LIMIT": "04b7421d0431",
         "js/ws/progress.js#interimWords": "e929d15e621f",
         "js/maplabels.js#LABEL_MAX": "f1dec5f043b5",
+        "js/ws/map.js#isLoosePoint": "e34374a891dc",
         "js/relevance.js#CLASSES": "abf85e4dca3c",
         "js/reach.js#resolveReaches": "24e703f0ec71",
         "js/reach.js#MAX_KM": "1002443d0321",

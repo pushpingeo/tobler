@@ -22,7 +22,7 @@ import { openRun, pageCode } from "./runsource.js";
 import { projectorFor } from "./presentation.js";
 import { epsgViaWorker, atlasViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
-import { drawBasemap } from "./basemapwarp.js";
+import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 import { attributionLines, lookUpAttributions, BASEMAP_LINE } from "./attribution.js";
 
 // The configuration files a run used (step 1b, 6 Dec): ", configuration uk 9-bf9aefb1 (evaluated: practice, layers);
@@ -553,6 +553,7 @@ function keyFrom(plan, key, { run = null } = {}) {
 // projector can't be made, the old live maps (Web Mercator, for display) stand in, and the page says so.
 async function reportMaps(record, p1, topics, { site, evid, searchArea }) {
   const r = record.tobler_run;
+  const t0 = performance.now(), timing = window.__report.timing = { maps: [] };
   let projector = null, why = "";
   if (r.presentation_crs?.code) {
     // The registry is read through the Worker; if it doesn't answer in 15 s, the live maps stand in rather than a blank page.
@@ -583,24 +584,26 @@ async function reportMaps(record, p1, topics, { site, evid, searchArea }) {
     await Promise.allSettled(jobs);
     return;
   }
+  timing.projector = Math.round(performance.now() - t0);
   const printed = new Date().toISOString();
   const list = [{ fig: p1, plan: planSheet({ ...sheetInputs(record, { kind: "around", printed }), frame: FRAME_P1, label_mm: P1_LABEL_MM }, projector) },
     ...topics.map((t) => ({ fig: t.fig, plan: planSheet({ ...sheetInputs(record, { kind: "topic", topic: t.topic, printed }), frame: FRAME_TOPIC }, projector) }))];
   list.forEach((m, i) => { m.fig.box.innerHTML = reportMapSvg(m.plan, { id: `m${i}` }); keyFrom(m.plan, m.fig.key, i === 0 ? { run: r } : {}); });
   window.__report.engine = "engine";
+  timing.plain = Math.round(performance.now() - t0);
   window.__report.plans = list.map((m) => ({ scale: m.plan.scale, labels: m.plan.labels.length, bar: m.plan.bar?.corner, arrow: m.plan.arrow.corner }));
   const failed = [];
-  let styleGone = null;
-  for (const [i, m] of list.entries()) {
-    // Once the style itself has failed, the rest would too: each map says so without another wait.
-    const bm = styleGone ? { error: styleGone } : await drawBasemap({ maplibregl: window.maplibregl, style: BASEMAP, ground: m.plan.ground, frame: m.plan.frame, inverse: projector.inverse });
-    if (bm.styleFailed) styleGone = bm.error;
+  // One map engine for every sheet; once the style itself has failed, each later map says so without another wait.
+  const renderer = basemapRenderer({ maplibregl: window.maplibregl, style: BASEMAP });
+  try { for (const [i, m] of list.entries()) {
+    const bm = await drawBasemap({ maplibregl: window.maplibregl, style: BASEMAP, ground: m.plan.ground, frame: m.plan.frame, inverse: projector.inverse, renderer });
+    timing.maps.push({ ...(bm.ms || {}), at: Math.round(performance.now() - t0) });
     if (bm.error) failed.push(bm.error);
     m.fig.box.innerHTML = reportMapSvg(m.plan, { id: `m${i}`, basemap: bm.error ? { missing: bm.error } : { href: bm.href, attribution: ATTRIBUTION } });
     const cap = m.fig.fig.querySelector("figcaption");
     cap.textContent = `${m.fig.caption} ${bm.error ? "Basemap not drawn." : "Basemap: OpenFreeMap, © OpenStreetMap contributors."}`;
     await new Promise((ok) => setTimeout(ok, 0));
-  }
+  } } finally { renderer.close(); }
   window.__report.basemaps = failed.length ? `failed: ${failed.join("; ")}` : "drawn";
 }
 

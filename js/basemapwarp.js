@@ -8,7 +8,7 @@
 // which is how MapLibre addresses its own canvas, not a coordinate system any output shows.
 //   warpPlan(…) → where to point MapLibre and the control grid (no DOM; tested).
 //   warpPixels(src, plan) → the warped picture's pixels (no DOM; tested).
-//   drawBasemap(…) → the whole thing in a page: render, read, warp, an image.
+//   drawBasemap(…) → the whole thing in a page: render, read, warp, an image (basemapRenderer keeps one engine for several).
 
 export const PRINT_DPI = 200; // Rob, 28 Nov: sharp in print, inside phone GPU limits
 export const PIXEL_RATIO = 2; // MapLibre draws at 100 CSS px per inch, so its labels print at a readable size
@@ -97,50 +97,80 @@ export const pixelsFor = (frame, dpi = PRINT_DPI) => ({ widthPx: Math.round((fra
 // In a page: draws the style off screen, warps it and returns { href (PNG data URL), plan } or { error } (with
 // styleFailed when the style itself didn't load, so a page with several maps needn't try again).
 // maplibregl is the page's global. Waits for the map to go idle (every tile loaded), up to timeoutMs.
-export async function drawBasemap({ maplibregl, style, ground, frame, inverse, dpi = PRINT_DPI, timeoutMs = 30000, doc = document }) {
+export async function drawBasemap({ maplibregl, style, ground, frame, inverse, dpi = PRINT_DPI, timeoutMs = 30000, doc = document, renderer = null }) {
   const { widthPx, heightPx } = pixelsFor(frame, dpi);
-  return renderWarped({ maplibregl, style, plan: warpPlan({ ground, widthPx, heightPx, inverse }), timeoutMs, doc });
+  const plan = warpPlan({ ground, widthPx, heightPx, inverse });
+  return renderer ? renderer.draw(plan, timeoutMs) : renderWarped({ maplibregl, style, plan, timeoutMs, doc });
 }
 // The page half of drawBasemap, for a warp plan made elsewhere (6 Dec: tobler-mcp's container makes the plan with the
 // run's projector, and the MCP map view renders and warps it; a plan sent as JSON has plain arrays for sx and sy).
 export async function renderWarped({ maplibregl, style, plan, timeoutMs = 30000, doc = document }) {
-  const { widthPx, heightPx } = plan;
-  const box = doc.createElement("div");
-  // Off screen but laid out: a hidden or display:none container never draws (lesson: hidden tabs).
-  box.style.cssText = `position:fixed;left:-${plan.cssW + 100}px;top:0;width:${plan.cssW}px;height:${plan.cssH}px;pointer-events:none`;
-  doc.body.append(box);
-  let map = null, styleFailed = false;
-  try {
-    map = new maplibregl.Map({ container: box, style, center: plan.centre, zoom: plan.zoom, bearing: 0, pitch: 0,
-      interactive: false, attributionControl: false, preserveDrawingBuffer: true, fadeDuration: 0, pixelRatio: plan.pixelRatio,
-      renderWorldCopies: false, maxCanvasSize: [8192, 8192] });
-    let failed = null;
-    await new Promise((ok, no) => {
-      const t = setTimeout(() => no(new Error(failed || "the basemap didn't finish loading")), timeoutMs);
-      // The style itself not loading (the tile server down or blocked) never reaches idle: say so at once, not after
-      // the timeout. A tile failing later is only noted.
-      map.on("error", (e) => {
-        failed ||= String(e?.error?.message || e?.message || "the basemap failed");
-        if (!map.isStyleLoaded()) { clearTimeout(t); styleFailed = true; no(new Error(`the basemap's style couldn't be loaded (${failed})`)); }
+  const r = basemapRenderer({ maplibregl, style, doc });
+  try { return await r.draw(plan, timeoutMs); } finally { r.close(); }
+}
+// One map engine for several basemaps (9 Dec: the report and the series started a new one per sheet, loading the
+// style, fonts and sprites again each time; tiles the sheets share now come from its cache). draw(plan) moves and
+// resizes it for each; close() when done. If the style fails, every later draw says so at once.
+export function basemapRenderer({ maplibregl, style, doc = document }) {
+  let box = null, map = null, styleError = null;
+  const draw = async (plan, timeoutMs = 30000) => {
+    const { widthPx, heightPx } = plan;
+    if (styleError) return { error: styleError, plan, styleFailed: true };
+    const t0 = performance.now(), ms = {};
+    let failed = null, styleFailed = false;
+    const onError = (e) => { failed ||= String(e?.error?.message || e?.message || "the basemap failed"); };
+    try {
+      if (!box) {
+        box = doc.createElement("div");
+        doc.body.append(box);
+      }
+      // Off screen but laid out: a hidden or display:none container never draws (lesson: hidden tabs).
+      box.style.cssText = `position:fixed;left:-${plan.cssW + 100}px;top:0;width:${plan.cssW}px;height:${plan.cssH}px;pointer-events:none`;
+      const first = !map;
+      if (first) {
+        map = new maplibregl.Map({ container: box, style, center: plan.centre, zoom: plan.zoom, bearing: 0, pitch: 0,
+          interactive: false, attributionControl: false, preserveDrawingBuffer: true, fadeDuration: 0, pixelRatio: plan.pixelRatio,
+          renderWorldCopies: false, maxCanvasSize: [8192, 8192] });
+      }
+      map.on("error", onError);
+      await new Promise((ok, no) => {
+        const t = setTimeout(() => no(new Error(failed || "the basemap didn't finish loading")), timeoutMs);
+        // The style itself not loading (the tile server down or blocked) never reaches idle: say so at once, not after
+        // the timeout. A tile failing later is only noted.
+        if (first) map.on("error", () => { if (!map.isStyleLoaded()) { clearTimeout(t); styleFailed = true; no(new Error(`the basemap's style couldn't be loaded (${failed})`)); } });
+        map.once("idle", () => { clearTimeout(t); ok(); });
+        if (!first) { map.resize(); map.jumpTo({ center: plan.centre, zoom: plan.zoom, bearing: 0, pitch: 0 }); map.triggerRepaint(); }
       });
-      map.once("idle", () => { clearTimeout(t); ok(); });
-    });
-    if (failed && !map.areTilesLoaded()) throw new Error(failed);
-    const gl = map.getCanvas();
-    if (gl.width !== Math.round(plan.cssW * plan.pixelRatio) || gl.height !== Math.round(plan.cssH * plan.pixelRatio)) {
-      throw new Error(`the basemap canvas came out ${gl.width} × ${gl.height}, not the size asked for`);
+      ms.render = Math.round(performance.now() - t0);
+      if (failed && !map.areTilesLoaded()) throw new Error(failed);
+      const gl = map.getCanvas();
+      if (gl.width !== Math.round(plan.cssW * plan.pixelRatio) || gl.height !== Math.round(plan.cssH * plan.pixelRatio)) {
+        throw new Error(`the basemap canvas came out ${gl.width} × ${gl.height}, not the size asked for`);
+      }
+      const c = doc.createElement("canvas"); c.width = gl.width; c.height = gl.height;
+      const ctx = c.getContext("2d"); ctx.drawImage(gl, 0, 0);
+      const src = ctx.getImageData(0, 0, c.width, c.height);
+      let t = performance.now();
+      const px = warpPixels(src, plan);
+      ms.warp = Math.round(performance.now() - t);
+      const outC = doc.createElement("canvas"); outC.width = widthPx; outC.height = heightPx;
+      outC.getContext("2d").putImageData(new ImageData(px, widthPx, heightPx), 0, 0);
+      t = performance.now();
+      const href = outC.toDataURL("image/png");
+      ms.encode = Math.round(performance.now() - t);
+      return { href, plan, canvas: outC, ms };
+    } catch (e) {
+      const error = e.message || String(e);
+      if (styleFailed) { styleError = error; close(); }
+      return { error, plan, ...(styleFailed ? { styleFailed: true } : {}) };
+    } finally {
+      map?.off("error", onError);
     }
-    const c = doc.createElement("canvas"); c.width = gl.width; c.height = gl.height;
-    const ctx = c.getContext("2d"); ctx.drawImage(gl, 0, 0);
-    const src = ctx.getImageData(0, 0, c.width, c.height);
-    const px = warpPixels(src, plan);
-    const outC = doc.createElement("canvas"); outC.width = widthPx; outC.height = heightPx;
-    outC.getContext("2d").putImageData(new ImageData(px, widthPx, heightPx), 0, 0);
-    return { href: outC.toDataURL("image/png"), plan, canvas: outC };
-  } catch (e) {
-    return { error: e.message || String(e), plan, ...(styleFailed ? { styleFailed: true } : {}) };
-  } finally {
+  };
+  const close = () => {
     try { map?.remove(); } catch { /* already gone */ }
-    box.remove();
-  }
+    box?.remove();
+    map = null; box = null;
+  };
+  return { draw, close };
 }

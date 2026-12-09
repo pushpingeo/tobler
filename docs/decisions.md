@@ -4,6 +4,25 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~19:30): the robustness pass, item 2: points group when zoomed out; the report's maps open sooner
+**Grouping (Rob asked, 18:37).** The workspace map gathers points (display only) with MapLibre's own clustering on a new
+source, `find-points`: up to zoom 13, within 44 px, three or more at a time. Only the crowd gathers: a point a flag
+cites, one named on the map (`label_on`), a candidate, one picked out on `hl` or in focus stays on `findings` as its own
+dot (`isLoosePoint`), so names never hang over a group and "Show these on the map" never hides what it shows. A group
+is its topic's colour when all its points share one (`tmin`/`tmax` cluster properties), else ink; its number is drawn
+only where the basemap has fonts (not on the plain fallback map). A tap zooms to where it comes apart; no popup.
+Lines and areas don't group. Focus and highlight changes re-split only the two sources (`regroup`), never the key or
+names: redrawing the key on focus broke the open list on a phone (`browser-run-card`). The MCP map view isn't changed.
+New check `scripts/browser-cluster.mjs`.
+**Report maps (Rob: "slow to open").** Timed locally with 300 ms per request: the maps waited 1.6 s for the EPSG
+registry (13 lookups in four rounds) before even the plain maps were drawn, then about 0.65 s per basemap, each from a
+new MapLibre. Two changes, no new data or service: `epsgViaWorker` keeps answers in `localStorage` for a week (the
+Worker's own time), so a report opened in the browser that made the run, or opened again, draws its plain maps at once
+(1.75 s → 0.17 s locally); and `basemapRenderer` keeps one engine for every sheet of the report and the series (the
+second sheet 650 ms → 11 ms locally where tiles are shared). `window.__report.timing` records the phases.
+`browser-sheet` now checks every series sheet's dots land within a pixel (sheets 2 to 4 from the reused engine: worst
+0.43 px). Not measured on the live site yet; the first report in a new browser still waits for the registry.
+
 ## 9 Dec 2026 (~18:20): the robustness pass, item 1: the atlas's UK layers bound; plain words at the caps; the early run card
 **Bound (one gated change; the atlas's replies `claude/uk-gaps-reply-2026-12-09.md`, `claude/green-belt-reply-2026-12-09.md`;
 fields checked against the atlas's `docs/mcp-tools.md`, 9 Dec evening):**

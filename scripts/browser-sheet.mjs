@@ -255,6 +255,32 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     contents: [...document.querySelectorAll("#contents a")].map((a) => a.textContent), wide: document.documentElement.scrollWidth > window.innerWidth + 1 }));
   check(!ser.error && ser.full === true && ser.svgs === 5 && ser.images === 5 && ser.sheets.every((x) => x.basemap === "drawn") && ser.maps === 0,
     `${label}: the series draws five sheets, each with its warped basemap, and leaves no MapLibre behind (${ser.error || ser.sheets.map((x) => `${x.kind}${x.topic ? `:${x.topic}` : ""} 1:${x.scale}`).join(", ")})`);
+  // One map engine draws every sheet, moved and resized between them (9 Dec): each sheet's dots must still land within a
+  // pixel of where the projector puts them, at its own scale.
+  const perSheet = [];
+  for (const [i, sh] of ser.sheets.entries()) {
+    const size = await page.evaluate((i) => { const im = document.querySelectorAll("#sheets .page svg image")[i]; const p = new Image(); p.src = im.getAttribute("href"); return p.decode().then(() => [p.width, p.height]); }, i);
+    const m = (sh.ground.e1 - sh.ground.e0) / size[0];
+    const want = dots.map((d) => { const [e, n] = P.forward(d); return [(e - sh.ground.e0) / m, (sh.ground.n1 - n) / m]; })
+      .filter(([x, y]) => x > 20 && y > 20 && x < size[0] - 20 && y < size[1] - 20);
+    const found = await page.evaluate(async ({ i, want }) => {
+      const im = new Image(); im.src = document.querySelectorAll("#sheets .page svg image")[i].getAttribute("href"); await im.decode();
+      const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+      const x2 = c.getContext("2d"); x2.drawImage(im, 0, 0);
+      const d = x2.getImageData(0, 0, c.width, c.height).data;
+      return want.map(([ex, ey]) => {
+        let sx = 0, sy = 0, w = 0;
+        for (let y = Math.floor(ey - 9); y < ey + 9; y++) for (let x = Math.floor(ex - 9); x < ex + 9; x++) {
+          const v = 255 - d[(y * c.width + x) * 4]; if (v > 20) { sx += (x + 0.5) * v; sy += (y + 0.5) * v; w += v; }
+        }
+        return w ? Math.hypot(sx / w - ex, sy / w - ey) : null;
+      });
+    }, { i, want });
+    const ok = found.filter((v) => v != null);
+    perSheet.push({ n: want.length, ok: ok.length, worst: ok.length ? Math.max(...ok) : Infinity });
+  }
+  // A sheet at 1:2500 or 1:5000 can hold none of the dots (2 km apart); three sheets after the first must hold some.
+  check(perSheet.every((x) => x.n === 0 || (x.ok === x.n && x.worst < 1)) && perSheet.slice(1).filter((x) => x.n > 0).length >= 3, `${label}: every series sheet's basemap dots land within a pixel of the projector's place, sheet after sheet from one engine (${perSheet.map((x) => `${x.ok}/${x.n}, worst ${x.worst.toFixed(2)} px`).join("; ")})`);
   check(ser.contents.join("|") === "On the site|Around the site|Water|Community and health|Material assets" && /5 sheets, ready/.test(ser.status) && !ser.wide,
     `${label}: its contents line names the sheets in the card's order, and the page isn't wider than the screen (${ser.contents.join(" | ")})`);
   const seriesFaults = auditOutputs({ record, sheets: await page.evaluate(() => [...document.querySelectorAll("#sheets .page svg")].map((svg, i) => ({ name: `series sheet ${i + 1}`, svg: svg.outerHTML }))) });

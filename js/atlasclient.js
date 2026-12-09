@@ -61,9 +61,16 @@ export async function firmsViaWorker(args) {
 }
 
 // EPSG registry lookups through the Worker (read-only; the Worker caches a week). Remembered for the session.
+// Also kept in this browser for a week (9 Dec), the Worker's own time: the run made these lookups when it chose its
+// grid, so the report and the series opened from it draw their maps without waiting on four rounds of them again.
+const EPSG_KEEP_MS = 7 * 24 * 3600 * 1000;
+const kept = (key) => { try { const x = JSON.parse(globalThis.localStorage?.getItem(key) || "null"); return x && Date.now() - x.t < EPSG_KEEP_MS ? x : null; } catch { return null; } };
+const keep = (key, v) => { try { globalThis.localStorage?.setItem(key, JSON.stringify({ t: Date.now(), v })); } catch { /* full or private: the session's memory still holds it */ } };
 export async function epsgViaWorker({ path, query }) {
   const key = `epsg|${path}|${JSON.stringify(query || {})}`;
   if (memory.has(key)) return memory.get(key);
+  const was = kept(`tobler-${key}`);
+  if (was) { const p = Promise.resolve(was.v); memory.set(key, p); return p; }
   const p = (async () => {
     const r = await fetch(CONFIG.proxyUrl.replace(/\/$/, "") + "/epsg", {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path, query }), signal: AbortSignal.timeout(30000),
@@ -71,6 +78,7 @@ export async function epsgViaWorker({ path, query }) {
     const text = await r.text();
     let j; try { j = JSON.parse(text); } catch { j = null; }
     if (!r.ok) throw new Error(j?.message || `EPSG answered ${r.status}`);
+    keep(`tobler-${key}`, j ?? text);
     return j ?? text;
   })();
   memory.set(key, p);

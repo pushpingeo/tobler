@@ -9,7 +9,7 @@ import { wireActions, paintRunBar } from "./runbar.js";
 import { projectorFor, gridUnits } from "./presentation.js";
 import { epsgViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, sheetSvg, frameBox, seriesSheets } from "./mapsheet.js";
-import { drawBasemap } from "./basemapwarp.js";
+import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 
 const $ = (id) => document.getElementById(id);
 const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
@@ -51,7 +51,7 @@ try {
     $("sheets").append(sec);
     s.el = sec;
     nav.append(Object.assign(document.createElement("a"), { href: `#sheet-${i + 1}`, textContent: s.label }));
-    window.__series.sheets.push({ kind: s.kind, topic: s.topic, title: s.plan.title, scale: s.plan.scale, basemap: "waiting" });
+    window.__series.sheets.push({ kind: s.kind, topic: s.topic, title: s.plan.title, scale: s.plan.scale, ground: s.plan.ground, basemap: "waiting" });
   });
   // A jump within the page mustn't lose the run in the address: the contents scroll instead.
   nav.addEventListener("click", (e) => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); document.getElementById(a.getAttribute("href").slice(1))?.scrollIntoView({ behavior: "smooth" }); });
@@ -59,16 +59,18 @@ try {
   $("print").disabled = false;
 
   const failed = [];
-  for (let i = 0; i < list.length; i++) {
+  // One map engine for every sheet (9 Dec), closed when they're done.
+  const renderer = basemapRenderer({ maplibregl: window.maplibregl, style: BASEMAP });
+  try { for (let i = 0; i < list.length; i++) {
     const s = list[i];
     status(`Drawing the basemaps in the run's grid: ${i + 1} of ${list.length} (${s.label})… The sheets can be printed now, without them.`);
-    const bm = await drawBasemap({ maplibregl: window.maplibregl, style: BASEMAP, ground: s.plan.ground, frame: frameBox(s.plan.paper), inverse: projector.inverse });
+    const bm = await drawBasemap({ maplibregl: window.maplibregl, style: BASEMAP, ground: s.plan.ground, frame: frameBox(s.plan.paper), inverse: projector.inverse, renderer });
     if (bm.error) failed.push(`${s.label} (${bm.error})`);
     s.el.innerHTML = sheetSvg(s.plan, { basemap: bm.error ? { missing: bm.error } : { href: bm.href, attribution: ATTRIBUTION } });
     window.__series.sheets[i].basemap = bm.error ? `failed: ${bm.error}` : "drawn";
-    // Let the page breathe (and the last map's memory go) before the next.
+    // Let the page breathe before the next.
     await new Promise((r) => setTimeout(r, 0));
-  }
+  } } finally { renderer.close(); }
   status(failed.length ? `${list.length} sheets. The basemap couldn't be drawn for: ${failed.join("; ")}. Those sheets are shown without it.`
     : `${list.length} sheets, ready. Save as PDF prints them on A3 landscape, one to a page; if the print box asks for a paper size, choose A3, landscape.`, failed.length > 0);
 } catch (e) {
