@@ -4,6 +4,61 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~18:20): the robustness pass, item 1: the atlas's UK layers bound; plain words at the caps; the early run card
+**Bound (one gated change; the atlas's replies `claude/uk-gaps-reply-2026-12-09.md`, `claude/green-belt-reply-2026-12-09.md`;
+fields checked against the atlas's `docs/mcp-tools.md`, 9 Dec evening):**
+- **Surface water, England:** the EA's current map (`41de546bf15fc7fa`, read live from its WMS), `risk_band` into three
+  classes (high 1 in 30 or more, medium 1 in 100 to 1 in 30, low 1 in 1,000 to 1 in 100); `class_order` puts high
+  before medium, low last. Each feature is one band in one 1 km square, so classes sum coverage over squares.
+- **Green Belt:** England from MHCLG's WFS (`3564abcf6e20b945`), named by `GB_Name` with " Green Belt" added
+  (`name_suffix`, new on `get_data`), the council kept as detail: the Wimborne site reads "inside South West Hampshire
+  Green Belt". **A must-check in England only (Rob, 17:10, "yes")**: a practice row can now carry `must_in` (nations or
+  councils, matched on the site's own outlines, `mustAt` in `js/reach.js`); no outlines means a must. Tobler's default
+  stays false. Scotland from the Spatial Hub (`f7e8eea9a381b07e`), named "<council> green belt"; South Ayrshire is a gap
+  (its green belt is non-commercial). Wales and Northern Ireland are **policy lines** (new: a binding with `policy`, no
+  layer, answering "none" in its plan's words, with the plan as its source): Wales "no Green Belt designated outside
+  Newport", plus the Future Wales note in Newport, Cardiff, Wrexham and Flintshire; Northern Ireland "not applicable:
+  PPS 21". Newport is "not checked" (its Green Belt isn't published as data).
+- **Conservation areas:** Historic England (`80e7b5e449003b93`) with `no_data` (its placeholder area per council with
+  no data: never a feature, never drawn, returned apart by `get_data` as `no_data_areas`) plus the atlas's gap-filler
+  (`3eaf87babe29452a`) with `fills_no_data` (17 councils) and `fills_no_data_partly` (Greenwich, Harrow,
+  Stratford-on-Avon), in HE's spelling of the councils (read from HE's live layer: 36). A placeholder in reach that no
+  layer fills makes the check "not checked (partly)", never "none" (`noDataHoles` in `js/checks.js`). Scotland from
+  the Spatial Hub (`28bb28f4c35862b3`). Wales (Cadw, not curated yet) and Northern Ireland stay pending.
+- The catalogue is version 13. Council outlines added: South Ayrshire, Newport, Cardiff, Wrexham, Flintshire.
+- **Gate (branch `uk-layers-9dec`):** every must fact with a check surfaced in each of three runs. Run 1: R5's three
+  OpenStreetMap facts "not checked" (the copy couldn't be read from the runner, then Overpass failed); run 2: R1's
+  four and R5's, the same; R1 and R5 alone then clean, no regressions, 20 of 20. The same failure hit today's
+  `gate-green-belt` runs at the same two sites: it's the runner, not the change (now three gate runs today; worth a
+  look). The gate's sites are Scottish and English wind and solar: none sits in Green Belt, a conservation area or a
+  surface water band that its document lists as a must, so the gate doesn't test the new layers' answers.
+- **Approximations that can change an answer:** Scotland's six councils that the atlas read "in part" or not at all
+  (Highland, Dumfries and Galloway, Scottish Borders, the three island councils) read "none" from the layer, as the
+  atlas found no green belt in their plans; Wales's policy line is the atlas's reading of Future Wales and Newport's
+  LDP, not a search of every Welsh plan; a Scottish green belt is named after its council, as the layer has no name.
+
+**Plain words at the caps (item 2):** `js/modellimit.js` words Anthropic's own limits (the spending limit, with the date
+it lifts; no credit; a refused own key; a rate limit or overload as "busy"), shared by tobler-api, the page and the
+MCP engine. Before: a spending limit showed Anthropic's API wording ending "try again", a rate limit read as the
+daily cap, and MCP said "The model answered 400" after retrying for about 50 seconds. Tobler's own caps carry a `code`
+and say they reset at midnight UTC and that an own key carries on now; MCP's say which ceiling and that nothing was
+counted. **A cap reached as the analyst is asked no longer loses the screen:** it ends as checks only, as with the
+analyst switched off, and the record, card and headline say why (`analyst_why`, `analyst_capped`). Any other failure
+still fails the turn. Worker tests: Miniflare now reads `js/` as ES modules from the repo root (`modulesRoot`).
+
+**The early run card (item 3; Rob, 9 Dec: no streaming of the summary, judgement speed unchanged):** when code has
+measured the checks, the run's own card appears, marked interim: checks open, the flags part saying the analyst is
+judging, the lead "Checks read; the analyst is judging them.", and no report, share, re-run or feedback. It isn't in
+the project's runs until the finished card replaces it in place (same run id). The finished card starts with its
+checks closed (2 Dec), unless the person opened or closed them on the early card. A failed turn removes it. The
+progress card's first step says "Each check is in the card above" (on a phone it's out of view). Not built: map dots
+that cluster when zoomed out.
+
+**Tested:** `npm test` (new `test/ukgaps.test.mjs`, `test/modellimit.test.mjs`; the practice, data, checks, ntrrun and
+desk tests extended), `worker/` tests (25, two new), both Workers' wrangler dry-run bundles, browser checks run-card,
+loading, checks-view, ux, study, budget, search-area, outofdate, choice, sheet and osmcopy (all pass). Not tested here:
+the live MHCLG, HE and EA services from Tobler's own fetch (the workspace can't reach them; checked live after deploy).
+
 ## 9 Dec 2026 (~14:40): Green Belt and conservation areas are checks, "not checked" until there's data
 - **Seen (the tester's cross-check on planning.data.gov.uk):** the Wimborne site is in Green Belt and touches Pamphill
   Conservation Area. Tobler had no check for either, so neither was a finding nor a "not checked" line: silence,
