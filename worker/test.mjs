@@ -29,6 +29,13 @@ const OPTIONS = {
   },
   // Fake atlas, behind the service binding.
   serviceBindings: {
+    // The lab's historic maps API, behind its service binding (as deployed).
+    HISTORIC_MAPS: async (req) => {
+      upstreamCalls.historic = [...(upstreamCalls.historic || []), { url: req.url, key: req.headers.get("x-api-key") }];
+      if (req.url.includes("bbox=-3.7,")) return new Response(JSON.stringify({ error: "bad key hmkey456" }), { status: 401, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ query: {}, count: 1, truncated: false, coverage: { sources_read: [{ source: "os_six_inch_2nd_labels", complete: true }] },
+        observations: [{ id: "x1", label: "Gas Works", category: "gas_works", concern: "high", lat: 55.977, lon: -3.603 }], credit: ["GB1900 (CC0)"] }), { headers: { "content-type": "application/json" } });
+    },
     ATLAS: async (req) => {
       const body = await req.json();
       upstreamCalls.atlas.push({ url: req.url, auth: req.headers.get("authorization"), body });
@@ -50,12 +57,6 @@ const OPTIONS = {
       if (req.url.includes("/export")) return new Response(new Uint8Array([137, 80, 78, 71]), { headers: { "content-type": "image/png" } });
       if (req.url.includes("/Html/")) return new Response("<html>", { headers: { "content-type": "text/html" } });
       return new Response(JSON.stringify({ layers: [{ id: 0, name: "Parcels" }] }), { headers: { "content-type": "application/json; charset=utf-8" } });
-    }
-    if (req.url.includes("historical-maps-pollution")) {
-      upstreamCalls.historic = [...(upstreamCalls.historic || []), { url: req.url, key: req.headers.get("x-api-key") }];
-      if (req.url.includes("bbox=-3.7,")) return new Response(JSON.stringify({ error: "bad key hmkey456" }), { status: 401, headers: { "content-type": "application/json" } });
-      return new Response(JSON.stringify({ query: {}, count: 1, truncated: false, coverage: { sources_read: [{ source: "os_six_inch_2nd_labels", complete: true }] },
-        observations: [{ id: "x1", label: "Gas Works", category: "gas_works", concern: "high", lat: 55.977, lon: -3.603 }], credit: ["GB1900 (CC0)"] }), { headers: { "content-type": "application/json" } });
     }
     if (req.url.includes("firms")) {
       upstreamCalls.firms = [...(upstreamCalls.firms || []), req.url];

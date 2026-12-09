@@ -290,7 +290,9 @@ export default {
       const u = `${(env.HISTORIC_MAPS_URL || HISTORIC_MAPS_URL).replace(/\/$/, "")}/observations?bbox=${area}`;
       const clean = (t) => String(t).replaceAll(env.HISTORICAL_MAPS_API_KEY, "…").slice(0, 160);
       let r;
-      try { r = await fetch(u, { headers: { "x-api-key": env.HISTORICAL_MAPS_API_KEY, accept: "application/json" } }); }
+      // Through the service binding: a Worker can't fetch another Worker on the account by workers.dev (1042, a bare 404).
+      const call = env.HISTORIC_MAPS ? (x, o) => env.HISTORIC_MAPS.fetch(x, o) : (x, o) => fetch(x, o);
+      try { r = await call(u, { headers: { "x-api-key": env.HISTORICAL_MAPS_API_KEY, accept: "application/json" } }); }
       catch (err) { return reply(502, { message: `The historic maps service didn't answer: ${clean(err.message || err)}` }); }
       const text = await r.text();
       let j = null;

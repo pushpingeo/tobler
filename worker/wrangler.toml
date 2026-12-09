@@ -58,3 +58,8 @@ new_sqlite_classes = ["LogStore"]
 [[services]]
 binding = "ATLAS"
 service = "atlas-mcp"
+
+# The lab's historic maps API (9 Dec), reached directly for the same reason (1042 on workers.dev).
+[[services]]
+binding = "HISTORIC_MAPS"
+service = "historical-maps-pollution"
