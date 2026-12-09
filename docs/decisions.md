@@ -4,6 +4,40 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~22:30): past land use from old maps in Great Britain (the lab's historic maps API)
+
+- **What:** a new check, `ground.gb-land-use` ("Past land use (old maps, Great Britain)"), in England, Scotland and
+  Wales, answered by the lab's `historical-maps-pollution` API (land-use labels on the six-inch OS maps of about
+  1888 to 1914, GB1900 CC0; the Linlithgow pilot from larger-scale and later maps, read from NLS images). In the
+  desk study's potential sources, and in every GB land screen beside Northern Ireland's own check. Rob said go, with
+  both licences cleared (9 Dec evening).
+- **A new kind of binding: a keyed service outside the atlas.** Every check layer was an atlas record; this one is
+  `service: "historic-maps"` with its record held in `uk.json`, fetched by `get_data` through `host.historicMaps`
+  (the Worker's new `POST /historic-maps`, which holds `HISTORICAL_MAPS_API_KEY`; scripts, the gate and the MCP
+  container call the API directly with the same key). Its query is `q:svc:historic-maps`; its records are entities
+  by their own id (`svc:historic-maps|id=…`). Rob's idea was to list it in the atlas as a private service: agreed for
+  the record (atlas request, 9 Dec), not the key: the atlas stays an index, and Tobler fetches with its own key. When
+  the atlas lists it, the binding can point at the record.
+- **Label positions (Rob's yes):** most records are where the label was printed, median 80 m from the feature. The
+  check looks 150 m beyond the 0.25 km usual for past land use, rounded up to the ladder (0.5 km local; 1 km
+  regional, as NI), and the binding's `precision_m` is 150, so near distances read "within 150 m". A label within
+  50 m of the site is no longer called "next to the site" for a layer whose precision is coarser than that
+  (`js/checks.js`; OpenStreetMap, at 50 m, is unchanged).
+- **Completeness:** the API caps at 2,000 records per box (`truncated` → capped, so never a clear none); a box over
+  10 km is cut into tiles (`js/historicmaps.js`), a failed tile makes the answer partial, and an area needing more
+  than 16 tiles (a site about 36 km across at 1 km reach) is not checked, with the reason.
+- **Evidence:** each record keeps its category, concern, years, map, how it was read and reviewed, and the NLS map
+  tile it falls on (the evidence row's link). Coordinates never reach the analyst.
+- **Skill:** contamination desk study 0.4-draft (tobler-skills): what a record means, which categories are strong
+  sources, approximate positions, what the check can't see.
+- **Approximations that can change an answer:** a label inside the outline counts as on the site, and band counts
+  use the label's position (Rob accepted label positions with the wider search). Not approximated: the reach and the
+  words. The gate runs it only if `HISTORICAL_MAPS_API_KEY` is set in tobler-skills' secrets; otherwise it's a gap.
+- **Tested:** `npm test` (new `test/historicmaps.test.mjs`, a desk study run in `ntrrun.test.mjs`), `worker/` tests
+  (two new: key added and never leaked, GB only, 10 km, own limit), `web/` tests, the MCP engine tests; browser checks
+  study, help, checks-view, credits and run-card (desktop and phone). Not tested here: the live API (this workspace
+  can't reach it); checked after deploy through the live Worker.
+
 ## 9 Dec 2026 (~22:00): the gate losing the OpenStreetMap copy at the Highland sites: what's ruled out (robustness pass)
 
 - **Timed on a GitHub runner** (`osm-timing.yml`, `data/osm-extracts/timing-uk.json`, 20:27 UTC): Garvary and Beinn

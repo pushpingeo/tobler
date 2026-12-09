@@ -2625,6 +2625,43 @@
    ]
   },
   {
+   "id": "ground.gb-land-use",
+   "topic": "ground-soil",
+   "label": "Past land use (old maps, Great Britain)",
+   "answer": "count_by_band",
+   "reached_by": [
+    "ground",
+    "water"
+   ],
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 1,
+     "global": null
+    },
+    "must": false,
+    "why": "Past uses that can leave contamination (gas works, quarries, tanneries, tips, tanks), read from Ordnance Survey maps of about 1888 to 1914 and, in a few towns, later maps; a list of what the maps showed, not of contamination. Most positions are where the label was printed, a median of 80 m from the feature, so this looks 150 m further than the 0.25 km usual for past land use, rounded up to the ladder's next step (Rob, 9 Dec)."
+   },
+   "applies": {
+    "setting": "land",
+    "countries": [
+     "United Kingdom"
+    ],
+    "in": [
+     "England",
+     "Scotland",
+     "Wales"
+    ],
+    "in_for": [
+     "United Kingdom"
+    ]
+   },
+   "caveat": "An early screen of what old maps showed, not a contaminated land report: a record means a map showed that use there at that date, not that the ground is contaminated. Works drawn without a label are missed unless a larger-scale map has been read for the area, and nothing after about 1973 is included. If anything here matters, the next step is a full environmental search.",
+   "bound_in": [
+    "uk"
+   ]
+  },
+  {
    "id": "ground.us-superfund",
    "topic": "ground-soil",
    "label": "Superfund sites (EPA)",

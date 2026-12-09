@@ -34,7 +34,7 @@ export const UA = { "User-Agent": "tobler-mcp/1.0 (+https://asktobler.com)" };
 
 // The environment a call runs in: how it reaches the model, the atlas, the EPSG registry, NASA FIRMS and the network.
 // Tests pass fakes; the container passes the real ones (mcp/server.mjs).
-export function createEngine({ callClaude, atlas = null, epsg = null, firms = null, fetchFn = globalThis.fetch, model = "", readCore, now } = {}) {
+export function createEngine({ callClaude, atlas = null, epsg = null, firms = null, historicMaps = null, fetchFn = globalThis.fetch, model = "", readCore, now } = {}) {
   if (!readCore) throw new Error("readCore is needed (the core's files and the skills' manifest)");
   const ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
   const briefingSkill = parseSkill(readFileSync("skills/video-briefing/SKILL.md", "utf8"));
@@ -45,7 +45,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     const list = desk.places;
     let record = null;
     const host = {
-      ref, headers: UA, list, epsg, firms,
+      ref, headers: UA, list, epsg, firms, historicMaps,
       candidateStart: desk.next_candidate || 0,
       transformationChoice: () => "choose", esriLicence: () => false, nonCommercial: () => false,
       fetchFn: (url, opts = {}) => fetchFn(url, { ...opts, headers: { ...UA, ...(opts.headers || {}) } }),

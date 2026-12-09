@@ -861,6 +861,20 @@
   },
   {
    "checks": [
+    "ground.gb-land-use"
+   ],
+   "reach_km": {
+    "local": 0.5,
+    "regional": 1,
+    "global": null
+   },
+   "must": false,
+   "why": "Past uses that can leave contamination (gas works, quarries, tanneries, tips, tanks), read from Ordnance Survey maps of about 1888 to 1914 and, in a few towns, later maps; a list of what the maps showed, not of contamination. Most positions are where the label was printed, a median of 80 m from the feature, so this looks 150 m further than the 0.25 km usual for past land use, rounded up to the ladder's next step (Rob, 9 Dec).",
+   "basis": null,
+   "source": "as written in why (the check's default why); basis not yet classified"
+  },
+  {
+   "checks": [
     "indigenous.territories"
    ],
    "reach_km": {
@@ -3866,6 +3880,31 @@
     ],
     "role": "primary",
     "name_is_label": true
+   }
+  ],
+  "ground.gb-land-use": [
+   {
+    "id": "uk.ground.gb-land-use.great-britain",
+    "region": "Great Britain",
+    "service": "historic-maps",
+    "record": {
+     "title": "Past land uses on old Ordnance Survey maps, Great Britain (asktobler.ai lab)",
+     "publisher": "asktobler.ai lab (Rob Dunfey), from GB1900 and the National Library of Scotland",
+     "licence": "CC0 1.0 (GB1900 map labels); maps CC BY, reproduced with the permission of the National Library of Scotland",
+     "as_of": "2026-12-09"
+    },
+    "fields": {
+     "name": "label",
+     "class": "category"
+    },
+    "in": [
+     "England",
+     "Scotland",
+     "Wales"
+    ],
+    "role": "primary",
+    "name_is_label": true,
+    "precision_m": 150
    }
   ],
   "land.green-belt": [

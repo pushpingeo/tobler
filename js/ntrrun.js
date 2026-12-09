@@ -35,6 +35,7 @@ import { topicOf, TOPIC_IDS } from "./findings.js";
 import { osmAnswers, OSM_KINDS } from "./osmchecks.js";
 import { overpassQuery } from "./gazetteer.js";
 import { osmSnapshot } from "./osmsnapshot.js";
+import { classifyLicence } from "./licence.js";
 // How long a run waits for Tobler's copy of OpenStreetMap (7 Dec; was the 20 s default of js/osmsnapshot.js).
 export const RUN_COPY_WAIT_MS = 45000;
 import { offerFor } from "./bringin.js";
@@ -385,6 +386,8 @@ const planFor = (plans, results, tool) => plans.find((p) => p.source?.tool === t
 // feature's layer and publisher id (js/atlasfeatures.js featureKey, on the candidate as fid), an OSM row's OSM id.
 export function evidenceKey(c = {}) {
   if (c.source?.atlas_id && c.fid?.field && c.fid.value != null && c.fid.value !== "") return `atlas:${c.source.atlas_id}|${c.fid.field}=${c.fid.value}`;
+  // A keyed service outside the atlas (the historic maps, 9 Dec): its own record id.
+  if (c.source?.service && c.fid?.field && c.fid.value != null && c.fid.value !== "") return `svc:${c.source.service}|${c.fid.field}=${c.fid.value}`;
   const o = osmIdOf(c);
   return o ? `osm:${o}` : null;
 }
@@ -407,7 +410,8 @@ const sameSpot = (a, b, tol = 0.003) => !a || !b || (a[0] - tol <= b[2] && b[0] 
 // A layer's key in a run's answers: its atlas id, or osm:<kind>.
 // A check layer's fetch: one per atlas layer and name field, so two checks reading one layer by different names (SEPA's
 // authorisations: industrial sites by description, water ones by activity) each get their own features and names.
-const keyOf = (x) => (x.atlas_id ? `${x.atlas_id}|${x.name_field || ""}` : x.osm ? `osm:${x.osm}` : null);
+// A keyed service outside the atlas (a binding's service, 9 Dec: the historic maps) is svc:<service>.
+const keyOf = (x) => (x.atlas_id ? `${x.atlas_id}|${x.name_field || ""}` : x.service ? `svc:${x.service}` : x.osm ? `osm:${x.osm}` : null);
 // A question's id in the run (the entity, step 4): one per answer as fetchLayers keys them (atlas_id|name_field,
 // osm:<kind>); brought-in layers q:in:<atlas_id>; sea values q:sea:<name>; boundaries q:boundaries:<title>; the analyst's own
 // q:an:<dataset id> and q:an:near:<feature type>. Ids only: the model never reads them.
@@ -723,12 +727,12 @@ export async function fetchLayers(run) {
   // Atlas layers, each fetched once however many checks use it (JNCC's offshore set serves the SAC, SPA and marine
   // checks), out to the furthest reach any of them needs.
   // A policy line (Green Belt in Wales and Northern Ireland, 9 Dec) answers from the configuration, with no fetch.
-  const layerPlans = plans.filter((p) => !results.has(p.check.id) && p.sources.some((x) => x.atlas_id || x.osm || x.policy));
+  const layerPlans = plans.filter((p) => !results.has(p.check.id) && p.sources.some((x) => x.atlas_id || x.service || x.osm || x.policy));
   const layerFetch = new Map(); // keyOf(source) → { key, source, sources, km, fields, name_field }
   // OpenStreetMap (js/osmchecks.js): every kind any check asks for, in one query, each out to its own reach.
   const osmWants = new Map();
   for (const p of layerPlans) for (const x of p.sources.filter((y) => y.osm)) osmWants.set(x.osm, Math.max(osmWants.get(x.osm) || 0, Math.min(MAX_KM, Math.max(0, p.reach_km || 0))));
-  for (const p of layerPlans) for (const x of p.sources.filter((y) => y.atlas_id)) {
+  for (const p of layerPlans) for (const x of p.sources.filter((y) => y.atlas_id || y.service)) {
     const key = keyOf(x);
     const l = layerFetch.get(key) || { key, source: x, sources: [], km: 0, below_km: Infinity, fields: new Set(), name_field: x.name_field || null, name_missing: x.name_missing || null, coverage: false,
       no_data: x.no_data || null, name_suffix: x.name_suffix || null };
@@ -839,7 +843,12 @@ export async function fetchLayers(run) {
   })() : null;
   await Promise.allSettled([...(osmJob ? [osmJob] : []), ...layers.map(async (l) => {
     const x = l.source, rec = x.record || {};
-    const id = tools.useDataset({ id: x.atlas_id, title: rec.title || x.atlas_id, publisher: rec.publisher || "", licence: rec.licence || "", capabilities: ["query"], concepts: [] }, "B");
+    // A keyed service (not in the atlas) is asked through its own host function (js/datatools.js get_data); its record
+    // is the binding's, as an atlas layer's is, until the atlas lists it (atlas request, 9 Dec).
+    const id = x.service
+      ? tools.useDataset({ id: `service:${x.service}`, title: rec.title || x.service, publisher: rec.publisher || "", licence: rec.licence || "", licence_class: classifyLicence(rec.licence).class,
+        service: { key: x.service, title: rec.title || x.service, access: { type: x.service } }, concepts: [] }, "B")
+      : tools.useDataset({ id: x.atlas_id, title: rec.title || x.atlas_id, publisher: rec.publisher || "", licence: rec.licence || "", capabilities: ["query"], concepts: [] }, "B");
     const check = layerPlans.find((p) => p.sources.includes(x));
     const filter = fetchFilter(l.sources);
     let got = [];
@@ -867,7 +876,7 @@ export async function fetchLayers(run) {
       const od = raw.outline_detail || {};
       const touchKm = (c) => { const m = od.near_simplified_m != null && c.distance_km <= (od.near_km ?? 0) ? od.near_simplified_m : od.simplified_m; return m > 0 ? round(TOUCH_KM + m / 1000, 3) : null; };
       layerAnswers.set(l.key, withCompleteness({ query, features: got.map((c) => ({ cid: c.id, ...(evidenceKey(c) ? { part: evidenceKey(c) } : {}), name: c.name, ...(c.unnamed || label ? { unnamed: true } : {}), ...(touchKm(c) ? { touch_km: touchKm(c) } : {}), distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
-        meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: raw.capped || false, returned: raw.returned_by_service, ...(raw.capped && raw.fetch_limit ? { limit: raw.fetch_limit } : {}), ...(raw.capped && raw.complete_within_km != null ? { complete_within_km: raw.complete_within_km } : {}), fetched_km: raw.within_km,
+        meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: raw.capped || false, ...(raw.partly_checked ? { partial: raw.partly_checked } : {}), returned: raw.returned_by_service, ...(raw.capped && raw.fetch_limit ? { limit: raw.fetch_limit } : {}), ...(raw.capped && raw.complete_within_km != null ? { complete_within_km: raw.complete_within_km } : {}), fetched_km: raw.within_km,
           ...(raw.no_data_areas?.length ? { no_data: raw.no_data_areas } : {}) } }));
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });

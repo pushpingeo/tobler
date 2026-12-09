@@ -1013,6 +1013,7 @@ export function createPlaceTools(host) {
   const data = createDataTools({
     atlas: host.atlas || null,
     firms: host.firms || null,
+    historicMaps: host.historicMaps || null,
     get trusted() { return host.trusted; },
     esriLicence: () => !!host.esriLicence?.(),
     nonCommercial: () => !!host.nonCommercial?.(),

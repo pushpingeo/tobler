@@ -39,9 +39,10 @@ jobs:
           ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
           ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
           FIRMS_MAP_KEY: "${{ secrets.FIRMS_MAP_KEY }}"
+          HISTORICAL_MAPS_API_KEY: "${{ secrets.HISTORICAL_MAPS_API_KEY }}"
         run: |
           cd mcp
-          jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, ATLAS_MCP_KEY: env.ATLAS_MCP_KEY, FIRMS_MAP_KEY: env.FIRMS_MAP_KEY} | with_entries(select(.value != ""))' > /tmp/secrets.json
+          jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, ATLAS_MCP_KEY: env.ATLAS_MCP_KEY, FIRMS_MAP_KEY: env.FIRMS_MAP_KEY, HISTORICAL_MAPS_API_KEY: env.HISTORICAL_MAPS_API_KEY} | with_entries(select(.value != ""))' > /tmp/secrets.json
           echo "Loading: $(jq -r 'keys | join(", ")' /tmp/secrets.json)"
           npx wrangler secret bulk /tmp/secrets.json
           rm /tmp/secrets.json

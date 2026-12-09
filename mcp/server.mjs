@@ -2,13 +2,14 @@
 // tobler-mcp's Box Durable Object can reach it (the container has no public address). Listens on 8080.
 //   GET /health → ok once the core has loaded
 //   POST /call { tool, args, desk, code? } → { result, desk, code?, usage?, when?, place? } or { error }
-// Keys come from the environment the Worker starts it with: ANTHROPIC_API_KEY, ATLAS_MCP_KEY, FIRMS_MAP_KEY.
+// Keys come from the environment the Worker starts it with: ANTHROPIC_API_KEY, ATLAS_MCP_KEY, FIRMS_MAP_KEY, HISTORICAL_MAPS_API_KEY.
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { createEngine, UA } from "./engine.mjs";
 import { withManifest, anthropicBody } from "../scripts/private-skills.mjs";
 import { atlasCall } from "../scripts/atlas-client.mjs";
 import { firmsCall } from "../scripts/firms-client.mjs";
+import { historicMapsCall } from "../scripts/historic-maps-client.mjs";
 import { CONFIG } from "../js/config.js";
 import { modelLimit } from "../js/modellimit.js";
 
@@ -51,6 +52,7 @@ const engine = createEngine({
   readCore, callClaude, model, epsg: epsgCall,
   atlas: process.env.ATLAS_MCP_KEY ? (tool, args) => atlasCall(tool, args) : null,
   firms: process.env.FIRMS_MAP_KEY ? firmsCall : null,
+  historicMaps: process.env.HISTORICAL_MAPS_API_KEY ? historicMapsCall : null,
 });
 
 const send = (res, status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };

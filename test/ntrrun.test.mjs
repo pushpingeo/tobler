@@ -1134,6 +1134,38 @@ await test("the contamination desk study: only its checks, at its own distances,
   assert.match(bad.decision.changed, /none of the source records could be checked/);
 });
 
+await test("the desk study reads the historic maps (9 Dec): a label 100 m off is found, its distance held to 150 m, its source and map tile traced", async () => {
+  const C = [-1.08, 53.9];
+  const yard = { name: "Old works", feature: G.squareAround(C, 0.04, 0), origin: { method: "drawn" } };
+  const asked = [];
+  const label = turf.destination(C, 0.04 + 0.1, 180).geometry.coordinates; // about 100 m south of the site's edge
+  const historicMaps = async ({ bbox }) => { asked.push(bbox); return { truncated: false, coverage: { sources_read: [{ source: "os_six_inch_2nd_labels", extent: "great_britain", complete: true }] }, credit: ["GB1900 (CC0)"],
+    observations: [{ id: "gb1900-1", label: "Gas Works", category: "gas_works", concern: "high", status: "unknown", lon: label[0], lat: label[1], position_of: "label", accuracy_m: 150, source: "os_six_inch_2nd_labels", date_from: 1888, date_to: 1914,
+      tile_layer: "https://mapseries-tilesets.s3.amazonaws.com/os/6inchsecond/{z}/{x}/{y}.png", tile_z: 16, tile_x: 32571, tile_y: 20970, identified_by: "label", reader: "volunteers", review: "unreviewed" }] }; };
+  const profile = JSON.parse(read("../catalogue/industries/energy.json"));
+  const entry = profile.skills_offered.find((x) => x.id === "contamination-desk-study");
+  const desk = privateSkill("contamination-desk-study");
+  const model = scriptedModel([final('Past use nearby.\n```json\n{"decision":"possible linkages: investigate","decision_why":"old gas works","flags":[],"checked":[],"data_gaps":[]}\n```')]);
+  const d = { id: null, label: "contamination desk study", row: false, scale: entry.scale, footprint_km: 0.1, extends: [], scale_why: "the study's own scale" };
+  const rec = await runScreening({ broughtIn: BROUGHT, host: { ...host(), historicMaps, profile: () => profile, fetchFn: async () => ({ ok: true, json: async () => ({ samples: [] }) }) },
+    site: yard, asset: d, skill: desk, study: entry, callClaude: model, inputs: { asset_type: "other", asset_label: "contamination desk study" } });
+  const r = rec.tobler_run;
+  const c = r.checks.find((x) => x.id === "ground.gb-land-use");
+  assert.ok(c, "the check ran in England");
+  assert.equal(c.state, "found");
+  assert.equal(c.reach_km, 0.5);
+  assert.equal(asked.length, 1, "one call for a small site");
+  assert.match(model.calls[0].messages[0].content, /Gas Works/);
+  const src = c.sources.find((x) => x.service === "historic-maps");
+  assert.ok(src, JSON.stringify(c.sources));
+  assert.equal(src.query_completeness, "complete");
+  assert.match(src.licence, /CC0/);
+  const line = K.checksView(r).groups.flatMap((g) => g.items).find((i) => i.id === "ground.gb-land-use");
+  assert.match(line.line, /within 150 m/, "a label's distance is held to the layer's precision");
+  assert.doesNotMatch(line.line, /next to the site/, "nor said to be next to the site");
+  globalThis.__historicRec = rec;
+});
+
 await test("the analyst off (Rob, 9 Dec): a screen is the checks alone, with no model call; a study still asks", async () => {
   const C = [-1.08, 53.9];
   const yard = { name: "York solar", feature: G.squareAround(C, 1, 0), origin: { method: "drawn" } };
