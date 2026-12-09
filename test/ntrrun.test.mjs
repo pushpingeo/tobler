@@ -1,5 +1,6 @@
 // Tests for sealed NTR runs, the run record, the slider helpers, re-assessment and scale-aware distances.
 // Atlas and model are faked; the site is a 10 km square field west of Shetland (Rosebank-like).
+import { headlineText } from "../js/relevance.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
@@ -1131,6 +1132,26 @@ await test("the contamination desk study: only its checks, at its own distances,
     site: yard, asset: d, skill: desk, study: entry, callClaude: clean, inputs: { asset_type: "other", asset_label: "contamination desk study" } })).tobler_run;
   assert.equal(bad.decision.value, "insufficient evidence");
   assert.match(bad.decision.changed, /none of the source records could be checked/);
+});
+
+await test("the analyst off (Rob, 9 Dec): a screen is the checks alone, with no model call; a study still asks", async () => {
+  const C = [-1.08, 53.9];
+  const yard = { name: "York solar", feature: G.squareAround(C, 1, 0), origin: { method: "drawn" } };
+  const d = chooseAsset(table, { asset_type: "solar", offshore: false, area_km2: 1 });
+  let calls = 0;
+  const never = async () => { calls++; throw new Error("the model was called"); };
+  const rec = await runScreening({ broughtIn: BROUGHT, host: { ...host(), analyst: () => "off" }, site: yard, asset: d, skill, callClaude: never, inputs: { asset_type: "solar", asset_label: "solar farm" } });
+  const r = rec.tobler_run;
+  assert.equal(calls, 0, "no model call");
+  assert.equal(r.analyst, "off");
+  assert.equal(r.flags.length, 0);
+  assert.ok(r.checks.length > 10, "the checks are all there");
+  assert.match(r.summary, /^Checks only: the analyst is switched off in Settings/);
+  assert.match(headlineText(r.headline), /Checks only: the analyst is off, so no flags were judged/);
+  assert.doesNotMatch(headlineText(r.headline), /No flags raised/);
+  // With the analyst on (the default), the same host calls the model.
+  const on = await runScreening({ broughtIn: BROUGHT, host: { ...host(), analyst: () => "on" }, site: yard, asset: d, skill, callClaude: standardScript(), inputs: { asset_type: "solar", asset_label: "solar farm" } });
+  assert.equal(on.tobler_run.analyst, undefined);
 });
 
 await test("the UK pack on land: flood zones and farmland by share of the site, the IRZ read for solar, heritage counted", async () => {

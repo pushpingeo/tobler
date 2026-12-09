@@ -545,6 +545,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.uncheck('#settings input[name="mergeShapes"]');
   check(await page.evaluate(() => localStorage.getItem("tobler.mergeShapes") === "no" && window.__ws.host.mergeShapes() === false), `${label}: switching it off is saved`);
   await page.check('#settings input[name="mergeShapes"]');
+  // The analyst (Rob, 9 Dec): on by default; off is saved and reaches the host.
+  check(await page.evaluate(() => document.querySelector('#settings input[name="analyst"]').checked && window.__ws.host.analyst() === "on"), `${label}: the analyst is on by default`);
+  await page.uncheck('#settings input[name="analyst"]');
+  check(await page.evaluate(() => localStorage.getItem("tobler.analyst") === "off" && window.__ws.host.analyst() === "off"), `${label}: switching the analyst off is saved`);
+  await page.check('#settings input[name="analyst"]');
   check(await page.evaluate(() => !document.querySelector("#settings .advanced").open), `${label}: the key and sharing sit under a closed Advanced section`);
   await page.click("#settings .advanced > summary");
   await page.uncheck('#settings input[name="shareSessions"]');
@@ -596,6 +601,32 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.$eval(".run", (e) => e.scrollIntoView({ block: "start" }));
   await page.screenshot({ path: "/tmp/run-card-inside-screen.png" });
   check(errors.length === 0, `inside screen: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
+  await page.close();
+}
+// The analyst off (Rob, 9 Dec): the screen makes no judging call, and the card says it's the checks alone.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  let judged = 0;
+  await page.route(/openfreemap|nominatim|wikidata|overpass/, (r) => r.abort());
+  await page.route(/tobler-api.*\/v1\/messages/, async (r) => { const b = JSON.parse(r.request().postData()); if (b.prompt?.kind === "screen") judged++; r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(model(b)) }); });
+  await page.route(/tobler-api.*\/atlas/, async (r) => { const b = JSON.parse(r.request().postData()); let out; try { out = { result: { structuredContent: atlas(b.params.name, b.params.arguments) } }; } catch (e) { out = { error: { code: -32000, message: e.message } }; } r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...out }) }); });
+  await page.addInitScript(() => localStorage.setItem("tobler.analyst", "off"));
+  await page.goto("http://localhost:8000/");
+  await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
+  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, origin: { method: "drawn", at: new Date().toISOString() } }), SQUARE);
+  await page.fill("#say", "Screen Area 1 as an oil field, only inside the area");
+  await page.click("#ask button[type=submit]");
+  await goPlan(page, { timeout: 15000 });
+  await page.waitForFunction(() => /Checks only/.test(document.querySelector(".run")?.textContent || ""), null, { timeout: 30000 });
+  await page.waitForTimeout(500);
+  const t = await page.evaluate(() => ({ flags: document.querySelectorAll(".run .flag:not(.note)").length, text: document.querySelector(".run").textContent }));
+  check(judged === 0, `analyst off: no judging call to the model (${judged})`);
+  check(t.flags === 0 && /Checks only: the analyst is off/.test(t.text) && !/No flags raised/.test(t.text), `analyst off: no flags, and the card says it is the checks alone (${t.flags} flags; ${t.text.replace(/\s+/g, " ").slice(0, 400)})`);
+  await page.$eval(".run", (e) => e.scrollIntoView({ block: "start" }));
+  await page.screenshot({ path: "/tmp/run-card-analyst-off.png" });
+  check(errors.length === 0, `analyst off: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await page.close();
 }
 await browser.close();

@@ -360,6 +360,7 @@ export async function runScreening(args) {
 // 3.5 s of fetching, 28 s of model). Made only when a host asks (the event carries a function), from a copy of the run,
 // so the gate, MCP and the finished record are untouched by it. A screen only: a study and a budget have their own shapes.
 const NO_JUDGEMENT = { json: { flags: [], data_gaps: [], checked: [] }, summary: "" };
+export const ANALYST_OFF_SUMMARY = "Checks only: the analyst is switched off in Settings, so nothing here was judged. Every check's answer is in the list and on the map, measured in code. Flags, what matters for this project and next steps come from the analyst.";
 export async function interimRecord(run) {
   const record = await settleRecord({ ...run, parsed: NO_JUDGEMENT, usage: { input_tokens: 0, output_tokens: 0 }, repaired: false, debug: {}, budgetOut: null });
   record.tobler_run.interim = true;
@@ -1038,10 +1039,14 @@ export async function judge(run) {
   // An area budget asks no model: the rules are the skill's, the geometry is the area_budget tool's.
   const budgetOut = budget ? budgetFrom({ budget, plans, results, layerAnswers, keyOf, catalogue, site: fp.feature }) : null;
   const screenMessage = () => firstMessage({ siteName: site.name, describe, inputs, reach: reachRec, footprintNote: fp.note, origin, baseline: baselineLines.join("\n") || null, inside, searchArea: searchNote });
-  const res = budget ? { text: "", usage: { input_tokens: 0, output_tokens: 0 }, history: [], stopReason: null }
+  // The analyst switched off in Settings (Rob, 9 Dec): a screen is the checks alone, with no model call. A study and a
+  // budget are unchanged (a study is the analyst's write-up; a budget asks no model anyway).
+  run.analystOff = !study && !budget && typeof run.host?.analyst === "function" && run.host.analyst() === "off";
+  const res = budget || run.analystOff ? { text: "", usage: { input_tokens: 0, output_tokens: 0 }, history: [], stopReason: null }
     : study ? await studyTurn({ skill, study, callClaude, message: studyMessage({ siteName: site.name, describe, origin, reach: reachRec, baseline: baselineLines.join("\n"), searchArea: searchNote, study }), onEvent })
     : await studyTurn({ skill, callClaude, message: screenMessage(), onEvent, prompt: screenPrompt(skill, flagLimit) });
-  let parsed = budgetOut ? { json: { flags: [], data_gaps: [], checked: [] }, summary: budgetSummary(budgetOut.budget) } : parseResult(res.text);
+  let parsed = budgetOut ? { json: { flags: [], data_gaps: [], checked: [] }, summary: budgetSummary(budgetOut.budget) }
+    : run.analystOff ? { json: { flags: [], data_gaps: [], checked: [] }, summary: ANALYST_OFF_SUMMARY } : parseResult(res.text);
   const usage = { ...res.usage };
   let repaired = false;
   const lastMsg = res.history.at(-1);
@@ -1121,7 +1126,8 @@ export async function settleRecord(run) {
         // A screen has no decision word (Rob, 27 Nov): only "insufficient evidence", set in code, when a topic's
         // must-checks all came back not checked. Its headline is built from the flags' classes.
         : settleScreen({ checks: checkResults, topicLabel: (t) => K.topicLabel(catalogue, t) }),
-      ...(byRelevance ? { order: "relevance", headline: headlineOf(flags, checkResults), flag_limit: flagLimit } : {}),
+      ...(byRelevance ? { order: "relevance", headline: { ...headlineOf(flags, checkResults), ...(run.analystOff ? { analyst_off: true } : {}) }, flag_limit: flagLimit } : {}),
+      ...(run.analystOff ? { analyst: "off" } : {}),
       started_at: started, finished_at: now(),
       site: {
         name: site.name, how_found: origin, ...(site.origin?.service?.secured ? { secured: true } : {}), confidence: site.origin?.method === "words" ? site.origin.confidence : site.origin?.method === "file" ? "from the person's file" : site.origin?.method === "service" ? "from a service the person chose" : "drawn",

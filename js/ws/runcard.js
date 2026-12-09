@@ -418,7 +418,7 @@ export function paintRun(entry) {
   // An area budget (the developable area): a table instead of flags, and no distance slider.
   card.classList.toggle("is-budget", !!r.budget);
   if (r.budget) { paintBudget(entry); list.replaceChildren(); }
-  else if (!r.flags.length && !r.parse_error) list.replaceChildren(el("li", r.study ? "No contaminant linkages identified in the open records. See what a full desk study would add below." : "No flags raised. See what still needs checking below.", "flag note"));
+  else if (!r.flags.length && !r.parse_error) list.replaceChildren(el("li", r.study ? "No contaminant linkages identified in the open records. See what a full desk study would add below." : r.analyst === "off" ? "The analyst is switched off in Settings, so no flags were judged. Every check's answer is below and on the map." : "No flags raised. See what still needs checking below.", "flag note"));
   // What a folded card keeps under its header: the headline, the budget's summary or the decision.
   { const fl = card.querySelector(".fold-line");
     const line = r.budget ? U.localise(r.summary || "") : isRelevanceRun(r) ? headlineText(r.headline) : r.decision ? `${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}.` : `${r.flags.length} flag${r.flags.length === 1 ? "" : "s"}.`;

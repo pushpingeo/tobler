@@ -75,6 +75,9 @@ export function initHost() {
     nonCommercial: () => store.get("nonCommercial") === "yes",
     // Count the same shape from two layers once in the checks: on by default (Rob, 24 Nov).
     mergeShapes: () => store.get("mergeShapes") !== "no",
+    // The analyst (Rob, 9 Dec): off makes a screen the checks alone, with no model call (a demonstration of what the
+    // analyst adds, and a quick screen that costs nothing).
+    analyst: () => (store.get("analyst") === "off" ? "off" : "on"),
     view: () => viewBounds(),
     headers: {},
     places: () => [...places.values()],
