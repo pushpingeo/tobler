@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { assembleCatalogue, configParts, CONFIG_PARTS, CONFIG_CHECKS, configPath, FIELD_NAMES, ROLES } from "../js/countryconfig.js";
+import { assembleCatalogue, configParts, CONFIG_PARTS, CONFIG_CHECKS, configPath, FIELD_NAMES, ROLES, MAP_WAYS } from "../js/countryconfig.js";
 import { convert, FROZEN } from "../scripts/switch-over-config.mjs";
 
 const json = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
@@ -24,6 +24,18 @@ t("switch-over round trip", () => {
   const { version: _a, ...b } = back, { version: _f, ...f } = frozen;
   assert.deepStrictEqual(b, f);
   assert.equal(split.checks.version, "10", "switch-over is catalogue version 10");
+});
+
+// How a check shows on the map (Rob, 9 Dec): a class answer on the site alone is the land itself or a zone people expect
+// to see, and the check says which, so a new one can't arrive drawn (or hidden) by default. The values are known.
+t("a class check on the site alone says how it shows on the map", () => {
+  for (const c of checksFile.checks) {
+    if (c.map != null) assert.ok(MAP_WAYS.includes(c.map), `${c.id}: map ${c.map}`);
+    const onSite = c.answer === "classes" && Object.values(c.default?.reach_km || {}).every((v) => v == null || v === 0);
+    if (onSite) assert.ok(c.map, `${c.id} answers classes on the site alone: say map "site" (the land itself) or "drawn"`);
+  }
+  assert.deepEqual(checksFile.checks.filter((c) => c.map === "site").map((c) => c.id).sort(), ["community.radon", "ground.peat", "land.farmland-grade"]);
+  assert.throws(() => assembleCatalogue({ ...checksFile, checks: checksFile.checks.map((c) => c.id === "community.radon" ? { ...c, map: "hidden" } : c) }, files), /map "hidden"/);
 });
 
 // 2. Each part holds only what it owns.

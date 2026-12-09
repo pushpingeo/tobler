@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 9 Dec 2026 (~20:00): the land itself off the map (radon, farmland grade, peat)
+**Rob (19:21–19:28):** the radon grid and farmland grades "ruin the display": off the map by default, like elevation,
+kept in the data pack and on their theme's map; topics unchanged; peat with them; source protection zones and the
+"inside a zone" checks stay drawn. **Built as a setting on the check** (`map` in `catalogue/config/checks.json`, one
+value for every country's layers under it): `"site"` for `community.radon`, `land.farmland-grade`, `ground.peat`;
+`"drawn"` for `water.source-protection`. `test/countryconfig.test.mjs` makes every class check on the site alone say
+which, so a new one can't arrive either way by default. A run records it on the check (`js/checks.js`, kept by the
+share link); `siteOnlyFids` (`js/joins.js`, by `checksOf`, so a row another check also counts is still drawn) gives
+the rows. Not drawn: the workspace map (kept in memory: a popup, "Show these on the map" and a flag's evidence still
+show them; not counted in the key), the sheet around the site, so the report's page 1, the series' "around" sheet and
+the MCP map. Still drawn: their topic's sheet, the site sheet, the data pack. Runs from before have no setting and
+draw as before. **Open:** the report draws a theme's map only when the theme has flags, so with no land-use flag the
+farmland grade is on no report map (asked Rob).
+
 ## 9 Dec 2026 (~19:30): the robustness pass, item 2: points group when zoomed out; the report's maps open sooner
 **Grouping (Rob asked, 18:37).** The workspace map gathers points (display only) with MapLibre's own clustering on a new
 source, `find-points`: up to zoom 13, within 44 px, three or more at a time. Only the crowd gathers: a point a flag

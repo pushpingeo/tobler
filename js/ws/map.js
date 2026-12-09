@@ -2,7 +2,7 @@
 // map, and what the rest of the page may ask of it (fitTo, flyToPoint, showHighlight… near the end). MapLibre and
 // Terra Draw are called here and in the drawing functions of ws/places.js; nowhere else, bar the list in
 // docs/decisions.md ("Step 5", under work package R).
-import { sameFeatureInParts } from "../joins.js";
+import { sameFeatureInParts, siteOnlyFids } from "../joins.js";
 import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
 import * as turf from "../vendor/turf.js";
 import * as R from "../reference.js";
@@ -503,7 +503,11 @@ function setHl(feats) {
   if (changed) regroup();
 }
 const inBuild = (f) => !build || (f.properties.surrounds ? false : (f.properties.distance_km ?? 0) <= build.kms[build.i] + 1e-9);
-const shownNow = () => [...findings.values()].filter((f) => !hiddenThemes.has(f.properties.theme) && !(f.properties.run && f.properties.distance_km > W.findingLimit + 1e-9));
+// The land itself (radon, farmland grade, peat: site_only, from the check's map setting) isn't drawn unless it's picked
+// out or in focus (Rob, 9 Dec: the radon grid and farmland grades buried everything else); the card answers it.
+const pinned = (f) => hlIds.has(f.properties.id) || !!focus?.has(f.properties.id);
+const onMap = (f) => !f.properties.site_only || pinned(f);
+const shownNow = () => [...findings.values()].filter((f) => onMap(f) && !hiddenThemes.has(f.properties.theme) && !(f.properties.run && f.properties.distance_km > W.findingLimit + 1e-9));
 // The findings on their two sources: points that may gather on "find-points", everything else on "findings".
 function setFindingData(feats) {
   const loose = [], held = [];
@@ -586,7 +590,7 @@ function drawKey() {
   const key = $("key");
   if (!key) return;
   const counts = new Map();
-  for (const f of findings.values()) counts.set(f.properties.theme, (counts.get(f.properties.theme) || 0) + 1);
+  for (const f of findings.values()) if (!f.properties.site_only) counts.set(f.properties.theme, (counts.get(f.properties.theme) || 0) + 1);
   key.hidden = !counts.size;
   if (!counts.size) return;
   const list = key.querySelector("ul");
@@ -606,7 +610,7 @@ function drawKey() {
     name.addEventListener("click", () => { keyOpen = keyOpen === k ? null : k; if (W.focusOwner?.closest("#key")) setFocus(null); drawKey(); });
     li.append(label, name);
     if (keyOpen === k) {
-      const items = [...findings.values()].filter((f) => f.properties.theme === k)
+      const items = [...findings.values()].filter((f) => f.properties.theme === k && !f.properties.site_only)
         .sort((a, b) => (a.properties.surrounds ? 1e9 : a.properties.distance_km ?? 1e9) - (b.properties.surrounds ? 1e9 : b.properties.distance_km ?? 1e9))
         .map((f) => ({ id: f.properties.id, name: f.properties.label, distance_km: f.properties.distance_km, around: !!f.properties.surrounds, dataset: f.properties.dataset, ...(f.properties.queries ? { queries: f.properties.queries } : {}),
           // By entity (the entity, step 6: the key folded every unnamed "Stream" from one answer into "N parts"); a line's ways
@@ -834,6 +838,7 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
   findings.clear(); hiddenThemes.clear();
   // What the label rule needs for each row: a name of its own, its flag, the real thing it's a piece of.
   const facts = labelFacts(record);
+  const siteOnly = siteOnlyFids(record);
   // Layers brought in after the run (js/bringin.js) show with it, marked as added.
   for (const f of [...evidenceOf(record), ...record.features.filter((x) => x.properties?.role === "added")]) {
     const p = f.properties;
@@ -842,7 +847,7 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
     findings.set(`${r.id}:${p.fid}`, { type: "Feature", geometry: f.geometry, properties: {
       id: `${r.id}:${p.fid}`, run: r.id, label: p.name, theme: topicOf(p.theme), named: !!facts.get(p.fid)?.named, flag_rank: facts.get(p.fid)?.flag_rank ?? null, entity: facts.get(p.fid)?.entity || null, band: p.surrounds ? "wider" : band, ...(p.surrounds ? { surrounds: true } : {}),
       ...(p.in_search_area ? { in_search_area: true, ...(p.coverage != null ? { coverage: p.coverage } : {}), ...(p.side ? { side: p.side } : {}) } : {}), distance_km: p.distance_km, area_km2: p.area_km2 ?? null, dataset: p.dataset, publisher: p.publisher, licence: p.licence || "",
-      ...(p.role === "added" ? { added: true } : {}), ...(p.surrounds || p.in_search_area ? {} : relationPart(p)),
+      ...(p.role === "added" ? { added: true } : {}), ...(siteOnly.has(p.fid) ? { site_only: true } : {}), ...(p.surrounds || p.in_search_area ? {} : relationPart(p)),
       // Which answers held it (the entity, step 4): the key's list groups a feature's parts by these, not by title.
       ...(p.queries ? { queries: p.queries } : {}), ...(p.entities ? { entities: p.entities } : {}),
     } });

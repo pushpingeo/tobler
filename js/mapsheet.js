@@ -5,7 +5,7 @@
 //   planSheet(inputs, projector) → a plan: frame, scale, ticks, legend, north-arrow corner, paths in millimetres.
 //   sheetSvg(plan, { basemap }) → the sheet as an SVG string (millimetre units, A3 landscape).
 //   sheetInputs(record, { kind, topic }) → the inputs for planSheet from a run record (full or from a share link).
-import { runJoins, entityGroups } from "./joins.js";
+import { runJoins, entityGroups, siteOnlyFids } from "./joins.js";
 import * as turf from "./vendor/turf.js";
 import { topicOf, topicInfo } from "./findings.js";
 import { presentationLine, gridLabel, gridUnits, groupMetres } from "./presentation.js";
@@ -742,7 +742,10 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
   // A topic sheet draws its topic's own layers and everything its findings cite, whatever topic the citing check
   // files the feature under: F-06 (ground and soil) cites SEPA permits read by an air check (Edinburgh, 28 Nov).
   const onSheet = new Set(flags.filter((fl) => fl.on_sheet).map((fl) => fl.id));
-  const evidence = kind === "topic" ? ranked.filter((f) => topicOf(f.properties.theme) === t || onSheet.has(f.properties.flag)) : ranked;
+  // The land itself (radon, farmland grade, peat: js/joins.js siteOnlyFids) is on its topic's sheet and the site sheet,
+  // not on the sheet around the site (Rob, 9 Dec), which the report's page 1 and the MCP map draw too.
+  const siteOnly = kind === "around" ? siteOnlyFids(record) : new Set();
+  const evidence = kind === "topic" ? ranked.filter((f) => topicOf(f.properties.theme) === t || onSheet.has(f.properties.flag)) : ranked.filter((f) => !siteOnly.has(f.properties.fid));
   // A topic sheet reaches its furthest finding (skill, section 2), not the furthest thing found: with the whole run
   // to hand, context far out would otherwise shrink the map. With no finding in the topic, the furthest feature.
   const cited = evidence.filter((f) => f.properties.flag);

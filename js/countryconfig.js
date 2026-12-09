@@ -14,6 +14,8 @@
 // the site is in, and records each step. The files were made once from the last checks.json by
 // scripts/switch-over-config.mjs; that checks.json is kept frozen in test/fixtures/.
 
+// How a check's findings show on the map (checks.json "about_map").
+export const MAP_WAYS = ["site", "drawn"];
 // The country and region files, in the order they're read. nl and au are machine-made drafts (step b, 7 Dec:
 // scripts/draft-country-config.mjs).
 export const CONFIG_PARTS = ["uk", "world", "eu", "us", "nl", "au"];
@@ -83,7 +85,7 @@ export function assembleCatalogue(checksFile, parts) {
   for (const key of lines.keys()) { const id = key.split(" ")[1]; if (!known.has(id)) throw new Error(`configuration: layers for ${id}, which isn't a check`); }
   const out = {};
   for (const [k, v] of Object.entries(checksFile)) {
-    if (k === "schema" || k === "about_files") continue;
+    if (k === "schema" || k === "about_files" || k === "about_map") continue;
     if (k === "areas_in") { out.areas = parts[v]?.regions ?? null; continue; }
     if (k !== "checks") { out[k] = v; continue; }
     out.checks = v.map((c) => {
@@ -105,6 +107,7 @@ export function assembleCatalogue(checksFile, parts) {
           return [...got.bindings, ...got.gaps];
         });
       }
+      if (check.map != null && !MAP_WAYS.includes(check.map)) throw new Error(`configuration: ${c.id}'s map ${JSON.stringify(check.map)} (known: ${MAP_WAYS.join(", ")})`);
       if (check.answer !== "count_by_band" && (check.kind || check.sources.some((x) => x.kind))) throw new Error(`configuration: ${c.id} answers ${check.answer}, which counts nothing, so it takes no kind`);
       return check;
     });

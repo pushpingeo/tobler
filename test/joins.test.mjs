@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { lineKeys } from "../js/lines.js";
 import { readFileSync, readdirSync } from "node:fs";
-import { runJoins, legacyTitleJoin, hasQueryIds, layerKey, entityGroups } from "../js/joins.js";
+import { runJoins, legacyTitleJoin, hasQueryIds, layerKey, entityGroups, siteOnlyFids } from "../js/joins.js";
+import { sheetInputs } from "../js/mapsheet.js";
 import { slimRun, encodeRun, decodeRun } from "../js/share.js";
 
 let passed = 0;
@@ -171,5 +172,22 @@ test("a line's key reads its group: a row in two checks' entities is one line wi
   const r1 = { name: "Radon 1 km", dataset: "R", band: "0–100 m", queries: ["q:r"] }, r2 = { ...r1 };
   const k2 = lineKeys([r1, r2]);
   assert.equal(k2.get(r1), k2.get(r2), "rows in no entity still fold by question, name and band");
+});
+// The land itself (Rob, 9 Dec): rows only radon, farmland grade or peat read are off the sheet around the site (and so
+// the report's page 1 and the MCP map), on their own topic's sheet and the site sheet; a run from before has none.
+test("the land itself: off the sheet around the site, on its topic's sheet; an older run unchanged", () => {
+  const old = JSON.parse(readFileSync(new URL("./fixtures/runs/hackney-warehouse.json", import.meta.url), "utf8"));
+  assert.equal(siteOnlyFids(old).size, 0, "a run from before 9 Dec has no land-itself checks");
+  const rec = { ...old, tobler_run: { ...old.tobler_run, checks: old.tobler_run.checks.map((c) => ["community.radon", "land.farmland-grade", "ground.peat"].includes(c.id) ? { ...c, map: "site" } : c) } };
+  const only = siteOnlyFids(rec);
+  assert.deepEqual([...only].sort(), ["E1", "E5"], "the farmland grade and radon rows");
+  const fids = (s) => new Set(s.evidence.map((f) => f.properties.fid));
+  const around = fids(sheetInputs(rec, { kind: "around" })), was = fids(sheetInputs(old, { kind: "around" }));
+  assert.ok(!around.has("E1") && !around.has("E5") && was.has("E5"), "not around the site");
+  assert.equal(around.size, was.size - [...only].filter((x) => was.has(x)).length, "nothing else left off");
+  assert.ok(fids(sheetInputs(rec, { kind: "topic", topic: "community-health" })).has("E5"), "radon on its own topic's sheet");
+  assert.ok(fids(sheetInputs(rec, { kind: "site" })).has("E5"), "and on the site sheet");
+  // The setting travels in a share link.
+  assert.equal(slimRun(rec).tobler_run.checks.find((c) => c.id === "community.radon").map, "site");
 });
 console.log(`${passed} joins tests passed`);

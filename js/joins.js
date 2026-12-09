@@ -208,3 +208,21 @@ export function entityGroups(record) {
   }
   return out;
 }
+
+// The evidence rows that only the land-itself checks read (map: "site" on the run's check: radon, farmland grade, peat;
+// Rob, 9 Dec): not drawn on the workspace map, the MCP map or the sheet around the site. A row any other check counts,
+// or that no check counts (a search's finding), is drawn. A run from before 9 Dec has no such checks, so nothing changes.
+export function siteOnlyFids(record) {
+  const checks = record?.tobler_run?.checks || [];
+  const siteChecks = new Set(checks.filter((c) => c.map === "site").map((c) => c.id));
+  const out = new Set();
+  if (!siteChecks.size) return out;
+  const J = runJoins(record);
+  for (const f of record.features || []) {
+    const p = f.properties || {};
+    if (p.role !== "evidence") continue;
+    const ids = J.checksOf(p);
+    if (ids.length && ids.every((id) => siteChecks.has(id))) out.add(p.fid);
+  }
+  return out;
+}
