@@ -10,6 +10,9 @@
 //                      binding (a Worker can't fetch another Worker on the account by workers.dev: 1042).
 //   POST /firms        NASA FIRMS active fire / thermal hotspot detections (VIIRS, MODIS) for a box, with the
 //                      FIRMS MAP_KEY added here. Returns GeoJSON. Open data under NASA's open data policy.
+//   POST /historic-maps Past land uses read from old Ordnance Survey maps of Great Britain (the lab's
+//                      historical-maps-pollution API, 9 Dec), for a box no more than 10 km a side, with its key
+//                      (HISTORICAL_MAPS_API_KEY) added here. The API sends no CORS headers and its key never reaches a page.
 //   POST /logs         A trimmed log of one conversation turn, sent by the page while "Share my sessions" is on
 //                      (on by default; the welcome card says so). Stored for 90 days, one store per day.
 //   GET  /logs?day=    Reads a day's logs back, for the weekly digest (scripts/log-digest.mjs). Needs the read key:
@@ -33,6 +36,15 @@ const MAX_BODY = 120_000;
 // FIRMS sources Tobler may ask for (near real-time; the archive "_SP" ones too, for a date).
 const FIRMS_SOURCES = new Set(["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT", "VIIRS_SNPP_SP", "VIIRS_NOAA20_SP", "MODIS_SP", "LANDSAT_NRT"]);
 const FIRMS_MAX_DEG2 = 400; // keeps one call to a few FIRMS transactions
+// The historic maps API (lab, 9 Dec): Great Britain only, a box at most 10 km a side (its own limit, checked here first
+// so a bad box costs no upstream call). Side lengths on the sphere, good to well under 1% at these sizes.
+const HISTORIC_MAPS_URL = "https://historical-maps-pollution.robdunfey.workers.dev";
+const HISTORIC_MAPS_GB = [-9, 49.5, 2.5, 61];
+const HISTORIC_MAPS_MAX_SIDE_KM = 10;
+export function boxSidesKm([w, so, e, n]) {
+  const R = 6371.0088, rad = Math.PI / 180;
+  return { width: R * (e - w) * rad * Math.cos(((so + n) / 2) * rad), height: R * (n - so) * rad };
+}
 // EPSG registry (apps.epsg.org/api/v1): read-only paths the coordinate tools need, and their query fields.
 const EPSG_PATHS = [
   /^(CoordRefSystem|GeodeticCoordRefSystem|ProjectedCoordRefSystem|Transformation|ConcatenatedOperation|CoordOperation|CoordOperationMethod|Extent|Datum|DatumEnsemble|Ellipsoid|PrimeMeridian|Unit)\/\d{1,6}$/,
@@ -207,7 +219,7 @@ export default {
       return new Response(bytes, { status: r.ok ? 200 : 502, headers: { ...cors, "content-type": image ? type : "application/json", "x-tobler-via": "tobler-api" } });
     }
 
-    const route = request.method === "POST" && ["/v1/messages", "/atlas", "/firms", "/epsg", "/logs"].includes(url.pathname) ? url.pathname : null;
+    const route = request.method === "POST" && ["/v1/messages", "/atlas", "/firms", "/historic-maps", "/epsg", "/logs"].includes(url.pathname) ? url.pathname : null;
     if (!route) return reply(404, { message: "Not found" });
     if (!okOrigin) return reply(403, { message: "This endpoint only serves Tobler." });
 
@@ -260,6 +272,31 @@ export default {
         return reply(502, { message: `NASA FIRMS answered: ${text.replaceAll(env.FIRMS_MAP_KEY, "…").slice(0, 160)}` });
       }
       return reply(200, { ...firmsCsvToGeoJSON(text), source, days: d, ...(date ? { date } : {}) });
+    }
+
+    if (route === "/historic-maps") {
+      const { bbox } = body || {};
+      if (!Array.isArray(bbox) || bbox.length !== 4 || bbox.some((v) => typeof v !== "number" || !isFinite(v))) return reply(400, { message: "bbox must be [west, south, east, north]" });
+      const [w, so, e, n] = bbox;
+      if (w >= e || so >= n) return reply(400, { message: "bbox out of range" });
+      const [gw, gs, ge, gn] = HISTORIC_MAPS_GB;
+      if (e < gw || w > ge || n < gs || so > gn) return reply(400, { message: "The historic maps cover Great Britain only." });
+      const side = boxSidesKm(bbox);
+      if (side.width > HISTORIC_MAPS_MAX_SIDE_KM + 1e-6 || side.height > HISTORIC_MAPS_MAX_SIDE_KM + 1e-6) return reply(400, { message: `Box too large for one call (at most ${HISTORIC_MAPS_MAX_SIDE_KM} km a side).` });
+      if (!env.HISTORICAL_MAPS_API_KEY) return reply(500, { message: "The historic maps service isn't set up (HISTORICAL_MAPS_API_KEY missing)." });
+      const used = await visitor.hit("historic-maps", +env.HISTORIC_MAPS_PER_VISITOR_DAILY || 500);
+      if (!used.ok) return reply(429, { message: "You've reached today's limit for historic map searches." });
+      const area = bbox.map((v) => Math.round(v * 1e5) / 1e5).join(",");
+      const u = `${(env.HISTORIC_MAPS_URL || HISTORIC_MAPS_URL).replace(/\/$/, "")}/observations?bbox=${area}`;
+      const clean = (t) => String(t).replaceAll(env.HISTORICAL_MAPS_API_KEY, "…").slice(0, 160);
+      let r;
+      try { r = await fetch(u, { headers: { "x-api-key": env.HISTORICAL_MAPS_API_KEY, accept: "application/json" } }); }
+      catch (err) { return reply(502, { message: `The historic maps service didn't answer: ${clean(err.message || err)}` }); }
+      const text = await r.text();
+      let j = null;
+      try { j = JSON.parse(text); } catch { /* not JSON: said below */ }
+      if (!r.ok || !j || !Array.isArray(j.observations)) return reply(502, { message: `The historic maps service answered ${r.status}${j?.message || j?.error ? `: ${clean(j.message || j.error)}` : ""}.` });
+      return reply(200, { query: j.query, count: j.count, truncated: !!j.truncated, coverage: j.coverage || null, observations: j.observations, caution: j.caution || null, credit: j.credit || [] });
     }
 
     if (route === "/epsg") {

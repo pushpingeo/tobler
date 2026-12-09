@@ -17,11 +17,11 @@
 <main>
 <h1>Contamination desk study</h1>
 <p class="lead">An early contaminated-land look at a site on land: the open records on and around it, set out as sources, pathways and receptors, with the possible links between them and what a full desk study would add.</p>
-<p class="note"><strong>Early.</strong> This skill is newer and less tested than the constraints screen, and it leans on records that are thin in most places. Above all it has no historical maps, which are the core of a real desk study. Read its result as "what open records show", not "what's in the ground".</p>
+<p class="note"><strong>Early.</strong> This skill is newer and less tested than the constraints screen, and it leans on records that are thin in most places. In Great Britain it reads what old Ordnance Survey maps labelled, but only the labels: a real desk study has someone read every edition of the maps. Read its result as "what open records show", not "what's in the ground".</p>
 
 <div class="scroll"><table class="wrap">
   <tr><td>Use it for</td><td>A first view of whether contamination is likely to be a question for a site, before paying for a search.</td></tr>
-  <tr><td>Not for</td><td>A Phase 1 desk study or preliminary risk assessment you could rely on or submit. There's no walkover, no historical mapping and no commercial environmental search.</td></tr>
+  <tr><td>Not for</td><td>A Phase 1 desk study or preliminary risk assessment you could rely on or submit. There's no walkover, no full reading of the historical maps and no commercial environmental search.</td></tr>
   <tr><td>Where</td><td>The web app, for sites on land. Not yet available through Claude or ChatGPT.</td></tr>
   <tr><td>Tested in</td><td>Automated tests of the checks and the tracing. It isn't covered by the replay of real projects.</td></tr>
 </table></div>
@@ -63,6 +63,7 @@
 <h2 id="limits">What it doesn't do</h2>
 <ul>
   <li><strong>Past land use is the biggest gap, almost everywhere.</strong> Open records of it exist for Northern Ireland and a few councils. On a previously developed site with no such record, the study can't rule out contamination from past uses, and should say so.</li>
+  <li><strong>In Great Britain, old maps help but don't close the gap.</strong> Tobler reads the land-use labels on the six-inch Ordnance Survey maps of about 1888 to 1914 (gas works, quarries, tanneries, tips, tanks), and in a few towns later and larger-scale maps, from a dataset built in Tobler's lab. A record means a map showed that use there then, not that the ground is contaminated. Most positions are where the label was printed, often 80 m or more from the works itself, so the check looks 500 m out and nearby distances read "within 150 m". Works drawn without a label are missed, and nothing after about 1973 is included. Each finding links to the map tile it came from.</li>
   <li><strong>In England the main source records aren't in the catalogue yet.</strong> The result says which checks had no layer.</li>
   <li><strong>Geology and permeability aren't read.</strong> Pathways through the ground are inferred from protection zones, not from the rock.</li>
   <li><strong>"No linkages identified in open records" isn't a clean bill of health.</strong> It means nothing in these layers forms a chain.</li>

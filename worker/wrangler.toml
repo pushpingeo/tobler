@@ -22,6 +22,8 @@ TOTAL_DAILY = "5000"
 ATLAS_PER_VISITOR_DAILY = "2000"
 # NASA FIRMS calls (open data; FIRMS allows 5,000 transactions per 10 minutes per key).
 FIRMS_PER_VISITOR_DAILY = "300"
+# Historic map searches (the lab's historical-maps-pollution API; a large site is a few calls).
+HISTORIC_MAPS_PER_VISITOR_DAILY = "500"
 # EPSG registry lookups (open, read-only, cached a week; one transformation search is ~10 calls).
 EPSG_PER_VISITOR_DAILY = "1000"
 # Public ArcGIS REST services read for the page when they block browsers (GET /arcgis; a panel's tiles and clicks).
@@ -32,7 +34,7 @@ LOGS_PER_VISITOR_DAILY = "300"
 LOG_RETENTION_DAYS = "90"
 
 # Secrets (set by .github/workflows/worker-deploy.yml, never pasted):
-#   ANTHROPIC_API_KEY, ATLAS_MCP_KEY, FIRMS_MAP_KEY
+#   ANTHROPIC_API_KEY, ATLAS_MCP_KEY, FIRMS_MAP_KEY, HISTORICAL_MAPS_API_KEY
 
 # Counters: one object per visitor per day, one for the daily total.
 [[durable_objects.bindings]]

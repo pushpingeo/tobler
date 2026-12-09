@@ -151,7 +151,7 @@ export class Box extends DurableObject {
     if (!c.running) {
       c.start({
         enableInternet: true, // the engine reads publishers' services, the atlas, the EPSG registry and the model
-        env: { ...Object.fromEntries(["ANTHROPIC_API_KEY", "ATLAS_MCP_KEY", "FIRMS_MAP_KEY"].filter((k) => this.env[k]).map((k) => [k, this.env[k]])), TOBLER_VERSION: version },
+        env: { ...Object.fromEntries(["ANTHROPIC_API_KEY", "ATLAS_MCP_KEY", "FIRMS_MAP_KEY", "HISTORICAL_MAPS_API_KEY"].filter((k) => this.env[k]).map((k) => [k, this.env[k]])), TOBLER_VERSION: version },
       });
       this.ctx.waitUntil(c.monitor().catch((e) => console.log(`box stopped: ${e.message}`)).finally(() => { this.ready = null; }));
     }

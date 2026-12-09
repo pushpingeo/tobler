@@ -4,6 +4,14 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **9 Dec (~22:30): list the lab's historic maps API as a keyed service.** Tobler now reads
+  `https://historical-maps-pollution.robdunfey.workers.dev` (past land uses read from old OS maps of Great Britain;
+  `docs/API.md` in pushpingeo/historical-maps-pollution) for a new check, with its record held in Tobler's `uk.json`
+  for now. Rob's idea: the atlas lists it as a private web service. Wanted: a record with title, publisher, licence
+  (GB1900 labels CC0; NLS maps CC BY), coverage (Great Britain), and a field saying access needs a key from the
+  publisher, so a search finds it and says it can't be fetched without one. The atlas shouldn't hold the key or fetch
+  it: Tobler keeps its own key and route. Please note in `docs/mcp-tools.md` how a keyed record looks before adding it;
+  Tobler will then point its binding at the atlas id. Nothing here blocks a push.
 - **9 Dec (~14:10): Green Belt and conservation areas; concept tags that are too wide; England's surface water offer.**
   From a tester who drove Tobler's MCP by hand at a solar site north-west of Wimborne Minster (Dorset) and checked it
   against planning.data.gov.uk. Nothing here blocks a push.

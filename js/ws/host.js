@@ -4,7 +4,7 @@ import { gapWords } from "../gaps.js";
 import { createPlaceTools } from "../placetools.js";
 import { activityFor } from "../converse.js";
 import { callClaude } from "../claude.js";
-import { atlasViaWorker, firmsViaWorker, epsgViaWorker } from "../atlasclient.js";
+import { atlasViaWorker, firmsViaWorker, epsgViaWorker, historicMapsViaWorker } from "../atlasclient.js";
 import { CONFIG } from "../config.js";
 import { resolveLayer } from "../fileimport.js";
 import { loadCore, loadProfile, createCore, conversationSkillNames } from "../core.js";
@@ -64,6 +64,7 @@ export function initHost() {
     fetchFn: (...a) => fetch(...a),
     atlas: atlasViaWorker,
     firms: firmsViaWorker,
+    historicMaps: historicMapsViaWorker,
     epsg: epsgViaWorker,
     // Settings (the gear): pick datum transformations for the person ("choose", default) or offer them ("ask").
     // Datum transformations are chosen for the person (Rob, 20 Nov late night: simple and largely hidden). The tools still

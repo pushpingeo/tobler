@@ -23,5 +23,6 @@ jobs:
           ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
           ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
           FIRMS_MAP_KEY: "${{ secrets.FIRMS_MAP_KEY }}"
+          HISTORICAL_MAPS_API_KEY: "${{ secrets.HISTORICAL_MAPS_API_KEY }}"
           REQUESTS: "${{ inputs.requests }}"
           TRANSFORMATION_CHOICE: "${{ inputs.transformation_choice }}"
