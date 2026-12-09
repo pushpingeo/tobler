@@ -95,6 +95,8 @@ function layerRow(l, file, cc) {
       fields_seen: [...new Set(reads.flatMap((x) => Object.keys(x.values_seen || {})))],
     } : null,
     note: l.drafted_from?.note || null,
+    // A policy line answers from a plan, with no layer (Green Belt in Wales and Northern Ireland, 9 Dec).
+    policy: l.policy || null,
   };
 }
 
@@ -116,7 +118,7 @@ function reachOf(c, file) {
   const note = (file.practice_notes || []).find((n) => n.check === c.id);
   const d = c.default || {};
   if (row) {
-    return { reach_km: row.reach_km ?? d.reach_km ?? null, must: row.must ?? !!d.must, from: `${file.country} practice`,
+    return { reach_km: row.reach_km ?? d.reach_km ?? null, must: row.must ?? !!d.must, ...(row.must_in ? { must_in: row.must_in, must_in_why: row.must_in_why || null } : {}), from: `${file.country} practice`,
       why: row.why || d.why || null, source: row.source || null, basis: row.basis ?? null,
       same_as_default: JSON.stringify(row.reach_km ?? d.reach_km) === JSON.stringify(d.reach_km) && (row.must ?? !!d.must) === !!d.must };
   }
@@ -150,6 +152,8 @@ export function countryView(files, part, { regionNames } = {}) {
       ...base,
       must: !!c.default?.must,
       reach: reachOf(c, file),
+      // A must in some regions only (practice's must_in: Green Belt in England, 9 Dec).
+      must_in: reachOf(c, file).must_in || null,
       layers: [...own.map((l) => layerRow(l, part, cc)), ...wideLines.map(([p, l]) => layerRow(l, p, cc))],
       gaps: [...ownGaps.map((g) => gapRow(g, part, file.gap_kinds, cc)), ...wideGaps.map(([p, g]) => gapRow(g, p, file.gap_kinds, cc))],
     };
@@ -177,7 +181,7 @@ export function countryView(files, part, { regionNames } = {}) {
     const here = rows.filter((r) => r.by_region[n] !== "doesn't apply");
     const withLayer = here.filter((r) => r.by_region[n] !== "gap");
     return [n, { applies: here.length, with_layer: withLayer.length, partly: here.filter((r) => r.by_region[n] === "partly").length,
-      must: here.filter((r) => r.must).length, must_with_layer: withLayer.filter((r) => r.must).length }];
+      must: here.filter((r) => r.must || r.must_in?.includes(n)).length, must_with_layer: withLayer.filter((r) => r.must || r.must_in?.includes(n)).length }];
   }));
   return {
     part,

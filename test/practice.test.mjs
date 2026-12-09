@@ -102,7 +102,23 @@ await t("UK: applying practice changes no reach and no must, at any scale, for a
       }
     }
   }
-  for (const c of catalogue.checks) if (idx.has(c.id)) assert.equal(D.mustAt(idx, c), !!c.must, c.id);
+  // Outside the nations a row's must_in names (here, a site in Scotland), the must is the check's own.
+  for (const c of catalogue.checks) if (idx.has(c.id)) assert.equal(D.mustAt(idx, c, { Scotland: 0 }), !!c.must, c.id);
+});
+// Green Belt is a must-check in England only (Rob, 9 Dec 2026 17:10): must_in on its UK practice row, matched on the
+// site's own outlines. Changing it changes answers on purpose: it was gated.
+await t("Green Belt: a must-check in England, not elsewhere in the UK; no outlines, a must", async () => {
+  const idx = D.practiceIndex(config.practice, UK);
+  const gb = catalogue.checks.find((c) => c.id === "land.green-belt");
+  assert.equal(gb.must, false, "Tobler's default stays false: the must comes from UK practice");
+  assert.equal(D.mustAt(idx, gb, { England: 0 }), true);
+  assert.equal(D.mustAt(idx, gb, { England: 0.05, Wales: 0 }), true, "a site touching England");
+  assert.equal(D.mustAt(idx, gb, { England: 2, Wales: 0 }), false, "2 km from England is not in it");
+  assert.equal(D.mustAt(idx, gb, { Scotland: 0 }), false);
+  assert.equal(D.mustAt(idx, gb, { "Northern Ireland": 0 }), false);
+  assert.equal(D.mustAt(idx, gb, null), true, "outlines that couldn't load: more is asked, never less");
+  const plans = K.planChecks(catalogue, { bbox: [-2.0, 50.8, -1.99, 50.81], countries: UK, areas: { England: 0 } }, "local", { practice: idx });
+  assert.equal(plans.find((p) => p.check.id === "land.green-belt")?.must, true, "planChecks reads the site's areas");
 });
 await t("NL (no practice yet): Tobler's default, and the record would say so", async () => {
   const r = D.resolveReaches(catalogue, { scale: "regional", practice: config.practice, countries: ["Netherlands"] });

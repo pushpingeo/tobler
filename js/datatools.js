@@ -277,7 +277,14 @@ export function createDataTools(host) {
     // the rest never become candidates, evidence or anything the analyst reads (tidy, 6 Dec: SEPA's layer holds septic
     // tank registrations named by home address beside the industrial sites a check wants).
     // query (run-only): the run's id for this question (the entity, step 4), carried to what it keeps and nowhere else.
-    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, name_missing = null, limit = 100, collect = null, filter = null, close_in = null, query = null }) {
+    // no_data (run-only) { field, value, authority_field }: a layer's placeholder for "no data here" (Historic England's
+    // conservation areas mark each council that sent none with one area named "No data available for publication by
+    // HE"; the atlas's no_data_field and no_data_value, 9 Dec). A placeholder is never a feature: it's left out of what
+    // is kept, drawn or counted, and returned apart as no_data_areas ({ authority, distance_km }) so the check can say
+    // where the layer couldn't answer.
+    // name_suffix (run-only): words after a name from the name field, so a bare name says what it is ("South West
+    // Hampshire" → "South West Hampshire Green Belt"; MHCLG's GB_Name is the Green Belt's urban core).
+    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, name_missing = null, limit = 100, collect = null, filter = null, close_in = null, query = null, no_data = null, name_suffix = null }) {
       const lim = Math.max(1, Math.min(500, +limit || 100));
       const d = datasets.get(String(dataset).trim().toUpperCase());
       if (!d) throw new Error(`"${dataset}" isn't a dataset id from find_data in this conversation. Use find_data first.`);
@@ -318,13 +325,19 @@ export function createDataTools(host) {
         g = near.g;
         extra = { ...extra, outline_detail: near.detail };
       }
-      const found = [];
+      const found = [], noData = [];
       const siteKm2 = /Polygon/.test(p.feature.geometry.type) ? turf.area(p.feature) / 1e6 : 0;
+      const isNoData = (f) => !!no_data?.field && String(f.properties?.[no_data.field] ?? "").trim() === String(no_data.value).trim();
       for (const f of g.features || []) {
         if (!f.geometry) continue;
-        if (!filterKeeps(filter, f.properties?.[filter?.field])) continue;
+        if (!isNoData(f) && !filterKeeps(filter, f.properties?.[filter?.field])) continue;
         const dist = geometryDistanceKm(p.feature.geometry, f.geometry);
         if (dist == null || dist > within) continue;
+        if (isNoData(f)) {
+          const who = no_data.authority_field ? String(f.properties?.[no_data.authority_field] ?? "").trim() : "";
+          noData.push({ authority: who || null, distance_km: round(dist, 2) });
+          continue;
+        }
         let c, nameFrom;
         try {
           if (d.service) {
@@ -334,7 +347,8 @@ export function createDataTools(host) {
             // Where the name came from (js/identity.js rule 3): the binding's name field is a name, and so is a field
             // called name (Rob, 8 Dec); the layer's own words for an empty name (name_missing), a description, a type or
             // the layer's title stand in for display only. Which name is shown doesn't change.
-            const own = name_field && f.properties?.[name_field] != null ? String(f.properties[name_field]).trim() : "";
+            const bare = name_field && f.properties?.[name_field] != null ? String(f.properties[name_field]).trim() : "";
+            const own = bare && name_suffix && !bare.toLowerCase().endsWith(String(name_suffix).trim().toLowerCase()) ? `${bare}${name_suffix}` : bare;
             const picked = own || (name_field && name_missing) ? null : pickNameFrom(f.properties || {});
             nameFrom = own ? "field" : name_field && name_missing ? "fallback" : picked.name ? picked.from : "title";
             c = atlasCandidate(f, d, tidyName(own || (name_field && name_missing) || picked.name || d.title));
@@ -369,6 +383,9 @@ export function createDataTools(host) {
         ...(/Polygon/.test(p.feature.geometry.type) ? { on_site: onSite, next_to_site: nextTo } : {}),
         ...(around ? { around_the_site: around, around_note: AROUND_NOTE } : {}),
         ...(returned === 0 ? { service_note: "The service returned no features at all for this box." } : {}),
+        // Where the layer says it has no data (one entry per placeholder in reach, nearest first): not checked there.
+        ...(noData.length ? { no_data_areas: noData.sort((a, b) => a.distance_km - b.distance_km),
+          no_data_note: `This layer has no data for ${[...new Set(noData.map((x) => x.authority || "part of the area"))].join(", ")}: nothing there was checked, so say not checked, not none.` } : {}),
         nearest: kept.slice(0, 12).map((c) => ({ id: c.id, name: c.name, type: c.type, distance_km: c.distance_km, ...(c.relation ? { relation: c.relation } : {}), ...(c.site_share ? { site_share: c.site_share } : {}), ...(c.length_inside_km ? { length_inside_km: c.length_inside_km } : {}), ...(c.around_site ? { around_site: true, area_km2: c.area_km2 } : {}), ...(Object.keys(c.extra).length ? { details: c.extra } : {}) })),
         ...(kept.length > 12 ? { more: kept.length - 12 } : {}),
         // Capped: the atlas says there may be more (may_be_more: the limit was reached, the publisher's server

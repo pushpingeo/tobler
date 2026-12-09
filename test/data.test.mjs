@@ -55,6 +55,17 @@ async function atlas(tool, args) {
     if (/sensitive/i.test(args.text)) return { matches: 2, results: [LOCAL, OPEN] };
     return { matches: 0, results: [] };
   }
+  if (tool === "fetch_features" && args.id === "he") {
+    // Historic England's conservation areas (9 Dec): a placeholder over a whole council with no data, one real area
+    // 1 km away. Green Belt: GB_Name is the Green Belt's urban core.
+    const sq = (lon, lat, d) => ({ type: "Polygon", coordinates: [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]] });
+    const east = turf.destination(MARS, 1.5, 90).geometry.coordinates;
+    return { returned: 3, features: [
+      { type: "Feature", geometry: sq(MARS[0], MARS[1], 0.2), properties: { NAME: "No data available for publication by HE", LPA: "Leeds" } },
+      { type: "Feature", geometry: sq(east[0], east[1], 0.002), properties: { NAME: "Chapel Allerton", LPA: "Leeds" } },
+      { type: "Feature", geometry: sq(MARS[0], MARS[1], 0.3), properties: { NAME: "South West Hampshire Green Belt", LPA: "Dorset" } },
+    ] };
+  }
   if (tool === "fetch_features") {
     if (args.id === "broken") throw new Error("atlas: Couldn't fetch features");
     // Three detections: one 3 km from the platform, one 15 km, one 40 km (outside a 20 km circle).
@@ -588,4 +599,30 @@ await test("capped when the atlas says there may be more, not only when the limi
   assert.match(more.capped, /says there may be more/);
 });
 
+
+await test("get_data: a layer's 'no data here' placeholder is never a feature; it comes back apart, by council (9 Dec)", async () => {
+  const h = host();
+  h.list.push({ name: "Area 1", feature: turf.buffer(turf.point(MARS), 0.2, { units: "kilometers" }), origin: { method: "drawn" }, status: "proposed", edits: [] });
+  const t = createPlaceTools(h);
+  const id = t.useDataset({ id: "he", title: "Conservation Areas, England", publisher: "Historic England", licence: "Open Government Licence v3.0", capabilities: ["query"], concepts: [] }, "B");
+  let kept = [];
+  const r = await t.exec("get_data", { dataset: id, place: "Area 1", within_km: 5, name_field: "NAME", no_data: { field: "NAME", value: "No data available for publication by HE", authority_field: "LPA" }, collect: (f) => { kept = f; } });
+  assert.deepEqual(kept.map((c) => c.name).sort(), ["Chapel Allerton", "South West Hampshire Green Belt"], "the placeholder is left out of what's kept");
+  assert.ok(!h.shown().some((c) => /No data available/.test(c.name)), "nor drawn");
+  assert.deepEqual(r.no_data_areas, [{ authority: "Leeds", distance_km: 0 }]);
+  assert.match(r.no_data_note, /no data for Leeds.*not checked, not none/);
+  assert.ok(!r.nearest.some((n) => /No data available/.test(n.name)), "the analyst never reads it as an area");
+});
+
+await test("get_data: name_suffix says what a bare name is, once", async () => {
+  const h = host();
+  h.list.push({ name: "Area 1", feature: turf.buffer(turf.point(MARS), 0.2, { units: "kilometers" }), origin: { method: "drawn" }, status: "proposed", edits: [] });
+  const t = createPlaceTools(h);
+  const id = t.useDataset({ id: "he", title: "Green Belt, England", publisher: "MHCLG", licence: "Open Government Licence v3.0", capabilities: ["query"], concepts: [] }, "B");
+  let kept = [];
+  await t.exec("get_data", { dataset: id, place: "Area 1", within_km: 5, name_field: "NAME", name_suffix: " Green Belt", collect: (f) => { kept = f; } });
+  const names = kept.map((c) => c.name).sort();
+  assert.ok(names.includes("Chapel Allerton Green Belt"), names.join(" | "));
+  assert.ok(names.includes("South West Hampshire Green Belt"), "not doubled when the name already ends with it");
+});
 console.log(`${passed} data tests passed`);

@@ -123,7 +123,7 @@ export function planChecks(catalogue, site, scale, { inside = false, skill = "sc
       ...(info?.steps ? { reach_steps: info.steps } : {}),
       // Practice's why is the check's own why_reach where it set the number, so it isn't repeated as a note.
       ...(info && info.from !== "check" ? { reach_from: info.from, reach_default_km: info.default_km, ...(info.from !== "practice" ? { reach_note: info.why } : {}) } : {}),
-      ...(practice?.has(c.id) ? { must: mustAt(practice, c) } : {}) });
+      ...(practice?.has(c.id) ? { must: mustAt(practice, c, site.areas) } : {}) });
   }
   return out;
 }
@@ -279,7 +279,8 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     ...(!a.not_checked && ["capped", "partial"].includes(a.meta?.completeness) ? { completeness: a.meta.completeness } : {}),
     // The query's own words for the data pack's columns (8 Dec): every answer's completeness, reason and limit.
     ...(!a.source.pending ? ((q) => ({ query_completeness: q.completeness, ...(q.reason ? { query_reason: firstSentence(q.reason) } : {}), ...(q.limit ? { service_limit: q.limit } : {}) }))(completenessOf(a)) : {}),
-    ...(a.source.supplementary ? { supplementary: true } : {}),
+    ...(a.source.supplementary ? { supplementary: true } : {}), ...(a.source.policy ? { policy: a.source.policy } : {}),
+    ...(a.meta?.no_data?.length ? { no_data: [...new Set(a.meta.no_data.map((x) => x.authority || "part of the area"))] } : {}),
     ...(a.not_checked || a.source.pending ? { why: firstSentence(a.not_checked || pendingWhy(a.source)) } : {}) }));
   if (!ok.length) {
     const licence = missing.every((a) => /licen[cs]e|non-commercial|Master License/i.test(a.not_checked || ""));
@@ -383,8 +384,13 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     }
   }
   const matters = missing.filter((a) => !a.source.supplementary);
-  if (matters.length) r.partly = matters.map((a) => `${whoOf(a)} ${shortWhy(a)}`).join("; ");
-  if (r.state === "none" && matters.length) return { ...r, state: "not_checked", reason: "partly", why: `${r.partly} (none in the others)` };
+  // Where a layer marks "no data here" within reach and no other layer fills it, that part isn't checked (9 Dec).
+  const holes = noDataHoles(plan, ok, r.reach_km);
+  if (matters.length || holes.length) r.partly = [...matters.map((a) => `${whoOf(a)} ${shortWhy(a)}`), ...holes].join("; ");
+  if (r.state === "none" && (matters.length || holes.length)) return { ...r, state: "not_checked", reason: "partly", why: `${r.partly} (none in the others)` };
+  // A policy line said there's nothing to find here (Green Belt in Wales and Northern Ireland): its words go with the none.
+  const policy = [...new Set(ok.filter((a) => a.source.policy).map((a) => a.source.policy))];
+  if (r.state === "none" && policy.length) r.policy = policy;
   // A sample is never a none (the query, fault 77): a capped or partly read primary answer with nothing kept means
   // the thing on the site may be one the server didn't send.
   // Asked again close in (Rob, 8 Dec): whole out to the check's own reach is a real none; whole only nearer than
@@ -398,6 +404,31 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   }
   return withPartial(r, ok);
 }
+// Where a layer marks "no data here" (Historic England's placeholder for each council that sent no conservation areas;
+// js/datatools.js no_data) within reach, and no other answered layer fills that council (the atlas's gap-filler from
+// planning.data.gov.uk: a source's fills_no_data, in the placeholder's own spelling of the council). A council another
+// layer maps only in part (fills_no_data_partly) is said as such. Returns the words for each hole, for the check's
+// "partly" line; a hole with nothing found elsewhere is not checked, never a none (invariant 4).
+const normCouncil = (v) => String(v || "").trim().toLowerCase();
+const listWords = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0]);
+export function noDataHoles(plan, ok, reachKm) {
+  const filled = new Set(), part = new Set();
+  for (const a of ok) {
+    for (const n of a.source.fills_no_data || []) filled.add(normCouncil(n));
+    for (const n of a.source.fills_no_data_partly || []) part.add(normCouncil(n));
+  }
+  const what = String(plan?.check?.label || "these").toLowerCase();
+  const out = [];
+  for (const a of ok) {
+    const names = [...new Set((a.meta?.no_data || []).filter((x) => x.distance_km == null || x.distance_km <= (reachKm ?? 0) + 1e-9).map((x) => x.authority || "part of the area"))];
+    const none = names.filter((n) => !filled.has(normCouncil(n)) && !part.has(normCouncil(n)));
+    const partly = names.filter((n) => part.has(normCouncil(n)));
+    if (none.length) out.push(`${whoOf(a)} has no data for ${listWords(none)}`);
+    if (partly.length) out.push(`${listWords(partly)} ${partly.length > 1 ? "map" : "maps"} only some of ${partly.length > 1 ? "their" : "its"} ${what}`);
+  }
+  return out;
+}
+
 // Past this many parcels on the site, a network's share is summed, not unioned (a phone's main thread).
 const UNION_MAX = 150;
 // A network layer's presence (the statement step). net: the network layers' features; ok: the answers (for the

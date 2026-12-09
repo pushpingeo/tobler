@@ -899,7 +899,11 @@
    "must": false,
    "why": "Whether the site is in designated Green Belt, read for the site itself. In England most development there is inappropriate by definition and needs very special circumstances; Scotland, Wales and Northern Ireland have their own green belt policies.",
    "basis": null,
-   "source": "as written in why (the check's default why); basis not yet classified"
+   "source": "as written in why (the check's default why); basis not yet classified",
+   "must_in": [
+    "England"
+   ],
+   "must_in_why": "In England most development in Green Belt is inappropriate by definition and needs very special circumstances (NPPF); Rob, 9 Dec 2026"
   }
  ],
  "bindings": {
@@ -3246,6 +3250,29 @@
   ],
   "water.surface-water": [
    {
+    "id": "uk.water.surface-water.england",
+    "region": "England",
+    "atlas_id": "41de546bf15fc7fa",
+    "record": {
+     "title": "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+     "publisher": "Environment Agency",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-12-09"
+    },
+    "fields": {
+     "class": "risk_band"
+    },
+    "classes": {
+     "High": "Surface water, high likelihood (1 in 30 a year or more)",
+     "Medium": "Surface water, medium likelihood (1 in 100 to 1 in 30 a year)",
+     "Low": "Surface water, low likelihood (1 in 1,000 to 1 in 100 a year)"
+    },
+    "in": [
+     "England"
+    ],
+    "role": "primary"
+   },
+   {
     "id": "uk.water.surface-water.scotland",
     "region": "Scotland",
     "atlas_id": "874a454456a0df96",
@@ -3840,6 +3867,200 @@
     "role": "primary",
     "name_is_label": true
    }
+  ],
+  "land.green-belt": [
+   {
+    "id": "uk.land.green-belt.england",
+    "region": "England",
+    "atlas_id": "3564abcf6e20b945",
+    "record": {
+     "title": "Green Belt, England (MHCLG, from local planning authorities, year to 31 March 2026)",
+     "publisher": "Ministry of Housing, Communities and Local Government",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-12-09"
+    },
+    "fields": {
+     "name": "GB_Name",
+     "code": "LAD_CD",
+     "keep": [
+      "LAD_NM"
+     ]
+    },
+    "name_suffix": " Green Belt",
+    "detail_prefix": "council: ",
+    "in": [
+     "England"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "uk.land.green-belt.scotland",
+    "region": "Scotland",
+    "atlas_id": "f7e8eea9a381b07e",
+    "record": {
+     "title": "Green Belt, Scotland (councils' green belts, via the Spatial Hub)",
+     "publisher": "Improvement Service (Spatial Hub Scotland), from Scotland's local authorities",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-12-09"
+    },
+    "fields": {
+     "name": "local_authority",
+     "keep": [
+      "policy"
+     ]
+    },
+    "name_suffix": " green belt",
+    "in": [
+     "Scotland"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "uk.land.green-belt.wales",
+    "region": "Wales",
+    "policy": "no Green Belt is designated in Wales outside Newport (Future Wales, 2021; green wedges are a council designation, not Green Belt)",
+    "record": {
+     "title": "Future Wales: the National Plan 2040 (Welsh Government, 2021)",
+     "publisher": "Welsh Government",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-12-09"
+    },
+    "in": [
+     "Wales"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "uk.land.green-belt.wales-future-green-belts",
+    "region": "Wales: Future Wales areas for consideration",
+    "policy": "Future Wales (policies 22 and 34) asks for Green Belts around Wrexham and Deeside and north of Newport and Cardiff; until they're designated, major development in those areas needs very exceptional circumstances. They're drawn on a strategic diagram only, so this check can't map them",
+    "record": {
+     "title": "Future Wales: the National Plan 2040 (Welsh Government, 2021)",
+     "publisher": "Welsh Government",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-12-09"
+    },
+    "in": [
+     "Newport",
+     "Cardiff",
+     "Wrexham",
+     "Flintshire"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "uk.land.green-belt.northern-ireland",
+    "region": "Northern Ireland",
+    "policy": "not applicable in Northern Ireland: PPS 21 (2010) replaced Green Belts with one countryside policy outside settlement limits, until each council adopts its new plan",
+    "record": {
+     "title": "Planning Policy Statement 21: Sustainable Development in the Countryside (Department of the Environment NI, 2010)",
+     "publisher": "Department for Infrastructure (Northern Ireland)",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-12-09"
+    },
+    "in": [
+     "Northern Ireland"
+    ],
+    "role": "primary"
+   }
+  ],
+  "heritage.conservation-areas": [
+   {
+    "id": "uk.heritage.conservation-areas.england",
+    "region": "England",
+    "atlas_id": "80e7b5e449003b93",
+    "record": {
+     "title": "Conservation Areas, England (Historic England, from local planning authorities)",
+     "publisher": "Historic England",
+     "licence": "Historic England Open Data Hub terms, released under the Open Government Licence",
+     "as_of": "2026-12-09"
+    },
+    "fields": {
+     "name": "NAME",
+     "keep": [
+      "LPA",
+      "DATE_OF_DE"
+     ]
+    },
+    "detail_prefix": "council: ",
+    "no_data": {
+     "field": "NAME",
+     "value": "No data available for publication by HE",
+     "authority_field": "LPA"
+    },
+    "in": [
+     "England"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "uk.heritage.conservation-areas.england-gaps",
+    "region": "England: councils missing from Historic England's layer",
+    "atlas_id": "3eaf87babe29452a",
+    "record": {
+     "title": "Conservation Areas, England: councils missing from Historic England's layer (via planning.data.gov.uk)",
+     "publisher": "Local planning authorities (via planning.data.gov.uk, MHCLG)",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-12-09"
+    },
+    "fields": {
+     "name": "name",
+     "code": "reference",
+     "keep": [
+      "organisation",
+      "designation-date"
+     ]
+    },
+    "fills_no_data": [
+     "Ashford",
+     "Brent",
+     "Dover",
+     "Enfield",
+     "Hammersmith and Fulham",
+     "Hart",
+     "Islington",
+     "Knowsley",
+     "Leeds",
+     "City of Leicester",
+     "Newcastle upon Tyne",
+     "Norwich",
+     "Oldham",
+     "Rochford",
+     "Rother",
+     "Sevenoaks",
+     "Sutton"
+    ],
+    "fills_no_data_partly": [
+     "Greenwich",
+     "Harrow",
+     "Stratford-on-Avon"
+    ],
+    "in": [
+     "England"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "uk.heritage.conservation-areas.scotland",
+    "region": "Scotland",
+    "atlas_id": "28bb28f4c35862b3",
+    "record": {
+     "title": "Conservation Areas, Scotland (councils' conservation areas, via the Spatial Hub)",
+     "publisher": "Improvement Service (Spatial Hub Scotland), from Scotland's local authorities",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2026-12-09"
+    },
+    "fields": {
+     "name": "site_name",
+     "keep": [
+      "local_authority"
+     ]
+    },
+    "in": [
+     "Scotland"
+    ],
+    "role": "primary"
+   }
   ]
  },
  "gaps": {
@@ -4045,14 +4266,6 @@
   ],
   "water.surface-water": [
    {
-    "id": "uk.water.surface-water.england",
-    "region": "England",
-    "pending": "England's surface water map isn't in Tobler's data yet",
-    "in": [
-     "England"
-    ]
-   },
-   {
     "id": "uk.water.surface-water.northern-ireland",
     "region": "Northern Ireland",
     "pending": "no Northern Ireland flood map in Tobler's data",
@@ -4201,36 +4414,41 @@
   ],
   "land.green-belt": [
    {
-    "id": "uk.land.green-belt.england",
-    "region": "England",
-    "pending": "England's Green Belt boundaries (the Ministry of Housing, Communities and Local Government's compilation, on planning.data.gov.uk) aren't in Tobler's data yet",
-    "ask": "the local planning authority (its local plan's policies map)",
+    "id": "uk.land.green-belt.south-ayrshire",
+    "region": "South Ayrshire",
+    "pending": "South Ayrshire has Green Belt round Ayr, Prestwick and Troon (LDP2, 2022), published only under a non-commercial licence, so it isn't in Tobler's data",
+    "ask": "South Ayrshire Council (its local development plan's proposals map)",
     "in": [
-     "England"
+     "South Ayrshire"
     ]
    },
    {
-    "id": "uk.land.green-belt.scotland-wales-and-northern-ireland",
-    "region": "Scotland, Wales and Northern Ireland",
-    "pending": "green belts here are drawn in each council's development plan, and no national layer is in Tobler's data",
-    "ask": "the council's planning department (its development plan)",
+    "id": "uk.land.green-belt.newport",
+    "region": "Newport",
+    "pending": "Newport keeps a Green Belt between Newport and Cardiff (its 2015 LDP), shown only on the plan's maps, not published as data",
+    "not_published": true,
+    "ask": "Newport City Council (its LDP proposals map)",
     "in": [
-     "Scotland",
-     "Wales",
-     "Northern Ireland"
+     "Newport"
     ]
    }
   ],
   "heritage.conservation-areas": [
    {
-    "id": "uk.heritage.conservation-areas.united-kingdom",
-    "region": "United Kingdom",
-    "pending": "conservation areas aren't in Tobler's data yet (councils designate them; Historic England's compilation for England doesn't cover every council)",
+    "id": "uk.heritage.conservation-areas.wales",
+    "region": "Wales",
+    "pending": "Wales's conservation areas (Cadw's layer) aren't in Tobler's data yet",
     "ask": "the council's conservation officer or planning department",
     "in": [
-     "England",
-     "Scotland",
-     "Wales",
+     "Wales"
+    ]
+   },
+   {
+    "id": "uk.heritage.conservation-areas.northern-ireland",
+    "region": "Northern Ireland",
+    "pending": "Northern Ireland's conservation areas aren't in Tobler's data yet",
+    "ask": "the council's planning department",
+    "in": [
      "Northern Ireland"
     ]
    }

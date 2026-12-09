@@ -201,10 +201,15 @@ export function practiceIndex(practice, countries = []) {
   return m;
 }
 // A check's must where this site is: practice's where a country records one (any country saying must makes it one:
-// the stricter, as the further reach), else the check's own.
-export const mustAt = (index, c) => {
-  const rows = index?.get(c.id)?.filter((x) => typeof x.row.must === "boolean");
-  return rows?.length ? rows.some((x) => x.row.must) : !!c.must;
+// the stricter, as the further reach), else the check's own. must_in (9 Dec, Rob: Green Belt is a must-check in England
+// only): the nations or councils where the row's check is a must, matched on the site's own outlines (areas: name →
+// km from the site, js/ukareas.js; the site itself must touch one, invariant 2); elsewhere the row's must. No outlines
+// (areas null): a must, as more is asked of a site, never less.
+export const mustAt = (index, c, areas = undefined) => {
+  const rows = index?.get(c.id)?.filter((x) => typeof x.row.must === "boolean" || Array.isArray(x.row.must_in));
+  if (!rows?.length) return !!c.must;
+  const inArea = (names) => (areas == null ? true : names.some((n) => areas[n] != null && areas[n] <= 0.1));
+  return rows.some((x) => x.row.must === true || (Array.isArray(x.row.must_in) && inArea(x.row.must_in)));
 };
 
 // Each check's reach for a run, resolved in order (design B): Tobler's default (the check's), the site's country

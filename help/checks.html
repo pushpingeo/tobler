@@ -122,6 +122,7 @@ function layerHtml(l) {
       ${l.filter ? `<dt>Filter</dt><dd>${esc(l.filter.field)} ${l.filter.contains ? `contains “${esc(l.filter.contains)}”` : l.filter.values ? `is ${esc(l.filter.values.join(", "))}` : ""}</dd>` : ""}
       <dt>Evidence</dt><dd>${ev}</dd>
       ${l.note ? `<dt>Note</dt><dd>${esc(l.note)}</dd>` : ""}
+      ${l.policy ? `<dt>Answers from</dt><dd>the plan, not a map layer: “${esc(l.policy)}”</dd>` : ""}
     </dl></div>`;
 }
 function gapHtml(g) {
@@ -135,7 +136,7 @@ function checkHtml(c, region) {
   const first = layers[0];
   const sub = first ? `${esc(first.publisher || first.title)}${layers.length > 1 ? ` and ${layers.length - 1} more` : ""}` : gaps[0] ? esc(gaps[0].kind_words[0].toUpperCase() + gaps[0].kind_words.slice(1)) : "";
   return `<details class="check" data-state="${esc(state)}">
-    <summary><span class="name">${esc(c.label)}${c.must ? '<span class="must" title="must-check">MUST</span>' : ""}</span>${badge(state)}
+    <summary><span class="name">${esc(c.label)}${c.must || (region && c.must_in?.includes(region)) ? '<span class="must" title="must-check">MUST</span>' : c.must_in ? `<span class="must" title="must-check in ${esc(c.must_in.join(", "))}">MUST in ${esc(c.must_in.join(", "))}</span>` : ""}</span>${badge(state)}
       <span class="sub">${sub}</span></summary>
     <div class="body">
       <p>${reachWords(c.reach, c.answer)}${c.reach.local_source ? ` ${{ nl: "Dutch", au: "Australian" }[part] || ""} source: ${esc(c.reach.local_source)}.` : ""}</p>

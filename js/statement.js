@@ -45,7 +45,7 @@ export function statementOf(r = {}) {
   const reach = { reach_km: r.reach_km, reach_wanted_km: r.reach_wanted_km || null, search_area: !!r.search_area };
   if (r.answer === "inside") {
     return { ...common, ...reach, kind: "inside", inside: !!r.inside, next_to: r.next_to || null, zones: r.zones || 0, name: r.nearest?.name || null,
-      around: !!r.nearest?.around, share: r.site_share == null || r.nearest?.around ? null : r.site_share };
+      around: !!r.nearest?.around, share: r.site_share == null || r.nearest?.around ? null : r.site_share, ...(r.policy?.length ? { policy: r.policy } : {}) };
   }
   return { ...common, ...reach, kind: "count", none: r.state === "none", only_partial: !!r.only_partial, partial: r.partial || null,
     count: r.count, at_least: !!r.capped, bands: r.bands || [], bands_imperial: r.bands_imperial || null, adjacent: r.adjacent || 0,
@@ -169,6 +169,8 @@ function lineOnly(st, { nearest: withNearest = true, units = "metric", both = fa
   }
   const where = st.reach_km === 0 ? `inside or touching the ${st.search_area ? "search area" : "site"}` : `within ${km(st.reach_km)}${st.reach_wanted_km ? ` (of ${km(st.reach_wanted_km)}: the tools fetch to ${km(st.reach_km)})` : ""}`;
   if (st.kind === "inside") {
+    // A none from policy, not from a layer (Green Belt in Wales and Northern Ireland): the policy's own words.
+    if (!st.inside && st.policy?.length) return st.policy.join("; ");
     if (!st.inside) return `the site isn't inside one${st.next_to ? ` (${st.next_to.name} is next to it, ${st.next_to.distance_km > 0 ? km(st.next_to.distance_km) : "touching its edge"})` : ""}`;
     const share = st.share == null ? "" : st.share >= 0.995 ? ", all of it" : st.share >= 0.01 ? `, about ${shareWords(st.share)} of it` : ", under 1% of it";
     return `the ${st.search_area ? "search area" : "site"} is inside ${st.zones > 1 ? `${st.zones} zones, among them ${st.name || "one"}` : st.name || "one"}${st.around ? " (a wide area it lies within)" : ""}${share}`;

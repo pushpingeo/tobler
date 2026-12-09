@@ -34,7 +34,7 @@ const ids = (plans) => plans.map((p) => p.check.id);
 await test("the catalogue: twelve topics plus Indigenous Peoples for global work; every check sound", () => {
   const topics = cat.topics.map((t) => t.id);
   assert.equal(topics.filter((t) => t !== "indigenous").length, 12);
-  assert.equal(cat.version, "12", "10 at switch-over (7 Dec), when the configuration files became the source; 11 with SEPA's water authorisations (tidy 1a); 12 residential land (8 Dec)");
+  assert.equal(cat.version, "13", "10 at switch-over (7 Dec), when the configuration files became the source; 11 with SEPA's water authorisations (tidy 1a); 12 residential land (8 Dec); 13 England's surface water, Green Belt and conservation areas (9 Dec)");
   assert.ok(topics.includes("topography") && topics.includes("hazards"));
   assert.equal(cat.scales, undefined, "one ladder for every check (js/reach.js), not a band set per scale");
   const seen = new Set();
@@ -46,7 +46,9 @@ await test("the catalogue: twelve topics plus Indigenous Peoples for global work
     if (c.answer === "value_at_site") assert.equal(c.reach_km, null, `${c.id}: values read the site`);
     else for (const s of ["local", "regional", "global"]) assert.ok(s in c.reach_km, `${c.id}: reach at ${s}`);
     for (const s of c.sources) {
-      assert.ok(s.atlas_id || s.tool || s.osm || s.pending, `${c.id}: each source is an atlas layer, a tool, an OpenStreetMap kind or pending`);
+      assert.ok(s.atlas_id || s.tool || s.osm || s.pending || s.policy, `${c.id}: each source is an atlas layer, a tool, an OpenStreetMap kind, a policy or pending`);
+      // A policy line (9 Dec: Green Belt in Wales and Northern Ireland) answers "none" from a plan, so it names the plan.
+      if (s.policy) { assert.ok(!s.atlas_id && !s.osm && !s.pending, `${c.id}: a policy line is only that`); assert.ok(s.record?.title && s.record?.publisher && s.record?.licence, `${c.id}: a policy line names its plan`); }
       // OpenStreetMap's completeness varies by place, so it never decides a topic on its own (24 Nov).
       if (s.osm) { assert.ok(OSM_KINDS[s.osm], `${c.id}: OpenStreetMap kind ${s.osm} is known`); assert.equal(c.must, false, `${c.id}: an OpenStreetMap check is never a must`); }
       if (s.atlas_id) { assert.match(s.atlas_id, /^[0-9a-f]{16}$/); assert.ok(s.record?.title && s.record?.publisher && s.record?.licence && s.record?.as_of, `${c.id}: record kept`); }

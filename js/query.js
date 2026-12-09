@@ -70,6 +70,8 @@ export function completeWithinKm(sampled = []) {
 export function layerReadResult(out = {}) {
   if (out.not_checked) return { result: "not checked", why: out.not_checked };
   if (out.within_distance) return { result: "features" };
+  // A placeholder for "no data here" in reach (js/datatools.js no_data): what the layer holds elsewhere isn't a none.
+  if (out.no_data_areas?.length) return { result: "not checked", why: `No data from ${[...new Set(out.no_data_areas.map((x) => x.authority || "part of the area"))].join(", ")} in this layer.` };
   if (!out.capped) return { result: "none in dataset" };
   const k = out.complete_within_km;
   return { result: "not checked", ...(k != null ? { complete_within_km: k } : {}),
