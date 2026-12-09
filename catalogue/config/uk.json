@@ -3987,10 +3987,12 @@
    {
     "id": "uk.water.source-protection.scotland",
     "region": "Scotland",
-    "pending": "Scotland has no equivalent zones in Tobler's data (SEPA protects drinking water protected areas instead)",
+    "pending": "Scotland has no source protection zones: SEPA protects drinking water protected areas instead, which aren't the same thing",
     "in": [
      "Scotland"
-    ]
+    ],
+    "not_published": true,
+    "ask": "SEPA, and Scottish Water for public supplies"
    },
    {
     "id": "uk.water.source-protection.northern-ireland",
@@ -4044,10 +4046,12 @@
    {
     "id": "uk.water.pollution-incidents.scotland",
     "region": "Scotland",
-    "pending": "no pollution incident layer for Scotland",
+    "pending": "SEPA doesn't publish pollution incidents as open data",
     "in": [
      "Scotland"
-    ]
+    ],
+    "not_published": true,
+    "ask": "SEPA"
    }
   ],
   "land.farmland-grade": [
@@ -4090,10 +4094,12 @@
    {
     "id": "uk.ground.landfill.scotland",
     "region": "Scotland",
-    "pending": "Scotland has no national landfill layer (SEPA's permits are under permitted sites)",
+    "pending": "Scotland has no national landfill layer (SEPA's current permits are under permitted sites)",
     "in": [
      "Scotland"
-    ]
+    ],
+    "not_published": true,
+    "ask": "the council's contaminated land officer, and SEPA"
    },
    {
     "id": "uk.ground.landfill.northern-ireland",
@@ -4111,7 +4117,8 @@
     "pending": "no closed mining waste inventory for Scotland in Tobler's data",
     "in": [
      "Scotland"
-    ]
+    ],
+    "ask": "SEPA, and the Mining Remediation Authority for coal"
    },
    {
     "id": "uk.ground.mining-waste.northern-ireland",
