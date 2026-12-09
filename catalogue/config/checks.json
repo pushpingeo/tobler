@@ -2109,7 +2109,7 @@
      "United Kingdom"
     ]
    },
-   "caveat": "Each point is where SEPA records the authorisation, which isn't always the exact intake or outlet. Activities under SEPA's general binding rules need no authorisation, so they aren't listed.",
+   "caveat": "In Scotland each point is where SEPA records the authorisation, which isn't always the exact intake or outlet, and activities under SEPA's general binding rules need no authorisation, so they aren't listed. In England each point is one Environment Agency licence for each river reach or area it covers, as at December 2023.",
    "bound_in": [
     "uk"
    ]

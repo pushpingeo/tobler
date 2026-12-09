@@ -133,6 +133,18 @@ export function namedDifferently(fact, name) {
   return !!a && a === b;
 }
 
+// Named by its council (Rob, 9 Dec): documents often name a local designation by the council that made it ("East
+// Ayrshire Local Landscape Area") where the layer names the area itself ("Uplands and Moorlands") and holds the council
+// in a field. The fact's name, less its designation words, must be the council in a council or authority field of the
+// feature, with the feature where the document puts it. A general rule by field and position, never an alias list.
+const DESIGNATION_WORDS = new Set("local regional special landscape landscapes area areas designation designations scenic value great high quality importance of the lla slla sla aglv ahlv rsa".split(" "));
+export function namedByCouncil(fact, e) {
+  const rest = nameTokens(fact.feature).filter((w) => !DESIGNATION_WORDS.has(w));
+  if (!rest.length) return false;
+  const councils = Object.entries(e.details || {}).filter(([k, v]) => /authority|council/i.test(k) && typeof v === "string").map(([, v]) => v);
+  return councils.some((c) => { const t = nameTokens(c); return t.length === rest.length && t.every((w, i) => w === rest[i]); });
+}
+
 // By position alone (Rob, 30 Nov): a named fact on the site or next to it, where the source has a feature of the same
 // check there with no name of its own ("Stream", "River"). Only for those two positions: further out, "something of
 // this kind within 3 km" says too little. A feature with a different real name never stands in this way; it's
@@ -183,7 +195,7 @@ export function scoreFact(fact, record) {
   }
   // Named differently: counts as found, flagged, only where the document puts it (never "found elsewhere").
   if (byName) {
-    const alike = ev.filter((e) => e.distance_km != null && inPlace(fact, e.distance_km) && namedDifferently(fact, e.name));
+    const alike = ev.filter((e) => e.distance_km != null && inPlace(fact, e.distance_km) && (namedDifferently(fact, e.name) || namedByCouncil(fact, e)));
     if (alike.length) {
       const near = alike.reduce((a, b) => (b.distance_km < a.distance_km ? b : a));
       return { outcome: "found", named_differently: true, name: near.name, distance_km: near.distance_km };

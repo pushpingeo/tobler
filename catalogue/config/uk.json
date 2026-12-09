@@ -1628,11 +1628,12 @@
      "as_of": "2026-12-04"
     },
     "fields": {
-     "name": "Installation_Name",
-     "code": "Permit_Number",
+     "name": "Permit_Number",
+     "code": "EPR_Ref",
      "keep": [
       "Status",
-      "primary_activity"
+      "primary_activity",
+      "Local_Authority"
      ]
     },
     "in": [
@@ -1651,8 +1652,8 @@
      "as_of": "2026-12-04"
     },
     "fields": {
-     "name": "LIC_SITE",
-     "code": "LIC_NMBR",
+     "name": "LIC_NMBR",
+     "code": "LIC_EPR",
      "keep": [
       "STAT_SDESC",
       "licence_type"
@@ -1726,6 +1727,32 @@
     "partial": "SEPA's granted water authorisations, CAR and EASR",
     "in": [
      "Scotland"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "uk.water.abstractions.england",
+    "region": "England",
+    "atlas_id": "02f871844d7c6748",
+    "record": {
+     "title": "Water abstraction licences, England, for water rights trading (Environment Agency)",
+     "publisher": "Environment Agency",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2023-12-12"
+    },
+    "fields": {
+     "name": "Purpose",
+     "code": "Licence_Number",
+     "keep": [
+      "Source_Type",
+      "Waterbody_Name",
+      "Max_Daily_Quantity_m3"
+     ]
+    },
+    "name_missing": "Abstraction licence (purpose not stated)",
+    "partial": "the Environment Agency's licences as at December 2023, from its water rights trading layer; it may not hold every licence, and later changes aren't in it",
+    "in": [
+     "England"
     ],
     "role": "primary"
    }
@@ -3527,6 +3554,27 @@
     "role": "primary"
    },
    {
+    "id": "uk.ground.peat.wales",
+    "region": "Wales",
+    "atlas_id": "02cc6d750c3c890b",
+    "record": {
+     "title": "Peatlands of Wales, peat thickness (Welsh Government and Natural Resources Wales, 2022)",
+     "publisher": "Welsh Government and Natural Resources Wales",
+     "licence": "Open Government Licence v3.0",
+     "as_of": "2022-04-04"
+    },
+    "class": "Mapped as peat (modelled; Peatlands of Wales, estimated depth)",
+    "fields": {
+     "keep": [
+      "Peat_Thick"
+     ]
+    },
+    "in": [
+     "Wales"
+    ],
+    "role": "primary"
+   },
+   {
     "id": "uk.ground.peat.scotland",
     "region": "Scotland",
     "atlas_id": "c083949b58058a10",
@@ -3877,10 +3925,12 @@
    {
     "id": "uk.heritage.battlefields.wales",
     "region": "Wales",
-    "pending": "no layer of Cadw's battlefields found",
+    "pending": "Wales has no battlefields register: the Royal Commission's inventory of historic battlefields is a research record, not a designation",
     "in": [
      "Wales"
-    ]
+    ],
+    "not_published": true,
+    "ask": "the Royal Commission (Coflein) and Cadw"
    }
   ],
   "landscape.local-designations": [
@@ -4065,14 +4115,6 @@
    }
   ],
   "ground.peat": [
-   {
-    "id": "uk.ground.peat.wales",
-    "region": "Wales",
-    "pending": "Wales's peat map (Peatlands of Wales, NRW) isn't in Tobler's data yet; asked of the atlas",
-    "in": [
-     "Wales"
-    ]
-   },
    {
     "id": "uk.ground.peat.northern-ireland",
     "region": "Northern Ireland",

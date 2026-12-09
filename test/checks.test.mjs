@@ -251,13 +251,15 @@ await test("SEPA's water authorisations: three kinds from one layer, named by ac
   const apart = K.fromSources(sac, [{ source: ne, features: [{ name: "River Tweed", distance_km: 1, extra: { SAC_CODE: "A" }, ...half(-2.1, -2.0) }], meta: { dataset: "a", fetched_km: 20 } },
     { source: ns, features: [{ name: "River Tweed", distance_km: 1.2, extra: { PA_CODE: "B" }, ...half(-2.4, -2.3) }], meta: { dataset: "b", fetched_km: 20 } }], LADDER);
   assert.equal(apart.count, 2, "the same name on two shapes 6 km apart: two");
-  // Scotland gets the three lines; England has no source, so they're not checked there, never none found.
+  // Scotland gets the three lines; England has no source for the two discharge lines, so they're not checked there,
+  // never none found. Abstractions answer in England from the EA's licences since 9 Dec, never with SEPA's layer.
   const at = (lon, lat) => P({ bbox: box(lon, lat, 0.01), countries: ["United Kingdom"], offshore: false, sea: false }, "local");
   for (const id of ["water.abstractions", "water.private-sewage", "water.other-authorisations"]) {
     const sc = at(-3.6, 55.97).find((p) => p.check.id === id);
     assert.ok(sc && sc.sources.some((s) => s.atlas_id === "b32daeca2c368112") && sc.reach_km === 1, `${id} in Scotland at 1 km`);
     const en = at(-1.08, 53.96).find((p) => p.check.id === id);
-    assert.ok(!en || !en.sources.some((s) => s.atlas_id), `${id} has no layer in England`);
+    if (id === "water.abstractions") assert.deepEqual(en.sources.map((s) => s.atlas_id), ["02f871844d7c6748"], "England reads the EA's licences only");
+    else assert.ok(!en || !en.sources.some((s) => s.atlas_id), `${id} has no layer in England`);
   }
 });
 
