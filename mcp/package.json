@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "cd .. && node mcp/build-tools.mjs --check && node mcp/test/desk.test.mjs && node mcp/test/apps.test.mjs && node mcp/test/engine.test.mjs",
+    "test": "cd .. && node mcp/build-tools.mjs --check && node mcp/test/desk.test.mjs && node mcp/test/apps.test.mjs && node mcp/test/engine.test.mjs && node mcp/test/image.test.mjs",
     "check": "wrangler deploy --dry-run --outdir /tmp/tobler-mcp-dryrun"
   },
   "devDependencies": {

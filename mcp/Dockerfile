@@ -7,7 +7,7 @@ COPY js ./js
 COPY catalogue ./catalogue
 COPY data/ref ./data/ref
 COPY skills ./skills
-COPY scripts/private-skills.mjs scripts/atlas-client.mjs scripts/firms-client.mjs ./scripts/
+COPY scripts/private-skills.mjs scripts/atlas-client.mjs scripts/firms-client.mjs scripts/historic-maps-client.mjs ./scripts/
 COPY worker/private/package.json ./worker/private/
 COPY worker/private/src ./worker/private/src
 COPY worker/private/dist ./worker/private/dist
