@@ -32,6 +32,21 @@ Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-ar
   Natural Earth 1:10m, good to about a kilometre. Leith docks the same. The ONS outlines (`uk-areas.json`, clipped
   to the coast to within 100 m) put both in Scotland. Proposed: before calling a site offshore, test the finer
   national outlines Tobler holds (UK, NL, AU); on land if one contains or touches it.
+- **Built (Rob's go, 06:18):** `landFromRegions` in `js/reference.js`, asked by `describe` only when the world map
+  says sea; a top-level area (nation, province, state) that contains or touches the site makes it land, which is the
+  world map's own rule for one country (`countrySplit` counts any touch, so a corridor reaching its landfall was
+  already land wherever Natural Earth's coast met it). The record says `land_from`, and the source line says so.
+  The region list moved to `js/regionfiles.js` (reference.js importing ukareas.js would loop through checks.js and
+  units.js). About 60 to 90 ms when it runs. Test in `test/regions.test.mjs` (Granton and Leith on land; the Firth,
+  the Dogger Bank and off Rottnest at sea; inland not asked), failing without the change. The finding-a-site docs page
+  says how land or sea is decided, and its stale line on searches that fail silently is corrected. Gated on the
+  branch: 64 of 64, no regressions; `npm test`, `mcp/`, `worker/`; `browser-coords`, `-sitefile`, `-choice`, `-help`.
+  **Live through Claude:** Granton now plans 52 land and coastal checks and screened with the listed gasworks
+  structures on the site and old-map gasworks, ironworks and water works within 500 m.
+- **Approximation that can change an answer:** outside the UK, the Netherlands and Australia a site within about a
+  kilometre of the coast can still read as at sea; the docs say so. A site truly at sea within about 100 m of the
+  coast can now read as land (the outlines are simplified to within 100 m); sea checks still apply with the coast in
+  reach.
 
 ## 9 Dec 2026 (~23:00): moving the map between places (Rob's log, 21:39)
 
