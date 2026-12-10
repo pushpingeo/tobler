@@ -4,6 +4,43 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 10 Dec 2026 (~10:10): fixes from the cold-eyes project review (Rob, 09:50: "attach the repo and push")
+
+Review: `claude/project-review-cold-eyes-2026-12-10.md` in the claude.ai project (architect on Fable read the repo;
+consultant on Opus read a live screen, Sleaford west solar, run iQd98eXYr54cV13LpMdxNg). Each fault below was
+reproduced before it was fixed.
+- **Licence classes:** `classifyLicence` read "CC BY-ND 4.0", "CC BY 4.0, except third party data which may not be
+  reused" and "public domain dedication does not apply" as open, and the data pack copied them. A qualified grant (no
+  derivatives, a carve-out, a negated grant) now reads as stated. Measured first on every licence string in
+  `catalogue/`: none of today's changed class. Two curated strings contradict themselves and were left as Rob accepted
+  them, for him to look at: a CC BY 3.0 record whose service says "All rights reserved", and NOAA's "public domain
+  (inferred; not stated on the service)".
+- **The model call has a time limit:** 3 minutes (`CONFIG.modelTimeoutMs`; Haiku's longest judgement at the 16,000
+  token cap is about 2). Past it the call is aborted with code `analyst_timeout`, which a screen handles like a usage
+  cap: it ends as the checks alone, the headline says "the analyst didn't answer in time". Page (`js/claude.js`) and
+  MCP (`mcp/server.mjs`, not retried). A study still fails, as before.
+- **A risk zone needing no consultation doesn't place a flag** that has other evidence (`relevanceOf`, a "quiet"
+  evidence item): Sleaford's first flag read "Sites of Special Scientific Interest, at least one on the site" from a
+  zone covering 3% of the site that asked for nothing, with the SSSI 800 m away. Alone, the zone still places the flag.
+  A general rule about consultation triggers, not a fix for one case. Can change answers: gated (below).
+- **Licence and the day read on the source line** in the report and MCP (`sourceNote(flag, { terms: true })`): the
+  consultant couldn't defend a line without them. The card already shows both in its sources. The dataset's own edition
+  date isn't in the record; "read" is when Tobler fetched it, and says so.
+- **Distance wording:** the run's method line, the data pack and the docs said "geodesic on WGS84" or "on the
+  ellipsoid"; the code measures great-circle on a sphere (Turf, R = 6371.0088 km), within about 0.3% (~15 m at 5 km).
+  The words now say that. Measuring on the ellipsoid (Karney) is Rob's call: it can move a feature across a band edge.
+- **The skill (tobler-skills, ntr-screening 4.6-draft):** a consent, licence or permission is named only when the
+  analyst is sure it exists and applies; otherwise what to ask and whom; works *to* an asset kept apart from effects
+  on its *setting*; the two English traps named (conservation area consent, abolished 2013; scheduled monument
+  consent for works to the monument, never near it); "no consultation needed" said as the rule's answer.
+- **Not done, for Rob:** daily limits per IP on the web (MCP is already per key; a web visitor has no identity but an
+  IP until tester codes or accounts).
+- **Tested:** `npm test` (843 ok, with `sql.js` installed: the chain had stopped at `joinsoutputs` in the review's
+  clone), new tests for each fix (licence strings; a call that never answers is stopped and coded; a timed-out screen
+  ends as checks only with the right headline; a quiet zone doesn't place a flag, a consulting one does; the source
+  line with terms); browser checks run-card, cards, study, fixtures, checks-view (all pass); docs pages read and
+  corrected (constraints-screen, flags, gis). Replay gate on the branch (tobler-skills b401ec5): 64 of 64 must facts with a check surfaced, no regressions; the gate's flags now say scheduled monument consent covers works to the monument itself and treat setting apart.
+
 ## 10 Dec 2026 (~09:15): the MCP deploy check waits for the engine it deployed
 
 - **Why:** on 9 Dec the check passed against the previous engine, and on a cold start its first call waited 228 s and
