@@ -19,7 +19,15 @@ for (const line of docker.split("\n")) {
   parts.pop(); // the destination: every COPY today puts a source at the same path under /app
   held.push(...parts);
 }
-const inImage = (rel) => held.some((h) => rel === h || rel.startsWith(h.replace(/\/$/, "") + "/"));
+const copied = (rel) => held.some((h) => rel === h || rel.startsWith(h.replace(/\/$/, "") + "/"));
+
+// The build only sees what the root .dockerignore lets through (an allow-list: "**", then "!" lines, then exclusions),
+// and a COPY of a file it holds back fails the build (10 Dec: the first fix added the COPY and not the "!" line).
+const glob = (p) => new RegExp("^" + p.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*\/?/g, "\u0000").replace(/\*/g, "[^/]*").replace(/\u0000/g, ".*") + "$");
+const rules = readFileSync(join(root, ".dockerignore"), "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"))
+  .map((l) => ({ allow: l.startsWith("!"), re: glob(l.replace(/^!/, "")) }));
+const sent = (rel) => rules.reduce((ok, r) => (r.re.test(rel) ? r.allow : ok), true); // the last matching line wins
+const inImage = (rel) => copied(rel) && sent(rel);
 
 const IMPORT = /(?:import|export)\s[^"'`]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|^\s*import\s*["']([^"']+)["']/gm;
 const seen = new Set();
@@ -42,5 +50,5 @@ function walk(file) {
 walk(join(root, "mcp/server.mjs"));
 
 assert.ok(seen.size > 20, `the walk found only ${seen.size} files; the import pattern has stopped matching`);
-assert.deepEqual(missing, [], `the engine imports files mcp/Dockerfile doesn't copy:\n  ${missing.join("\n  ")}`);
+assert.deepEqual(missing, [], `the engine imports files the image won't hold (each needs a COPY in mcp/Dockerfile and a "!" line in .dockerignore):\n  ${missing.join("\n  ")}`);
 console.log(`ok image: ${seen.size} imported files, all in the image`);

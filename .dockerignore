@@ -8,6 +8,7 @@
 !scripts/private-skills.mjs
 !scripts/atlas-client.mjs
 !scripts/firms-client.mjs
+!scripts/historic-maps-client.mjs
 !worker/private/package.json
 !worker/private/src/**
 !worker/private/dist/**
