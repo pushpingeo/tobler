@@ -4,6 +4,35 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 10 Dec 2026 (~06:30): the MCP engine down since 9 Dec; old maps through Claude; a coastal site read as offshore
+
+- **MCP engine down from ~22:35 on 9 Dec to ~05:45 on 10 Dec.** The old-maps commit made `mcp/server.mjs` import
+  `scripts/historic-maps-client.mjs`; the image copies scripts by name (the Dockerfile's COPY and the root
+  `.dockerignore`, an allow-list) and neither listed it. The container died on boot (`ERR_MODULE_NOT_FOUND`) and every
+  place tool waited about four minutes, then said "Tobler's engine is still starting". Reproduced by laying out the
+  image's files and starting the server. Fixed in both lists; **new test** `mcp/test/image.test.mjs` (in mcp's
+  `npm test`) walks the server's relative imports and fails on any file either list leaves out (checked by removing
+  each line in turn).
+- **Why the 22:30 deploy passed:** its live check answered in 4 s, so a container from before the deploy served it;
+  the version guard in `Box.#start` didn't replace it, and the broken image was never started until the next deploy.
+  **Open fault:** a deploy check can pass against the previous image. Not investigated (needs Cloudflare's logs).
+- **The deploy check now fails on a cold start:** the first tool call after a real new image took 228 s (the Worker
+  gives up at about 4 minutes), and the calls that need its candidate fail after it. The engine was answering a few
+  minutes later. Either the check waits for `/health` first, or the Worker waits longer on a first start; not changed.
+- **Old maps through Claude (Rob asked):** Ravenscraig, Motherwell, 300 m square, housing: past land use answered
+  (old coal pits, Nether Johnston colliery, an old quarry within 500 m; run `ABtZ7G8l0kIs2eseFKXvQg`). Two faults,
+  fixed: the flag said "100 m from the edge" where the check said "within 150 m" (a keyed service's findings didn't
+  carry the binding's precision; `get_data` now takes `precision_m`, run-only like `name_suffix`); and the analyst
+  read the caveat's "nothing after about 1973" as the maps running to 1973 ("later steelworks use is not covered";
+  Ravenscraig opened 1957). The caveat now says most records are the six-inch maps of about 1888 to 1914. Gated on
+  the branch: 64 of 64 must facts, no regressions; `npm test`, `mcp/` and `worker/` tests; `browser-study`,
+  `browser-sheet`, `browser-search-area`.
+- **Found, not fixed (waits on Rob): a coastal site read as offshore.** The Granton gasworks (Edinburgh), 400 m
+  inland, was planned as a sea screen (28 marine checks, no ground or old maps): `describe` decides land or sea from
+  Natural Earth 1:10m, good to about a kilometre. Leith docks the same. The ONS outlines (`uk-areas.json`, clipped
+  to the coast to within 100 m) put both in Scotland. Proposed: before calling a site offshore, test the finer
+  national outlines Tobler holds (UK, NL, AU); on land if one contains or touches it.
+
 ## 9 Dec 2026 (~23:00): moving the map between places (Rob's log, 21:39)
 
 - **Fault:** after a held wind farm screen, "zoom me to clapham in london" moved the map, but "now to Edinburgh in
