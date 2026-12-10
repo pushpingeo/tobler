@@ -57,3 +57,18 @@ jobs:
           MCP_URL=https://tobler-mcp.robdunfey.workers.dev/mcp node mcp/client-check.mjs
           # The custom domain (5 Dec): it answers once its certificate is issued (minutes after the first deploy).
           echo "--- mcp.asktobler.com"; curl -s --max-time 20 https://mcp.asktobler.com/ || echo "(not answering yet)"; echo
+      # 10 Dec: the check key's desk began refusing every save (R2 10001) while reads worked. When the check fails,
+      # say how big that desk object is and how many places it holds. Read only.
+      - name: The deploy check's desk (on failure)
+        if: failure()
+        env:
+          ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
+        run: |
+          KEY=$(printf 'tobler-mcp-check:%s' "$ATLAS_MCP_KEY" | sha256sum | cut -d' ' -f1)
+          H=$(printf '%s' "$KEY" | sha256sum | cut -d' ' -f1)
+          cd mcp
+          npx wrangler r2 object get "tobler-runs/mcp/desk/$H.json" --remote --pipe > /tmp/desk.json || { echo "couldn't read it"; exit 0; }
+          echo "bytes: $(wc -c < /tmp/desk.json)"
+          jq -r '"places: \(.places|length), candidates: \(.candidates|length), keys: \(keys|join(", "))"' /tmp/desk.json || true
+          jq -r '[.places[] | {n: .name, b: (tojson|length)}] | sort_by(-.b) | .[0:5][] | "\(.b)\t\(.n)"' /tmp/desk.json || true
+          rm -f /tmp/desk.json
