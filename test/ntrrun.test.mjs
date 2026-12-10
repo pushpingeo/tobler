@@ -1,6 +1,6 @@
 // Tests for sealed NTR runs, the run record, the slider helpers, re-assessment and scale-aware distances.
 // Atlas and model are faked; the site is a 10 km square field west of Shetland (Rosebank-like).
-import { headlineText } from "../js/relevance.js";
+import { headlineText, classifyEvidence, checkMaps, placeWords } from "../js/relevance.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
@@ -1163,6 +1163,14 @@ await test("the desk study reads the historic maps (9 Dec): a label 100 m off is
   const line = K.checksView(r).groups.flatMap((g) => g.items).find((i) => i.id === "ground.gb-land-use");
   assert.match(line.line, /within 150 m/, "a label's distance is held to the layer's precision");
   assert.doesNotMatch(line.line, /next to the site/, "nor said to be next to the site");
+  // A flag on it says the same (10 Dec, Ravenscraig through MCP: the check said "within 150 m", the flag "100 m"): the
+  // layer's precision is on the evidence row, as OpenStreetMap's is, so the flag's place words hold it too.
+  const evid = (rec.features || []).map((f) => f.properties);
+  const ev = evid.find((p) => p.name === "Gas Works");
+  assert.ok(ev, "the label is evidence");
+  assert.equal(ev.precision_m, 150, "the evidence row carries the layer's precision");
+  const rel = classifyEvidence(ev, checkMaps(r.checks, evid));
+  assert.match(placeWords({ relevance: rel, evidence: [ev] }), /within 150 m of the edge/);
   globalThis.__historicRec = rec;
 });
 

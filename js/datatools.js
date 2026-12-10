@@ -295,7 +295,7 @@ export function createDataTools(host) {
     // where the layer couldn't answer.
     // name_suffix (run-only): words after a name from the name field, so a bare name says what it is ("South West
     // Hampshire" → "South West Hampshire Green Belt"; MHCLG's GB_Name is the Green Belt's urban core).
-    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, name_missing = null, limit = 100, collect = null, filter = null, close_in = null, query = null, no_data = null, name_suffix = null }) {
+    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, name_missing = null, limit = 100, collect = null, filter = null, close_in = null, query = null, no_data = null, name_suffix = null, precision_m = null }) {
       const lim = Math.max(1, Math.min(500, +limit || 100));
       const d = datasets.get(String(dataset).trim().toUpperCase());
       if (!d) throw new Error(`"${dataset}" isn't a dataset id from find_data in this conversation. Use find_data first.`);
@@ -387,6 +387,9 @@ export function createDataTools(host) {
         if (around) { c.around_site = true; c.area_km2 = Math.round(around); }
         // How it sits against the site: on it, crossing its edge, next to it (js/relation.js). Sites with an outline.
         else Object.assign(c, relationFields(p.feature.geometry, f.geometry, dist));
+        // precision_m (run-only, 10 Dec): the binding's, on each finding as OpenStreetMap's rows carry it, so a flag's place
+        // words hold a near distance to it as the check's line does (Ravenscraig: the check said "within 150 m", the flag 100 m).
+        if (precision_m > 0) c.precision_m = precision_m;
         c.extra = d.service?.access?.type === "historic-maps" ? historicExtra(f.properties || {}) : keyAttributes(f.properties || {});
         for (const k of fields) if (f.properties?.[k] != null && f.properties[k] !== "") c.extra[k] = f.properties[k];
         found.push(c);

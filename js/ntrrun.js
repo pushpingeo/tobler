@@ -853,7 +853,7 @@ export async function fetchLayers(run) {
     const filter = fetchFilter(l.sources);
     let got = [];
     const input = { dataset: id, place: site.name, theme: topicOf(check.check.topic), within_km: l.km, limit: 500, ...(l.fields.size ? { fields: [...l.fields] } : {}), ...(l.name_field ? { name_field: l.name_field } : {}), ...(l.name_missing ? { name_missing: l.name_missing } : {}),
-      ...(filter ? { filter } : {}), ...(l.no_data ? { no_data: l.no_data } : {}), ...(l.name_suffix ? { name_suffix: l.name_suffix } : {}) };
+      ...(filter ? { filter } : {}), ...(l.no_data ? { no_data: l.no_data } : {}), ...(l.name_suffix ? { name_suffix: l.name_suffix } : {}), ...(x.precision_m ? { precision_m: x.precision_m } : {}) };
     // Asked again close in when a capped answer leaves these checks with nothing (the query, Rob 8 Dec).
     const closeIn = { below_km: l.below_km, on_site: l.coverage };
     const query = queryOf(l.key); // the close-in re-ask is part of this answer
