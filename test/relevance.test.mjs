@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { classifyEvidence, relevanceOf, checkMaps, compareFlags, relevanceLine, sourceNote, headlineOf, headlineText, shortLabel, CLASSES, riskLine, placeWords, flagWords } from "../js/relevance.js";
 import { placePhraseIn } from "../js/placewords.js";
+import { licenceName } from "../js/licence.js";
 import { dist as unitDist } from "../js/units.js";
 
 let passed = 0;
@@ -133,6 +134,13 @@ test("the source note comes from the closest evidence, with the dataset's own ca
   lic.relevance = relevanceOf(lic.evidence, ctx);
   assert.equal(sourceNote(lic, { terms: true }), "Source: Listed Buildings, England (Historic England). Licence: Open Government Licence v3.0; read 10 Dec 2026.");
   assert.match(sourceNote(flag, { terms: true }), /Licence: not stated\.$/);
+  // The licence's name only: the catalogue's curation notes stay in the record (live, 10 Dec: a note with a name in it).
+  const ea = { evidence: [ev({ fid: "E2", dataset: "Historic Landfill Sites, England", publisher: "Environment Agency", licence: "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only)", checked: "2026-12-10T09:41:00Z" })] };
+  ea.relevance = relevanceOf(ea.evidence, ctx);
+  assert.equal(sourceNote(ea, { terms: true }), "Source: Historic Landfill Sites, England (Environment Agency). Licence: Environment Agency Conditional Licence (not confirmed for commercial use); read 10 Dec 2026.");
+  const all = new Set(); const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) { if (/^licen[cs]e$/.test(k) && typeof v === "string") all.add(v); else walk(v); } };
+  for (const f of fs.readdirSync(new URL("../catalogue/config/", import.meta.url))) walk(JSON.parse(fs.readFileSync(new URL(`../catalogue/config/${f}`, import.meta.url), "utf8")));
+  for (const t of all) assert.doesNotMatch(licenceName(t), /\bRob\b|accepted|read by|stated on|\d{4}-\d\d/, t);
 });
 test("the source note names the other sources, once each, without repeating the lead's caveat (6 Dec)", () => {
   const osm = (k) => `OpenStreetMap: ${k} (completeness varies; Tobler's copy, data as of 2026-11-27)`;

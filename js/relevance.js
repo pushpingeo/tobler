@@ -8,7 +8,7 @@ import { whereWords, distanceWords, heldToPrecision } from "./relation.js";
 import { placePhraseIn } from "./placewords.js";
 import { dist as unitDist, shareWords } from "./units.js";
 import { runJoins } from "./joins.js";
-import { classifyLicence } from "./licence.js";
+import { classifyLicence, licenceName } from "./licence.js";
 
 const SEARCH_BAND = "in the search area"; // js/siterole.js SEARCH_BAND; repeated so this file stays free of the page
 
@@ -186,7 +186,9 @@ export function sourceNote(flag, { terms = false } = {}) {
   const also = !others.length ? "" : others.length > MAX_NAMED ? `; also ${others.length} other sources` : `; also ${others.map(short).join("; ")}`;
   const lic = terms ? splitSources(first.licence || "")[0] || "" : "";
   const read = terms ? readOn(first.checked) : "";
-  const termsLine = !terms ? "" : ` Licence: ${lic ? classifyLicence(lic).short.replace(/\.$/, "") : "not stated"}${read ? `; read ${read}` : ""}.`;
+  const cls = lic ? classifyLicence(lic).class : "unknown";
+  const licWords = cls === "unknown" ? "not stated" : `${licenceName(lic)}${cls === "open" ? "" : cls === "non-commercial" ? " (non-commercial only)" : " (not confirmed for commercial use)"}`;
+  const termsLine = !terms ? "" : ` Licence: ${licWords}${read ? `; read ${read}` : ""}.`;
   return `Source: ${lead}${pub}${also}.${termsLine}${area}`;
 }
 

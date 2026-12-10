@@ -26,6 +26,14 @@ reproduced before it was fixed.
 - **Licence and the day read on the source line** in the report and MCP (`sourceNote(flag, { terms: true })`): the
   consultant couldn't defend a line without them. The card already shows both in its sources. The dataset's own edition
   date isn't in the record; "read" is when Tobler fetched it, and says so.
+- **Live check (~10:25, Sleaford again, run vybGiybc6g-34HXrAbvTIQ):** the SSSI flag reads "nearest 800 m from the edge"
+  and no longer leads; every source line has its licence and read date; the analyst writes "ask the council's
+  conservation officer what consents apply" and treats the scheduled monuments as setting. **But the licence line
+  printed the catalogue's curation notes** ("Environment Agency Conditional Licence (accepted for screening, Rob, 24
+  Nov 2026: …"). Fixed at once: `licenceName` cuts at the first note, and a non-open class says so ("not confirmed for
+  commercial use"); a test runs every licence string in `catalogue/config/` through it. **Older, for Rob:** the
+  report's sources appendix and practice notes already print those notes, Rob's name included ("read by Rob, 24 Nov
+  2026"); the fix is a separate note field in the catalogue.
 - **Distance wording:** the run's method line, the data pack and the docs said "geodesic on WGS84" or "on the
   ellipsoid"; the code measures great-circle on a sphere (Turf, R = 6371.0088 km), within about 0.3% (~15 m at 5 km).
   The words now say that. Measuring on the ellipsoid (Karney) is Rob's call: it can move a feature across a band edge.

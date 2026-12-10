@@ -25,6 +25,13 @@ export function classifyLicence(text) {
   return { class: "stated", short: shorten(t) };
 }
 
+// A licence's name alone, for a line a person reads (10 Dec): the catalogue's licence strings carry curation notes
+// ("accepted for screening, Rob, 24 Nov 2026…", "stated on the department's record"), which belong in the record and
+// the data pack's lineage, not on a flag's source line. Cut at the first note.
+export function licenceName(text) {
+  return String(text || "").split(/ \(|: |; |, stated\b|, linked\b| as stated\b| - https?:/)[0].replace(/[.,]\s*$/, "").trim();
+}
+
 const shorten = (t) => (t.length > 140 ? t.slice(0, 139) + "…" : t);
 
 // What the analyst is told about each class.
