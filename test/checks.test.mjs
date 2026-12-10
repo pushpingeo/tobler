@@ -481,6 +481,9 @@ await test("topics with no check, the summary lines, and grouping by topic", () 
   assert.equal(K.noCheckLine(cat, []), null);
   assert.deepEqual(K.byTopic(cat, [rs[1], rs[0]]).map((g) => g.label), ["Biodiversity", "Topography and bathymetry"]);
   assert.equal(K.checksSummary([...rs, K.notChecked(plan("bio.spa"), "down")]), "Checks: 3 (1 found, 1 none found, 1 not checked)");
+  // A found check with a part not checked says so, so the gap list's higher "not checked" count can be traced (10 Dec).
+  const partFound = rs.map((r) => (r.state === "found" ? { ...r, partly: "England isn't in Tobler's data yet" } : r));
+  assert.equal(K.checksSummary(partFound), "Checks: 2 (1 found, 1 of them only partly checked, 1 none found)");
 });
 
 await test("the decision rule: insufficient evidence when every must-check for a topic was not checked", () => {

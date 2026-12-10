@@ -658,7 +658,12 @@ export function byTopic(catalogue, results = []) {
 // "12 checks: 3 found, 6 none found, 3 not checked"
 export function checksSummary(results = []) {
   const n = (s) => results.filter((r) => r.state === s).length;
-  const bits = [n("found") && `${n("found")} found`, n("none") && `${n("none")} none found`, n("not_checked") && `${n("not_checked")} not checked`].filter(Boolean);
+  // A found check with a source that didn't answer (England's half of local landscape near the border, 10 Dec) also
+  // puts that part in the gap list, so the gap list's "not checked" runs higher than this one. Say it here, so the
+  // two counts can be read against each other.
+  const partly = results.filter((r) => r.state === "found" && r.partly).length;
+  const found = n("found") && `${n("found")} found${partly ? `, ${partly} of them only partly checked` : ""}`;
+  const bits = [found, n("none") && `${n("none")} none found`, n("not_checked") && `${n("not_checked")} not checked`].filter(Boolean);
   return `Checks: ${results.length}${bits.length ? ` (${bits.join(", ")})` : ""}`;
 }
 

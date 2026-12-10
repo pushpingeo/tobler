@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 10 Dec 2026 (~07:00): "Checks: … 7 not checked" beside "8 not checked" in the gap list
+
+- **Rob's Scaleby screen (near Carlisle):** the card said 7 checks not checked and the gap list 8. Not a miscount: local
+  landscape designations found Scotland's areas (the border is in reach) and England's half is a pending gap ("council
+  by council"), which `fetchChecks` lists as not checked beside answered sources on purpose. One counts checks, the
+  other the parts not checked. The checks line now says how many found checks were only partly checked ("29 found, 1
+  of them only partly checked, …"), from the check's own `partly`, so the two can be read against each other. The
+  gap list is unchanged. The help's constraints-screen page says the same. Words only; no answer changes, so no gate.
+
 ## 10 Dec 2026 (~06:30): the MCP engine down since 9 Dec; old maps through Claude; a coastal site read as offshore
 
 - **MCP engine down from ~22:35 on 9 Dec to ~05:45 on 10 Dec.** The old-maps commit made `mcp/server.mjs` import

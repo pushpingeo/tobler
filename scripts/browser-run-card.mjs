@@ -426,7 +426,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const back = await unitsView();
   check(back.rings.join() === unitsBefore.rings.join() && back.steps === unitsBefore.steps, `${label}: back to metric, the rings and slider are as they were`);
   await page.evaluate((open) => { const c = document.querySelector(".run .checks"); c.open = open; c.querySelector(".nocheck").open = false; }, ck?.open ?? false);
-  check(ck && /^Checks: \d+ \(\d+ found, \d+ none found, \d+ not checked\)$/.test(ck.summary), `${label}: checks section with its summary (${ck?.summary})`);
+  check(ck && /^Checks: \d+ \(\d+ found, (\d+ of them only partly checked, )?\d+ none found, \d+ not checked\)$/.test(ck.summary), `${label}: checks section with its summary (${ck?.summary})`);
   check(ck && ck.heads.join("|") === "Biodiversity|Hazards|Material assets|Topography and bathymetry|Context", `${label}: checks grouped by topic in order (${ck?.heads.join(", ")})`);
   check(ck && ck.lines.some((l) => /^Special Areas of Conservation\s*must: 1 within 50 km .*nearest Wyville Thomson Ridge/.test(l.text) && /found/.test(l.cls))
     && ck.lines.some((l) => /^Special Protection Areas \(birds\)\s*must: not checked: NatureScot didn't answer \(none in the others\)$/.test(l.text) && /\bnc\b/.test(l.cls))
