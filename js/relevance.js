@@ -8,6 +8,7 @@ import { whereWords, distanceWords, heldToPrecision } from "./relation.js";
 import { placePhraseIn } from "./placewords.js";
 import { dist as unitDist, shareWords } from "./units.js";
 import { runJoins } from "./joins.js";
+import { classifyLicence } from "./licence.js";
 
 const SEARCH_BAND = "in the search area"; // js/siterole.js SEARCH_BAND; repeated so this file stays free of the page
 
@@ -66,6 +67,9 @@ function classifyFor(e, cid, { byCheck = new Map() } = {}) {
     ...(e.check && cn?.name ? { nearest_name: cn.name, ...(c.count ? { count: c.count } : {}),
       ...pickRel(cn) } : e.check && (c?.answer || e.name) ? { said: c?.answer ? statementLine(statementOf(c)) : String(e.name).split(": ").slice(1).join(": ") } : !e.check && e.name ? { nearest_name: String(e.name) } : {}),
     ...(e.in_search_area && e.coverage != null ? { coverage: e.coverage } : {}),
+    // A risk zone that asks for no consultation for this development (the cold-eyes review, 10 Dec): a trigger that
+    // didn't fire, not a feature on the site. relevanceOf places the flag by its other evidence when it has any.
+    ...(c?.irz && !c.irz.some((x) => x.consult) ? { quiet: true } : {}),
   };
   if (e.in_search_area || e.band === SEARCH_BAND) return { ...out, class: "in_search_area" };
   if (ON.has(e.relation) || (d === 0 && (!e.relation || e.check))) return { ...out, class: "on_site" };
@@ -78,12 +82,15 @@ function classifyFor(e, cid, { byCheck = new Map() } = {}) {
 }
 
 // The flag takes the class of its closest traced evidence: the best class, then the nearest. Returns the relevance
-// record kept on the flag, or null when nothing traced.
+// record kept on the flag, or null when nothing traced. Quiet evidence (a risk zone needing no consultation) places
+// the flag only when nothing else does: "SSSI, at least one on the site" from a zone was the review's first complaint.
 export function relevanceOf(evidence, ctx) {
-  const ev = (evidence || []).filter((e) => e.traced !== false).map((e) => classifyEvidence(e, ctx));
-  if (!ev.length) return null;
+  const all = (evidence || []).filter((e) => e.traced !== false).map((e) => classifyEvidence(e, ctx));
+  if (!all.length) return null;
+  const ev = all.some((x) => !x.quiet) ? all.filter((x) => !x.quiet) : all;
   const best = [...ev].sort((a, b) => CLASSES[a.class].rank - CLASSES[b.class].rank || (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9))[0];
-  return { ...best, must: ev.some((x) => x.must) };
+  const { quiet, ...kept } = best;
+  return { ...kept, must: all.some((x) => x.must) };
 }
 
 // The checks and the joins relevance reads. evidence: the run's evidence features (their query ids say which check read
@@ -158,7 +165,10 @@ export function splitSources(s) {
 }
 const tailOf = (s) => (/\s(\([^()]*\))$/.exec(s) || [])[1] || "";
 const MAX_NAMED = 3;
-export function sourceNote(flag) {
+// terms: also the lead source's licence and the date Tobler read it (the cold-eyes review, 10 Dec: "I couldn't defend
+// any line without going back to the source"), for the report and MCP. The card shows both in its sources already.
+const readOn = (iso) => { const t = Date.parse(iso || ""); return Number.isFinite(t) ? new Date(t).toUTCString().slice(5, 16).replace(/^0/, "") : ""; };
+export function sourceNote(flag, { terms = false } = {}) {
   const ev = (flag?.evidence || []).filter((e) => e.traced !== false && e.dataset);
   if (!ev.length) return "";
   const first = ev.find((e) => (e.fid || e.ref || e.check) === flag.relevance?.ref) || ev[0];
@@ -174,7 +184,10 @@ export function sourceNote(flag) {
   const tail = tailOf(lead);
   const short = (d) => (tail && /[;,]/.test(tail) && tailOf(d) === tail ? d.slice(0, -tail.length).trim() : d);
   const also = !others.length ? "" : others.length > MAX_NAMED ? `; also ${others.length} other sources` : `; also ${others.map(short).join("; ")}`;
-  return `Source: ${lead}${pub}${also}.${area}`;
+  const lic = terms ? splitSources(first.licence || "")[0] || "" : "";
+  const read = terms ? readOn(first.checked) : "";
+  const termsLine = !terms ? "" : ` Licence: ${lic ? classifyLicence(lic).short.replace(/\.$/, "") : "not stated"}${read ? `; read ${read}` : ""}.`;
+  return `Source: ${lead}${pub}${also}.${termsLine}${area}`;
 }
 
 // The screen's headline, as values (kept on the run) and as words. flags carry relevance; checks are the run's.
@@ -198,7 +211,7 @@ export function headlineText(h) {
   }
   if (h.in_range) parts.push(`${h.in_range} ${h.direct ? "more " : ""}flag${h.in_range > 1 ? "s" : ""} within range`);
   if (h.beyond_range) parts.push(`${h.beyond_range} beyond the usual range`);
-  if (h.analyst_off) parts.push(h.analyst_capped ? "Checks only: a usage limit stopped the analyst, so no flags were judged" : "Checks only: the analyst is off, so no flags were judged");
+  if (h.analyst_off) parts.push(h.analyst_capped ? (h.analyst_capped === "timeout" ? "Checks only: the analyst didn't answer in time, so no flags were judged" : "Checks only: a usage limit stopped the analyst, so no flags were judged") : "Checks only: the analyst is off, so no flags were judged");
   else if (!h.flags) parts.push("No flags raised");
   if (h.checks) parts.push(h.not_checked
     ? `${h.not_checked} of ${h.checks} checks couldn't be answered${h.not_checked_must ? `, ${h.not_checked_must} of them must-checks` : ""}`

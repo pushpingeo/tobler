@@ -364,7 +364,7 @@ const NO_JUDGEMENT = { json: { flags: [], data_gaps: [], checked: [] }, summary:
 export const ANALYST_OFF_SUMMARY = "Checks only: the analyst is switched off in Settings, so nothing here was judged. Every check's answer is in the list and on the map, measured in code. Flags, what matters for this project and next steps come from the analyst.";
 // The caps a screen ends at as checks only (js/modellimit.js codes, and tobler-api's own): an error carrying one of these
 // as .code. "busy" isn't one: a minute's wait clears it, so it fails the turn and the person tries again.
-export const CAP_CODES = new Set(["visitor_daily", "total_daily", "daily", "spend_cap", "own_key_spend", "own_key_bad"]);
+export const CAP_CODES = new Set(["visitor_daily", "total_daily", "daily", "spend_cap", "own_key_spend", "own_key_bad", "analyst_timeout"]);
 export const analystCappedSummary = (why) => `Checks only: the analyst couldn't judge this screen. ${why.replace(/\.?$/, ".")} Every check's answer is in the list and on the map, measured in code; flags, what matters for this project and next steps need the analyst.`;
 export async function interimRecord(run) {
   const record = await settleRecord({ ...run, parsed: NO_JUDGEMENT, usage: { input_tokens: 0, output_tokens: 0 }, repaired: false, debug: {}, budgetOut: null });
@@ -1073,6 +1073,7 @@ export async function judge(run) {
       if (!CAP_CODES.has(e?.code)) throw e;
       run.analystOff = true;
       run.analystWhy = String(e.message || "").trim();
+      run.analystCode = e.code;
       onEvent({ type: "analyst_capped", code: e.code, message: run.analystWhy });
       res = none;
     }
@@ -1158,7 +1159,7 @@ export async function settleRecord(run) {
         // A screen has no decision word (Rob, 27 Nov): only "insufficient evidence", set in code, when a topic's
         // must-checks all came back not checked. Its headline is built from the flags' classes.
         : settleScreen({ checks: checkResults, topicLabel: (t) => K.topicLabel(catalogue, t) }),
-      ...(byRelevance ? { order: "relevance", headline: { ...headlineOf(flags, checkResults), ...(run.analystOff ? { analyst_off: true, ...(run.analystWhy ? { analyst_capped: true } : {}) } : {}) }, flag_limit: flagLimit } : {}),
+      ...(byRelevance ? { order: "relevance", headline: { ...headlineOf(flags, checkResults), ...(run.analystOff ? { analyst_off: true, ...(run.analystWhy ? { analyst_capped: run.analystCode === "analyst_timeout" ? "timeout" : true } : {}) } : {}) }, flag_limit: flagLimit } : {}),
       ...(run.analystOff ? { analyst: "off", ...(run.analystWhy ? { analyst_why: run.analystWhy } : {}) } : {}),
       started_at: started, finished_at: now(),
       site: {
@@ -1178,10 +1179,10 @@ export async function settleRecord(run) {
       ...(elevation ? { elevation: { ...elevation, ...(elevSig ? { significance: elevSig } : {}) } } : {}),
       extent: inside ? "inside" : "around", reach: reachRec, fetched_to_km: reach, assessed_within_km: reach, presentation_crs,
       method: inside
-        ? "Inside the area only, at the person's request: features inside the area or touching its edge (distance 0), geodesic on WGS84; the surroundings weren't fetched. Coordinates WGS84 (EPSG:4326)."
+        ? "Inside the area only, at the person's request: features inside the area or touching its edge (distance 0), great-circle on a sphere from WGS84 coordinates (within about 0.3% of the ellipsoid); the surroundings weren't fetched. Coordinates WGS84 (EPSG:4326)."
         : searchArea
-          ? "The site's outline wasn't found, so it was screened as a search area: features inside it are reported by the share of it they cover (overlay in a Lambert azimuthal equal-area projection centred on it), not as on site; under 10% covered is low confidence, 10% or more isn't capped, and points or lines inside are medium. Distances outside it geodesic on WGS84, measured from its edge; each check fetched once, out to its own reach. Coordinates WGS84 (EPSG:4326)."
-          : "Distances geodesic on WGS84, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326).",
+          ? "The site's outline wasn't found, so it was screened as a search area: features inside it are reported by the share of it they cover (overlay in a Lambert azimuthal equal-area projection centred on it), not as on site; under 10% covered is low confidence, 10% or more isn't capped, and points or lines inside are medium. Distances outside it great-circle on a sphere from WGS84 coordinates (within about 0.3% of the ellipsoid), measured from its edge; each check fetched once, out to its own reach. Coordinates WGS84 (EPSG:4326)."
+          : "Distances great-circle on a sphere from WGS84 coordinates (within about 0.3% of the ellipsoid), measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326).",
       flags, checked, data_gaps: [...(Array.isArray(parsed.json?.data_gaps) ? parsed.json.data_gaps.map(String) : []), ...traced.not_raised.map(notRaisedGap)],
       ...(traced.not_raised.length ? { not_raised: traced.not_raised } : {}),
       ...(brought.length ? { brought_in: brought } : {}),
@@ -1681,7 +1682,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.follows ? { follows: r.follows } : {}), ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this run is out of date: the site was edited after it)` } : {}),
         ...(r.decision ? { decision: r.decision } : {}), ...(isRelevanceRun(r) ? { headline: headlineText(r.headline) } : {}),
         // A screen's flags carry their class and its line, set in code (package E), in place of a rating.
-        flags: r.flags.map((f) => ({ id: f.id, risk: riskLine(f, U.dist), theme: topicOf(f.theme), ...(f.relevance ? { relevance: f.relevance.class, where: relevanceLine(f.relevance, U.dist), source: sourceNote(f) } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), why: f.why, ...(f.next_step ? { next_step: f.next_step } : {}),
+        flags: r.flags.map((f) => ({ id: f.id, risk: riskLine(f, U.dist), theme: topicOf(f.theme), ...(f.relevance ? { relevance: f.relevance.class, where: relevanceLine(f.relevance, U.dist), source: sourceNote(f, { terms: true }) } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), why: f.why, ...(f.next_step ? { next_step: f.next_step } : {}),
           evidence: f.evidence.map((e) => ({ name: e.name, distance_km: e.distance_km, band: e.band, dataset: e.dataset, publisher: e.publisher, traced: e.traced })),
           ...((each) => (each ? { nearest_of_each: each } : {}))(nearestOfEach(f, { groupOf })) })),
         checked: r.checked.map((c) => ({ dataset: c.dataset, publisher: c.publisher, result: c.result, ...(c.count ? { count: c.count } : {}), ...(c.why ? { why: c.why.slice(0, 160) } : {}) })),

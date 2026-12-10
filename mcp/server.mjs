@@ -11,7 +11,7 @@ import { atlasCall } from "../scripts/atlas-client.mjs";
 import { firmsCall } from "../scripts/firms-client.mjs";
 import { historicMapsCall } from "../scripts/historic-maps-client.mjs";
 import { CONFIG } from "../js/config.js";
-import { modelLimit } from "../js/modellimit.js";
+import { modelLimit, modelTimeout } from "../js/modellimit.js";
 
 const model = CONFIG.model; // invariant 8: the model is set in js/config.js
 async function callClaude({ prompt, messages, tools, maxTokens }) {
@@ -21,7 +21,12 @@ async function callClaude({ prompt, messages, tools, maxTokens }) {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
       body: JSON.stringify(await anthropicBody({ prompt, messages, tools, maxTokens }, { model })),
-    }); } catch { await new Promise((ok) => setTimeout(ok, 3000)); continue; }
+      signal: AbortSignal.timeout(CONFIG.modelTimeoutMs || 180000),
+    }); } catch (e) {
+      // A call past the time limit isn't retried: the screen ends as the checks alone (cold-eyes review, 10 Dec).
+      if (e?.name === "TimeoutError" || e?.name === "AbortError") throw modelTimeout(CONFIG.modelTimeoutMs || 180000);
+      await new Promise((ok) => setTimeout(ok, 3000)); continue;
+    }
     if (r.ok) return r.json();
     // A spending limit ends the call at once, in plain words (js/modellimit.js): a screen then ends as checks only
     // (js/ntrrun.js judge, CAP_CODES). A rate limit or overload is worth the retries.

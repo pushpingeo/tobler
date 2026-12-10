@@ -96,18 +96,18 @@
         "js/statement.js#REASONS": "7d5491775208",
         "js/query.js#COMPLETENESS": "0fdc638e24f8",
         "js/relation.js#RELATIONS": "8fd4fb366e0b",
-        "private:skills/ntr-screening/SKILL.md#version": "a46d3f9cb0ce"
+        "private:skills/ntr-screening/SKILL.md#version": "f31ff8ea10d8"
       },
-      "reviewed": "2026-12-09"
+      "reviewed": "2026-12-10"
     },
     "flags.html": {
       "sources": {
         "js/relevance.js#CLASSES": "abf85e4dca3c",
         "js/ntrrun.js#FLAG_LIMIT": "04b7421d0431",
         "js/ntrrun.js#traceResult": "f67297a906a0",
-        "private:skills/ntr-screening/SKILL.md#version": "a46d3f9cb0ce"
+        "private:skills/ntr-screening/SKILL.md#version": "f31ff8ea10d8"
       },
-      "reviewed": "2026-12-08"
+      "reviewed": "2026-12-10"
     },
     "checks.html": {
       "generated": "worked out in the page from catalogue/config/ by js/configview.js",

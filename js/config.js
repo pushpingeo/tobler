@@ -19,6 +19,9 @@ export const CONFIG = {
   // Screening runs get more room: Haiku thinks before it writes, and on busy sites the thinking used most of 8,000
   // tokens before the write-up ended (Kelso, 20 Nov). The cap costs nothing unless used. The Worker allows up to this.
   screenMaxTokens: 16000,
+  // How long one model call may take before it's given up (cold-eyes review, 10 Dec: a stalled call hung the screen).
+  // Haiku's longest judgement is about 2 minutes at the 16,000-token cap; a screen past this ends as the checks alone.
+  modelTimeoutMs: 180000,
   maxRounds: 10,
   // The workspace analyst: a screening asks for many datasets, so it gets more rounds per turn.
   workspaceRounds: 14,

@@ -41,3 +41,11 @@ export const STILL_WORKS = {
   page: "You can still draw and edit places and open earlier runs and their reports.",
   mcp: "plan_screen, find_place, the map and earlier runs still work.",
 };
+
+// A model call that ran past CONFIG.modelTimeoutMs (cold-eyes review, 10 Dec). Coded so a screen ends as the checks
+// alone (js/ntrrun.js CAP_CODES) instead of hanging or losing them; elsewhere it's an ordinary error.
+export function modelTimeout(ms) {
+  const e = new Error(`The analyst didn't answer within ${Math.round(ms / 60000)} minutes, so it was stopped.`);
+  e.code = "analyst_timeout";
+  return e;
+}

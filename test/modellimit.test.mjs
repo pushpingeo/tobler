@@ -36,4 +36,15 @@ t("a rate limit or overload is 'busy', worth a retry; anything else isn't a limi
   assert.equal(modelLimit(500, null), null);
 });
 
+await (async (name, fn) => { await fn(); passed++; console.log("ok", name); })("a page call that never answers is stopped at the time limit, coded so a screen ends as checks only (10 Dec)", async () => {
+  const { CONFIG } = await import("../js/config.js?v=m2b"); // the instance js/claude.js reads
+  const { callClaude } = await import("../js/claude.js");
+  const was = [CONFIG.modelTimeoutMs, globalThis.fetch];
+  CONFIG.modelTimeoutMs = 50;
+  globalThis.fetch = (url, opts) => new Promise((_, no) => opts.signal.addEventListener("abort", () => no(opts.signal.reason)));
+  const hold = setTimeout(() => {}, 2000); // AbortSignal.timeout doesn't keep Node alive on its own
+  try { await assert.rejects(callClaude({ prompt: "screen", messages: [] }), (e) => e.code === "analyst_timeout"); }
+  finally { clearTimeout(hold); [CONFIG.modelTimeoutMs, globalThis.fetch] = was; }
+});
+
 console.log(`${passed} model-limit tests passed`);

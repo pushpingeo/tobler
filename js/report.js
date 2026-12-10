@@ -62,7 +62,7 @@ export function findingRows(run) {
   return run.flags.map((f) => ({
     id: f.id || "", risk: riskLine(f), theme: themeLabel(f.theme), colour: topicInfo(f.theme).colour,
     // A screen's finding carries its relevance class and source note, set in code (package E); older runs their rating.
-    ...(f.relevance ? { relevance: f.relevance, relevance_badge: CLASSES[f.relevance.class]?.badge || f.relevance.class, source_note: sourceNote(f) } : { severity: f.severity || "not rated", confidence: f.confidence }),
+    ...(f.relevance ? { relevance: f.relevance, relevance_badge: CLASSES[f.relevance.class]?.badge || f.relevance.class, source_note: sourceNote(f, { terms: true }) } : { severity: f.severity || "not rated", confidence: f.confidence }),
     nearest_km: f.nearest_km, why: f.why || "", next_step: f.next_step || "",
     relation: f.relation || null, confidence_capped: f.confidence_capped || null, ...(f.linkage ? { linkage: f.linkage } : {}),
     evidence: (f.evidence || []).map((e) => ({ name: e.name || "Unnamed", distance_km: e.distance_km, band: e.band, ...relationPart(e), dataset: e.dataset || "", publisher: e.publisher || "", checked: e.checked ? String(e.checked).slice(0, 10) : "", traced: !!e.traced,

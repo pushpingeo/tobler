@@ -9,6 +9,10 @@
 //   stated        stated but not recognised: shown verbatim, check before commercial use
 const OPEN = /creative commons|\bcc[- ]?by\b|\bcc0\b|\bcc-?zero\b|open government licen[cs]e|\bOGL\b|\bODbL\b|open database licen[cs]e|public domain|no (known )?restrictions|U\.?S\.? government work|work of the U\.?S\.? federal government|NASA.{0,40}open|open data (policy|licen[cs]e)|licence ouverte|etalab|datenlizenz deutschland|\bDL-DE\b|\bPDDL\b|free and open/i;
 const ESRI_MLA = /esri master licen[cs]e agreement|esri master agreement/i;
+// An open licence that's qualified, held back or switched off isn't confirmed open (cold-eyes review, 10 Dec): no
+// derivatives, a carve-out ("except third party data", "may not be reused") or a negated grant ("public domain
+// dedication does not apply"). It reads as stated: shown verbatim, check before commercial use.
+const QUALIFIED = /\bND\b|no[- ]?deriv|\bexcept\b|\bexcluding\b|\bmay not\b|\bmust not\b|\bnot (be )?(re-?)?used\b|\b(does|do) not apply\b/i;
 const NONCOMM = /non-?commercial|not for commercial|no commercial use|commercial use (is )?(not permitted|prohibited|not allowed)|\bNC\b(?=[- ]|$)|cc[- ]by[- ]nc/i;
 
 export function classifyLicence(text) {
@@ -16,6 +20,7 @@ export function classifyLicence(text) {
   if (!t || /^(not stated|unknown|none|n\/a|-)$/i.test(t)) return { class: "unknown", short: "licence not stated" };
   if (ESRI_MLA.test(t)) return { class: "esri-mla", short: "Esri Master License Agreement" };
   if (NONCOMM.test(t)) return { class: "non-commercial", short: shorten(t) };
+  if (QUALIFIED.test(t)) return { class: "stated", short: shorten(t) };
   if (OPEN.test(t)) return { class: "open", short: shorten(t) };
   return { class: "stated", short: shorten(t) };
 }

@@ -50,7 +50,7 @@
 
 <h2 id="measure">Measurement</h2>
 <ul>
-  <li><strong>Distances are geodesic</strong>, edge to edge, from the site's boundary. A feature inside or touching is at 0 and reads as on the site or at its edge, never "0 km".</li>
+  <li><strong>Distances are great-circle</strong>, edge to edge, from the site's boundary, on a sphere of the Earth's mean radius (Turf's method): within about 0.3% of the WGS 84 ellipsoidal distance, around 15 m at 5 km. A feature inside or touching is at 0 and reads as on the site or at its edge, never "0 km".</li>
   <li><strong>Areas and overlays</strong> are worked out in a Lambert azimuthal equal-area projection centred on the site.</li>
   <li><strong>Membership uses real boundaries.</strong> Which nation, council, province or state a site is in comes from the statistical agencies' outlines (ONS, CBS, ABS). A bounding box only narrows the search.</li>
   <li><strong>The record is metric.</strong> Imperial and nautical units are display, converted in code with exact factors.</li>

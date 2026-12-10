@@ -2,7 +2,7 @@
 // A visitor's own key (kept for this tab only) goes to the Worker in the body, used for that call alone and never
 // stored there; it can't go straight to Anthropic any more, since only the Worker has the prompts.
 import { CONFIG } from "./config.js?v=m2b";
-import { modelLimit, STILL_WORKS } from "./modellimit.js";
+import { modelLimit, modelTimeout, STILL_WORKS } from "./modellimit.js";
 
 const KEY_STORE = "gisanalyst.anthropicKey";
 let memKey = "";
@@ -43,9 +43,17 @@ async function callOnce({ prompt, messages, tools, maxTokens }) {
   const body = { model: CONFIG.model, max_tokens: maxTokens || CONFIG.maxTokens, prompt, messages, tools: cachedTools, ...(key ? { own_key: key } : {}) };
   const size = JSON.stringify(body).length;
   if (size > 100000) console.warn(`Claude request is ${Math.round(size / 1000)} kB; the Worker refuses over 120 kB.`);
-  const res = await fetch(CONFIG.proxyUrl.replace(/\/$/, "") + "/v1/messages", {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
-  });
+  const ms = CONFIG.modelTimeoutMs || 180000;
+  let res;
+  try {
+    res = await fetch(CONFIG.proxyUrl.replace(/\/$/, "") + "/v1/messages", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(ms),
+    });
+    if (res.ok) return await res.json();
+  } catch (e) {
+    if (e?.name === "TimeoutError" || e?.name === "AbortError") throw modelTimeout(ms);
+    throw e;
+  }
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
     // tobler-api words its caps and Anthropic's limits (js/modellimit.js); an older Worker or an odd answer is worded
@@ -56,5 +64,4 @@ async function callOnce({ prompt, messages, tools, maxTokens }) {
     if (res.status === 429) throw new LimitReached(j.message || "The analyst's daily limit has been reached.", "daily");
     throw new Error((j.error && j.error.message) || j.message || `Claude request failed (${res.status})`);
   }
-  return res.json();
 }

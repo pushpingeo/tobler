@@ -334,7 +334,7 @@ export function buildPack(record, opts) {
           bandRows.push({ geom: proj(ring.geometry), props: { band, from_m: km2m(from), to_m: km2m(km),
             summary: `Distance band ${band} from the site's edge.`,
             description: `The ${band} reporting band round ${r.site?.name || "the site"}: features whose measured distance from the site's edge falls in this range are reported in it. Bands are for reporting only, not a measure of risk.`,
-            lineage: `Built by Tobler's code ${now} from the site's outline: a buffer of ${distWords(km)} (turf.buffer, 64 steps; drawn here, the distances themselves are measured geodesically per feature)${from > 0 ? `, less the ${distWords(from)} buffer` : ""}. The ladder of bands is Tobler's own. Run ${r.id}.`,
+            lineage: `Built by Tobler's code ${now} from the site's outline: a buffer of ${distWords(km)} (turf.buffer, 64 steps; drawn here, the distances themselves are measured great-circle per feature)${from > 0 ? `, less the ${distWords(from)} buffer` : ""}. The ladder of bands is Tobler's own. Run ${r.id}.`,
             ai_part: "None. Built by code." } });
         }
         inner = outer; from = km;
@@ -535,7 +535,7 @@ function featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, se
   const lineage = [
     `1. Fetched ${p.checked_at || "(time not recorded)"} from "${p.dataset}" (${p.publisher || "publisher not recorded"})${svc?.url ? `, ${SERVICE_WORDS[svc.protocol] || svc.protocol} ${svc.url}` : /^OpenStreetMap\b/i.test(p.dataset || "") ? ", Tobler's hosted copy of OpenStreetMap" : ""}${hit?.source?.atlas_id ? ` (AI Living World Atlas id ${hit.source.atlas_id})` : ""}, ${reachKm === 0 ? "on the site itself" : `within ${reachKm != null ? distWords(reachKm) : "the run's reach"} of the site`}${c ? `, by the check ${c.id}` : ""}.`,
     "2. Geometry received in WGS 84 (EPSG:4326); any datum shift was made by the publisher's server. Stored by Tobler unchanged.",
-    `3. Distance (${km == null ? "not measured" : `${km2m(km)} m`}) measured by Tobler's code, geodesic on WGS 84 from the site's edge; relation (${p.relation || "not recorded"}) by its overlay rules; band (${p.band || "none"}) from Tobler's fixed ladder.`,
+    `3. Distance (${km == null ? "not measured" : `${km2m(km)} m`}) measured by Tobler's code, great-circle on a sphere from WGS 84 coordinates (within about 0.3% of the ellipsoid) from the site's edge; relation (${p.relation || "not recorded"}) by its overlay rules; band (${p.band || "none"}) from Tobler's fixed ladder.`,
     fl.length ? `4. Cited by ${fl.map((x) => x.id).join(", ")}. The finding's class is set by Tobler's code from the distance and the check's reach; ${fl.some((x) => x.what) ? "where the finding says the thing is (its place words) is written by code from this measurement, and what the thing is and what it means by the AI analyst" : "the finding's wording is written by the AI analyst"} (${r.model || "model not recorded"}, skill ${r.skill?.name || ""} ${r.skill?.version || ""}) from these measurements.` : "4. Not cited by a finding.",
     `5. Copied into this pack ${now} (${lr.class === "open" ? "open licence" : `licence class ${lr.class}, copied at the person's request`}); summary and description written by Tobler's code. Run ${r.id}.`,
   ].join(" ");
@@ -662,7 +662,7 @@ function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notC
     L.push("- The QGIS project opens in the same system as the report and the map series. QGIS reprojects the features for display with the datum transformation it chooses, which can differ from Tobler's by a metre or two in Great Britain (Tobler's maps used the operation named above). Check QGIS's datum transformation setting if that matters.");
   }
   L.push("- The publishers' live services in the QGIS project open as published, in their own coordinate systems, and QGIS reprojects them.");
-  L.push("- Distances in the tables are Tobler's geodesic measurements from the site's edge, in metres, not distances measured on the grid.");
+  L.push("- Distances in the tables are Tobler's great-circle measurements from the site's edge (on a sphere, within about 0.3% of the ellipsoid), in metres, not distances measured on the grid.");
   L.push("");
   L.push("Licences");
   L.push(`- ${copied} feature${copied === 1 ? "" : "s"} copied, ${notCopied} not copied.`);

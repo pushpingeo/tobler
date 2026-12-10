@@ -382,6 +382,12 @@ await test("licence classes", async () => {
   assert.equal(classifyLicence("UNEP-WCMC and IUCN: for non-commercial use only").class, "non-commercial");
   assert.equal(classifyLicence("not stated").class, "unknown");
   assert.equal(classifyLicence("").class, "unknown");
+  // Qualified open licences aren't confirmed open (cold-eyes review, 10 Dec).
+  for (const t of ["CC BY-ND 4.0", "Creative Commons Attribution-NoDerivatives 4.0", "CC BY 4.0, except third party data which may not be reused",
+    "public domain dedication does not apply", "Open Government Licence, excluding the address fields"])
+    assert.equal(classifyLicence(t).class, "stated", t);
+  assert.equal(classifyLicence("No known restrictions; public domain").class, "open");
+  assert.equal(classifyLicence("CC BY-NC-ND 4.0").class, "non-commercial");
   assert.equal(classifyLicence("Geographic Information Network of Alaska (GINA) and BLM Alaska Fire Service").class, "stated");
 });
 

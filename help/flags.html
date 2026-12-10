@@ -51,7 +51,7 @@
 <ul>
   <li><strong>Every flag must trace to something the run found.</strong> If its evidence doesn't match anything, it isn't shown as a flag. It goes into the gaps as "Not raised as a flag", so you can see it was dropped.</li>
   <li><strong>Where it is comes from the measurement.</strong> If the AI wrote "next to the site" for something 300 m away, code replaces that with the measured distance.</li>
-  <li><strong>The source comes from the data.</strong> Each flag names the dataset its nearest evidence came from, and any others behind it.</li>
+  <li><strong>The source comes from the data.</strong> Each flag names the dataset its nearest evidence came from, and any others behind it. In the report and through Claude or ChatGPT it also gives that dataset's licence, as the publisher states it, and the day Tobler read it.</li>
 </ul>
 
 <h2>The badges</h2>
@@ -78,7 +78,7 @@
 <ul>
   <li><strong>Picking what to flag is still the AI's choice.</strong> Tobler's tests measure whether must-check findings on a site end up in a flag (so far, all of them have), but code doesn't force it. The limit of 12 is there to keep the answer to a sensible size, and nothing yet says what should give way when a busy site has more. Anything left out is still in the checks list, just not flagged.</li>
   <li><strong>Background classes rarely get a flag.</strong> Radon and farmland grade are checked and listed, but are usually left out of the flags.</li>
-  <li><strong>A flag about several kinds of thing takes the badge of the nearest one.</strong> Read the evidence under it before assuming every kind is that close.</li>
+  <li><strong>A flag about several kinds of thing takes the badge of the nearest one.</strong> Read the evidence under it before assuming every kind is that close. One exception: an SSSI impact risk zone that asks for no consultation for this kind of development doesn't set the badge when the flag has other evidence, so "SSSIs" isn't badged on site just because the site is in a zone that needs nothing.</li>
 </ul>
 <p class="note">The flags are a way in to the data, not a ranking of risk. If something matters for your project and isn't flagged, check the full list of checks under the flags, and tell us. That's exactly the feedback we're after.</p>
 

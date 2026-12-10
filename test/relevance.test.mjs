@@ -94,6 +94,23 @@ test("a flag takes the class of its closest traced evidence", () => {
   assert.equal(rel.class, "on_site"); assert.equal(rel.check, "bio.sssi"); assert.equal(rel.must, true);
   assert.equal(relevanceOf([{ ref: "x", traced: false }], ctx), null);
 });
+test("a risk zone needing no consultation doesn't place a flag that has other evidence (cold-eyes review, 10 Dec)", () => {
+  const irzChecks = [
+    { id: "bio.sssi", label: "Nationally designated sites (SSSI and equivalents)", must: true, reach_km: 5, state: "found", features: [{ fid: "E1" }] },
+    { id: "bio.irz", label: "SSSI Impact Risk Zones", must: false, reach_km: 0, state: "found", irz: [{ key: "ac", consult: false }, { key: "solar", consult: false }], features: [{ fid: "E2" }] },
+    { id: "bio.irz2", label: "SSSI Impact Risk Zones", must: false, reach_km: 0, state: "found", irz: [{ key: "solar", consult: true }], features: [{ fid: "E3" }] },
+  ];
+  const c2 = checkMaps(irzChecks);
+  const zone = ev({ fid: "E2", check: "bio.irz", relation: "crosses", distance_km: 0, site_share: 0.03 });
+  const sssi = ev({ fid: "E1", check: "bio.sssi", relation: "outside", distance_km: 0.8 });
+  const rel = relevanceOf([zone, sssi], c2);
+  assert.equal(rel.class, "in_range"); assert.equal(rel.check, "bio.sssi"); assert.equal(rel.quiet, undefined);
+  assert.equal(rel.must, true);
+  // Alone, the zone still places the flag: the site is in it.
+  assert.equal(relevanceOf([zone], c2).class, "on_site");
+  // A zone that asks for consultation is evidence like any other.
+  assert.equal(relevanceOf([ev({ fid: "E3", check: "bio.irz2", relation: "crosses", distance_km: 0 }), sssi], c2).class, "on_site");
+});
 test("order: class, then nearest, then must-checks, then topic order; severity plays no part", () => {
   const f = (id, cls, km, must, theme, severity) => ({ id, theme, nearest_km: km, severity, relevance: { class: cls, must } });
   const flags = [f("a", "in_range", 0.08, false, "material-assets", "high"), f("b", "on_site", 0, false, "land-use", "low"), f("c", "on_site", 0, true, "water", "low"),
@@ -111,6 +128,11 @@ test("the source note comes from the closest evidence, with the dataset's own ca
   const flag = { evidence: [ev({ fid: "E2", dataset: "OpenStreetMap: pipelines (completeness varies)", publisher: "OpenStreetMap contributors" }), ev({ fid: "E5", dataset: "Another" })] };
   flag.relevance = relevanceOf(flag.evidence, ctx);
   assert.equal(sourceNote(flag), "Source: OpenStreetMap: pipelines (completeness varies); also Another.");
+  // With terms (report and MCP, 10 Dec): the lead's licence and the day it was read; a missing licence says so.
+  const lic = { evidence: [ev({ fid: "E2", dataset: "Listed Buildings, England", publisher: "Historic England", licence: "Open Government Licence v3.0", checked: "2026-12-10T09:41:00Z" })] };
+  lic.relevance = relevanceOf(lic.evidence, ctx);
+  assert.equal(sourceNote(lic, { terms: true }), "Source: Listed Buildings, England (Historic England). Licence: Open Government Licence v3.0; read 10 Dec 2026.");
+  assert.match(sourceNote(flag, { terms: true }), /Licence: not stated\.$/);
 });
 test("the source note names the other sources, once each, without repeating the lead's caveat (6 Dec)", () => {
   const osm = (k) => `OpenStreetMap: ${k} (completeness varies; Tobler's copy, data as of 2026-11-27)`;
