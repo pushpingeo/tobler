@@ -4,6 +4,28 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 10 Dec 2026 (~07:45): a wide query that fails is asked again close in
+
+- **Rob (~07:22): "the wording is reasonable"** for the proposal in the plan's "Waiting on Rob". In a run (not the
+  analyst's own `get_data`), a layer whose wide fetch fails is asked over the close-in rungs (`CLOSE_IN_KM`: 2 km, then
+  100 m, each only inside the reach), once each without the retry (the wide call already retried); a rung that fails
+  gives way to the smaller one, and the first whole answer stops it (`closeInAfterFailure`, `js/datatools.js`).
+  Nothing answering leaves "not checked" as before.
+- **What it says:** the answer is `partial` with `wide_failed` and, where a rung came back whole, `complete_within_km`
+  (`js/query.js`). With nothing found: "not checked beyond 2 km: none within 2 km (complete data); beyond that, out to
+  5 km, X didn't answer" (`sampledWords`). Found close in: counted as at least ("1+"), with partial records naming the
+  layer and how far it was read (`withPartial` now reads a failed-wide answer's own words too); no "its first 500".
+  Rob's rule from 8 Dec holds: whole only nearer than the reach stays not checked, so no must topic clears on it.
+- **Approximation:** the data pack's qualifier still reads "at least: only a sample came back" for these (beside the
+  partial records line saying why). Changes no answer.
+- **Tested:** `npm test` (new cases in `test/query.test.mjs` and `test/data.test.mjs`: whole at 2 km; 2 km failing and
+  100 m finding one; every rung failing; no close-in for the analyst); browser `cards`, `run-card`, `fixtures`. Gate
+  `gate-2026-12-10-closein-failed`: 64 of 64 must facts, no regressions. No service failed during it, so the new path
+  didn't fire live: watch the digest and the next gates for SEPA's flood services. Not tested: phone screenshots by
+  eye, MCP against a live screen.
+- Docs: `help/constraints-screen.html` says the service may not answer for the whole area, with the line as an example;
+  `method.html` read against the change (still true).
+
 ## 10 Dec 2026 (~07:00): "Checks: … 7 not checked" beside "8 not checked" in the gap list
 
 - **Rob's Scaleby screen (near Carlisle):** the card said 7 checks not checked and the gap list 8. Not a miscount: local
