@@ -17,9 +17,11 @@ Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-ar
   10 s for up to 8 min (`ENGINE_WAIT_S`) until both are that version, then runs the tools. If they never are, it fails
   once, plainly, and stops. The fixed `sleep 20` is gone. With `deploy=no` the two only have to agree.
 - **First live run failed, as a check should:** `/engine` said "not found" (the key reader only takes a Bearer key on
-  `/mcp`, so the route now reads its own), and the version from `wrangler deploy` isn't the live one, since
-  `wrangler secret bulk` publishes a version after it. The expected version is now read after the secrets, from
-  `wrangler deployments status`.
+  `/mcp`, so the route now reads its own). The expected version is now read from `wrangler deployments status` after
+  the secrets step, in case `wrangler secret bulk` publishes a version of its own (it didn't on the next run: the live
+  version was the deploy's).
+- **Live, ~09:35:** the deploy run waited for 30aedc41, found the Worker and engine on it at once, and all checks
+  passed.
 - **Tested:** the wait against a fake server (reaches the new version on the second poll; fails and stops when it never
   comes); `mcp` tests and `npm test`. The route itself only live: the deploy run after this push.
 
