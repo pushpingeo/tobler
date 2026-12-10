@@ -60,7 +60,7 @@
   <tr><td>Inside a zone</td><td>Is the site inside a zone someone has published?</td><td>SSSI impact risk zones, coal mining high-risk areas, aerodrome safeguarding</td></tr>
   <tr><td>Value at the site</td><td>What's the value here?</td><td>Elevation, water depth, vessel traffic</td></tr>
 </table></div>
-<p>Every query records whether the answer was complete. If a service stops at its limit, Tobler asks again close to the site, so it can still say what's near and how far out it could see.</p>
+<p>Every query records whether the answer was complete. If a service stops at its limit, or doesn't answer for the whole area, Tobler asks again close to the site, so it can still say what's near and how far out it could see: for example "not checked: none within 2 km (complete data); beyond that, out to 5 km, the service didn't answer". Anything found that way counts as "at least".</p>
 
 <h3>4. The measurement</h3>
 <p>Code works out, for each feature that came back:</p>

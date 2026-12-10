@@ -12,6 +12,7 @@ import { relationFields, isOnSite } from "./relation.js";
 import { minOf } from "./arrays.js";
 import { filterKeeps } from "./layerfilter.js";
 import { isProperFrom } from "./identity.js";
+import { kmMetric } from "./units.js";
 import { historicMapsIn, boxAround, categoryWords } from "./historicmaps.js";
 
 // Fault 63: the atlas's fetch_features (ArcGIS REST) simplifies to a thousandth of the box's width in degrees. These
@@ -190,6 +191,42 @@ export function createDataTools(host) {
     return { g: { ...g, features: cur, returned }, detail };
   }
 
+  // The wide question failed outright (Rob, 10 Dec: "the wide query that times out, asked again close in"). Each
+  // close-in rung smaller than the reach (CLOSE_IN_KM, largest first) is asked once, without the retry (the wide call
+  // already waited through one); a rung that fails gives way to the next, smaller one, and the first whole answer
+  // stops it. Returns null when no rung answered (the layer stays "not checked"), else { g, answered_km, detail } with
+  // detail.complete_within_km where a rung came back whole. Run-only, as the capped re-ask is.
+  async function closeInAfterFailure({ d, p, within, lim, name }) {
+    const rungs = CLOSE_IN_KM.filter((km) => km < within);
+    const keyOf = (f) => { const k = featureKey(f.properties); return k ? `${k.field}=${k.value}` : null; };
+    const asked = [];
+    let feats = null, returned = 0, answered = null, mayBeMore = false;
+    const detail = {};
+    for (const km of rungs) {
+      const nb = turf.bbox(turf.buffer(p.feature, km, { units: "kilometers", steps: 8 })).map((v) => round(v, 5));
+      let ng;
+      try { ng = await host.atlas("fetch_features", { id: d.id, bbox: nb, limit: lim, ...(name ? { text: name } : {}) }); }
+      catch { asked.push({ km, answered: false }); continue; }
+      const fine = (ng.features || []).filter((f) => f.geometry);
+      const got = ng.returned ?? fine.length;
+      const complete = !ng.may_be_more && got < lim;
+      if (feats == null) { feats = fine; returned = got; answered = km; detail.simplified_m = simplifiedM(nb); }
+      else {
+        // A smaller rung inside one that answered: add what the larger one's sample left out.
+        const have = new Set(feats.map(keyOf).filter(Boolean));
+        const added = fine.filter((f) => { const k = keyOf(f); return k ? !have.has(k) : !feats.some((x) => !keyOf(x) && pickName(x.properties || {}) === pickName(f.properties || {}) && turf.booleanIntersects(x, f)); });
+        feats = [...feats, ...added];
+        returned += added.length;
+      }
+      asked.push({ km, returned: got, complete });
+      if (complete) { detail.complete_within_km = km; mayBeMore = false; break; }
+      mayBeMore = true;
+    }
+    if (feats == null) return null;
+    Object.assign(detail, { wide_failed: true, answered_km: answered, close_in: asked });
+    return { g: { features: feats, returned, ...(mayBeMore ? { may_be_more: true } : {}) }, answered_km: answered, detail };
+  }
+
   async function callWithRetry(tool, args) {
     try { return await host.atlas(tool, args); }
     catch (e) {
@@ -325,11 +362,23 @@ export function createDataTools(host) {
         extra = { days_checked: f.days, attribution: d.service.attribution, ...(f.partly ? { partly_checked: f.partly } : {}) };
       } else {
         const b = turf.bbox(turf.buffer(p.feature, Math.max(within, 0.05), { units: "kilometers", steps: 8 }));
+        let wideFailed = null;
         try {
           g = await callWithRetry("fetch_features", { id: d.id, bbox: b.map((v) => round(v, 5)), limit: lim, ...(name ? { text: name } : {}) });
         } catch (e) {
-          return { ...head, not_checked: `The publisher's service didn't answer: ${String(e.message || e).slice(0, 160)}. Report it as not checked, not as nothing found.` };
+          const why = String(e.message || e).slice(0, 160);
+          // The wide question failed (a big box often times out): in a run, ask again close in (Rob, 10 Dec). What
+          // comes back is partial: a none only as far as a close-in answer was whole, anything found "at least".
+          const near = close_in ? await closeInAfterFailure({ d, p, within, lim, name }) : null;
+          if (!near) return { ...head, not_checked: `The publisher's service didn't answer: ${why}. Report it as not checked, not as nothing found.` };
+          g = near.g;
+          wideFailed = why;
+          extra = { outline_detail: near.detail, wide_failed: why,
+            partly_checked: `${d.title} didn't answer for the full ${kmMetric(within)}; read within ${kmMetric(near.answered_km)} only` };
         }
+        if (wideFailed) {
+          // Skip the usual near re-ask: what came back is already the close-in answer.
+        } else {
         // The atlas simplifies shapes to a thousandth of the box asked for (fault 63): over a 45 km reach that's up to
         // ~180 m, too coarse to measure an overlap or a near distance from. Anything near the site is asked for again
         // over a near box and measured from that; the rest keeps the wide fetch's shapes, which are fine for counting
@@ -343,6 +392,7 @@ export function createDataTools(host) {
         const near = await nearDetail({ d, p, b, g, within, lim, name, capped: wideCapped && !!close_in && noneYet(g, p, filter, close_in) });
         g = near.g;
         extra = { ...extra, outline_detail: near.detail };
+        }
       }
       const found = [], noData = [];
       const siteKm2 = /Polygon/.test(p.feature.geometry.type) ? turf.area(p.feature) / 1e6 : 0;
@@ -423,7 +473,9 @@ export function createDataTools(host) {
         // the near one; or, from an older atlas, exactly the limit came back. The features are then a sample in the
         // server's order, not the nearest N (lesson 4), and counts show "+".
         ...(svcCapped ? { capped: svcCapped } : {}),
-        ...(!d.service && (returned >= lim || g.may_be_more || extra.outline_detail?.near_may_be_more)
+        // The wide question failed and only a close-in one answered: anything found is "at least", never the full count.
+        ...(extra.wide_failed ? { wide_failed: extra.wide_failed, capped: `The service didn't answer for the full ${kmMetric(within)}; only what lies within ${kmMetric(extra.outline_detail.answered_km)} was read.` } : {}),
+        ...(!d.service && !extra.wide_failed && (returned >= lim || g.may_be_more || extra.outline_detail?.near_may_be_more)
           ? { capped: returned >= lim ? `The service returned its ${lim}-feature limit for this box, so there may be more.` : `The service returned ${returned} features for this box and says there may be more (its own page limit, or a hosted copy read in part).` } : {}),
         // Asked again close in (the query, Rob 8 Dec): everything the service holds within this distance came back.
         ...(!d.service && extra.outline_detail?.complete_within_km != null ? { complete_within_km: extra.outline_detail.complete_within_km } : {}),

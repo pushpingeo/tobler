@@ -503,10 +503,12 @@ function presenceOf(net, ok, reachKm, site, edges = LADDER) {
 
 // A source that covers only part of what it's about (a few councils' registers, EPA-funded brownfields: the atlas's
 // completeness "partial", 24 Nov): its silence never reads as "none". The line says which records were read.
+// A layer whose wide query failed and was read close in only (Rob, 10 Dec) is partial the same way: its words say how far.
 function withPartial(r, ok) {
-  const part = ok.filter((a) => a.source.partial).map((a) => a.source.partial);
+  const partOf = (a) => a.source.partial || (a.meta?.wide_failed ? a.meta.partial : null);
+  const part = ok.map(partOf).filter(Boolean);
   if (!part.length) return r;
-  return { ...r, partial: [...new Set(part)].join("; "), ...(ok.every((a) => a.source.partial) ? { only_partial: true } : {}) };
+  return { ...r, partial: [...new Set(part)].join("; "), ...(ok.every(partOf) ? { only_partial: true } : {}) };
 }
 
 // Whether a source keeps a feature: its field filter (JNCC's designations, NI's listed grades) and its name filter

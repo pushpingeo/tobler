@@ -22,8 +22,11 @@ export function completenessOf(answer = {}) {
   if (answer.not_checked) return { completeness: "failed", reason: String(answer.not_checked) };
   const m = answer.meta || {};
   const closeIn = m.complete_within_km != null ? { complete_within_km: m.complete_within_km } : {};
-  if (COMPLETENESS.includes(m.completeness)) return { completeness: m.completeness, ...(m.completeness_reason ? { reason: m.completeness_reason } : {}), ...(m.limit ? { limit: m.limit } : {}), ...(m.completeness === "capped" ? closeIn : {}) };
-  if (m.partial) return { completeness: "partial", reason: typeof m.partial === "string" ? m.partial : "Only part of the source was read." };
+  // The wide question failed and was asked again close in (Rob, 10 Dec): partial, the close-in distance it answered
+  // to beside it, and wide_failed so the words say the service didn't answer rather than "sent only part".
+  const failedWide = m.wide_failed ? { wide_failed: true } : {};
+  if (COMPLETENESS.includes(m.completeness)) return { completeness: m.completeness, ...(m.completeness_reason ? { reason: m.completeness_reason } : {}), ...(m.limit ? { limit: m.limit } : {}), ...(["capped", "partial"].includes(m.completeness) ? { ...closeIn, ...failedWide } : {}) };
+  if (m.partial) return { completeness: "partial", reason: typeof m.partial === "string" ? m.partial : "Only part of the source was read.", ...closeIn, ...failedWide };
   if (m.capped) {
     return { completeness: "capped", reason: typeof m.capped === "string" ? m.capped : "The service stopped at its limit, so there may be more.",
       ...(m.limit ? { limit: m.limit } : {}), ...(m.returned != null ? { returned: m.returned } : {}), ...closeIn };
@@ -53,7 +56,8 @@ export function sampledOf(sampled = []) {
   const one = sampled[0];
   const c = completenessOf(one);
   return { dataset: one?.meta?.dataset || one?.source?.title || "The service", ...(sampled.length > 1 ? { more: sampled.length - 1 } : {}),
-    ...(c.limit ? { limit: c.limit } : {}), ...(c.completeness === "partial" ? { partial: true } : {}) };
+    ...(c.limit && !c.wide_failed ? { limit: c.limit } : {}), ...(c.completeness === "partial" ? { partial: true } : {}),
+    ...(sampled.some((a) => completenessOf(a).wide_failed) ? { failed_beyond: true } : {}) };
 }
 
 // How far out a set of sampled answers is complete after all (the close-in re-ask, Rob 8 Dec): the smallest distance
@@ -61,7 +65,7 @@ export function sampledOf(sampled = []) {
 // check stays "not checked (capped)"). Within it, a none is a real none; beyond it, only a sample came back.
 export function completeWithinKm(sampled = []) {
   if (!sampled.length) return null;
-  const ks = sampled.map((a) => completenessOf(a)).map((c) => (c.completeness === "capped" ? c.complete_within_km : null));
+  const ks = sampled.map((a) => completenessOf(a)).map((c) => (["capped", "partial"].includes(c.completeness) ? c.complete_within_km ?? null : null));
   return ks.every((k) => k != null) ? Math.min(...ks) : null;
 }
 
@@ -72,8 +76,10 @@ export function layerReadResult(out = {}) {
   if (out.within_distance) return { result: "features" };
   // A placeholder for "no data here" in reach (js/datatools.js no_data): what the layer holds elsewhere isn't a none.
   if (out.no_data_areas?.length) return { result: "not checked", why: `No data from ${[...new Set(out.no_data_areas.map((x) => x.authority || "part of the area"))].join(", ")} in this layer.` };
-  if (!out.capped) return { result: "none in dataset" };
   const k = out.complete_within_km;
+  if (out.wide_failed) return { result: "not checked", ...(k != null ? { complete_within_km: k } : {}),
+    why: k != null ? `None within ${dist(k)} (complete data); beyond that the service didn't answer.` : "The service didn't answer for the full reach, and asked closer in it sent only part, so this isn't a clear none." };
+  if (!out.capped) return { result: "none in dataset" };
   return { result: "not checked", ...(k != null ? { complete_within_km: k } : {}),
     why: k != null ? `None within ${dist(k)} (complete data); beyond that only a sample came back.` : `${out.capped} None of what came back is within reach, so this isn't a clear none.` };
 }

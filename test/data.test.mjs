@@ -274,6 +274,52 @@ await test("get_data: a capped answer that leaves the checks with nothing is ask
   assert.equal(calls.length, 1);
 });
 
+await test("get_data: a wide query that fails is asked again close in, and what comes back is partial (Rob, 10 Dec)", async () => {
+  // A 5 km check: the wide fetch fails (a big box timing out); the 2 km and 100 m rungs are asked in turn.
+  const site = turf.bboxPolygon([0, 56, 0.016, 56.009]);
+  const near = { type: "Feature", properties: { OBJECTID: 7, NAME: "Near" }, geometry: { type: "Point", coordinates: [0.017, 56.0095] } };
+  let rung2 = () => ({ returned: 0, features: [] }), rung01 = () => ({ returned: 0, features: [] });
+  const calls = [];
+  const h = host();
+  h.atlas = async (tool, args) => {
+    if (tool === "find_datasets") return { matches: 1, results: [{ id: "fz", title: "Flood zones", publisher: "SEPA", publisher_type: "central-gov", capabilities: ["query"], geometry: ["polygon"], licence: "Open Government Licence" }] };
+    const span = args.bbox[2] - args.bbox[0];
+    calls.push(span > 0.1 ? "wide" : span > 0.03 ? "2km" : "100m");
+    if (span > 0.1) throw new Error("The publisher's service didn't answer.");
+    return span > 0.03 ? rung2() : rung01();
+  };
+  h.list.push({ name: "Site", feature: site, origin: { method: "drawn" }, status: "accepted", edits: [] });
+  const t = createPlaceTools(h);
+  const f = await t.exec("find_data", { text: "flood", area: "Site" });
+  const get = (extra = {}) => t.exec("get_data", { dataset: f.datasets[0].id, place: "Site", within_km: 5, limit: 5, close_in: { below_km: 5, on_site: true }, ...extra });
+  // Whole within 2 km: a none to 2 km only, beyond that the service didn't answer.
+  let r = await get();
+  assert.deepEqual(calls, ["wide", "2km"]);
+  assert.ok(!r.not_checked && r.wide_failed && r.capped);
+  assert.equal(r.complete_within_km, 2);
+  assert.match(r.partly_checked, /Flood zones didn't answer for the full 5 km; read within 2 km only/);
+  // 2 km fails too; 100 m answers with something: found, never a full count.
+  calls.length = 0;
+  rung2 = () => { throw new Error("timeout"); };
+  rung01 = () => ({ returned: 1, features: [near] });
+  r = await get();
+  assert.deepEqual(calls, ["wide", "2km", "100m"]);
+  assert.equal(r.within_distance, 1);
+  assert.equal(r.outline_detail.answered_km, 0.1);
+  assert.equal(r.complete_within_km, 0.1);
+  assert.ok(r.capped, "found close in counts as at least");
+  // Every rung fails: not checked, as before.
+  calls.length = 0;
+  rung01 = () => { throw new Error("timeout"); };
+  r = await get();
+  assert.match(r.not_checked, /didn't answer/);
+  // The analyst's own get_data (no close_in): never asked again.
+  calls.length = 0;
+  r = await get({ close_in: undefined });
+  assert.deepEqual(calls, ["wide"]);
+  assert.ok(r.not_checked);
+});
+
 await test("get_data: a close-in feature the capped sample missed is counted, once (keyless features matched by name and shape)", async () => {
   const site = turf.bboxPolygon([0, 56, 0.016, 56.009]);
   const line = (coords) => ({ type: "Feature", properties: { NAME: "Burn" }, geometry: { type: "LineString", coordinates: coords } });

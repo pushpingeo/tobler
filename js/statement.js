@@ -119,6 +119,10 @@ export function sampledWords(sampled, closeKm = null, reachKm = null, km = kmMet
   const lim = sampled.limit ? ` (its first ${sampled.limit})` : "";
   // Asked again close in and whole there (Rob, 8 Dec): say how far Tobler could see, then why it isn't a none.
   // Worded as a consultant would (review, 8 Dec): what's confirmed, then the band that isn't.
+  // The wide question failed and only the close-in one answered (Rob, 10 Dec ~07:22: "the wording is reasonable").
+  if (sampled.failed_beyond) return closeKm != null
+    ? `none within ${km(closeKm)} (complete data); beyond that${reachKm != null ? `, out to ${km(reachKm)},` : ""} ${first} didn't answer`
+    : `${first} didn't answer for the full reach, and asked closer in it sent only part, with nothing within reach, so this isn't a clear none`;
   if (closeKm != null) return `none within ${km(closeKm)} (complete data); ${reachKm != null ? `from ${km(closeKm)} to ${km(reachKm)}` : `beyond ${km(closeKm)}`} ${first} sent only part of what it holds${lim}, so that band isn't a clear none`;
   return sampled.partial
     ? `${first} was only partly read, and nothing within reach was in the part that was, so this isn't a clear none`

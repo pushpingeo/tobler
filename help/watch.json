@@ -29,14 +29,14 @@
         "test/invariants.test.mjs": "303a5eae10e7",
         "js/ntrrun.js#traceResult": "f67297a906a0",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
-        "js/query.js#completenessOf": "d7e0afb26a34",
+        "js/query.js#completenessOf": "440937a3f576",
         "private:eval/replay/README.md": "049b88499b61",
         "catalogue/config/uk.json#status": "7fc0b2bc7278",
         "catalogue/config/nl.json#status": "6ae048f08fca",
         "catalogue/config/au.json#status": "6ae048f08fca",
         "catalogue/config/us.json#status": "6ae048f08fca"
       },
-      "reviewed": "2026-12-08"
+      "reviewed": "2026-12-10"
     },
     "countries.html": {
       "sources": {

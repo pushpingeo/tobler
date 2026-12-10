@@ -125,6 +125,27 @@ test("close in: a class check with classes nearby and a whole close-in answer sa
   assert.match(checkLine(none), /none within 100 m/);
 });
 
+// The wide query that failed, asked again close in (Rob, 10 Dec ~07:22: "the wording is reasonable").
+test("failed wide, whole close in: not checked, none to 2 km, beyond that the service didn't answer", () => {
+  const meta = { capped: "The service didn't answer for the full 5 km.", partial: "the service didn't answer for the full 5 km; asked again within 2 km", wide_failed: "timeout", complete_within_km: 2 };
+  assert.equal(completenessOf({ features: [], meta }).completeness, "partial");
+  const r = fromSources(plan(), [ans([], meta)]);
+  assert.equal(r.state, "not_checked");
+  assert.equal(r.none_within_km, 2);
+  assert.match(checkLine(r), /none within 2 km \(complete data\); beyond that, out to 5 km, Listed buildings didn't answer/);
+  assert.ok(!/first 500|sent only part/.test(checkLine(r)));
+  assert.match(layerReadResult({ within_distance: 0, capped: "x", wide_failed: "timeout", complete_within_km: 2 }).why, /beyond that the service didn't answer/);
+});
+
+test("failed wide, found close in: counted as at least, marked partial", () => {
+  const meta = { capped: "The service didn't answer for the full 5 km.", partial: "asked again within 2 km", wide_failed: "timeout", complete_within_km: 2 };
+  const r = fromSources(plan(), [ans([{ name: "Near", distance_km: 0.3 }], meta)]);
+  assert.equal(r.state, "found");
+  assert.ok(r.capped, "a floor, not a full count");
+  assert.equal(r.sources[0].completeness, "partial");
+  assert.equal(r.partial, "asked again within 2 km", "partial records, as a partial source is; the page, report and pack show it");
+});
+
 test("close in: the sources list's word comes from js/query.js", () => {
   assert.deepEqual(layerReadResult({ within_distance: 3, capped: "x" }), { result: "features" });
   assert.deepEqual(layerReadResult({ within_distance: 0 }), { result: "none in dataset" });
