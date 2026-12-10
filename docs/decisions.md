@@ -4,6 +4,24 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 10 Dec 2026 (~08:40): a key keeps its newest 50 sites; the deploy check's store reset
+
+- **What broke:** from ~07:50 the MCP deploy check failed on every call that saves a key's sites (`find_place`,
+  `list_places`, `site_from_file`): R2 answered "put: We encountered an internal error" (10001) for the check key's
+  one object (`mcp/desk/<hash>.json` in `tobler-runs`); reads worked, and a re-run with no deploy failed the same way,
+  so not the code. The object was 242 KB (190 sites, 60 candidates), far under R2's limits: size isn't the cause.
+  `mcp-deploy.yml` now prints that object's size and site count when the check fails (read only).
+- **Rob (~08:35): delete it** (the check's own test squares). By hand: `mcp-deploy.yml` with
+  `reset_check_desk=yes` deletes that one object before the check.
+- **Rob: keep only the most recent sites.** A key's store of sites grew without end (candidates were already capped
+  at 60): every deploy added two or three, `list_places` took 16 s describing 190, and a store rewritten on every call
+  never meets the bucket's 90-day rule. Now the newest 50 are kept and the oldest drop off on the next call
+  (`PLACES_KEPT`, `settle` in `mcp/engine.mjs`; tested in `mcp/test/engine.test.mjs`). Runs are stored apart and are
+  untouched. A site dropped this way answers "No place called …" like any unknown name.
+- **Not settled (Rob):** how a person's sites are held "needs thinking about more holistically", and probably ties into
+  accounts. The per-key store (called the desk in code; a map in Claude was titled "Places on your desk") is the
+  nearest thing to a project today, but it belongs to a key, not a job. Left for the accounts work (plan item 4).
+
 ## 10 Dec 2026 (~07:45): a wide query that fails is asked again close in
 
 - **Rob (~07:22): "the wording is reasonable"** for the proposal in the plan's "Waiting on Rob". In a run (not the

@@ -8,6 +8,7 @@ on:
     inputs:
       screen: { description: "Run one real screen in the live check (yes/no)", default: "no" }
       deploy: { description: "Deploy first (no: only run the live check)", default: "yes" }
+      reset_check_desk: { description: "Delete the deploy check key's own stored sites first (yes/no; its test squares only)", default: "no" }
   push:
     branches: [main]
     paths: ['mcp/**', 'js/**', 'catalogue/**', 'data/ref/**', 'skills/**', 'scripts/private-skills.mjs', 'scripts/atlas-client.mjs', 'scripts/firms-client.mjs', '.dockerignore', '.github/workflows/mcp-deploy.yml']
@@ -46,6 +47,16 @@ jobs:
           echo "Loading: $(jq -r 'keys | join(", ")' /tmp/secrets.json)"
           npx wrangler secret bulk /tmp/secrets.json
           rm /tmp/secrets.json
+      # 10 Dec (Rob's go): R2 refused every save to the check key's sites (10001) while reads worked. By hand only,
+      # this deletes that one object, the deploy check's own test squares; the next check starts with none.
+      - name: Reset the deploy check's own sites (by hand)
+        if: github.event.inputs.reset_check_desk == 'yes'
+        env:
+          ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
+        run: |
+          KEY=$(printf 'tobler-mcp-check:%s' "$ATLAS_MCP_KEY" | sha256sum | cut -d' ' -f1)
+          H=$(printf '%s' "$KEY" | sha256sum | cut -d' ' -f1)
+          cd mcp && npx wrangler r2 object delete "tobler-runs/mcp/desk/$H.json" --remote
       - name: Check it live (scripted MCP client)
         env:
           ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"

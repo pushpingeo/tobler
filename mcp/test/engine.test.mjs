@@ -35,6 +35,15 @@ r = await engine.call("find_place", { query: "56.0, -3.5" }, desk);
 assert.equal(r.result.candidates?.[0]?.id, "C2", "candidates are numbered on across calls");
 assert.equal(desk.candidates.length, 2);
 
+// A key keeps its newest 50 sites (10 Dec): the oldest drop off on the next call; candidates aren't counted.
+{
+  const big = { places: Array.from({ length: 55 }, (_, i) => ({ ...desk.places[0], id: `old${i}`, name: `Old ${i}`, alias: `Area ${i}` })) };
+  await engine.call("find_place", { query: "55.9776, -3.6011" }, big);
+  assert.equal(big.places.length, 50, "a desk keeps 50 sites");
+  assert.equal(big.places[0].name, "Old 5", "the oldest five dropped");
+  assert.equal(big.places.at(-1).name, "Old 54", "the newest kept");
+}
+
 // The plan: no model call, nothing fetched.
 r = await engine.call("plan_screen", { place: "Test site", asset_type: "solar" }, desk);
 assert.equal(modelCalls, 0, "a plan asks no model");

@@ -34,6 +34,8 @@ export const UA = { "User-Agent": "tobler-mcp/1.0 (+https://asktobler.com)" };
 
 // The environment a call runs in: how it reaches the model, the atlas, the EPSG registry, NASA FIRMS and the network.
 // Tests pass fakes; the container passes the real ones (mcp/server.mjs).
+export const PLACES_KEPT = 50;
+
 export function createEngine({ callClaude, atlas = null, epsg = null, firms = null, historicMaps = null, fetchFn = globalThis.fetch, model = "", readCore, now } = {}) {
   if (!readCore) throw new Error("readCore is needed (the core's files and the skills' manifest)");
   const ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
@@ -82,6 +84,10 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     // The newest 60 are enough to build from; older ones drop off so a desk can't grow without end.
     desk.candidates = all.sort((a, b) => (+a.id.slice(1)) - (+b.id.slice(1))).slice(-60);
     desk.next_candidate = top;
+    // The newest 50 sites are kept for a key (Rob, 10 Dec): a key's sites grew without end (the deploy check's reached
+    // 190, and list_places took 16 s), and a store rewritten on every call never ages out. Until accounts and projects
+    // own a person's sites, the oldest drop off. Runs are stored apart and aren't touched.
+    if (desk.places.length > PLACES_KEPT) desk.places = desk.places.slice(-PLACES_KEPT);
   }
 
   // A place as the host's model may read it: its name, how it was made, its size, a centre and one line on where it
