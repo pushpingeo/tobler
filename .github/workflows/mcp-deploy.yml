@@ -33,7 +33,13 @@ jobs:
         run: cd mcp && npm ci && npm test
       - name: Deploy (builds the container image with Docker)
         if: github.event.inputs.deploy != 'no'
-        run: cd mcp && npx wrangler deploy
+        run: |
+          set -o pipefail
+          cd mcp && npx wrangler deploy | tee /tmp/deploy.log
+          # The version just deployed, so the live check waits for it (10 Dec).
+          V=$(grep -oE 'Current Version ID: [0-9a-f-]+' /tmp/deploy.log | awk '{print $4}' | tail -1)
+          echo "Deployed version: ${V:-(not found)}"
+          [ -n "$V" ] && echo "EXPECT_VERSION=$V" >> "$GITHUB_ENV" || true
       - name: Load secrets into the Worker
         if: github.event.inputs.deploy != 'no'
         env:
@@ -62,7 +68,6 @@ jobs:
           ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
           SCREEN: "${{ github.event.inputs.screen || 'no' }}"
         run: |
-          sleep 20
           echo "--- what it is"; curl -s https://tobler-mcp.robdunfey.workers.dev/; echo
           MCP_KEY=$(printf 'tobler-mcp-check:%s' "$ATLAS_MCP_KEY" | sha256sum | cut -d' ' -f1) \
           MCP_URL=https://tobler-mcp.robdunfey.workers.dev/mcp node mcp/client-check.mjs

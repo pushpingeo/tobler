@@ -24,6 +24,29 @@ const call = async (name, args) => {
 };
 const noCoordinates = (o) => !/"coordinates"\s*:/.test(JSON.stringify(o));
 
+// Wait for the engine (10 Dec). A deploy takes a little while to reach every location, and the first start of a new
+// image can take minutes: without this the check could pass against the previous Worker and engine (9 Dec) or give up
+// on a cold start (228 s). /engine wakes this key's engine and says which version the Worker and the engine are;
+// EXPECT_VERSION (from wrangler deploy) is the one just deployed. Without it, the two only have to agree.
+{
+  const EXPECT = process.env.EXPECT_VERSION || "";
+  const t0 = Date.now(), limit = +process.env.ENGINE_WAIT_S || 480;
+  let last = null, waited = false;
+  while ((Date.now() - t0) / 1000 < limit) {
+    try {
+      const r = await fetch(new URL("/engine", URL_), { headers: { authorization: `Bearer ${KEY}` } });
+      last = await r.json().catch(() => ({ status: r.status }));
+    } catch (e) { last = { error: e.message }; }
+    if (last?.same && (!EXPECT || last.worker === EXPECT)) break;
+    waited = true;
+    await new Promise((res) => setTimeout(res, 10000));
+  }
+  const secs = ((Date.now() - t0) / 1000).toFixed(0);
+  const good = !!last?.same && (!EXPECT || last.worker === EXPECT);
+  ok(good, `the engine answering is the one deployed (${good ? `${String(last.worker).slice(0, 8)}, ${waited ? `after ${secs} s` : "at once"}` : `after ${secs} s: ${JSON.stringify(last).slice(0, 200)}${EXPECT ? `, expected ${EXPECT.slice(0, 8)}` : ""}`})`);
+  if (!good) { console.log("1 check failed: stopping before the tools, which would only say the same"); process.exit(1); }
+}
+
 ok((await send("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "x" } }, { key: "" })).status === 401, "no key: 401");
 ok((await send("initialize", { protocolVersion: "2025-06-18" }, { key: "not-a-real-key-0123456789" })).status === 401, "a wrong key: 401");
 const init = await send("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "tobler-client-check", version: "1" } });

@@ -48,6 +48,17 @@ export default {
     if (!k && url.pathname !== "/mcp" && !url.pathname.startsWith("/k/")) return json({ error: "not found" }, 404);
     const key = await whichKey(k?.key, { keys: KEYS.keys, checkSecret: env.ATLAS_MCP_KEY || "" });
     if (!key) return json({ error: "A Tobler key is needed. Ask Rob for one." }, 401, { "www-authenticate": "Bearer" });
+    // Which engine answers (10 Dec): for Tobler's own check keys only, since it starts a container. The deploy check
+    // waits here until the Worker and the engine it starts both report the version just deployed, so it can't pass
+    // against the old ones (9 Dec) or time out on a cold start (228 s) before its first tool call.
+    if (request.method === "GET" && url.pathname === "/engine") {
+      if (!["deploy-check", "grounding-check"].includes(key.id)) return json({ error: "not found" }, 404);
+      const worker = env.CF_VERSION_METADATA?.id || "";
+      try {
+        const h = await (await boxFor(env, key.hash).fetch("http://box/health")).json();
+        return json({ worker, engine: h.version ?? "", model: h.model || "", same: !!worker && h.version === worker });
+      } catch (e) { return json({ worker, engine: null, starting: true, error: e.message }, 503); }
+    }
     if (request.method === "GET") return new Response("Server-sent events are not used by this server.", { status: 405 });
     if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
     let body;
@@ -126,8 +137,9 @@ export class Ledger extends DurableObject {
 
 // A tool call in the container. Each key keeps to one instance (by its hash), so a person's calls find it warm; keys
 // are spread over the instances (BOXES, no more than max_instances in wrangler.toml).
+const boxFor = (env, keyHash = "0") => env.BOX.getByName(`box-${parseInt(keyHash.slice(0, 8), 16) % (+env.BOXES || 2)}`);
 async function box(env, msg, keyHash = "0") {
-  const stub = env.BOX.getByName(`box-${parseInt(keyHash.slice(0, 8), 16) % (+env.BOXES || 2)}`);
+  const stub = boxFor(env, keyHash);
   const r = await stub.fetch("http://box/call", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(msg) });
   const out = await r.json().catch(() => ({ error: `Tobler's engine answered ${r.status}` }));
   if (out.error) throw new Error(out.error);

@@ -100,5 +100,8 @@ Cloudflare's request logs. No OAuth yet (B7).
   screen). Locally: put a real copy of `tobler-skills` at `worker/private` (Docker can't follow the symlink), write
   `ATLAS_MCP_KEY=local-test-only` in `mcp/.dev.vars`, `cd mcp && npx wrangler dev --port 8788` (needs Docker), and use
   the deploy check's key worked out from it. This workspace can't reach Anthropic, so a local screen fails at the model.
+  First it waits (up to `ENGINE_WAIT_S`, 480 s) on `GET /engine` until the Worker and the engine report the same
+  version, and `EXPECT_VERSION` when set (the workflow takes it from `wrangler deploy`). `/engine` answers only
+  Tobler's check keys, since it starts a container.
 - `mcp-deploy.yml` deploys on any change to the core or `mcp/`, then runs the client against the live Worker; by hand
   with `screen=yes` it runs one real screen.

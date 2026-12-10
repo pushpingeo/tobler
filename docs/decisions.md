@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 10 Dec 2026 (~09:15): the MCP deploy check waits for the engine it deployed
+
+- **Why:** on 9 Dec the check passed against the previous engine, and on a cold start its first call waited 228 s and
+  could hit the engine's own four-minute limit. A deploy takes a while to reach every Cloudflare location, so 20 s
+  after `wrangler deploy` the old Worker (and the container it started) could still answer, and the check had no way
+  to tell.
+- **What:** `GET /engine` on tobler-mcp, for the deploy and grounding check keys only (it starts a container), wakes
+  that key's engine and returns the Worker's version and the engine's (`CF_VERSION_METADATA`; the container is given it
+  as `TOBLER_VERSION` and reports it on `/health`). `mcp-deploy.yml` reads "Current Version ID" from `wrangler deploy`
+  as `EXPECT_VERSION` (with `pipefail`, so a failed deploy still fails); `mcp/client-check.mjs` polls `/engine` every
+  10 s for up to 8 min (`ENGINE_WAIT_S`) until both are that version, then runs the tools. If they never are, it fails
+  once, plainly, and stops. The fixed `sleep 20` is gone. With `deploy=no` the two only have to agree.
+- **Tested:** the wait against a fake server (reaches the new version on the second poll; fails and stops when it never
+  comes); `mcp` tests and `npm test`. The route itself only live: the deploy run after this push.
+
 ## 10 Dec 2026 (~08:40): a key keeps its newest 50 sites; the deploy check's store reset
 
 - **What broke:** from ~07:50 the MCP deploy check failed on every call that saves a key's sites (`find_place`,
