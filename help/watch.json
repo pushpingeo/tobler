@@ -78,9 +78,10 @@
         "js/fileimport.js#ACCEPT": "752de93b5f3b",
         "js/fileimport.js#MAX_VERTICES": "eb431f9b68de",
         "js/servicesite.js#BUFFERS_M": "574ba43ddc67",
-        "private:skills/place-finding/SKILL.md#version": "465d0c8ac1fb"
+        "private:skills/place-finding/SKILL.md#version": "465d0c8ac1fb",
+        "js/reference.js#landFromRegions": "aa459e9917b7"
       },
-      "reviewed": "2026-12-08"
+      "reviewed": "2026-12-10"
     },
     "constraints-screen.html": {
       "sources": {

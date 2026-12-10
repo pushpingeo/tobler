@@ -8,6 +8,8 @@ import * as K from "../js/checks.js";
 import { nearestKm } from "../js/nearness.js";
 import { areasNear, regionsNear, REGION_FILES } from "../js/ukareas.js";
 import { readCatalogue } from "./catalogue.mjs";
+import * as R from "../js/reference.js";
+import * as G from "../js/geometry.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
@@ -146,6 +148,30 @@ await test("a province's or state's layers answer only there; the rest of the co
   const tas = await plan(147.33, -42.88, ["Australia"], "local");
   const air = tas.find((p) => p.check.id === "air.permitted-sites").sources;
   assert.ok(air.some((s) => /Land Tasmania/.test(s.pending || "")) && !air.some((s) => /Tasmania/.test(s.record?.title || "")), JSON.stringify(ids(tas, "air.permitted-sites")));
+});
+
+await test("land or sea near a coast: the finer outlines have their say before a site is called offshore (10 Dec)", async () => {
+  // The Granton gasworks, 400 m inland in Edinburgh, was planned as a sea screen: the world map (good to about a
+  // kilometre) puts it in the Firth of Forth. The ONS outlines, clipped to the coast, put it in Scotland.
+  const ref = R.createReference(async (n) => read(n));
+  const at = async (lonlat, km2) => R.describe(ref, G.squareAround(lonlat, km2, 0));
+  for (const [name, c, a] of [["Granton gasworks", [-3.2414, 55.9783], 0.04], ["Leith docks", [-3.17, 55.98], 0.09]]) {
+    const d = await at(c, a);
+    assert.equal(d.offshore, false, `${name} is on land`);
+    assert.deepEqual(d.countries, ["United Kingdom"], name);
+    assert.equal(d.land_from, "UK nation and council outlines", name);
+    assert.match(d.source, /On land from the UK nation and council outlines/);
+  }
+  // At sea stays at sea: the middle of the Firth, the Dogger Bank, the channel off Rottnest.
+  for (const [name, c, a] of [["Firth of Forth", [-3.10, 56.04], 0.09], ["Dogger Bank", [2.0, 54.8], 25], ["Rottnest channel", [115.62, -32.03], 0.09]]) {
+    const d = await at(c, a);
+    assert.equal(d.offshore, true, `${name} is at sea`);
+    assert.equal(d.land_from, undefined, name);
+  }
+  // Inland, the world map answers and the finer outlines aren't asked.
+  const inland = await at([-3.9615, 55.7903], 0.09);
+  assert.equal(inland.offshore, false);
+  assert.equal(inland.land_from, undefined);
 });
 
 console.log(`regions tests passed (${passed})`);

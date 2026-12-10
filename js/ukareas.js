@@ -8,13 +8,9 @@ import * as turf from "./vendor/turf.js";
 import { nearestKm } from "./nearness.js";
 import { growBox, SLACK_KM } from "./checks.js";
 
-// The region files, each with the country it divides and a loose box that only says when it's worth loading. A name
-// is in one file only (test/regions.test.mjs), because the checks' `in` lists name regions without saying the file.
-export const REGION_FILES = [
-  { layer: "uk-areas", country: "United Kingdom", window: [-14, 49, 3.5, 61.5], label: "UK nation and council outlines" },
-  { layer: "nl-areas", country: "Netherlands", window: [2.5, 50.5, 7.5, 54], label: "Dutch province outlines" },
-  { layer: "au-areas", country: "Australia", window: [108, -48, 160, -8], label: "Australian state and territory outlines" },
-];
+// The region files (js/regionfiles.js since 10 Dec, so js/reference.js can read them too).
+import { REGION_FILES } from "./regionfiles.js";
+export { REGION_FILES };
 
 // { England: 0, Wales: 3.2, ... }: the distance in km from the site's footprint to each area within maxKm (0 when it
 // touches or lies inside). onLand: the site is on land in the file's country (from the world outlines). A small island

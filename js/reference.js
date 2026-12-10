@@ -3,6 +3,7 @@
 // No DOM here, so it runs in the page and in the tests.
 import * as turf from "./vendor/turf.js";
 import { nearestKm } from "./nearness.js";
+import { REGION_FILES } from "./regionfiles.js";
 
 export const REF_LAYERS = ["countries", "coastline", "places", "rivers", "lakes"]; // and towns/, loaded by cell
 
@@ -234,21 +235,54 @@ export async function describe(ref, feature) {
   // For a wide area, distances from its middle mean little: list the biggest places inside it instead.
   const wide = scale !== "local" && /Polygon/.test(feature.geometry.type);
   const minPop = scale === "local" ? 0 : 100000;
+  // The world map is good to about a kilometre, so a coastal site on it can fall in the sea (10 Dec: the Granton
+  // gasworks in Edinburgh, 400 m inland, was screened as offshore, and Leith docks the same). Before calling a site
+  // offshore, the finer national outlines Tobler holds (ONS, CBS, ABS; clipped to the coast) have their say: on land
+  // where one of their top-level areas contains or touches the site.
+  const land = !at && split.main.length === 0 ? await landFromRegions(ref, feature) : null;
   const towns = wide ? null : await nearestTowns(ref, anchor, { n: 3, minPop });
   const near = wide ? [] : towns || nearestPlaces(places, anchor, { n: 3, minPop });
   return {
     ...m,
     scale,
-    countries: split.main,
+    countries: land ? [land.country] : split.main,
     ...(split.edge.length ? { touches_at_edge: split.edge } : {}),
-    offshore: !at && split.main.length === 0,
+    offshore: !land && !at && split.main.length === 0,
+    ...(land ? { land_from: land.label } : {}),
     coast_km: wide ? null : coastDistanceKm(coastline, anchor),
     nearest_places: near,
     places_inside: wide ? placesInside(places, feature, 3) : undefined,
     ...(partsOf(feature) ? { parts: partsOf(feature) } : {}),
     ...(towns ? { towns_source: TOWNS_SOURCE } : {}),
-    source: `Natural Earth (public domain), 1:10m. Good to about a kilometre; site-scale work uses OpenStreetMap.${towns ? ` Towns: ${TOWNS_SOURCE}.` : ""}`,
+    source: `Natural Earth (public domain), 1:10m. Good to about a kilometre; site-scale work uses OpenStreetMap.${land ? ` On land from the ${land.label}, which the world map puts in the sea here.` : ""}${towns ? ` Towns: ${TOWNS_SOURCE}.` : ""}`,
   };
+}
+
+// Land from the finer national outlines (js/regionfiles.js): { country, label } when a top-level area (a UK nation, a
+// Dutch province, an Australian state) contains or touches the site, else null: the rule the world map uses for one
+// country (countrySplit counts any touch). A file outside the site's box isn't
+// loaded; one that can't be loaded leaves the world map's answer (sea), as before.
+export async function landFromRegions(ref, feature) {
+  const g = feature?.geometry;
+  if (!g?.coordinates) return null;
+  const sb = turf.bbox(feature);
+  for (const r of REGION_FILES) {
+    const w = r.window;
+    if (sb[2] < w[0] || sb[0] > w[2] || sb[3] < w[1] || sb[1] > w[3]) continue;
+    let fc;
+    try { fc = await ref.get(r.layer); } catch { continue; }
+    const top = fc?.about?.kind || "nation";
+    for (const f of fc?.features || []) {
+      if (f.properties?.kind !== top || !f.geometry) continue;
+      const fb = f.bbox || (f.bbox = turf.bbox(f));
+      if (sb[2] < fb[0] || sb[0] > fb[2] || sb[3] < fb[1] || sb[1] > fb[3]) continue; // the box only narrows
+      // The same test as the world map's (touching, above): a shape meets an area when its nearest distance is 0.
+      const d = g.type === "Point" ? null : nearestKm(g, f.geometry);
+      const hit = g.type === "Point" ? turf.booleanPointInPolygon(g.coordinates, f) : d != null ? d === 0 : turf.booleanIntersects(feature, f);
+      if (hit) return { country: r.country, label: r.label };
+    }
+  }
+  return null;
 }
 
 // A site in several pieces (known fault 67, 5 Dec: through MCP a two-part red line read only "MultiPolygon", and the
