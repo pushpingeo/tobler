@@ -44,21 +44,23 @@ export default {
       return o ? new Response(o.body, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400", "x-robots-tag": "noindex" } }) : new Response("Not found (pictures are kept 90 days)", { status: 404 });
     }
     if (url.pathname === "/" && request.method === "GET") return json({ name: SERVER.title, mcp: "/mcp", auth: "a Tobler key: Authorization: Bearer <key>, x-api-key, or /k/<key>/mcp", about: "https://asktobler.com" });
-    const k = keyFrom(request);
-    if (!k && url.pathname !== "/mcp" && !url.pathname.startsWith("/k/")) return json({ error: "not found" }, 404);
-    const key = await whichKey(k?.key, { keys: KEYS.keys, checkSecret: env.ATLAS_MCP_KEY || "" });
-    if (!key) return json({ error: "A Tobler key is needed. Ask Rob for one." }, 401, { "www-authenticate": "Bearer" });
     // Which engine answers (10 Dec): for Tobler's own check keys only, since it starts a container. The deploy check
     // waits here until the Worker and the engine it starts both report the version just deployed, so it can't pass
     // against the old ones (9 Dec) or time out on a cold start (228 s) before its first tool call.
     if (request.method === "GET" && url.pathname === "/engine") {
-      if (!["deploy-check", "grounding-check"].includes(key.id)) return json({ error: "not found" }, 404);
+      const bearer = (request.headers.get("authorization") || "").match(/^Bearer\s+(\S+)$/i)?.[1];
+      const key = await whichKey(bearer, { keys: KEYS.keys, checkSecret: env.ATLAS_MCP_KEY || "" });
+      if (!["deploy-check", "grounding-check"].includes(key?.id)) return json({ error: "not found" }, 404);
       const worker = env.CF_VERSION_METADATA?.id || "";
       try {
         const h = await (await boxFor(env, key.hash).fetch("http://box/health")).json();
         return json({ worker, engine: h.version ?? "", model: h.model || "", same: !!worker && h.version === worker });
       } catch (e) { return json({ worker, engine: null, starting: true, error: e.message }, 503); }
     }
+    const k = keyFrom(request);
+    if (!k && url.pathname !== "/mcp" && !url.pathname.startsWith("/k/")) return json({ error: "not found" }, 404);
+    const key = await whichKey(k?.key, { keys: KEYS.keys, checkSecret: env.ATLAS_MCP_KEY || "" });
+    if (!key) return json({ error: "A Tobler key is needed. Ask Rob for one." }, 401, { "www-authenticate": "Bearer" });
     if (request.method === "GET") return new Response("Server-sent events are not used by this server.", { status: 405 });
     if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
     let body;

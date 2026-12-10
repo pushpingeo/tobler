@@ -16,6 +16,10 @@ Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-ar
   as `EXPECT_VERSION` (with `pipefail`, so a failed deploy still fails); `mcp/client-check.mjs` polls `/engine` every
   10 s for up to 8 min (`ENGINE_WAIT_S`) until both are that version, then runs the tools. If they never are, it fails
   once, plainly, and stops. The fixed `sleep 20` is gone. With `deploy=no` the two only have to agree.
+- **First live run failed, as a check should:** `/engine` said "not found" (the key reader only takes a Bearer key on
+  `/mcp`, so the route now reads its own), and the version from `wrangler deploy` isn't the live one, since
+  `wrangler secret bulk` publishes a version after it. The expected version is now read after the secrets, from
+  `wrangler deployments status`.
 - **Tested:** the wait against a fake server (reaches the new version on the second poll; fails and stops when it never
   comes); `mcp` tests and `npm test`. The route itself only live: the deploy run after this push.
 

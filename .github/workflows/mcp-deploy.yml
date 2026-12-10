@@ -34,12 +34,7 @@ jobs:
       - name: Deploy (builds the container image with Docker)
         if: github.event.inputs.deploy != 'no'
         run: |
-          set -o pipefail
-          cd mcp && npx wrangler deploy | tee /tmp/deploy.log
-          # The version just deployed, so the live check waits for it (10 Dec).
-          V=$(grep -oE 'Current Version ID: [0-9a-f-]+' /tmp/deploy.log | awk '{print $4}' | tail -1)
-          echo "Deployed version: ${V:-(not found)}"
-          [ -n "$V" ] && echo "EXPECT_VERSION=$V" >> "$GITHUB_ENV" || true
+          cd mcp && npx wrangler deploy
       - name: Load secrets into the Worker
         if: github.event.inputs.deploy != 'no'
         env:
@@ -53,6 +48,16 @@ jobs:
           echo "Loading: $(jq -r 'keys | join(", ")' /tmp/secrets.json)"
           npx wrangler secret bulk /tmp/secrets.json
           rm /tmp/secrets.json
+      # The version now live (10 Dec), read after the secrets, which publish a version of their own; the live check
+      # waits until the Worker and its engine both report it.
+      - name: The version now live
+        if: github.event.inputs.deploy != 'no'
+        run: |
+          cd mcp
+          npx wrangler deployments status --json > /tmp/status.json || true
+          V=$(jq -r '[.versions[]? | select(.percentage == 100) | .version_id][0] // empty' /tmp/status.json 2>/dev/null)
+          echo "Live version: ${V:-(not found)}"
+          if [ -n "$V" ]; then echo "EXPECT_VERSION=$V" >> "$GITHUB_ENV"; else cat /tmp/status.json; fi
       # 10 Dec (Rob's go): R2 refused every save to the check key's sites (10001) while reads worked. By hand only,
       # this deletes that one object, the deploy check's own test squares; the next check starts with none.
       - name: Reset the deploy check's own sites (by hand)
