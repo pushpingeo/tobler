@@ -49,6 +49,20 @@
    "screens_per_day": 10,
    "calls_per_day": 500,
    "made": "2026-12-05"
+  },
+  {
+   "id": "jorrit",
+   "sha256": "f054866a498774a5559a98028998fa527d23d9cac5fd2bb4cabeeb0a87159c52",
+   "screens_per_day": 10,
+   "calls_per_day": 500,
+   "made": "2026-12-11"
+  },
+  {
+   "id": "naime",
+   "sha256": "0bfcb4ec1c881eb56fb08ca4a8b43cd7d2470e9f221304830e3810ba1a235906",
+   "screens_per_day": 10,
+   "calls_per_day": 500,
+   "made": "2026-12-11"
   }
  ]
 }
