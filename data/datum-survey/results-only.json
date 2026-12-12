@@ -1,0 +1,133 @@
+{
+ "made": "2026-12-12T06:48:16.514Z",
+ "rows": [
+  {
+   "id": "2470b667af95db9c",
+   "file": "uk",
+   "title": "Marine Conservation Zones (MCZ), England (Natural England)",
+   "checks": [
+    "bio.marine-protected"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Marine_Conservation_Zones_England/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "service skipped the datum shift",
+   "median_m": 2.57,
+   "max_m": 94.34,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 matches the native coordinates with no datum shift (within 5 m), and is 2.57 m (median) from Tobler's: the service skipped the shift. Take its native coordinates through Tobler's pipeline (lesson 12).",
+   "points": 3,
+   "point_rows": [
+    {
+     "id": 1,
+     "from_ours_m": 2.57,
+     "from_unshifted_m": 104.45,
+     "verdict": "agree"
+    },
+    {
+     "id": 2,
+     "from_ours_m": 94.34,
+     "from_unshifted_m": 0,
+     "verdict": "service skipped the datum shift"
+    },
+    {
+     "id": 3,
+     "from_ours_m": 0.67,
+     "from_unshifted_m": 88.83,
+     "verdict": "agree"
+    }
+   ]
+  },
+  {
+   "id": "f682edebaabd1b8b",
+   "file": "uk",
+   "title": "Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland (NatureScot)",
+   "checks": [
+    "bio.marine-protected"
+   ],
+   "publisher": "NatureScot",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Marine_Protected_Areas/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "service skipped the datum shift",
+   "median_m": 2.72,
+   "max_m": 80.9,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 matches the native coordinates with no datum shift (within 5 m), and is 2.72 m (median) from Tobler's: the service skipped the shift. Take its native coordinates through Tobler's pipeline (lesson 12).",
+   "points": 10,
+   "point_rows": [
+    {
+     "id": 1,
+     "from_ours_m": 2.85,
+     "from_unshifted_m": 67.01,
+     "verdict": "agree"
+    },
+    {
+     "id": 2,
+     "from_ours_m": 2.57,
+     "from_unshifted_m": 82.72,
+     "verdict": "agree"
+    },
+    {
+     "id": 3,
+     "from_ours_m": 0.79,
+     "from_unshifted_m": 119.96,
+     "verdict": "agree"
+    },
+    {
+     "id": 4,
+     "from_ours_m": 0.91,
+     "from_unshifted_m": 120.75,
+     "verdict": "agree"
+    },
+    {
+     "id": 5,
+     "from_ours_m": 77.46,
+     "from_unshifted_m": 0,
+     "verdict": "service skipped the datum shift"
+    },
+    {
+     "id": 6,
+     "from_ours_m": 2.59,
+     "from_unshifted_m": 70.51,
+     "verdict": "agree"
+    },
+    {
+     "id": 7,
+     "from_ours_m": 80.9,
+     "from_unshifted_m": 0,
+     "verdict": "service skipped the datum shift"
+    },
+    {
+     "id": 8,
+     "from_ours_m": 2.24,
+     "from_unshifted_m": 67.75,
+     "verdict": "agree"
+    },
+    {
+     "id": 9,
+     "from_ours_m": 3.1,
+     "from_unshifted_m": 69.35,
+     "verdict": "agree"
+    },
+    {
+     "id": 10,
+     "from_ours_m": 3.32,
+     "from_unshifted_m": 69.73,
+     "verdict": "agree"
+    }
+   ]
+  }
+ ]
+}
