@@ -175,4 +175,18 @@ await test("the statement: a check's qualifiers are read only by js/statement.js
   assert.deepEqual(hits, [], `read only through js/statement.js: ${hits.join(", ")}`);
 });
 
+await test("I14 one measurer: only js/measure.js measures, on the WGS 84 ellipsoid; no Turf measuring and no Earth radius or degree factor elsewhere", () => {
+  // The page, the MCP engine and the gate share js/ (12 Dec 2026, claude/geodesy-design-2026-12-12.md). Turf's
+  // measuring functions work on a sphere of 6,371.0088 km; hand-rolled factors (111.32 km a degree) are short near the
+  // equator. Web Mercator's own sphere (40075016.686 m round) is display, not measuring, and stays allowed.
+  const TURF = /\bturf\.(distance|area|length|bearing|destination|circle|buffer|pointToLineDistance|nearestPointOnLine|along|rhumb\w*|transformTranslate|transformRotate|transformScale)\s*\(/;
+  const EARTH = /\b6371(\.\d+)?\b|\b6371008|\b111\.3\d*|\b110\.5\d*|\b111320\b|\b40075(?!016)\b/;
+  const code = (f) => read(f).replace(/\/\/.*$/gm, "");
+  const scope = [...pageCode, ...files.filter((f) => /^mcp\/[^/]+\.mjs$/.test(f))].filter((f) => f !== "js/measure.js");
+  const turf = scope.filter((f) => TURF.test(code(f)));
+  const earth = scope.filter((f) => EARTH.test(code(f)));
+  assert.deepEqual(turf, [], `Turf measuring outside js/measure.js: ${turf.join(", ")}`);
+  assert.deepEqual(earth, [], `an Earth radius or degree factor outside js/measure.js: ${earth.join(", ")}`);
+});
+
 console.log(`${passed} invariant tests passed`);

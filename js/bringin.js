@@ -8,6 +8,7 @@ import { runBand, runFurthest } from "./reach.js";
 import { geometryDistanceKm } from "./datatools.js";
 import { relationFields, relationPart, isOnSite } from "./relation.js";
 import { pickName, tidyName } from "./atlasfeatures.js";
+import * as M from "./measure.js";
 
 export const MAX_GAPS = 6; // gaps searched per run
 export const MAX_WORDS = 2; // wordings per gap
@@ -153,7 +154,7 @@ export async function offerFor(record, { atlas, catalogue = {}, allow = {}, trus
   if (!gaps.length) return offer;
   if (!atlas) { offer.failed = gaps.map((g) => g.label); offer.why_failed = "the atlas isn't connected here"; return offer; }
   const site = record.features.find((f) => f.properties?.role === "site");
-  const bbox = turf.bbox(turf.buffer(site, 0.5, { units: "kilometers", steps: 8 })).map((v) => Math.round(v * 1e5) / 1e5);
+  const bbox = turf.bbox(M.buffer(site, 0.5, { steps: 8 })).map((v) => Math.round(v * 1e5) / 1e5);
   // What the run already read (by atlas id where the check kept it, else by title and publisher).
   const used = new Set();
   for (const c of r.checks || []) for (const s of [...(c.sources || []), ...(c.source ? [c.source] : [])]) {
@@ -175,10 +176,10 @@ export async function offerFor(record, { atlas, catalogue = {}, allow = {}, trus
   // only a layer with something in reach is offered, and one with nothing is said. This also catches an atlas extent
   // that's too big (a Surrey council's layers came up for Linlithgow).
   const reach = r.extent === "inside" ? 0 : Math.min(50, r.assessed_within_km ?? runFurthest(r));
-  const around = turf.bbox(turf.buffer(site, Math.max(reach, 0.05), { units: "kilometers", steps: 8 })).map((v) => Math.round(v * 1e5) / 1e5);
+  const around = turf.bbox(M.buffer(site, Math.max(reach, 0.05), { steps: 8 })).map((v) => Math.round(v * 1e5) / 1e5);
   // One look at a layer: its features out to km from the site, measured, nearest first.
   const look = async (d, km) => {
-    const box = km === reach ? around : turf.bbox(turf.buffer(site, Math.max(km, 0.05), { units: "kilometers", steps: 8 })).map((v) => Math.round(v * 1e5) / 1e5);
+    const box = km === reach ? around : turf.bbox(M.buffer(site, Math.max(km, 0.05), { steps: 8 })).map((v) => Math.round(v * 1e5) / 1e5);
     const got = await withTimeout(atlas("fetch_features", { id: d.id, bbox: box, limit: PREVIEW_LIMIT }), timeoutMs);
     const near = [];
     for (const f of got?.features || []) {

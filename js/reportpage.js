@@ -24,6 +24,7 @@ import { epsgViaWorker, atlasViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
 import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 import { attributionLines, lookUpAttributions, BASEMAP_LINE } from "./attribution.js";
+import * as M from "./measure.js";
 
 // The configuration files a run used (step 1b, 6 Dec): ", configuration uk 9-bf9aefb1 (evaluated: practice, layers);
 // world 9-bf9aefb1 (draft: layers)". Older runs have none.
@@ -684,7 +685,7 @@ function drawMap(f, { site, rings, evidence, labels, searchArea = false, budget 
     let started = false;
     const start = () => {
       if (started) return; started = true;
-      const ringFs = rings.filter((v) => v > 0).map((v) => { const b = turf.buffer(site, v, { units: "kilometers", steps: 48 }); return b; });
+      const ringFs = rings.filter((v) => v > 0).map((v) => { const b = M.buffer(site, v, { steps: 48 }); return b; });
       const colour = colourExpression();
       map.addSource("ev", { type: "geojson", data: turf.featureCollection(evidence) });
       map.addLayer({ id: "ev-fill", type: "fill", source: "ev", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": colour, "fill-opacity": ["case", ["==", ["get", "surrounds"], true], 0.03, 0.14] } });

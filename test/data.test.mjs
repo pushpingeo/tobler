@@ -9,6 +9,7 @@ import { keyAttributes, geometryDistanceKm } from "../js/datatools.js";
 import { rateConfidence } from "../js/confidence.js";
 import * as G from "../js/geometry.js";
 import { readCatalogue } from "./catalogue.mjs";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
@@ -25,7 +26,7 @@ let firmsDown = false;
 async function firms({ source, bbox, days }) {
   firmsCalls.push({ source, bbox, days });
   if (firmsDown) throw new Error("NASA FIRMS didn't answer: timeout");
-  const at = (km, brg) => turf.destination(MARS, km, brg).geometry.coordinates;
+  const at = (km, brg) => M.destination(MARS, km, brg);
   if (source !== "VIIRS_NOAA20_NRT") return { type: "FeatureCollection", features: [] };
   return { type: "FeatureCollection", features: [
     { type: "Feature", geometry: { type: "Point", coordinates: at(2, 45) }, properties: { acquired_utc: "2026-11-16 07:12 UTC", frp: 6.3, confidence: "n", satellite: "N20" } },
@@ -42,7 +43,7 @@ async function atlas(tool, args) {
   if (tool === "find_datasets" && args.concept) return { matches: 0, results: [] };
   if (tool === "fetch_features" && args.id === "pipe") {
     // A 10 km square field at Mars: 4 lines inside, 8 just outside its east edge (0.5–4 km), 3 far away (25 km).
-    const east = turf.destination(MARS, 5, 90).geometry.coordinates[0];
+    const east = M.destination(MARS, 5, 90)[0];
     const kmE = (km) => east + km / 98.2; // degrees of longitude per km at 28° N, near enough for a fixture
     const line = (x, name) => ({ type: "Feature", geometry: { type: "LineString", coordinates: [[x, MARS[1] - 0.01], [x, MARS[1] + 0.01]] }, properties: { name } });
     const inside = [0, 1, 2, 3].map((i) => line(MARS[0] + i * 0.01, `Flowline ${i}`));
@@ -59,7 +60,7 @@ async function atlas(tool, args) {
     // Historic England's conservation areas (9 Dec): a placeholder over a whole council with no data, one real area
     // 1 km away. Green Belt: GB_Name is the Green Belt's urban core.
     const sq = (lon, lat, d) => ({ type: "Polygon", coordinates: [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]] });
-    const east = turf.destination(MARS, 1.5, 90).geometry.coordinates;
+    const east = M.destination(MARS, 1.5, 90);
     return { returned: 3, features: [
       { type: "Feature", geometry: sq(MARS[0], MARS[1], 0.2), properties: { NAME: "No data available for publication by HE", LPA: "Leeds" } },
       { type: "Feature", geometry: sq(east[0], east[1], 0.002), properties: { NAME: "Chapel Allerton", LPA: "Leeds" } },
@@ -69,7 +70,7 @@ async function atlas(tool, args) {
   if (tool === "fetch_features") {
     if (args.id === "broken") throw new Error("atlas: Couldn't fetch features");
     // Three detections: one 3 km from the platform, one 15 km, one 40 km (outside a 20 km circle).
-    const at = (km, brg) => turf.destination(MARS, km, brg).geometry.coordinates;
+    const at = (km, brg) => M.destination(MARS, km, brg);
     const more = mayBeMore; mayBeMore = false;
     return { returned: 3, ...(more ? { may_be_more: true } : {}), features: [
       { type: "Feature", geometry: { type: "Point", coordinates: at(15, 90) }, properties: { OBJECTID: 2, acq_date: 1763337600000, confidence: "nominal", frp: 3.1, satellite: "N" } },
@@ -145,7 +146,7 @@ await test("find_data says what was searched when nothing matches, and retries o
 
 await test("get_data on NASA FIRMS: detections inside the circle, all sensors asked, days, attribution and time caveat", async () => {
   const h = host();
-  h.list.push({ name: "Area 1", feature: turf.circle(MARS, 20, { units: "kilometers", steps: 64 }), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
+  h.list.push({ name: "Area 1", feature: M.circle(MARS, 20, { steps: 64 }), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
   const t = createPlaceTools(h);
   const f = await t.exec("find_data", { text: "gas flaring", area: "Area 1" });
   const viirs = f.datasets.find((d) => /VIIRS 375/.test(d.title));
@@ -172,7 +173,7 @@ await test("get_data on NASA FIRMS: detections inside the circle, all sensors as
 await test("get_data on an atlas dataset: measured from the place's edge, nearest first, dates readable; Esri copies refused", async () => {
   const h = host();
   h.esri = true;
-  h.list.push({ name: "Area 1", feature: turf.circle(MARS, 20, { units: "kilometers", steps: 64 }), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
+  h.list.push({ name: "Area 1", feature: M.circle(MARS, 20, { steps: 64 }), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
   const t = createPlaceTools(h);
   const f = await t.exec("find_data", { text: "VIIRS", area: "Area 1" });
   const esriCopy = f.datasets.find((d) => d.title === VIIRS.title);
@@ -345,7 +346,7 @@ await test("get_data: a close-in feature the capped sample missed is counted, on
 
 await test("get_data: a picture-only dataset or a failed service is 'not checked', never 'nothing found'", async () => {
   const h = host();
-  h.list.push({ name: "Area 1", feature: turf.circle(MARS, 20, { units: "kilometers" }), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
+  h.list.push({ name: "Area 1", feature: M.circle(MARS, 20), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
   const t = createPlaceTools(h);
   const f = await t.exec("find_data", { text: "thermal" });
   const wms = f.datasets.find((d) => !d.can_fetch);
@@ -650,7 +651,7 @@ await test("capped when the atlas says there may be more, not only when the limi
   // A publisher's server that stops at its own page size and can't page further (HES), or a hosted copy read in part:
   // three features came back of a 500 limit, and the atlas says there may be more. Before 7 Dec this read as complete.
   const h = host();
-  h.list.push({ name: "Area 1", feature: turf.circle(MARS, 20, { units: "kilometers", steps: 64 }), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
+  h.list.push({ name: "Area 1", feature: M.circle(MARS, 20, { steps: 64 }), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
   const t = createPlaceTools(h);
   const f = await t.exec("find_data", { text: "sensitive", area: "Area 1" });
   const id = f.datasets.find((d) => d.title === OPEN.title).id;
@@ -664,7 +665,7 @@ await test("capped when the atlas says there may be more, not only when the limi
 
 await test("get_data: a layer's 'no data here' placeholder is never a feature; it comes back apart, by council (9 Dec)", async () => {
   const h = host();
-  h.list.push({ name: "Area 1", feature: turf.buffer(turf.point(MARS), 0.2, { units: "kilometers" }), origin: { method: "drawn" }, status: "proposed", edits: [] });
+  h.list.push({ name: "Area 1", feature: M.buffer(turf.point(MARS), 0.2), origin: { method: "drawn" }, status: "proposed", edits: [] });
   const t = createPlaceTools(h);
   const id = t.useDataset({ id: "he", title: "Conservation Areas, England", publisher: "Historic England", licence: "Open Government Licence v3.0", capabilities: ["query"], concepts: [] }, "B");
   let kept = [];
@@ -678,7 +679,7 @@ await test("get_data: a layer's 'no data here' placeholder is never a feature; i
 
 await test("get_data: name_suffix says what a bare name is, once", async () => {
   const h = host();
-  h.list.push({ name: "Area 1", feature: turf.buffer(turf.point(MARS), 0.2, { units: "kilometers" }), origin: { method: "drawn" }, status: "proposed", edits: [] });
+  h.list.push({ name: "Area 1", feature: M.buffer(turf.point(MARS), 0.2), origin: { method: "drawn" }, status: "proposed", edits: [] });
   const t = createPlaceTools(h);
   const id = t.useDataset({ id: "he", title: "Green Belt, England", publisher: "MHCLG", licence: "Open Government Licence v3.0", capabilities: ["query"], concepts: [] }, "B");
   let kept = [];

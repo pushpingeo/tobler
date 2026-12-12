@@ -11,6 +11,7 @@ import { topicOf, topicInfo } from "./findings.js";
 import { presentationLine, gridLabel, gridUnits, groupMetres } from "./presentation.js";
 import { riskLine } from "./relevance.js";
 import { boundsOf as pointBounds } from "./arrays.js";
+import * as M from "./measure.js";
 
 // ---- the sheet (millimetres) ----------------------------------------------------------------------------------------
 
@@ -302,7 +303,7 @@ export function planSheet(inputs, projector) {
   // A report map (inputs.frame) is the map face alone, sized for an A4 page; a sheet's frame leaves room for the panel.
   const frame = inputs.frame || frameBox(paper);
   // The extent: the site grown by the extent distance (a true buffer), in the grid.
-  const grown = extent_km > 0 ? turf.buffer(site, extent_km, { units: "kilometers", steps: 64 }) : site;
+  const grown = extent_km > 0 ? M.buffer(site, extent_km, { steps: 64 }) : site;
   const gb = boundsOf([projectGeometry(grown.geometry, fwd)]);
   const pad = extent_km > 0 ? 1 : 1.15; // a site map leaves the site a little room
   const wM = Math.max(gb.x1 - gb.x0, 1) * pad, hM = Math.max(gb.y1 - gb.y0, 1) * pad;
@@ -318,7 +319,7 @@ export function planSheet(inputs, projector) {
   };
 
   const siteMm = mmOf(site.geometry, { exact: true });
-  const rings = rings_km.filter((v) => v > 0).map((km) => ({ km, mm: mmOf(turf.buffer(site, km, { units: "kilometers", steps: 96 }).geometry) }))
+  const rings = rings_km.filter((v) => v > 0).map((km) => ({ km, mm: mmOf(M.buffer(site, km, { steps: 96 }).geometry) }))
     .map((r) => ({ ...r, draws: drawsIn(r.mm, frame) }));
   // Rings closer than 3 mm on paper (to the next ring out, or to the site for the innermost) read as one thick line
   // at small scales (Rob, 29 Nov: "the buffers don't show well" on a wide overview). Keep the outer ones, drop the

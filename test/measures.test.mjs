@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as turf from "../js/vendor/turf.js";
 import { shapeMeasure, measureText, labelAt, between, lineText } from "../js/measures.js";
 import { nearestPair, nearestKm } from "../js/nearness.js";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log(`ok ${name}`); };
@@ -15,7 +16,7 @@ const field = { type: "Polygon", coordinates: [sq(-3.6, 55.97, 0.001)] };
 
 test("an area: true area and perimeter, not Web Mercator's", () => {
   const m = shapeMeasure(field);
-  near(m.area_km2, turf.area({ type: "Feature", geometry: field }) / 1e6, 1e-6);
+  near(m.area_km2, M.areaKm2({ type: "Feature", geometry: field }), 1e-6);
   // About 125 m east-west by 222 m north-south at this latitude.
   near(m.area_km2, 0.0278, 0.001);
   near(m.perimeter_km, 2 * (0.125 + 0.2224), 0.003);
@@ -34,7 +35,7 @@ test("a hole is taken off the area and its edge counts in the perimeter", () => 
   near(m.perimeter_km, outer.perimeter_km * 1.5, 1e-4);
 });
 test("a circle gives its radius instead of its perimeter", () => {
-  const c = turf.circle([-3.6, 55.97], 0.1, { units: "kilometers", steps: 64 }).geometry;
+  const c = M.circle([-3.6, 55.97], 0.1, { steps: 64 }).geometry;
   const m = shapeMeasure(c, { circle: true });
   near(m.radius_km, 0.1, 1e-4);
   assert.match(measureText(m, "metric"), /^3\.1 ha · radius 100 m$/);
@@ -51,7 +52,7 @@ test("a line: its geodesic length; a shape still being started has nothing yet",
 });
 test("words follow the person's units", () => {
   const m = shapeMeasure(field);
-  assert.match(measureText(m, "imperial"), /^6.84 acres · perimeter 0.43 mi$/);
+  assert.match(measureText(m, "imperial"), /^6.87 acres · perimeter 0.43 mi$/); // PROJ: 27,809 m² (6.872 acres); on the sphere it read 6.84
   assert.match(measureText(m, "metric"), /ha · perimeter \d+ m$/);
 });
 test("labels sit on an area and at a line's last corner", () => {
@@ -61,7 +62,7 @@ test("labels sit on an area and at a line's last corner", () => {
   const l = { type: "LineString", coordinates: [[-3.6, 55.97], [-3.6, 55.98], [-3.58, 55.98]] };
   const mid = labelAt(l);
   const half = shapeMeasure(l).length_km / 2;
-  near(turf.distance(l.coordinates[0], l.coordinates[1]) + turf.distance(l.coordinates[1], mid), half, 1e-6);
+  near(M.distanceKm(l.coordinates[0], l.coordinates[1]) + M.distanceKm(l.coordinates[1], mid), half, 1e-6);
   near(mid[1], 55.98, 1e-4);
   // Two corners: the middle of the segment.
   const two = labelAt({ type: "LineString", coordinates: [[-3.6, 55.97], [-3.6, 55.98]] });
@@ -78,7 +79,7 @@ test("the nearest pair: its ends lie on each shape and its length is the nearest
   // from is on the first shape (the field's east edge), to on the second (the school's west edge).
   near(p.from[0], -3.599, 1e-6);
   near(p.to[0], -3.5805, 1e-6);
-  near(turf.distance(p.from, p.to), p.km, 1e-9);
+  near(M.distanceKm(p.from, p.to), p.km, 1e-9);
   // Swapped, the ends swap.
   const q = nearestPair(school, field);
   near(q.from[0], -3.5805, 1e-6);

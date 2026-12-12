@@ -31,6 +31,7 @@ import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
 import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold } from "./chat.js";
 import { setSheet, expandSheet } from "./sheet.js";
+import * as M from "../measure.js";
 
 // ---- run cards: a screening run, flags first --------------------------------------------------
 const fmtKm = (km) => (km == null ? "" : km === 0 ? "on site" : U.dist(km));
@@ -42,8 +43,8 @@ function treeModel() {
   const size = (p) => {
     if (p.kind === "Point") return "";
     const g = withExtras(p, p.feature.geometry);
-    if (p.kind === "Line") return U.dist(turf.length({ type: "Feature", properties: {}, geometry: g }, { units: "kilometers" }));
-    return U.area(turf.area(g) / 1e6);
+    if (p.kind === "Line") return U.dist(M.lengthKm({ type: "Feature", properties: {}, geometry: g }));
+    return U.area(M.areaKm2(g));
   };
   const runOf = (e) => {
     const r = e.record.tobler_run;

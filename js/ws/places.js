@@ -10,6 +10,7 @@ import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
 import { activity, remember, paintChips } from "./chat.js";
+import * as M from "../measure.js";
 
 const kindOf = (geom) => (geom.type === "Point" ? "Point" : /LineString/.test(geom.type) ? "Line" : "Area");
 // A place answers to its name and to the "Area 1" it was counted as, so either works in tool calls.
@@ -84,7 +85,7 @@ export function splitParts(geometry) {
   const single = { MultiPolygon: "Polygon", MultiLineString: "LineString" }[geometry.type];
   if (!single) return { main: geometry, extra: [] };
   const parts = geometry.coordinates.map((c) => ({ type: single, coordinates: c }));
-  const size = (g) => (single === "Polygon" ? turf.area(g) : turf.length(turf.feature(g)));
+  const size = (g) => (single === "Polygon" ? M.areaKm2(g) * 1e6 : M.lengthKm(turf.feature(g)));
   parts.sort((a, b) => size(b) - size(a));
   return { main: parts[0], extra: parts.slice(1) };
 }

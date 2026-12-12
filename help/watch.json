@@ -26,7 +26,7 @@
     },
     "method.html": {
       "sources": {
-        "test/invariants.test.mjs": "303a5eae10e7",
+        "test/invariants.test.mjs": "1e2e71343ab2",
         "js/ntrrun.js#traceResult": "f67297a906a0",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
@@ -36,7 +36,7 @@
         "catalogue/config/au.json#status": "6ae048f08fca",
         "catalogue/config/us.json#status": "6ae048f08fca"
       },
-      "reviewed": "2026-12-10"
+      "reviewed": "2026-12-12"
     },
     "countries.html": {
       "sources": {
@@ -61,14 +61,16 @@
         "js/epsgtools.js#ASK_ABOVE_M": "1d5ce417442b",
         "js/datapack.js#copyRule": "a005affad41f",
         "js/datapack.js#PACK_VERSION": "107c5864a291",
-        "js/identity.js#groupEntities": "99f6738d6901",
+        "js/identity.js#groupEntities": "57943c5dca63",
         "js/query.js#COMPLETENESS": "0fdc638e24f8",
         "js/relation.js#RELATIONS": "8fd4fb366e0b",
         "js/relation.js#ADJACENT_KM": "519129f7ea0c",
         "js/fileimport.js#ACCEPT": "752de93b5f3b",
-        "js/areabudget.js#areaBudget": "df6b8deede98"
+        "js/areabudget.js#areaBudget": "1064eeb1686c",
+        "js/measure.js#MEASURE": "f0850e282c7c",
+        "js/measure.js#METHOD": "b66c3bcdd015"
       },
-      "reviewed": "2026-12-08"
+      "reviewed": "2026-12-12"
     },
     "places.html": {
       "sources": {
@@ -96,9 +98,11 @@
         "js/statement.js#REASONS": "7d5491775208",
         "js/query.js#COMPLETENESS": "0fdc638e24f8",
         "js/relation.js#RELATIONS": "8fd4fb366e0b",
-        "private:skills/ntr-screening/SKILL.md#version": "f31ff8ea10d8"
+        "private:skills/ntr-screening/SKILL.md#version": "f31ff8ea10d8",
+        "js/measure.js#MEASURE": "f0850e282c7c",
+        "js/measure.js#METHOD": "b66c3bcdd015"
       },
-      "reviewed": "2026-12-10"
+      "reviewed": "2026-12-12"
     },
     "flags.html": {
       "sources": {
@@ -124,11 +128,11 @@
         "js/developable.js#protectionFor": "ae8d3125f6fc",
         "js/developable.js#netBound": "077c20f2b853",
         "js/developable.js#netWords": "359d88646f51",
-        "js/areabudget.js#areaBudget": "df6b8deede98",
+        "js/areabudget.js#areaBudget": "1064eeb1686c",
         "catalogue/assets.json#protection.about": "f3ae636dac8f",
         "js/developable.js#BUFFER_MAX_M": "60a42f693831"
       },
-      "reviewed": "2026-12-08"
+      "reviewed": "2026-12-12"
     },
     "contamination.html": {
       "generated": "the checks by group, the conclusions and what a full study adds are worked out in the page from catalogue/industries/energy.json and catalogue/config/checks.json",

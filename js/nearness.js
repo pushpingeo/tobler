@@ -1,13 +1,13 @@
 // Shortest distance between two shapes, fast enough for thousands of features against a detailed site (Mallard Pass,
 // 24 Nov: a 4,688-vertex red line with 28 holes took ~90 ms a feature the old way, and a run froze the page for
-// minutes). Both shapes are projected to a local equal-area plane centred on the first one (js/siterole.js laea);
+// minutes). Both shapes are projected to a local equal-area plane centred on the first one (js/measure.js plane);
 // their edges go into a bounding-box tree, so each vertex is measured only against the few edges near it. The
-// nearest pair found is then measured geodesically (turf), so the reported distance is a true one (invariant 2).
+// nearest pair found is then measured geodesically (js/measure.js), so the reported distance is a true one (invariant 2).
 // Exact on the edges, holes and all: 0 when the shapes touch, cross or one lies inside the other; a feature in a
 // hole of the site is outside it. The first shape is prepared once and cached, as it's the site on every call.
 // No DOM.
 import * as turf from "./vendor/turf.js";
-import { laea } from "./siterole.js";
+import * as M from "./measure.js";
 
 const LEAF = 8;
 
@@ -111,14 +111,17 @@ function prepare(g, P) {
 }
 
 const inside = (S, p) => S.areal && rayCount(S.tree, p[0], p[1]) % 2 === 1;
-// The nearest point of shape S to (x, y), as [planar distance, lon, lat].
-function closest(S, x, y) {
+// The nearest point of shape S to (x, y), as [planar distance, lon, lat]. A point part way along an edge is found in
+// the plane and taken back through the plane's inverse (inv), not by blending longitudes and latitudes.
+function closest(S, x, y, inv) {
   if (S.tree) {
     const best = { d: Infinity };
     nearest(S.tree, x, y, best);
     if (!best.seg) return null;
     const s = best.seg;
-    return [best.d, s[4] + best.t * (s[6] - s[4]), s[5] + best.t * (s[7] - s[5])];
+    if (best.t <= 0) return [best.d, s[4], s[5]];
+    if (best.t >= 1) return [best.d, s[6], s[7]];
+    return [best.d, ...inv([s[0] + best.t * (s[2] - s[0]), s[1] + best.t * (s[3] - s[1])])];
   }
   let b = null;
   for (const p of S.pts) { const d = Math.hypot(p[0] - x, p[1] - y); if (!b || d < b[0]) b = [d, p[2], p[3]]; }
@@ -133,10 +136,11 @@ function site(g) {
   const bb = turf.bbox({ type: "Feature", properties: {}, geometry: g });
   // Very wide shapes (a continent) or ones across the antimeridian: leave to the slower measure.
   if (!(bb[2] - bb[0] <= 60 && bb[3] - bb[1] <= 30)) return null;
-  const P = laea([(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2]);
-  s = prepare(g, P);
+  const plane = M.plane([(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2], "area");
+  s = prepare(g, plane.fwd);
   if (!s) return null;
-  s.P = P;
+  s.P = plane.fwd;
+  s.inv = plane.inv;
   cache.set(g, s);
   return s;
 }
@@ -168,7 +172,7 @@ export function nearestPair(a, b) {
   // Nearest pair: each vertex of B to A, then A's vertices that could be nearer, to B.
   let best = null;
   for (const v of B.verts) {
-    const c = closest(A, v[0], v[1]);
+    const c = closest(A, v[0], v[1], A.inv);
     if (c && (!best || c[0] < best.d)) best = { d: c[0], p: [v[2], v[3]], q: [c[1], c[2]] }; // p on b, q on a
   }
   if (!best) return null;
@@ -179,9 +183,9 @@ export function nearestPair(a, b) {
     near = inBox(A.tree, [bx[0] - r, bx[1] - r, bx[2] + r, bx[3] + r], []).flatMap((s) => [[s[0], s[1], s[4], s[5]], [s[2], s[3], s[6], s[7]]]);
   } else near = A.pts;
   for (const v of near) {
-    const c = closest(B, v[0], v[1]);
+    const c = closest(B, v[0], v[1], A.inv);
     if (c && c[0] < best.d) best = { d: c[0], p: [c[1], c[2]], q: [v[2], v[3]] }; // p on b, q on a
   }
   // Under a millimetre is touching (a vertex on the other shape's edge, give or take rounding).
-  return best.d < 1e-6 ? { km: 0 } : { km: turf.distance(best.p, best.q, { units: "kilometers" }), from: best.q, to: best.p };
+  return best.d < 1e-6 ? { km: 0 } : { km: M.distanceKm(best.p, best.q), from: best.q, to: best.p };
 }

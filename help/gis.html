@@ -50,8 +50,10 @@
 
 <h2 id="measure">Measurement</h2>
 <ul>
-  <li><strong>Distances are great-circle</strong>, edge to edge, from the site's boundary, on a sphere of the Earth's mean radius (Turf's method): within about 0.3% of the WGS 84 ellipsoidal distance, around 15 m at 5 km. A feature inside or touching is at 0 and reads as on the site or at its edge, never "0 km".</li>
-  <li><strong>Areas and overlays</strong> are worked out in a Lambert azimuthal equal-area projection centred on the site.</li>
+  <li><strong>Distances are geodesic</strong>, edge to edge, from the site's boundary, on the WGS 84 ellipsoid (Karney's algorithms in GeographicLib, as PROJ and PostGIS geography use). A feature inside or touching is at 0 and reads as on the site or at its edge, never "0 km".</li>
+  <li><strong>Areas are on the ellipsoid too.</strong> Overlays and shares are worked out in a Lambert azimuthal equal-area projection on the ellipsoid, centred on the site.</li>
+  <li><strong>Runs before 12 December 2026 measured on a sphere.</strong> In Great Britain that read distances about 0.3% short and areas about 0.5% small. Each run records how it measured, and a rerun says so when the method changed.</li>
+  <li><strong>A figure is as good as its positions.</strong> The maths is exact; the data's own accuracy (a generalised boundary, a datum shift) is what limits a distance, so a feature right on a band's edge can fall either side.</li>
   <li><strong>Membership uses real boundaries.</strong> Which nation, council, province or state a site is in comes from the statistical agencies' outlines (ONS, CBS, ABS). A bounding box only narrows the search.</li>
   <li><strong>The record is metric.</strong> Imperial and nautical units are display, converted in code with exact factors.</li>
   <li><strong>Precision follows the source.</strong> Screening map sheets carry ticks, not grid lines, and say that boundaries may have been generalised.</li>

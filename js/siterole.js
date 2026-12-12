@@ -4,6 +4,7 @@
 // probably is, not the site. Findings inside it are reported by the share of it they cover, never "on site", and
 // their confidence is capped. Decided in code from how the place was built, never by the model. No DOM.
 import * as turf from "./vendor/turf.js";
+import * as M from "./measure.js";
 
 export const SEARCH_BAND = "in the search area";
 // A finding covering less than this share of a search area is low confidence: a layout could easily avoid it.
@@ -65,17 +66,9 @@ export function notASite(origin = {}, geometry = {}, { area_km2 = null, offshore
 }
 
 // ---- equal-area overlay ----------------------------------------------------------------
-// Lambert azimuthal equal-area on a sphere, centred on the site, so shares of area are true anywhere on Earth.
-const RE = 6371.0088;
-const rad = (d) => (d * Math.PI) / 180;
-export function laea([lon0, lat0]) {
-  const p0 = rad(lat0), l0 = rad(lon0);
-  return ([lon, lat]) => {
-    const p = rad(lat), dl = rad(lon) - l0;
-    const k = Math.sqrt(2 / Math.max(1e-12, 1 + Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(dl)));
-    return [RE * k * Math.cos(p) * Math.sin(dl), RE * k * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(dl))];
-  };
-}
+// Lambert azimuthal equal-area on the WGS 84 ellipsoid (js/measure.js plane), centred on the site, so shares of area
+// are true anywhere on Earth. Returns the forward function, [lon, lat] → [x, y] in km.
+export const laea = (centre) => M.plane(centre, "area").fwd;
 const projectGeom = (g, f) => {
   const walk = (c) => (typeof c[0] === "number" ? f(c) : c.map(walk));
   return { type: g.type, coordinates: walk(g.coordinates) };
@@ -205,12 +198,12 @@ export function sameShape(a, b, rules = SAME_SHAPE) {
   try {
     if (kind(a) === "point") {
       const pa = a.type === "Point" ? [a.coordinates] : a.coordinates, pb = b.type === "Point" ? [b.coordinates] : b.coordinates;
-      return pa.length === pb.length && pa.every((c) => pb.some((d) => turf.distance(c, d) * 1000 <= rules.pointM));
+      return pa.length === pb.length && pa.every((c) => pb.some((d) => M.distanceKm(c, d) * 1000 <= rules.pointM));
     }
     if (kind(a) === "line") {
       const verts = (g) => (g.type === "LineString" ? g.coordinates : g.coordinates.flat());
       const lines = (g) => (g.type === "LineString" ? [g.coordinates] : g.coordinates).filter((l) => l.length > 1).map((l) => turf.lineString(l));
-      const within = (pts, ls) => pts.every((c) => Math.min(...ls.map((l) => turf.pointToLineDistance(c, l))) * 1000 <= rules.lineM);
+      const within = (pts, ls) => pts.every((c) => Math.min(...ls.map((l) => M.pointToLineKm(c, l))) * 1000 <= rules.lineM);
       return within(verts(a), lines(b)) && within(verts(b), lines(a));
     }
     const ab = coverageIn(F(a), b)?.coverage ?? 0, ba = coverageIn(F(b), a)?.coverage ?? 0;

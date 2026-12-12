@@ -11,13 +11,14 @@ const osgbToWgs84 = (e, n) => proj4("+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.999601
 import { placeRole } from "../js/siterole.js";
 import * as R from "../js/reference.js";
 import { createPlaceTools, projectSummary } from "../js/placetools.js";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
 const DIR = new URL("./fixtures/import/", import.meta.url);
 const file = (name, as = name) => ({ name: as, bytes: new Uint8Array(readFileSync(new URL(name, DIR))) });
 const shp = (stem, exts = ["shp", "shx", "dbf", "prj"], folder = "") => exts.map((e) => { try { return file(`${stem}.${e}`, `${folder}${stem}.${e}`); } catch { return null; } }).filter(Boolean);
-const metres = ([lon1, lat1], [lon2, lat2]) => turf.distance([lon1, lat1], [lon2, lat2], { units: "kilometers" }) * 1000;
+const metres = ([lon1, lat1], [lon2, lat2]) => M.distanceKm([lon1, lat1], [lon2, lat2]) * 1000;
 
 await test("a shapefile dropped as its files: British National Grid read from the .prj and shifted to WGS84", async () => {
   const f = await readFiles(shp("redline"));
@@ -96,7 +97,7 @@ await test("several picked: one site in parts, or separate sites", async () => {
   const [one] = placesFromFile(f, { fids: ["F1", "F3"], combine: "parts", name: "North and south" });
   assert.equal(one.feature.geometry.type, "MultiPolygon");
   assert.equal(one.name, "North and south");
-  assert.ok(Math.abs(turf.area(one.feature) / 1e4 - 2) < 0.05);
+  assert.ok(Math.abs(M.areaKm2(one.feature) * 100 - 2) < 0.05);
   assert.match(one.origin.steps[0], /2 features joined/);
   const sep = placesFromFile(f, { fids: ["F1", "F2"], combine: "separate" });
   assert.deepEqual(sep.map((p) => p.name), ["Area A", "Area B"]);
@@ -111,10 +112,10 @@ await test("points and lines need a width; with one they become an area of that 
   assert.equal(corridor.origin.role, "area");
   assert.equal(corridor.origin.buffer_m, 30);
   // 1 km line, 30 m either side: about 60 m × 1 km plus round ends ≈ 6.3 ha.
-  const ha = turf.area(corridor.feature) / 1e4;
+  const ha = M.areaKm2(corridor.feature) * 100;
   assert.ok(ha > 6.1 && ha < 6.4, `corridor ${ha} ha`);
   const [thin] = placesFromFile(f, { fids: ["F1"], buffer_m: 1 });
-  assert.ok(turf.area(thin.feature) / 1e4 < 0.25);
+  assert.ok(M.areaKm2(thin.feature) * 100 < 0.25);
   assert.throws(() => placesFromFile(f, { fids: ["F1"], buffer_m: 0.1 }), /between 0.5 m/);
 });
 

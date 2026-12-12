@@ -14,6 +14,7 @@ import { filterKeeps } from "./layerfilter.js";
 import { isProperFrom } from "./identity.js";
 import { kmMetric } from "./units.js";
 import { historicMapsIn, boxAround, categoryWords } from "./historicmaps.js";
+import * as M from "./measure.js";
 
 // Fault 63: the atlas's fetch_features (ArcGIS REST) simplifies to a thousandth of the box's width in degrees. These
 // estimate it in metres (north–south, the larger) until the atlas says what it used (docs/atlas-requests.md, 5 Dec).
@@ -22,7 +23,7 @@ export const NEAR_KM = 2;
 // The query's close-in rungs (Rob, 8 Dec): where a capped layer is asked again, from the distance ladder (2 km; the
 // site plus 100 m, the ladder's first band), largest first, each only when smaller than the reach asked for.
 export const CLOSE_IN_KM = [NEAR_KM, 0.1];
-export const simplifiedM = (b) => Math.round(((b[2] - b[0]) / 1000) * 111320);
+export const simplifiedM = (b) => Math.round(((b[2] - b[0]) / 1000) * M.degreeKm((b[1] + b[3]) / 2).lat * 1000);
 
 // A wide area the site merely lies within (a sea, a region, a very large designation) isn't a feature "on site"
 // (Rob, 18 Nov: "North West European waters" and "Eastern Scotland" counted as on site for a box at Linlithgow).
@@ -31,7 +32,7 @@ export const AROUND_MIN_KM2 = 1000;
 export const AROUND_NOTE = "Items marked around_site are wide areas the site lies within (seas, regions, very large designations), not features on the site.";
 export function aroundSiteKm2(siteKm2, geometry, distKm) {
   if (distKm == null || distKm > 0 || !/Polygon/.test(geometry?.type || "")) return 0;
-  const a = turf.area({ type: "Feature", properties: {}, geometry }) / 1e6;
+  const a = M.areaKm2({ type: "Feature", properties: {}, geometry });
   return a >= Math.max(AROUND_MIN_KM2, 200 * (siteKm2 || 0)) ? a : 0;
 }
 
@@ -98,7 +99,7 @@ export function slowDistanceKm(a, b) {
   const verts = (g) => { const out = []; const walk = (c) => (typeof c[0] === "number" ? out.push(c) : c.forEach(walk)); walk(g.coordinates); return out; };
   const sample = (pts) => (pts.length > 400 ? pts.filter((_, i) => i % Math.ceil(pts.length / 400) === 0) : pts);
   let best = Infinity;
-  const one = (pt, g) => (g.type === "Point" ? turf.distance(pt, g.coordinates) : g.type === "MultiPoint" ? minOf(g.coordinates.map((c) => turf.distance(pt, c))) : edgeDistanceKm(pt, g));
+  const one = (pt, g) => (g.type === "Point" ? M.distanceKm(pt, g.coordinates) : g.type === "MultiPoint" ? minOf(g.coordinates.map((c) => M.distanceKm(pt, c))) : edgeDistanceKm(pt, g));
   for (const p of sample(verts(a))) { const d = one(p, b); if (d != null && d < best) best = d; }
   for (const p of sample(verts(b))) { const d = one(p, a); if (d != null && d < best) best = d; }
   return best === Infinity ? null : best;
@@ -157,7 +158,7 @@ export function createDataTools(host) {
     const detail = { simplified_m: wide.simplified_m };
     const asked = [];
     for (const km of steps) {
-      const nb = turf.bbox(turf.buffer(p.feature, km, { units: "kilometers", steps: 8 })).map((v) => round(v, 5));
+      const nb = turf.bbox(M.buffer(p.feature, km, { steps: 8 })).map((v) => round(v, 5));
       let ng;
       try { ng = await callWithRetry("fetch_features", { id: d.id, bbox: nb, limit: lim, ...(name ? { text: name } : {}) }); }
       catch {
@@ -203,7 +204,7 @@ export function createDataTools(host) {
     let feats = null, returned = 0, answered = null, mayBeMore = false;
     const detail = {};
     for (const km of rungs) {
-      const nb = turf.bbox(turf.buffer(p.feature, km, { units: "kilometers", steps: 8 })).map((v) => round(v, 5));
+      const nb = turf.bbox(M.buffer(p.feature, km, { steps: 8 })).map((v) => round(v, 5));
       let ng;
       try { ng = await host.atlas("fetch_features", { id: d.id, bbox: nb, limit: lim, ...(name ? { text: name } : {}) }); }
       catch { asked.push({ km, answered: false }); continue; }
@@ -264,7 +265,7 @@ export function createDataTools(host) {
 
   async function fetchFirms(d, p, within, days) {
     if (!host.firms) return { not_checked: "NASA FIRMS isn't connected here." };
-    const b = turf.bbox(turf.buffer(p.feature, Math.max(within, 0.5), { units: "kilometers", steps: 8 })).map((v) => round(v, 4));
+    const b = turf.bbox(M.buffer(p.feature, Math.max(within, 0.5), { steps: 8 })).map((v) => round(v, 4));
     const n = Math.max(1, Math.min(d.service.access.max_days || 5, Math.round(days ?? d.service.access.default_days ?? 5)));
     const got = await Promise.allSettled(d.service.access.sources.map((source) => host.firms({ source, bbox: b, days: n })));
     const features = [], failed = [];
@@ -361,7 +362,7 @@ export function createDataTools(host) {
         g = { features: f.features, returned: f.features.length };
         extra = { days_checked: f.days, attribution: d.service.attribution, ...(f.partly ? { partly_checked: f.partly } : {}) };
       } else {
-        const b = turf.bbox(turf.buffer(p.feature, Math.max(within, 0.05), { units: "kilometers", steps: 8 }));
+        const b = turf.bbox(M.buffer(p.feature, Math.max(within, 0.05), { steps: 8 }));
         let wideFailed = null;
         try {
           g = await callWithRetry("fetch_features", { id: d.id, bbox: b.map((v) => round(v, 5)), limit: lim, ...(name ? { text: name } : {}) });
@@ -395,7 +396,7 @@ export function createDataTools(host) {
         }
       }
       const found = [], noData = [];
-      const siteKm2 = /Polygon/.test(p.feature.geometry.type) ? turf.area(p.feature) / 1e6 : 0;
+      const siteKm2 = /Polygon/.test(p.feature.geometry.type) ? M.areaKm2(p.feature) : 0;
       const isNoData = (f) => !!no_data?.field && String(f.properties?.[no_data.field] ?? "").trim() === String(no_data.value).trim();
       for (const f of g.features || []) {
         if (!f.geometry) continue;
@@ -446,7 +447,7 @@ export function createDataTools(host) {
       }
       // Nearest first; features inside the place are ordered by distance from its centre.
       const centre = isPoint ? p.feature.geometry.coordinates : turf.centroid(p.feature).geometry.coordinates;
-      found.forEach((c) => { c._fromCentre = turf.distance(centre, c.lonlat); });
+      found.forEach((c) => { c._fromCentre = M.distanceKm(centre, c.lonlat); });
       found.sort((x, y) => x.distance_km - y.distance_km || x._fromCentre - y._fromCentre);
       const kept = found.map((c) => ({ ...c, id: host.keep(c) }));
       const q = query ? { query } : {};

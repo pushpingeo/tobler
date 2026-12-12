@@ -10,6 +10,7 @@ import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, removePlac
 import { tools } from "./host.js";
 import { el, activity, send, askAssetType, wireFold, showCard } from "./chat.js";
 import { expandSheet } from "./sheet.js";
+import * as M from "../measure.js";
 
 // ---- cards ----------------------------------------------------------------------------
 export function makeCard(p) {
@@ -62,7 +63,7 @@ export function makeCard(p) {
     if (!(shown > 0)) return;
     // The box is in the person's units; the geometry tools work in km and km².
     const v = p.kind === "Area" ? U.fromArea(shown) : U.fromDist(shown);
-    const before = p.kind === "Area" ? turf.area(p.feature) / 1e6 : turf.length(p.feature);
+    const before = p.kind === "Area" ? M.areaKm2(p.feature) : M.lengthKm(p.feature);
     applyGeometry(p, G.resizeTo(p.feature, v), `resized from ${R.fmtNum(before)} to ${R.fmtNum(v)} ${p.kind === "Area" ? "km²" : "km"}`);
   });
   // The answer buttons count as a reply in the conversation.

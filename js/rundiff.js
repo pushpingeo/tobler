@@ -5,6 +5,7 @@
 // be the analyst's judgement, and the reply says so. No DOM.
 import { topicOf } from "./findings.js";
 import { netWords } from "./developable.js";
+import * as M from "./measure.js";
 
 const list = (xs, and = "and") => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)}`);
 const STATE = { found: "found something", none: "none found", not_checked: "not checked" };
@@ -45,6 +46,11 @@ export function runDiff(oldRec, newRec, { siteChanged = null } = {}) {
   const asked = askedLines(a, b);
   if (asked.length) lines.push(`What was asked changed: ${list(asked)}.`);
   if (siteChanged) lines.push(`The site changed: ${siteChanged}.`);
+  // How distances and areas were measured (12 Dec 2026: from a sphere to the WGS 84 ellipsoid). A run with no record
+  // of it is from before, on the sphere.
+  const how = (r) => r.measure || M.SPHERE_BEFORE;
+  const remeasured = how(a).id !== how(b).id;
+  if (remeasured) lines.push(`Measured differently: ${a.id} measured on ${how(a).ellipsoid}, this run on ${how(b).ellipsoid}, so distances and areas can differ by up to about half a percent, and a feature near a band's edge can change band.`);
   const moves = checkMoves(a.checks || [], b.checks || []);
   if (moves.lost.length) lines.push(`Not reached this time: ${list(moves.lost)}.`);
   if (moves.reached.length) lines.push(`Reached this time but not before: ${list(moves.reached)}.`);
@@ -73,7 +79,7 @@ export function runDiff(oldRec, newRec, { siteChanged = null } = {}) {
     }
     // Nothing moved underneath, but the result did: say plainly where the difference comes from.
     const resultMoved = (byRel(a) === byRel(b) && dv(a) !== dv(b)) || added.length || dropped.length || a.flags.length !== b.flags.length;
-    if (resultMoved && !asked.length && !siteChanged && sameChecks && !newly.length) {
+    if (resultMoved && !asked.length && !siteChanged && !remeasured && sameChecks && !newly.length) {
       lines.push("The checks came back the same, so the difference is in the analyst's judgement of them, not in the data.");
     }
   }

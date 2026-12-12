@@ -18,6 +18,7 @@
 import * as turf from "./vendor/turf.js";
 import { runJoins, entityGroups } from "./joins.js";
 import { statementOf } from "./statement.js";
+import * as M from "./measure.js";
 
 export const LABEL_MAX = 20; // names on the map at once
 export const PER_FLAG = 4; // as the printed sheet (cartography skill, section 6)
@@ -110,10 +111,10 @@ export function labelPoints(features, { near = null } = {}) {
         const lines = g.type === "LineString" ? [g.coordinates] : g.coordinates;
         if (near) {
           let bestD = Infinity;
-          for (const c of lines) { if (c.length < 2) continue; const q = turf.nearestPointOnLine(turf.lineString(c), turf.point(near)); if (q.properties.dist < bestD) { bestD = q.properties.dist; at = q.geometry.coordinates; } }
+          for (const c of lines) { if (c.length < 2) continue; const q = M.nearestOnLine({ type: "LineString", coordinates: c }, near); if (q && q.km < bestD) { bestD = q.km; at = q.point; } }
         } else {
-          const longest = lines.map((c) => turf.lineString(c)).sort((a, b) => turf.length(b) - turf.length(a))[0];
-          at = turf.along(longest, turf.length(longest) / 2).geometry.coordinates;
+          const longest = lines.map((c) => turf.lineString(c)).sort((a, b) => M.lengthKm(b) - M.lengthKm(a))[0];
+          at = M.along(longest, M.lengthKm(longest) / 2);
         }
       } else if (/Polygon/.test(g.type)) at = turf.pointOnFeature(f).geometry.coordinates;
     } catch { at = null; }

@@ -117,4 +117,56 @@ test("the method words name the ellipsoid and the algorithm, and old runs say th
   assert.match(M.SPHERE_BEFORE.ellipsoid, /sphere/);
 });
 
+// Densify a line to about every 20 m and take the closest vertex: an independent nearest, slow but plain.
+const bruteNearestKm = (pt, cs) => {
+  let best = Infinity;
+  for (let i = 1; i < cs.length; i++) {
+    const L = M.distanceKm(cs[i - 1], cs[i]), b = M.bearing(cs[i - 1], cs[i]), n = Math.max(1, Math.ceil(L / 0.02));
+    for (let k = 0; k <= n; k++) best = Math.min(best, M.distanceKm(pt, M.destination(cs[i - 1], (L * k) / n, b)));
+  }
+  return best;
+};
+
+test("buffers sit at their distance: every vertex within 0.1% of km from the shape, at 0, 57 and 70 degrees", () => {
+  for (const lat of [0, 57, -70]) {
+    const site = { type: "Polygon", coordinates: [[[3, lat], [3.04, lat], [3.04, lat + 0.02], [3, lat + 0.02], [3, lat]]] };
+    for (const km of [0.05, 1, 10, 50]) {
+      const b = M.buffer({ type: "Feature", properties: { a: 1 }, geometry: site }, km, { steps: 16 });
+      assert.equal(b.properties.a, 1);
+      const ring = b.geometry.coordinates[0];
+      for (const v of ring.filter((_, i) => i % 5 === 0)) {
+        const d = bruteNearestKm(v, site.coordinates[0]);
+        assert.ok(Math.abs(d - km) <= km * 1e-3 + 0.002, `lat ${lat}, ${km} km: a vertex is ${d} km out`);
+      }
+    }
+  }
+  const pt = M.buffer({ type: "Point", coordinates: [-3.6, 55.98] }, 2);
+  for (const v of pt.geometry.coordinates[0]) assert.ok(Math.abs(M.distanceKm([-3.6, 55.98], v) - 2) < 2e-3);
+  const line = M.buffer({ type: "LineString", coordinates: [[-3.6, 55.98], [-3.5, 56.0]] }, 0.5);
+  assert.ok(line.geometry.type === "Polygon" && M.areaKm2(line) > 0.5 * 2 * M.distanceKm([-3.6, 55.98], [-3.5, 56.0]));
+});
+
+test("circles are exactly km from their centre; translate moves every vertex km", () => {
+  const c = M.circle([-3.6, 55.98], 5, { steps: 48 });
+  assert.equal(c.geometry.coordinates[0].length, 49);
+  for (const v of c.geometry.coordinates[0]) assert.ok(Math.abs(M.distanceKm([-3.6, 55.98], v) - 5) < 1e-9);
+  const sq = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[0, 60], [1, 60], [1, 61], [0, 60]]] } };
+  const moved = M.translate(sq, 3, 45);
+  sq.geometry.coordinates[0].forEach((v, i) => assert.ok(Math.abs(M.distanceKm(v, moved.geometry.coordinates[0][i]) - 3) < 1e-9));
+});
+
+test("along walks the geodesics; nearestOnLine agrees with a densified search to 2 m", () => {
+  const cs = [[-3.6, 55.98], [-3.4, 56.05], [-3.1, 55.9]];
+  const L = M.lengthKm({ type: "LineString", coordinates: cs });
+  const half = M.along({ type: "LineString", coordinates: cs }, L / 2);
+  const first = M.distanceKm(cs[0], cs[1]);
+  assert.ok(Math.abs(M.distanceKm(cs[1], half) - (L / 2 - first)) < 1e-9);
+  assert.deepEqual(M.along({ type: "LineString", coordinates: cs }, L + 1), cs[2]);
+  for (const pt of [[-3.5, 56.2], [-3.3, 55.8], [-3.7, 55.9], [-3.4, 56.05]]) {
+    const n = M.nearestOnLine({ type: "LineString", coordinates: cs }, pt);
+    assert.ok(Math.abs(n.km - bruteNearestKm(pt, cs)) < 0.002, `${pt}: ${n.km} against ${bruteNearestKm(pt, cs)}`);
+    assert.ok(Math.abs(M.pointToLineKm(pt, { type: "LineString", coordinates: cs }) - n.km) < 1e-12);
+  }
+});
+
 console.log(`measure tests passed (${passed})`);

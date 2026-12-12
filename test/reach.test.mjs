@@ -10,6 +10,7 @@ import { areasNear } from "../js/ukareas.js";
 import { budgetRules } from "../js/developable.js";
 import { parseSkill } from "../js/converse.js";
 import { readCatalogue } from "./catalogue.mjs";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
@@ -22,9 +23,9 @@ const rules = budgetRules(parseSkill(readFileSync(new URL("../skills/developable
 // A site as the run sees it, and its plans with the reaches the run would use.
 function siteAt(lon, lat, ha, countries = ["United Kingdom"]) {
   const side = Math.sqrt(ha * 1e4) / 2 / 1000;
-  const poly = turf.bboxPolygon(turf.bbox(turf.buffer(turf.point([lon, lat]), side, { units: "kilometers" })));
+  const poly = turf.bboxPolygon(turf.bbox(M.buffer(turf.point([lon, lat]), side)));
   const bbox = turf.bbox(poly);
-  return { poly, area_km2: turf.area(poly) / 1e6, site: { bbox, countries, offshore: false, sea: false, coast_km: 30,
+  return { poly, area_km2: M.areaKm2(poly), site: { bbox, countries, offshore: false, sea: false, coast_km: 30,
     areas: areasNear(UK, poly, 60, { onLand: countries.includes("United Kingdom") }) } };
 }
 function planFor(s, { asset_type = "other", planned = null, capacity_mw = null, tip_height_m = null, distances = [], skill = "screen" } = {}) {

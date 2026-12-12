@@ -7,6 +7,7 @@ import { groupEntities } from "./identity.js";
 import * as turf from "./vendor/turf.js";
 import { classifyLicence, licenceBlock } from "./licence.js";
 import { candidate } from "./gazetteer.js";
+import * as M from "./measure.js";
 
 // Tobler's feature types → the atlas's concepts, and an optional test on the feature's own type field.
 export const ATLAS_CONCEPTS = {
@@ -97,10 +98,10 @@ export function edgeDistanceKm(lonlat, geometry) {
       // Every ring (outer and holes) as its own line: turf gives a polygon with holes as a MultiLineString, which
       // pointToLineDistance can't take (it used to fail, so such features went unmeasured).
       const rings = geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates.flat();
-      return Math.min(...rings.filter((r) => r.length > 1).map((r) => turf.pointToLineDistance(lonlat, turf.lineString(r), { units: "kilometers" })));
+      return Math.min(...rings.filter((r) => r.length > 1).map((r) => M.pointToLineKm(lonlat, turf.lineString(r))));
     }
-    if (geometry.type === "LineString") return turf.pointToLineDistance(lonlat, f, { units: "kilometers" });
-    if (geometry.type === "MultiLineString") return Math.min(...geometry.coordinates.map((c) => turf.pointToLineDistance(lonlat, turf.lineString(c), { units: "kilometers" })));
+    if (geometry.type === "LineString") return M.pointToLineKm(lonlat, f);
+    if (geometry.type === "MultiLineString") return Math.min(...geometry.coordinates.map((c) => M.pointToLineKm(lonlat, turf.lineString(c))));
   } catch { /* fall through */ }
   return null;
 }
@@ -232,9 +233,9 @@ export async function atlasOutline(cand, { call }) {
   let geometry = null;
   try { geometry = (cand.name ? await ask(serverText(cand.name)) : null) || await ask(null); } catch { return null; }
   if (!geometry) return null;
-  const out = { geometry, vertices_before: vertexCount(cand.geometry), vertices_after: vertexCount(geometry), box_km: Math.round(turf.distance([w, s], [e, n]) * 10) / 10 };
+  const out = { geometry, vertices_before: vertexCount(cand.geometry), vertices_after: vertexCount(geometry), box_km: Math.round(M.distanceKm([w, s], [e, n]) * 10) / 10 };
   if (/Polygon/.test(geometry.type)) {
-    const before = turf.area(cand.geometry) / 1e6, after = turf.area(geometry) / 1e6;
+    const before = M.areaKm2(cand.geometry), after = M.areaKm2(geometry);
     // Simplifying moves an edge, it doesn't make a different feature: a big change means the match was wrong.
     if (!(after > before * 0.5 && after < before * 2)) return null;
     out.area_before_km2 = Math.round(before * 1000) / 1000;
@@ -291,11 +292,11 @@ export async function atlasFeaturesNear(lonlat, featureType, radiusKm, { call, n
       const nf = pickNameFrom(p);
       try { c = atlasCandidate(f, d, nf.name); } catch { continue; }
       if (nf.name && nf.from !== "key") c.unnamed = true; // a description or label: shown, never an identity
-      c.distance_km = Math.round(turf.distance(lonlat, c.lonlat) * 100) / 100;
+      c.distance_km = Math.round(M.distanceKm(lonlat, c.lonlat) * 100) / 100;
       const edge = edgeDistanceKm(lonlat, f.geometry);
       if (edge != null) { c.edge_km = Math.round(edge * 100) / 100; if (c.edge_km === 0) c.contains_anchor = true; }
       if ((c.edge_km ?? c.distance_km) > r) continue;
-      c.bearing = Math.round((turf.bearing(lonlat, c.lonlat) + 360) % 360);
+      c.bearing = Math.round((M.bearing(lonlat, c.lonlat) + 360) % 360);
       cands.push(c); kept++;
     }
     fitting += kept;

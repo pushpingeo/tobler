@@ -7,6 +7,7 @@ import * as G from "./geometry.js";
 import { ellipsoid, applyTransformation } from "./transform.js";
 import { readKml } from "./kml.js";
 import { boundsOf } from "./arrays.js";
+import * as M from "./measure.js";
 
 export const ACCEPT = ".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz";
 export const MAX_BYTES = 100e6; // per drop; bigger than any red-line boundary needs
@@ -151,7 +152,7 @@ function centreOf(geoms) {
 }
 const sizeOf = (kind, geometry) => {
   const f = { type: "Feature", properties: {}, geometry };
-  return kind === "polygon" ? { area_ha: round(turf.area(f) / 1e4, 2) } : kind === "line" ? { length_km: round(turf.length(f), 3) } : { points: geometry.type === "MultiPoint" ? geometry.coordinates.length : 1 };
+  return kind === "polygon" ? { area_ha: round(M.areaKm2(f) * 100, 2) } : kind === "line" ? { length_km: round(M.lengthKm(f), 3) } : { points: geometry.type === "MultiPoint" ? geometry.coordinates.length : 1 };
 };
 
 // The person's answer to a layer waiting for a decision: an EPSG transformation code (one of the options, or another
@@ -394,9 +395,9 @@ export function placesFromFile(file, { fids, combine = "parts", buffer_m = null,
   const crsOf = (f) => file.layers.find((l) => l.name === f.layer)?.crs;
   const shapeOf = (f) => {
     const feat = { type: "Feature", properties: {}, geometry: f.geometry };
-    // turf's buffer works in a projection centred on the shape, so the width is metres on the ground anywhere.
-    if (f.kind !== "polygon") return turf.buffer(feat, buffer_m, { units: "meters", steps: 8 });
-    return safeValid(feat) ? feat : turf.buffer(feat, 0, { units: "meters" }) || feat;
+    // js/measure.js buffers in a plane centred on the shape, on the ellipsoid, so the width is metres on the ground anywhere.
+    if (f.kind !== "polygon") return M.buffer(feat, (buffer_m) / 1000, { steps: 8 });
+    return safeValid(feat) ? feat : M.buffer(feat, (0) / 1000) || feat;
   };
   const build = (feats, given) => {
     const steps = [];
@@ -413,7 +414,7 @@ export function placesFromFile(file, { fids, combine = "parts", buffer_m = null,
     if (n > MAX_VERTICES) {
       let tol = 0.000005, s = shape;
       while (countVertices(s.geometry) > MAX_VERTICES && tol < 0.01) { tol *= 2; s = turf.simplify(shape, { tolerance: tol, highQuality: true }); }
-      steps.push(`simplified from ${n} to ${countVertices(s.geometry)} corners (moves the edge by up to about ${Math.max(1, Math.round(tol * 111000))} m)`);
+      steps.push(`simplified from ${n} to ${countVertices(s.geometry)} corners (moves the edge by up to about ${Math.max(1, Math.round(tol * M.degreeKm(90).lat * 1000))} m)`);
       shape = s;
     }
     shape = G.roundCoords(shape);

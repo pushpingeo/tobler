@@ -13,6 +13,7 @@
 //   4. Placed by an offset from a reference (the asset itself not found): at most medium.
 //   5. A large feature (salt flat, reservoir, concession, district…) given as a point: at most medium.
 import * as turf from "./vendor/turf.js";
+import * as M from "./measure.js";
 
 const GAZETTEER = new Set(["wikidata", "osm-nominatim", "osm-overpass"]);
 const SETTLEMENT = /\b(city|town|village|hamlet|suburb|locality|settlement|municipality|populated place|neighbourhood|quarter|county|district|province|state|region|administrative)\b/i;
@@ -40,13 +41,13 @@ const toBearing = (dir) => (dir == null ? null : typeof dir === "number" ? dir :
 
 // One check: the feature `target` should lie `expected_km` from the site, in `direction` (travelling from the site to it).
 export function runCheck(siteLonLat, target, { expected_km, direction }) {
-  const actual = turf.distance(siteLonLat, target.lonlat);
+  const actual = M.distanceKm(siteLonLat, target.lonlat);
   const tol = Math.max(3, 0.35 * expected_km);
   // A check pins the site down only if it's tight: "250 km downstream of X" passes almost anywhere along the river.
   const tight = tol <= 5;
   const distOk = Math.abs(actual - expected_km) <= tol;
   const want = toBearing(direction);
-  const got = (turf.bearing(siteLonLat, target.lonlat) + 360) % 360;
+  const got = (M.bearing(siteLonLat, target.lonlat) + 360) % 360;
   // Bearings mean little at very short range, so only test them beyond 2 km.
   const dirOk = want == null || actual < 2 || angleDiff(want, got) <= 45;
   const pts = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], pt = (deg) => pts[Math.round(deg / 45) % 8];

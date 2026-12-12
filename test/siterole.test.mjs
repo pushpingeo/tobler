@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as turf from "../js/vendor/turf.js";
 import { placeRole, coverageIn, whereText, reword, applySearchArea, searchHeadline, SEARCH_BAND, LOW_COVERAGE } from "../js/siterole.js";
 import { seaMatters } from "../js/seavalues.js";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
@@ -33,8 +34,8 @@ await test("roles come from how the place was built, not from the model", () => 
 });
 
 await test("coverage: equal-area share of the search area, and which side", () => {
-  const site = turf.circle([-5.66, 55.517], 2.5, { units: "kilometers", steps: 64 });
-  const east = turf.circle([-5.62, 55.517], 1, { units: "kilometers", steps: 32 }); // centred on the east edge
+  const site = M.circle([-5.66, 55.517], 2.5, { steps: 64 });
+  const east = M.circle([-5.62, 55.517], 1, { steps: 32 }); // centred on the east edge
   const c = coverageIn(site, east.geometry);
   near(c.km2, 1.4, 0.15, "a bit under half the small circle lies inside");
   near(c.coverage, c.km2 / (Math.PI * 2.5 ** 2), 0.01, "share of the search area");
@@ -45,10 +46,10 @@ await test("coverage: equal-area share of the search area, and which side", () =
   assert.equal(coverageIn(site, turf.bboxPolygon([-6, 55, -5, 56]).geometry).side, "most");
   assert.equal(whereText(coverageIn(site, turf.point([-5.66, 55.518]).geometry)), "in the search area (in its middle)");
   assert.equal(coverageIn(site, turf.point([-5, 55.5]).geometry), null, "outside");
-  assert.equal(coverageIn(site, turf.circle([-5.3, 55.5], 1, { units: "kilometers" }).geometry), null, "an area outside");
+  assert.equal(coverageIn(site, M.circle([-5.3, 55.5], 1).geometry), null, "an area outside");
   assert.match(whereText(coverageIn(site, turf.lineString([[-5.7, 55.517], [-5.6, 55.517]]).geometry)), /^in the search area/);
   // Same answer at high latitude: the overlay is equal-area wherever it is.
-  const north = turf.circle([20, 70], 2.5, { units: "kilometers", steps: 64 });
+  const north = M.circle([20, 70], 2.5, { steps: 64 });
   const nhalf = turf.polygon([[[20, 69], [21, 69], [21, 71], [20, 71], [20, 69]]]);
   near(coverageIn(north, nhalf.geometry).coverage, 0.5, 0.02, "half at 70°N");
 });

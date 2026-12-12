@@ -5,12 +5,13 @@ import { readFileSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
 import { gapsToSearch, wordsForCheck, licenceLabel, namesEnough, latestEditions, pickLayer, offerFor, offerLines, offerSummary, bringIn, bringInReply, plainWhy } from "../js/bringin.js";
 import { readCatalogue } from "./catalogue.mjs";
+import * as M from "../js/measure.js";
 
 const checksCat = readCatalogue();
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
 
-const site = turf.circle([-2.9, 53.28], 0.5, { units: "kilometers" });
+const site = M.circle([-2.9, 53.28], 0.5);
 site.properties = { role: "site", name: "Stanlow" };
 const nc = (id, label, topic, extra = {}) => ({ id, label, topic, state: "not_checked", reason: "pending", why: "not in Tobler's data", ...extra });
 const run = (over = {}) => ({ tobler_run: {
@@ -81,7 +82,7 @@ await test("the offer: searched over the site, one layer per gap, nothing found 
     if (/surface water/.test(args.text)) throw new Error("D1 DB is overloaded");
     // The EA's layer has a landfill 300 m from the site; the council's, nothing in reach.
     if (tool === "fetch_features") return args.id === "far" ? { returned: 0, features: [] }
-      : { returned: 1, features: [{ type: "Feature", geometry: { type: "Point", coordinates: turf.destination([-2.9, 53.28], 0.8, 0).geometry.coordinates }, properties: { name: "Stanlow tip" } }] };
+      : { returned: 1, features: [{ type: "Feature", geometry: { type: "Point", coordinates: M.destination([-2.9, 53.28], 0.8, 0) }, properties: { name: "Stanlow tip" } }] };
     if (/important bird/.test(args.text)) return { results: [{ id: "iba", title: "Important Bird Areas (centroids)", publisher: "BirdLife", capabilities: ["query"], licence: "CC BY 4.0" }] };
     return { results: [] };
   };
@@ -95,14 +96,14 @@ await test("the offer: searched over the site, one layer per gap, nothing found 
   // Each candidate is looked at, out to the run's 20 km, before it's offered; the council's had nothing, so it isn't.
   const looked = calls.filter((a) => a.id);
   assert.deepEqual(looked.map((a) => a.id), ["far", "ea"]);
-  assert.ok(looked.every((a) => turf.distance([a.bbox[0], a.bbox[1]], [a.bbox[2], a.bbox[3]]) > 40), "looked at out to the run's reach");
+  assert.ok(looked.every((a) => M.distanceKm([a.bbox[0], a.bbox[1]], [a.bbox[2], a.bbox[3]]) > 40), "looked at out to the run's reach");
   assert.deepEqual(o.empty, [{ label: "Landfill (historic and authorised)", title: "Landfill sites (Runnymede)", publisher: "Runnymede Borough Council" }]);
   assert.equal(o.items[0].preview.count, 1);
   assert.equal(o.items[0].preview.nearest[0].name, "Stanlow tip");
   assert.ok(Math.abs(o.items[0].preview.nearest[0].distance_km - 0.3) < 0.05);
   // The search box is the site and a small margin, not the run's 20 km.
   const [w, s, e, n] = calls[0].bbox;
-  assert.ok(turf.distance([w, s], [e, n]) < 3, String(calls[0].bbox));
+  assert.ok(M.distanceKm([w, s], [e, n]) < 3, String(calls[0].bbox));
   rec.tobler_run.offer = o;
   const lines = offerLines(rec.tobler_run).join("\n\n");
   assert.match(lines, /The atlas has a layer with something in reach for a gap:\n- \*\*Historic Landfill Sites\*\* \(Environment Agency; Open Government Licence v3\.0\), for landfill \(historic and authorised\): 1 within 20 km, nearest Stanlow tip, 3\d0 m away/);
@@ -157,15 +158,15 @@ await test("Heswall (26 Nov): a look-for naming a not-checked check is the same 
 await test("Heswall (26 Nov): the same data under another title isn't offered again; a capped look gives no wrong nearest", async () => {
   const r = run({ checks: [nc("water.surface-water", "Surface water flooding", "water", { must: true }), nc("ground.landfill", "Landfill (historic and authorised)", "ground-soil")],
     checked: [{ dataset: "Authorised Landfill Site Boundaries, England (Environment Agency)", publisher: "Environment Agency" }], look_for: [] }).tobler_run;
-  const far = turf.destination([-2.9, 53.28], 12, 90).geometry.coordinates;
-  const near = turf.destination([-2.9, 53.28], 0.9, 90).geometry.coordinates;
+  const far = M.destination([-2.9, 53.28], 12, 90);
+  const near = M.destination([-2.9, 53.28], 0.9, 90);
   const looks = [];
   const atlas = async (tool, args) => {
     if (tool === "find_datasets") return /landfill/.test(args.text)
       ? { results: [{ id: "pws", title: "Permitted Waste Sites - Authorised Landfill Site Boundaries", publisher: "Environment Agency", publisher_type: "regulator", capabilities: ["query"], licence: "OGL" }] }
       : { results: [{ id: "rofsw", title: "Risk of Flooding from Surface Water Extent: 1 percent annual chance", publisher: "Defra Group", publisher_type: "central-gov", capabilities: ["query"], licence: "Open Government Licence" }] };
     looks.push(args);
-    const wide = turf.distance([args.bbox[0], args.bbox[1]], [args.bbox[2], args.bbox[3]]) > 20;
+    const wide = M.distanceKm([args.bbox[0], args.bbox[1]], [args.bbox[2], args.bbox[3]]) > 20;
     // Wide: 500 features in the server's order, the first one far off. Close: a few, nearest 400 m (900 m from the centre).
     const pt = (c) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: c } });
     return wide ? { returned: 500, features: Array.from({ length: 500 }, () => pt(far)) } : { returned: 3, features: [pt(near), pt(far), pt(near)] };

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
 import { samplePoints, waterDepth, vesselTraffic, seaLines, seaShort, trafficWord } from "../js/seavalues.js";
+import * as M from "../js/measure.js";
 
 const trusted = JSON.parse(readFileSync(new URL("../catalogue/trusted.json", import.meta.url), "utf8"));
 const { elevation: ELEV, traffic: TRAFFIC } = trusted.values;
@@ -49,7 +50,7 @@ assert.ok(pts.every((p) => turf.booleanPointInPolygon(p, box)));
 // Traffic: busiest sampled point near the site, its vessel types, and 2023 asked for explicitly.
 {
   const urls = [];
-  const site = turf.circle([1.5, 57.5], 1, { units: "kilometers" });
+  const site = M.circle([1.5, 57.5], 1);
   const fetchFn = async (url) => {
     urls.push(url);
     const layer = /LAYERS=([^&]+)/.exec(url)[1];

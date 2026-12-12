@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import * as turf from "../js/vendor/turf.js";
 import { osmAnswers, osmQuery, OSM_KINDS, elementGeometry } from "../js/osmchecks.js";
 import { readCatalogue } from "./catalogue.mjs";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
@@ -138,7 +139,7 @@ await test("minor roads: read in a 2 km box first, widened to the check's reach 
   const near = way(20, { highway: "unclassified", name: "Ryhall Lane" }, [[-0.445, 52.69], [-0.445, 52.70]]);
   const far = way(21, { highway: "track" }, [[-0.30, 52.69], [-0.30, 52.70]]);
   const query = (els) => async (q) => { boxes.push(q.match(/\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\);/).slice(1).map(Number)); return { elements: els }; };
-  const width = (b) => turf.distance([b[1], 52.695], [b[3], 52.695]);
+  const width = (b) => M.distanceKm([b[1], 52.695], [b[3], 52.695]);
   let got = await osmAnswers({ wants: new Map([["minor road", 20]]), site, query: query([near, far]) });
   assert.equal(boxes.length, 1, "one read: the small box found a road");
   assert.ok(width(boxes[0]) < 6, `small box, ${width(boxes[0]).toFixed(1)} km across`);

@@ -9,6 +9,7 @@
 import * as turf from "./vendor/turf.js";
 import { geometryDistanceKm } from "./datatools.js";
 import { samplePoints, elevationFrom, depthFrom } from "./elevation.js";
+import * as M from "./measure.js";
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -67,9 +68,9 @@ export async function vesselTraffic({ site, closeKm = 10, source, fetchFn = glob
   // Rings out from the site's edge (roughly: the centre's distance to the nearest side of its bounding box), at half the
   // read distance and the read distance, so every ring point is within it of the edge.
   const [w, s, e, n] = turf.bbox(site);
-  const reach = Math.min(50, ...[[w, centre[1]], [e, centre[1]], [centre[0], s], [centre[0], n]].map((c) => turf.distance(centre, c)));
+  const reach = Math.min(50, ...[[w, centre[1]], [e, centre[1]], [centre[0], s], [centre[0], n]].map((c) => M.distanceKm(centre, c)));
   const edge = site.geometry.type === "Point" ? 0 : reach;
-  for (const km of [closeKm / 2, closeKm]) for (let b = 0; b < 360; b += 30) ring.push(turf.destination(centre, edge + km, b).geometry.coordinates);
+  for (const km of [closeKm / 2, closeKm]) for (let b = 0; b < 360; b += 30) ring.push(M.destination(centre, edge + km, b));
   const pts = [...sitePts, ...ring];
   const all = await pool(pts.map((p) => () => read(source.layers.all, p)));
   if (all.failed === pts.length) return { traffic: null, evidence: [], checked: { ...base, result: "not checked", why: String(all.lastErr?.message || "no answer").slice(0, 160) } };
@@ -79,7 +80,7 @@ export async function vesselTraffic({ site, closeKm = 10, source, fetchFn = glob
   const siteMax = atSite.length ? atSite.reduce((a, b) => (b.v > a.v ? b : a)) : null;
   const busiest = got.reduce((a, b) => (b.v > a.v ? b : a));
   // Measured from the site's edge, like every other finding.
-  const busiestKm = busiest.site ? 0 : r1(geometryDistanceKm(site.geometry, { type: "Point", coordinates: busiest.p }) ?? turf.distance(centre, busiest.p));
+  const busiestKm = busiest.site ? 0 : r1(geometryDistanceKm(site.geometry, { type: "Point", coordinates: busiest.p }) ?? M.distanceKm(centre, busiest.p));
   // Vessel types at the busiest point near the site.
   const types = Object.entries(source.layers.types);
   const tv = await pool(types.map(([, layer]) => () => read(layer, busiest.p)));

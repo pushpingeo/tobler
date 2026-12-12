@@ -7,6 +7,7 @@
 import * as turf from "./vendor/turf.js";
 import { countriesTouched } from "./reference.js";
 import { geometryDistanceKm } from "./datatools.js";
+import * as M from "./measure.js";
 
 export const MARITIME_BOUNDARIES = {
   id: "9760b5061ea298eb", title: "Maritime Boundaries (v12, world, 2023)", publisher: "Flanders Marine Institute (VLIZ) - Marine Regions",
@@ -24,8 +25,8 @@ function clipToBox(f, box) {
 }
 const r2 = (v) => (v == null ? null : Math.round(v * 100) / 100);
 const grow = (b, km) => {
-  const dy = km / 111.32, dx = km / (111.32 * Math.max(0.1, Math.cos(((b[1] + b[3]) / 2) * Math.PI / 180)));
-  return [Math.max(-180, b[0] - dx), Math.max(-90, b[1] - dy), Math.min(180, b[2] + dx), Math.min(90, b[3] + dy)];
+  const [w, s, e, n] = M.boxKm(b, km);
+  return [Math.max(-180, w), s, Math.min(180, e), n];
 };
 
 // site: GeoJSON Feature (the footprint). Returns { evidence: [candidates], checked: [...] }, candidates shaped like

@@ -19,6 +19,7 @@ import { budgetRules, resolveDeductions, classMatches } from "../js/developable.
 import { BUDGET_RULE_IDS, BUDGET_ASSETS } from "../js/placetools.js";
 import { finishTurn, changedLine } from "../js/runreply.js";
 import { readCatalogue } from "./catalogue.mjs";
+import * as M from "../js/measure.js";
 // The plan comes first (plan step 2, 1 Dec): a first run of a skill on a place is held with what it would do, and
 // the card's button sends it. This is that button; anything that isn't a plan comes back as it is.
 const go = async (t, tool, input) => { const o = await t.exec(tool, input); if (o?.held !== "plan") return o; t.approvePending(input.place); return t.exec(tool, input); };
@@ -40,7 +41,7 @@ const ref = R.createReference(async (n) => JSON.parse(read(`../data/ref/${n}.jso
 
 const FIELD = [-3.95, 60.98];
 const square = G.squareAround(FIELD, 100, 0); // 10 km square
-const east = (km) => turf.destination(FIELD, 5 + km, 90).geometry.coordinates;
+const east = (km) => M.destination(FIELD, 5 + km, 90);
 
 // Fake atlas: pipelines (one inside, one 1.5 km out, one 30 km out), wrecks (2 km and 45 km), a failing heritage layer.
 const atlasCalls = [];
@@ -56,9 +57,9 @@ async function atlas(tool, args) {
   if (tool === "fetch_features" && (args.id === "pipe" || args.id === "c026fa004eab396c")) {
     const line = (a, b, name) => ({ type: "Feature", geometry: { type: "LineString", coordinates: [a, b] }, properties: { PIPE_NAME: name, Lease_Description: name } });
     return { returned: 3, features: [
-      line(FIELD, turf.destination(FIELD, 2, 0).geometry.coordinates, "Rosebank 9 inch Production flowline 1"),
-      line(east(1.5), turf.destination(east(1.5), 2, 0).geometry.coordinates, "West of Shetland Pipeline"),
-      line(east(30), turf.destination(east(30), 2, 0).geometry.coordinates, "Clair export"),
+      line(FIELD, M.destination(FIELD, 2, 0), "Rosebank 9 inch Production flowline 1"),
+      line(east(1.5), M.destination(east(1.5), 2, 0), "West of Shetland Pipeline"),
+      line(east(30), M.destination(east(30), 2, 0), "Clair export"),
     ] };
   }
   if (tool === "fetch_features" && args.id === "wreck") return { returned: 2, features: [
@@ -69,20 +70,20 @@ async function atlas(tool, args) {
   // Boundaries: a Faroe–UK treaty line 12 km west of the field, and one far away (an antimeridian line the box query
   // also returns). Baseline layers: one protected area 20 km north; the others answer empty.
   if (tool === "fetch_features" && args.id === "9760b5061ea298eb") return { returned: 2, features: [
-    { type: "Feature", geometry: { type: "LineString", coordinates: [turf.destination(FIELD, 17, -90).geometry.coordinates, turf.destination(turf.destination(FIELD, 17, -90), 30, 0).geometry.coordinates] },
+    { type: "Feature", geometry: { type: "LineString", coordinates: [M.destination(FIELD, 17, -90), M.destination(M.destination(FIELD, 17, -90), 30, 0)] },
       properties: { line_name: "Faeroe (Denmark) - United Kingdom", line_type: "Treaty", territory1: "Faeroe", sovereign1: "Denmark", territory2: "United Kingdom", sovereign2: "United Kingdom" } },
     { type: "Feature", geometry: { type: "LineString", coordinates: [[179, 65], [-179, 66]] }, properties: { line_name: "Russia - Alaska (United States)", line_type: "Treaty" } }] };
   if (tool === "fetch_features" && args.id === "154dfce48e32f9ee") return { returned: 1, features: [
-    { type: "Feature", geometry: turf.circle(turf.destination(FIELD, 28, 0).geometry.coordinates, 3).geometry, properties: { name: "Faroe-Shetland Sponge Belt", desig_eng: "Nature Conservation Marine Protected Area" } }] };
+    { type: "Feature", geometry: M.circle(M.destination(FIELD, 28, 0), 3).geometry, properties: { name: "Faroe-Shetland Sponge Belt", desig_eng: "Nature Conservation Marine Protected Area" } }] };
   // MARPOL's "North West European waters": a wide area the field lies within (around the site, not on it).
   if (tool === "fetch_features" && args.id === "751ddc65885f897d") return { returned: 1, features: [
     { type: "Feature", geometry: turf.bboxPolygon([-15, 48, 10, 64]).geometry, properties: { name: "North West European waters" } }] };
   // UK sites: JNCC's offshore layer holds SACs and MPAs together; NatureScot's SAC layer has the same SAC under its
   // own code field, so the check counts it once.
-  const wyville = turf.circle(turf.destination(FIELD, 40, -60).geometry.coordinates, 8).geometry;
+  const wyville = M.circle(M.destination(FIELD, 40, -60), 8).geometry;
   if (tool === "fetch_features" && args.id === "1d6371b702df0abc") return { returned: 2, features: [
     { type: "Feature", geometry: wyville, properties: { SITE_NAME: "Wyville Thomson Ridge", SITE_CODE: "UK0030354", SITE_STATU: "SAC" } },
-    { type: "Feature", geometry: turf.circle(turf.destination(FIELD, 28, 0).geometry.coordinates, 3).geometry, properties: { SITE_NAME: "Faroe-Shetland Sponge Belt", SITE_CODE: "UKNCMPA015", SITE_STATU: "NCMPA" } }] };
+    { type: "Feature", geometry: M.circle(M.destination(FIELD, 28, 0), 3).geometry, properties: { SITE_NAME: "Faroe-Shetland Sponge Belt", SITE_CODE: "UKNCMPA015", SITE_STATU: "NCMPA" } }] };
   if (tool === "fetch_features" && args.id === "7d382e1686a08bff") return { returned: 1, features: [
     { type: "Feature", geometry: wyville, properties: { NAME: "Wyville Thomson Ridge", PA_CODE: "UK0030354" } }] };
   if (tool === "fetch_features" && BASELINE_IDS.has(args.id)) return { returned: 0, features: [] };
@@ -201,7 +202,7 @@ await test("sealed run: each check to its own reach, brought-in layers to the fu
   assert.ok(fetches.filter(([, x]) => BASELINE_IDS.has(x.id)).every(([, x]) => x.limit === 500));
   // Each layer's wide fetch reaches out that far; a second, near fetch (site plus 2 km, fault 63) may follow when
   // something is near the site, for shapes fine enough to measure overlaps from.
-  const span = ([w, , e]) => turf.distance([w, FIELD[1]], [e, FIELD[1]]);
+  const span = ([w, , e]) => M.distanceKm([w, FIELD[1]], [e, FIELD[1]]);
   const byId = new Map();
   for (const [, a] of fetches.filter(([, x]) => !BASELINE_IDS.has(x.id))) byId.set(a.id, [...(byId.get(a.id) || []), span(a.bbox)]);
   for (const [id, spans] of byId) {
@@ -304,7 +305,7 @@ await test("a point site is screened as a footprint circle, and the run says so"
   const d = chooseAsset(table, { asset_type: "platform", offshore: true });
   const fp = footprintOf(turf.point(FIELD), d);
   assert.equal(fp.feature.geometry.type, "Polygon");
-  assert.ok(Math.abs(turf.area(fp.feature) / 1e6 - Math.PI * 0.25) < 0.02);
+  assert.ok(Math.abs(M.areaKm2(fp.feature) - Math.PI * 0.25) < 0.02);
   assert.match(fp.note, /0.5 km footprint/);
 });
 
@@ -832,7 +833,7 @@ await test("named field search: a national outline and a tracker's points both c
   const call = async (tool, a) => {
     if (tool === "find_datasets") return { matches: layers.length, results: layers };
     asked.push(a.id);
-    if (a.id === "L0") return { returned: 1, features: [{ type: "Feature", geometry: turf.circle([4.47, 4.37], 5).geometry, properties: { name: "Bonga Main" } }] };
+    if (a.id === "L0") return { returned: 1, features: [{ type: "Feature", geometry: M.circle([4.47, 4.37], 5).geometry, properties: { name: "Bonga Main" } }] };
     if (a.id === "L12") return { returned: 1, features: [{ type: "Feature", geometry: { type: "Point", coordinates: [4.61, 4.59] }, properties: { name: "Bonga North Oil and Gas Field (Nigeria)" } }] };
     return { returned: 0, features: [] };
   };
@@ -854,7 +855,7 @@ await test("inside the area only (asked for): fetches only inside, measures noth
   // box by 5 km on purpose, then keeps only lines within 0 km.)
   for (const [, a] of atlasCalls.filter(([t, x]) => t === "fetch_features" && x.bbox && x.id !== "9760b5061ea298eb")) {
     const [w, , e] = a.bbox;
-    assert.ok(turf.distance([w, FIELD[1]], [e, FIELD[1]]) < 12, `inside-only bbox: ${a.bbox}`);
+    assert.ok(M.distanceKm([w, FIELD[1]], [e, FIELD[1]]) < 12, `inside-only bbox: ${a.bbox}`);
   }
   const r = rec.tobler_run;
   assert.equal(r.extent, "inside");
@@ -1082,7 +1083,7 @@ await test("the contamination desk study: only its checks, at its own distances,
   const ukAtlas = async (tool, args) => {
     if (tool !== "fetch_features") return atlas(tool, args);
     asked.push(args.id);
-    if (args.id === "3a4c49302d01deb3") return { returned: 1, features: [F(turf.circle(turf.destination(C, 0.3, 0).geometry.coordinates, 0.05).geometry, { site_name: "Station Road tip", hld_ref: "EAHLD1" })] };
+    if (args.id === "3a4c49302d01deb3") return { returned: 1, features: [F(M.circle(M.destination(C, 0.3, 0), 0.05).geometry, { site_name: "Station Road tip", hld_ref: "EAHLD1" })] };
     if (args.id === "6c3e0babf56f294e") return { returned: 1, features: [F(turf.bboxPolygon([-1.1, 53.89, -1.06, 53.91]).geometry, { number: "2" })] };
     return { returned: 0, features: [] };
   };
@@ -1138,7 +1139,7 @@ await test("the desk study reads the historic maps (9 Dec): a label 100 m off is
   const C = [-1.08, 53.9];
   const yard = { name: "Old works", feature: G.squareAround(C, 0.04, 0), origin: { method: "drawn" } };
   const asked = [];
-  const label = turf.destination(C, 0.04 + 0.1, 180).geometry.coordinates; // about 100 m south of the site's edge
+  const label = M.destination(C, 0.04 + 0.1, 180); // about 100 m south of the site's edge
   const historicMaps = async ({ bbox }) => { asked.push(bbox); return { truncated: false, coverage: { sources_read: [{ source: "os_six_inch_2nd_labels", extent: "great_britain", complete: true }] }, credit: ["GB1900 (CC0)"],
     observations: [{ id: "gb1900-1", label: "Gas Works", category: "gas_works", concern: "high", status: "unknown", lon: label[0], lat: label[1], position_of: "label", accuracy_m: 150, source: "os_six_inch_2nd_labels", date_from: 1888, date_to: 1914,
       tile_layer: "https://mapseries-tilesets.s3.amazonaws.com/os/6inchsecond/{z}/{x}/{y}.png", tile_z: 16, tile_x: 32571, tile_y: 20970, identified_by: "label", reader: "volunteers", review: "unreviewed" }] }; };
@@ -1232,8 +1233,8 @@ await test("the UK pack on land: flood zones and farmland by share of the site, 
     if (args.id === "5ffe9c81924b8082") return { returned: 1, features: [F(half("west"), { flood_zone: "FZ3" })] };
     if (args.id === "5e7c583217c03078") return { returned: 2, features: [F(half("west"), { ALC_GRADE: "Grade 3a", JOB_NUMBER: "1" }), F(half("east"), { ALC_GRADE: "Grade 3b", JOB_NUMBER: "2" })] };
     if (args.id === "05ca97cc51458e33") return { returned: 1, features: [F(turf.bboxPolygon([-1.2, 53.8, -1.0, 54.0]).geometry, { IRZURL: "https://irz.geodata.org.uk/IRZ/step2.html?irzcode=0010000000000" })] };
-    if (args.id === "983f6d4fe0ad19b7") return { returned: 2, features: [F({ type: "Point", coordinates: turf.destination(C, 0.6, 90).geometry.coordinates }, { Name: "Church of St Mary", ListEntry: "1001", Grade: "I" }),
-      F({ type: "Point", coordinates: turf.destination(C, 1.8, 0).geometry.coordinates }, { Name: "Barn", ListEntry: "1002", Grade: "II" })] };
+    if (args.id === "983f6d4fe0ad19b7") return { returned: 2, features: [F({ type: "Point", coordinates: M.destination(C, 0.6, 90) }, { Name: "Church of St Mary", ListEntry: "1001", Grade: "I" }),
+      F({ type: "Point", coordinates: M.destination(C, 1.8, 0) }, { Name: "Barn", ListEntry: "1002", Grade: "II" })] };
     return { returned: 0, features: [] };
   };
   const profile = JSON.parse(read("../catalogue/industries/energy.json"));
@@ -1259,7 +1260,7 @@ await test("the UK pack on land: flood zones and farmland by share of the site, 
   assert.match(first, /Water:\n- \[water\.flood-zones\] Flood zones \(rivers and sea\) \(must\): on the site: Flood Zone 3 \(50%\)/);
   assert.match(first, /Natural England's wording, Wind and Solar: /);
   // Class layers and listed buildings were fetched only to their own reach, not the 20 km wider band.
-  const widthKm = (b) => turf.distance([b[0], C[1]], [b[2], C[1]]);
+  const widthKm = (b) => M.distanceKm([b[0], C[1]], [b[2], C[1]]);
   for (const id of ["5ffe9c81924b8082", "5e7c583217c03078", "983f6d4fe0ad19b7"]) {
     const a = asked.find((x) => x.id === id);
     assert.ok(a && widthKm(a.bbox) < 6, `${id} fetched to its own reach (${a && widthKm(a.bbox).toFixed(1)} km across)`);
@@ -1435,7 +1436,7 @@ await test("the developable area: the skill's rules for the asset type, the chec
   assert.match(osmAsked, /way\["building"\]/);
   // Shapes for the map and the headline for the analyst: names and numbers, never coordinates.
   const net = rec.features.find((f) => f.properties.role === "budget" && f.properties.part === "net");
-  near(turf.area(net) / 1e4, b.net_ha, 0.5);
+  near(M.areaKm2(net) * 100, b.net_ha, 0.5);
   assert.ok(rec.features.some((f) => f.properties.part === "taken" && f.properties.deduction === "nature-sites"));
   assert.equal(head.net_ha, b.net_ha);
   assert.ok(!/\[\s*-?\d+\.\d+\s*,\s*-?\d+\.\d+\s*\]/.test(JSON.stringify(head)), "no coordinates in the headline");
@@ -1550,7 +1551,7 @@ await test("the sealed screen (26 Nov): one judgement with no tools, then the at
   // A yes: fetched out to the run's wider band, kept with its source, on the record; the reply is code's.
   const got = await t.exec("bring_in_layers", { run: "R1", layers: [item.id] });
   // Wide fetches only: a near fetch (site plus 2 km, fault 63) can follow when a wreck is near the site.
-  const wideBox = ([w, s, e]) => turf.distance([w, s], [e, s]) > 20;
+  const wideBox = ([w, s, e]) => M.distanceKm([w, s], [e, s]) > 20;
   const fetched = atlasCalls.filter(([tool, a]) => tool === "fetch_features" && a.id === "wreck" && wideBox(a.bbox));
   assert.equal(fetched.length, 2, "the look before the offer, then the fetch on the yes");
   assert.equal(got.added[0].within_km, 50);
@@ -1780,7 +1781,7 @@ await test("the entity, step 2: a check's features join the evidence by candidat
 
 await test("the entity, step 3, end to end: two parcels of one site with their own publisher ids are two map pins and still one count", async () => {
   // Before, the evidence key was title, name and distance: two parcels both on the site were one pin.
-  const parcel = (bearing, id) => ({ ...G.squareAround(turf.destination(FIELD, 1, bearing).geometry.coordinates, 0.04, 0), properties: { OBJECTID: id, NAME: "Moss of Test" } });
+  const parcel = (bearing, id) => ({ ...G.squareAround(M.destination(FIELD, 1, bearing), 0.04, 0), properties: { OBJECTID: id, NAME: "Moss of Test" } });
   const PARCELS = [parcel(90, 1), parcel(270, 2)];
   const sssiAtlas = async (tool, args) => (tool === "fetch_features" && args.id === "sssi" ? { returned: PARCELS.length, features: PARCELS } : atlas(tool, args));
   const rec = { title: "SSSIs (test)", publisher: "NatureScot", licence: "Open Government Licence v3.0", as_of: "2026-12-08" };
@@ -1915,7 +1916,7 @@ await test("the entity, step 3: re-assess lines keep the nearest ref whatever or
 await test("the entity, step 4: every answer has a query id; evidence rows say every answer that held them; a check's features carry an entity id", async () => {
   // Two parcels of one site, read by two checks by different name fields: two answers (one per name field), one row
   // per parcel holding both queries, and each check's one feature standing for both parcels.
-  const parcel = (bearing, id) => ({ ...G.squareAround(turf.destination(FIELD, 1, bearing).geometry.coordinates, 0.04, 0), properties: { OBJECTID: id, NAME: "Moss of Test", CODE: "SSSI 9" } });
+  const parcel = (bearing, id) => ({ ...G.squareAround(M.destination(FIELD, 1, bearing), 0.04, 0), properties: { OBJECTID: id, NAME: "Moss of Test", CODE: "SSSI 9" } });
   const PARCELS = [parcel(90, 2), parcel(270, 1)];
   const sssiAtlas = async (tool, args) => (tool === "fetch_features" && args.id === "sssi" ? { returned: PARCELS.length, features: PARCELS } : atlas(tool, args));
   const rec = { title: "SSSIs (test)", publisher: "NatureScot", licence: "Open Government Licence v3.0", as_of: "2026-12-08" };
@@ -1949,7 +1950,7 @@ await test("the entity, step 4: every answer has a query id; evidence rows say e
 });
 
 await test("the entity, step 5: one site in three parcels: one count, three pins, one analyst line, every part a fid, a flag citing parts cites it once", async () => {
-  const parcel = (bearing, id) => ({ ...G.squareAround(turf.destination(FIELD, 1, bearing).geometry.coordinates, 0.04, 0), properties: { OBJECTID: id, NAME: "Moss of Test", CODE: "S9" } });
+  const parcel = (bearing, id) => ({ ...G.squareAround(M.destination(FIELD, 1, bearing), 0.04, 0), properties: { OBJECTID: id, NAME: "Moss of Test", CODE: "S9" } });
   const PARCELS = [parcel(90, 1), parcel(180, 2), parcel(270, 3)];
   const sssiAtlas = async (tool, args) => (tool === "fetch_features" && args.id === "sssi" ? { returned: PARCELS.length, features: PARCELS } : atlas(tool, args));
   const rec = { title: "SSSIs (test)", publisher: "NatureScot", licence: "Open Government Licence v3.0", as_of: "2026-12-08" };

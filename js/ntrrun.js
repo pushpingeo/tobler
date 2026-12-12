@@ -44,6 +44,7 @@ import { budgetRules, resolveDeductions, reachByCheck, classMatches, budgetSumma
 import { placeRole, coverageIn, whereText, applySearchArea, reword, sameShape, SEARCH_BAND, SEARCH_NOTE } from "./siterole.js";
 import { presentationCrs } from "./presentation.js";
 import { skillReady } from "./skillref.js";
+import * as M from "./measure.js";
 
 // The band for a piece of evidence: a wide area the site lies within is "around the site", not "on site".
 export const AROUND = "around the site";
@@ -107,7 +108,7 @@ const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").tr
 // belongs to the place); lines and areas as they are. asset: { footprint_km, label }.
 export function footprintOf(feature, asset) {
   if (feature.geometry.type !== "Point") return { feature, note: null };
-  const f = turf.circle(feature.geometry.coordinates, asset.footprint_km, { units: "kilometers", steps: 48 });
+  const f = M.circle(feature.geometry.coordinates, asset.footprint_km, { steps: 48 });
   return { feature: { type: "Feature", properties: {}, geometry: f.geometry }, note: `a point, screened as a ${asset.footprint_km} km footprint round it (default for ${/^(a|an) /.test(asset.label) ? asset.label : `a ${asset.label}`})` };
 }
 
@@ -446,7 +447,7 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
   const screenPlace = { name: site.name, feature: fp.feature, origin: site.origin, status: "accepted", edits: [] };
   const evidence = [];
   const seen = new Map();
-  const siteKm2 = isArea(fp.feature) ? turf.area(fp.feature) / 1e6 : 0;
+  const siteKm2 = isArea(fp.feature) ? M.areaKm2(fp.feature) : 0;
   // What the site is: a point is screened on a default footprint, which stands in for an outline nobody has, so it's a
   // search area too; an area is whatever make_place recorded (js/siterole.js).
   const role = site.feature.geometry.type === "Point"
@@ -1177,12 +1178,12 @@ export async function settleRecord(run) {
       },
       ...(Object.keys(seaVals).length ? { sea: seaVals } : {}),
       ...(elevation ? { elevation: { ...elevation, ...(elevSig ? { significance: elevSig } : {}) } } : {}),
-      extent: inside ? "inside" : "around", reach: reachRec, fetched_to_km: reach, assessed_within_km: reach, presentation_crs,
+      extent: inside ? "inside" : "around", reach: reachRec, fetched_to_km: reach, assessed_within_km: reach, presentation_crs, measure: M.MEASURE,
       method: inside
-        ? "Inside the area only, at the person's request: features inside the area or touching its edge (distance 0), great-circle on a sphere from WGS84 coordinates (within about 0.3% of the ellipsoid); the surroundings weren't fetched. Coordinates WGS84 (EPSG:4326)."
+        ? `Inside the area only, at the person's request: features inside the area or touching its edge (distance 0), ${M.DISTANCE_WORDS} from WGS84 coordinates; the surroundings weren't fetched. Coordinates WGS84 (EPSG:4326).`
         : searchArea
-          ? "The site's outline wasn't found, so it was screened as a search area: features inside it are reported by the share of it they cover (overlay in a Lambert azimuthal equal-area projection centred on it), not as on site; under 10% covered is low confidence, 10% or more isn't capped, and points or lines inside are medium. Distances outside it great-circle on a sphere from WGS84 coordinates (within about 0.3% of the ellipsoid), measured from its edge; each check fetched once, out to its own reach. Coordinates WGS84 (EPSG:4326)."
-          : "Distances great-circle on a sphere from WGS84 coordinates (within about 0.3% of the ellipsoid), measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326).",
+          ? `The site's outline wasn't found, so it was screened as a search area: features inside it are reported by the share of it they cover (overlay in a Lambert azimuthal equal-area projection centred on it), not as on site; under 10% covered is low confidence, 10% or more isn't capped, and points or lines inside are medium. Distances outside it ${M.DISTANCE_WORDS} from WGS84 coordinates, measured from its edge; each check fetched once, out to its own reach. Coordinates WGS84 (EPSG:4326).`
+          : `Distances ${M.DISTANCE_WORDS} from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326).`,
       flags, checked, data_gaps: [...(Array.isArray(parsed.json?.data_gaps) ? parsed.json.data_gaps.map(String) : []), ...traced.not_raised.map(notRaisedGap)],
       ...(traced.not_raised.length ? { not_raised: traced.not_raised } : {}),
       ...(brought.length ? { brought_in: brought } : {}),

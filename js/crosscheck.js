@@ -9,6 +9,7 @@
 import * as turf from "./vendor/turf.js";
 import { createEpsgTools } from "./epsgtools.js";
 import { ellipsoidalOf, definitionOf } from "./presentation.js";
+import * as M from "./measure.js";
 
 export const SKIP_MATCH_M = 5; // within this of the unshifted position: the service skipped the shift
 export const AGREE_MIN_M = 5; // two valid transformations can differ by a few metres (Helmert against OSTN15)
@@ -16,7 +17,7 @@ export const AGREE_MIN_M = 5; // two valid transformations can differ by a few m
 let lib = null;
 const loadProj4 = async () => (lib ||= (await import("./vendor/fileread.js")).proj4);
 
-const metres = (a, b) => turf.distance(a, b, { units: "kilometers" }) * 1000;
+const metres = (a, b) => M.distanceKm(a, b) * 1000;
 const r2 = (x) => Math.round(x * 100) / 100;
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; };
 

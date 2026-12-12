@@ -7,6 +7,7 @@ import { osmRows } from "./identity.js";
 import * as turf from "./vendor/turf.js";
 import { geometryDistanceKm } from "./datatools.js";
 import { relationFields, relationFieldsAll } from "./relation.js";
+import * as M from "./measure.js";
 
 // The kinds a check can ask for (catalogue/config/checks.json "osm"). sel: Overpass selectors (the bbox is added);
 // match: the same rule on a feature's tags, to sort one combined answer back into kinds; name: a fallback name.
@@ -62,9 +63,7 @@ const kv = (v) => String(v).split(";").map((x) => (+x >= 1000 ? `${Math.round(+x
 
 // The box a site's edge grown by km covers (degrees, roomy: the distances are measured properly afterwards).
 export function grownBox(feature, km) {
-  const [w, s, e, n] = turf.bbox(feature);
-  const lat = (s + n) / 2, dy = km / 110.574, dx = km / (111.32 * Math.max(0.05, Math.cos((lat * Math.PI) / 180)));
-  return [w - dx, Math.max(-90, s - dy), e + dx, Math.min(90, n + dy)];
+  return M.boxKm(turf.bbox(feature), km);
 }
 
 // One Overpass query for several kinds: ways with their shapes, relations by their centre (a hospital mapped as a

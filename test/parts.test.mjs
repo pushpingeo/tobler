@@ -4,22 +4,23 @@
 import assert from "node:assert/strict";
 import * as turf from "../js/vendor/turf.js";
 import * as R from "../js/reference.js";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("ok", name); };
 
 // A square of side `km` with its south-west corner at [lon, lat] (near Lairg, 58° N).
 const square = (lon, lat, km) => {
-  const e = turf.destination([lon, lat], km, 90).geometry.coordinates[0];
-  const n = turf.destination([lon, lat], km, 0).geometry.coordinates[1];
+  const e = M.destination([lon, lat], km, 90)[0];
+  const n = M.destination([lon, lat], km, 0)[1];
   return [[[lon, lat], [e, lat], [e, n], [lon, n], [lon, lat]]];
 };
 const multi = (...parts) => ({ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: parts } });
-const eastOf = (lon, lat, km) => turf.destination([lon, lat], km, 90).geometry.coordinates[0];
+const eastOf = (lon, lat, km) => M.destination([lon, lat], km, 90)[0];
 
 test("two parts: sizes largest first and the edge-to-edge gap", () => {
   const a = square(-4.4, 58.0, 1);
-  const bLon = eastOf(turf.destination([-4.4, 58.0], 1, 90).geometry.coordinates[0], 58.0, 2.7);
+  const bLon = eastOf(M.destination([-4.4, 58.0], 1, 90)[0], 58.0, 2.7);
   const p = R.partsOf(multi(square(bLon, 58.0, 0.5), a));
   assert.equal(p.count, 2);
   assert.ok(Math.abs(p.areas_km2[0] - 1) < 0.01 && Math.abs(p.areas_km2[1] - 0.25) < 0.01, JSON.stringify(p));

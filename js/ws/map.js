@@ -25,6 +25,7 @@ import { setSheet } from "./sheet.js";
 import { mapCredits } from "../attribution.js";
 import { startViewFor, browserTimeZone } from "../startview.js";
 import { shapeMeasure, measureText, labelAt } from "../measures.js";
+import * as M from "../measure.js";
 export const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
 
 // ---- map ---------------------------------------------------------------------------
@@ -550,7 +551,7 @@ async function drawRings(place, kms = null) {
   let offshore = false;
   if (!kms) { try { offshore = !!(await R.describe(ref, place)).offshore; } catch { /* reference not loaded */ } }
   const rings = (kms || ringDistances(offshore)).map((km) => {
-    const b = turf.buffer(place, km, { units: "kilometers", steps: 32 });
+    const b = M.buffer(place, km, { steps: 32 });
     const line = turf.polygonToLine(b);
     const f = line.type === "FeatureCollection" ? line.features[0] : line;
     f.properties = { label: U.ringText(km) };
@@ -864,7 +865,7 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
   const inside = r.extent === "inside" || W.findingLimit === 0 || !!r.budget;
   // Fit to the middle of the reach (an old run's close band), not the furthest ring: a wind farm's 45 km would lose the site.
   const fitKm = isLegacy(r) ? r.distances.close : Math.min(runFurthest(r), 5);
-  if (fit) map.fitBounds(turf.bbox(inside ? site : turf.buffer(site, Math.max(fitKm, 1), { units: "kilometers", steps: 16 })), { padding: fitPadding(), maxZoom: 13, ...(instant ? { duration: 0 } : {}) });
+  if (fit) map.fitBounds(turf.bbox(inside ? site : M.buffer(site, Math.max(fitKm, 1), { steps: 16 })), { padding: fitPadding(), maxZoom: 13, ...(instant ? { duration: 0 } : {}) });
   paintTree();
 }
 
@@ -892,7 +893,7 @@ export function paintMask() {
 const reachShapes = new Map();
 function reachShape(id, site, km) {
   const key = `${id}:${km}`;
-  if (!reachShapes.has(key)) { if (reachShapes.size > 60) reachShapes.clear(); reachShapes.set(key, turf.buffer(site, km, { units: "kilometers", steps: 32 })); }
+  if (!reachShapes.has(key)) { if (reachShapes.size > 60) reachShapes.clear(); reachShapes.set(key, M.buffer(site, km, { steps: 32 })); }
   return reachShapes.get(key);
 }
 // The world with the site cut out. MapLibre tells holes from outer rings by winding, so holes go clockwise.

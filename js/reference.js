@@ -4,6 +4,7 @@
 import * as turf from "./vendor/turf.js";
 import { nearestKm } from "./nearness.js";
 import { REGION_FILES } from "./regionfiles.js";
+import * as M from "./measure.js";
 
 export const REF_LAYERS = ["countries", "coastline", "places", "rivers", "lakes"]; // and towns/, loaded by cell
 
@@ -36,8 +37,8 @@ export const SCALES = {
 export function extentKm(feature) {
   const [w, s, e, n] = turf.bbox(feature);
   const midLat = (s + n) / 2;
-  const across = turf.distance([w, midLat], [e, midLat]);
-  const down = turf.distance([w, s], [w, n]);
+  const across = M.distanceKm([w, midLat], [e, midLat]);
+  const down = M.distanceKm([w, s], [w, n]);
   return Math.max(across, down);
 }
 
@@ -52,8 +53,8 @@ export function deduceScale(feature) {
 // From the map view: how wide the visible map is, [west, south, east, north] in degrees.
 export function viewKm([w, s, e, n]) {
   const midLat = Math.max(-85, Math.min(85, (s + n) / 2));
-  const across = (Math.min(e - w, 360) / 360) * 40075 * Math.cos((midLat * Math.PI) / 180);
-  const down = turf.distance([0, Math.max(-85, s)], [0, Math.min(85, n)]);
+  const across = Math.min(e - w, 360) * M.degreeKm(midLat).lon;
+  const down = M.distanceKm([0, Math.max(-85, s)], [0, Math.min(85, n)]);
   return Math.min(across, down) || Math.max(across, down);
 }
 
@@ -70,10 +71,10 @@ export function measure(feature) {
   const g = feature.geometry;
   const out = { type: g.type, centroid: turf.centroid(feature).geometry.coordinates.map((v) => round(v, 5)) };
   if (g.type === "Polygon" || g.type === "MultiPolygon") {
-    out.area_km2 = round(turf.area(feature) / 1e6, 3);
-    out.perimeter_km = round(turf.length(outline(feature)), 2);
+    out.area_km2 = round(M.areaKm2(feature), 3);
+    out.perimeter_km = round(M.lengthKm(outline(feature)), 2);
   }
-  if (g.type === "LineString" || g.type === "MultiLineString") out.length_km = round(turf.length(feature), 2);
+  if (g.type === "LineString" || g.type === "MultiLineString") out.length_km = round(M.lengthKm(feature), 2);
   if (g.type !== "Point") out.extent_km = round(extentKm(feature), 2);
   return out;
 }
@@ -138,11 +139,11 @@ export function countrySplit(countries, feature, { minShare = 0.02, grid = 30 } 
 
 // Distance in km from a point to the nearest coastline. Searches lines whose boxes are close enough first.
 export function coastDistanceKm(coastline, lonlat) {
-  const kmPerDegLat = 111.32;
+  const k = M.degreeKm(lonlat[1]);
   const scored = coastline.features.map((f) => {
     const [w, s, e, n] = f.bbox;
-    const dx = Math.max(w - lonlat[0], 0, lonlat[0] - e) * kmPerDegLat * Math.cos((lonlat[1] * Math.PI) / 180);
-    const dy = Math.max(s - lonlat[1], 0, lonlat[1] - n) * kmPerDegLat;
+    const dx = Math.max(w - lonlat[0], 0, lonlat[0] - e) * k.lon;
+    const dy = Math.max(s - lonlat[1], 0, lonlat[1] - n) * M.degreeKm(0).lat;
     return { f, lower: Math.hypot(dx, dy) * 0.95 };
   }).sort((a, b) => a.lower - b.lower);
   let best = Infinity;
@@ -151,7 +152,7 @@ export function coastDistanceKm(coastline, lonlat) {
     const lines = f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates;
     for (const c of lines) {
       if (c.length < 2) continue;
-      const d = turf.pointToLineDistance(lonlat, turf.lineString(c), { units: "kilometers" });
+      const d = M.pointToLineKm(lonlat, turf.lineString(c));
       if (d < best) best = d;
     }
   }
@@ -162,7 +163,7 @@ export function coastDistanceKm(coastline, lonlat) {
 export function nearestPlaces(places, lonlat, { n = 3, minPop = 0, maxKm = Infinity } = {}) {
   return places
     .filter((p) => p.pop >= minPop)
-    .map((p) => ({ ...p, km: turf.distance(lonlat, [p.lon, p.lat]) }))
+    .map((p) => ({ ...p, km: M.distanceKm(lonlat, [p.lon, p.lat]) }))
     .filter((p) => p.km <= maxKm)
     .sort((a, b) => a.km - b.km)
     .slice(0, n)
@@ -187,17 +188,17 @@ export async function nearestTowns(ref, lonlat, { n = 3, minPop = 0 } = {}) {
     if (!index.cells[key]) return;
     for (const t of await ref.get(`towns/${key}`)) {
       if (t.pop < minPop) continue;
-      found.push({ name: t.name, country: t.country, pop: t.pop, km: turf.distance(lonlat, [t.lon, t.lat]) });
+      found.push({ name: t.name, country: t.country, pop: t.pop, km: M.distanceKm(lonlat, [t.lon, t.lat]) });
     }
   };
   // The least distance from the point to a cell, in km (a lower bound: a degree of longitude at the cell's
   // nearest latitude, never less than the point's own).
   const cellKm = (x, y) => {
     const w = x * deg - 180, s = y * deg - 90;
-    const dLat = Math.max(s - lat, 0, lat - (s + deg)) * 110.57;
+    const dLat = Math.max(s - lat, 0, lat - (s + deg)) * M.degreeKm(0).lat; // the shortest degree of latitude
     const nearLat = Math.max(s, Math.min(lat, s + deg));
     const dLon = Math.max(w - lon, 0, lon - (w + deg));
-    return Math.hypot(dLat, Math.min(dLon, 360 - dLon) * 111.32 * Math.cos((Math.max(Math.abs(nearLat), 0) * Math.PI) / 180) * 0.99);
+    return Math.hypot(dLat, Math.min(dLon, 360 - dLon) * M.degreeKm(nearLat).lon * 0.99);
   };
   await load(cx, cy);
   for (let ring = 1; ring <= 2; ring++) {
@@ -297,7 +298,7 @@ export function partsOf(feature) {
   if (g?.type !== "MultiPolygon" || g.coordinates.length < 2) return null;
   if (partsCache.has(g)) return partsCache.get(g);
   const polys = g.coordinates.map((c) => ({ type: "Polygon", coordinates: c }));
-  const areas = polys.map((p) => turf.area({ type: "Feature", properties: {}, geometry: p }) / 1e6);
+  const areas = polys.map((p) => M.areaKm2({ type: "Feature", properties: {}, geometry: p }));
   const out = { count: polys.length, areas_km2: [...areas].sort((a, b) => b - a).slice(0, 5).map((a) => round(a, 3)), smallest_km2: round(Math.min(...areas), 3) };
   if (polys.length <= MAX_GAP_PARTS) {
     const near = polys.map(() => Infinity);

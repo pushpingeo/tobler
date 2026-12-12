@@ -8,6 +8,7 @@ import { buildMessages, runTurn, resultFor } from "../js/converse.js";
 import { skillMethod, isSkillMarker } from "../js/skillref.js";
 import { BLOCK_REF, findFeaturesNear, searchAnchors, settlementNear, REVERSE_CALL_MS } from "../js/gazetteer.js";
 import { rateConfidence, runCheck } from "../js/confidence.js";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
@@ -117,8 +118,8 @@ await test("make_place builds a 3 km² square on the anchor and records how", as
   const id = r.candidates.find((x) => x.name === "JACKDAW").id;
   const out = await t.exec("make_place", { anchor: id, shape: "square", area_km2: 3, words: "a 3 km² block around Jackdaw", match: "named_place", reason: "NSTA platform matched by name" });
   assert.equal(out.place, "Area 1");
-  near(host.list[0].feature && turf.area(host.list[0].feature) / 1e6, 3, 0.01, "area");
-  near(turf.distance(turf.centroid(host.list[0].feature), [2.37924, 56.90038]), 0, 0.01, "centred on the platform (km)");
+  near(host.list[0].feature && M.areaKm2(host.list[0].feature), 3, 0.01, "area");
+  near(M.distanceKm(turf.centroid(host.list[0].feature), [2.37924, 56.90038]), 0, 0.01, "centred on the platform (km)");
   assert.equal(host.list[0].origin.anchor.source.publisher, "North Sea Transition Authority");
   assert.equal(out.offshore, true);
   // The person asked for this square round the platform: their area, not a search area.
@@ -155,9 +156,9 @@ await test("offset and circle", async () => {
   const id = r.candidates.find((x) => x.name === "JACKDAW").id;
   await t.exec("make_place", { anchor: id, shape: "circle", radius_km: 2, offset_km: 10, bearing_deg: 0, words: "2 km circle 10 km north of Jackdaw", match: "settlement_or_region", reason: "offset from a single anchor" });
   const c = turf.centroid(host.list[0].feature).geometry.coordinates;
-  near(turf.distance(c, [2.37924, 56.90038]), 10, 0.05, "10 km away");
-  near(turf.bearing([2.37924, 56.90038], c), 0, 1, "to the north");
-  near(turf.area(host.list[0].feature) / 1e6, Math.PI * 4, 0.1, "area of a 2 km circle");
+  near(M.distanceKm(c, [2.37924, 56.90038]), 10, 0.05, "10 km away");
+  near(M.bearing([2.37924, 56.90038], c), 0, 1, "to the north");
+  near(M.areaKm2(host.list[0].feature), Math.PI * 4, 0.1, "area of a 2 km circle");
 });
 
 await test("offer_choices passes the candidates and the recommendation to the page", async () => {
@@ -282,7 +283,7 @@ await test("confidence is worked out from the evidence, not chosen", async () =>
   assert.equal(rateConfidence({ cand: village, match: "named_place", shape: "circle" }).confidence, "high", "the person asked for the village itself");
   assert.equal(rateConfidence({ cand: wd, match: "name_only", shape: "point" }).confidence, "low");
   // Checks: distance within max(3 km, 35%); direction from the site within 45°.
-  const site = [0, 0], east25 = { lonlat: turf.destination(site, 25, 90).geometry.coordinates, name: "X" };
+  const site = [0, 0], east25 = { lonlat: M.destination(site, 25, 90), name: "X" };
   assert.equal(runCheck(site, east25, { expected_km: 25, direction: "E" }).pass, true);
   assert.equal(runCheck(site, east25, { expected_km: 30, direction: "ENE" }).pass, true);
   assert.equal(runCheck(site, east25, { expected_km: 80, direction: "E" }).pass, false);
@@ -483,7 +484,7 @@ await test("a site from an atlas candidate is that feature fetched again for its
     const r = await t.exec("find_place", { query: "OML 145", kind: "licence block or concession", area: "Nigeria" });
     host.ref = ref;
     const out = await t.exec("make_place", { anchor: r.candidates[0].id, shape: "feature", words: "OML 145", match: "named_place", reason: "x" });
-    near(turf.area(host.list[0].feature), turf.area(coarse), 1, "falls back to what it has");
+    near(M.areaKm2(host.list[0].feature) * 1e6, M.areaKm2(coarse) * 1e6, 1, "falls back to what it has");
     assert.equal(host.list[0].origin.outline_detail.refetched, false);
     assert.match(out.how, /simplified to suit the search area/, "and says so");
   }

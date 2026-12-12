@@ -13,6 +13,7 @@ import { host } from "./host.js";
 import { fileGeodesy, openSiteFile, showFileCard } from "./sitefile.js";
 import { el, note, sessionLog } from "./chat.js";
 import { expandSheet } from "./sheet.js";
+import * as M from "../measure.js";
 
 // ---- a site from a map or feature service (26 Nov; claude/site-from-service-spec.md) -----------------------------
 // The person pastes an ArcGIS REST address. It doesn't go to the analyst: a panel opens with the service drawn in it,
@@ -212,7 +213,7 @@ async function useServicePicks() {
   const made = built.map((b) => host.addPlace({ ...b, origin: SV.serviceOrigin(b.origin, meta), status: "accepted" }));
   const p = made[0];
   const reply = el("div", null, "msg analyst");
-  reply.append(el("p", `Site set from ${meta.secured ? "your organisation's service" : S.svc.host}, layer ${meta.layer}: ${p.name} (${/Polygon/.test(p.feature.geometry.type) ? U.area(turf.area(p.feature) / 1e6) : "a point"}${picks.length > 1 ? `, ${picks.length} features joined` : ""}${p.origin.buffer_m ? `, ${p.origin.buffer_m} m round ${picks.length > 1 ? "them" : "it"}` : ""}). Coordinates: ${p.origin.crs?.how || "as given"}${meta.serverConverted ? "; converted to WGS 84 by the service itself, because Tobler couldn't convert its own coordinates: check the outline against the map" : ""}. The service isn't kept. Ask me to screen it when you're ready.`));
+  reply.append(el("p", `Site set from ${meta.secured ? "your organisation's service" : S.svc.host}, layer ${meta.layer}: ${p.name} (${/Polygon/.test(p.feature.geometry.type) ? U.area(M.areaKm2(p.feature)) : "a point"}${picks.length > 1 ? `, ${picks.length} features joined` : ""}${p.origin.buffer_m ? `, ${p.origin.buffer_m} m round ${picks.length > 1 ? "them" : "it"}` : ""}). Coordinates: ${p.origin.crs?.how || "as given"}${meta.serverConverted ? "; converted to WGS 84 by the service itself, because Tobler couldn't convert its own coordinates: check the outline against the map" : ""}. The service isn't kept. Ask me to screen it when you're ready.`));
   $("conversation").append(reply);
   expandSheet();
   reply.scrollIntoView({ block: "end", behavior: "smooth" });

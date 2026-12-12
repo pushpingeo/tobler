@@ -12,6 +12,7 @@
 // Later (with slope, for area discounting): Copernicus GLO-30 as a grid, read through the Worker.
 import * as turf from "./vendor/turf.js";
 import { M_PER } from "./units.js";
+import * as M from "./measure.js";
 
 const UNIT_TO_M = { m: 1, metre: 1, meter: 1, metres: 1, ft: M_PER.ft, feet: M_PER.ft };
 
@@ -35,7 +36,7 @@ export function samplePoints(feature, n = 25) {
     const segs = [];
     let total = 0;
     for (const line of lines) for (let i = 1; i < line.length; i++) {
-      const km = turf.distance(line[i - 1], line[i]);
+      const km = M.distanceKm(line[i - 1], line[i]);
       segs.push({ a: line[i - 1], b: line[i], start: total, km });
       total += km;
     }
@@ -91,7 +92,7 @@ export async function elevationOver({ feature, source, fetchFn = globalThis.fetc
     const vals = got.map((x) => x.m);
     const cells = got.map((x) => x.res).filter((x) => x > 0);
     // Cell size: services in degrees (NOAA, the EEA's EMODnet copy) or in metres (England's lidar, USGS 3DEP).
-    const cellM = (v) => (source.resolution_units === "m" ? v : v * 111320);
+    const cellM = (v) => (source.resolution_units === "m" ? v : v * M.degreeKm(pts[0]?.[1] ?? 0).lat * 1000);
     const rasters = [...new Set(got.map((x) => x.raster).filter(Boolean))].slice(0, 4);
     const elevation = {
       convention: "metres, positive up, relative to sea level",

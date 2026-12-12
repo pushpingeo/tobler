@@ -22,6 +22,7 @@ import { searchAnchors, searchNominatim, searchNaturalEarth, searchWikidata, fin
 import { parseCoordinates, formatLatLon } from "./coords.js";
 import { shapeMeasure, between, lineText } from "./measures.js";
 import { maxOf } from "./arrays.js";
+import * as M from "./measure.js";
 
 // What didn't answer in a find_place search (fault 28), as short lines: the name searches that failed, the catalogue's
 // layer search, and catalogue layers that failed or were too slow. Code decides; the analyst only reports it.
@@ -548,7 +549,7 @@ export function createPlaceTools(host) {
           if (b[2] - b[0] > 180) {
             // Crosses the date line or has far-flung parts (USA, Russia, Fiji, New Zealand): use the largest part.
             const parts = hit.flatMap((f) => (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates.map((c) => turf.polygon(c)) : [f]));
-            const big = parts.reduce((a, x) => (turf.area(x) > turf.area(a) ? x : a));
+            const big = parts.reduce((a, x) => (M.areaKm2(x) * 1e6 > M.areaKm2(a) * 1e6 ? x : a));
             b = turf.bbox(big); note = " (main part only)";
           }
           return { bbox: [b[0] - 2.5, b[1] - 2.5, b[2] + 2.5, b[3] + 2.5].map((v, i) => round(Math.max(Math.min(v, i % 2 ? 85 : 180), i % 2 ? -85 : -180), 3)), label: `${hit[0].properties.name} and its waters${note}` };
@@ -692,7 +693,7 @@ export function createPlaceTools(host) {
         if (seen.has(k)) return false; seen.add(k); return true;
       });
       const list = [...typed, ...results].map((c) => {
-        if (nearAt) { c.distance_km = round(turf.distance(nearAt, c.lonlat), 1); c.bearing = Math.round((turf.bearing(nearAt, c.lonlat) + 360) % 360); }
+        if (nearAt) { c.distance_km = round(M.distanceKm(nearAt, c.lonlat), 1); c.bearing = Math.round((M.bearing(nearAt, c.lonlat) + 360) % 360); }
         return cands.get(keep(c));
       });
       host.onCandidates?.(list);
@@ -715,7 +716,7 @@ export function createPlaceTools(host) {
       const radius_km = Math.min(+asked_km || 0, 50);
       // For an area or line, search a circle that covers the shape plus the radius, then measure each feature from
       // the shape's edge (Rosebank, 17 Nov: distances were from the field's centre and read as from its edge).
-      const reach = shaped ? maxOf(walkCoords(g).map((c) => turf.distance(a.lonlat, c))) : 0;
+      const reach = shaped ? maxOf(walkCoords(g).map((c) => M.distanceKm(a.lonlat, c))) : 0;
       const r = await findFeaturesNear(a.lonlat, feature_type, Math.min(radius_km + reach, 50), { name, fetchFn: host.fetchFn, headers: host.headers, atlas: host.atlas || null, limit: shaped ? 200 : 15, allow: allowed() });
       let found = r.candidates;
       if (shaped) {
@@ -754,7 +755,7 @@ export function createPlaceTools(host) {
       let centre = a.lonlat;
       const steps = [];
       if (i.offset_km) {
-        centre = turf.destination(centre, i.offset_km, i.bearing_deg ?? 0).geometry.coordinates;
+        centre = M.destination(centre, i.offset_km, i.bearing_deg ?? 0);
         steps.push(`moved ${i.offset_km} km on a bearing of ${i.bearing_deg ?? 0}° from ${a.label}`);
       }
       let f;
@@ -799,11 +800,11 @@ export function createPlaceTools(host) {
         case "buffer":
           if (!i.buffer_km) throw new Error("A buffer needs buffer_km.");
           await fullOutline(a, steps);
-          f = turf.buffer(i.offset_km ? G.move(a.feature, i.offset_km, i.bearing_deg ?? 0) : a.feature, i.buffer_km, { units: "kilometers", steps: 16 });
+          f = M.buffer(i.offset_km ? G.move(a.feature, i.offset_km, i.bearing_deg ?? 0) : a.feature, i.buffer_km, { steps: 16 });
           if (i.also?.length) {
             // Several pieces of one thing (the segments of a road or river): buffer each and join them.
             const parts = i.also.map(resolve);
-            for (const p of parts) f = turf.union(turf.featureCollection([f, turf.buffer(p.feature, i.buffer_km, { units: "kilometers", steps: 16 })])) || f;
+            for (const p of parts) f = turf.union(turf.featureCollection([f, M.buffer(p.feature, i.buffer_km, { steps: 16 })])) || f;
             steps.push(`${i.buffer_km} km buffer around ${[a.label, ...parts.map((p) => p.label)].join(", ")}, joined`);
           } else steps.push(`${i.buffer_km} km buffer around ${a.label}`);
           break;
@@ -815,16 +816,16 @@ export function createPlaceTools(host) {
         const limGeom = lim.cand?.outline || lim.feature.geometry;
         let limit;
         if (i.clip.within_km) {
-          limit = limGeom.type === "Point" ? turf.circle(limGeom.coordinates, i.clip.within_km, { units: "kilometers", steps: 64 })
-            : turf.buffer({ type: "Feature", properties: {}, geometry: limGeom }, i.clip.within_km, { units: "kilometers", steps: 32 });
+          limit = limGeom.type === "Point" ? M.circle(limGeom.coordinates, i.clip.within_km, { steps: 64 })
+            : M.buffer({ type: "Feature", properties: {}, geometry: limGeom }, i.clip.within_km, { steps: 32 });
         } else if (/Polygon/.test(limGeom.type)) limit = { type: "Feature", properties: {}, geometry: limGeom };
         else throw new Error(`${lim.label} is a ${limGeom.type === "Point" ? "point" : "line"}, so it needs within_km to clip to.`);
         if (!/Polygon/.test(f.geometry.type)) throw new Error("Only areas can be clipped (build the corridor or shape first, then clip it).");
         const cut = turf.intersect(turf.featureCollection([f, limit]));
         if (!cut) throw new Error(`The shape doesn't reach ${i.clip.within_km ? `within ${i.clip.within_km} km of ` : ""}${lim.label}, so clipping would leave nothing.`);
-        const before = turf.area(f) / 1e6;
+        const before = M.areaKm2(f);
         f = cut;
-        steps.push(`clipped to ${i.clip.within_km ? `within ${i.clip.within_km} km of ${lim.label}` : `the outline of ${lim.label}`} (${round(before, 1)} km² → ${round(turf.area(f) / 1e6, 1)} km²)`);
+        steps.push(`clipped to ${i.clip.within_km ? `within ${i.clip.within_km} km of ${lim.label}` : `the outline of ${lim.label}`} (${round(before, 1)} km² → ${round(M.areaKm2(f), 1)} km²)`);
       }
       {
         // The map editor can't hold holes. Fill them, and say so with the area it adds, rather than
@@ -1057,13 +1058,13 @@ export function createPlaceTools(host) {
       : c.outline ? { type: "Feature", properties: {}, geometry: c.outline }
       : c.view ? turf.bboxPolygon(c.view)
       : c.geometry.type !== "Point" ? a.feature
-      : turf.buffer(point, WIDE_KINDS.test(c.type || "") ? 15 : 5, { units: "kilometers", steps: 16 });
+      : M.buffer(point, WIDE_KINDS.test(c.type || "") ? 15 : 5, { steps: 16 });
     // How the view was sized, so the reply doesn't claim an extent the source never gave (North London and The Fens
     // come from Wikidata as a centre only, live replays 2 Dec).
     const extent = !c ? "the place itself" : c.outline ? "its published outline" : c.view ? "the extent OpenStreetMap gives for it"
       : c.geometry.type !== "Point" ? "its own shape" : "a circle round its centre: the source gives a centre only, so its real extent isn't known";
     const [w, s, e, n] = turf.bbox(target);
-    const across = Math.max(turf.distance([w, (s + n) / 2], [e, (s + n) / 2]), turf.distance([(w + e) / 2, s], [(w + e) / 2, n]));
+    const across = Math.max(M.distanceKm([w, (s + n) / 2], [e, (s + n) / 2]), M.distanceKm([(w + e) / 2, s], [(w + e) / 2, n]));
     host.showArea?.(target);
     return { map_moved: !!host.showArea, showing: a.label, about_km_across: across >= 10 ? Math.round(across) : round(across, 1), view_sized_by: extent, made: "nothing: no place was added" };
   };
@@ -1081,7 +1082,7 @@ export function createPlaceTools(host) {
       return { name: r.label, ...(r.cand?.outline ? { measured_as: "its published outline" } : {}), ...(m.area_km2 != null ? { area: f.area(m.area_km2), perimeter: f.dist(m.perimeter_km) } : { length: f.dist(m.length_km) }) };
     };
     const a = resolve(from);
-    if (!to) return { ...sizeOf(a), method: "area on the ellipsoid's sphere (turf), lengths geodesic, from the WGS84 shape; not Web Mercator" };
+    if (!to) return { ...sizeOf(a), method: "area and lengths on the WGS 84 ellipsoid (geodesics), from the WGS84 shape; not Web Mercator" };
     const b = resolve(to);
     const ga = shapeOf(a), gb = shapeOf(b);
     const m = between(ga, gb);
@@ -1269,7 +1270,7 @@ export function placeName(i, a, f) {
   }
   const base = cleanName(a.cand ? a.cand.name || a.cand.type : a.place?.name || a.label);
   if (!base || /^C\d+$/i.test(base)) return null;
-  const km2 = turf.area(f) / 1e6;
+  const km2 = M.areaKm2(f);
   const size = km2 >= 10 ? `${Math.round(km2)} km²` : km2 >= 0.1 ? `${Math.round(km2 * 10) / 10} km²` : null;
   switch (i.shape) {
     case "square": case "circle": case "rectangle": return size ? `${base} ${size}` : base;

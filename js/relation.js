@@ -20,6 +20,7 @@ import * as turf from "./vendor/turf.js";
 import { laea } from "./siterole.js";
 import { planarKm2 } from "./areabudget.js";
 import { geometryDistanceKm } from "./datatools.js";
+import * as M from "./measure.js";
 
 export const ADJACENT_KM = 0.05;
 export const RELATIONS = ["within", "crosses", "covers", "adjacent", "outside"];
@@ -85,7 +86,7 @@ function lineInside(s, coords) {
   let total = 0, inside = 0;
   for (let i = 0; i < coords.length - 1; i++) {
     const p = coords[i], q = coords[i + 1];
-    const len = turf.distance(p, q, { units: "kilometers" });
+    const len = M.distanceKm(p, q);
     total += len;
     if (!(len > 0)) continue;
     const a = s.P(p), b = s.P(q);

@@ -7,6 +7,7 @@ import { atlasFeaturesNear, ATLAS_CONCEPTS, ATLAS_LAYER_LIMIT, describeChecked }
 import { osmSnapshot } from "./osmsnapshot.js";
 import { nearestKm } from "./nearness.js";
 import { OSM_KINDS } from "./osmchecks.js";
+import * as M from "./measure.js";
 
 const round = (v, d = 4) => Math.round(v * 10 ** d) / 10 ** d;
 
@@ -104,8 +105,8 @@ export function candidate({ name, type, geometry, source, extra = {} }) {
   const f = { type: "Feature", properties: {}, geometry };
   const at = geometry.type === "Point" ? geometry.coordinates : turf.pointOnFeature(f).geometry.coordinates;
   const c = { name, type, geometry, source, extra, lonlat: at.map((v) => round(v, 5)) };
-  if (/Polygon/.test(geometry.type)) c.area_km2 = round(turf.area(f) / 1e6, 3);
-  if (/LineString/.test(geometry.type)) c.length_km = round(turf.length(f), 2);
+  if (/Polygon/.test(geometry.type)) c.area_km2 = round(M.areaKm2(f), 3);
+  if (/LineString/.test(geometry.type)) c.length_km = round(M.lengthKm(f), 2);
   return c;
 }
 
@@ -211,7 +212,7 @@ export async function searchNominatim(term, { near = null, country = null, fetch
       source: { id: "osm-nominatim", title: "OpenStreetMap (Nominatim search)", publisher: "OpenStreetMap contributors", licence: "ODbL 1.0", url: `https://www.openstreetmap.org/${x.osm_type}/${x.osm_id}` },
       extra: { place: x.display_name, country: x.address?.country, importance: round(x.importance || 0, 3) },
     });
-    if (poly && isArea) { c.outline = x.geojson; c.extra.outline_km2 = round(turf.area({ type: "Feature", properties: {}, geometry: x.geojson }) / 1e6, 1); }
+    if (poly && isArea) { c.outline = x.geojson; c.extra.outline_km2 = round(M.areaKm2({ type: "Feature", properties: {}, geometry: x.geojson }), 1); }
     if (line) c.lonlat = [round(+x.lon, 5), round(+x.lat, 5)]; // Nominatim's own point on the line, not its first vertex
     // Nominatim's own box for the result (south, north, west, east), kept as west, south, east, north. For moving the
     // map only (show_area): a box never decides what a place is in or overlaps (invariant 2).
@@ -295,8 +296,8 @@ const NOMINATIM_PHRASES = {
 
 async function nearViaNominatim(lonlat, featureType, radiusKm, { fetchFn, headers, limit }) {
   const ph = NOMINATIM_PHRASES[featureType];
-  const dLat = radiusKm / 111.32, dLon = radiusKm / (111.32 * Math.cos((lonlat[1] * Math.PI) / 180));
-  const box = [lonlat[0] - dLon, lonlat[1] + dLat, lonlat[0] + dLon, lonlat[1] - dLat].join(",");
+  const [bw, bs, be, bn] = M.boxKm([lonlat[0], lonlat[1], lonlat[0], lonlat[1]], radiusKm);
+  const box = [bw, bn, be, bs].join(",");
   const out = [];
   for (const q of ph.q) {
     const params = new URLSearchParams({ q, format: "jsonv2", limit: "40", viewbox: box, bounded: "1" });
@@ -314,8 +315,8 @@ async function nearViaNominatim(lonlat, featureType, radiusKm, { fetchFn, header
         source: { id: "osm-nominatim", title: "OpenStreetMap (Nominatim search, because Overpass was busy)", publisher: "OpenStreetMap contributors", licence: "ODbL 1.0", url: `https://www.openstreetmap.org/${x.osm_type}/${x.osm_id}` },
         extra: { place: x.display_name },
       });
-      c.distance_km = round(turf.distance(lonlat, c.lonlat), 2);
-      c.bearing = Math.round((turf.bearing(lonlat, c.lonlat) + 360) % 360);
+      c.distance_km = round(M.distanceKm(lonlat, c.lonlat), 2);
+      c.bearing = Math.round((M.bearing(lonlat, c.lonlat) + 360) % 360);
       if (c.distance_km <= radiusKm && !out.some((o) => o.source.url === c.source.url)) out.push(c);
     }
   }
@@ -341,10 +342,7 @@ export const COPY_FEATURE_TYPES = {
 };
 // Fewer features per lookup than the checks read: a place search wants the nearest few, not every building.
 const COPY_MAX_PER_GROUP = 5000;
-const boxAround = ([lon, lat], km) => {
-  const dy = km / 110.574, dx = km / (111.32 * Math.max(0.05, Math.cos((lat * Math.PI) / 180)));
-  return [lon - dx, Math.max(-90, lat - dy), lon + dx, Math.min(90, lat + dy)];
-};
+const boxAround = ([lon, lat], km) => M.boxKm([lon, lat, lon, lat], km);
 // null when the copy can't answer this (switched off, a type it doesn't hold, or ground outside its outline);
 // throws when it can't be read. Candidates carry the feature's real shape, so no outline fetch is needed later.
 export async function findFeaturesNearCopy(lonlat, featureType, radiusKm, { name = null, limit = 15, snapshot = null } = {}) {
@@ -375,11 +373,11 @@ export async function findFeaturesNearCopy(lonlat, featureType, radiusKm, { name
     });
     let d = null;
     try { d = nearestKm(pt, geometry); } catch { /* measure to its point instead */ }
-    if (d == null) d = turf.distance(lonlat, c.lonlat);
+    if (d == null) d = M.distanceKm(lonlat, c.lonlat);
     if (d > km + 1e-9) continue; // the box's corners are further than the radius
     c.distance_km = round(d, 2);
     c.edge_km = c.distance_km;
-    c.bearing = Math.round((turf.bearing(lonlat, c.lonlat) + 360) % 360);
+    c.bearing = Math.round((M.bearing(lonlat, c.lonlat) + 360) % 360);
     cands.push(c);
   }
   const bySize = /farm|hydro|power plant|mine|port|platform|industrial|airport/.test(featureType);
@@ -480,8 +478,8 @@ async function findFeaturesNearOverpass(lonlat, featureType, radiusKm, { name, f
       source: { id: "osm-overpass", title: "OpenStreetMap (Overpass)", publisher: "OpenStreetMap contributors", licence: "ODbL 1.0", url: `https://www.openstreetmap.org/${el.type}/${el.id}` },
       extra: pick(t, ["operator", "plant:output:electricity", "start_date", "generator:output:electricity"]),
     });
-    c.distance_km = round(turf.distance(lonlat, c.lonlat), 2);
-    c.bearing = Math.round((turf.bearing(lonlat, c.lonlat) + 360) % 360);
+    c.distance_km = round(M.distanceKm(lonlat, c.lonlat), 2);
+    c.bearing = Math.round((M.bearing(lonlat, c.lonlat) + 360) % 360);
     if (el.type !== "node") { c.osm = { type: el.type, id: el.id }; c.approx = true; c.extra.size = "area is of the bounding box until the outline is fetched"; }
     cands.push(c);
   }

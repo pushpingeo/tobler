@@ -99,8 +99,10 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    parameters or picks a transformation. Projection maths on a single datum (proj4 in `js/fileimport.js`, grid
    references in `js/coords.js`) may live elsewhere. The coordinate-reference skill decides when to ask the person.
 2. **WGS84 in storage; true measures and true shapes.** Places and findings are stored as WGS84 longitude and
-   latitude. Distances and areas are geodesic (turf) or worked out in a local equal-area projection, never in raw
-   degrees. Web Mercator is for display only. Which country or region a place is in, and what it overlaps, are
+   latitude. Every distance, bearing, length, area, buffer, grown box and local plane is worked out by
+   `js/measure.js` alone, on the WGS 84 ellipsoid (Karney's algorithms, GeographicLib; since 12 Dec), and a run
+   records how it measured (`measure`); never Turf's sphere, never raw degrees or a km-per-degree factor
+   (*tested*: I14, for `js/` and `mcp/`). Web Mercator is for display only. Which country or region a place is in, and what it overlaps, are
    decided with real outlines, never boxes or centre points; a box may only narrow a search before the real test.
    *Checked by review and the place tests.* UK nations and councils are matched on ONS outlines
    (`data/ref/uk-areas.json`, `js/ukareas.js`) since 26 Nov; the boxes that missed England's border strip are gone.
@@ -233,7 +235,7 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 - **Live replays:** `try-requests.yml` with `-f 'inputs[requests]=<one conversation per line; " >> " between turns>'`.
   Every first run is held for its plan (1 Dec), so add `" >> Yes, go ahead"` or nothing runs. Read the log with
   `gh api repos/pushpingeo/tobler/actions/runs/<id>/logs` (a zip; unzip into a new empty folder).
-- **The workspace** reaches GitHub, package registries and `*.arcgis.com` only (not data.asktobler.com). Check a
+- **The workspace** reaches GitHub, package registries, `*.arcgis.com` and the EPSG registry (`apps.epsg.org/api/v1`) only (not data.asktobler.com). Check a
   deploy on asktobler.com with the cloud browser. It may open an ArcGIS authorize address to check a redirect URI;
   never sign in there.
 - **New files are served only once git knows them:** `web/build.mjs` serves what `git ls-files` lists, so `git add` a

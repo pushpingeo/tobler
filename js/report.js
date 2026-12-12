@@ -10,6 +10,7 @@ import { topicInfo, topicOf } from "./findings.js";
 import { groupGaps } from "./gaps.js";
 import { noCheckGap, checksView, checkLine, bandLabel } from "./checks.js";
 import { pageOneOf } from "./statement.js";
+import * as M from "./measure.js";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 // A finding's topic as the report names it. Frameworks (plan item 3c) will choose the heading; until then the neutral topic.
@@ -36,7 +37,7 @@ export function findingLabels(record) {
   }
   return turf.featureCollection([...ids.values()].map((v) => {
     const at = v.fids.map((fid) => ({ fid, pt: labelPoint(byFid.get(fid), centre) }));
-    const best = centre && at.length > 1 ? at.sort((a, b) => turf.distance(centre, a.pt) - turf.distance(centre, b.pt))[0] : at[0];
+    const best = centre && at.length > 1 ? at.sort((a, b) => M.distanceKm(centre, a.pt) - M.distanceKm(centre, b.pt))[0] : at[0];
     const f = byFid.get(best.fid);
     return turf.point(best.pt, { label: v.ids.join(", "), theme: v.theme, fid: best.fid, name: f.properties.name });
   }));
@@ -46,12 +47,10 @@ function labelPoint(f, centre) {
   if (g.type === "Point") return g.coordinates;
   if (g.type === "MultiPoint") return g.coordinates[0];
   try {
-    if (/LineString/.test(g.type) && centre) return turf.nearestPointOnLine(f, centre).geometry.coordinates;
+    if (/LineString/.test(g.type) && centre) return M.nearestOnLine(f, centre).point;
     if (/Polygon/.test(g.type) && centre) {
       if (turf.booleanPointInPolygon(centre, f)) return centre.geometry.coordinates;
-      const line = turf.polygonToLine(f);
-      const lines = line.type === "FeatureCollection" ? line.features : [line];
-      return lines.map((l) => turf.nearestPointOnLine(l, centre)).sort((a, b) => a.properties.dist - b.properties.dist)[0].geometry.coordinates;
+      return M.nearestOnLine(f, centre).point; // a polygon's nearest point is on one of its rings
     }
   } catch { /* fall through */ }
   return turf.pointOnFeature(f).geometry.coordinates;

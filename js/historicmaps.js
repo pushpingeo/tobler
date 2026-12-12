@@ -9,18 +9,16 @@
 // call({ bbox }) → the API's answer: { observations, truncated, coverage, credit, caution }.
 
 import * as turf from "./vendor/turf.js";
+import * as M from "./measure.js";
 
 // The API's own limit is 10 km a side; tiles a little smaller, so rounding never trips it.
 export const TILE_KM = 9.5;
 // A box needing more tiles than this isn't asked for: the answer is "not checked" with the reason, never a partial
 // count that reads as everything (at the check's 1 km regional reach that's a site about 36 km across).
 export const MAX_TILES = 16;
-const R = 6371.0088, RAD = Math.PI / 180;
 
-// The box's sides in km (on the sphere; good to well under 1% at these sizes).
-export function sidesKm([w, s, e, n]) {
-  return { width: R * (e - w) * RAD * Math.cos(((s + n) / 2) * RAD), height: R * (n - s) * RAD };
-}
+// The box's sides in km (js/measure.js, on the ellipsoid).
+export const sidesKm = (bbox) => M.boxSidesKm(bbox);
 
 // The box cut into a grid of tiles no more than TILE_KM a side. Null when it needs more than MAX_TILES.
 export function tilesFor(bbox, { tileKm = TILE_KM, maxTiles = MAX_TILES } = {}) {
@@ -90,4 +88,4 @@ export async function historicMapsIn(call, bbox) {
 }
 
 // The box to ask for: the site grown by the reach.
-export const boxAround = (feature, km) => turf.bbox(turf.buffer(feature, Math.max(km, 0.05), { units: "kilometers", steps: 8 })).map((v) => Math.round(v * 1e5) / 1e5);
+export const boxAround = (feature, km) => turf.bbox(M.buffer(feature, Math.max(km, 0.05), { steps: 8 })).map((v) => Math.round(v * 1e5) / 1e5);

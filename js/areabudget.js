@@ -2,30 +2,18 @@
 // A tool: deterministic and generic, no judgement. Which deductions apply, their buffers and why are the skill's
 // (skills/developable-area/SKILL.md); this only does the geometry. No DOM, so it runs in the page and the tests.
 //
-// How it measures (invariant 2): features are buffered geodesically (turf), then everything is projected into a
-// Lambert azimuthal equal-area projection centred on the site, where the overlays and areas are worked out. Each
+// How it measures (invariant 2): features are buffered on the WGS 84 ellipsoid (js/measure.js), then everything is
+// projected into a Lambert azimuthal equal-area projection on the ellipsoid, centred on the site, where the overlays and areas are worked out. Each
 // deduction takes only what's still left, so ground under two constraints is counted once, against the first.
 // Soft constraints aren't taken off: they're measured on what's left, each counted once, against the first.
 // The remaining shape comes back as WGS84. The model only ever sees names, hectares and shares (invariant 3).
 import * as turf from "./vendor/turf.js";
 import { laea } from "./siterole.js";
 import { netWords } from "./developable.js";
+import * as M from "./measure.js";
 
-const RE = 6371.0088;
-const rad = (d) => (d * Math.PI) / 180, deg = (r) => (r * 180) / Math.PI;
-
-// The inverse of siterole.js laea: projected km back to longitude and latitude.
-export function laeaInverse([lon0, lat0]) {
-  const p0 = rad(lat0);
-  return ([x, y]) => {
-    const rho = Math.hypot(x, y);
-    if (rho < 1e-12) return [lon0, lat0];
-    const c = 2 * Math.asin(Math.min(1, rho / (2 * RE)));
-    const lat = Math.asin(Math.cos(c) * Math.sin(p0) + (y * Math.sin(c) * Math.cos(p0)) / rho);
-    const lon = rad(lon0) + Math.atan2(x * Math.sin(c), rho * Math.cos(p0) * Math.cos(c) - y * Math.sin(p0) * Math.sin(c));
-    return [((deg(lon) + 540) % 360) - 180, deg(lat)];
-  };
-}
+// The inverse of siterole.js laea: projected km back to longitude and latitude (the measurer's ellipsoidal plane).
+export const laeaInverse = (centre) => M.plane(centre, "area").inv;
 
 const walk = (g, f) => {
   const w = (c) => (typeof c[0] === "number" ? f(c) : c.map(w));
@@ -76,7 +64,7 @@ function zoneOf(d, ctx) {
         if (!clipped) continue;
         geom = clipped.geometry;
       }
-      if (m > 0) geom = turf.buffer(F(geom), m, { units: "meters", steps: 8 })?.geometry;
+      if (m > 0) geom = M.buffer(F(geom), (m) / 1000, { steps: 8 })?.geometry;
       else if (!isArea(geom)) { noArea++; continue; }
       if (!geom) continue;
       parts.push(tidy(walk(geom, ctx.P)));
@@ -101,11 +89,8 @@ export function areaBudget(site, deductions = []) {
   const S = tidy(walk(site.geometry, P));
   const grossKm2 = planarKm2(S);
   if (!(grossKm2 > 0)) throw new Error("The site outline has no area.");
-  const [w, s, e, n] = turf.bbox(site);
-  const box = (km) => {
-    const lat = (s + n) / 2, dy = km / 110.574, dx = km / (111.32 * Math.max(0.05, Math.cos(rad(lat))));
-    return [w - dx, s - dy, e + dx, n + dy];
-  };
+  const bb = turf.bbox(site);
+  const box = (km) => M.boxKm(bb, km);
   const ctx = { P, box };
   let left = S;
   const rows = [];
@@ -158,7 +143,7 @@ export function areaBudget(site, deductions = []) {
     soft_ha: round(softHa),
     // The net area clear of soft constraints too.
     clear_ha: round(planarKm2(softLeft) * 100),
-    method: "Features buffered geodesically (turf), then overlaid in a Lambert azimuthal equal-area projection centred on the site. Deductions in order, each taking only what's still left, so overlaps count once against the first. Soft constraints measured on what's left, not taken off. Coordinates WGS84 (EPSG:4326).",
+    method: "Features buffered on the WGS 84 ellipsoid, then overlaid in a Lambert azimuthal equal-area projection on the ellipsoid, centred on the site. Deductions in order, each taking only what's still left, so overlaps count once against the first. Soft constraints measured on what's left, not taken off. Coordinates WGS84 (EPSG:4326).",
     shapes: {
       net: back(left),
       clear: back(softLeft),

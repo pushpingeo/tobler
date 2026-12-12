@@ -4,6 +4,7 @@ import * as turf from "../js/vendor/turf.js";
 import { nearestKm } from "../js/nearness.js";
 import { geometryDistanceKm, slowDistanceKm } from "../js/datatools.js";
 import { edgeDistanceKm } from "../js/atlasfeatures.js";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log(`ok ${name}`); };
@@ -16,7 +17,7 @@ const near = (a, b, tol = 0.002) => assert.ok(Math.abs(a - b) <= tol, `${a} vs $
 test("in the hole is off the site, measured to the hole's edge", () => {
   const d = nearestKm(site, pt([-0.45, 52.69]));
   assert.ok(d > 0);
-  near(d, turf.distance([-0.45, 52.69], [-0.445, 52.69]));
+  near(d, M.distanceKm([-0.45, 52.69], [-0.445, 52.69]));
 });
 test("inside a part, on an edge, crossing, and round the whole site are all 0", () => {
   assert.equal(nearestKm(site, pt([-0.462, 52.69])), 0);
@@ -48,7 +49,7 @@ test("never meaningfully larger than the old sampled measure, and the same on/of
   }
 });
 test("a point to a polygon with a hole is measured (it used to come back empty)", () => {
-  near(edgeDistanceKm([-0.45, 52.69], { type: "Polygon", coordinates: site.coordinates[0] }), turf.distance([-0.45, 52.69], [-0.445, 52.69]));
+  near(edgeDistanceKm([-0.45, 52.69], { type: "Polygon", coordinates: site.coordinates[0] }), M.distanceKm([-0.45, 52.69], [-0.445, 52.69]));
 });
 test("continent-wide shapes are left to the old measure", () => {
   assert.equal(nearestKm({ type: "Polygon", coordinates: [sq(10, 0, 40)] }, pt([0, 0])), null);

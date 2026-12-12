@@ -10,6 +10,7 @@
 import * as turf from "./vendor/turf.js";
 import { nearestKm } from "./nearness.js";
 import { createEpsgTools } from "./epsgtools.js";
+import * as M from "./measure.js";
 
 export const COAST_SLACK_KM = 1; // Natural Earth's coastline is good to about a kilometre (data/ref/README.md)
 const SAMPLES = 30; // a 30 × 30 grid of sample points over an area, as js/reference.js countrySplit does
@@ -25,8 +26,8 @@ export function samplePoints(feature) {
   if (/LineString/.test(g.type)) {
     const lines = g.type === "LineString" ? [g.coordinates] : g.coordinates;
     return lines.flatMap((c) => {
-      const line = turf.lineString(c), len = turf.length(line);
-      return Array.from({ length: SAMPLES + 1 }, (_, i) => turf.along(line, (len * i) / SAMPLES).geometry.coordinates);
+      const line = turf.lineString(c), len = M.lengthKm(line);
+      return Array.from({ length: SAMPLES + 1 }, (_, i) => M.along(line, (len * i) / SAMPLES));
     });
   }
   const f = { type: "Feature", properties: {}, geometry: g };

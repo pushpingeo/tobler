@@ -3,12 +3,13 @@
 //  - a shape's own measures, shown on the map beside the shape being drawn, adjusted, or last clicked or drawn
 //    (js/ws/map.js); nothing to switch on and nothing left on screen once you click elsewhere;
 //  - between two things, for the analyst's measure tool (js/placetools.js), drawn as a dimension line.
-// True measures only (invariant 2): areas and lengths from turf on the WGS84 geometry, the distance between two shapes
+// True measures only (invariant 2): areas and lengths from js/measure.js on the WGS84 geometry, the distance between two shapes
 // from js/nearness.js (nearest pair found in a local equal-area plane, then measured geodesically). Never Web Mercator,
 // which overstates areas more than threefold at 56°N. No DOM.
 import * as turf from "./vendor/turf.js";
 import { nearestPair } from "./nearness.js";
 import * as U from "./units.js";
+import * as M from "./measure.js";
 
 const feat = (geometry) => ({ type: "Feature", properties: {}, geometry });
 const r6 = (v) => (v == null ? v : Math.round(v * 1e6) / 1e6);
@@ -26,18 +27,20 @@ export function shapeMeasure(geometry, { circle = false } = {}) {
   if (!geometry?.coordinates) return null;
   const t = geometry.type;
   if (t === "Polygon" || t === "MultiPolygon") {
-    const km2 = turf.area(feat(geometry)) / 1e6;
-    const perimeter = turf.length(ringsOf(geometry));
+    const km2 = M.areaKm2(feat(geometry));
+    const perimeter = M.lengthKm(ringsOf(geometry));
     if (!(km2 > 0)) return perimeter > 0 ? { length_km: r6(perimeter / 2) } : null; // two corners down: a line so far
     const out = { area_km2: r6(km2), perimeter_km: r6(perimeter) };
     if (circle && t === "Polygon") {
-      const c = turf.centroid(feat(geometry)).geometry.coordinates;
-      out.radius_km = r6(turf.distance(c, geometry.coordinates[0][0]));
+      // The mean distance from the centre to the ring: an average of longitudes and latitudes is a little off the
+      // true centre, and the mean takes that out to first order.
+      const c = turf.centroid(feat(geometry)).geometry.coordinates, ring = geometry.coordinates[0].slice(0, -1);
+      out.radius_km = r6(ring.reduce((s, v) => s + M.distanceKm(c, v), 0) / ring.length);
     }
     return out;
   }
   if (t === "LineString" || t === "MultiLineString") {
-    const km = turf.length(feat(geometry));
+    const km = M.lengthKm(feat(geometry));
     return km > 0 ? { length_km: r6(km) } : null;
   }
   return null;
@@ -59,7 +62,7 @@ export function labelAt(geometry) {
   if (!geometry?.coordinates) return null;
   if (/LineString/.test(geometry.type)) {
     const parts = geometry.type === "LineString" ? [geometry.coordinates] : geometry.coordinates;
-    const lens = parts.map((c) => (c.length > 1 ? turf.length(feat({ type: "LineString", coordinates: c })) : 0));
+    const lens = parts.map((c) => (c.length > 1 ? M.lengthKm(feat({ type: "LineString", coordinates: c })) : 0));
     const i = lens.indexOf(Math.max(...lens));
     if (!(lens[i] > 0)) return parts[i]?.[0] || null;
     return along(parts[i], lens[i] / 2);
@@ -68,12 +71,12 @@ export function labelAt(geometry) {
   return null;
 }
 
-// The point `km` along a line, on the great circle of the segment it falls in.
+// The point `km` along a line, on the geodesic of the segment it falls in.
 function along(coords, km) {
   let left = km;
   for (let i = 1; i < coords.length; i++) {
-    const d = turf.distance(coords[i - 1], coords[i]);
-    if (left <= d) return d > 0 ? turf.destination(coords[i - 1], left, turf.bearing(coords[i - 1], coords[i])).geometry.coordinates : coords[i - 1];
+    const d = M.distanceKm(coords[i - 1], coords[i]);
+    if (left <= d) return d > 0 ? M.destination(coords[i - 1], left, M.bearing(coords[i - 1], coords[i])) : coords[i - 1];
     left -= d;
   }
   return coords.at(-1);
@@ -90,7 +93,7 @@ export function between(a, b) {
   if (pair.km > 0) out.line = [pair.from, pair.to];
   else out.touching = true;
   if (a.type === "Point" && b.type === "Point" && pair.km > 0) {
-    out.bearing_deg = Math.round((turf.bearing(a.coordinates, b.coordinates) + 360) % 360);
+    out.bearing_deg = Math.round((M.bearing(a.coordinates, b.coordinates) + 360) % 360);
   }
   return out;
 }

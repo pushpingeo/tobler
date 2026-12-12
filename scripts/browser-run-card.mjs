@@ -350,7 +350,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     units: [...document.querySelectorAll(".facts dt")].find((d) => d.textContent === "Units")?.nextElementSibling?.textContent || "",
     search: location.search,
     flowline: document.body.innerText.split("\n").filter((l) => /flowline/i.test(l)).slice(0, 4),
-    crossing: /Rosebank 9 inch Production flowline 1 · crosses the site's edge, 4\.9\d km of it on site/.test(document.body.innerText),
+    // The square's half-width is 5 km by 111.32 km a degree; on the ellipsoid at 61° N that's 5.01 km (12 Dec).
+    crossing: /Rosebank 9 inch Production flowline 1 · crosses the site's edge, 5\.0\d km of it on site/.test(document.body.innerText),
   }));
   check(!rep.error && rep.h1 === "Site screening · constraints screen|Area 1" && /^(One kind of constraint is|\w+ kinds of constraint are) on the site or right beside it: .*Nearby: /.test(rep.decision), `${label}: report opens from the link with the site and the headline in plain words (${rep.error || rep.h1}; ${rep.decision.slice(0, 160)}; ${rep.url} chars)`);
   check(rep.rows.join(",") === "F-01,F-02" && /^Next step: Agree crossing/.test(rep.next), `${label}: report has one row per finding with its next step (${rep.rows.join(",")})`);

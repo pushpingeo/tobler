@@ -10,6 +10,7 @@ import { isOnSite, relationPart as relOf, entityRelation, zonesAtSite, partDista
 import { filterKeeps } from "./layerfilter.js";
 import { REASONS, statementOf, line as statementLine, sampledWords, sameAnswer } from "./statement.js";
 import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
+import * as M from "./measure.js";
 
 export const STATES = { found: "found", none: "none found", not_checked: "not checked" };
 // Why a check wasn't checked: the statement's (js/statement.js), kept here for callers.
@@ -40,12 +41,9 @@ function settingFits(setting, site, reach = 0) {
   if (setting === "sea") return !!site.offshore || (reach == null ? !!site.sea : site.coast_km != null && site.coast_km <= reach + COAST_SLACK_KM);
   return true;
 }
-// A box grown by km on every side (degrees, widened in longitude by latitude): what a check's reach can touch.
+// A box grown by km on every side: what a check's reach can touch.
 export function growBox([w, so, e, n], km = 0) {
-  if (!(km > 0)) return [w, so, e, n];
-  const dLat = km / 111.32, mid = Math.min(85, Math.max(Math.abs(so), Math.abs(n)));
-  const dLon = km / (111.32 * Math.cos((mid * Math.PI) / 180));
-  return [w - dLon, so - dLat, e + dLon, n + dLat];
+  return M.boxKm([w, so, e, n], km); // on the ellipsoid, never short (js/measure.js)
 }
 // where_any: several boxes, any of which will do (Native Land's two mapped continents).
 const inAny = (boxes, box) => !boxes || boxes.some((b) => overlaps(b, box));

@@ -10,6 +10,7 @@ import { OSM_KINDS, osmAnswers } from "../js/osmchecks.js";
 import { osmSnapshot, covers, forgetManifests, fetchWhy, retryable } from "../js/osmsnapshot.js";
 import { findFeaturesNear, overpassQuery, overpassLatched, resetOverpass, OVERPASS_SPEEDS, ServiceDown } from "../js/gazetteer.js";
 import { osmQuery } from "../js/osmchecks.js";
+import * as M from "../js/measure.js";
 
 console.debug = () => {}; // the FlatGeobuf reader logs every range request
 let passed = 0;
@@ -140,7 +141,7 @@ await test("a dropped connection: the group is read once more, with the same ans
   const clean = await osmAnswers({ wants, site, snapshot: osmSnapshot({ base, markets: ["uk"] }), query: overpassNever });
   forgetManifests(); served.drop = 1;
   try {
-    const raw = await osmSnapshot({ base, markets: ["uk"] })([...wants.keys()], () => turf.bbox(turf.buffer(site, 3, { units: "kilometers" })));
+    const raw = await osmSnapshot({ base, markets: ["uk"] })([...wants.keys()], () => turf.bbox(M.buffer(site, 3)));
     assert.equal(raw.retried, 1, "one group read again");
     assert.equal(new Set(raw.elements.map((e) => `${e.type}/${e.id}`)).size, raw.elements.length, "nothing twice");
     forgetManifests(); served.drop = 1;

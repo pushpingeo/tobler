@@ -10,13 +10,14 @@ import { areasNear, regionsNear, REGION_FILES } from "../js/ukareas.js";
 import { readCatalogue } from "./catalogue.mjs";
 import * as R from "../js/reference.js";
 import * as G from "../js/geometry.js";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
 const read = (p) => JSON.parse(readFileSync(new URL(`../data/ref/${p}.json`, import.meta.url), "utf8"));
 const files = Object.fromEntries(REGION_FILES.map((r) => [r.layer, read(r.layer)]));
 const load = async (n) => files[n];
-const square = (lon, lat, ha = 20) => turf.bboxPolygon(turf.bbox(turf.buffer(turf.point([lon, lat]), Math.sqrt(ha * 1e4) / 2 / 1000, { units: "kilometers" })));
+const square = (lon, lat, ha = 20) => turf.bboxPolygon(turf.bbox(M.buffer(turf.point([lon, lat]), Math.sqrt(ha * 1e4) / 2 / 1000)));
 const cat = readCatalogue();
 
 await test("every region file has its source, licence and attribution, and a name is in one file only", () => {

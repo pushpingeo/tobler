@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import * as turf from "../js/vendor/turf.js";
 import * as SV from "../js/servicesite.js";
 import { readFiles, placesFromFile } from "../js/fileimport.js";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
@@ -83,7 +84,7 @@ await test("the datum: British National Grid from the service goes through the f
   assert.equal(file.layers[0].crs.epsg, 27700);
   assert.match(file.layers[0].crs.how, /British National Grid/);
   const [b] = placesFromFile(file, { fids: "all" });
-  const area = turf.area(b.feature);
+  const area = M.areaKm2(b.feature) * 1e6;
   assert.ok(Math.abs(area - 10000) < 150, `about a hectare (${Math.round(area)} m²)`);
   const [lon, lat] = turf.centroid(b.feature).geometry.coordinates;
   assert.ok(lon > -3.7 && lon < -3.5 && lat > 55.9 && lat < 56.1, `near Linlithgow (${lon}, ${lat})`);

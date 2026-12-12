@@ -23,6 +23,7 @@
 // are told apart everywhere in reach and a named one joins only where its pieces touch (lineGroups); other OpenStreetMap
 // lines are told apart where they reach the site and one row per name off it (js/osmchecks.js, fault 56; Rob, 8 Dec).
 import { nearestKm } from "./nearness.js";
+import * as M from "./measure.js";
 
 // "A few tens of metres" (review, rule 2): two parts of one site drawn as separate shapes meet, or nearly; two things
 // that merely share a name are rarely this close. 50 m, the same as "adjacent" (js/relation.js).
@@ -47,9 +48,8 @@ export const named = (f) => !f.unnamed && !!normName(f.name);
 
 const boxNear = (a, b, km) => {
   if (!a || !b) return true; // no box: let the real measure decide
-  const pad = km / 111 + 1e-9; // degrees of latitude; longitude is looser, which only lets more pairs through
-  const padX = pad / Math.max(0.2, Math.cos((((a[1] + a[3]) / 2) * Math.PI) / 180));
-  return a[0] - padX <= b[2] && b[0] - padX <= a[2] && a[1] - pad <= b[3] && b[1] - pad <= a[3];
+  const g = M.boxKm(a, km); // a's box grown by km on the ellipsoid, never short
+  return g[0] - 1e-9 <= b[2] && b[0] <= g[2] + 1e-9 && g[1] - 1e-9 <= b[3] && b[1] <= g[3] + 1e-9;
 };
 
 // Whether two features' own shapes touch or come within km of each other. distance(a, b) may be given (tests); else
@@ -125,14 +125,13 @@ export function groupEntities(items, opts = {}) {
   const tolOf = (f) => Math.max(TOUCH_KM, +f.touch_km || 0);
   for (const list of byName.values()) {
     if (list.length < 2) continue;
-    const west = (i) => items[i].bbox?.[0] ?? -Infinity, east = (i) => items[i].bbox?.[2] ?? Infinity;
+    const west = (i) => items[i].bbox?.[0] ?? -Infinity;
     list.sort((x, y) => west(x) - west(y));
     for (let x = 0; x < list.length; x++) for (let y = x + 1; y < list.length; y++) {
       const i = list[x], j = list[y], a = items[i], b = items[j];
       const km = Math.max(tolOf(a), tolOf(b));
-      // Degrees of longitude per km grow toward the poles; 1/111 per km at the equator, so allow for latitude.
-      const lat = a.bbox ? Math.abs((a.bbox[1] + a.bbox[3]) / 2) : 0;
-      if (west(j) - east(i) > (km / 111) / Math.max(0.2, Math.cos((lat * Math.PI) / 180)) + 1e-9) break;
+      // Sorted by west edge: once j starts east of i's box grown by km, no later j can be near i.
+      if (a.bbox && west(j) > M.boxKm(a.bbox, km)[2] + 1e-9) break;
       if (find(i) === find(j)) continue;
       if (touching(a, b, { ...opts, km })) join(i, j, "name");
     }

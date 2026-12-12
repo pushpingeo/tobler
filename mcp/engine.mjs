@@ -28,6 +28,7 @@ import { topicInfo, topicOf, bandOf, BIG_AREA_KM2 } from "../js/findings.js";
 import { chooseLabels, labelFacts } from "../js/maplabels.js";
 import * as G from "../js/geometry.js";
 import * as turf from "../js/vendor/turf.js";
+import * as M from "../js/measure.js";
 
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 export const UA = { "User-Agent": "tobler-mcp/1.0 (+https://asktobler.com)" };
@@ -284,7 +285,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
   function spanOf(feature) {
     const [w, s, e, n] = turf.bbox(feature);
     const centre = { lon: +((w + e) / 2).toFixed(5), lat: +((s + n) / 2).toFixed(5) };
-    const span = Math.max(turf.distance([w, centre.lat], [e, centre.lat]), turf.distance([centre.lon, s], [centre.lon, n]));
+    const span = Math.max(M.distanceKm([w, centre.lat], [e, centre.lat]), M.distanceKm([centre.lon, s], [centre.lon, n]));
     return { centre, span_km: +Math.max(span * 1.6, 1).toFixed(2) };
   }
   // A run's site and findings, as the "around the site" sheet sees them (js/mapsheet.js): each finding with the flag
@@ -306,13 +307,13 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     const labelled = new Set(chooseLabels(ev.map((f) => ({ ...f, properties: { ...f.properties, label: f.properties.name, theme: topicOf(f.properties.theme), ...(facts.get(f.properties.fid) || {}) } }))).filter((f) => f.properties.label_on).map((f) => f.properties.fid));
     const out = ev.map((f) => {
       const t = topicInfo(f.properties.theme), sl = slim(f, KEEP);
-      const area = /Polygon/.test(f.geometry.type) ? turf.area(f) / 1e6 : 0;
+      const area = /Polygon/.test(f.geometry.type) ? M.areaKm2(f) : 0;
       Object.assign(sl.properties, { _c: t.colour, topic: t.label, band: bandOf(f.properties.distance_km), ...(area > BIG_AREA_KM2 ? { big: true } : {}), ...(area ? { area_km2: +area.toFixed(3) } : {}), ...(labelled.has(f.properties.fid) && f.properties.name ? { label_on: true } : {}) });
       return sl;
     });
     const seen = new Map();
     for (const f of out) if (!seen.has(f.properties.topic)) seen.set(f.properties.topic, f.properties._c);
-    const rings = s.site ? (s.rings_km || []).filter((km) => km > 0).map((km) => ({ ...slim(turf.buffer(s.site, km, { units: "kilometers", steps: 64 }), []), properties: { label: km >= 1 ? `${km} km` : `${km * 1000} m` } })) : [];
+    const rings = s.site ? (s.rings_km || []).filter((km) => km > 0).map((km) => ({ ...slim(M.buffer(s.site, km, { steps: 64 }), []), properties: { label: km >= 1 ? `${km} km` : `${km * 1000} m` } })) : [];
     const id = record.tobler_run?.id;
     return {
       kind: "run", title: s.title, subtitle: s.subtitle,

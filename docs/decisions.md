@@ -4,6 +4,43 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 12 Dec 2026 (~09:30): one measurer, on the WGS 84 ellipsoid (geodesy step 1; Rob, 07:58: "all yes, lets go")
+
+Design and reviews: `claude/geodesy-design-2026-12-12.md` in the claude.ai project. Turf measured on a sphere of
+6,371.0088 km: UK distances read 0.3 to 0.4% short east–west and areas about 0.5% small (10 Dec's "within about 0.3%"
+was itself wrong). Hand-rolled boxes used 111.32 km a degree, short near the equator.
+- **`js/measure.js` is the only measurer** (GeographicLib 2.2.0, MIT, vendored; Rob's go, 12 Dec): distances,
+  bearings, lengths, areas, buffers, circles, moves, points along and nearest on lines, grown boxes, km per degree and
+  the two local planes (ellipsoidal Lambert equal-area and azimuthal equidistant). Tested against PROJ (pyproj 3.8.0,
+  PROJ 9.8.1: 300 lines, 35 polygons) and an octant of the ellipsoid; Turf fails 298 of the 300.
+- **Buffers** are Turf's own buffer engine (jsts, already in the vendored bundle as `planarBuffer`) run in the
+  measurer's ellipsoidal equidistant plane centred on the shape, not a new dependency. Rings drawn match bands counted.
+- **Call sites moved** (about 110 in 30 files), including `siterole.js laea` and `areabudget.js laeaInverse` (now the
+  ellipsoidal plane), `geometry.js toLocal/fromLocal`, `checks.js growBox`, the gazetteer, OSM, boundaries and
+  identity box growers (now `boxKm`, never short), `nearness.js` (a nearest point part way along an edge was found by
+  blending longitudes and latitudes; now through the plane's inverse), `historicmaps.js` tile sizes, the coast and
+  town search bounds, a raster's cell size and the server simplification estimate.
+- **A drawn circle's radius** is the mean distance from its centroid to its ring (a lon/lat centroid sits a little
+  off the true centre; the mean takes that out).
+- **Words:** method lines, the data pack's lineage and README lines, the developable area's method and the place
+  tool's measure method now say "along geodesics on the WGS 84 ellipsoid" from `measure.js` (`DISTANCE_WORDS`,
+  `METHOD`); `METHOD` no longer claims sub-millimetre agreement (a figure is as good as its positions). Docs: gis,
+  constraints screen, developable area and method pages; the gis and constraints pages now watch `measure.js`.
+- **The run records `measure`** (`{ id: "wgs84-karney", … }`), carried by the share link; a run without it was on
+  the sphere (`SPHERE_BEFORE`). `rundiff` says when two runs measured differently, and no longer puts a changed
+  result down to the analyst's judgement then.
+- **Invariant test I14:** no Turf measuring function and no Earth radius or km-per-degree factor in `js/` or `mcp/`
+  outside `measure.js` (Web Mercator's own sphere in display code is allowed). **Not covered:** `worker/worker.js`
+  `boxSidesKm` (the historic-maps request-size guard, 10 km a side) still uses a sphere; bringing it in means the
+  Worker importing `measure.js` and with it the vendored Turf bundle. Left for Rob.
+- **Tests that built fixtures with Turf** (squares by `turf.destination`, circles, areas) now build and measure them
+  with `measure.js`; three expected figures moved to the ellipsoid's: a 0.002° box at Linlithgow is 6.87 acres
+  (PROJ: 27,809 m²; it read 6.84), and the run-card browser check's flowline has 5.01 km on site (the square was built
+  at 111.32 km a degree; it read 4.98).
+- **Approximations that can change an answer:** every distance and area moves by up to about 0.5%, so a feature near
+  a band's edge can change band and a count near a reach's edge can change by one; boxes are wider (never short), so a
+  capped layer can return a different sample. The replay gate is run on the branch before main.
+
 ## 10 Dec 2026 (~10:10): fixes from the cold-eyes project review (Rob, 09:50: "attach the repo and push")
 
 Review: `claude/project-review-cold-eyes-2026-12-10.md` in the claude.ai project (architect on Fable read the repo;

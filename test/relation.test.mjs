@@ -7,6 +7,7 @@ import { fromLocal } from "../js/geometry.js";
 import { relationOf, zonesAtSite, ADJACENT_KM, RELATIONS, relationFields, relationFieldsAll, whereWords, isOnSite, entityRelation } from "../js/relation.js";
 import { laea } from "../js/siterole.js";
 import { planarKm2 } from "../js/areabudget.js";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log(`ok ${name}`); };
@@ -30,7 +31,7 @@ test("the adjacent rule is 50 m, the same for every check", () => {
 test("the site's area is a true area (equal-area plane agrees with turf's geodesic area)", () => {
   const r = relationOf(site, poly(box(-50, -50, 50, 50)));
   near(r.site_km2, SITE_KM2, SITE_KM2 * 0.002);
-  near(r.site_km2, turf.area(site) / 1e6, SITE_KM2 * 0.002);
+  near(r.site_km2, M.areaKm2(site), SITE_KM2 * 0.002);
 });
 
 test("a polygon wholly inside is within, with its share of the site", () => {
@@ -221,7 +222,7 @@ test("trimming the site before the overlay changes nothing: a concave site with 
 test("a detailed site and many features stay quick", () => {
   // A 4,688-vertex round site (Mallard Pass's size) and 500 features on and near its edge: about 60 ms a feature
   // before the trim, so this took half a minute; now a few seconds at most.
-  const round = { type: "Feature", properties: {}, geometry: turf.circle(C, 0.3, { steps: 4688, units: "kilometers" }).geometry };
+  const round = { type: "Feature", properties: {}, geometry: M.circle(C, 0.3, { steps: 4688 }).geometry };
   const t0 = Date.now();
   for (let i = 0; i < 500; i++) {
     const a = (i / 500) * 2 * Math.PI, d = 200 + (i % 5) * 50; // all near the 300 m edge

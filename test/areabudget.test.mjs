@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import * as turf from "../js/vendor/turf.js";
 import { areaBudget, budgetLines, laeaInverse } from "../js/areabudget.js";
 import { laea } from "../js/siterole.js";
+import * as M from "../js/measure.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log(`ok ${name}`); };
@@ -29,7 +30,7 @@ test("laea and its inverse round-trip", () => {
 test("gross area is the true area, and agrees with turf's geodesic area", () => {
   const b = areaBudget(site, []);
   near(b.gross_ha, 100, 0.05);
-  near(b.gross_ha, turf.area(site) / 1e4, 0.3);
+  near(b.gross_ha, M.areaKm2(site) * 100, 0.3);
   near(b.net_ha, 100, 0.05);
   assert.equal(b.net_share, 1);
 });
@@ -89,7 +90,7 @@ test("the net shape comes back in WGS84 and has the net area", () => {
   const g = b.shapes.net;
   assert.equal(g.type, "Polygon");
   for (const [x, y] of g.coordinates[0]) { assert.ok(x > -1 && x < 0); assert.ok(y > 52 && y < 53.5); }
-  near(turf.area({ type: "Feature", properties: {}, geometry: g }) / 1e4, 50, 0.3);
+  near(M.areaKm2({ type: "Feature", properties: {}, geometry: g }) * 100, 50, 0.3);
   assert.ok(b.shapes.taken.west);
 });
 
