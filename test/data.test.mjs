@@ -192,6 +192,35 @@ await test("get_data on an atlas dataset: measured from the place's edge, neares
   assert.match((await t.exec("get_data", { dataset: esriCopy.id, place: "Area 1" })).not_checked, /Master License Agreement/);
 });
 
+await test("get_data reads a layer in its own coordinates through the place tools (phase B): an MCZ the server left unshifted moves, and the answer says how", async () => {
+  const { offline } = await import("./epsg-offline.mjs");
+  const { definitionFromCode } = await import("../js/nativeread.js");
+  const pts = JSON.parse(readFileSync(new URL("./fixtures/control-points/mcz-unshifted.json", import.meta.url))).points;
+  const p = pts.find((x) => x.name === "Selsey Bill and the Hounds");
+  const { proj4 } = await import("../js/vendor/fileread.js");
+  const grids = JSON.parse(readFileSync(new URL("../catalogue/grids.json", import.meta.url)));
+  const unshifted = definitionFromCode(proj4, 27700, grids).unproject(p.native);
+  const asked = [];
+  const h = host();
+  Object.assign(h, { epsg: offline(), grids, readableCrs: JSON.parse(readFileSync(new URL("../catalogue/readable-crs.json", import.meta.url))) });
+  h.atlas = async (tool, args) => {
+    if (tool === "find_datasets") return { matches: 1, results: [{ id: "mcz", title: "Marine Conservation Zones", publisher: "Natural England", publisher_type: "central-gov", capabilities: ["query"], geometry: ["point"], licence: "Open Government Licence" }] };
+    if (tool === "get_dataset") return { endpoints: [{ protocol: "arcgis-featureserver", url: "u", details: { native_crs: "EPSG:27700" } }] };
+    asked.push(args);
+    return args.native ? { native: true, native_crs: "EPSG:27700", features: [{ type: "Feature", properties: { OBJECTID: 83, MCZ_NAME: p.name }, geometry: { type: "Point", coordinates: p.native } }], simplified: false }
+      : { features: [{ type: "Feature", properties: { OBJECTID: 83, MCZ_NAME: p.name }, geometry: { type: "Point", coordinates: p.server_wgs84 } }] };
+  };
+  h.list.push({ name: "Coast", feature: turf.point(unshifted), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
+  const t = createPlaceTools(h);
+  const f = await t.exec("find_data", { text: "marine conservation zones", area: "Coast" });
+  const r = await t.exec("get_data", { dataset: f.datasets[0].id, place: "Coast", within_km: 1 });
+  assert.ok(asked.every((a) => a.native === true && a.accept_crs.includes(27700)), "every fetch asks natively");
+  assert.equal(r.geodesy.status, "transformed by Tobler");
+  assert.equal(r.geodesy.operation.code, 7710);
+  // The site sits where the server's unshifted copy put the feature; Tobler's copy is about 120 m from it.
+  assert.ok(r.nearest[0].distance_km > 0.1 && r.nearest[0].distance_km < 0.14, `${r.nearest[0].distance_km} km`);
+});
+
 await test("get_data: features near the site are measured from a near-box fetch, not the wide fetch's simplified shapes (fault 63)", async () => {
   // A 4 km square site; an SPA whose true edge cuts 300 m into the site's east side, and which a wide (20 km) fetch
   // returns simplified so that it only touches. A far SPA, 15 km off, is only ever in the wide fetch.

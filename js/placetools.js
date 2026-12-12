@@ -1016,6 +1016,12 @@ export function createPlaceTools(host) {
     firms: host.firms || null,
     historicMaps: host.historicMaps || null,
     get trusted() { return host.trusted; },
+    // What reading a layer in its own coordinates needs (js/nativefeatures.js; phase B): the EPSG registry and the CRS
+    // tables, read through as the host has them now.
+    get epsg() { return host.epsg || null; },
+    get grids() { return host.grids || null; },
+    get readableCrs() { return host.readableCrs || null; },
+    get geodesyPractice() { return host.geodesyPractice || undefined; },
     esriLicence: () => !!host.esriLicence?.(),
     nonCommercial: () => !!host.nonCommercial?.(),
     resolve,
