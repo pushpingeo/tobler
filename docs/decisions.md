@@ -4,6 +4,33 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 12 Dec 2026 (~16:30): on the site held to positional accuracy (Rob: "A", 2 m)
+
+Phase B review change 4; design `claude/relation-accuracy-design-2026-12-12.md` (claude.ai project).
+- **The rule** (`js/relation.js`, invariant 13): each source's positional accuracy is what it states (a site file's
+  or service's transformation, a typed grid reference's square), else Tobler's default of 2 m (the WGS 84 ensemble),
+  and never under it; site and layer combine as √(a² + b²), rounded up to 0.1 m (typically 2.9 m). A feature that
+  touches or overlaps the site only within that band of the edge, either side, carries `on_edge`: its relation stays
+  what the geometry says; it isn't counted on the site, isn't "next to the site", and isn't cleared. The band inward is
+  the site shrunk by u (`M.buffer`, negative, cached per site and band). The 1 m² and 1 mm stay as floors.
+  `precision_m` (a display rule, OSM's 50 m) is a different question and isn't used.
+- **Words** (one writer, `js/statement.js` `edgeWords`): "1 along the site boundary (name), within about 3 m, so not
+  clear whether on the site" in the first band; inside checks "not clear: <zone> runs along the site boundary…"; class
+  checks "on the site: not clear (<class> along the site boundary…)"; flags "At edge", "along the site boundary,
+  within about 3 m". Metres said rounded up; the record keeps 2.9. The run records `relation_accuracy`; the method line
+  says the rule; `on_edge` travels in share links and the data pack (`on_edge_within_m`).
+- **Consultant review** (cold, on the gate's before and after lines): trusts the new lines more; asked for the
+  feature's name, "along the site boundary" rather than "at the edge", "about 3 m" not "2.9 m", and named flood
+  classes: all done. **Raised for Rob:** 2 m is too tight for council-digitised conservation areas (5–20 m out is
+  common) and modelled flood outlines; it would rather have a stated default per layer type. Not done: it widens the
+  band, so it changes answers and goes against today's 2 m call.
+- **Tested:** `npm test` (relation 30, checks 27 with an on-edge case for counts, inside and classes; ntrrun's shared
+  boundary now reads along the boundary); browser checks cards 14/14, run-card, fixtures 47/47. Gate
+  `gate-2026-12-12-relation-accuracy` against the core's: 64 of 64, no regressions; 411 of 421 checks identical. Real
+  moves: two on R17 (a scheduled monument and a conservation area touching the red line: "next to the site" →
+  along the boundary, not clear); six class checks gained a per-class flag with no change of meaning (removed); the
+  rest source outages. Re-gated after the wording: `gate-2026-12-12-relation-accuracy-2`.
+
 ## 12 Dec 2026 (~15:20): the native-reading core; service sites in RD and MGA2020 read in their own coordinates
 
 Phase B review change 1 (Rob: "yes to the shared native-reading core, its place on invariant 10's proj4 allow-list").
