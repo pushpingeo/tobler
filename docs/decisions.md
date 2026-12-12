@@ -4,6 +4,25 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 12 Dec 2026 (~14:40): Australia's two datums line up (practice rows; Rob: "yes to AU practice rows now")
+
+The fault found at ~13:50: EPSG:9688 (GDA94 → WGS 84) and 9690 (WGS 84 → GDA2020) both carry 8048's parameters, so
+the ranking put GDA94 data at GDA2020 positions and GDA2020 data at GDA94 positions. Checked in the pinned copy:
+9688 was already the pivot through GDA2020 (right); 9690 was the fault. Two rows in `catalogue/geodesy-practice.json`
+on extent 4177 (Australia – GDA): **gda2020-as-wgs84** (7844 ↔ 4326 by the null 8450, the fix) and
+**gda94-via-gda2020** (4283 → 4326 by 9688, a pin: it ties with the null 1150 at 3 m, so a registry update could flip
+it; Rob: yes). Practice matches both directions, so the MGA presentation CRS now reaches GDA2020 by 8450.
+- **What moves:** MGA grid labels and coordinates on AU outputs, about 1.5–1.8 m (Adelaide 1.6 m, bearing about 204°:
+  northings fall about 1.5 m, eastings about 0.7 m); a GDA2020 site file about the same. GDA94 data doesn't move.
+  Checks are measured in WGS 84 and don't move.
+- **Tested:** `test/gda.test.mjs` against PROJ 9.8's own EPSG:8048 (`scripts/gda-proj-fixtures.py`, eight points
+  across Australia): the same point in GDA94 and GDA2020 within 2 cm; without the rows, 1.2–2.2 m apart (the fault);
+  MGA2020 within 1 cm of PROJ, round trip under 1 mm. `test/presentation.test.mjs` now expects 8450 by practice.
+  `npm test`; browser checks epsg, sitefile, sheet. Gate `gate-2026-12-12-au-gda`: 64 of 64, no regressions (UK set;
+  no AU site in it). Live replays (Adelaide by coordinates) on main and the branch: 35 of 35 checks identical. The
+  first pair, asked by name, wasn't comparable (the model read a different proposal each time).
+- `help/gis.html` says it.
+
 ## 12 Dec 2026 (~13:50): phase B design reviewed; waits on the atlas
 
 `claude/phase-b-native-design-2026-12-12.md` in the claude.ai project, reviewed by the architect (Fable) and the
