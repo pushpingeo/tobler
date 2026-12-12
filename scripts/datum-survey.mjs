@@ -38,7 +38,10 @@ for (const file of ["uk", "nl", "au"]) {
     layers.set(l.atlas_id, e);
   }
 }
-const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
+// Which layers: ONLY (comma-separated ids), or a line "only: id,id" in .github/datum-survey-request; else all.
+const reqOnly = (() => { try { return (readFileSync(".github/datum-survey-request", "utf8").match(/^only:\s*(.+)$/m) || [])[1]; } catch { return null; } })();
+const onlyList = process.env.ONLY || reqOnly || "";
+const only = onlyList.trim() ? new Set(onlyList.split(",").map((x) => x.trim())) : null;
 const rows = [];
 for (const L of layers.values()) {
   if (only && !only.has(L.id)) continue;
@@ -65,7 +68,7 @@ for (const L of layers.values()) {
       } else {
         const r = await crossCheck({ points: pairs.points, nativeCrs: pairs.native_crs, grids, epsg });
         if (r.error || !r.verdict) { row.result = "not tested"; row.why = r.error || "the cross-check gave no verdict"; rows.push(row); console.log(`not tested ${row.id}: ${row.why}`); continue; }
-        Object.assign(row, { result: r.verdict, median_m: r.median_m, max_m: r.max_m, operation: r.operation, what: r.what, points: pairs.points.length });
+        Object.assign(row, { result: r.verdict, median_m: r.median_m, max_m: r.max_m, operation: r.operation, what: r.what, points: pairs.points.length, point_rows: r.points });
       }
     }
   } catch (e) {
@@ -94,6 +97,7 @@ const lines = [
   ...rows.filter((r) => r.why).map((r) => `- ${r.file} ${r.id} ${r.title.slice(0, 60)}: ${r.why}`),
 ];
 mkdirSync("data/datum-survey", { recursive: true });
-writeFileSync("data/datum-survey/results.json", JSON.stringify({ made: new Date().toISOString(), rows }, null, 1));
-writeFileSync("data/datum-survey/summary.md", lines.join("\n") + "\n");
+const tag = only ? "-only" : "";
+writeFileSync(`data/datum-survey/results${tag}.json`, JSON.stringify({ made: new Date().toISOString(), rows }, null, 1));
+writeFileSync(`data/datum-survey/summary${tag}.md`, lines.join("\n") + "\n");
 console.log(`\n${lines[4]}`);
