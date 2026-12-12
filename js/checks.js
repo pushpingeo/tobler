@@ -583,7 +583,7 @@ function classesFrom(plan, ok, missing, sources, edges) {
   }
   const order = plan.check.class_order || [];
   const rank = (l) => { const i = order.findIndex((o) => l.startsWith(o)); return i < 0 ? 99 : i; };
-  const classes = [...by.values()].map(({ nearest_sampled, ...c }) => ({ ...c, coverage: c.coverage ? Math.round(c.coverage * 1000) / 1000 : null, ...(nearest_sampled && !c.on_site ? { sampled: true } : {}) }))
+  const classes = [...by.values()].map(({ nearest_sampled, on_edge, ...c }) => ({ ...c, coverage: c.coverage ? Math.round(c.coverage * 1000) / 1000 : null, ...(nearest_sampled && !c.on_site ? { sampled: true } : {}), ...(on_edge && !c.on_site ? { on_edge: true } : {}) }))
     .sort((a, b) => rank(a.label) - rank(b.label) || a.label.localeCompare(b.label));
   const fetched = ok.map((a) => a.meta?.fetched_km).filter((v) => v != null);
   const r = { ...base(plan), reach_km: fetched.length ? Math.min(reach, ...fetched) : reach, classes, count: classes.length,

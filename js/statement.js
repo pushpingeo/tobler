@@ -201,12 +201,14 @@ function lineOnly(st, { nearest: withNearest = true, units = "metric", both = fa
   // with their words converted otherwise.
   const bands = units === "imperial" && st.bands_imperial ? st.bands_imperial : st.bands;
   const bandWords = (b) => (units === "metric" || bands === st.bands_imperial ? b.label : bandLabel(b.from_km, b.to_km, units));
-  const bits = bands.filter((b) => b.count).map((b) => `${b.count} ${b.from_km == null ? onSite : `at ${bandWords(b)}`}${b.from_km === 0 && st.adjacent ? ` (${st.adjacent} next to the site)` : ""}`);
+  // The first band says what's next to the site, and what's at its edge within positional accuracy (not clear).
+  const edgeNote = st.on_edge && !st.search_area ? `${st.on_edge.count} ${edgeWords(st.on_edge)}` : "";
+  const firstNote = [st.adjacent ? `${st.adjacent} next to the site` : "", edgeNote].filter(Boolean).join("; ");
+  const bits = bands.filter((b) => b.count).map((b) => `${b.count} ${b.from_km == null ? onSite : `at ${bandWords(b)}`}${b.from_km === 0 && firstNote ? ` (${firstNote})` : ""}`);
   const n = st.nearest;
   const words = !st.search_area && n && whereWords(n, km);
   const nearest = withNearest && n ? `; nearest ${n.name}${n.around ? " (around the site)" : words ? ` (${words})` : n.distance_km > 0 ? `, ${distanceWords(n, km)}` : ` (${onSite})`}` : "";
   if (st.around) bits.push(`${st.around} around the site`);
-  if (st.on_edge && !st.search_area) bits.push(`${st.on_edge.count} ${edgeWords(st.on_edge)}`);
   return `${st.count}${st.at_least ? "+" : ""} ${where}${bits.length ? ` (${bits.join(", ")})` : ""}${nearest}${also}`;
 }
 
