@@ -2,7 +2,7 @@
 // the registry's real records, so a choice tested here is the choice a run makes.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createEpsgTools, pointInGeoJSON, inBox, rankOptions, decide, coverage, accuracyOf, uniqueVertices, HELMERT_MARGIN_KM } from "../js/epsgtools.js";
+import { createEpsgTools, pointInGeoJSON, inBox, rankOptions, decide, coverage, accuracyOf, uniqueVertices, HELMERT_MARGIN_KM, helmertMarginKm } from "../js/epsgtools.js";
 import { keyOf, trimRecord, pinnedEpsg, servedFrom } from "../js/epsgsnapshot.js";
 import { offline, liveAsked, editedCopy } from "./epsg-offline.mjs";
 
@@ -43,11 +43,19 @@ await t("geometry helpers: point in polygon with holes; boxes across the antimer
   assert.equal(inBox([0, 0], box(170, -10, -170, 10)), false);
   assert.deepEqual(uniqueVertices([[1, 2], [1, 2], [1, 2.00000001], [NaN, 1], "x"]), [[1, 2]]);
   // Every vertex against one area: box, then the outline (with its hole); how far the outside ones lie.
-  const c = coverage([[2, 2], [5, 5], [11, 5], [-1, 5]], box(0, 0, 10, 10), holed);
+  const c = coverage([[2, 2], [5, 5], [11, 5], [-1, 5]], box(0, 0, 10, 10), holed, 200);
   assert.equal(c.inside, 1);
   assert.equal(c.outside, 3);
   assert.ok(c.max_outside_km > 100 && c.max_outside_km < 120, `the hole's centre is about 111 km from its edge (${c.max_outside_km})`);
   assert.equal(c.checked_by, "area-of-use outline");
+  const tight = coverage([[2, 2], [5, 5]], box(0, 0, 10, 10), holed, 10);
+  assert.deepEqual([tight.beyond_margin, tight.max_outside_km], [true, null]);
+  // Every outside vertex counts (geodesist's review): a long line whose last vertex alone is far out is beyond.
+  const line = Array.from({ length: 500 }, (_, i) => [10.001 + i * 0.000001, 5]).concat([[10.5, 5]]);
+  assert.equal(coverage(line, box(0, 0, 10, 10), rect(0, 0, 10, 10), 10).beyond_margin, true);
+  // A small area's margin is a twentieth of its narrower side, never more than 10 km.
+  assert.ok(Math.abs(helmertMarginKm(box(0, 0, 0.2, 0.2)) - 1.1) < 0.05);
+  assert.equal(helmertMarginKm(box(-9, 49, 2, 61)), 10);
   assert.equal(coverage([[5, 5]], box(0, 0, 10, 10), null).checked_by, "bounding box only (outline not available)");
 });
 
@@ -85,9 +93,10 @@ await t("London: England's 1196 covers, Scotland's 1198 doesn't; Kelso, in Scotl
   const opt = (c) => k.options.find((o) => o.code === c);
   assert.equal(opt(1198).contains, true);
   assert.equal(opt(1198).checked_by, "area-of-use outline");
-  // England's is a Helmert a few km away over the border: within its margin, so listed as near, ranked below.
-  assert.equal(opt(1196).contains, "near");
-  assert.ok(codes(k).indexOf(1196) > codes(k).indexOf(5339));
+  // England's is a Helmert a few km over the border: within its margin, but offered only when nothing covers every
+  // point; here 1198 does, so it's listed as not covering, with how near.
+  assert.equal(opt(1196), undefined);
+  assert.ok(k.not_covering.some((x) => /England\b.*within [\d.]+ km/.test(x)), k.not_covering.join("; "));
 });
 
 await t("every candidate is read, not the first 40 (NAD83 to WGS 84 lists 52)", async () => {
@@ -127,6 +136,12 @@ await t("ED50 offshore by sector (Rob, 12 Dec): UK, NL, DK → 1311; Norway → 
 });
 
 await t("practice that can't be honoured is recorded, and the ranking decides", async () => {
+  // Denmark's offshore extent takes in the Baltic, where 1311 doesn't reach: the row is recorded, not applied.
+  const baltic = await tools().transformation_options({ source: "4230", at: "12.6,55.0" });
+  assert.equal(baltic.rule, "ranked");
+  assert.equal(baltic.practice?.id, "ed50-dk-offshore");
+  assert.equal(baltic.practice.applied, false);
+  assert.match(baltic.practice.why_not, /own area of use doesn't hold every point/);
   // A copy in which 1311 isn't listed for ED50: the UK row matches but its operation isn't there.
   const no1311 = editedCopy((r) => {
     const k = "Transformation/crs?sourceCRSCode=4230&targetCRSCode=4326";
@@ -148,6 +163,7 @@ await t("R1 by method: every vertex tested; a Helmert applies a little beyond it
   assert.equal(o1314.contains, "near");
   assert.equal(o1314.vertices_outside, 1);
   assert.ok(o1314.max_outside_km > 0 && o1314.max_outside_km <= HELMERT_MARGIN_KM);
+  assert.equal(o1314.margin_km, 10);
   assert.equal(near.chosen, 1314);
   assert.match(near.why, /1 of the data's points lie up to .* km outside its area of use/);
   // OSTN15's area (Britain and UKCS) holds both, so it's still the recommendation; it can't be applied yet.

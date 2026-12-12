@@ -57,10 +57,10 @@
     "gis.html": {
       "sources": {
         "js/epsgtools.js#rankOptions": "ebd1c1addd94",
-        "js/epsgtools.js#decide": "dcafe205a9e0",
+        "js/epsgtools.js#decide": "9f32ce1a1ee6",
         "js/epsgtools.js#ASK_ABOVE_M": "1d5ce417442b",
         "js/epsgtools.js#HELMERT_MARGIN_KM": "1d099b633f65",
-        "catalogue/geodesy-practice.json#rows": "eebe502f8a38",
+        "catalogue/geodesy-practice.json#rows": "6aa756133a10",
         "js/datapack.js#copyRule": "a005affad41f",
         "js/datapack.js#PACK_VERSION": "107c5864a291",
         "js/identity.js#groupEntities": "57943c5dca63",

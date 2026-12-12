@@ -11,9 +11,9 @@
     { "id": "ed50-common-offshore", "source": 4230, "target": 4326, "extent": 2342, "operation": 1311,
       "why": "ED50 in the common offshore area (UK, Netherlands, Denmark North Sea, Ireland offshore)", "reference": "EPSG:1311 (UKOOA-CO); extent 2342", "approved": "Rob Dunfey, 12 Dec 2026" },
     { "id": "ed50-no-south-62", "source": 4230, "target": 4326, "extent": 2334, "operation": 1613,
-      "why": "ED50 offshore Norway south of 62°N: the Norwegian authority's transformation", "reference": "EPSG:1613", "approved": "Rob Dunfey, 12 Dec 2026" },
+      "why": "ED50 offshore Norway south of 62°N: EPSG's transformation for industry use, an approximation of the Norwegian authority's (EPSG:8653)", "reference": "EPSG:1613", "approved": "Rob Dunfey, 12 Dec 2026" },
     { "id": "ed50-no-north-62", "source": 4230, "target": 4326, "extent": 2601, "operation": 1612,
-      "why": "ED50 offshore Norway north of 62°N: the Norwegian authority's transformation", "reference": "EPSG:1612", "approved": "Rob Dunfey, 12 Dec 2026" },
+      "why": "ED50 offshore Norway north of 62°N: EPSG's transformation for industry use, an approximation of the Norwegian authority's", "reference": "EPSG:1612", "approved": "Rob Dunfey, 12 Dec 2026" },
     { "id": "ed50-de-offshore", "source": 4230, "target": 4326, "extent": 2879, "operation": 1998,
       "why": "ED50 offshore Germany: the German sector's transformation", "reference": "EPSG:1998", "approved": "Rob Dunfey, 12 Dec 2026" }
   ]
