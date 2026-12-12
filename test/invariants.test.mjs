@@ -104,10 +104,12 @@ await test("I10 one presentation CRS per run: chosen once, by js/presentation.js
   const sets = pageCode.filter((f) => f !== "js/ntrrun.js" && /presentation_crs\s*(=(?!=)|:)/.test(src(f)));
   assert.deepEqual(sets, [], "only the run sets presentation_crs; outputs read it");
   // No output picks its own: projection definitions (proj4 strings, UTM codes built from a zone) only where files are
-  // read (fileimport.js) and in presentation.js. An output projects through presentation.js's projectorFor.
+  // read (fileimport.js, the native-reading core nativeread.js, the cross-check) and in presentation.js. An output
+  // projects through presentation.js's projectorFor.
   const PROJ = /["'`]\+proj=|\b32[67]00\s*\+|\bproj4\s*\(/;
   const ALLOWED = { "js/fileimport.js": "reads the person's files in their own CRS", "js/presentation.js": "the presentation CRS and its projector",
-    "js/crosscheck.js": "reads a service's native coordinates to check its WGS 84 (presentation.js's definitions)" };
+    "js/crosscheck.js": "reads a service's native coordinates to check its WGS 84 (presentation.js's definitions)",
+    "js/nativeread.js": "the native-reading core: a source's own projection, unprojected on its own datum (Rob, 12 Dec 2026)" };
   const projects = pageCode.filter((f) => PROJ.test(src(f)));
   assert.deepEqual(unexpected(projects, ALLOWED), [], "a file builds its own projection; outputs use projectorFor (js/presentation.js)");
   // The grid table holds projections only: no datum shift (invariant 1), codes as numbers, every region with an outline.
