@@ -467,9 +467,9 @@ export function createDataTools(host) {
         // Phase B (12 Dec): the layer's figure from how its positions were reached, never better than the feature's own
         // (a fallback operation's) or the simplification its shape was fetched at (js/relation.js fetchedAccuracy).
         else Object.assign(c, relationFields(p.feature.geometry, f.geometry, dist, { accuracy: combinedAccuracy(siteAccuracy(p.origin), fetchedAccuracy({ binding: accuracy_m, geodesy: g.geodesy, feature: f.geodesy, tolerance_m: f._tol_m || 0 })) }));
-        // A feature whose position came another way than the layer's (loaded as the publisher's server shifted it, or by
-        // an operation of its own): marked, so the map, the evidence and the data pack can say so.
-        if (f.geodesy) c.position = { ...(f.geodesy.status ? { status: f.geodesy.status } : { operation: f.geodesy.operation }), ...(f.geodesy.accuracy_m ? { accuracy_m: f.geodesy.accuracy_m } : {}), why: f.geodesy.why || "" };
+        // A feature outside the area of use of the operation applied to its layer (Rob, 17:23: one operation for the
+        // whole layer): marked, so the map, the evidence and the data pack can say so.
+        if (f.geodesy?.outside_area) c.position = { outside_area: true, operation: g.geodesy?.operation?.code ?? null, why: f.geodesy.why };
         // precision_m (run-only, 10 Dec): the binding's, on each finding as OpenStreetMap's rows carry it, so a flag's place
         // words hold a near distance to it as the check's line does (Ravenscraig: the check said "within 150 m", the flag 100 m).
         if (precision_m > 0) c.precision_m = precision_m;
@@ -495,7 +495,7 @@ export function createDataTools(host) {
         returned_by_service: returned, ...(d.service ? {} : { fetch_limit: lim }),
         // How this answer's positions were reached (phase B; js/nativefeatures.js): status, operation, accuracy.
         ...(g.geodesy ? { geodesy: g.geodesy } : {}),
-        ...(g.partial ? { partly_checked: g.partial } : {}), inside_or_touching: inside, within_distance: kept.length,
+ inside_or_touching: inside, within_distance: kept.length,
         ...(/Polygon/.test(p.feature.geometry.type) ? { on_site: onSite, next_to_site: nextTo } : {}),
         ...(around ? { around_the_site: around, around_note: AROUND_NOTE } : {}),
         ...(returned === 0 ? { service_note: "The service returned no features at all for this box." } : {}),

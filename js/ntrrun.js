@@ -2,7 +2,7 @@
 // structured result), never inside the conversation. The result is a run record: GeoJSON with provenance, the one
 // source for the card, the map and later exports. No DOM, so the page, the scripts and the tests share it.
 import { nearestOf } from "./statement.js";
-import { withCompleteness, layerReadResult } from "./query.js";
+import { withCompleteness, layerReadResult, positionsOf } from "./query.js";
 import * as turf from "./vendor/turf.js";
 import * as R from "./reference.js";
 import { createPlaceTools } from "./placetools.js";
@@ -115,6 +115,27 @@ export function relationAccuracyRecord(origin) {
 export function relationAccuracyWords(origin) {
   const r = relationAccuracyRecord(origin);
   return `A feature that lies only within about ${Math.ceil(r.typical_within_m - 1e-9)} m of the site's edge, either side, is reported as along the site boundary (not clear whether on the site), not as on it or next to it: the positional accuracy of the site (${r.site_m} m, ${r.site_basis}) and of each layer (${r.layer_default_m} m where it states none), combined as √(a² + b²) (${r.typical_within_m} m).`;
+}
+
+// How the run's layers' positions were reached (phase B, 12 Dec 2026): one count per status over the layers read
+// (each query once), for the record and the method line.
+export function positionsRecord(checks = []) {
+  const seen = new Map();
+  for (const c of checks) for (const x of c.sources || []) if (x.positions?.status) seen.set(x.query || `${x.atlas_id}|${x.dataset}`, x.positions);
+  const by = {};
+  for (const p of seen.values()) by[p.status] = (by[p.status] || 0) + 1;
+  const ops = [...new Map([...seen.values()].filter((p) => p.operation).map((p) => [p.operation.code, p.operation])).values()];
+  return { by_status: by, operations: ops, layers: seen.size };
+}
+export function positionsWords(rec) {
+  if (!rec?.layers) return "";
+  const n = (k) => rec.by_status[k] || 0;
+  const parts = [];
+  if (n("transformed by Tobler")) parts.push(`${n("transformed by Tobler")} read in their own coordinates and taken to WGS 84 by Tobler${rec.operations.length ? ` (${rec.operations.map((o) => `${o.name}, EPSG:${o.code}`).join("; ")})` : ""}`);
+  if (n("conversion only")) parts.push(`${n("conversion only")} on WGS 84's own datum (a projection only)`);
+  if (n("declared WGS 84")) parts.push(`${n("declared WGS 84")} published in WGS 84 (not checked by Tobler)`);
+  if (n("publisher's server")) parts.push(`${n("publisher's server")} as the publisher's server converted them (not checked by Tobler)`);
+  return parts.length ? `Layer positions: ${parts.join("; ")}.` : "";
 }
 
 export function footprintOf(feature, asset) {
@@ -285,7 +306,7 @@ function checkedFrom(tool, input, out) {
     if (!out) return null;
     return { ...q, evidence: input.theme || "", dataset: out.dataset || input.dataset, publisher: out.publisher || "", licence: out.licence || "", checked_at: out.checked_at,
       // A sample with nothing in reach isn't "none in dataset" (the query, fault 77): js/query.js says which word.
-      ...layerReadResult(out), count: out.within_distance || 0,
+      ...layerReadResult(out), count: out.within_distance || 0, ...(out.geodesy ? { positions: positionsOf({ geodesy: out.geodesy }) } : {}),
       ...(out.outline_detail && !out.not_checked ? { outline_detail: out.outline_detail } : {}) };
   }
   if (tool === "find_features_near") {
@@ -825,7 +846,9 @@ export async function fetchLayers(run) {
       query: (q, { copyFailed = false } = {}) => overpassQuery(q, host.fetchFn || globalThis.fetch, host.headers || {}, { patient: patient && !copyFailed }), now });
     for (const [kind, a] of got) {
       const query = queryOf(`osm:${kind}`);
-      layerAnswers.set(`osm:${kind}`, { ...withCompleteness(a), query });
+      // OpenStreetMap is mapped in WGS 84 (phase B, design change 11): its positions are WGS 84 by declaration.
+      const osmGeo = a.not_checked ? {} : { meta: { ...(a.meta || {}), geodesy: { status: "declared WGS 84", accuracy_m: null, why: "OpenStreetMap is mapped in WGS 84; positions as its contributors placed them." } } };
+      layerAnswers.set(`osm:${kind}`, { ...withCompleteness({ ...a, ...osmGeo }), query });
       const plan = layerPlans.find((p) => p.sources.some((x) => x.osm === kind));
       if (a.not_checked) { checked.push({ evidence: kind, dataset: `OpenStreetMap: ${kind}`, publisher: "OpenStreetMap contributors", result: "not checked", why: a.not_checked, check: plan.check.id, query }); continue; }
       checked.push({ evidence: kind, dataset: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, result: a.features.length ? "features" : a.meta.capped ? "not checked" : "none found", ...(!a.features.length && a.meta.capped ? { why: "Only a sample came back from OpenStreetMap here, and none of it is within reach, so this isn't a clear none." } : {}), count: a.features.length, within_km: a.meta.fetched_km, checked_at: a.meta.checked_at, via: a.meta.via, ...(a.meta.data_as_of ? { data_as_of: a.meta.data_as_of } : {}), check: plan.check.id, query });
@@ -889,7 +912,7 @@ export async function fetchLayers(run) {
       const touchKm = (c) => { const m = od.near_simplified_m != null && c.distance_km <= (od.near_km ?? 0) ? od.near_simplified_m : od.simplified_m; return m > 0 ? round(TOUCH_KM + m / 1000, 3) : null; };
       layerAnswers.set(l.key, withCompleteness({ query, features: got.map((c) => ({ cid: c.id, ...(evidenceKey(c) ? { part: evidenceKey(c) } : {}), name: c.name, ...(c.unnamed || label ? { unnamed: true } : {}), ...(touchKm(c) ? { touch_km: touchKm(c) } : {}), distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
         meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: raw.capped || false, ...(raw.partly_checked ? { partial: raw.partly_checked } : {}), returned: raw.returned_by_service, ...(raw.capped && raw.fetch_limit && !raw.wide_failed ? { limit: raw.fetch_limit } : {}), ...((raw.capped || raw.wide_failed) && raw.complete_within_km != null ? { complete_within_km: raw.complete_within_km } : {}), ...(raw.wide_failed ? { wide_failed: raw.wide_failed } : {}), fetched_km: raw.within_km,
-          ...(raw.no_data_areas?.length ? { no_data: raw.no_data_areas } : {}) } }));
+          ...(raw.no_data_areas?.length ? { no_data: raw.no_data_areas } : {}), ...(raw.geodesy ? { geodesy: raw.geodesy } : {}) } }));
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });
       layerAnswers.set(l.key, { not_checked: String(e.message || e), query });
@@ -1190,12 +1213,12 @@ export async function settleRecord(run) {
       ...(Object.keys(seaVals).length ? { sea: seaVals } : {}),
       ...(elevation ? { elevation: { ...elevation, ...(elevSig ? { significance: elevSig } : {}) } } : {}),
       extent: inside ? "inside" : "around", reach: reachRec, fetched_to_km: reach, assessed_within_km: reach, presentation_crs, measure: M.MEASURE,
-      relation_accuracy: relationAccuracyRecord(site.origin),
+      relation_accuracy: relationAccuracyRecord(site.origin), positions: positionsRecord(checkResults),
       method: (inside
         ? `Inside the area only, at the person's request: features inside the area or touching its edge (distance 0), ${M.DISTANCE_WORDS} from WGS84 coordinates; the surroundings weren't fetched. Coordinates WGS84 (EPSG:4326).`
         : searchArea
           ? `The site's outline wasn't found, so it was screened as a search area: features inside it are reported by the share of it they cover (overlay in a Lambert azimuthal equal-area projection centred on it), not as on site; under 10% covered is low confidence, 10% or more isn't capped, and points or lines inside are medium. Distances outside it ${M.DISTANCE_WORDS} from WGS84 coordinates, measured from its edge; each check fetched once, out to its own reach. Coordinates WGS84 (EPSG:4326).`
-          : `Distances ${M.DISTANCE_WORDS} from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326).`) + (searchArea ? "" : ` ${relationAccuracyWords(site.origin)}`),
+          : `Distances ${M.DISTANCE_WORDS} from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326).`) + (searchArea ? "" : ` ${relationAccuracyWords(site.origin)}`) + ((w) => (w ? ` ${w}` : ""))(positionsWords(positionsRecord(checkResults))),
       flags, checked, data_gaps: [...(Array.isArray(parsed.json?.data_gaps) ? parsed.json.data_gaps.map(String) : []), ...traced.not_raised.map(notRaisedGap)],
       ...(traced.not_raised.length ? { not_raised: traced.not_raised } : {}),
       ...(brought.length ? { brought_in: brought } : {}),
@@ -1698,7 +1721,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         flags: r.flags.map((f) => ({ id: f.id, risk: riskLine(f, U.dist), theme: topicOf(f.theme), ...(f.relevance ? { relevance: f.relevance.class, where: relevanceLine(f.relevance, U.dist), source: sourceNote(f, { terms: true }) } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), why: f.why, ...(f.next_step ? { next_step: f.next_step } : {}),
           evidence: f.evidence.map((e) => ({ name: e.name, distance_km: e.distance_km, band: e.band, dataset: e.dataset, publisher: e.publisher, traced: e.traced })),
           ...((each) => (each ? { nearest_of_each: each } : {}))(nearestOfEach(f, { groupOf })) })),
-        checked: r.checked.map((c) => ({ dataset: c.dataset, publisher: c.publisher, result: c.result, ...(c.count ? { count: c.count } : {}), ...(c.why ? { why: c.why.slice(0, 160) } : {}) })),
+        checked: r.checked.map((c) => ({ dataset: c.dataset, publisher: c.publisher, result: c.result, ...(c.count ? { count: c.count } : {}), ...(c.why ? { why: c.why.slice(0, 160) } : {}), ...(c.positions?.status ? { positions: c.positions.status } : {}) })),
         data_gaps: r.data_gaps.map(gapWords),
         // In the reader's units with the metric value beside each distance: the agent quotes, never converts (package C).
         ...(r.checks ? { checks: r.checks.map((c) => `${c.label}${c.must ? " (must)" : ""}: ${K.checkLine(c, { units: U.getUnits(), both: true, caveat: true })}`) } : {}),
@@ -1710,6 +1733,8 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         // How coordinates were reached: the presentation CRS, the operation, the rule that chose it and any weakness
         // (js/presentation.js presentationLine, the one writer; Rob, 12 Dec).
         ...(r.presentation_crs?.code ? { coordinate_system: presentationLine(r.presentation_crs) } : {}),
+        // How the layers' positions were reached (phase B, 12 Dec): the same sentence as the method line.
+        ...(positionsWords(r.positions) ? { layer_positions: positionsWords(r.positions) } : {}),
       };
     },
   };

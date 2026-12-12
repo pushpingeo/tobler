@@ -50,17 +50,16 @@ export function accuracyOf(given, what, fallback = DEFAULT_ACCURACY_M) {
 // A published layer's: its binding's stated figure, else the layer default.
 export const layerAccuracy = (given = null) => accuracyOf(given, "the layer's binding", LAYER_DEFAULT_ACCURACY_M);
 // A fetched feature's (phase B, 12 Dec 2026): the binding's stated figure; else how its positions were reached (the
-// query's geodesy record) where that's better than the layer default; never better than the feature's own worst case
-// (a fallback operation's) or the simplification its
-// measured shape was fetched at (fault 63: a shape simplified at 90 m doesn't hold a 3 m band).
+// query's geodesy record) where that's better than the layer default, unless the feature lies outside the applied
+// operation's area of use; never better than the simplification its measured shape was fetched at (fault 63: a shape
+// simplified at 90 m doesn't hold a 3 m band).
 export function fetchedAccuracy({ binding = null, geodesy = null, feature = null, tolerance_m = 0 } = {}) {
-  const st = geodesy?.accuracy_m;
+  // A feature outside the applied operation's area of use doesn't take that operation's stated accuracy.
+  const st = feature?.outside_area ? null : geodesy?.accuracy_m;
   const base = binding > 0 ? layerAccuracy(binding)
     : st > 0 && st < LAYER_DEFAULT_ACCURACY_M ? accuracyOf(st, `positions ${geodesy.status}`, LAYER_DEFAULT_ACCURACY_M)
       : layerAccuracy();
-  const own = feature?.accuracy_m > base.m ? { m: feature.accuracy_m, basis: "a transformation of its own, beyond the layer's" } : null;
-  const simp = tolerance_m > Math.max(base.m, own?.m || 0) ? { m: tolerance_m, basis: `its shape as simplified for the wide search (${tolerance_m} m)` } : null;
-  return simp || own || base;
+  return tolerance_m > base.m ? { m: tolerance_m, basis: `its shape as simplified for the wide search (${tolerance_m} m)` } : base;
 }
 // A site's positional accuracy from its origin: a typed grid reference's square, a file's or service's transformation;
 // drawn and named sites state nothing.
@@ -327,7 +326,9 @@ export function zonesAtSite(site, zones = []) {
 // ---- for the places that measure features (fetch_features, the OpenStreetMap checks, the offer) ----------------
 
 // precision_m: the layer's, carried with the relation so every reader words a near distance the same way (8 Dec).
-const KEEP = ["site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "on_edge"];
+// position (phase B, 12 Dec): a feature whose position was reached another way than its layer's (outside the area of
+// use of the operation applied to the layer), carried with the relation it qualifies.
+const KEEP = ["site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "on_edge", "position"];
 // The relations that put a feature on the site. Adjacent, touching included, isn't on it (Rob, 26 Nov).
 export const ON_SITE = new Set(["within", "crosses", "covers"]);
 // Just the relation fields of a feature, to copy onto another record (a check's nearest, a card row, the map).

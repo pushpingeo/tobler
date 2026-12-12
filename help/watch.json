@@ -29,7 +29,7 @@
     },
     "method.html": {
       "sources": {
-        "test/invariants.test.mjs": "5901eb8cc196",
+        "test/invariants.test.mjs": "d6de06b59172",
         "js/ntrrun.js#traceResult": "f67297a906a0",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
@@ -81,7 +81,9 @@
         "data/ref/grids/ostn15/index.json#model.extent": "ad890fe3e1cb",
         "js/relation.js#combinedAccuracy": "b973db3dd8bf",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
-        "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49"
+        "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49",
+        "js/nativefeatures.js#readLayer": "239e8cd2ac44",
+        "catalogue/readable-crs.json": "1fb45a606dc5"
       },
       "reviewed": "2026-12-12"
     },
@@ -196,7 +198,9 @@
         "js/measure.js#MEASURE": "f0850e282c7c",
         "js/epsgtools.js#decide": "9f32ce1a1ee6",
         "js/gridfiles.js": "f68a45787875",
-        "js/fileimport.js#readFiles": "6149933d7477"
+        "js/fileimport.js#readFiles": "6149933d7477",
+        "js/nativefeatures.js#readLayer": "239e8cd2ac44",
+        "catalogue/readable-crs.json": "1fb45a606dc5"
       },
       "reviewed": "2026-12-12"
     }

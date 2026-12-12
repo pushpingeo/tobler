@@ -2,9 +2,9 @@
 // bands, the features found, and the checks, findings and sources as tables), the same tables as CSV, a QGIS project
 // with the publishers' services wired in, the run record and a README. Built in the browser from the run alone; no DOM.
 //
-// Coordinates (Rob, 29 Nov): the features go in as the run stores them, WGS 84 (invariant 2). Their source coordinates
-// were never Tobler's: the atlas's fetch_features hands them over in WGS 84, shifted by the publisher's server, so
-// writing them back into a grid would add a transformation, not undo one. The QGIS project opens in the run's
+// Coordinates (Rob, 29 Nov): the features go in as the run stores them, WGS 84 (invariant 2). Since phase B (12 Dec)
+// most layers are read in their own coordinates and taken to WGS 84 by Tobler; sources.csv says how each layer's
+// positions were reached (positions, its accuracy and the operation), so a GIS can take them back the same way. The QGIS project opens in the run's
 // presentation CRS (invariant 10), so it reads as the report and the series do; QGIS reprojects for display. A run
 // with no presentation CRS (older runs), or whose projector can't be made, gets a project in WGS 84 and says why.
 //
@@ -207,6 +207,7 @@ export function sourcesOfRun(record) {
     if (!byKey.has(key)) byKey.set(key, { atlas_id: s.atlas_id || "", tool: s.tool || "", dataset: s.dataset || "", publisher: s.publisher || "", licence: s.licence || "", queried: isoDay(s.checked_at), checks: [], ...(s.query ? { query: s.query } : {}) });
     const x = byKey.get(key);
     if (checkId && !x.checks.includes(checkId)) x.checks.push(checkId);
+    if (s.positions && !x.positions) x.positions = s.positions;
     if (!x.licence && s.licence) x.licence = s.licence;
     if (s.checked_at && isoDay(s.checked_at) > x.queried) x.queried = isoDay(s.checked_at);
   };
@@ -255,7 +256,7 @@ const FINDING_FIELDS = [["finding", "TEXT"], ["topic", "TEXT"], ["class", "TEXT"
   ["closest_m", "INTEGER"], ["cites", "TEXT"]];
 const SOURCE_FIELDS = [["layer", "TEXT"], ["publisher", "TEXT"], ["licence", "TEXT"], ["licence_class", "TEXT"], ["attribution", "TEXT"], ["features_copied", "TEXT"],
   ["why_not_copied", "TEXT"], ["service_url", "TEXT"], ["service_type", "TEXT"], ["service_layer", "TEXT"], ["catalogue_page", "TEXT"],
-  ["service_crs", "TEXT"], ["atlas_id", "TEXT"], ["queried", "TEXT"], ["used_by_checks", "TEXT"], ["service_lookup", "TEXT"]];
+  ["service_crs", "TEXT"], ["positions", "TEXT"], ["positions_accuracy_m", "REAL"], ["positions_operation", "TEXT"], ["atlas_id", "TEXT"], ["queried", "TEXT"], ["used_by_checks", "TEXT"], ["service_lookup", "TEXT"]];
 const ABOUT_FIELDS = [["key", "TEXT"], ["value", "TEXT"]];
 
 const SERVICE_WORDS = { "arcgis-featureserver": "ArcGIS feature service", "arcgis-mapserver": "ArcGIS map service", wfs: "WFS", "ogc-api-features": "OGC API Features", geojson: "GeoJSON file", wms: "WMS" };
@@ -419,7 +420,12 @@ export function buildPack(record, opts) {
       features_copied: lr.copy ? "yes" : "no", why_not_copied: lr.copy ? "" : lr.why,
       service_url: svc?.url || (osm ? "https://www.openstreetmap.org" : ""), service_type: svc?.protocol ? SERVICE_WORDS[svc.protocol] || svc.protocol : osm ? "Tobler's copy of OpenStreetMap (no live service)" : "",
       service_layer: svc?.layer ?? "", catalogue_page: svc?.catalogue_page || "", atlas_id: s.atlas_id, queried: s.queried,
-      service_crs: svc?.native_crs ? `EPSG:${svc.native_crs}` : "", used_by_checks: s.checks.join("; "), service_lookup: svc?.error || (s.atlas_id ? "" : s.tool ? `Tobler's own tool (${s.tool})` : osm ? "" : "no atlas id in the run") };
+      // The CRS the layer was read in, from the run's own record (phase B); the atlas's get_dataset only where the run
+      // didn't read natively. How its positions reached WGS 84: positions, its accuracy and the operation.
+      service_crs: s.positions?.native_crs || (svc?.native_crs ? `EPSG:${svc.native_crs}` : ""),
+      positions: s.positions?.status || "", positions_accuracy_m: s.positions?.accuracy_m ?? null,
+      positions_operation: s.positions?.operation ? `${s.positions.operation.name} (EPSG:${s.positions.operation.code})` : "",
+      used_by_checks: s.checks.join("; "), service_lookup: svc?.error || (s.atlas_id ? "" : s.tool ? `Tobler's own tool (${s.tool})` : osm ? "" : "no atlas id in the run") };
   });
   const partial = full ? "" : "From a shared link: only the features the findings cite. Open the run in Tobler, where it was screened, for everything found.";
   const crsLine = grid ? `Features: WGS 84 (EPSG:4326), as the run stores them. QGIS project: ${presentationLine(pc)}`
@@ -490,6 +496,17 @@ function siteRow(r, now) {
   };
 }
 
+// Lineage step 2: how the feature's position reached WGS 84 (phase B, 12 Dec 2026), from the layer's record.
+export function positionsLineage(pos, own = null) {
+  if (!pos?.status) return "2. Geometry received in WGS 84 (EPSG:4326); any datum shift was made by the publisher's server (run recorded before 12 Dec 2026). Stored by Tobler unchanged.";
+  const acc = pos.accuracy_m != null ? `, good to about ${pos.accuracy_m} m` : "";
+  const out = own?.outside_area ? " This feature lies outside that operation's area of use, so its stated accuracy doesn't hold here." : "";
+  if (pos.status === "transformed by Tobler") return `2. Geometry read in the layer's own coordinates (${pos.native_crs || "its stored CRS"}) and taken to WGS 84 by Tobler with ${pos.operation ? `${pos.operation.name} (EPSG:${pos.operation.code})` : "an EPSG operation"}${acc}, the same operation for every feature in the layer.${out}`;
+  if (pos.status === "conversion only") return `2. Geometry read in ${pos.native_crs || "its stored CRS"}, on WGS 84's own datum: converted (a projection only) by Tobler${acc}.`;
+  if (pos.status === "declared WGS 84") return "2. Geometry published in WGS 84 (EPSG:4326) by declaration; not checked by Tobler. Stored unchanged.";
+  return "2. Geometry received in WGS 84 (EPSG:4326) as the publisher's server converted it; not checked by Tobler. Stored unchanged.";
+}
+
 // One feature's row: values, the report's words, a summary and description for popups, and its lineage.
 function featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, services, now }) {
   const p = f.properties;
@@ -523,7 +540,7 @@ function featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, se
   ].join(" ");
   const lineage = [
     `1. Fetched ${p.checked_at || "(time not recorded)"} from "${p.dataset}" (${p.publisher || "publisher not recorded"})${svc?.url ? `, ${SERVICE_WORDS[svc.protocol] || svc.protocol} ${svc.url}` : /^OpenStreetMap\b/i.test(p.dataset || "") ? ", Tobler's hosted copy of OpenStreetMap" : ""}${hit?.source?.atlas_id ? ` (AI Living World Atlas id ${hit.source.atlas_id})` : ""}, ${reachKm === 0 ? "on the site itself" : `within ${reachKm != null ? distWords(reachKm) : "the run's reach"} of the site`}${c ? `, by the check ${c.id}` : ""}.`,
-    "2. Geometry received in WGS 84 (EPSG:4326); any datum shift was made by the publisher's server. Stored by Tobler unchanged.",
+    positionsLineage(hit?.source?.positions, p.position),
     `3. Distance (${km == null ? "not measured" : `${km2m(km)} m`}) measured by Tobler's code ${M.DISTANCE_WORDS} from WGS 84 coordinates, from the site's edge; relation (${p.relation || "not recorded"}) by its overlay rules; band (${p.band || "none"}) from Tobler's fixed ladder.`,
     fl.length ? `4. Cited by ${fl.map((x) => x.id).join(", ")}. The finding's class is set by Tobler's code from the distance and the check's reach; ${fl.some((x) => x.what) ? "where the finding says the thing is (its place words) is written by code from this measurement, and what the thing is and what it means by the AI analyst" : "the finding's wording is written by the AI analyst"} (${r.model || "model not recorded"}, skill ${r.skill?.name || ""} ${r.skill?.version || ""}) from these measurements.` : "4. Not cited by a finding.",
     `5. Copied into this pack ${now} (${lr.class === "open" ? "open licence" : `licence class ${lr.class}, copied at the person's request`}); summary and description written by Tobler's code. Run ${r.id}.`,
@@ -646,7 +663,7 @@ function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notC
   L.push("");
   L.push("Coordinates");
   L.push(`- ${crsLine}`);
-  L.push("- The GeoPackage holds the features exactly as Tobler received and stored them, in WGS 84. Publishers' layers reached Tobler already in WGS 84 (the publisher's server made any datum shift), and OpenStreetMap is WGS 84 to begin with, so nothing is put back into a grid here: that would add a second transformation.");
+  L.push("- The GeoPackage holds the features as Tobler stored them, in WGS 84. Since 12 Dec 2026 most publishers' layers are read in their own coordinates and taken to WGS 84 by Tobler, one EPSG operation per layer; sources.csv says, for each layer, how its positions were reached (positions: transformed by Tobler, conversion only, declared WGS 84, or the publisher's server), the accuracy and the operation. OpenStreetMap is WGS 84 to begin with. Nothing is put back into a grid here: that would add a second transformation.");
   if (grid) {
     L.push("- The QGIS project opens in the same system as the report and the map series. QGIS reprojects the features for display with the datum transformation it chooses, which can differ from Tobler's by a metre or two in Great Britain (Tobler's maps used the operation named above). Check QGIS's datum transformation setting if that matters.");
   }

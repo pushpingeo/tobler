@@ -94,3 +94,27 @@ export function checkCompleteness(sources = []) {
   const w = qs.slice().sort((a, b) => WORST.indexOf(a.query_completeness) - WORST.indexOf(b.query_completeness))[0];
   return { completeness: w.query_completeness, ...(w.query_reason ? { reason: w.query_reason } : {}), ...(w.service_limit ? { limit: w.service_limit } : {}) };
 }
+
+// How an answer's positions were reached (phase B, 12 Dec 2026; js/nativefeatures.js writes the record), as values for
+// the record, the share link and the data pack: the status, its accuracy, the CRS read and the operation applied.
+// Words are written from these by js/statement.js and the method line; never typed here.
+export function positionsOf(answer = {}) {
+  const g = answer?.meta?.geodesy || answer?.geodesy;
+  if (!g?.status) return null;
+  return {
+    status: g.status,
+    ...(g.accuracy_m != null ? { accuracy_m: g.accuracy_m } : {}),
+    ...(g.native_crs ? { native_crs: g.native_crs } : {}),
+    ...(g.operation ? { operation: { code: g.operation.code, name: g.operation.name, rule: g.operation.rule ?? null, ...(g.operation.parametric ? { parametric: true } : {}) } } : {}),
+    ...(g.features_outside_area ? { features_outside_area: g.features_outside_area } : {}),
+    ...(g.outside_model ? { outside_model: true } : {}),
+    ...(g.simplified?.tolerance_m != null ? { simplified_m: g.simplified.tolerance_m } : {}),
+    ...(g.parts ? { parts: g.parts } : {}),
+  };
+}
+// The run's positions by status (the report's method line, MCP get_run): { status: count }.
+export function positionsCount(sources = []) {
+  const out = {};
+  for (const s of sources) if (s?.positions?.status) out[s.positions.status] = (out[s.positions.status] || 0) + 1;
+  return out;
+}
