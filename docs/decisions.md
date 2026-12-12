@@ -4,6 +4,47 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 12 Dec 2026 (~18:45): phase B, fetched layers read in their own coordinates (Rob, 17:10–18:36)
+
+Design and reviews: `claude/phase-b-native-design-2026-12-12.md` ("Build plan", "Architect review of the build plan").
+- **One owner, `js/nativefeatures.js`** (`fetchLayer`, `readLayer`): every `fetch_features` call (`get_data`'s wide,
+  near and close-in fetches, `atlasOutline`, `atlasFeaturesNear`, `atlasFindNamed`, the offer's preview, maritime
+  boundaries) asks the atlas with `native: true` and `accept_crs`, and Tobler takes the answer to WGS 84 through the
+  native-reading core. I15 (new, tested): no `fetch_features` call outside it, in `js/` or `mcp/`.
+- **One operation per layer, chosen at the site** (Rob, 17:23: "the transformation should apply to all features in a
+  layer"): per base CRS per site (`layerGeodesy.plan` in `js/epsgtools.js`, seeded with the site's own operation),
+  so the choice never depends on which layer answered first. Applied to every feature; features outside its area of
+  use are counted and marked (`position.outside_area`) and don't take its accuracy. No per-feature fallback, no
+  server copies mixed in, nothing stored on its own datum (Rob, 17:21, invariant 2 unchanged).
+- **A layer past a grid's edge** (OSTN15 has no values beyond 49–61°N, 9°W–2°E) is taken whole by the best
+  parametric operation covering the site (EPSG:1314 in GB), and the record says why (Rob, 17:25).
+- **The readable CRSs:** the grid table's (via `gridCodes` in `js/presentation.js`, so I10 holds) plus
+  `catalogue/readable-crs.json` (GDA94 / MGA zones; ETRS89, GDA94, GDA2020 and the grids' bases; WGS 84 and Web
+  Mercator as declared). Never read by the presentation choice.
+- **Tolerance in the stored CRS's units:** wide fetches a thousandth of the box's width (as before, now in metres or
+  degrees and recorded); close-in fetches the same, capped at 5 m, floor 1 m (1 m flat timed out on a Hebridean SAC).
+  The stored CRS comes from `get_dataset` first; where the catalogue doesn't list it, the layer is read in WGS 84 as
+  before and marked "publisher's server" (SEPA's coastal flood layers, unsimplified, timed out). Asked of the atlas: a
+  tolerance in metres, and the missing CRSs (`docs/atlas-requests.md`).
+- **The record:** a `geodesy` record per answer (status: transformed by Tobler, conversion only, declared WGS 84,
+  publisher's server; operation; accuracy = operation + 2 m, or 7 m in OSTN15's fill), `positions` on each check's
+  sources and the checked list (`positionsOf` in `js/query.js`), the run's `positions` counts, the method line
+  ("Layer positions: …"), `get_run`'s `layer_positions`, the share link, `sources.csv` (`positions`,
+  `positions_accuracy_m`, `positions_operation`, and `service_crs` from the run) and the data pack's lineage. OSM,
+  historic maps and FIRMS are "declared WGS 84".
+- **The boundary band keeps the 5 m floor** (Rob, 18:36, after the consultant's review: a good conversion doesn't make
+  a drawn boundary better). A layer is held to max(5 m or its binding's figure, the conversion's figure); the
+  simplification a measured shape was fetched at widens it where larger. My brief's "take the status's accuracy where
+  better than 5 m" turned R17's Kersall conservation area from "along the boundary" to "on site": reversed.
+- **Found by the gate:** the data tools didn't see the registry and tables (`js/placetools.js` builds their host), so
+  the first gate read nothing natively; getters added, and an end-to-end `get_data` test in `test/data.test.mjs`.
+- **Proof:** `test/nativefeatures.test.mjs` (MCZs from the publisher's own service, `scripts/build-mcz-fixture.mjs`:
+  the server's unshifted features move 74–143 m, its shifted ones agree with Tobler within 5 cm; HE, RD and GDA
+  control; one operation either order; every not-native path says so; axes refused; the record at the far end).
+- **Not done here:** `js/gazetteer.js` and a service site's fallback still take the server's WGS 84 (next); the
+  consultant's three report asks (name the "publisher's server" layers, OSTN15's plain name in the body, name every
+  feature an "on site" count holds).
+
 ## 12 Dec 2026 (~16:20): published layers default to 5 m; a docs page on coordinates
 
 - **Rob (16:04): "default per kind of layer… we can say 5 metres".** Read as: a published layer that states no
