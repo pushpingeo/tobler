@@ -4,6 +4,14 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (12 Dec, evening, **phase B, two small asks from the first native gate**; Tobler's chat, nothing here blocks a push)
+  1. **`native_tolerance_m`**: a tolerance in metres, which the atlas turns into the stored CRS's own units (degrees
+     for a geographic CRS) before asking the server. Tobler now reads `get_dataset` first for every layer only to learn
+     the units; with this it needn't. 
+  2. **`details.native_crs` where it's missing on ArcGIS services that state a `spatialReference`**: SEPA's coastal
+     flooding layers (`Coastal_Flooding_Medium_Likelihood/FeatureServer/7`, `..._Low_Likelihood/FeatureServer/8`)
+     have none, so Tobler reads them in WGS 84 (it won't ask natively without knowing the units for the tolerance:
+     unsimplified, they timed out in the gate).
 - **12 Dec (~08:00): native coordinates from `fetch_features`, now needed; and the licence split.** Rob's decision
   (12 Dec): Tobler, not the publisher's server, chooses and applies every datum transformation, from the EPSG registry.
   Asked as "later, not urgent" on 29 Nov (below); now it blocks a fix that changes answers. Nothing here blocks a push.

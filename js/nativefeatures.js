@@ -29,7 +29,11 @@ export const weaker = (a, b) => (RANK.indexOf(a) >= RANK.indexOf(b) ? a : b);
 
 export const ENSEMBLE_M = 2;      // WGS 84 as a datum ensemble: about 2 m, added to every operation's own accuracy
 export const OUTSIDE_MODEL_M = 5; // OSTN15 outside OS's own model area (js/epsgtools.js modelNote)
-export const NEAR_TOLERANCE_M = 1; // close-in fetches: simplified on the server at 1 m, below every source's 2 m floor
+// Close-in fetches (the 2 km box) are simplified on the server at a thousandth of the box's width, as wide ones are, but
+// never coarser than 5 m (the layer default a shape is held to) nor finer than 1 m. Recorded, and held to in the
+// boundary band (js/relation.js fetchedAccuracy). 1 m flat was tried first: a whole Hebridean SAC at 1 m timed out.
+export const NEAR_TOLERANCE_M = 5;
+export const NEAR_TOLERANCE_FLOOR_M = 1;
 const CHUNK = 5000;               // vertices transformed between yields, so a page stays responsive
 
 const yieldNow = () => new Promise((ok) => setTimeout(ok, 0));
@@ -128,8 +132,13 @@ export async function fetchLayer(host, call, args, { site = null, seed = null, n
   if (!reader?.ok) return asServer(await call("fetch_features", args), "Tobler's coordinate tables or the EPSG registry aren't connected here, so the layer wasn't read in its own coordinates.");
   const bbox = bboxOfArgs(args);
   const centre = bbox ? [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2] : [0, 0];
-  const metres = near ? NEAR_TOLERANCE_M : bbox ? boxWidthM(bbox) : null;
+  const width = bbox ? boxWidthM(bbox) : null;
+  const metres = width == null ? null : near ? Math.min(NEAR_TOLERANCE_M, Math.max(NEAR_TOLERANCE_FLOOR_M, width)) : width;
+  // The stored CRS is read first (get_dataset), so the tolerance can be sent in its units. Not known: the layer is read
+  // in WGS 84 as before, simplified by the atlas, and says so (gate, 12 Dec: two SEPA coastal flood layers asked
+  // natively with no tolerance sent everything unsimplified and timed out). Atlas request: a tolerance in metres.
   const def = metres ? await storedDefinition(reader, call, args.id) : null;
+  if (!def) return asServer(await call("fetch_features", args), "The layer's stored coordinate system isn't listed in the catalogue, so it was read in WGS 84 as the publisher's server converted it (not checked by Tobler).");
   const tol = toleranceFor(def, metres, centre);
   const ask = { ...args, native: true, accept_crs: reader.accept, ...(tol ? { native_tolerance: tol.native } : {}) };
   const answer = await call("fetch_features", ask);

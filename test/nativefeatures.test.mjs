@@ -29,11 +29,11 @@ const mcz = json("test/fixtures/control-points/mcz-unshifted.json").points;
 const { proj4 } = await import("../js/vendor/fileread.js");
 const bng = definitionFromCode(proj4, 27700, grids);
 // A fake atlas: native answers in the stored CRS, WGS 84 answers as the server gave them.
-const atlasOf = ({ crs = "EPSG:27700", native, wgs, nativeOk = true, reason = null }) => {
+const atlasOf = ({ crs = "EPSG:27700", stored = crs, native, wgs, nativeOk = true, reason = null }) => {
   const calls = [];
   const call = async (tool, a) => {
     calls.push({ tool, ...a });
-    if (tool === "get_dataset") return { endpoints: [{ protocol: "arcgis-featureserver", url: "u", details: { native_crs: crs } }] };
+    if (tool === "get_dataset") return { endpoints: [{ protocol: "arcgis-featureserver", url: "u", details: stored ? { native_crs: stored } : {} }] };
     if (a.native && nativeOk) return { native: true, native_crs: crs, crs_basis: "service-default", features: native(a), ...(a.native_tolerance ? { simplified: { tolerance: a.native_tolerance, units: "stored CRS", by: "publisher's server (ArcGIS maxAllowableOffset)" } } : { simplified: false }) };
     if (a.native) return { native: false, native_reason: reason || "not readable natively", native_crs: "EPSG:4326", features: wgs(a) };
     return { features: wgs(a) };
@@ -113,10 +113,10 @@ await test("one operation per layer, chosen at the site: a wide and a near answe
 
 await test("not read natively, said every way: native false, an accept_crs refusal, a CRS Tobler can't define, and axes in doubt", async () => {
   const wgs = () => [pt([-1.3, 50.7])];
-  const refused = await fetchLayer(hostOf(), atlasOf({ crs: "EPSG:3395", nativeOk: false, reason: "stored in EPSG:3395, not in accept_crs", native: () => [], wgs }).call, { id: "x", bbox: [-1.4, 50.6, -1.2, 50.8] }, { site: SOLENT });
+  const refused = await fetchLayer(hostOf(), atlasOf({ crs: "EPSG:3395", stored: "EPSG:27700", nativeOk: false, reason: "stored in EPSG:3395, not in accept_crs", native: () => [], wgs }).call, { id: "x", bbox: [-1.4, 50.6, -1.2, 50.8] }, { site: SOLENT });
   assert.equal(refused.geodesy.status, STATUS.server);
   assert.match(refused.geodesy.why, /not in accept_crs/);
-  const undefinedCrs = atlasOf({ crs: "EPSG:3395", native: () => [pt([-144722, 6533000])], wgs });
+  const undefinedCrs = atlasOf({ crs: "EPSG:3395", stored: "EPSG:27700", native: () => [pt([-144722, 6533000])], wgs });
   const u = await fetchLayer(hostOf(), undefinedCrs.call, { id: "x", bbox: [-1.4, 50.6, -1.2, 50.8] }, { site: SOLENT });
   assert.equal(u.geodesy.status, STATUS.server);
   assert.match(u.geodesy.why, /can't define/);
@@ -125,6 +125,12 @@ await test("not read natively, said every way: native false, an accept_crs refus
   const swapped = await fetchLayer(hostOf(), atlasOf({ native: () => [pt([93000, 446000])], wgs }).call, { id: "x", bbox: [-1.4, 50.6, -1.2, 50.8] }, { site: SOLENT });
   assert.equal(swapped.geodesy.status, STATUS.server);
   assert.match(swapped.geodesy.why, /axis order or units/);
+  // A stored CRS the catalogue doesn't list (or Tobler can't read): asked once, in WGS 84, and said.
+  const unlisted = atlasOf({ stored: null, native: () => [], wgs });
+  const ul = await fetchLayer(hostOf(), unlisted.call, { id: "x", bbox: [-1.4, 50.6, -1.2, 50.8] }, { site: SOLENT });
+  assert.equal(ul.geodesy.status, STATUS.server);
+  assert.match(ul.geodesy.why, /stored coordinate system isn't listed/);
+  assert.deepEqual(unlisted.calls.filter((c) => c.tool === "fetch_features").map((c) => !!c.native), [false]);
   // Without the registry or the tables: the server's, said.
   const bare = await fetchLayer({}, atlasOf({ native: () => [], wgs }).call, { id: "x", bbox: [-1.4, 50.6, -1.2, 50.8] });
   assert.equal(bare.geodesy.status, STATUS.server);
@@ -143,7 +149,7 @@ await test("WGS 84 by declaration: a hosted copy keeps its conversion record; We
   assert.equal(utm.geodesy.accuracy_m, 2);
 });
 
-await test("the tolerance is sent in the stored CRS's own units: metres in BNG, degrees in GDA94, and 1 m close in", async () => {
+await test("the tolerance is sent in the stored CRS's own units: metres in BNG, degrees in GDA94, and at most 5 m close in", async () => {
   const r = readerFor(hostOf());
   assert.deepEqual(toleranceFor(await r.definition(27700), 60, [-1.3, 50.7]), { native: 60, units: "metre", m: 60 });
   const deg = toleranceFor(await r.definition(4283), 60, [149, -35.3]);
@@ -154,7 +160,7 @@ await test("the tolerance is sent in the stored CRS's own units: metres in BNG, 
   await fetchLayer(hostOf(), a.call, { id: "x", bbox: [-1.4, 50.6, -1.2, 50.8] }, { site: SOLENT, near: true });
   const asks = a.calls.filter((c) => c.tool === "fetch_features");
   assert.ok(asks[0].native_tolerance > 50 && asks[0].native_tolerance < 120, `${asks[0].native_tolerance}`);
-  assert.equal(asks[1].native_tolerance, 1);
+  assert.equal(asks[1].native_tolerance, 5);
   assert.ok(asks[0].accept_crs.includes(27700) && asks[0].accept_crs.includes(4283) && asks[0].accept_crs.includes(28355));
 });
 
