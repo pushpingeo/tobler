@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 12 Dec 2026 (~11:30): invariant 1 admits approved practice (Rob: "make the proposed change")
+
+`catalogue/geodesy-practice.json` names operations (ED50 offshore by sector), which the old wording ("no other file
+picks a transformation") didn't allow. Rob approved the wording in `CLAUDE.md`: practice rows are the one exception,
+EPSG codes only (source, target, extent, operation), each with why, reference and approver; only `js/epsgtools.js`
+reads them (loaded by `js/epsgsnapshot.js`), tests them against the extent's outline and the operation's own area, and
+records rule "practice". Tested: a new I1 case in `test/invariants.test.mjs` refuses a row with any other field or a
+non-integer code, and any reader of the file in `js/` or `mcp/` other than those two. No answer can change.
+
 ## 12 Dec 2026 (~11:00): the geodetic framework and OSTN15 (geodesy steps 2 and 3; Rob, 08:52: practice by sector, retire the built-ins, OSTN15 yes)
 
 Design and reviews: `claude/geodesy-design-2026-12-12.md` in the claude.ai project ("Step 2 reviews", then "Steps 2 and

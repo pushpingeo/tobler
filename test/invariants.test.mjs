@@ -36,6 +36,22 @@ await test("I1 geodesy: only epsgtools.js and transform.js hold datum shifts or 
   for (const f of Object.keys(KNOWN.geodesy)) assert.ok(hits.includes(f), `${f} no longer breaks I1: remove it from KNOWN`);
 });
 
+await test("I1 practice: geodesy-practice.json names operations by EPSG code only, and only epsgtools.js reads it", () => {
+  // Rob, 12 Dec 2026: approved practice rows are the one place outside epsgtools.js that names an operation.
+  const p = JSON.parse(read("catalogue/geodesy-practice.json"));
+  assert.ok(p.version && Array.isArray(p.rows) && p.rows.length, "practice needs a version and rows");
+  const KEYS = ["id", "source", "target", "extent", "operation", "why", "reference", "approved"];
+  for (const r of p.rows) {
+    assert.deepEqual(Object.keys(r).sort(), [...KEYS].sort(), `practice row ${r.id}: only ${KEYS.join(", ")}`);
+    for (const k of ["source", "target", "extent", "operation"]) assert.ok(Number.isInteger(r[k]), `practice row ${r.id}: ${k} must be an EPSG code`);
+    for (const k of ["id", "why", "reference", "approved"]) assert.ok(typeof r[k] === "string" && r[k].trim(), `practice row ${r.id}: ${k} must be said`);
+  }
+  // Readers: epsgsnapshot.js loads it, epsgtools.js decides with it. Nothing else in the page or MCP touches it.
+  const code = files.filter((f) => /^(js|mcp)\/.*\.(m?js)$/.test(f));
+  const readers = code.filter((f) => /geodesy-practice\.json["'`]|\bloadPractice\s*\(/.test(read(f)));
+  assert.deepEqual(readers.sort(), ["js/epsgsnapshot.js", "js/epsgtools.js"], "only epsgtools.js (via epsgsnapshot.js) reads geodesy practice");
+});
+
 await test("I3 the model never does geometry: no tool takes coordinate lists (one exception, the person's own typed points), and the summaries carry none", async () => {
   const defs = placeToolDefs([]);
   const takesGeometry = (schema, path = "") => Object.entries(schema?.properties || {}).flatMap(([k, v]) => {

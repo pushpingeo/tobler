@@ -96,7 +96,11 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
 
 1. **One way for geodesy** (*tested*). Datum transformations are chosen from the EPSG registry, by
    `js/epsgtools.js`, for where the data is, and applied by `js/transform.js`. No other file holds datum shift
-   parameters or picks a transformation. Projection maths on a single datum (proj4 in `js/fileimport.js`, grid
+   parameters or picks a transformation. The one exception is approved practice (Rob, 12 Dec):
+   `catalogue/geodesy-practice.json` may name an operation for a source CRS in an area, by EPSG codes only (source,
+   target, extent, operation; never parameters), each row with why, reference and who approved it. Only
+   `js/epsgtools.js` reads it (loaded by `js/epsgsnapshot.js`), tests it against the extent's outline and the
+   operation's own area of use, and records the rule used ("practice"). Projection maths on a single datum (proj4 in `js/fileimport.js`, grid
    references in `js/coords.js`) may live elsewhere. The coordinate-reference skill decides when to ask the person.
 2. **WGS84 in storage; true measures and true shapes.** Places and findings are stored as WGS84 longitude and
    latitude. Every distance, bearing, length, area, buffer, grown box and local plane is worked out by

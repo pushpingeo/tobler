@@ -41,7 +41,7 @@
   <tr><td>Not checked is never none found</td><td>Every query records whether its answer was complete, a sample, partial or failed. "None found" is only written when every layer that counts answered in full.</td></tr>
   <tr><td>No verdict</td><td>The model gives no severity, no confidence score and no go or no-go. A flag's badge says where its evidence is, set in code.</td></tr>
   <tr><td>Nothing runs unseen</td><td>You confirm the site and approve the plan before a first run. Extra data comes in only on your yes.</td></tr>
-  <tr><td>One way to transform coordinates</td><td>Datum transformations are chosen from the EPSG registry by one module and recorded on the run. A test fails if another file holds one.</td></tr>
+  <tr><td>One way to transform coordinates</td><td>Datum transformations are chosen from the EPSG registry by one module and recorded on the run. Where a sector has settled on one operation (ED50 offshore, for example), an approved practice table names it by EPSG code, and the run records that practice decided. A test fails if any other file holds a transformation.</td></tr>
   <tr><td>One way to measure</td><td>Distances, areas and buffers are worked out by one module, on the WGS 84 ellipsoid, and the run records the method. A test fails if another file measures on its own.</td></tr>
 </table></div>
 
