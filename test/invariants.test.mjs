@@ -22,9 +22,7 @@ const pageCode = files.filter((f) => /^js\/.*\.js$/.test(f));
 
 // Known breaches, waiting for Rob's decision. Each entry: file → why it's allowed for now.
 const KNOWN = {
-  geodesy: {
-    "js/fileimport.js": "site files fall back to built-in shifts (OSGB36, TM65, ED50 general) when the EPSG registry can't be reached (23 Nov)",
-  },
+  geodesy: {}, // fileimport.js's built-in shifts went on 12 Dec 2026, once the pinned registry copy existed (Rob)
   cdn: {},
 };
 const unexpected = (hits, allowed = {}) => hits.filter((f) => !allowed[f]);

@@ -30,7 +30,7 @@ await test("a shapefile dropped as its files: British National Grid read from th
   // Same corner as Tobler's own OSGB36 maths (coords.js, Helmert), so the datum shift was applied, not skipped (~100 m).
   const corner = feat.geometry.coordinates[0][0];
   assert.ok(metres(corner, osgbToWgs84(300200, 677400)) < 1, `corner ${corner}`);
-  assert.match(f.layers[0].crs.how, /7-parameter datum shift/);
+  assert.match(f.layers[0].crs.how, /EPSG:1314/, "the registry's transformation, not the .prj's own shift");
 });
 
 await test("a zip with a folder inside and Mac junk reads the same", async () => {
@@ -55,15 +55,16 @@ await test("a .dbf alone, or a .prj alone, is explained rather than silently ign
   assert.match(g.skipped[0], /only its \.prj arrived/);
 });
 
-await test("ED50 / UTM 31N gets EPSG's general ED50 shift, done with Tobler's own transform maths", async () => {
+await test("ED50 / UTM 31N offshore: the registry's 1311, by Tobler's practice for the sector, with Tobler's own transform maths", async () => {
   const f = await readFiles(shp("block_ed50"));
   const corner = f.features[0].geometry.coordinates[0][0];
-  // Independent check: proj4 with the same three parameters written as a towgs84 string.
-  const ref = proj4("+proj=utm +zone=31 +ellps=intl +towgs84=-87,-98,-121 +units=m", "WGS84", [500000, 6200000]);
+  // Independent check: proj4 with 1311's seven parameters written as a towgs84 string.
+  const ref = proj4("+proj=utm +zone=31 +ellps=intl +towgs84=-89.5,-93.8,-123.1,0,0,-0.156,1.2 +units=m", "WGS84", [500000, 6200000]);
   assert.ok(metres(corner, ref) < 0.5, `ED50 corner ${corner} vs ${ref}`);
   const unshifted = proj4("+proj=utm +zone=31 +ellps=intl +units=m", "+proj=longlat +ellps=intl", [500000, 6200000]);
   assert.ok(metres(corner, unshifted) > 50, "the shift was applied");
-  assert.match(f.layers[0].crs.how, /ED50.*1133.*10 m/);
+  assert.equal(f.layers[0].crs.transformation.code, 1311);
+  assert.equal(f.layers[0].crs.transformation.rule, "practice");
 });
 
 await test("an unrecognised datum is converted but flagged, never passed off as exact", () => {
@@ -89,7 +90,7 @@ await test("one polygon becomes one footprint place, with the file in its proven
   assert.equal(p.origin.method, "file");
   assert.equal(p.origin.role, "footprint");
   assert.equal(placeRole(p.origin, p.feature.geometry).role, "footprint");
-  assert.match(fileOriginText(p.origin), /from your file redline\.shp \("Linlithgow test site"\); converted from British National Grid/);
+  assert.match(fileOriginText(p.origin), /from your file redline\.shp \("Linlithgow test site"\); converted from OSGB36 \/ British National Grid \(EPSG:27700\) to WGS 84 with EPSG:1314/);
 });
 
 await test("several picked: one site in parts, or separate sites", async () => {
@@ -176,14 +177,14 @@ await test("British National Grid: the registry picks EPSG:1314 (2 m) for Linlit
   assert.equal(p.origin.crs.transformation.code, 1314);
 });
 
-await test("ED50 in the North Sea: the registry's 1 m EPSG:1311, not the general 10 m shift", async () => {
+await test("ED50 in the North Sea, with the page's geodesy: the registry's 1 m EPSG:1311, not the general 10 m shift", async () => {
   const f = await readFiles(shp("block_ed50"), { geodesy });
   assert.equal(f.layers[0].crs.transformation.code, 1311);
   const corner = f.features[0].geometry.coordinates[0][0];
   const ref = proj4("+proj=utm +zone=31 +ellps=intl +towgs84=-89.5,-93.8,-123.1,0,0,-0.156,1.2 +units=m", "WGS84", [500000, 6200000]);
   assert.ok(metres(corner, ref) < 0.5, `1311 corner ${corner} vs ${ref}`);
-  const general = (await readFiles(shp("block_ed50"))).features[0].geometry.coordinates[0][0];
-  assert.ok(metres(corner, general) > 1, `differs from the general shift (${metres(corner, general)} m)`);
+  const general = proj4("+proj=utm +zone=31 +ellps=intl +towgs84=-87,-98,-121 +units=m", "WGS84", [500000, 6200000]);
+  assert.ok(metres(corner, general) > 1, `differs from the general 10 m shift, EPSG:1133 (${metres(corner, general)} m)`);
 });
 
 await test("WGS 84 / UTM needs no transformation; ETRS89 / UTM gets the registry's ETRS89 to WGS 84", async () => {
@@ -214,14 +215,14 @@ await test("only grid transformations cover the site: the layer waits for the pe
   await assert.rejects(() => resolveLayer(f, "redline", "1314", { geodesy }), /doesn't need a decision/);
 });
 
-await test("a datum the registry can't be matched to waits for the person; an unreachable registry falls back and says so", async () => {
+await test("a datum the registry can't be matched to waits for the person; so does one the registry can't be read for (no built-in shift)", async () => {
   const odd = await readFiles(shp("odd_grid"), { geodesy });
   assert.match(odd.layers[0].crs.pending.why, /couldn't be matched to an EPSG code/);
   const down = { ...geodesy, plan: async () => { throw new Error("EPSG answered 503"); } };
   const f = await readFiles(shp("redline"), { geodesy: down });
-  assert.ok(!f.layers[0].crs.pending);
-  assert.match(f.layers[0].crs.how, /registry couldn't be reached.*built-in shift/);
-  assert.ok(metres(f.features[0].geometry.coordinates[0][0], osgbToWgs84(300200, 677400)) < 1);
+  assert.match(f.layers[0].crs.pending.why, /couldn't be read \(EPSG answered 503\)/);
+  assert.match(f.layers[0].crs.how, /needs a decision.*no datum shift/);
+  assert.throws(() => placesFromFile(f, {}), (e) => e.needs_decision === true);
 });
 
 await test("the analyst settles a waiting layer with set_file_transformation", async () => {

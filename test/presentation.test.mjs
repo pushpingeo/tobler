@@ -141,6 +141,20 @@ await test("record: no live registry still reaches the grid (the pinned copy); a
   assert.deepEqual([broken.code, broken.operation.code], [27700, 1314], "the live registry down doesn't matter for a market grid");
 });
 
+await test("record: the same operation out as in: a site that came in by EPSG:1196 shows its outputs by 1196, reversed", async () => {
+  const { createEpsgTools } = await import("../js/epsgtools.js");
+  const fg = createEpsgTools({ epsg: null }, () => null).fileGeodesy;
+  const picked = await fg.useOperation({ source: 27700, operation: 1196 }); // the person chose England's 10 m one
+  const origin = { method: "file", crs: { epsg: 27700, transformation: picked.operation } };
+  const pc = await presentationCrs({ feature: pt(-0.13, 51.51), origin, ref, grids, epsg: testEpsg() });
+  assert.deepEqual([pc.code, pc.operation.code, pc.operation.direction, pc.operation.rule], [27700, 1196, "reverse", "site"]);
+  assert.equal(pc.accuracy_m, 10);
+  // A site whose operation runs to another base (or an old record without one) gets the ranked choice.
+  const old = await presentationCrs({ feature: pt(-0.13, 51.51), origin: { crs: { transformation: { code: 1196 } } }, ref, grids, epsg: testEpsg() });
+  assert.deepEqual([old.operation.code, old.operation.rule], [1314, "ranked"]);
+  assert.match(pc.frame.wgs84, /about 2 m/);
+});
+
 // Paisley R1 (5 Dec): the transformation search failed mid-run and the run said "No transformation in the registry
 // covers this place", in Scotland. A failed search is not checked, never none (invariant 4); one retry first.
 await test("record: a transformation search that fails once is retried; one that keeps failing says so, never 'none covers'", async () => {

@@ -15,6 +15,7 @@ const text = (t) => ({ id: "m", type: "message", role: "assistant", stop_reason:
 const outputs = [];
 let toolNames = [];
 let wellMode = false;
+let wellId = null;
 function model(body) {
   toolNames = body.tools.map((t) => t.name);
   const last = body.messages.at(-1);
@@ -27,7 +28,9 @@ function model(body) {
   outputs.push(out); if (process.env.DEBUG) console.log(JSON.stringify(out).slice(0, 400));
   if (wellMode) {
     if (out.skill) return toolUse(["find_place", { query: "57 30 00 N, 1 45 00 E" }]);
-    if (out.candidates || out.found != null || Array.isArray(out.results)) { const id = JSON.stringify(out).match(/"(C\d+)"/)?.[1]; return toolUse(["transform", { operation: "1311", source: "4230", target: "4326", at: id }]); }
+    // The analyst asks which transformation first: transform applies only what transformation_options offered.
+    if (out.candidates || out.found != null || Array.isArray(out.results)) { wellId = JSON.stringify(out).match(/"(C\d+)"/)?.[1]; return toolUse(["transformation_options", { source: "4230", target: "4326", at: wellId }]); }
+    if (out.chosen) return toolUse(["transform", { operation: String(out.chosen), source: "4230", target: "4326", at: wellId }]);
     if (out.applied) return toolUse(["make_place", { anchor: out.points[0].candidate, shape: "point", match: "named_place", words: "My well is at 57 30 00 N, 1 45 00 E in ED50", name: "Well" }]);
     return text(`Moved ${outputs.find((o) => o.applied)?.points[0].moved_m} m by EPSG:1311.`);
   }
@@ -84,10 +87,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(toolNames.includes("transform"), `${label}: the analyst has transform`);
   check(tr && Math.abs(tr.points[0].output.lat - 57.49936045) < 2e-8 && Math.abs(tr.points[0].output.lon - 1.74843851) < 2e-8 && Math.abs(tr.points[0].moved_m - 117.6) < 0.1,
     `${label}: transform moves the well by 1311 to 57.49936045, 1.74843851 (117.6 m)${tr ? "" : ": no transform result"}`);
-  check(tr?.record?.operation === "EPSG:1311" && tr?.record?.accuracy_m === 1 && tr?.record?.epsg_version === EPSG_V, `${label}: the result records EPSG:1311, 1 m and the EPSG version`);
+  check(tr?.record?.epsg === "EPSG:1311" && tr?.record?.accuracy_m === 1 && tr?.record?.epsg_version === EPSG_V, `${label}: the result records EPSG:1311, 1 m and the EPSG version`);
   const well = await page.evaluate(() => { const p = window.__ws.host.places().find((x) => x.name === "Well"); return p && { c: p.feature.geometry.coordinates, t: p.origin?.anchor?.extra?.transformation }; });
   check(well && Math.abs(well.c[1] - 57.49936045) < 1e-7 && Math.abs(well.c[0] - 1.74843851) < 1e-7, `${label}: the well is placed at the transformed position${well ? ` (${well.c})` : ": not placed"}`);
-  check(well?.t?.operation === "EPSG:1311", `${label}: the place keeps the transformation it was built from`);
+  check(well?.t?.epsg === "EPSG:1311", `${label}: the place keeps the transformation it was built from`);
   await page.screenshot({ path: `/tmp/epsg-${label}.png` });
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await page.close();

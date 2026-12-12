@@ -4,7 +4,7 @@
 import { GUIDE, guideText } from "./guide.js";
 import { bringIn } from "./bringin.js";
 import { placeRole, notASite } from "./siterole.js";
-import { placesFromFile, fileSummary, fileOriginText, builtinToWgs84 } from "./fileimport.js";
+import { placesFromFile, fileSummary, fileOriginText } from "./fileimport.js";
 import { serviceOriginText } from "./servicesite.js";
 import * as turf from "./vendor/turf.js";
 import * as G from "./geometry.js";
@@ -474,23 +474,21 @@ export function createPlaceTools(host) {
   async function readTyped(q) {
     const c = parseCoordinates(q);
     if (!c?.grid || typedWgs.has(c.input)) return;
-    let why = "the EPSG registry isn't connected here";
     const g = epsgTools.fileGeodesy;
-    if (g?.available) {
-      try {
-        const pl = await g.plan({ source: c.grid.epsg, lonlat: [c.lon, c.lat] });
-        if (pl.kind === "apply") {
-          const [[lat, lon]] = pl.apply([[c.lat, c.lon]]);
-          const o = pl.operation;
-          typedWgs.set(c.input, { lon, lat, transformation: o, datum: `OSGB36, converted to WGS84 with EPSG:${o.code}, ${o.name} (good to about ${o.accuracy_m} m), chosen from the EPSG registry for where it is` });
-          return;
-        }
-        if (pl.kind === "ask") { typedWgs.set(c.input, { ask: pl.why, options: pl.options }); return; }
-        if (pl.kind === "none") { typedWgs.set(c.input, { lon: c.lon, lat: c.lat, datum: "already on WGS84" }); return; }
-      } catch (e) { why = `the EPSG registry couldn't be reached (${String(e.message || e).slice(0, 80)})`; }
+    try {
+      const pl = await g.plan({ source: c.grid.epsg, lonlat: [c.lon, c.lat] });
+      if (pl.kind === "apply") {
+        const [[lat, lon]] = pl.apply([[c.lat, c.lon]]);
+        const o = pl.operation;
+        typedWgs.set(c.input, { lon, lat, transformation: o, datum: `OSGB36, converted to WGS84 with EPSG:${o.code}, ${o.name} (good to about ${o.accuracy_m} m), chosen from the EPSG registry for where it is` });
+        return;
+      }
+      if (pl.kind === "ask") { typedWgs.set(c.input, { ask: pl.why, options: pl.options }); return; }
+      if (pl.kind === "none") { typedWgs.set(c.input, { lon: c.lon, lat: c.lat, datum: "already on WGS84" }); return; }
+    } catch (e) {
+      // Never the unshifted position, and no shift but a registered one: the reference waits for the person.
+      typedWgs.set(c.input, { ask: `The EPSG registry couldn't be read (${String(e.message || e).slice(0, 80)}), so no transformation could be chosen.`, options: [] });
     }
-    const [lon, lat] = await builtinToWgs84(c.grid.epsg, [c.grid.e, c.grid.n]);
-    typedWgs.set(c.input, { lon, lat, fallback: true, datum: `OSGB36, converted to WGS84 with Tobler's built-in shift (good to a few metres), because ${why}` });
   }
 
   function typedCandidate(q) {

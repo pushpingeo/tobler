@@ -9,7 +9,7 @@
 // pattern), never a datum shift. No DOM; the run passes in the reference data, the grid table and the registry.
 import * as turf from "./vendor/turf.js";
 import { nearestKm } from "./nearness.js";
-import { createEpsgTools } from "./epsgtools.js";
+import { createEpsgTools, FRAME_NOTE } from "./epsgtools.js";
 import * as M from "./measure.js";
 
 export const COAST_SLACK_KM = 1; // Natural Earth's coastline is good to about a kilometre (data/ref/README.md)
@@ -136,14 +136,15 @@ function verticesOf(f) {
   return out;
 }
 
-// presentationCrs({ feature, ref, grids, epsg }) → the run record's presentation_crs. ref.get(name) loads data/ref;
+// presentationCrs({ feature, origin, ref, grids, epsg }) → the run record's presentation_crs. origin is the site's (a file's
+// transformation is reused, reversed). ref.get(name) loads data/ref;
 // epsg is host.epsg (null: the registry isn't connected, so no grid on another datum can be reached). Never throws:
 // anything that stops the grid falls back to UTM, and the record says what and why.
 export async function presentationCrs(args) {
   try { return await choose(args); }
   catch (e) { return { chosen_by: "js/presentation.js", kind: null, code: null, why: `No presentation CRS could be chosen: ${String(e.message || e).slice(0, 160)}` }; }
 }
-async function choose({ feature, ref, grids, epsg }) {
+async function choose({ feature, ref, grids, epsg, origin = null }) {
   const layerNames = [...new Set((grids?.grids || []).map((g) => g.outline.layer))];
   let choice;
   if (!grids?.grids?.length) {
@@ -166,7 +167,7 @@ async function choose({ feature, ref, grids, epsg }) {
     return { ...base, kind: "utm", code: u.code, epsg: `EPSG:${u.code}`, name: registry?.name || u.name, zone: u.zone, hemisphere: u.hemisphere, zone_share: u.zone_share,
       base: u.base, region: null, axis_units: "metre",
       operation: { kind: "conversion", name: "Universal Transverse Mercator", note: "A conversion on one datum (WGS 84): nothing to choose and no accuracy lost." },
-      accuracy_m: 0, registry_checked: !!registry, why, ...extra };
+      accuracy_m: 0, registry_checked: !!registry, frame: FRAME_NOTE, why, ...extra };
   };
   if (!choice.grid) return utmRecord(choice.why);
   const { grid, crs } = choice;
@@ -174,7 +175,16 @@ async function choose({ feature, ref, grids, epsg }) {
   if (!geo) return fallback(`The EPSG registry wasn't connected, so ${crs.name} couldn't be reached by a registered transformation.`);
   const anchor = anchorOf(choice.points);
   let r;
-  try { r = await geo.reach({ code: crs.code, lonlat: anchor, vertices: verticesOf(feature) }); }
+  // The same operation out as in: a site that came in through a datum transformation onto this grid's base CRS shows
+  // its outputs through that operation, reversed, never a second choice that could differ by metres.
+  const siteOp = origin?.crs?.transformation;
+  if (siteOp?.code && (siteOp.source_crs?.code ?? null) === crs.base) {
+    try {
+      const w = await geo.reachWith({ operation: siteOp.code, base: crs.base });
+      r = { crs: await geo.describe(crs.code), kind: "transformation", base: crs.base, operation: { ...w.operation, rule: "site" } };
+    } catch { r = null; }
+  }
+  if (!r) try { r = await geo.reach({ code: crs.code, lonlat: anchor, vertices: verticesOf(feature) }); }
   catch (e) { return fallback(`The EPSG registry couldn't be read (${String(e.message || e).slice(0, 120)}).`); }
   if (r.error) return fallback(`The EPSG registry couldn't be read (${String(r.error).slice(0, 120)}).`);
   const d = r.crs;
@@ -184,15 +194,13 @@ async function choose({ feature, ref, grids, epsg }) {
   if (units !== "metre") return fallback(units ? `EPSG:${crs.code}'s axes are in ${units}, and Tobler labels grids in metres only so far.` : `The EPSG registry didn't say what units EPSG:${crs.code}'s axes are in.`);
   if (!inArea(anchor, d.area_of_use?.bbox)) return fallback(`The site is outside EPSG:${crs.code}'s area of use (${d.area_of_use?.name}).`);
   if (r.kind === "none") return fallback(`No transformation from WGS 84 could be applied here: ${r.why}`);
-  const op = r.kind === "conversion"
-    ? { kind: "conversion", note: r.note }
-    : { kind: "transformation", code: r.operation.code, epsg: `EPSG:${r.operation.code}`, name: r.operation.name, accuracy_m: r.operation.accuracy_m, direction: r.operation.direction,
-      area_of_use: r.operation.area_of_use, epsg_version: r.operation.epsg_version, applied_in: "Tobler (js/transform.js), from the EPSG record's parameters" };
+  // The operation's record is written by js/epsgtools.js (operationRecord), the one shape a place and a run share.
+  const op = r.kind === "conversion" ? { kind: "conversion", note: r.note } : r.operation;
   return { ...base, kind: "national grid", code: crs.code, epsg: `EPSG:${crs.code}`, name: d.name, region: grid.region, share: choice.share,
     ...(crs.zone ? { zone: crs.zone, zone_share: crs.zone_share } : {}),
     base: { code: d.base.code, name: d.base.name }, axis_units: units, operation: op,
     accuracy_m: op.kind === "conversion" ? 0 : op.accuracy_m ?? null, registry_checked: true,
-    area_of_use: d.area_of_use?.name || null, why: choice.why };
+    area_of_use: d.area_of_use?.name || null, frame: FRAME_NOTE, why: choice.why };
 }
 
 // ---- grid labels (invariant 11, CLAUDE.md) ------------------------------------------------------------------------

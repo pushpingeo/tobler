@@ -26,7 +26,7 @@
     },
     "method.html": {
       "sources": {
-        "test/invariants.test.mjs": "1e2e71343ab2",
+        "test/invariants.test.mjs": "cd4aac2892e3",
         "js/ntrrun.js#traceResult": "f67297a906a0",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",

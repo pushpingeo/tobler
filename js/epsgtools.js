@@ -6,7 +6,7 @@
 // locate(ref) → [lon, lat] for a candidate id, place name or "lon,lat".
 
 import { canApply, METHODS, applyTransformation, readParameters, unitCodes, ellipsoidFromRecord, shiftMetres, gridHeld as heldGridFile } from "./transform.js";
-import { pinnedEpsg, loadPractice } from "./epsgsnapshot.js";
+import { pinnedEpsg, loadPractice, servedFrom } from "./epsgsnapshot.js";
 import * as M from "./measure.js";
 
 export const ASK_ABOVE_M = 25; // "choose for me" still asks when the best option is worse than this (skill, section 4)
@@ -47,7 +47,7 @@ export const EPSG_TOOL_DEFS = [
   },
   {
     name: "transform",
-    description: "Apply a datum transformation to coordinates, in code, from the EPSG record's own parameters (geocentric translations, Position Vector, Coordinate Frame, Molodensky). Use the operation transformation_options chose (or the person picked); never an unnamed default. Gives the transformed latitude and longitude, how far each point moved, whether it lies inside the operation's area of use, and the operation code, stated accuracy and EPSG dataset version to record. Coordinates are latitude and longitude in degrees in the source CRS: pass the coordinates the person typed as `at` (their candidate id from find_place), or as numbers in `points` copied exactly as given. Grid-based transformations (OSTN15, NTv2, NADCON) can't be applied here.",
+    description: "Apply a datum transformation to coordinates, in code, from the EPSG record's own parameters (geocentric translations, Position Vector, Coordinate Frame, Molodensky). Use the operation transformation_options chose, or one of its options the person picked; any other code is refused. Gives the transformed latitude and longitude, how far each point moved, whether it lies inside the operation's area of use, and the operation code, stated accuracy and EPSG dataset version to record. Coordinates are latitude and longitude in degrees in the source CRS: pass the coordinates the person typed as `at` (their candidate id from find_place), or as numbers in `points` copied exactly as given. Grid-based transformations (OSTN15, NTv2, NADCON) can't be applied here.",
     input_schema: {
       type: "object",
       properties: {
@@ -206,6 +206,34 @@ export function coverage(pts, ext, outline) {
   return { inside, outside: out.length, max_outside_km: max, checked_by: outline ? "area-of-use outline" : "bounding box only (outline not available)" };
 }
 
+// ---- the record of an operation ----------------------------------------------------------------------------------
+// One shape for every operation Tobler applies, written only here: on a place (origin.crs.transformation), on a run
+// (presentation_crs.operation) and, in phase B, on a query. choice says how it was chosen: rule "ranked", "practice"
+// (with the row's id), "person", or "site" (the presentation CRS reusing the operation the site came in by).
+export const APPLIED_IN = "Tobler (js/transform.js), from the EPSG record's parameters";
+export function operationRecord({ rec, reverse = false, extent = null, version = null, served = null, choice = null }) {
+  const area = extent || null;
+  return {
+    kind: "transformation", code: rec.Code, epsg: `EPSG:${rec.Code}`, name: rec.Name,
+    method: rec.Method?.Name ?? null, method_code: rec.Method?.Code ?? null,
+    accuracy_m: accuracyOf(rec.Accuracy), direction: reverse ? "reverse" : "forward",
+    source_crs: { code: rec.SourceCrs?.Code ?? null, name: rec.SourceCrs?.Name ?? null },
+    target_crs: { code: rec.TargetCrs?.Code ?? null, name: rec.TargetCrs?.Name ?? null },
+    area_of_use: area?.Name || rec.Usage?.[0]?.Extent?.Name || null, area_code: area?.Code ?? rec.Usage?.[0]?.Extent?.Code ?? null,
+    epsg_version: version?.version ?? null, registry: served === "live" ? "live" : "pinned copy",
+    applied_in: APPLIED_IN,
+    ...(choice?.rule ? { rule: choice.rule } : {}),
+    ...(choice?.practice ? { practice: choice.practice } : {}),
+    ...(choice?.vertices_outside ? { vertices_outside: choice.vertices_outside, max_outside_km: choice.max_outside_km } : {}),
+  };
+}
+// Said once per run, with the presentation CRS: what "WGS 84" means in Tobler's record (IOGP 373-01).
+export const FRAME_NOTE = Object.freeze({
+  wgs84: "WGS 84 (EPSG:4326) is a datum ensemble, good to about 2 m; sources published in ETRS89, GDA2020 or NAD83 are taken as WGS 84 at that level.",
+  epochs: "Positions aren't tagged with an epoch.",
+  dimensions: "2D: heights aren't transformed.",
+});
+
 // typedAt(ref) → [lon, lat] only for coordinates the person typed (their numbers, before any datum is assumed).
 // host.epsg is the live registry (or null offline). It's read through Tobler's pinned copy (js/epsgsnapshot.js)
 // first, so market codes never depend on the network. host.pinned === false (or a host.epsg marked pinned: false) is
@@ -214,6 +242,8 @@ export function coverage(pts, ext, outline) {
 export function createEpsgTools(host, locate, typedAt = () => null) {
   const epsg = host.pinned === false || host.epsg?.pinned === false ? host.epsg : pinnedEpsg(host.epsg || null, host.epsgSnapshot ? { load: host.epsgSnapshot } : {});
   const missing = { not_checked: "The EPSG registry isn't connected here." };
+  // Operations transformation_options has offered in this conversation, with how each would be chosen.
+  const offered = new Map();
   const get = (path, query) => epsg({ path, query });
 
   // A few calls at a time: the Worker caches, but EPSG is a shared public service.
@@ -341,13 +371,17 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
     return {
       rec, mcode, from, to, reverse, version, extent,
       apply: (pts) => applyTransformation(pts, { method: mcode, params, from: from.E, to: to.E, reverse }),
-      record: { code: op, name: rec.Name, accuracy_m: typeof rec.Accuracy === "number" ? rec.Accuracy : null, direction: reverse ? "reverse" : "forward",
-        area_of_use: extent ? extent.Name : rec.Usage?.[0]?.Extent?.Name || null, epsg_version: version?.version ?? null },
+      record: operationRecord({ rec, reverse, extent, version, served: servedFrom(rec) }),
     };
   }
 
   // What to do with data in EPSG:source at lonlat, as the skill's section 4 says, all in code: no change needed,
   // a transformation chosen and ready to apply, or a decision for the person (the analyst asks). For site files.
+  // How transformation_options chose, onto the operation's record.
+  const withChoice = (record, r) => {
+    const o = (r.options || []).find((x) => x.code === r.chosen);
+    return { ...record, rule: r.rule, ...(r.rule === "practice" ? { practice: r.practice.id } : {}), ...(o?.vertices_outside ? { vertices_outside: o.vertices_outside, max_outside_km: o.max_outside_km } : {}) };
+  };
   // vertices: every [lon, lat] of the data on its own datum, so R1 tests them all; lonlat alone for one point.
   async function plan({ source, lonlat, vertices }) {
     const r = await tools.transformation_options({ source: String(source), target: "4326", lonlat, vertices });
@@ -357,14 +391,14 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
     if (r.ask || !r.chosen) return { kind: "ask", source: r.source, why: r.why, recommended: r.recommended, options };
     const prep = await prepareOperation(r.chosen, r.source.base, r.target.base);
     if (prep.error) return { kind: "ask", source: r.source, why: prep.error, recommended: r.recommended, options };
-    return { kind: "apply", source: r.source, apply: prep.apply, operation: prep.record, why: r.why, options };
+    return { kind: "apply", source: r.source, apply: prep.apply, operation: withChoice(prep.record, r), why: r.why, options };
   }
   // One the person chose (from the options, or any applicable code between the same CRSs).
   async function useOperation({ source, operation }) {
     const base = await baseOf(source);
     const prep = await prepareOperation(+operation, base.base, 4326);
     if (prep.error) throw new Error(prep.error);
-    return { kind: "apply", source: base, apply: prep.apply, operation: prep.record };
+    return { kind: "apply", source: base, apply: prep.apply, operation: { ...prep.record, rule: "person" } };
   }
   async function baseOf(c) {
     c = codeOf(c);
@@ -399,6 +433,9 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
       if (pts.length > MAX_POINTS) return { error: `At most ${MAX_POINTS} points at a time.` };
       const bad = pts.find(([la, lo]) => Math.abs(la) > 90 || Math.abs(lo) > 180);
       if (bad) return { error: `${bad[0]}, ${bad[1]} isn't a latitude and longitude in degrees. Projected coordinates (eastings, northings) need converting first.` };
+      // Only an operation transformation_options offered in this conversation (chosen, recommended or listed as
+      // covering the place): the model never brings a code of its own.
+      if (!offered.has(op)) return { error: `EPSG:${op} wasn't offered in this conversation. Call transformation_options for these coordinates first and use the operation it chose, or one of its options the person picked.` };
 
       const prep = await prepareOperation(op, src, tgt);
       if (prep.error) return prep;
@@ -406,9 +443,10 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
       const out = prep.apply(pts);
       const Eout = reverse ? from.E : to.E;
       const r8 = (x) => Math.round(x * 1e8) / 1e8, r3 = (x) => (x == null ? null : Math.round(x * 1000) / 1000);
+      const outline = extent ? await outlineReader()(extent.Code) : null;
       const rows = pts.map((p, i) => {
         const o = out[i];
-        const inside = extent ? inBox([p[1], p[0]], extent) : null;
+        const inside = extent ? coverage([[p[1], p[0]]], extent, outline).outside === 0 : null;
         return {
           input: { lat: p[0], lon: p[1], ...(p[2] != null ? { h: p[2] } : {}) },
           output: { lat: r8(o[0]), lon: r8(o[1]), ...(o[2] != null ? { h: r3(o[2]) } : {}) },
@@ -433,7 +471,7 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
         points: rows,
         ...(domain === "geog2D" ? { heights: "A 2D method: heights aren't carried through." } : {}),
         ...(outside ? { warning: `${outside} of ${rows.length} point${rows.length > 1 ? "s lie" : " lies"} outside the operation's area of use (${operationRec.area_of_use}): its stated accuracy doesn't hold there, and those positions aren't reliable.` } : {}),
-        record: { operation: `EPSG:${op}`, name: rec.Name, accuracy_m: operationRec.accuracy_m, direction: operationRec.direction, epsg_version: version?.version ?? null, applied_in: "Tobler (js/transform.js), from the EPSG record's parameters" },
+        record: { ...prep.record, rule: offered.get(op) },
         note: `Applied in code with EPSG:${op} (${rec.Name}), stated accuracy ${operationRec.accuracy_m ?? "unknown"} m.`,
       };
     },
@@ -473,11 +511,13 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
       // Transformations are between geographic CRSs: a projected CRS goes through its base.
       const resolved = {};
       for (const [k, c] of [["source", src], ["target", tgt]]) {
-        const r = await get(`CoordRefSystem/${c}`);
-        if (r.Kind === "projected") {
-          const p = await get(`ProjectedCoordRefSystem/${c}`);
-          resolved[k] = { given: c, given_name: r.Name, base: p.BaseCoordRefSystem.Code, base_name: p.BaseCoordRefSystem.Name };
-        } else resolved[k] = { given: c, given_name: r.Name, base: c, base_name: r.Name };
+        try {
+          const r = await get(`CoordRefSystem/${c}`);
+          if (r.Kind === "projected") {
+            const p = await get(`ProjectedCoordRefSystem/${c}`);
+            resolved[k] = { given: c, given_name: r.Name, base: p.BaseCoordRefSystem.Code, base_name: p.BaseCoordRefSystem.Name };
+          } else resolved[k] = { given: c, given_name: r.Name, base: c, base_name: r.Name };
+        } catch (e) { return { error: `EPSG:${c} couldn't be read: ${String(e.message || e).slice(0, 160)}` }; }
       }
       src = resolved.source.base; tgt = resolved.target.base;
       const where = { at: centre, ...(pts.length > 1 ? { vertices: pts.length } : {}) };
@@ -551,10 +591,12 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
       }).filter(Boolean);
 
       const ranked = rankOptions(opts);
+      for (const o of ranked) if (o.contains && !offered.has(o.code)) offered.set(o.code, "person");
       // Practice (catalogue/geodesy-practice.json): an approved operation for a source CRS in an area wins over the
       // ranking, when every vertex is inside the practice area and the operation itself covers and can be applied.
       const practice = await practiceFor({ src, tgt, pts, ranked, outlineOf, get: (c) => get(`Extent/${c}`).catch(() => null) });
       const verdict = decide(ranked, setting, practice);
+      if (verdict.chosen) offered.set(verdict.chosen, verdict.rule);
       const covering = ranked.filter((o) => o.contains);
       const clean = (o) => { const { _area, ...rest } = o; return rest; };
       return {
@@ -584,7 +626,7 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
     const toGrid = await prepareOperation(r.chosen, 4326, r.source.base);
     const toWgs = await prepareOperation(r.chosen, r.source.base, 4326);
     if (toGrid.error || toWgs.error) return { crs, kind: "none", why: toGrid.error || toWgs.error };
-    return { crs, kind: "transformation", base: r.source.base, why: r.why, operation: toGrid.record, toGrid: toGrid.apply, toWgs: toWgs.apply };
+    return { crs, kind: "transformation", base: r.source.base, why: r.why, operation: withChoice(toGrid.record, r), toGrid: toGrid.apply, toWgs: toWgs.apply };
   }
   // The operation a run recorded, rebuilt by its code (an output drawing that run's maps): nothing is chosen again.
   async function reachWith({ operation, base }) {

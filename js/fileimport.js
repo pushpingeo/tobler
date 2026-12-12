@@ -4,7 +4,12 @@
 // No DOM: js/workspace.js does the dropping and the card; this reads, converts and builds.
 import * as turf from "./vendor/turf.js";
 import * as G from "./geometry.js";
-import { ellipsoid, applyTransformation } from "./transform.js";
+import { createEpsgTools } from "./epsgtools.js";
+
+// The EPSG tools' file geodesy with Tobler's pinned registry and no live one: what a file is read with when the
+// caller brings none (tests, scripts). The page and MCP pass theirs, with the live registry behind the copy.
+let fileGeodesyDefault = null;
+const defaultGeodesy = () => (fileGeodesyDefault ||= createEpsgTools({ epsg: null, transformationChoice: () => "choose" }, () => null).fileGeodesy);
 import { readKml } from "./kml.js";
 import { boundsOf } from "./arrays.js";
 import * as M from "./measure.js";
@@ -26,12 +31,15 @@ const round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
 
 // ---- coordinate systems -------------------------------------------------------------------------------------
 // Coordinate systems a GeoJSON file can name by EPSG code (the old "crs" member). Shapefiles carry their own .prj.
+// Projection only, on each system's own datum: the datum transformation is chosen from the EPSG registry (Tobler's
+// pinned copy for its markets) by js/epsgtools.js and applied by js/transform.js (invariant 1). The built-in shifts
+// that stood in when the registry couldn't be reached went on 12 Dec 2026 (Rob: once a pinned copy existed).
 const EPSG = {
   4326: "+proj=longlat +datum=WGS84",
   4258: "+proj=longlat +ellps=GRS80",
-  4277: "+proj=longlat +ellps=airy +towgs84=446.448,-125.157,542.06,0.15,0.247,0.842,-20.489",
-  27700: "+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 +ellps=airy +towgs84=446.448,-125.157,542.06,0.15,0.247,0.842,-20.489 +units=m",
-  29903: "+proj=tmerc +lat_0=53.5 +lon_0=-8 +k=1.000035 +x_0=200000 +y_0=250000 +ellps=mod_airy +towgs84=482.5,-130.6,564.6,-1.042,-0.214,-0.631,8.15 +units=m",
+  4277: "+proj=longlat +ellps=airy",
+  27700: "+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 +ellps=airy +units=m",
+  29903: "+proj=tmerc +lat_0=53.5 +lon_0=-8 +k=1.000035 +x_0=200000 +y_0=250000 +ellps=mod_airy +units=m",
   2157: "+proj=tmerc +lat_0=53.5 +lon_0=-8 +k=0.99982 +x_0=600000 +y_0=750000 +ellps=GRS80 +units=m",
   3857: "+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +no_defs",
 };
@@ -43,18 +51,13 @@ function epsgDef(code) {
   if (code > 32600 && code <= 32660) return { def: `+proj=utm +zone=${z} +datum=WGS84 +units=m`, name: `WGS 84 / UTM zone ${z}N (EPSG:${code})` };
   if (code > 32700 && code <= 32760) return { def: `+proj=utm +zone=${z} +south +datum=WGS84 +units=m`, name: `WGS 84 / UTM zone ${z}S (EPSG:${code})` };
   if (code >= 25828 && code <= 25838) return { def: `+proj=utm +zone=${z} +ellps=GRS80 +units=m`, name: `ETRS89 / UTM zone ${z}N (EPSG:${code})` };
-  if (code >= 23028 && code <= 23038) return { def: `+proj=utm +zone=${z} +ellps=intl +units=m`, name: `ED50 / UTM zone ${z}N (EPSG:${code})`, ed50: true };
+  if (code >= 23028 && code <= 23038) return { def: `+proj=utm +zone=${z} +ellps=intl +units=m`, name: `ED50 / UTM zone ${z}N (EPSG:${code})` };
   return null;
 }
 const crsCode = (gj) => String(gj?.crs?.properties?.name || "").match(/EPSG:{1,2}(?:[\d.]*:)?(\d{4,5})\b/i)?.[1] || (/CRS84$/i.test(gj?.crs?.properties?.name || "") ? "4326" : null);
 
-// ED50 has no shift that proj4 knows; Tobler applies EPSG's general one (ED50 to WGS 84 (1), code 1133, a geocentric
-// translation good to about 10 m) with its own maths (js/transform.js). North Sea work may need a regional one.
-const ED50_SHIFT = { method: 9603, params: { tx: -87, ty: -98, tz: -121 }, from: ellipsoid({ a: 6378388, invf: 297 }), to: ellipsoid({ a: 6378137, invf: 298.257223563 }) };
-const isEd50 = (text, p) => /european_1950|\bED_?50\b|European[ _]Datum[ _]1950/i.test(text) || p?.datumCode === "european_1950";
-
 // A converter to WGS84 longitude/latitude from a .prj (WKT) or a proj string, with words for the card and the record.
-export function converterFor(proj4, text, { name, ed50 } = {}) {
+export function converterFor(proj4, text, { name } = {}) {
   const p = proj4.Proj(text);
   const label = name || (String(text).match(/^\s*\w+\s*\[\s*"([^"]+)"/)?.[1] || "the file's coordinate system").replace(/_/g, " ");
   const dt = p.datum?.datum_type; // 1, 2: a 3- or 7-parameter shift; 4: WGS84; 5: no datum shift known
@@ -65,28 +68,11 @@ export function converterFor(proj4, text, { name, ed50 } = {}) {
   const fix = (c) => c;
   if (dt === 4) return { name: label, how: geographic ? "WGS 84 longitude and latitude, used as it is" : `converted from ${label} (WGS 84) to longitude and latitude`, convert: geographic ? fix : (c) => toWgs.forward(c), datum: "WGS 84", accuracy_m: 0 };
   if (dt === 1 || dt === 2) return { name: label, how: `converted from ${label} to WGS 84 with a ${dt === 1 ? "3" : "7"}-parameter datum shift (good to a few metres)`, convert: (c) => toWgs.forward(c), datum: p.datumCode || label, accuracy_m: 5, shift: (p.datum.datum_params || []).slice(0, dt === 1 ? 3 : 7) };
-  if (ed50 || isEd50(text, p)) {
-    const toGeog = proj4(text, `+proj=longlat +a=6378388 +rf=297 +no_defs`);
-    return {
-      name: label, how: `converted from ${label} (ED50) to WGS 84 with EPSG's general ED50 shift (code 1133, good to about 10 m; offshore work may need a regional transformation)`,
-      convert: (c) => { const [lon, lat] = toGeog.forward(c); const [[la, lo]] = applyTransformation([[lat, lon]], ED50_SHIFT); return [lo, la]; },
-      datum: "ED50", accuracy_m: 10, transformation: "EPSG:1133",
-    };
-  }
   if (grs80ish) return { name: label, how: `converted from ${label} to longitude and latitude; its datum (ETRS89 or similar) is treated as WGS 84, which it matches to a metre or so`, convert: geographic ? fix : (c) => toWgs.forward(c), datum: "ETRS89 or similar", accuracy_m: 1 };
   return {
     name: label, how: `converted from ${label}, but its datum wasn't recognised, so no datum shift was applied: positions could be out by tens to hundreds of metres. Check the outline against the map`,
     convert: (c) => toWgs.forward(c), datum: "unknown", accuracy_m: null, warning: "datum not recognised: no shift applied",
   };
-}
-
-// The built-in shift, for when the EPSG registry can't be reached (a known breach of invariant 1, kept by Rob's
-// decision of 23 Nov until there's a local copy of the registry). Grid coordinates in, WGS84 [lon, lat] out.
-export async function builtinToWgs84(epsgCode, [x, y]) {
-  const { proj4 } = await load();
-  const d = epsgDef(epsgCode);
-  if (!d) throw new Error(`No built-in conversion for EPSG:${epsgCode}.`);
-  return converterFor(proj4, d.def, d).convert([x, y]);
 }
 
 // No coordinate system given: longitude and latitude if every number fits, British National Grid if they fit that,
@@ -131,8 +117,9 @@ function projectionOnly(proj4, text) {
   try {
     proj4.defs("TOBLER_FILE_SRC", text);
     const def = { ...proj4.defs("TOBLER_FILE_SRC"), datumCode: "none" };
-    delete def.datum_params; delete def.towgs84; delete def.nadgrids;
+    delete def.datum_params; delete def.nadgrids; // proj4 keeps a .prj's shift in datum_params
     const src = proj4.Proj(def);
+    if (src.projName === "longlat") return (c) => [c[0], c[1]]; // already longitude and latitude on its own datum
     const t = proj4(src, proj4.Proj(`+proj=longlat +a=${src.a} +b=${src.b} +no_defs`));
     return (c) => t.forward([c[0], c[1]]);
   } catch { return null; }
@@ -189,8 +176,9 @@ export async function resolveLayer(file, layerName, choice, { geodesy = null } =
 // geodesy (optional; the page passes the EPSG tools' fileGeodesy): { plan, useOperation, findByName }. With it, the
 // datum transformation is chosen from the live EPSG registry for where the data is, as for typed coordinates, and a
 // layer that needs a judgement waits for the person (the analyst asks, following the coordinate-reference skill).
-// Without it, or when the registry can't be reached, the built-in shifts above are used and that's said.
-export async function readFiles(files, { geodesy = null } = {}) {
+// Without it, Tobler's own (the pinned copy, offline if need be). A layer the registry can't settle waits for the
+// person; it's never shifted by anything but a registered transformation, and never passed off as shifted.
+export async function readFiles(files, { geodesy = defaultGeodesy() } = {}) {
   const { proj4, parseShp, parseDbf, unzipSync, strFromU8 } = await load();
   const total = files.reduce((n, f) => n + f.bytes.byteLength, 0);
   if (total > MAX_BYTES) throw new Error(`That's ${Math.round(total / 1e6)} MB. Site files are usually far smaller: try just the boundary layer (up to ${MAX_BYTES / 1e6} MB).`);
@@ -283,7 +271,7 @@ export async function readFiles(files, { geodesy = null } = {}) {
       }
       crsText = conv.text; code = conv.code; codeHow = conv.guessed ? "guessed from the numbers" : "the GeoJSON standard";
     }
-    // Built-in conversion first: it places the features for the map, and is the fallback if the registry can't help.
+    // The projection first, on the file's own datum: replaced below by the registry's transformation.
     const raws = rows.map((r) => mapCoords(r.geometry, (c) => [c[0], c[1]]));
     let geoms = raws.map((g2) => mapCoords(g2, (c) => conv.convert(c)));
     let crs = { name: conv.name, how: conv.how, datum: conv.datum, accuracy_m: conv.accuracy_m, ...(conv.guessed ? { guessed: true } : {}), ...(conv.transformation ? { transformation: conv.transformation } : {}), ...(conv.warning ? { warning: conv.warning } : {}), ...(code ? { epsg: code, epsg_how: codeHow } : {}) };
@@ -296,7 +284,8 @@ export async function readFiles(files, { geodesy = null } = {}) {
         let pl = null;
         // Every vertex on the file's own datum, so the transformation's area of use is tested at each (R1).
         const vertices = raws.flatMap((g2) => coordsOf(mapCoords(g2, projOnly)));
-        try { pl = await geodesy.plan({ source: code, lonlat: at, vertices }); } catch (e) { crs = { ...crs, fallback: `the EPSG registry couldn't be reached (${String(e.message || e).slice(0, 80)}), so the built-in conversion was used`, how: `${crs.how}. The EPSG registry couldn't be reached, so this used Tobler's built-in shift` }; }
+        try { pl = await geodesy.plan({ source: code, lonlat: at, vertices }); }
+        catch (e) { crs = { ...crs, pending: { why: `The EPSG registry couldn't be read (${String(e.message || e).slice(0, 80)}), so no transformation could be chosen.`, options: [], recommended: null } }; }
         if (pl) {
           const src = pl.source;
           const named = `${src.given_name} (EPSG:${src.given})`;
@@ -314,7 +303,7 @@ export async function readFiles(files, { geodesy = null } = {}) {
           }
         }
       }
-      if (crs.pending) crs.how = `${crs.name}: needs a decision before it can be used. ${crs.pending.why} Shown for now with ${conv.datum === "unknown" ? "no datum shift" : "Tobler's built-in conversion"}`;
+      if (crs.pending) crs.how = `${crs.name}: needs a decision before it can be used. ${crs.pending.why} Shown for now on its own datum, with no datum shift`;
     }
     // Every coordinate converted (2D: heights and measures are dropped); anything off the Earth is left out.
     let bad = 0;

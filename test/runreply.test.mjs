@@ -227,6 +227,11 @@ await test("a rerun says what changed, and when nothing underneath did, that it'
   const back = runDiff(F.evoraSecond, F.evoraFirst);
   assert.match(back.lines[0], /^Not reached this time: Homes\.$/);
   assert.deepEqual(runDiff(F.evoraFirst, F.evoraFirst).lines, ["Nothing changed: same request, same checks, same result."]);
+  // Coordinates reached by another operation (OSTN15 replacing the Helmert, say): said, and no answer depends on it.
+  const op = (code, name) => ({ kind: "transformation", code, epsg: `EPSG:${code}`, name, epsg_version: "13.111" });
+  const withOp = (rec, o) => { const r = JSON.parse(JSON.stringify(rec)); r.tobler_run.presentation_crs = { code: 27700, operation: o }; return r; };
+  const moved = runDiff(withOp(F.evoraFirst, op(1314, "OSGB36 to WGS 84 (6)")), withOp(F.evoraFirst, op(7710, "OSGB36 to WGS 84 (9)")));
+  assert.match(moved.lines[0], /^Coordinates on the maps and tables were reached differently: by OSGB36 to WGS 84 \(6\) \(EPSG:1314, EPSG 13\.111\) then, OSGB36 to WGS 84 \(9\) \(EPSG:7710, EPSG 13\.111\) now\..*no answer depends on it\.$/);
   const edited = runDiff(F.evoraFirst, F.evoraFirst, { siteChanged: "moved 2 km north" });
   assert.deepEqual(edited.lines, ["The site changed: moved 2 km north."]);
   // In the reply, right after the distances.

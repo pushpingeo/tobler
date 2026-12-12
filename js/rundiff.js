@@ -51,6 +51,11 @@ export function runDiff(oldRec, newRec, { siteChanged = null } = {}) {
   const how = (r) => r.measure || M.SPHERE_BEFORE;
   const remeasured = how(a).id !== how(b).id;
   if (remeasured) lines.push(`Measured differently: ${a.id} measured on ${how(a).ellipsoid}, this run on ${how(b).ellipsoid}, so distances and areas can differ by up to about half a percent, and a feature near a band's edge can change band.`);
+  // How coordinates on the outputs were reached (the presentation CRS's operation, and the registry it was read from).
+  // It moves grid labels and tables by metres, never a decision.
+  const op = (r) => r.presentation_crs?.operation;
+  const opWords = (o) => (o?.kind === "transformation" ? `${o.name} (${o.epsg || `EPSG:${o.code}`}${o.epsg_version ? `, EPSG ${o.epsg_version}` : ""})` : o?.kind === "conversion" ? "a conversion" : null);
+  if (opWords(op(a)) && opWords(op(b)) && opWords(op(a)) !== opWords(op(b))) lines.push(`Coordinates on the maps and tables were reached differently: by ${opWords(op(a))} then, ${opWords(op(b))} now. Positions shown can differ by up to the operations' stated accuracies; no answer depends on it.`);
   const moves = checkMoves(a.checks || [], b.checks || []);
   if (moves.lost.length) lines.push(`Not reached this time: ${list(moves.lost)}.`);
   if (moves.reached.length) lines.push(`Reached this time but not before: ${list(moves.reached)}.`);

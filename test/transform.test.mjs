@@ -78,7 +78,14 @@ await t("parameters read by code with the registry's own units (milliarc-seconds
 
 // The tool, through the pinned copy.
 const typed = { C1: [1.75, 57.5], C9: [-3.6, 55.97] };
-const T = () => createEpsgTools({ epsg: offline(), transformationChoice: () => "choose" }, () => null, (ref) => (ref === "C1" ? typed.C1 : null));
+// transform applies only what transformation_options offered in the conversation, so each tool set is offered first.
+const T0 = () => createEpsgTools({ epsg: offline(), transformationChoice: () => "choose" }, () => null, (ref) => (ref === "C1" ? typed.C1 : null));
+let shared = null;
+const T = () => shared;
+shared = T0();
+await shared.transformation_options({ source: "4230", lonlat: typed.C1 });          // the ED50 well: 1311
+await shared.transformation_options({ source: "4313", lonlat: [4.35, 50.8] });      // Brussels: BD72's operations
+await shared.transformation_options({ source: "4277", lonlat: [-3.6, 55.97] });     // Linlithgow: 7710 among them
 
 await t("transform: the ED50 well by 1311 → WGS 84, with code, accuracy, direction and EPSG version recorded", async () => {
   const r = await T().transform({ operation: "1311", source: "4230", target: "4326", at: "C1" });
@@ -88,7 +95,16 @@ await t("transform: the ED50 well by 1311 → WGS 84, with code, accuracy, direc
   assert.equal(r.operation.code, 1311); assert.equal(r.operation.accuracy_m, 1); assert.equal(r.operation.direction, "forward");
   assert.equal(r.from.ellipsoid, "International 1924"); assert.equal(r.to.ellipsoid, "WGS 84");
   assert.equal(r.epsg_version, `EPSG Dataset ${V.name} (${V.date})`);
-  assert.deepEqual(r.record, { operation: "EPSG:1311", name: "ED50 to WGS 84 (18)", accuracy_m: 1, direction: "forward", epsg_version: V.name, applied_in: "Tobler (js/transform.js), from the EPSG record's parameters" });
+  assert.equal(r.record.kind, "transformation");
+  assert.equal(r.record.epsg, "EPSG:1311");
+  assert.equal(r.record.name, "ED50 to WGS 84 (18)");
+  assert.equal(r.record.accuracy_m, 1);
+  assert.equal(r.record.direction, "forward");
+  assert.equal(r.record.epsg_version, V.name);
+  assert.equal(r.record.registry, "pinned copy");
+  assert.deepEqual(r.record.source_crs, { code: 4230, name: "ED50" });
+  assert.equal(r.record.rule, "practice");
+  assert.equal(r.record.applied_in, "Tobler (js/transform.js), from the EPSG record's parameters");
   assert.match(r.note, /Applied in code with EPSG:1311/);
   assert.equal(r.warning, undefined);
 });
@@ -104,15 +120,18 @@ await t("transform: reverse when asked the other way; Coordinate Frame with mill
   assert.match(b.warning, /1 of 2 points? lies? outside the operation's area of use \(Belgium - onshore\)/);
 });
 
-await t("transform: refuses what it can't do honestly (grid, wrong pair, places already in WGS 84, projected numbers)", async () => {
+await t("transform: refuses what it can't do honestly (not offered, grid, wrong pair, places already in WGS 84, projected numbers)", async () => {
+  assert.match((await T0().transform({ operation: "1311", source: "4230", points: [[57, 2]] })).error, /wasn't offered in this conversation/);
+  assert.match((await T().transform({ operation: "1133", source: "4230", points: [[57, 2]] })).error, /wasn't offered/, "1133 covers Europe onshore, not the well");
   assert.match((await T().transform({ operation: "7710", source: "4277", points: [[57, -2]] })).error, /can't be applied here/);
   assert.match((await T().transform({ operation: "1311", source: "4277", points: [[57, 2]] })).error, /runs between EPSG:4230/);
   assert.match((await T().transform({ operation: "1311", source: "4230", at: "C9" })).error, /isn't coordinates the person typed/);
   assert.match((await T().transform({ operation: "1311", source: "4230", points: [[6400000, 450000]] })).error, /Projected coordinates/);
   assert.match((await T().transform({ operation: "1311", source: "4230" })).error, /No coordinates/);
-  assert.match((await T().transform({ operation: "99999", source: "4230", points: [[57, 2]] })).hint, /transformation code/);
+  assert.match((await T().transform({ operation: "99999", source: "4230", points: [[57, 2]] })).error, /wasn't offered/);
   // Offline, a code outside the pinned copy is an error that says so, never a guess.
-  assert.match((await createEpsgTools({}, () => null).transform({ operation: "1565", source: "4272", points: [[-41, 174]] })).error, /pinned copy/);
+  const nz = createEpsgTools({}, () => null);
+  assert.match((await nz.transformation_options({ source: "4272", lonlat: [174, -41] })).error || "", /pinned copy|didn't answer/);
 });
 
 await t("transformation_options: a chosen operation is described as chosen, not applied, and points to transform", async () => {
