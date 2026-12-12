@@ -689,7 +689,7 @@ export async function fetchBoundaries(run) {
   if (bp) {
     try {
       const tb = Date.now();
-      const nb = await nearestBoundaries({ ref: host.ref, site: fp.feature, withinKm: fetchKm(bp), atlas: host.atlas || null, sea, now });
+      const nb = await nearestBoundaries({ ref: host.ref, site: fp.feature, withinKm: fetchKm(bp), atlas: host.atlas || null, host, sea, now });
       onEvent({ type: "tool", name: "nearest_boundaries", input: { within_km: fetchKm(bp), sea }, ms: Date.now() - tb, baseline: true,
         output: { found: nb.evidence.map((e) => `${e.name} (${e.type}) ${e.distance_km} km`), checked: nb.checked.map((c) => `${c.dataset}: ${c.result}${c.why ? ` (${c.why})` : ""}`) } });
       const e0 = evidence.length;
@@ -1454,7 +1454,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
   };
   // After a screen or a study, the atlas is searched for what wasn't checked, and what it has is offered (plan item 1,
   // 26 Nov; js/bringin.js). A failed search is said, never hidden; it doesn't fail the run.
-  const offerOpts = (atlas) => { const pats = host.trusted?.publishers?.patterns || []; return { atlas: atlas || null, catalogue: catalogue(),
+  const offerOpts = (atlas) => { const pats = host.trusted?.publishers?.patterns || []; return { atlas: atlas || null, host, catalogue: catalogue(),
     allow: { esri: !!host.esriLicence?.(), nonCommercial: !!host.nonCommercial?.() }, trusted: pats.length ? new RegExp(pats.join("|"), "i") : null, ...(now ? { now } : {}) }; };
   const offer = async (record, atlas = host.atlas) => {
     onEvent({ type: "offer_start", run: record.tobler_run.id });

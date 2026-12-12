@@ -8,6 +8,7 @@ import * as turf from "./vendor/turf.js";
 import { countriesTouched } from "./reference.js";
 import { geometryDistanceKm } from "./datatools.js";
 import * as M from "./measure.js";
+import { fetchLayer } from "./nativefeatures.js";
 
 export const MARITIME_BOUNDARIES = {
   id: "9760b5061ea298eb", title: "Maritime Boundaries (v12, world, 2023)", publisher: "Flanders Marine Institute (VLIZ) - Marine Regions",
@@ -31,7 +32,7 @@ const grow = (b, km) => {
 
 // site: GeoJSON Feature (the footprint). Returns { evidence: [candidates], checked: [...] }, candidates shaped like
 // the data tools' (name, type, geometry, distance_km, source, extra) so the run keeps them as ordinary evidence.
-export async function nearestBoundaries({ ref, site, withinKm, atlas = null, sea = true, now = () => new Date().toISOString() }) {
+export async function nearestBoundaries({ ref, site, withinKm, atlas = null, host = null, sea = true, now = () => new Date().toISOString() }) {
   const evidence = [], checked = [];
   const box = grow(turf.bbox(site), withinKm + 5);
   // Countries (reference data, always available).
@@ -65,7 +66,7 @@ export async function nearestBoundaries({ ref, site, withinKm, atlas = null, sea
     checked.push({ evidence: "transboundary", dataset: MARITIME_BOUNDARIES.title, publisher: MARITIME_BOUNDARIES.publisher, result: "none in dataset", count: 0, why: `no sea within ${withinKm} km of the site, so no maritime boundary in reach` });
   } else if (atlas) {
     try {
-      const fc = await atlas("fetch_features", { id: MARITIME_BOUNDARIES.id, bbox: box, limit: 50 });
+      const fc = await fetchLayer(host, atlas, { id: MARITIME_BOUNDARIES.id, bbox: box, limit: 50 }, { site });
       let n = 0;
       for (const f of fc?.features || []) {
         if (!f.geometry) continue;
@@ -84,7 +85,7 @@ export async function nearestBoundaries({ ref, site, withinKm, atlas = null, sea
         });
       }
       checked.push({ evidence: "transboundary", dataset: MARITIME_BOUNDARIES.title, publisher: MARITIME_BOUNDARIES.publisher, licence: MARITIME_BOUNDARIES.licence, checked_at: now(),
-        result: n ? "features" : "none in dataset", count: n });
+        result: n ? "features" : "none in dataset", count: n, ...(fc?.geodesy ? { geodesy: fc.geodesy } : {}) });
     } catch (e) {
       checked.push({ evidence: "transboundary", dataset: MARITIME_BOUNDARIES.title, publisher: MARITIME_BOUNDARIES.publisher, result: "not checked", why: String(e.message || e).slice(0, 160) });
     }

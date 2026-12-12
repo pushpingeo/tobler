@@ -294,6 +294,17 @@ export function definitionOf(code, grids) {
   return null;
 }
 
+// The EPSG codes the grid table defines (each grid, each zone, and their base CRSs), for the atlas's accept_crs
+// (js/nativeread.js readableCodes; phase B). Codes only: nothing here chooses a presentation CRS.
+export function gridCodes(grids) {
+  const out = [];
+  for (const g of grids?.grids || []) {
+    if (g.crs?.code) out.push(g.crs.code, g.crs.base);
+    if (g.zones) { for (let z = g.zones.from; z <= g.zones.to; z++) out.push(g.zones.code_base + z); out.push(g.zones.base); }
+  }
+  return out.filter(Boolean);
+}
+
 // A CRS a GIS should be told about by code (the data pack's QGIS project, js/datapack.js): definitionOf's grids and UTM
 // zones, plus WGS 84 and Web Mercator, which publishers' services are often in. Projection only, never a datum shift;
 // a GIS matches it to its own EPSG record by the code. null for a code Tobler can't define.

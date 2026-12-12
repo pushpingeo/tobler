@@ -9,6 +9,8 @@ import { geometryDistanceKm } from "./datatools.js";
 import { relationFields, relationPart, isOnSite, combinedAccuracy, siteAccuracy } from "./relation.js";
 import { pickName, tidyName } from "./atlasfeatures.js";
 import * as M from "./measure.js";
+import { fetchLayer, seedOf } from "./nativefeatures.js";
+import { fetchedAccuracy } from "./relation.js";
 
 export const MAX_GAPS = 6; // gaps searched per run
 export const MAX_WORDS = 2; // wordings per gap
@@ -147,7 +149,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeou
 //   failed: [labels], state: "open" | "none" }. atlas(tool, args) is the page's atlas call.
 // The search is over the site itself (a small margin round it): a layer is offered only if it covers the site,
 // however far the run's checks looked.
-export async function offerFor(record, { atlas, catalogue = {}, allow = {}, trusted = null, now = () => new Date().toISOString(), timeoutMs = SEARCH_TIMEOUT_MS } = {}) {
+export async function offerFor(record, { atlas, host = null, catalogue = {}, allow = {}, trusted = null, now = () => new Date().toISOString(), timeoutMs = SEARCH_TIMEOUT_MS } = {}) {
   const r = record.tobler_run;
   const gaps = gapsToSearch(r, catalogue);
   const offer = { at: now(), searched: gaps.map((g) => ({ label: g.label, words: g.words })), items: [], empty: [], nothing: [], failed: [], state: "none" };
@@ -180,14 +182,14 @@ export async function offerFor(record, { atlas, catalogue = {}, allow = {}, trus
   // One look at a layer: its features out to km from the site, measured, nearest first.
   const look = async (d, km) => {
     const box = km === reach ? around : turf.bbox(M.buffer(site, Math.max(km, 0.05), { steps: 8 })).map((v) => Math.round(v * 1e5) / 1e5);
-    const got = await withTimeout(atlas("fetch_features", { id: d.id, bbox: box, limit: PREVIEW_LIMIT }), timeoutMs);
+    const got = await withTimeout(fetchLayer(host, atlas, { id: d.id, bbox: box, limit: PREVIEW_LIMIT }, { site, seed: seedOf(record.site?.origin), near: km <= NEAR_LOOK_KM }), timeoutMs);
     const near = [];
     for (const f of got?.features || []) {
       if (!f?.geometry) continue;
       let dk;
       try { dk = geometryDistanceKm(site.geometry, f.geometry); } catch { continue; }
       if (dk == null || dk > km + 1e-9) continue;
-      near.push({ name: tidyName(pickName(f.properties || {}) || d.title), distance_km: Math.round(dk * 1000) / 1000, ...relationFields(site.geometry, f.geometry, dk, { accuracy: combinedAccuracy(siteAccuracy(record.site?.origin)) }) });
+      near.push({ name: tidyName(pickName(f.properties || {}) || d.title), distance_km: Math.round(dk * 1000) / 1000, ...relationFields(site.geometry, f.geometry, dk, { accuracy: combinedAccuracy(siteAccuracy(record.site?.origin), fetchedAccuracy({ geodesy: got?.geodesy, feature: f.geodesy })) }) });
     }
     near.sort((a, b) => a.distance_km - b.distance_km);
     return { near, capped: (got?.returned ?? (got?.features || []).length) >= PREVIEW_LIMIT };

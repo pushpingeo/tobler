@@ -8,13 +8,14 @@ import { candidate } from "./gazetteer.js";
 import { classifyLicence, LICENCE_NOTE, licenceBlock } from "./licence.js";
 import { themeFor, TOPIC_IDS } from "./findings.js";
 import { nearestKm } from "./nearness.js";
-import { relationFields, isOnSite, siteAccuracy, layerAccuracy, combinedAccuracy } from "./relation.js";
+import { relationFields, isOnSite, siteAccuracy, fetchedAccuracy, combinedAccuracy } from "./relation.js";
 import { minOf } from "./arrays.js";
 import { filterKeeps } from "./layerfilter.js";
 import { isProperFrom } from "./identity.js";
 import { kmMetric } from "./units.js";
 import { historicMapsIn, boxAround, categoryWords } from "./historicmaps.js";
 import * as M from "./measure.js";
+import { fetchLayer, weaker, seedOf } from "./nativefeatures.js";
 
 // Fault 63: the atlas's fetch_features (ArcGIS REST) simplifies to a thousandth of the box's width in degrees. These
 // estimate it in metres (north–south, the larger) until the atlas says what it used (docs/atlas-requests.md, 5 Dec).
@@ -23,6 +24,22 @@ export const NEAR_KM = 2;
 // The query's close-in rungs (Rob, 8 Dec): where a capped layer is asked again, from the distance ladder (2 km; the
 // site plus 100 m, the ladder's first band), largest first, each only when smaller than the reach asked for.
 export const CLOSE_IN_KM = [NEAR_KM, 0.1];
+// How far a shape in an answer may be from the publisher's (fault 63): the server's tolerance in metres where the
+// native read recorded it (js/nativefeatures.js), none where nothing was simplified, else the atlas's WGS 84
+// simplification (a thousandth of the box) estimated as below.
+export const simplifiedOf = (ans, b) => { const s = ans?.geodesy?.simplified; return s?.tolerance_m != null ? s.tolerance_m : s === false ? 0 : simplifiedM(b); };
+// The tolerance a shape was fetched at, on each feature, where the native read recorded it (a known figure, so it
+// enters the feature's positional accuracy: js/relation.js fetchedAccuracy). The atlas's WGS 84 estimate isn't put
+// there: it's an upper bound, and those reads keep today's accuracy rule.
+const knownTol = (ans) => ans?.geodesy?.simplified?.tolerance_m ?? (ans?.geodesy?.simplified === false ? 0 : null);
+const withTol = (feats, m) => (m == null ? feats : feats.map((f) => ({ ...f, _tol_m: m })));
+// One layer answer read in parts (a wide fetch and close-in ones) takes the weaker of their statuses (architect, 12 Dec).
+export function mergeGeodesy(a, b) {
+  if (!a) return b || null;
+  if (!b) return a;
+  const status = weaker(a.status, b.status);
+  return { ...(status === a.status ? a : b), status, ...(a.status !== b.status ? { parts: [a.status, b.status] } : {}) };
+}
 export const simplifiedM = (b) => Math.round(((b[2] - b[0]) / 1000) * M.degreeKm((b[1] + b[3]) / 2).lat * 1000);
 
 // A wide area the site merely lies within (a sea, a region, a very large designation) isn't a feature "on site"
@@ -128,6 +145,9 @@ function historicExtra(p) {
 //         resolve(ref) → { feature, lonlat, label }, area(ref) → { bbox, label } | null,
 //         keep(candidate) → id, onCandidates(list), now() }
 export function createDataTools(host) {
+  // Every fetch_features goes through the one owner (js/nativefeatures.js): read in the layer's own coordinates and
+  // taken to WGS 84 by Tobler, the operation chosen at the site (seeded with the site's own, where it came in by one).
+  const fetchAt = (call, args, p, near = false) => fetchLayer(host, call, args, { site: p.feature, seed: seedOf(p.origin), near });
   const datasets = new Map();
   let n = 0;
   let nb = 0;
@@ -146,27 +166,29 @@ export function createDataTools(host) {
   //   than the reach (CLOSE_IN_KM, largest first) until one comes back complete. detail.complete_within_km is that
   //   rung: everything the service holds within it is in hand, so a check can say "none within 2 km" honestly.
   async function nearDetail({ d, p, b, g, within, lim, name, capped = false }) {
-    const wide = { simplified_m: simplifiedM(b) };
-    const feats = (g.features || []).filter((f) => f.geometry);
+    const wide = { simplified_m: simplifiedOf(g, b) };
+    const feats = withTol((g.features || []).filter((f) => f.geometry), knownTol(g));
     // A feature whose simplified shape is within the near distance plus the simplification could be near.
     const reach = NEAR_KM + wide.simplified_m / 1000;
     const isNear = (f) => { const k = geometryDistanceKm(p.feature.geometry, f.geometry); return k != null && k <= reach; };
     const steps = capped ? CLOSE_IN_KM.filter((km) => km < within) : within > NEAR_KM && feats.some(isNear) ? [NEAR_KM] : [];
-    if (!steps.length) return { g, detail: { simplified_m: wide.simplified_m } };
+    if (!steps.length) return { g: { ...g, features: feats }, detail: { simplified_m: wide.simplified_m } };
     const keyOf = (f) => { const k = featureKey(f.properties); return k ? `${k.field}=${k.value}` : null; };
-    let cur = feats, returned = g.returned ?? feats.length;
+    let cur = feats, returned = g.returned ?? feats.length, geodesy = g.geodesy || null;
     const detail = { simplified_m: wide.simplified_m };
     const asked = [];
     for (const km of steps) {
       const nb = turf.bbox(M.buffer(p.feature, km, { steps: 8 })).map((v) => round(v, 5));
       let ng;
-      try { ng = await callWithRetry("fetch_features", { id: d.id, bbox: nb, limit: lim, ...(name ? { text: name } : {}) }); }
+      try { ng = await fetchAt(callWithRetry, { id: d.id, bbox: nb, limit: lim, ...(name ? { text: name } : {}) }, p, true); }
       catch {
         if (km === NEAR_KM) Object.assign(detail, { near_km: NEAR_KM, near_refetched: false });
         asked.push({ km, answered: false });
         break;
       }
-      const fine = (ng.features || []).filter((f) => f.geometry);
+      const nearTol = simplifiedOf(ng, nb);
+      geodesy = mergeGeodesy(geodesy, ng.geodesy);
+      const fine = withTol((ng.features || []).filter((f) => f.geometry), knownTol(ng));
       const byKey = new Map(fine.map((f) => [keyOf(f), f]).filter(([k]) => k));
       const used = new Set();
       const out = cur.map((f) => {
@@ -176,7 +198,8 @@ export function createDataTools(host) {
         if (!m && !k) m = fine.find((x) => !used.has(x) && !keyOf(x) && pickName(x.properties || {}) === pickName(f.properties || {}) && turf.booleanIntersects(x, f));
         if (!m) return f;
         used.add(m);
-        return { ...f, geometry: m.geometry };
+        const { geodesy: _was, ...rest } = f;
+        return { ...rest, geometry: m.geometry, _tol_m: m._tol_m, ...(m.geodesy ? { geodesy: m.geodesy } : {}) };
       });
       // Close-in features the wide fetch didn't return (it can be capped) are within reach too.
       const added = fine.filter((f) => !used.has(f) && !(keyOf(f) && cur.some((x) => keyOf(x) === keyOf(f))));
@@ -184,12 +207,12 @@ export function createDataTools(host) {
       returned += added.length;
       const got = ng.returned ?? fine.length;
       const complete = !ng.may_be_more && got < lim;
-      if (km === NEAR_KM) Object.assign(detail, { near_km: NEAR_KM, near_simplified_m: simplifiedM(nb), near_refetched: true, near_features: used.size + added.length, ...(ng.may_be_more ? { near_may_be_more: true } : {}) });
+      if (km === NEAR_KM) Object.assign(detail, { near_km: NEAR_KM, near_simplified_m: nearTol, near_refetched: true, near_features: used.size + added.length, ...(ng.may_be_more ? { near_may_be_more: true } : {}) });
       asked.push({ km, returned: got, complete });
       if (complete) { if (capped) detail.complete_within_km = km; break; }
     }
     if (capped) detail.close_in = asked;
-    return { g: { ...g, features: cur, returned }, detail };
+    return { g: { ...g, features: cur, returned, geodesy }, detail };
   }
 
   // The wide question failed outright (Rob, 10 Dec: "the wide query that times out, asked again close in"). Each
@@ -201,17 +224,18 @@ export function createDataTools(host) {
     const rungs = CLOSE_IN_KM.filter((km) => km < within);
     const keyOf = (f) => { const k = featureKey(f.properties); return k ? `${k.field}=${k.value}` : null; };
     const asked = [];
-    let feats = null, returned = 0, answered = null, mayBeMore = false;
+    let feats = null, returned = 0, answered = null, mayBeMore = false, geodesy = null;
     const detail = {};
     for (const km of rungs) {
       const nb = turf.bbox(M.buffer(p.feature, km, { steps: 8 })).map((v) => round(v, 5));
       let ng;
-      try { ng = await host.atlas("fetch_features", { id: d.id, bbox: nb, limit: lim, ...(name ? { text: name } : {}) }); }
+      try { ng = await fetchAt(host.atlas, { id: d.id, bbox: nb, limit: lim, ...(name ? { text: name } : {}) }, p, km <= NEAR_KM); }
       catch { asked.push({ km, answered: false }); continue; }
-      const fine = (ng.features || []).filter((f) => f.geometry);
+      const fine = withTol((ng.features || []).filter((f) => f.geometry), knownTol(ng));
+      geodesy = mergeGeodesy(geodesy, ng.geodesy);
       const got = ng.returned ?? fine.length;
       const complete = !ng.may_be_more && got < lim;
-      if (feats == null) { feats = fine; returned = got; answered = km; detail.simplified_m = simplifiedM(nb); }
+      if (feats == null) { feats = fine; returned = got; answered = km; detail.simplified_m = simplifiedOf(ng, nb); }
       else {
         // A smaller rung inside one that answered: add what the larger one's sample left out.
         const have = new Set(feats.map(keyOf).filter(Boolean));
@@ -225,7 +249,7 @@ export function createDataTools(host) {
     }
     if (feats == null) return null;
     Object.assign(detail, { wide_failed: true, answered_km: answered, close_in: asked });
-    return { g: { features: feats, returned, ...(mayBeMore ? { may_be_more: true } : {}) }, answered_km: answered, detail };
+    return { g: { features: feats, returned, geodesy, ...(mayBeMore ? { may_be_more: true } : {}) }, answered_km: answered, detail };
   }
 
   async function callWithRetry(tool, args) {
@@ -353,19 +377,20 @@ export function createDataTools(host) {
         if (!host.historicMaps) return { ...head, not_checked: "The historic maps service isn't connected here." };
         const h = await historicMapsIn(host.historicMaps, boxAround(p.feature, within));
         if (h.not_checked) return { ...head, not_checked: `${h.not_checked} Report it as not checked, not as nothing found.` };
-        g = { features: h.features, returned: h.features.length, ...(h.capped ? { may_be_more: true } : {}) };
+        g = { features: h.features, returned: h.features.length, ...(h.capped ? { may_be_more: true } : {}),
+          geodesy: { status: "declared WGS 84", accuracy_m: null, why: "Positions read from the old maps by the historic maps service, in WGS 84; not checked by Tobler (each record states its own accuracy)." } };
         extra = { sources_read: h.sources_read, attribution: h.credit.join(" "), ...(h.caution ? { caution: h.caution } : {}), ...(h.partly ? { partly_checked: h.partly } : {}) };
         svcCapped = h.capped || null;
       } else if (d.service?.access?.type === "firms") {
         const f = await fetchFirms(d, p, within, days);
         if (f.not_checked) return { ...head, not_checked: f.not_checked };
-        g = { features: f.features, returned: f.features.length };
+        g = { features: f.features, returned: f.features.length, geodesy: { status: "declared WGS 84", accuracy_m: null, why: "NASA FIRMS detections, published in WGS 84; not checked by Tobler." } };
         extra = { days_checked: f.days, attribution: d.service.attribution, ...(f.partly ? { partly_checked: f.partly } : {}) };
       } else {
         const b = turf.bbox(M.buffer(p.feature, Math.max(within, 0.05), { steps: 8 }));
         let wideFailed = null;
         try {
-          g = await callWithRetry("fetch_features", { id: d.id, bbox: b.map((v) => round(v, 5)), limit: lim, ...(name ? { text: name } : {}) });
+          g = await fetchAt(callWithRetry, { id: d.id, bbox: b.map((v) => round(v, 5)), limit: lim, ...(name ? { text: name } : {}) }, p, within <= NEAR_KM);
         } catch (e) {
           const why = String(e.message || e).slice(0, 160);
           // The wide question failed (a big box often times out): in a run, ask again close in (Rob, 10 Dec). What
@@ -439,7 +464,12 @@ export function createDataTools(host) {
         // How it sits against the site: on it, crossing its edge, next to it (js/relation.js). Sites with an outline.
         // Held to both shapes' positional accuracy (Rob, 12 Dec 2026): a feature only within the band at the edge is on
         // the edge, not on the site (accuracy_m: a binding's stated figure; none yet, so Tobler's default).
-        else Object.assign(c, relationFields(p.feature.geometry, f.geometry, dist, { accuracy: combinedAccuracy(siteAccuracy(p.origin), layerAccuracy(accuracy_m)) }));
+        // Phase B (12 Dec): the layer's figure from how its positions were reached, never better than the feature's own
+        // (a fallback operation's) or the simplification its shape was fetched at (js/relation.js fetchedAccuracy).
+        else Object.assign(c, relationFields(p.feature.geometry, f.geometry, dist, { accuracy: combinedAccuracy(siteAccuracy(p.origin), fetchedAccuracy({ binding: accuracy_m, geodesy: g.geodesy, feature: f.geodesy, tolerance_m: f._tol_m || 0 })) }));
+        // A feature whose position came another way than the layer's (loaded as the publisher's server shifted it, or by
+        // an operation of its own): marked, so the map, the evidence and the data pack can say so.
+        if (f.geodesy) c.position = { ...(f.geodesy.status ? { status: f.geodesy.status } : { operation: f.geodesy.operation }), ...(f.geodesy.accuracy_m ? { accuracy_m: f.geodesy.accuracy_m } : {}), why: f.geodesy.why || "" };
         // precision_m (run-only, 10 Dec): the binding's, on each finding as OpenStreetMap's rows carry it, so a flag's place
         // words hold a near distance to it as the check's line does (Ravenscraig: the check said "within 150 m", the flag 100 m).
         if (precision_m > 0) c.precision_m = precision_m;
@@ -462,7 +492,10 @@ export function createDataTools(host) {
       const returned = g.returned ?? (g.features || []).length;
       return {
         ...head, ...extra,
-        returned_by_service: returned, ...(d.service ? {} : { fetch_limit: lim }), inside_or_touching: inside, within_distance: kept.length,
+        returned_by_service: returned, ...(d.service ? {} : { fetch_limit: lim }),
+        // How this answer's positions were reached (phase B; js/nativefeatures.js): status, operation, accuracy.
+        ...(g.geodesy ? { geodesy: g.geodesy } : {}),
+        ...(g.partial ? { partly_checked: g.partial } : {}), inside_or_touching: inside, within_distance: kept.length,
         ...(/Polygon/.test(p.feature.geometry.type) ? { on_site: onSite, next_to_site: nextTo } : {}),
         ...(around ? { around_the_site: around, around_note: AROUND_NOTE } : {}),
         ...(returned === 0 ? { service_note: "The service returned no features at all for this box." } : {}),

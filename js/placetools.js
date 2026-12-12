@@ -579,7 +579,7 @@ export function createPlaceTools(host) {
   // the steps say so when it couldn't be done.
   async function fullOutline(a, steps) {
     if (a.cand?.source?.id !== "atlas" || a.outlineDetail || !host.atlas || !/Polygon|LineString/.test(a.cand.geometry?.type || "")) return;
-    const r = await atlasOutline(a.cand, { call: host.atlas }).catch(() => null);
+    const r = await atlasOutline(a.cand, { call: host.atlas, host }).catch(() => null);
     if (!r) {
       a.outlineDetail = { refetched: false, why: "the feature couldn't be fetched again for its own extent, so the search's simplified outline was used" };
       steps.push("outline as the catalogue search gave it (simplified to suit the search area; a fuller one couldn't be fetched)");
@@ -600,7 +600,7 @@ export function createPlaceTools(host) {
       return { report: { not_checked: `${kind} layers weren't searched: no area or country was given and the map view is too wide.` } };
     }
     try {
-      const r = await atlasFindNamed(names, kind, where.bbox, { call: host.atlas, allow: allowed() });
+      const r = await atlasFindNamed(names, kind, where.bbox, { call: host.atlas, host, allow: allowed() });
       return { candidates: r.candidates, report: {
         searched: `${kind} layers covering ${where.label}`, found: r.candidates.length,
         layers_checked: describeChecked(r.checked), layers_found: r.layers_found,
@@ -715,7 +715,7 @@ export function createPlaceTools(host) {
       // For an area or line, search a circle that covers the shape plus the radius, then measure each feature from
       // the shape's edge (Rosebank, 17 Nov: distances were from the field's centre and read as from its edge).
       const reach = shaped ? maxOf(walkCoords(g).map((c) => M.distanceKm(a.lonlat, c))) : 0;
-      const r = await findFeaturesNear(a.lonlat, feature_type, Math.min(radius_km + reach, 50), { name, fetchFn: host.fetchFn, headers: host.headers, atlas: host.atlas || null, limit: shaped ? 200 : 15, allow: allowed() });
+      const r = await findFeaturesNear(a.lonlat, feature_type, Math.min(radius_km + reach, 50), { name, fetchFn: host.fetchFn, headers: host.headers, atlas: host.atlas || null, host, limit: shaped ? 200 : 15, allow: allowed() });
       let found = r.candidates;
       if (shaped) {
         for (const c of found) { const d = geometryDistanceKm(g, c.geometry); c.distance_km = d == null ? null : round(d, 2); delete c.bearing; delete c.edge_km; }

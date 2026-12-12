@@ -205,4 +205,13 @@ await test("I14 one measurer: only js/measure.js measures, on the WGS 84 ellipso
   assert.deepEqual(earth, [], `an Earth radius or degree factor outside js/measure.js: ${earth.join(", ")}`);
 });
 
+await test("I15 one owner for fetched layers: no fetch_features call outside js/nativefeatures.js (phase B, 12 Dec 2026)", () => {
+  // Every layer read from the atlas is read in its own coordinates and taken to WGS 84 by Tobler through one owner, so
+  // no caller keeps a copy the publisher's server shifted beside one Tobler shifted (claude/phase-b-native-design).
+  // The page, the MCP engine and the gate share js/; mcp/ is checked too.
+  const code = (f) => read(f).replace(/\/\/.*$/gm, "");
+  const hits = files.filter((f) => /^(js|mcp)\/.*\.(m?js)$/.test(f) && !/\/test\//.test(f) && f !== "js/nativefeatures.js" && /["'`]fetch_features["'`]/.test(code(f)));
+  assert.deepEqual(hits, [], `fetch_features outside js/nativefeatures.js: ${hits.join(", ")}`);
+});
+
 console.log(`${passed} invariant tests passed`);

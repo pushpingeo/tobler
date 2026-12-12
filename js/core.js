@@ -20,6 +20,7 @@ export const CORE_FILES = {
   anchors: "catalogue/anchors.json",
   trusted: "catalogue/trusted.json",
   grids: "catalogue/grids.json",
+  readableCrs: "catalogue/readable-crs.json",
   irz: "catalogue/sssi_irz_codes.json",
   assets: "catalogue/assets.json",
   industries: "catalogue/industries/index.json",
@@ -90,6 +91,7 @@ export function createCore({ data, host, callClaude, model = "", onRun, onEvent,
     anchors: { get: () => data.anchors?.sources || [], configurable: true, enumerable: true },
     trusted: { get: () => data.trusted || { services: [], publishers: { patterns: [] } }, configurable: true, enumerable: true },
     grids: { get: () => data.grids || null, configurable: true, enumerable: true },
+    readableCrs: { get: () => data.readableCrs || null, configurable: true, enumerable: true },
     irz: { get: () => data.irz || null, configurable: true, enumerable: true },
   });
   host.profile = () => data.profile || null;

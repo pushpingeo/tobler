@@ -1,0 +1,20 @@
+{
+  "about": "Coordinate systems Tobler can read fetched layers in (phase B, 12 Dec 2026; claude/phase-b-native-design-2026-12-12.md), beyond the grid table's grids and WGS 84 / UTM. Read only by js/nativeread.js (readableDefinition) and js/nativefeatures.js (accept_crs); never by js/presentation.js, so no run ever presents in these (invariant 10). EPSG codes and projection strings only: the projection alone, on the system's own datum, never a datum shift (invariant 1). geographic: geographic CRSs read as longitude and latitude on their own datum; the datum transformation to WGS 84 is chosen from the EPSG registry by js/epsgtools.js. declared: systems that are WGS 84 by declaration (no datum to transform), recorded as 'declared WGS 84'.",
+  "version": "2026-12-12",
+  "projected": [
+    { "zones": { "from": 48, "to": 58, "code_base": 28300, "name": "GDA94 / MGA zone {zone}", "base": 4283, "projection": "+proj=utm +zone={zone} +south +ellps=GRS80 +units=m +no_defs" },
+      "why": "Common on Australian state services (NSW, QLD, WA); GDA2020 / MGA zones are in the grid table." }
+  ],
+  "geographic": [
+    { "code": 4258, "name": "ETRS89" },
+    { "code": 4283, "name": "GDA94" },
+    { "code": 7844, "name": "GDA2020" },
+    { "code": 4277, "name": "OSGB36" },
+    { "code": 4173, "name": "IRENET95" },
+    { "code": 4289, "name": "Amersfoort" }
+  ],
+  "declared": [
+    { "code": 4326, "name": "WGS 84", "projection": "+proj=longlat +datum=WGS84 +no_defs" },
+    { "code": 3857, "name": "WGS 84 / Pseudo-Mercator", "projection": "+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs" }
+  ]
+}

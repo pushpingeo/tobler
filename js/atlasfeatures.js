@@ -8,6 +8,7 @@ import * as turf from "./vendor/turf.js";
 import { classifyLicence, licenceBlock } from "./licence.js";
 import { candidate } from "./gazetteer.js";
 import * as M from "./measure.js";
+import { fetchLayer } from "./nativefeatures.js";
 
 // Tobler's feature types → the atlas's concepts, and an optional test on the feature's own type field.
 export const ATLAS_CONCEPTS = {
@@ -209,7 +210,7 @@ const vertexCount = (g) => JSON.stringify(g.coordinates).split("],[").length;
 // outline came back at 14.2 km² against the publisher's 16.0 (fault 63, 5 Dec). Before a place is built from an
 // atlas candidate, ask again for that one feature with a box around itself, so the simplification is about a
 // thousandth of the feature's own size. Returns null when the feature can't be found again; the caller says so.
-export async function atlasOutline(cand, { call }) {
+export async function atlasOutline(cand, { call, host = null }) {
   if (cand?.source?.id !== "atlas" || !cand.source.atlas_id || !/Polygon|LineString/.test(cand.geometry?.type || "")) return null;
   const [w, s, e, n] = turf.bbox(cand.geometry);
   const pad = Math.max(e - w, n - s) * 0.02 + 0.0005;
@@ -221,7 +222,10 @@ export async function atlasOutline(cand, { call }) {
     return pickName(f.properties || {}) === cand.name && turf.booleanIntersects(f, { type: "Feature", properties: {}, geometry: cand.geometry });
   };
   const ask = async (text) => {
-    const g = await call("fetch_features", { id: cand.source.atlas_id, bbox, limit: 50, ...(text ? { text } : {}) });
+    // Read in the layer's own coordinates and taken to WGS 84 by Tobler (js/nativefeatures.js); the outline is its own
+    // "site" for choosing the operation, as there's no site yet.
+    const g = await fetchLayer(host, call, { id: cand.source.atlas_id, bbox, limit: 50, ...(text ? { text } : {}) }, { site: cand.geometry });
+    geodesy = g.geodesy || null;
     const hits = (g.features || []).filter(same);
     // A feature that comes in pieces at this scale: join the pieces with the same id or name.
     if (!hits.length) return null;
@@ -230,10 +234,10 @@ export async function atlasOutline(cand, { call }) {
     if (polys) return turf.union(turf.featureCollection(hits.map((h) => ({ type: "Feature", properties: {}, geometry: h.geometry }))))?.geometry || null;
     return { type: "MultiLineString", coordinates: hits.flatMap((h) => (h.geometry.type === "LineString" ? [h.geometry.coordinates] : h.geometry.coordinates)) };
   };
-  let geometry = null;
+  let geometry = null, geodesy = null;
   try { geometry = (cand.name ? await ask(serverText(cand.name)) : null) || await ask(null); } catch { return null; }
   if (!geometry) return null;
-  const out = { geometry, vertices_before: vertexCount(cand.geometry), vertices_after: vertexCount(geometry), box_km: Math.round(M.distanceKm([w, s], [e, n]) * 10) / 10 };
+  const out = { geometry, ...(geodesy ? { geodesy } : {}), vertices_before: vertexCount(cand.geometry), vertices_after: vertexCount(geometry), box_km: Math.round(M.distanceKm([w, s], [e, n]) * 10) / 10 };
   if (/Polygon/.test(geometry.type)) {
     const before = M.areaKm2(cand.geometry), after = M.areaKm2(geometry);
     // Simplifying moves an edge, it doesn't make a different feature: a big change means the match was wrong.
@@ -265,7 +269,7 @@ export function describeChecked(list) {
 // The most features one layer is asked for in a "features near" search. A layer that returns this many may hold more.
 export const ATLAS_LAYER_LIMIT = 100;
 // call(tool, args) → structuredContent. Returns { candidates, total, checked: [ { dataset, publisher, returned | error } ] }.
-export async function atlasFeaturesNear(lonlat, featureType, radiusKm, { call, name = null, limit = 15, maxDatasets = 20, budgetMs = 30000, allow = {} } = {}) {
+export async function atlasFeaturesNear(lonlat, featureType, radiusKm, { call, host = null, name = null, limit = 15, maxDatasets = 20, budgetMs = 30000, allow = {} } = {}) {
   const map = ATLAS_CONCEPTS[featureType];
   if (!map) return null; // not a kind of thing the atlas indexes; OpenStreetMap only
   const r = Math.min(Math.max(radiusKm, 0.5), 50);
@@ -278,7 +282,7 @@ export async function atlasFeaturesNear(lonlat, featureType, radiusKm, { call, n
   const cands = [];
   let fitting = 0;
   const ask = async (d, isLate) => {
-    const g = await call("fetch_features", { id: d.id, lon: lonlat[0], lat: lonlat[1], radius_km: r, limit: ATLAS_LAYER_LIMIT, ...(name ? { text: name } : {}) });
+    const g = await fetchLayer(host, call, { id: d.id, lon: lonlat[0], lat: lonlat[1], radius_km: r, limit: ATLAS_LAYER_LIMIT, ...(name ? { text: name } : {}) }, { site: [lonlat] });
     if (isLate()) return null;
     let kept = 0, wrong = 0;
     for (const f of g.features || []) {
@@ -371,7 +375,7 @@ const serverText = (name) => {
 
 // names: one name or several spellings of it. bbox: [w, s, e, n]. Returns { candidates, checked, layers_found, layers_not_checked,
 // search_failed? } (search_failed: the layer searches that didn't answer, so "no layers" may not be true).
-export async function atlasFindNamed(names, kind, bbox, { call, limit = 8, max = 40, budgetMs = 25000, layerMs = 8000, allow = {} } = {}) {
+export async function atlasFindNamed(names, kind, bbox, { call, host = null, limit = 8, max = 40, budgetMs = 25000, layerMs = 8000, allow = {} } = {}) {
   const k = NAMED_KINDS[kind];
   if (!k) throw new Error(`Unknown kind. Use one of: ${Object.keys(NAMED_KINDS).join(", ")}.`);
   names = (Array.isArray(names) ? names : [names]).filter(Boolean);
@@ -384,7 +388,7 @@ export async function atlasFindNamed(names, kind, bbox, { call, limit = 8, max =
   // One server-side search per distinct distinctive word ("145" serves both "OML 145" and "Oil Mining Lease 145").
   const texts = [...new Set(names.map(serverText))];
   const ask = async (d, isLate) => {
-    const got = await Promise.all(texts.map((text) => call("fetch_features", { id: d.id, bbox, limit: 50, text })));
+    const got = await Promise.all(texts.map((text) => fetchLayer(host, call, { id: d.id, bbox, limit: 50, text })));
     if (isLate()) return null;
     let kept = 0, wrong = 0, returned = 0;
     const seenHere = new Set();

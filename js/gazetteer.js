@@ -390,7 +390,7 @@ export async function findFeaturesNearCopy(lonlat, featureType, radiusKm, { name
 // whatever fails is reported as "not checked", never as "none found".
 // osmCopy: Tobler's copy of OpenStreetMap (default: the configured one; null to skip it), asked before Overpass for
 // the types it holds (COPY_FEATURE_TYPES). If the copy can't be read, Overpass, and the source line says so.
-export async function findFeaturesNear(lonlat, featureType, radiusKm, { name = null, fetchFn = fetch, limit = 15, headers = {}, atlas = null, allow = {}, osmCopy } = {}) {
+export async function findFeaturesNear(lonlat, featureType, radiusKm, { name = null, fetchFn = fetch, limit = 15, headers = {}, atlas = null, host = null, allow = {}, osmCopy } = {}) {
   const parts = FEATURE_TYPES[featureType];
   if (!parts) throw new Error(`Unknown feature type. Use one of: ${Object.keys(FEATURE_TYPES).join(", ")}.`);
   const copy = osmCopy !== undefined ? osmCopy : (COPY_FEATURE_TYPES[featureType] ? osmSnapshot({ maxPerGroup: COPY_MAX_PER_GROUP }) : null);
@@ -409,7 +409,7 @@ export async function findFeaturesNear(lonlat, featureType, radiusKm, { name = n
     }
   })();
   const atlasP = atlas && ATLAS_CONCEPTS[featureType]
-    ? atlasFeaturesNear(lonlat, featureType, radiusKm, { call: atlas, name, limit, allow })
+    ? atlasFeaturesNear(lonlat, featureType, radiusKm, { call: atlas, host, name, limit, allow })
     : Promise.resolve(null);
   // Once the atlas has found something, OpenStreetMap gets 3 more seconds, not its full 15: when Overpass is
   // struggling, waiting it out was most of a search's time.

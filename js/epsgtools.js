@@ -734,6 +734,53 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
       };
     },
   };
+  // ---- fetched layers (js/nativefeatures.js; phase B, 12 Dec 2026; architect's review, ~17:30) --------------------
+  // One operation per base CRS per site, chosen at the site as the presentation CRS is, so the choice never depends on
+  // which layer answers first (layers are fetched in parallel), and applied to every feature in a layer (Rob, 17:23).
+  // seed: the site's own operation code, kept where its area holds the site (rule "site"), so the site and its layers
+  // are shifted alike. parametric: the best covering operation that isn't a grid, for a layer reaching past a grid's
+  // edge (Rob, 17:25). Always "choose": whatever would ask has no operation here, and the caller falls back to the
+  // publisher's server, saying so. Prepared operations are shared by code.
+  const layerPreps = new Map();
+  const prepFor = (code, base) => {
+    const k = `${code}:${base}`;
+    if (!layerPreps.has(k)) layerPreps.set(k, prepareOperation(+code, +base, 4326));
+    return layerPreps.get(k);
+  };
+  // { kind: "none", source } same datum as WGS 84; { kind: "apply", source, prep, operation }; { kind: "unavailable",
+  // source, why }. site: [lon, lat] vertices of the site (or the search's own box where there's no site yet).
+  async function layerPlan({ source, site, seed = null, parametric = false }) {
+    const src = await baseOf(source);
+    if (src.base === 4326) return { kind: "none", source: src };
+    const pts = uniqueVertices(site);
+    if (seed && !parametric) {
+      const p = await prepFor(seed, src.base).catch(() => ({ error: "unread" }));
+      if (!p.error && (await layerCovers(p, pts))) return { kind: "apply", source: src, prep: p, operation: { ...p.record, rule: "site" } };
+    }
+    const r = await tools.transformation_options({ source: String(src.base), target: "4326", vertices: pts });
+    if (r.not_checked || r.error) throw new Error(r.not_checked || r.error);
+    if (r.same_base) return { kind: "none", source: src };
+    if (parametric) {
+      const o = (r.options || []).find((x) => x.contains && x.can_apply && !x.grid_file && x.accuracy_m != null && x.accuracy_m <= ASK_ABOVE_M);
+      if (!o) return { kind: "unavailable", source: src, why: "no transformation without a grid covers the site" };
+      const p = await prepFor(o.code, src.base);
+      if (p.error) return { kind: "unavailable", source: src, why: p.error };
+      return { kind: "apply", source: src, prep: p, operation: { ...withChoice(p.record, { ...r, chosen: o.code, rule: "ranked" }), parametric: true } };
+    }
+    if (r.ask || !r.chosen) return { kind: "unavailable", source: src, why: r.why };
+    const p = await prepFor(r.chosen, src.base);
+    if (p.error) return { kind: "unavailable", source: src, why: p.error };
+    return { kind: "apply", source: src, prep: p, operation: withChoice(p.record, r) };
+  }
+  // Does a prepared operation's area hold every [lon, lat] (R1, by its method's rule), and its grid where it has one?
+  async function layerCovers(prep, pts) {
+    if (!pts.length) return true;
+    const a = await areaCheck(prep, pts);
+    if (!a.ok) return false;
+    return prep.grid ? pts.every((p) => prep.grid.covers(p)) : true;
+  }
+  Object.defineProperty(tools, "layerGeodesy", { value: { plan: layerPlan, covers: layerCovers, available: !!epsg }, enumerable: false });
+
   // For site files only (not a tool the analyst sees): kept off the enumerable keys so it isn't copied into the tools.
   Object.defineProperty(tools, "fileGeodesy", { value: { plan, useOperation, findByName, available: !!epsg }, enumerable: false });
   // For the presentation CRS (js/presentation.js, invariant 10) and the cross-check (js/crosscheck.js): the same

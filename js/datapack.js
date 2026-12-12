@@ -29,6 +29,8 @@ import { runJoins, entityGroups } from "./joins.js";
 import { collectShapes } from "./collect.js";
 import { qgisConnections, connectionsReadme } from "./qgisconnections.js";
 import * as M from "./measure.js";
+import { serviceOf, nativeCode } from "./nativefeatures.js";
+export { serviceOf, nativeCode };
 
 export const PACK_VERSION = "1";
 
@@ -123,7 +125,6 @@ export function crsFor(code, grids) {
   return d ? { id: d.code, name: d.name, wkt: d.code === 4326 ? WGS84_WKT : "", proj4: d.projection } : null;
 }
 // "EPSG:27700", "27700", "27700,4326" (an OGC service lists several; the first is its own): the code, or null.
-export const nativeCode = (v) => { const m = String(v ?? "").match(/(\d{4,6})/); return m ? +m[1] : null; };
 
 const ident = (s) => `"${String(s).replace(/"/g, '""')}"`;
 export const tableName = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 50) || "layer";
@@ -258,19 +259,6 @@ const SOURCE_FIELDS = [["layer", "TEXT"], ["publisher", "TEXT"], ["licence", "TE
 const ABOUT_FIELDS = [["key", "TEXT"], ["value", "TEXT"]];
 
 const SERVICE_WORDS = { "arcgis-featureserver": "ArcGIS feature service", "arcgis-mapserver": "ArcGIS map service", wfs: "WFS", "ogc-api-features": "OGC API Features", geojson: "GeoJSON file", wms: "WMS" };
-// The one endpoint a GIS should open for a layer: the atlas's own order of preference for features.
-const PREF = ["arcgis-featureserver", "ogc-api-features", "wfs", "arcgis-mapserver", "geojson"];
-export function serviceOf(dataset) {
-  const eps = (dataset?.endpoints || []).filter((e) => PREF.includes(e.protocol)).sort((a, b) => PREF.indexOf(a.protocol) - PREF.indexOf(b.protocol));
-  const e = eps[0];
-  if (!e) return null;
-  const typeName = e.details?.type_name || e.layer || "";
-  // A WFS endpoint's url is the service; OGC API Features' is the collection.
-  // native_crs: the layer's own CRS, when the atlas gives it (requested 29 Nov); the QGIS project needs it to open the
-  // service as published.
-  const native = nativeCode(e.native_crs ?? e.details?.native_crs ?? dataset.native_crs);
-  return { protocol: e.protocol, url: e.url, layer: e.protocol === "wfs" ? typeName : e.layer ?? "", catalogue_page: dataset.catalogue_page || "", ...(native ? { native_crs: native } : {}) };
-}
 
 // Look up each source's service in the atlas (get_dataset), a few at a time; a failure is said per source.
 export async function lookUpServices(sources, atlas, { n = 6, timeoutMs = 15000 } = {}) {

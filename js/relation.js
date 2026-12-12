@@ -49,10 +49,26 @@ export function accuracyOf(given, what, fallback = DEFAULT_ACCURACY_M) {
 }
 // A published layer's: its binding's stated figure, else the layer default.
 export const layerAccuracy = (given = null) => accuracyOf(given, "the layer's binding", LAYER_DEFAULT_ACCURACY_M);
+// A fetched feature's (phase B, 12 Dec 2026): the binding's stated figure; else how its positions were reached (the
+// query's geodesy record) where that's better than the layer default; never better than the feature's own worst case
+// (a fallback operation's) or the simplification its
+// measured shape was fetched at (fault 63: a shape simplified at 90 m doesn't hold a 3 m band).
+export function fetchedAccuracy({ binding = null, geodesy = null, feature = null, tolerance_m = 0 } = {}) {
+  const st = geodesy?.accuracy_m;
+  const base = binding > 0 ? layerAccuracy(binding)
+    : st > 0 && st < LAYER_DEFAULT_ACCURACY_M ? accuracyOf(st, `positions ${geodesy.status}`, LAYER_DEFAULT_ACCURACY_M)
+      : layerAccuracy();
+  const own = feature?.accuracy_m > base.m ? { m: feature.accuracy_m, basis: "a transformation of its own, beyond the layer's" } : null;
+  const simp = tolerance_m > Math.max(base.m, own?.m || 0) ? { m: tolerance_m, basis: `its shape as simplified for the wide search (${tolerance_m} m)` } : null;
+  return simp || own || base;
+}
 // A site's positional accuracy from its origin: a typed grid reference's square, a file's or service's transformation;
 // drawn and named sites state nothing.
 export function siteAccuracy(origin = {}) {
   if (origin?.grid_square_m > 0) return { m: Math.max(+origin.grid_square_m, DEFAULT_ACCURACY_M), basis: `the grid reference's ${origin.grid_square_m} m square` };
+  // An outline fetched from the atlas (phase B): how its positions were reached, as for any fetched layer.
+  const og = origin?.outline_detail?.geodesy;
+  if (origin?.crs?.accuracy_m == null && og) return og.accuracy_m > 0 ? accuracyOf(og.accuracy_m, `the outline's positions (${og.status})`) : accuracyOf(null, "the outline's positions");
   return accuracyOf(origin?.crs?.accuracy_m ?? null, "the site's transformation");
 }
 // The band either side of the site's edge: { within_m, basis }.
