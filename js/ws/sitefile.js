@@ -30,7 +30,7 @@ export async function openSiteFile(files) {
   activity("Reading your file…", true);
   let file;
   const t0 = performance.now(), n0 = fileLookups;
-  try { file = await readFiles(files, { geodesy: fileGeodesy }); file.lookup = { calls: fileLookups - n0, ms: Math.round(performance.now() - t0) }; }
+  try { file = await readFiles(files, { geodesy: fileGeodesy, grids: host.grids || null }); file.lookup = { calls: fileLookups - n0, ms: Math.round(performance.now() - t0) }; }
   catch (e) { activity(""); note(`That file couldn't be read: ${e.message}`); expandSheet(); return; }
   activity("");
   const problems = [...file.skipped, ...file.notes];

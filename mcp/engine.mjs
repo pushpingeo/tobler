@@ -131,7 +131,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     const o = await open(desk, { words: args.words || "" });
     const geodesy = createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).fileGeodesy;
     const given = decodeFiles(args.files);
-    let file = given ? await readFiles(given, { geodesy }) : desk.file || null;
+    let file = given ? await readFiles(given, { geodesy, grids: json("catalogue/grids.json") }) : desk.file || null;
     if (!file) throw new Error("No file has been sent. Pass the site's file in files (GeoJSON or KML as text; a zip, KMZ or shapefile parts as base64).");
     if (given) delete desk.file;
     if (!file.features.length) return { result: { read: false, file: file.name, why: [...file.skipped, ...file.notes].join("; ") || "no shapes in it" } };

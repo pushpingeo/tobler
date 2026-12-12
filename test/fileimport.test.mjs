@@ -367,4 +367,20 @@ await test("KML: a site built from it records the file, the KML standard and the
   assert.equal(route.origin.buffer_m, 30);
 });
 
+await test("a GeoJSON or service layer in a national grid Tobler's short table lacks (RD, MGA2020) is read through the grid table, not refused", async () => {
+  const grids = JSON.parse(readFileSync(new URL("../catalogue/grids.json", import.meta.url), "utf8"));
+  const gj = (code, xy) => ({ name: `in${code}.geojson`, bytes: new TextEncoder().encode(JSON.stringify({ type: "FeatureCollection", crs: { type: "name", properties: { name: `urn:ogc:def:crs:EPSG::${code}` } },
+    features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: xy } }] })) });
+  // Without the grid table: refused as before (a service site then takes the server's WGS 84, and says so).
+  assert.match((await readFiles([gj(28992, [155000, 463000])])).skipped[0], /can't convert yet/);
+  // With it: RD by EPSG:4833 (ranked); MGA zone 54 by the null 8450 (practice), landing on PROJ's point (gda fixture).
+  const rd = await readFiles([gj(28992, [155000, 463000])], { grids });
+  assert.equal(rd.layers[0].crs.transformation.code, 4833);
+  const [lon, lat] = rd.features[0].geometry.coordinates;
+  assert.ok(Math.abs(lon - 5.3872) < 1e-4 && Math.abs(lat - 52.1552) < 1e-4, `${lon}, ${lat}`);
+  const mga = await readFiles([gj(7854, [280787.4305, 6132089.9206])], { grids });
+  assert.deepEqual([mga.layers[0].crs.transformation.code, mga.layers[0].crs.transformation.rule], [8450, "practice"]);
+  assert.ok(M.distanceKm(mga.features[0].geometry.coordinates, [138.6, -34.93]) * 1e5 < 1, "within 1 cm of PROJ");
+});
+
 console.log(`${passed} fileimport tests passed`);

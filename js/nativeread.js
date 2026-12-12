@@ -39,6 +39,12 @@ export function projectionOnly(proj4, text) {
     return (c) => t.forward([c[0], c[1]]);
   } catch { return null; }
 }
+// The grid table's projection for an EPSG code, as a proj string with its name, for a reader that builds its own
+// converter (a GeoJSON or service layer naming a code): { def, name } or null. Projection only, never a shift.
+export function projectionFor(code, grids) {
+  const def = definitionOf(+code, grids);
+  return def ? { def: def.projection, name: `${def.name} (EPSG:${def.code})` } : null;
+}
 // From an EPSG code the grid table (catalogue/grids.json) or WGS 84 / UTM defines: { code, name, base, unproject }.
 // null for any other code (phase B falls back to the publisher's WGS 84 for those, and says so).
 export function definitionFromCode(proj4, code, grids) {

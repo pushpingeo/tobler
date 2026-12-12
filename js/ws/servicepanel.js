@@ -193,7 +193,7 @@ async function useServicePicks() {
   // The service's own coordinates through the file pipeline; if Tobler can't convert them, the server's WGS84 copy.
   const asGeo = picks.map((p) => ({ attributes: { ...p.attributes, _label: p.label }, geojson: SV.esriToGeoJSON(p.esri) })).filter((p) => p.geojson);
   let file = null;
-  try { file = await readFiles([SV.asFile(S.layer, asGeo, meta.wkid, S.layer.name)], { geodesy: fileGeodesy }); } catch { file = null; }
+  try { file = await readFiles([SV.asFile(S.layer, asGeo, meta.wkid, S.layer.name)], { geodesy: fileGeodesy, grids: host.grids || null }); } catch { file = null; }
   if (!file?.features?.length) {
     try {
       const w = await SV.featuresWgs84(S.svc, S.layer, meta.ids, S.state);

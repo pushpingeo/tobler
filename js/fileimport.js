@@ -13,7 +13,7 @@ const defaultGeodesy = () => (fileGeodesyDefault ||= createEpsgTools({ epsg: nul
 import { readKml } from "./kml.js";
 import { boundsOf } from "./arrays.js";
 import * as M from "./measure.js";
-import { projectionOnly, coordsOf, mapCoords, toWgs84, toWgs84With } from "./nativeread.js";
+import { projectionOnly, projectionFor, coordsOf, mapCoords, toWgs84, toWgs84With } from "./nativeread.js";
 
 export const ACCEPT = ".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz";
 export const MAX_BYTES = 100e6; // per drop; bigger than any red-line boundary needs
@@ -158,12 +158,14 @@ export async function resolveLayer(file, layerName, choice, { geodesy = defaultG
 // ---- reading ------------------------------------------------------------------------------------------------
 // files: [{ name, bytes: Uint8Array }] (names may include folder paths). Returns { name, layers, features, notes,
 // skipped }. Features: { fid, layer, label, kind, geometry (WGS84), props, size }.
+// grids (optional; catalogue/grids.json): a GeoJSON or service layer naming a national grid Tobler's short table
+// lacks (RD, MGA…) is read through the grid table's projection rather than refused.
 // geodesy (optional; the page passes the EPSG tools' fileGeodesy): { plan, useOperation, findByName }. With it, the
 // datum transformation is chosen from the live EPSG registry for where the data is, as for typed coordinates, and a
 // layer that needs a judgement waits for the person (the analyst asks, following the coordinate-reference skill).
 // Without it, Tobler's own (the pinned copy, offline if need be). A layer the registry can't settle waits for the
 // person; it's never shifted by anything but a registered transformation, and never passed off as shifted.
-export async function readFiles(files, { geodesy = defaultGeodesy() } = {}) {
+export async function readFiles(files, { geodesy = defaultGeodesy(), grids = null } = {}) {
   const { proj4, parseShp, parseDbf, unzipSync, strFromU8 } = await load();
   const total = files.reduce((n, f) => n + f.bytes.byteLength, 0);
   if (total > MAX_BYTES) throw new Error(`That's ${Math.round(total / 1e6)} MB. Site files are usually far smaller: try just the boundary layer (up to ${MAX_BYTES / 1e6} MB).`);
@@ -222,7 +224,9 @@ export async function readFiles(files, { geodesy = defaultGeodesy() } = {}) {
         rows = list.map((f) => ({ geometry: f.geometry, props: f.properties || {} }));
         const named = crsCode(gj);
         if (named) {
-          const d = epsgDef(named);
+          // Tobler's short table first, then the grid table's national grids (RD, MGA…) through the core, so a
+          // service layer in its country's grid is read in its own coordinates rather than the server's WGS 84.
+          const d = epsgDef(named) || (grids ? projectionFor(named, grids) : null);
           if (!d) { skipped.push(`${g.name}: it says its coordinates are EPSG:${named}, which this page can't convert yet. Save it as WGS 84 (EPSG:4326) and drop it again`); continue; }
           conv = converterFor(proj4, d.def, d);
           crsText = d.def; code = +named; codeHow = "named in the GeoJSON";
