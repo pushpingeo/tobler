@@ -8,7 +8,7 @@ import { candidate } from "./gazetteer.js";
 import { classifyLicence, LICENCE_NOTE, licenceBlock } from "./licence.js";
 import { themeFor, TOPIC_IDS } from "./findings.js";
 import { nearestKm } from "./nearness.js";
-import { relationFields, isOnSite, siteAccuracy, accuracyOf, combinedAccuracy } from "./relation.js";
+import { relationFields, isOnSite, siteAccuracy, layerAccuracy, combinedAccuracy } from "./relation.js";
 import { minOf } from "./arrays.js";
 import { filterKeeps } from "./layerfilter.js";
 import { isProperFrom } from "./identity.js";
@@ -439,7 +439,7 @@ export function createDataTools(host) {
         // How it sits against the site: on it, crossing its edge, next to it (js/relation.js). Sites with an outline.
         // Held to both shapes' positional accuracy (Rob, 12 Dec 2026): a feature only within the band at the edge is on
         // the edge, not on the site (accuracy_m: a binding's stated figure; none yet, so Tobler's default).
-        else Object.assign(c, relationFields(p.feature.geometry, f.geometry, dist, { accuracy: combinedAccuracy(siteAccuracy(p.origin), accuracyOf(accuracy_m, "the layer's binding")) }));
+        else Object.assign(c, relationFields(p.feature.geometry, f.geometry, dist, { accuracy: combinedAccuracy(siteAccuracy(p.origin), layerAccuracy(accuracy_m)) }));
         // precision_m (run-only, 10 Dec): the binding's, on each finding as OpenStreetMap's rows carry it, so a flag's place
         // words hold a near distance to it as the check's line does (Ravenscraig: the check said "within 150 m", the flag 100 m).
         if (precision_m > 0) c.precision_m = precision_m;

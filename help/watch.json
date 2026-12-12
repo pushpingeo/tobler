@@ -21,8 +21,9 @@
         "js/relation.js#ADJACENT_KM": "519129f7ea0c",
         "catalogue/config/checks.json#topics": "8a93590d2a05",
         "docs/conceptual-model.md": "7e5484cc3198",
-        "js/relation.js#combinedAccuracy": "878840deb12e",
-        "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7"
+        "js/relation.js#combinedAccuracy": "b973db3dd8bf",
+        "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
+        "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49"
       },
       "reviewed": "2026-12-12"
     },
@@ -78,8 +79,9 @@
         "js/presentation.js#RULE_WORDS": "34d9b3f885cf",
         "data/ref/grids/ostn15/index.json#model.accuracy_m": "ef2d127de37b",
         "data/ref/grids/ostn15/index.json#model.extent": "ad890fe3e1cb",
-        "js/relation.js#combinedAccuracy": "878840deb12e",
-        "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7"
+        "js/relation.js#combinedAccuracy": "b973db3dd8bf",
+        "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
+        "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49"
       },
       "reviewed": "2026-12-12"
     },
@@ -123,8 +125,9 @@
         "js/ntrrun.js#FLAG_LIMIT": "04b7421d0431",
         "js/ntrrun.js#traceResult": "f67297a906a0",
         "private:skills/ntr-screening/SKILL.md#version": "f31ff8ea10d8",
-        "js/relation.js#combinedAccuracy": "878840deb12e",
-        "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7"
+        "js/relation.js#combinedAccuracy": "b973db3dd8bf",
+        "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
+        "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49"
       },
       "reviewed": "2026-12-12"
     },
@@ -179,6 +182,23 @@
         "js/fileimport.js#ACCEPT": "752de93b5f3b"
       },
       "reviewed": "2026-12-09"
+    },
+    "geodesy.html": {
+      "sources": {
+        "CLAUDE.md": "669c46df2043",
+        "catalogue/geodesy-practice.json#rows": "894925589736",
+        "catalogue/grids.json": "6f026df3376a",
+        "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
+        "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49",
+        "js/relation.js#combinedAccuracy": "b973db3dd8bf",
+        "js/nativeread.js#toWgs84": "7508b2208679",
+        "js/nativeread.js#projectionFor": "cc5f061b1b94",
+        "js/measure.js#MEASURE": "f0850e282c7c",
+        "js/epsgtools.js#decide": "9f32ce1a1ee6",
+        "js/gridfiles.js": "f68a45787875",
+        "js/fileimport.js#readFiles": "6149933d7477"
+      },
+      "reviewed": "2026-12-12"
     }
   }
 }

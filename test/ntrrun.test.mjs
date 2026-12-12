@@ -1002,10 +1002,10 @@ await test("how a feature sits against the site (package B): crossing the edge, 
   // A shared boundary is within the two sources' positional accuracy (Rob, 12 Dec 2026): at the edge, not clear,
   // and not "next to" (it may be on the site).
   assert.equal(sac.adjacent, undefined);
-  assert.deepEqual([sac.on_edge.count, sac.on_edge.within_m], [1, 2.9]);
-  assert.match(K.checkLine(sac), /1 along the site boundary \(Neighbour Bank\), within about 3 m, so not clear whether on the site.*nearest Neighbour Bank \(along the site boundary, within about 3 m\)/);
-  assert.match(rec.tobler_run.method, /within about 3 m of the site's edge, either side, is reported as along the site boundary/);
-  assert.equal(rec.tobler_run.relation_accuracy.typical_within_m, 2.9);
+  assert.deepEqual([sac.on_edge.count, sac.on_edge.within_m], [1, 5.4]);
+  assert.match(K.checkLine(sac), /1 along the site boundary \(Neighbour Bank\), within about 6 m, so not clear whether on the site.*nearest Neighbour Bank \(along the site boundary, within about 6 m\)/);
+  assert.match(rec.tobler_run.method, /within about 6 m of the site's edge, either side, is reported as along the site boundary/);
+  assert.equal(rec.tobler_run.relation_accuracy.typical_within_m, 5.4);
   const marpol = by["material.marpol-special-areas"];
   assert.equal(marpol.inside, true);
   near(marpol.site_share, 0.4, 0.005);

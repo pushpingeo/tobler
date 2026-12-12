@@ -30,20 +30,25 @@ const ON_EDGE_KM = 1e-6; // 1 mm: likewise, for lines and points
 
 // ---- positional accuracy (Rob, 12 Dec 2026; claude/relation-accuracy-design-2026-12-12.md) ------------------------
 // Whether a feature is on the site is held to how well both shapes' positions are known. Each source's positional
-// accuracy (metres, accuracy_m) is what it states, or Tobler's default where it states nothing: 2 m, the WGS 84
-// ensemble's own uncertainty, a floor rather than a guess at the source's quality. The two combine as
+// accuracy (metres, accuracy_m) is what it states, or Tobler's default for its kind where it states nothing (Rob,
+// 12 Dec 2026): a site 2 m (the WGS 84 ensemble's own uncertainty, and every source's floor); a published layer 5 m
+// (the consultant's review: council-digitised designations and modelled flood edges are metres out). The two combine as
 // √(site² + layer²), rounded up to 0.1 m and never under 1 m. A feature that touches or overlaps the site only within
 // that band of the edge (either side) is "on the edge": its relation stays what the geometry says, it carries
 // on_edge: { within_m, basis }, and it is neither counted on the site nor cleared (Rob: "A").
 // precision_m (a layer's display rule: "within 50 m") is a different question and isn't used here.
-export const DEFAULT_ACCURACY_M = 2;
+export const DEFAULT_ACCURACY_M = 2; // a site's default, and every source's floor
+export const LAYER_DEFAULT_ACCURACY_M = 5; // a published layer that states none
 const ACC_FLOOR_M = 1;
 // A source's positional accuracy: { m, basis }. given: a figure the source or its transformation states (null when
-// none); what: words for the record ("the site's transformation", "the layer's binding").
-export function accuracyOf(given, what) {
+// none); what: words for the record ("the site's transformation", "the layer's binding"); fallback: the default for
+// its kind when it states nothing.
+export function accuracyOf(given, what, fallback = DEFAULT_ACCURACY_M) {
   return given > 0 ? { m: Math.max(+given, DEFAULT_ACCURACY_M), basis: given >= DEFAULT_ACCURACY_M ? what : `${what}, raised to Tobler's ${DEFAULT_ACCURACY_M} m floor` }
-    : { m: DEFAULT_ACCURACY_M, basis: "not stated: Tobler's default" };
+    : { m: fallback, basis: "not stated: Tobler's default" };
 }
+// A published layer's: its binding's stated figure, else the layer default.
+export const layerAccuracy = (given = null) => accuracyOf(given, "the layer's binding", LAYER_DEFAULT_ACCURACY_M);
 // A site's positional accuracy from its origin: a typed grid reference's square, a file's or service's transformation;
 // drawn and named sites state nothing.
 export function siteAccuracy(origin = {}) {
@@ -51,7 +56,7 @@ export function siteAccuracy(origin = {}) {
   return accuracyOf(origin?.crs?.accuracy_m ?? null, "the site's transformation");
 }
 // The band either side of the site's edge: { within_m, basis }.
-export function combinedAccuracy(site = accuracyOf(null), layer = accuracyOf(null)) {
+export function combinedAccuracy(site = accuracyOf(null), layer = layerAccuracy()) {
   const m = Math.max(ACC_FLOOR_M, Math.ceil(Math.hypot(site.m, layer.m) * 10) / 10);
   return { within_m: m, basis: `site ${site.m} m (${site.basis}); layer ${layer.m} m (${layer.basis})` };
 }

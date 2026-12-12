@@ -12,6 +12,7 @@ export const SECTIONS = [
     { file: "method.html", label: "Why you can check an answer" },
     { file: "countries.html", label: "How countries work" },
     { file: "gis.html", label: "For GIS specialists" },
+    { file: "geodesy.html", label: "Coordinates and geodetic integrity", sub: true },
   ] },
   { title: "Skills", pages: [
     { file: "places.html", label: "Finding and marking a site" },

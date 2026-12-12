@@ -68,6 +68,11 @@ await test("figures typed on the pages match the files that hold them", async ()
   const status = (f) => json(`catalogue/config/${f}.json`).status;
   assert.deepEqual([status("uk"), status("nl"), status("au"), status("us")], ["evaluated", "draft", "draft", "draft"], "countries.html says which countries are evaluated and which are drafts");
   assert.ok(!/\b6\d in all\b/.test(read("flags.html")), "flags.html types a count of checks");
+  // geodesy.html and gis.html type the accuracy defaults and the band they make (Rob, 12 Dec 2026).
+  const R = await import("../js/relation.js");
+  assert.deepEqual([R.DEFAULT_ACCURACY_M, R.LAYER_DEFAULT_ACCURACY_M], [2, 5], "geodesy.html and gis.html say 2 m for a site, 5 m for a layer");
+  assert.equal(Math.ceil(R.combinedAccuracy().within_m), 6, "the pages say about 6 m");
+  for (const f of ["geodesy.html", "gis.html", "concepts.html", "flags.html"]) assert.ok(read(f).includes("about 6 m"), `${f} states the band`);
   const { KEPT_DAYS } = await import("../js/storedruns.js");
   for (const f of ["method.html", "outputs.html"]) assert.ok(read(f).includes(`${KEPT_DAYS} days`), `${f} states how long a stored run is kept`);
 });

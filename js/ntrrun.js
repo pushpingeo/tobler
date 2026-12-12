@@ -17,7 +17,7 @@ import { DISCLAIMER } from "./disclaimer.js";
 // The caveat for a screen of something the profile isn't built for, when the profile doesn't give its own words.
 export const OUTSIDE_PROFILE = "A general screen: the method wasn't built for this kind of development, so treat it as a first look.";
 import { aroundSiteKm2 } from "./datatools.js";
-import { relationPart, zonesAtSite, isOnSite, combinedAccuracy, siteAccuracy, DEFAULT_ACCURACY_M } from "./relation.js";
+import { relationPart, zonesAtSite, isOnSite, combinedAccuracy, siteAccuracy, LAYER_DEFAULT_ACCURACY_M } from "./relation.js";
 import { siteChange } from "./outofdate.js";
 import { runDiff } from "./rundiff.js";
 import { waterDepth, vesselTraffic, seaLines } from "./seavalues.js";
@@ -109,7 +109,7 @@ const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").tr
 // How on the site is held to positional accuracy (js/relation.js; Rob, 12 Dec 2026), for the record and the method line.
 export function relationAccuracyRecord(origin) {
   const sa = siteAccuracy(origin), u = combinedAccuracy(sa);
-  return { site_m: sa.m, site_basis: sa.basis, layer_default_m: DEFAULT_ACCURACY_M, typical_within_m: u.within_m,
+  return { site_m: sa.m, site_basis: sa.basis, layer_default_m: LAYER_DEFAULT_ACCURACY_M, typical_within_m: u.within_m,
     rule: "on the edge, not on the site, when a feature lies only within the two sources' combined accuracy (√(site² + layer²)) of the edge, either side" };
 }
 export function relationAccuracyWords(origin) {

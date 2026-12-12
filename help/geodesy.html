@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tobler documentation: coordinates and geodetic integrity</title>
+<link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/help.css">
+<!-- Coordinates and geodetic integrity (12 Dec 2026). Written from CLAUDE.md invariants 1, 2, 10, 11 and "Geodetic
+     integrity"; js/epsgtools.js (choosing), js/transform.js (applying), catalogue/geodesy-practice.json (practice),
+     js/nativeread.js (reading a source's own coordinates), js/measure.js (measuring), js/relation.js (positional
+     accuracy and the boundary band), js/presentation.js (the presentation CRS and how it's said), docs/decisions.md
+     (12 Dec entries). Figures typed here are pinned in test/help.test.mjs. -->
+</head>
+<body>
+<header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
+<div class="docs">
+<nav id="docs-nav" aria-label="Docs"><a href="index.html">All documentation pages</a></nav>
+<main>
+<h1>Coordinates and geodetic integrity</h1>
+<p class="lead">How Tobler keeps track of where things are: which coordinate systems it uses, who decides on a datum shift, how it measures, and how sure it is that something is on your site.</p>
+
+<p>For a screening job, a metre rarely changes an answer. Being 100 m out without knowing it does. Most of what follows is there for the second case, and to make every position traceable when someone asks how you got it.</p>
+
+<h2 id="where">Where positions live</h2>
+<ul>
+  <li><strong>Stored in WGS 84</strong>, as longitude and latitude. Every place, feature and finding.</li>
+  <li><strong>Web Mercator is for the screen only.</strong> The map draws in it. Nothing is measured in it.</li>
+  <li><strong>One presentation CRS per run.</strong> Reports, map sheets, coordinate tables and the data pack all show one system, picked in code from where the site is: British National Grid, Irish Transverse Mercator, Dutch RD or Australia's MGA2020, and WGS 84 / UTM elsewhere. The run records it, with the transformation that reaches it. No output picks its own.</li>
+  <li><strong>Grid labels are whole metres</strong> in that system, and an output that can't label in metres says why rather than guessing.</li>
+</ul>
+
+<h2 id="transform">Datum transformations</h2>
+<p>This is where most quiet errors come from. OSGB36 and WGS 84 are about 100 m apart in Great Britain; ED50 and WGS 84 are over 100 m apart in the North Sea. Get it wrong and the map still looks tidy.</p>
+<ul>
+  <li><strong>Chosen from the EPSG registry</strong>, by one module, for where the data actually is. Tobler keeps a pinned copy of the registry for its markets, so the choice is repeatable, and checks it against the live registry every month.</li>
+  <li><strong>Every vertex counts.</strong> An operation is only used if its area of use holds every point of the data, not just the middle. A parameter-based shift may run a few kilometres past its area, because it changes smoothly there, and the record says how far. A grid-based one never runs past its grid.</li>
+  <li><strong>Current before superseded, then accuracy.</strong> Where the registry has several candidates, a current one beats a superseded one, then the best stated accuracy wins.</li>
+  <li><strong>Written practice where the ranking isn't the whole story.</strong> ED50 offshore is converted by sector, as the industry does. In Australia, GDA2020 is taken as WGS 84 and GDA94 goes through GDA2020. Left to its own ranking, the registry put the same point given in the two Australian datums about 1.5 m apart. Each practice line names its EPSG codes, why, and who approved it.</li>
+  <li><strong>Grids where Tobler holds them.</strong> In Great Britain that's OSTN15, Ordnance Survey's own, good to about 10 cm against OS's network. Past OS's own coverage, out at sea, the grid file holds a plain 7-parameter shift, so positions there are flagged as good to about 5 m.</li>
+  <li><strong>It asks when it can't decide.</strong> If nothing it can apply covers the data, or the best option is too rough, the layer waits for you. It's never shifted by a guess, and the AI can't apply an operation it wasn't offered.</li>
+</ul>
+
+<h2 id="native">Reading data in its own coordinates</h2>
+<p>A server that hands over WGS 84 has made the datum choice for you. Usually it gets it right. Not always: two marine layers Tobler reads send some features back with no shift at all, 77 to 94 m out.</p>
+<ul>
+  <li><strong>Your files</strong> are read in their own coordinate system and converted by Tobler. A .prj's own built-in shift is ignored, on purpose.</li>
+  <li><strong>A site from a map service</strong> is fetched in the service's own coordinates and goes the same way as a file: British National Grid, the Irish grids, UTM, Dutch RD and MGA2020. Anything else falls back to the server's WGS 84, and the site says so.</li>
+  <li><strong>Layers a screen reads</strong> still arrive as the publisher's server shifted them. Fetching those in their own coordinates is the next step, and waits on the catalogue. Until then, those positions are the server's, not Tobler's.</li>
+</ul>
+<p>Files, service sites and Tobler's own cross-check all go through one shared route, so a site and the features measured against it can't be shifted two different ways.</p>
+
+<h2 id="measure">Measuring</h2>
+<ul>
+  <li><strong>On the WGS 84 ellipsoid</strong>, with Karney's algorithms (GeographicLib, as PROJ and PostGIS geography use). Distances are edge to edge, from the site's boundary.</li>
+  <li><strong>Areas and overlaps</strong> are worked out in an equal-area projection centred on the site.</li>
+  <li>Runs before 12 December 2026 measured on a sphere, about 0.3% short in Great Britain. A rerun says when the method changed.</li>
+</ul>
+
+<h2 id="accuracy">On the site, or along its boundary</h2>
+<p>The maths is exact. The positions aren't. A red line digitised from a plan and a council boundary traced from an old map can sit metres apart where they're meant to be the same hedge.</p>
+<p>So whether a feature is on the site is held to how well both shapes are known. Each source's positional accuracy is what it states. Where it states nothing, Tobler assumes 2 m for a site and 5 m for a published layer, and combines the two: about 6 m.</p>
+<p>A feature that only touches the site within that band of the boundary, inside or out, reads "along the site boundary, within about 6 m, so not clear whether on the site". It isn't counted on the site. It isn't cleared either, so a must-check can't read as clear on it. Look at it against the source.</p>
+
+<h2 id="record">What the record says</h2>
+<p>Every run keeps the coordinate system, the transformation (its EPSG code, accuracy, the rule that chose it, and the registry version), how it measured, and the accuracy band. The report's method line, the map sheet's coordinate panel, the data pack's README and Claude or ChatGPT all say the same.</p>
+
+<h2 id="tested">How it's tested</h2>
+<ul>
+  <li>Against PROJ, an independent implementation, on the same parameters and grid files.</li>
+  <li>Against published control: Historic England's own WGS 84 positions for listed buildings agree with Tobler's to about a centimetre.</li>
+  <li>Against Ordnance Survey's OSTN15 test points, and IOGP's GIGS test data.</li>
+  <li>The same point given in two datums must land in the same place.</li>
+  <li>A test fails if any other file chooses a transformation or measures a distance.</li>
+</ul>
+
+<h2 id="limits">What it doesn't do</h2>
+<ul>
+  <li>Heights aren't transformed. Everything is two-dimensional.</li>
+  <li>Plate motion over time isn't modelled. At screening scale it's below notice.</li>
+  <li>Some national grids aren't held yet (RDNAPTRANS in the Netherlands, the Australian GDA grids), so a parameter-based shift is used there, about a metre or two coarser. The result says when a better grid exists.</li>
+</ul>
+
+<p class="next">Next: <a href="gis.html">for GIS specialists</a>, or <a href="method.html">why you can check an answer</a>.</p>
+</main>
+</div>
+<script type="module" src="nav.js"></script>
+</body>
+</html>

@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 12 Dec 2026 (~16:20): published layers default to 5 m; a docs page on coordinates
+
+- **Rob (16:04): "default per kind of layer… we can say 5 metres".** Read as: a published layer that states no
+  accuracy is taken as 5 m (`LAYER_DEFAULT_ACCURACY_M`, `layerAccuracy` in `js/relation.js`); a site stays 2 m, and 2 m
+  stays every source's floor. The band becomes √(2² + 5²) = 5.4 m, said "within about 6 m". From the consultant's
+  review: council-digitised designations and modelled flood edges are metres out. A binding can still state its own
+  figure (`accuracy_m`); none does yet. Can change answers: gated.
+- **Rob also said** the sub-metre geodesy is more than screening needs; he wanted to learn what it takes. Kept as is:
+  it costs nothing now, and the gross-error checks (a skipped shift, 77–94 m) and the provenance are what earn it.
+- **`help/geodesy.html`** (Rob asked): coordinates and geodetic integrity, for consultants and GIS specialists. Listed
+  under "For GIS specialists" and on the front page; watched on the files it describes; its 2 m, 5 m and "about 6 m"
+  pinned in `test/help.test.mjs`. `gis.html`, `concepts.html` and `flags.html` say about 6 m.
+
 ## 12 Dec 2026 (~16:30): on the site held to positional accuracy (Rob: "A", 2 m)
 
 Phase B review change 4; design `claude/relation-accuracy-design-2026-12-12.md` (claude.ai project).
