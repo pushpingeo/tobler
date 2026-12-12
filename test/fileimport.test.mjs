@@ -5,8 +5,11 @@ import * as turf from "../js/vendor/turf.js";
 import { proj4 } from "../js/vendor/fileread.js";
 import { readFiles, placesFromFile, fileSummary, fileOriginText, converterFor, resolveLayer, epsgFromPrj } from "../js/fileimport.js";
 import { createEpsgTools } from "../js/epsgtools.js";
-import { offline, onlyOps } from "./epsg-offline.mjs";
+import { offline, onlyUnheldGrid } from "./epsg-offline.mjs";
 // Independent reference for British National Grid → WGS84 (proj4 with the OSGB36 Helmert parameters of EPSG:1314).
+// And for OSTN15 (EPSG:7710, the grid Tobler holds): PROJ's NTv2 code on PROJ's conversion of OS's file, at the
+// Linlithgow test corner E 300200, N 677400 (pyproj 3.8, PROJ 9.8.1; as in scripts/ostn15-proj-fixtures.py).
+const OSTN15_CORNER = [-3.60092768380, 55.97916624734];
 const osgbToWgs84 = (e, n) => proj4("+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 +ellps=airy +towgs84=446.448,-125.157,542.06,0.15,0.247,0.842,-20.489 +units=m", "WGS84", [e, n]);
 import { placeRole } from "../js/siterole.js";
 import * as R from "../js/reference.js";
@@ -29,8 +32,8 @@ await test("a shapefile dropped as its files: British National Grid read from th
   assert.ok(Math.abs(feat.size.area_ha - 4) < 0.05, `area ${feat.size.area_ha}`);
   // Same corner as Tobler's own OSGB36 maths (coords.js, Helmert), so the datum shift was applied, not skipped (~100 m).
   const corner = feat.geometry.coordinates[0][0];
-  assert.ok(metres(corner, osgbToWgs84(300200, 677400)) < 1, `corner ${corner}`);
-  assert.match(f.layers[0].crs.how, /EPSG:1314/, "the registry's transformation, not the .prj's own shift");
+  assert.ok(metres(corner, OSTN15_CORNER) < 0.001, `corner ${corner}`);
+  assert.match(f.layers[0].crs.how, /EPSG:7710/, "the registry's transformation (OSTN15), not the .prj's own shift");
 });
 
 await test("a zip with a folder inside and Mac junk reads the same", async () => {
@@ -79,7 +82,7 @@ await test("GeoJSON: WGS84 as it is; an old crs member naming EPSG:27700 is hono
   assert.equal(w.features[0].label, "Evora solar");
   assert.deepEqual(w.features[0].geometry.coordinates[0][0], [-7.98, 38.57]);
   const b = await readFiles([file("bng.geojson")]);
-  assert.ok(metres(b.features[0].geometry.coordinates[0][0], osgbToWgs84(300200, 677400)) < 1);
+  assert.ok(metres(b.features[0].geometry.coordinates[0][0], OSTN15_CORNER) < 0.001);
   assert.match(b.layers[0].crs.name, /EPSG:27700/);
 });
 
@@ -90,7 +93,7 @@ await test("one polygon becomes one footprint place, with the file in its proven
   assert.equal(p.origin.method, "file");
   assert.equal(p.origin.role, "footprint");
   assert.equal(placeRole(p.origin, p.feature.geometry).role, "footprint");
-  assert.match(fileOriginText(p.origin), /from your file redline\.shp \("Linlithgow test site"\); converted from OSGB36 \/ British National Grid \(EPSG:27700\) to WGS 84 with EPSG:1314/);
+  assert.match(fileOriginText(p.origin), /from your file redline\.shp \("Linlithgow test site"\); converted from OSGB36 \/ British National Grid \(EPSG:27700\) to WGS 84 with EPSG:7710/);
 });
 
 await test("several picked: one site in parts, or separate sites", async () => {
@@ -153,9 +156,10 @@ await test("the analyst can pick in words: use_file_features makes accepted plac
 });
 
 // ---- the EPSG registry chooses the transformation (Rob, 23 Nov: one way of choosing, as for typed coordinates) ----
-// The registry's real records, from Tobler's pinned copy (offline); gridOnly lists only OSGB36's grid transformations.
+// The registry's real records, from Tobler's pinned copy (offline); gridOnly lists only OSTN15, as a grid Tobler
+// doesn't hold.
 const geodesyWith = (epsgSnapshot) => createEpsgTools({ epsg: offline(), transformationChoice: () => "choose", ...(epsgSnapshot ? { epsgSnapshot } : {}) }, () => null).fileGeodesy;
-const gridOnly = onlyOps(4277, 4326, [5339, 7710]);
+const gridOnly = onlyUnheldGrid(4277, 4326, 7710);
 const geodesy = geodesyWith();
 
 await test("a .prj's EPSG code: its own authority, or a well-known Esri name", () => {
@@ -166,15 +170,19 @@ await test("a .prj's EPSG code: its own authority, or a well-known Esri name", (
   assert.equal(epsgFromPrj(readFileSync(new URL("odd_grid.prj", DIR), "utf8")), null);
 });
 
-await test("British National Grid: the registry picks EPSG:1314 (2 m) for Linlithgow; the 1 m grids can't be applied here", async () => {
+await test("British National Grid: the registry picks EPSG:7710 (OSTN15, 1 m) for Linlithgow, from the grid Tobler holds", async () => {
   const f = await readFiles(shp("redline"), { geodesy });
   const crs = f.layers[0].crs;
-  assert.equal(crs.transformation.code, 1314);
-  assert.equal(crs.transformation.accuracy_m, 2);
-  assert.match(crs.how, /EPSG:1314.*about 2 m.*EPSG registry/);
-  assert.ok(metres(f.features[0].geometry.coordinates[0][0], osgbToWgs84(300200, 677400)) < 1);
+  assert.equal(crs.transformation.code, 7710);
+  assert.equal(crs.transformation.accuracy_m, 1);
+  assert.match(crs.how, /EPSG:7710.*about 1 m.*EPSG registry/);
+  assert.ok(metres(f.features[0].geometry.coordinates[0][0], OSTN15_CORNER) < 0.001);
+  assert.equal(crs.transformation.grid.file, "OSTN15_NTv2_OSGBtoETRS.gsb");
+  // OSTN15 and the 2 m Helmert differ here by about a metre, as their stated accuracies allow.
+  const d = metres(f.features[0].geometry.coordinates[0][0], osgbToWgs84(300200, 677400));
+  assert.ok(d > 0.1 && d < 3, `${d} m from 1314`);
   const [p] = placesFromFile(f, {});
-  assert.equal(p.origin.crs.transformation.code, 1314);
+  assert.equal(p.origin.crs.transformation.code, 7710);
 });
 
 await test("ED50 in the North Sea, with the page's geodesy: the registry's 1 m EPSG:1311, not the general 10 m shift", async () => {
@@ -248,17 +256,17 @@ await test("the analyst settles a waiting layer with set_file_transformation", a
 });
 
 // ---- typed grid references go the same way (Rob, 23 Nov: move them to the registry path) ----
-await test("a typed grid reference: converted with the registry's EPSG:1314, never the unshifted position", async () => {
+await test("a typed grid reference: converted with the registry's EPSG:7710 (OSTN15), never the unshifted position", async () => {
   const ref = R.createReference(async (n) => JSON.parse(readFileSync(new URL(`../data/ref/${n}.json`, import.meta.url))));
   const toolsWith = (epsg, epsgSnapshot) => createPlaceTools({ ref, headers: {}, places: () => [], findPlace: () => null, epsg, transformationChoice: () => "choose", ...(epsgSnapshot ? { epsgSnapshot } : {}),
     fetchFn: async () => ({ ok: true, status: 200, json: async () => ({}), text: async () => "{}" }) });
   const out = await toolsWith(offline()).exec("find_place", { query: "E 300200 N 677400" });
   const c = out.candidates[0];
-  assert.match(c.details.datum, /EPSG:1314.*about 2 m.*EPSG registry/);
+  assert.match(c.details.datum, /EPSG:7710.*about 1 m.*EPSG registry/);
   assert.ok(metres([c.lon, c.lat], osgbToWgs84(300200, 677400)) < 15, "within the 4 dp the analyst sees");
   // The live registry down: Tobler's pinned copy still answers, with the same choice.
   const down = await toolsWith(async () => { throw new Error("EPSG answered 503"); }).exec("find_place", { query: "NT 002 774" });
-  assert.match(down.candidates[0].details.datum, /EPSG:1314/);
+  assert.match(down.candidates[0].details.datum, /EPSG:7710/);
   // Only grid transformations cover it: no candidate, a decision for the person.
   const ask = await toolsWith(offline(), gridOnly).exec("find_place", { query: "NT 002 774" });
   assert.equal(ask.candidates.length, 0);

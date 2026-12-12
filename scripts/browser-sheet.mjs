@@ -25,7 +25,7 @@ const epsg = offline();
 const results = [];
 const check = (ok, what) => results.push(`${ok ? "PASS" : "FAIL"} ${what}`);
 
-// A run at Culham, in British National Grid by EPSG:1314.
+// A run at Culham, in British National Grid by EPSG:7710 (OSTN15).
 const sq = (w, s, e, n, props = {}) => ({ type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } });
 const site = sq(-1.235, 51.652, -1.229, 51.655, { role: "site" });
 const pc = await presentationCrs({ feature: site, ref, grids, epsg });

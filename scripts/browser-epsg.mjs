@@ -74,7 +74,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   let [sk, tfm] = await ask("Which transformation should I use from British National Grid at Linlithgow?");
   check(/^\[tobler-skill:coordinate-reference@[^\]]+\]$/.test(sk?.method || ""), `${label}: the coordinate-reference skill loads as its marker; tobler-api adds the text (B3)`);
   check(toolNames.includes("crs_lookup") && toolNames.includes("transformation_options"), `${label}: the analyst has crs_lookup and transformation_options`);
-  check(tfm?.chosen === 1314 && tfm?.recommended === 7710 && tfm?.ask === false, `${label}: chosen for the person: 1314 at Linlithgow (7710 recommended, needs a grid)`);
+  check(tfm?.chosen === 7710 && tfm?.recommended === 7710 && tfm?.ask === false, `${label}: chosen for the person: OSTN15 (7710) at Linlithgow`);
 
   // An ED50 well typed in the chat: read, transformed by 1311 in the page, and placed where WGS 84 puts it.
   wellMode = true;

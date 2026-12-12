@@ -17,7 +17,7 @@ const grids = json("catalogue/grids.json");
 const ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
 const epsg = offline();
 
-// A site near Culham (Oxfordshire): about 20 ha. Its presentation CRS is British National Grid, by EPSG:1314.
+// A site near Culham (Oxfordshire): about 20 ha. Its presentation CRS is British National Grid, by EPSG:7710 (OSTN15).
 const sq = (w, s, e, n, props = {}) => ({ type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } });
 const pt = (lon, lat, props = {}) => ({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: [lon, lat] } });
 const site = sq(-1.235, 51.652, -1.229, 51.655, { role: "site" });
@@ -36,9 +36,9 @@ const heritage = ev({ type: "Point", coordinates: [-1.2, 51.66] }, { name: "List
 const wood = ev(sq(-1.26, 51.645, -1.25, 51.65).geometry, { name: "Ancient wood", theme: "biodiversity", dataset: "Ancient woodland", publisher: "Natural England", licence: "", distance_km: 1.2 });
 const far = ev({ type: "Point", coordinates: [-1.1, 51.66] }, { name: "Far monument", theme: "heritage", dataset: "Scheduled monuments", publisher: "Historic England", licence: "OGL v3.0", distance_km: 9.3 });
 
-await test("the presentation CRS here is British National Grid by EPSG:1314 (the fake registry's records)", () => {
+await test("the presentation CRS here is British National Grid by EPSG:7710 (OSTN15)", () => {
   assert.equal(pcGB.code, 27700);
-  assert.equal(pcGB.operation.epsg, "EPSG:1314");
+  assert.equal(pcGB.operation.epsg, "EPSG:7710");
 });
 
 await test("scale: the next standard scale up from the extent; ticks at least 30 mm apart; round scale bars", () => {

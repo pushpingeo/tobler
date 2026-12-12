@@ -20,7 +20,7 @@ const ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
 const epsg = offline();
 const hex = (u8) => Buffer.from(u8).toString("hex").toUpperCase();
 
-// A run at Culham, in British National Grid by EPSG:1314 (as the sheet's browser check).
+// A run at Culham, in British National Grid by EPSG:7710 (OSTN15) (as the sheet's browser check).
 const sq = (w, s, e, n) => ({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
 const site = { type: "Feature", properties: { role: "site", name: "Culham" }, geometry: sq(-1.235, 51.652, -1.229, 51.655) };
 const pc = await presentationCrs({ feature: site, ref, grids, epsg });

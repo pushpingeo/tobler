@@ -8,17 +8,21 @@
 import { canApply, METHODS, applyTransformation, readParameters, unitCodes, ellipsoidFromRecord, shiftMetres, gridHeld as heldGridFile } from "./transform.js";
 import { pinnedEpsg, loadPractice, servedFrom } from "./epsgsnapshot.js";
 import * as M from "./measure.js";
+import { gridFor } from "./gridfiles.js";
 
 export const ASK_ABOVE_M = 25; // "choose for me" still asks when the best option is worse than this (skill, section 4)
 const MAX_POINTS = 200;
+const OUTPUT_REACH_KM = 75; // grid tiles loaded around a site for its outputs: the 50 km reach and a margin
 // R1 for Helmert methods (geodesist's review, 12 Dec): they change smoothly beyond their approximate areas of use, so
 // vertices up to this far outside are applied and recorded (Tobler's practice; EPSG claims nothing outside an area);
 // further out, the person is asked. Less for a small area (helmertMarginKm). Grid methods have no margin.
 export const HELMERT_MARGIN_KM = 10;
 // EPSG writes 999 for an accuracy that isn't known; it's never 999 m.
 export const accuracyOf = (a) => (typeof a === "number" && Number.isFinite(a) && a < 999 ? a : null);
-// A grid method applies only where Tobler holds the grid file (js/transform.js).
-const gridHeld = (d) => heldGridFile((d.ParameterValues || []).find((p) => p.ParamValueFileRef)?.ParamValueFileRef) && canApply(d.Method?.Code);
+// One owner for "can Tobler apply this operation": its method is one js/transform.js knows, and a grid method only
+// with a grid file Tobler holds.
+const gridFileOf = (d) => (d.ParameterValues || []).find((p) => p.ParamValueFileRef)?.ParamValueFileRef || null;
+export const canApplyRecord = (d) => canApply(d.Method?.Code) && (gridFileOf(d) ? heldGridFile(gridFileOf(d)) : !METHODS[+d.Method?.Code]?.grid);
 
 export const EPSG_TOOL_DEFS = [
   {
@@ -395,30 +399,45 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
 
   // An EPSG transformation, read once and ready to apply to any number of points ([lat, lon] in degrees). Used by
   // transform and by site files (js/fileimport.js), so both go through the same registry records and maths.
+  // A grid operation also returns load(points or box): the grid's tiles where the data is, needed before apply.
   async function prepareOperation(op, src, tgt) {
     let rec;
     try { rec = await get(`Transformation/${op}`); }
     catch (e) { return { error: `EPSG:${op}: ${e.message}`, hint: "Is it a transformation code? Use transformation_options to find one." }; }
     const mcode = rec.Method?.Code;
-    const grid = (rec.ParameterValues || []).some((p) => p.ParamValueFileRef);
-    if (grid || !canApply(mcode)) return { error: `EPSG:${op} (${rec.Name}) uses ${rec.Method?.Name || "a method"} ${grid ? "with a grid file" : ""}, which can't be applied here.`, can_apply: false, applied: false };
+    const file = gridFileOf(rec);
+    if (!canApplyRecord(rec)) return { error: `EPSG:${op} (${rec.Name}) uses ${rec.Method?.Name || "a method"}${file ? ` with a grid file (${file}) Tobler doesn't hold` : ""}, which can't be applied here.`, can_apply: false, applied: false };
     const rs = rec.SourceCrs?.Code, rt = rec.TargetCrs?.Code;
     let reverse;
     if (rs === src && rt === tgt) reverse = false;
     else if (rs === tgt && rt === src) reverse = true;
     else return { error: `EPSG:${op} runs between EPSG:${rs} (${rec.SourceCrs?.Name}) and EPSG:${rt} (${rec.TargetCrs?.Name}), not ${src} and ${tgt}. For a projected CRS give its base geographic CRS (crs_lookup says which).` };
-    if (reverse && (rec.ParameterValues || []).some((p) => p.SignReversible === false)) return { error: `EPSG:${op} isn't reversible, so it can't be run from ${src} to ${tgt}.` };
-    let params, from, to, version, extent;
+    // A grid is reversed by iteration; a parameter set only where EPSG says its signs can be changed.
+    if (reverse && !file && (rec.ParameterValues || []).some((p) => p.SignReversible === false)) return { error: `EPSG:${op} isn't reversible, so it can't be run from ${src} to ${tgt}.` };
+    let params = null, grid = null, from, to, version, extent;
     try {
-      const units = Object.fromEntries((await Promise.all(unitCodes(rec.ParameterValues).map(async (c) => [c, await unit(c)]))).filter(([, u]) => u));
-      params = readParameters(rec.ParameterValues, units);
+      if (file) grid = await gridFor(file);
+      else {
+        const units = Object.fromEntries((await Promise.all(unitCodes(rec.ParameterValues).map(async (c) => [c, await unit(c)]))).filter(([, u]) => u));
+        params = readParameters(rec.ParameterValues, units);
+      }
       [from, to, version, extent] = await Promise.all([ellipsoidOfCrs(rs), ellipsoidOfCrs(rt), epsgVersion(),
         rec.Usage?.[0]?.Extent?.Code ? get(`Extent/${rec.Usage[0].Extent.Code}`).catch(() => null) : null]);
     } catch (e) { return { error: `Couldn't read what EPSG:${op} needs: ${e.message}`, applied: false }; }
+    const record = operationRecord({ rec, reverse, extent, version, served: servedFrom(rec) });
+    if (grid) record.grid = { file, tiles_from: `data/ref/grids/${grid.index.id}/`, source_sha256: grid.index.source_sha256, publisher: grid.index.publisher, licence: grid.index.licence, attribution: grid.index.attribution, tiles: [] };
     return {
-      rec, mcode, from, to, reverse, version, extent,
-      apply: (pts) => applyTransformation(pts, { method: mcode, params, from: from.E, to: to.E, reverse }),
-      record: operationRecord({ rec, reverse, extent, version, served: servedFrom(rec) }),
+      rec, mcode, from, to, reverse, version, extent, grid,
+      // Points are [lat, lon] in the operation's source (or, reversed, target) CRS; grid tiles must be loaded first.
+      apply: (pts) => applyTransformation(pts, { method: mcode, params, from: from.E, to: to.E, reverse, grid }),
+      // [[lon, lat], ...] or a box: loads the grid's tiles there (a no-op for parameter methods) and records them.
+      load: async (where) => {
+        if (!grid) return [];
+        const keys = await grid.load(where);
+        record.grid.tiles = [...new Set([...record.grid.tiles, ...keys])].sort();
+        return keys;
+      },
+      record,
     };
   }
 
@@ -451,6 +470,8 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
     if (r.ask || !r.chosen) return { kind: "ask", source: r.source, why: r.why, recommended: r.recommended, options };
     const prep = await prepareOperation(r.chosen, r.source.base, r.target.base);
     if (prep.error) return { kind: "ask", source: r.source, why: prep.error, recommended: r.recommended, options };
+    try { await prep.load(vertices?.length ? vertices : [lonlat]); }
+    catch (e) { return { kind: "ask", source: r.source, why: `The grid for EPSG:${r.chosen} couldn't be read (${String(e.message || e).slice(0, 80)}).`, recommended: r.recommended, options }; }
     return { kind: "apply", source: r.source, apply: prep.apply, operation: withChoice(prep.record, r), why: r.why, options };
   }
   // One the person chose (from the options, or another applicable code between the same CRSs), tested against the
@@ -459,7 +480,12 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
     const base = await baseOf(source);
     const prep = await prepareOperation(+operation, base.base, 4326);
     if (prep.error) throw new Error(prep.error);
-    if (vertices?.length) { const area = await areaCheck(prep, uniqueVertices(vertices)); if (!area.ok) throw new Error(area.error); }
+    if (vertices?.length) {
+      const pts = uniqueVertices(vertices);
+      const area = await areaCheck(prep, pts);
+      if (!area.ok) throw new Error(area.error);
+      await prep.load(pts);
+    }
     return { kind: "apply", source: base, apply: prep.apply, operation: { ...prep.record, rule: "person" } };
   }
   async function baseOf(c) {
@@ -504,8 +530,11 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
       // R1 again, for these points: an operation offered at one place isn't applied at another outside its area.
       const area = await areaCheck(prep, pts.map(([la, lo]) => [lo, la]));
       if (!area.ok) return { error: area.error, applied: false };
+      await prep.load(pts.map(([la, lo]) => [lo, la]));
       const { rec, mcode, from, to, reverse, version, extent } = prep;
       const out = prep.apply(pts);
+      const off = out.filter((o) => !Number.isFinite(o[0])).length;
+      if (off) return { error: `${off} of ${pts.length} point${pts.length > 1 ? "s are" : " is"} off EPSG:${op}'s grid (${prep.record.grid?.file}), so it isn't applied: a grid is never stretched past its edge.`, applied: false };
       const Eout = reverse ? from.E : to.E;
       const r8 = (x) => Math.round(x * 1e8) / 1e8, r3 = (x) => (x == null ? null : Math.round(x * 1000) / 1000);
       const outline = extent ? await outlineReader()(extent.Code) : null;
@@ -531,7 +560,7 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
         applied: true,
         from: { code: fromCrs.Code, name: fromCrs.Name, datum: (reverse ? to : from).datum.name, ellipsoid: (reverse ? to : from).ellipsoid.name },
         to: { code: toCrs.Code, name: toCrs.Name, datum: (reverse ? from : to).datum.name, ellipsoid: (reverse ? from : to).ellipsoid.name },
-        operation: operationRec,
+        operation: prep.record,
         epsg_version: version ? `EPSG Dataset ${version.version} (${version.date})` : "EPSG dataset version not read",
         points: rows,
         ...(domain === "geog2D" ? { heights: "A 2D method: heights aren't carried through." } : {}),
@@ -625,6 +654,13 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
       };
       const covers = Object.fromEntries(await Promise.all(extentCodes.map(async (c) => [c, await coverOf(c)])));
 
+      // A grid Tobler holds is also its own hard limit: every vertex on the grid (its rectangle can stop short of the
+      // EPSG area, as OSTN15's does at 2°E against 4390's 2.01°E).
+      const onGrid = {};
+      for (const d of details) {
+        const f = d._error ? null : gridFileOf(d);
+        if (f && canApplyRecord(d) && !(f in onGrid)) { try { const g = await gridFor(f); onGrid[f] = pts.every((p) => g.covers(p)); } catch { onGrid[f] = false; } }
+      }
       const opts = details.map((d) => {
         if (d._error) return null;
         const grid = (d.ParameterValues || []).some((p) => p.ParamValueFileRef);
@@ -636,13 +672,13 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
         // beyond its approximate extent, so a few vertices just outside are applied and recorded.
         let contains = false;
         // A grid operation's area is decided on its outline: on a box alone it doesn't count as covering.
-        if (c && c.outside === 0 && !(grid && c.checked_by !== "area-of-use outline")) contains = true;
+        if (c && c.outside === 0 && !(grid && c.checked_by !== "area-of-use outline") && !(grid && onGrid[gridFileOf(d)] === false)) contains = true;
         else if (c && !grid && !c.beyond_margin && c.max_outside_km != null) contains = "near";
         const acc = accuracyOf(d.Accuracy);
         return {
           code: d.Code, name: d.Name, accuracy_m: acc,
           method: d.Method?.Name, method_code: d.Method?.Code,
-          can_apply: grid ? gridHeld(d) : canApply(d.Method?.Code),
+          can_apply: canApplyRecord(d),
           ...(grid ? { grid_file: (d.ParameterValues || []).find((p) => p.ParamValueFileRef)?.ParamValueFileRef } : {}),
           reversed: d.SourceCrs?.Code != null ? d.SourceCrs.Code !== src : false,
           ...(d.Supersessions?.[0]?.SupersededBy ? { superseded_by: { code: d.Supersessions[0].SupersededBy.Code, name: d.Supersessions[0].SupersededBy.Name, year: d.Supersessions[0].Year ?? null } } : {}),
@@ -695,14 +731,31 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
     const toGrid = await prepareOperation(r.chosen, 4326, r.source.base);
     const toWgs = await prepareOperation(r.chosen, r.source.base, 4326);
     if (toGrid.error || toWgs.error) return { crs, kind: "none", why: toGrid.error || toWgs.error };
-    return { crs, kind: "transformation", base: r.source.base, why: r.why, operation: withChoice(toGrid.record, r), toGrid: toGrid.apply, toWgs: toWgs.apply };
+    const out = { crs, kind: "transformation", base: r.source.base, why: r.why, operation: withChoice(toGrid.record, r), toGrid: toGrid.apply, toWgs: toWgs.apply };
+    try { await gridAround(out, [toGrid, toWgs], vertices?.length ? vertices : [lonlat]); }
+    catch (e) { return { crs, kind: "none", why: `The grid for EPSG:${r.chosen} couldn't be read (${String(e.message || e).slice(0, 80)}).` }; }
+    return out;
+  }
+  // An output reaches out to the run's furthest distance (never past 50 km), so a grid's tiles are loaded for the site
+  // grown by OUTPUT_REACH_KM, once, and named in the operation's record so a page drawing the run later loads the same.
+  async function gridAround(out, preps, pts) {
+    if (!preps[0].grid) return;
+    const box = M.boxKm(boxOfPoints(uniqueVertices(pts)), OUTPUT_REACH_KM);
+    for (const p of preps) await p.load(box);
+    out.operation.grid = { ...preps[0].record.grid };
   }
   // The operation a run recorded, rebuilt by its code (an output drawing that run's maps): nothing is chosen again.
-  async function reachWith({ operation, base }) {
+  // tiles: the grid tiles the record names (presentation_crs.operation.grid.tiles); near: points or a box to load.
+  async function reachWith({ operation, base, tiles = null, near = null }) {
     const toGrid = await prepareOperation(+operation, 4326, +base);
     const toWgs = await prepareOperation(+operation, +base, 4326);
     if (toGrid.error || toWgs.error) throw new Error(toGrid.error || toWgs.error);
-    return { operation: toGrid.record, toGrid: toGrid.apply, toWgs: toWgs.apply };
+    const out = { operation: toGrid.record, toGrid: toGrid.apply, toWgs: toWgs.apply };
+    if (toGrid.grid) {
+      if (tiles?.length) { await toGrid.grid.loadTiles(tiles); toGrid.record.grid.tiles = [...tiles]; }
+      if (near) await gridAround(out, [toGrid, toWgs], Array.isArray(near[0]) ? near : [[near[0], near[1]], [near[2], near[3]]]);
+    }
+    return out;
   }
   Object.defineProperty(tools, "presentationGeodesy", { value: { reach, reachWith, describe: describeCrs, available: !!epsg }, enumerable: false });
   return tools;

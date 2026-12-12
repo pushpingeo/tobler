@@ -100,20 +100,23 @@ await test("grids: at sea, a grid only within the outlines' accuracy of its regi
 });
 
 // ---- the record --------------------------------------------------------------------------------------------------
-await test("record: Great Britain is British National Grid, reached by the registry's choice (EPSG:1314, reversed)", async () => {
+await test("record: Great Britain is British National Grid, reached by the registry's choice (EPSG:7710, OSTN15, reversed)", async () => {
   const pc = await presentationCrs({ feature: pt(-1.25, 51.65), ref, grids, epsg: testEpsg() });
   assert.equal(pc.code, 27700);
   assert.equal(pc.kind, "national grid");
   assert.equal(pc.name, "OSGB36 / British National Grid");
   assert.equal(pc.region, "Great Britain");
   assert.equal(pc.operation.kind, "transformation");
-  assert.equal(pc.operation.code, 1314); // the best one that can be applied; OSTN15 (7710, a grid file) can't
+  assert.equal(pc.operation.code, 7710); // OSTN15, from the grid Tobler holds
   assert.equal(pc.operation.direction, "reverse");
-  assert.equal(pc.accuracy_m, 2);
+  assert.equal(pc.operation.reversal, "iterated to 1e-10°");
+  assert.equal(pc.accuracy_m, 1);
+  assert.equal(pc.operation.grid.file, "OSTN15_NTv2_OSGBtoETRS.gsb");
+  assert.ok(pc.operation.grid.tiles.length >= 4 && pc.operation.grid.tiles.length <= 20, `${pc.operation.grid.tiles.length} tiles around the site`);
   assert.equal(pc.operation.epsg_version, V.name);
   assert.equal(pc.registry_checked, true);
   assert.ok(!/towgs84/.test(JSON.stringify(pc)), "no datum shift in the record");
-  assert.equal(presentationLine(pc), "OSGB36 / British National Grid (EPSG:27700), reached from WGS 84 by OSGB36 to WGS 84 (6) (EPSG:1314, run in reverse, about 2 m).");
+  assert.equal(presentationLine(pc), "OSGB36 / British National Grid (EPSG:27700), reached from WGS 84 by OSGB36 to WGS 84 (9) (EPSG:7710, run in reverse, about 1 m).");
 });
 
 await test("record: Northern Ireland, the Netherlands and Australia take their grids; elsewhere UTM, named by the registry", async () => {
@@ -133,12 +136,12 @@ await test("record: Northern Ireland, the Netherlands and Australia take their g
 
 await test("record: no live registry still reaches the grid (the pinned copy); a table that disagrees with the registry falls back to UTM and says why", async () => {
   const none = await presentationCrs({ feature: pt(-1.25, 51.65), ref, grids, epsg: null });
-  assert.deepEqual([none.code, none.operation.code], [27700, 1314]);
+  assert.deepEqual([none.code, none.operation.code], [27700, 7710]);
   const wrong = await presentationCrs({ feature: pt(4.9, 52.37), ref, grids, epsg: testEpsg({ baseOf: { 28992: 4173 } }) });
   assert.equal(wrong.kind, "utm");
   assert.match(wrong.fallback_from.reason, /base CRS in the registry is EPSG:4173, not EPSG:4289/);
   const broken = await presentationCrs({ feature: pt(-1.25, 51.65), ref, grids, epsg: async () => { throw new Error("EPSG answered 503"); } });
-  assert.deepEqual([broken.code, broken.operation.code], [27700, 1314], "the live registry down doesn't matter for a market grid");
+  assert.deepEqual([broken.code, broken.operation.code], [27700, 7710], "the live registry down doesn't matter for a market grid");
 });
 
 await test("record: the same operation out as in: a site that came in by EPSG:1196 shows its outputs by 1196, reversed", async () => {
@@ -151,7 +154,7 @@ await test("record: the same operation out as in: a site that came in by EPSG:11
   assert.equal(pc.accuracy_m, 10);
   // A site whose operation runs to another base (or an old record without one) gets the ranked choice.
   const old = await presentationCrs({ feature: pt(-0.13, 51.51), origin: { crs: { transformation: { code: 1196 } } }, ref, grids, epsg: testEpsg() });
-  assert.deepEqual([old.operation.code, old.operation.rule], [1314, "ranked"]);
+  assert.deepEqual([old.operation.code, old.operation.rule], [7710, "ranked"]);
   assert.match(pc.frame.wgs84, /about 2 m/);
 });
 
@@ -164,7 +167,7 @@ await test("record: a transformation search that fails once is retried; one that
     return Object.assign(async (q) => { if (q.path === "Transformation/crs" && left-- > 0) throw new Error("EPSG answered 502"); return real(q); }, { pinned: false });
   };
   const once = await presentationCrs({ feature: pt(-4.43, 55.85), ref, grids, epsg: flaky(1) }); // Paisley
-  assert.deepEqual([once.code, once.operation.code], [27700, 1314]);
+  assert.deepEqual([once.code, once.operation.code], [27700, 7710]);
   const down = await presentationCrs({ feature: pt(-4.43, 55.85), ref, grids, epsg: flaky(Infinity) });
   assert.equal(down.kind, "utm");
   assert.match(down.fallback_from.reason, /registry couldn't be read.*didn't answer/);
@@ -177,11 +180,14 @@ await test("record: a transformation search that fails once is retried; one that
 
 // ---- control points: Historic England's listed buildings, both coordinate pairs -----------------------------------
 const cp = json("test/fixtures/control-points/historic-england-listed.json");
-const gb = await presentationCrs({ feature: pt(-1.25, 51.65), ref, grids, epsg: testEpsg() });
+// A "site" holding every control point, so the run's grid tiles (OSTN15 is loaded only around a site) reach them all.
+const cpSite = { type: "Feature", properties: {}, geometry: { type: "MultiPoint", coordinates: cp.points.map((p) => p.service_wgs84) } };
+const gb = await presentationCrs({ feature: cpSite, ref, grids, epsg: testEpsg() });
 const P = await projectorFor(gb, { grids, epsg: testEpsg() });
 const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos((b[1] * Math.PI) / 180), (a[1] - b[1]) * 110574);
-// EPSG:1314 is stated as about 2 m; the service's own transformation (probably OSTN15) differs from it by up to about
-// 4 m at the far south-west. Two and a half times the stated accuracy, as the cross-check's "agree".
+// EPSG:7710 (OSTN15) is stated as about 1 m (the ETRS89 = WGS 84 assumption); the service's own transformation is
+// probably OSTN15 too. Two and a half times the stated accuracy, as the cross-check's "agree". (With 1314, the 2 m
+// Helmert, the far south-west was 3.8 m out.)
 const TOL = 2.5 * gb.accuracy_m;
 
 await test("control points: the fixture's three British National Grid forms agree (fields, grid reference, geometry)", () => {
@@ -205,7 +211,17 @@ await test(`control points: Historic England's WGS 84 and ours agree within ${TO
   }
   console.log(`   forward: median ${fwd.sort((a, b) => a - b)[5].toFixed(2)} m, max ${Math.max(...fwd).toFixed(2)} m; inverse: max ${Math.max(...inv).toFixed(2)} m`);
   assert.ok(Math.max(...fwd) <= TOL, `forward ${Math.max(...fwd)} m`);
+  // Historic England's service evidently uses OSTN15 too: with Tobler's OSTN15 the two agree to centimetres (with
+  // the 2 m Helmert before 12 Dec they were up to 3.8 m apart).
+  assert.ok(Math.max(...fwd) <= 0.05 && Math.max(...inv) <= 0.05, `OSTN15 against OSTN15: ${Math.max(...fwd)} m, ${Math.max(...inv)} m`);
   assert.ok(Math.max(...inv) <= TOL, `inverse ${Math.max(...inv)} m`);
+});
+
+await test("control points: outside the tiles a run loaded, a position is NaN, never a zero shift", async () => {
+  const small = await presentationCrs({ feature: pt(-1.25, 51.65), ref, grids, epsg: testEpsg() });
+  const Q = await projectorFor(small, { grids, epsg: testEpsg() });
+  assert.ok(Q.forward([-1.25, 51.65]).every(Number.isFinite));
+  assert.ok(Q.forward([-4.5, 58.5]).every(Number.isNaN), "northern Scotland is beyond Oxfordshire's tiles");
 });
 
 await test("control points: round trips return the start point, and our projection matches coords.js's own", async () => {
@@ -228,7 +244,7 @@ await test("cross-check: Historic England's WGS 84 agrees with ours; a skipped s
   const pts = cp.points.map((p) => ({ id: p.list_entry, native: p.geometry_27700, wgs84: p.service_wgs84 }));
   const ok = await crossCheck({ points: pts, nativeCrs: 27700, grids, epsg: testEpsg() });
   assert.equal(ok.verdict, "agree", ok.what);
-  assert.equal(ok.operation.code, 1314);
+  assert.equal(ok.operation.code, 7710);
   assert.ok(ok.max_m <= TOL);
   // A service that skipped the OSGB36 shift: its "WGS 84" is the OSGB36 latitude and longitude.
   const skipped = pts.map((p) => ({ ...p, wgs84: osgbToLatLon(p.native[0], p.native[1]) }));

@@ -7,7 +7,9 @@
 //   Position Vector:         1033 (geocentric), 1037 (geog3D), 9606 (geog2D)
 //   Coordinate Frame:        1032 (geocentric), 1038 (geog3D), 9607 (geog2D)
 //   Molodensky:              9604; abridged Molodensky: 9605 (geog2D domain, formulae on the ellipsoid)
-// Grid-based methods (NTv2, NADCON, OSTN15) are not applied here.
+//   NTv2:                    9615, gridded latitude and longitude offsets with bilinear interpolation (GN 7-2
+//                            §4.5.4), only for grid files Tobler holds (GRIDS) and only inside the grid
+// Other grid-based methods (NADCON, NTv1) are not applied here.
 
 export const METHODS = {
   1031: { kind: "translation", domain: "geocentric" },
@@ -21,10 +23,12 @@ export const METHODS = {
   9607: { kind: "coordinate_frame", domain: "geog2D" },
   9604: { kind: "molodensky", domain: "geog2D" },
   9605: { kind: "abridged_molodensky", domain: "geog2D" },
+  9615: { kind: "ntv2", domain: "geog2D", grid: true },
 };
 export const canApply = (methodCode) => Object.prototype.hasOwnProperty.call(METHODS, +methodCode);
-// Grid files Tobler holds, by the file name the EPSG record gives (ParamValueFileRef). None yet: step 3 adds OSTN15.
-export const GRIDS = {};
+// Grid files Tobler holds, by the file name the EPSG record gives (ParamValueFileRef), with the folder of their tiles
+// under data/ref/grids/ (js/gridfiles.js reads them). OSTN15 (Rob, 12 Dec 2026): Ordnance Survey, BSD licence.
+export const GRIDS = { "OSTN15_NTv2_OSGBtoETRS.gsb": { id: "ostn15", publisher: "Ordnance Survey", licence: "BSD 2-Clause" } };
 export const gridHeld = (file) => !!file && Object.prototype.hasOwnProperty.call(GRIDS, file);
 
 const D2R = Math.PI / 180;
@@ -147,12 +151,55 @@ export function ellipsoidFromRecord(e, unit) {
   return ellipsoid({ a: a * k, ...(invf ? { invf } : b ? { b: b * k } : {}) });
 }
 
+// ---- NTv2: gridded offsets (GN 7-2 §4.5.4) ---------------------------------------------------------------------
+// grid: { index (south_sec, west_sec, lat_inc_sec, lon_inc_sec, rows, cols), cell(row, col) → [SW, SE, NW, NE] }, each
+// node [Δlat, Δlon] in arc-seconds with longitude positive east (js/gridfiles.js). Bilinear interpolation inside the
+// grid only: a point off it gives null, never a zero shift and never an extrapolation. A point exactly on the north or
+// east edge is inside, in the last cell. Throws if the tile a point needs isn't loaded (a caller's slip, not an answer).
+export function ntv2Shift(grid, lat, lon) {
+  const ix = grid.index;
+  const y = (lat * 3600 - ix.south_sec) / ix.lat_inc_sec, x = (lon * 3600 - ix.west_sec) / ix.lon_inc_sec;
+  const EPS = 1e-9;
+  if (!(y >= -EPS && y <= ix.rows - 1 + EPS && x >= -EPS && x <= ix.cols - 1 + EPS)) return null;
+  const row = Math.min(Math.max(Math.floor(y), 0), ix.rows - 2), col = Math.min(Math.max(Math.floor(x), 0), ix.cols - 2);
+  const fy = Math.min(Math.max(y - row, 0), 1), fx = Math.min(Math.max(x - col, 0), 1);
+  const c = grid.cell(row, col);
+  if (!c) throw new Error(`The grid tile for ${lat.toFixed(4)}, ${lon.toFixed(4)} isn't loaded.`);
+  const [sw, se, nw, ne] = c;
+  const bl = (k) => sw[k] * (1 - fx) * (1 - fy) + se[k] * fx * (1 - fy) + nw[k] * (1 - fx) * fy + ne[k] * fx * fy;
+  return [bl(0), bl(1)];
+}
+// Forward: the grid's source to its target. Reverse: the point whose forward image is the given one, by fixed-point
+// iteration (as PROJ does) to 1e-10° (about 0.01 mm); the grid's limits apply to the iterated point. [lat, lon] in,
+// [lat, lon] out, or null off the grid.
+export function ntv2(grid, lat, lon, reverse = false) {
+  const s0 = ntv2Shift(grid, lat, lon);
+  if (!s0) return null;
+  if (!reverse) return [lat + s0[0] / 3600, lon + s0[1] / 3600];
+  let p = [lat - s0[0] / 3600, lon - s0[1] / 3600];
+  for (let i = 0; i < 20; i++) {
+    const s = ntv2Shift(grid, p[0], p[1]);
+    if (!s) return null;
+    const next = [lat - s[0] / 3600, lon - s[1] / 3600];
+    const done = Math.abs(next[0] - p[0]) < 1e-10 && Math.abs(next[1] - p[1]) < 1e-10;
+    p = next;
+    if (done) break;
+  }
+  return p;
+}
+
 // Apply one transformation to points [lat, lon, h?] (degrees, metres). from/to are ellipsoid() objects for the
 // record's own source and target; reverse runs it target → source. Heights: geog2D methods treat input height as
 // 0 and give none back (h: null); geog3D and geocentric carry ellipsoidal height through.
-export function applyTransformation(points, { method, params, from, to, reverse = false }) {
+// A grid method (NTv2) takes grid (js/gridfiles.js) in place of params; a point off the grid comes back as
+// [NaN, NaN, null], so a caller can't mistake it for a position.
+export function applyTransformation(points, { method, params, from, to, reverse = false, grid = null }) {
   const m = METHODS[+method];
   if (!m) throw new Error(`Method ${method} isn't applied in this page.`);
+  if (m.kind === "ntv2") {
+    if (!grid) throw new Error("An NTv2 transformation needs its grid.");
+    return points.map(([lat, lon]) => { const r = ntv2(grid, lat, lon, reverse); return r ? [r[0], r[1], null] : [NaN, NaN, null]; });
+  }
   const Ein = reverse ? to : from, Eout = reverse ? from : to;
   const keepH = m.domain !== "geog2D";
   return points.map(([lat, lon, h0]) => {

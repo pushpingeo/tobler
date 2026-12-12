@@ -39,7 +39,7 @@ const sheetOf = async (record, kind = "around") => {
 const handPc = (code, name, base) => ({ chosen_by: "js/presentation.js", kind: "national grid", code, epsg: `EPSG:${code}`, name, base: { code: base }, axis_units: "metre", operation: { kind: "conversion" } });
 const utmPc = (zone, south = false) => ({ chosen_by: "js/presentation.js", kind: "utm", code: (south ? 32700 : 32600) + zone, epsg: `EPSG:${(south ? 32700 : 32600) + zone}`, name: `WGS 84 / UTM zone ${zone}${south ? "S" : "N"}`, base: { code: 4326 }, axis_units: "metre", operation: { kind: "conversion" } });
 
-// Culham, Oxfordshire: British National Grid by EPSG:1314 (the fake registry's real OSGB36 records).
+// Culham, Oxfordshire: British National Grid by EPSG:7710 (OSTN15, the pinned registry and the grid Tobler holds).
 const culham = sq(-1.235, 51.652, -1.229, 51.655, { role: "site" });
 const pcGB = await presentationCrs({ feature: culham, ref, grids, epsg });
 const gb = runOf(culham, pcGB, [ev(-1.2, 51.66, { fid: "a", name: "Listed barn" })]);

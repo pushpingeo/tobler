@@ -58,10 +58,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 30000 });
   check(/British National Grid reference, E 300250, N 677450/.test(seen.at(-1) || ""), `${label}: the grid reference is read as eastings and northings for the analyst`);
   const grid = await page.evaluate(() => { const p = window.__ws.host.places().at(-1); return { at: p.feature.geometry.coordinates, datum: p.origin.anchor?.extra?.datum || "" }; });
-  // Reference: OSGB36 → WGS84 with EPSG:1314's parameters, worked out independently (proj4) for E 300250 N 677450.
-  const refLon = -3.60015, refLat = 55.97963;
+  // Reference: OSGB36 → WGS84 by OSTN15 (EPSG:7710), worked out independently (PROJ's hgridshift on PROJ's copy of
+  // OS's grid) for E 300250 N 677450.
+  const refLon = -3.6001453, refLat = 55.9796257;
   check(Math.abs(grid.at[0] - refLon) < 0.00005 && Math.abs(grid.at[1] - refLat) < 0.00005, `${label}: placed at the converted position (${grid.at})`);
-  check(/EPSG:1314/.test(grid.datum), `${label}: the place records the registry's transformation (${grid.datum.slice(0, 80)})`);
+  check(/EPSG:7710/.test(grid.datum), `${label}: the place records the registry's transformation (${grid.datum.slice(0, 80)})`);
   await page.screenshot({ path: `/tmp/coords-${label}.png` });
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await page.close();

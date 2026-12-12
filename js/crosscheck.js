@@ -34,7 +34,8 @@ export async function crossCheck({ points, nativeCrs, grids, epsg, proj4 = null 
   let toWgs = null, operation = null;
   if (def.base !== 4326) {
     const geo = createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).presentationGeodesy;
-    const r = await geo.reach({ code: def.code, lonlat: points[0].wgs84 });
+    // One operation for the whole set, chosen for every point (R1), never from the first point alone.
+    const r = await geo.reach({ code: def.code, lonlat: points[0].wgs84, vertices: points.map((p) => p.wgs84) });
     if (r.error) return { error: String(r.error) };
     if (r.kind === "transformation") { toWgs = r.toWgs; operation = r.operation; }
     else if (r.kind === "none") return { error: `No transformation could be applied here: ${r.why}` };

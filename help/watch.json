@@ -70,7 +70,8 @@
         "js/fileimport.js#ACCEPT": "752de93b5f3b",
         "js/areabudget.js#areaBudget": "1064eeb1686c",
         "js/measure.js#MEASURE": "f0850e282c7c",
-        "js/measure.js#METHOD": "b66c3bcdd015"
+        "js/measure.js#METHOD": "b66c3bcdd015",
+        "js/transform.js#GRIDS": "b70bb57aeb99"
       },
       "reviewed": "2026-12-12"
     },

@@ -21,3 +21,12 @@ export const onlyOps = (a, b, codes) => editedCopy((r) => {
     if (r[k]) r[k] = { ...r[k], Results: r[k].Results.filter((x) => codes.includes(x.Code)) };
   }
 });
+// Only one grid operation listed between two CRSs, naming a grid file Tobler doesn't hold: a place where nothing
+// Tobler can apply covers.
+export const onlyUnheldGrid = (a, b, code) => editedCopy((r) => {
+  for (const k of [`Transformation/crs?sourceCRSCode=${a}&targetCRSCode=${b}`, `Transformation/crs?sourceCRSCode=${b}&targetCRSCode=${a}`]) {
+    if (r[k]) r[k] = { ...r[k], Results: r[k].Results.filter((x) => x.Code === code) };
+  }
+  const t = r[`Transformation/${code}`];
+  r[`Transformation/${code}`] = { ...t, ParameterValues: t.ParameterValues.map((p) => ({ ...p, ParamValueFileRef: p.ParamValueFileRef ? "not_held.gsb" : p.ParamValueFileRef })) };
+});

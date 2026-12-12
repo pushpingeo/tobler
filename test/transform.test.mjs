@@ -60,7 +60,7 @@ await t("translations only, and Molodensky / abridged Molodensky, agree with PRO
   near(m[0], 57.499352838, D, "Molodensky lat"); near(m[1], 1.748410591, D, "Molodensky lon");
   near(ab[0], 57.499353892, D, "abridged lat"); near(ab[1], 1.748410591, D, "abridged lon");
   near(g[0], m[0], 2e-7, "translation vs Molodensky"); // within ~2 cm of each other
-  assert.ok(canApply(9606) && canApply(1038) && !canApply(9615));
+  assert.ok(canApply(9606) && canApply(1038) && canApply(9615) && !canApply(9613)); // NTv2 yes (with a held grid); NADCON no
 });
 
 await t("parameters read by code with the registry's own units (milliarc-seconds, ppb); unknown units refused", async () => {
@@ -134,7 +134,9 @@ await t("transform: refuses what it can't do honestly (not offered, grid, wrong 
   const madrid = await no.transform({ operation: "1613", source: "4230", points: [[40.4, -3.7]] });
   assert.equal(madrid.applied, false);
   assert.match(madrid.error, /outside EPSG:1613's area of use/);
-  assert.match((await T().transform({ operation: "7710", source: "4277", points: [[57, -2]] })).error, /can't be applied here/);
+  // A grid file Tobler doesn't hold (OSTN02, 5339): can't be applied. (7710's OSTN15 is held: test/ntv2.test.mjs.)
+  const grid = await T().transform({ operation: "5339", source: "4277", points: [[55.97, -3.6]] });
+  assert.match(grid.error || "", /wasn't offered|can't be applied here/);
   assert.match((await T().transform({ operation: "1311", source: "4277", points: [[57, 2]] })).error, /runs between EPSG:4230/);
   assert.match((await T().transform({ operation: "1311", source: "4230", at: "C9" })).error, /isn't coordinates the person typed/);
   assert.match((await T().transform({ operation: "1311", source: "4230", points: [[6400000, 450000]] })).error, /Projected coordinates/);
@@ -147,8 +149,8 @@ await t("transform: refuses what it can't do honestly (not offered, grid, wrong 
 
 await t("transformation_options: a chosen operation is described as chosen, not applied, and points to transform", async () => {
   const r = await createEpsgTools({ epsg: offline(), transformationChoice: () => "choose" }, () => [-3.6, 55.97]).transformation_options({ source: "4277", at: "x" });
-  assert.equal(r.chosen, 1314);
-  assert.match(r.why, /Chosen, not yet applied: coordinates move only when transform runs with operation 1314/);
+  assert.equal(r.chosen, 7710);
+  assert.match(r.why, /Chosen, not yet applied: coordinates move only when transform runs with operation 7710/);
 });
 
 console.log(`\n${pass} transform tests passed`);

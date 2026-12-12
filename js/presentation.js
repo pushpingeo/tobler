@@ -180,7 +180,7 @@ async function choose({ feature, ref, grids, epsg, origin = null }) {
   const siteOp = origin?.crs?.transformation;
   if (siteOp?.code && (siteOp.source_crs?.code ?? null) === crs.base) {
     try {
-      const w = await geo.reachWith({ operation: siteOp.code, base: crs.base });
+      const w = await geo.reachWith({ operation: siteOp.code, base: crs.base, near: verticesOf(feature) });
       r = { crs: await geo.describe(crs.code), kind: "transformation", base: crs.base, operation: { ...w.operation, rule: "site" } };
     } catch { r = null; }
   }
@@ -298,13 +298,16 @@ export async function projectorFor(pc, { grids, epsg = null, proj4 = null } = {}
   let toGrid = (ll) => ll, toWgs = (ll) => ll;
   if (pc.operation?.kind === "transformation") {
     const geo = createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).presentationGeodesy;
-    const prep = await geo.reachWith({ operation: pc.operation.code, base: def.base });
-    toGrid = ([lon, lat]) => { const [o] = prep.toGrid([[lat, lon]]); return [o[1], o[0]]; };
-    toWgs = ([lon, lat]) => { const [o] = prep.toWgs([[lat, lon]]); return [o[1], o[0]]; };
+    // A grid operation (OSTN15) loads the tiles the run recorded: the site and its outputs' reach.
+    const prep = await geo.reachWith({ operation: pc.operation.code, base: def.base, tiles: pc.operation.grid?.tiles || null });
+    // Off the grid, or past the tiles the run loaded, a position is NaN: an output never draws one by a zero shift.
+    const safe = (f) => ([lon, lat]) => { try { const [o] = f([[lat, lon]]); return [o[1], o[0]]; } catch { return [NaN, NaN]; } };
+    toGrid = safe(prep.toGrid);
+    toWgs = safe(prep.toWgs);
   }
   return {
     code: pc.code, name: pc.name,
-    forward: (lonlat) => fwd.forward(toGrid(lonlat)),
+    forward: (lonlat) => { const g = toGrid(lonlat); return Number.isFinite(g[0]) && Number.isFinite(g[1]) ? fwd.forward(g) : [NaN, NaN]; },
     inverse: (en) => toWgs(fwd.inverse(en)),
   };
 }

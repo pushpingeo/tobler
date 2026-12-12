@@ -91,18 +91,17 @@ await t("999 is an unknown accuracy, never 999 m", () => {
   assert.equal(accuracyOf(null), null);
 });
 
-await t("Linlithgow (British National Grid): 1314 chosen; OSTN15 (7710) best but a grid file; OSTN02 (5339) not counted", async () => {
+await t("Linlithgow (British National Grid): OSTN15 (EPSG:7710) chosen, from the grid Tobler holds; OSTN02 (5339) not counted", async () => {
   const r = await tools().transformation_options({ source: "27700", target: "4326", at: LINLITHGOW });
   assert.equal(r.source.given, 27700);
   assert.equal(r.source.base, 4277);
   // 5339 (OSTN02, superseded by 7710) is a grid whose outline Tobler doesn't hold: never covering on a box alone.
   assert.deepEqual(codes(r), [7710, 1314, 1198, 1195]);
   assert.equal(r.recommended, 7710);
-  assert.equal(r.chosen, 1314);
+  assert.equal(r.chosen, 7710);
   assert.equal(r.rule, "ranked");
   assert.equal(r.ask, false);
-  assert.match(r.why, /needs a grid file Tobler doesn't hold/);
-  assert.equal(r.options[0].can_apply, false);
+  assert.equal(r.options[0].can_apply, true);
   assert.match(r.options[0].grid_file, /OSTN15/);
   assert.ok(r.not_covering.some((x) => /OSGB36 to WGS 84 \(7\)/.test(x)));
   assert.ok(r.not_covering.some((x) => /England/.test(x)), "England's transformation is outside Scotland's outline");
@@ -114,7 +113,7 @@ await t("Linlithgow (British National Grid): 1314 chosen; OSTN15 (7710) best but
 
 await t("London: England's 1196 covers, Scotland's 1198 doesn't; Kelso, in Scotland near the border, the other way round", async () => {
   const l = await tools().transformation_options({ source: "EPSG:4277", at: LONDON });
-  assert.equal(l.chosen, 1314);
+  assert.equal(l.chosen, 7710);
   assert.ok(codes(l).includes(1196) && !codes(l).includes(1198));
   const k = await tools().transformation_options({ source: "4277", at: KELSO });
   const opt = (c) => k.options.find((o) => o.code === c);
@@ -183,9 +182,16 @@ await t("practice that can't be honoured is recorded, and the ranking decides", 
 });
 
 await t("R1 by method: every vertex tested; a Helmert applies a little beyond its area and records it, a grid never does", async () => {
-  // 1314's area is Great Britain onshore (and Western Isles nearshore): off Aberdeen it ends at the coast.
-  // One vertex about 6 km offshore; then one about 48 km offshore.
-  const near = await tools().transformation_options({ source: "4277", vertices: [[-2.2, 57.15], [-1.8, 57.15]] });
+  // With OSTN15 (7710, the whole UKCS) offshore BNG data takes the grid: chosen, every vertex inside.
+  const sea = await tools().transformation_options({ source: "4277", vertices: [[-2.2, 57.15], [-1.0, 57.15]] });
+  assert.equal(sea.chosen, 7710);
+  assert.equal(sea.options.find((o) => o.code === 1314), undefined, "48 km out is beyond a Helmert's margin");
+  // Without the grid (a copy listing only OSGB36's Helmerts): 1314's area is Great Britain onshore, ending at the coast
+  // off Aberdeen. One vertex about 6 km offshore is near; one about 48 km offshore leaves nothing, so the person is asked.
+  const helmertsOnly = editedCopy((r) => {
+    for (const k of ["Transformation/crs?sourceCRSCode=4277&targetCRSCode=4326", "Transformation/crs?sourceCRSCode=4326&targetCRSCode=4277"]) r[k] = { ...r[k], Results: r[k].Results.filter((x) => ![5339, 7710].includes(x.Code)) };
+  });
+  const near = await tools("choose", helmertsOnly).transformation_options({ source: "4277", vertices: [[-2.2, 57.15], [-1.8, 57.15]] });
   assert.equal(near.vertices, 2);
   const o1314 = near.options.find((o) => o.code === 1314);
   assert.equal(o1314.contains, "near");
@@ -194,15 +200,15 @@ await t("R1 by method: every vertex tested; a Helmert applies a little beyond it
   assert.equal(o1314.margin_km, 10);
   assert.equal(near.chosen, 1314);
   assert.match(near.why, /1 of the data's points lie up to .* km outside its area of use/);
-  // OSTN15's area (Britain and UKCS) holds both, so it's still the recommendation; it can't be applied yet.
-  assert.equal(near.options.find((o) => o.code === 7710).contains, true);
-  const far = await tools().transformation_options({ source: "4277", vertices: [[-2.2, 57.15], [-1.0, 57.15]] });
-  assert.equal(far.options.find((o) => o.code === 1314), undefined, "48 km out is beyond a Helmert's margin");
+  const far = await tools("choose", helmertsOnly).transformation_options({ source: "4277", vertices: [[-2.2, 57.15], [-1.0, 57.15]] });
   assert.equal(far.chosen, null);
   assert.equal(far.ask, true);
   // A grid is strict: one vertex beyond its area (west of 9°W, off the Hebrides) and it doesn't cover.
   const west = await tools().transformation_options({ source: "4277", vertices: [[-7.0, 57.5], [-9.3, 57.5]] });
   assert.ok(!codes(west).includes(7710));
+  // Nor beyond its grid: OSTN15's file stops at 2°E, EPSG's area at 2.01°E.
+  const east = await tools().transformation_options({ source: "4277", vertices: [[1.9, 53], [2.005, 53]] });
+  assert.ok(!codes(east).includes(7710));
 });
 
 await t("'Ask me' offers the options and chooses nothing", async () => {
@@ -213,9 +219,11 @@ await t("'Ask me' offers the options and chooses nothing", async () => {
   assert.equal(r.recommended, 7710);
 });
 
-await t("only grid transformations cover: a decision for the person", async () => {
+await t("only grid transformations Tobler doesn't hold cover: a decision for the person", async () => {
+  // A copy in which OSGB36 lists only 7710, naming a grid file Tobler doesn't hold.
   const gridOnly = editedCopy((r) => {
-    for (const k of ["Transformation/crs?sourceCRSCode=4277&targetCRSCode=4326", "Transformation/crs?sourceCRSCode=4326&targetCRSCode=4277"]) r[k] = { ...r[k], Results: r[k].Results.filter((x) => [5339, 7710].includes(x.Code)) };
+    for (const k of ["Transformation/crs?sourceCRSCode=4277&targetCRSCode=4326", "Transformation/crs?sourceCRSCode=4326&targetCRSCode=4277"]) r[k] = { ...r[k], Results: r[k].Results.filter((x) => x.Code === 7710) };
+    r["Transformation/7710"] = { ...r["Transformation/7710"], ParameterValues: r["Transformation/7710"].ParameterValues.map((p) => ({ ...p, ParamValueFileRef: "not_held.gsb" })) };
   });
   const r = await tools("choose", gridOnly).transformation_options({ source: "4277", at: LINLITHGOW });
   assert.equal(r.chosen, null);

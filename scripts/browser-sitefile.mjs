@@ -78,7 +78,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   let ps = await places(page);
   check(ps[0].name === "Linlithgow test site" && ps[0].method === "file" && ps[0].role === "footprint" && ps[0].status === "accepted", `${label}: zip → one accepted footprint (${JSON.stringify(ps[0])})`);
   let card = await lastCard(page);
-  check(card?.done && /Site set from redline\.zip: Linlithgow test site \(4(\.0)? ha\)/.test(card.text) && /EPSG:1314, OSGB36 to WGS 84 \(6\), good to about 2 m, chosen from the EPSG registry/.test(card.text), `${label}: the card says what was made and how the coordinates were converted (${card?.text.slice(-260)})`);
+  check(card?.done && /Site set from redline\.zip: Linlithgow test site \(4(\.0)? ha\)/.test(card.text) && /EPSG:7710, OSGB36 to WGS 84 \(9\), good to about 1 m, chosen from the EPSG registry/.test(card.text), `${label}: the card says what was made and how the coordinates were converted (${card?.text.slice(-260)})`);
   const origin = await page.evaluate(() => document.querySelector(".shape .origin summary")?.textContent || "");
   check(/From your file redline\.zip/.test(origin), `${label}: the place card says it came from the file`);
   if (label === "phone") await page.screenshot({ path: `/tmp/sitefile-${label}-1-zip.png` });
