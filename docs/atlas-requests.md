@@ -4,6 +4,43 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **12 Dec (~06:00): data for CAP judged for an activity: where emergency care is, and how fast it can come.** CAP
+  (communication, access, proximity; asked of the atlas on 1 Dec, reply `docs/cap-data-reply-2026-12-02.md` in the
+  atlas repo) is being redrawn around an activity at the site (a survey crew, heavy-lift construction, drilling or a
+  camp, a maintenance visit), with its time windows taken from IOGP-Ipieca Report 654, *Medical emergency response and
+  primary healthcare guideline* (2022): a regional hospital that can admit and treat (its "Tier 3") within 3–4 hours of
+  an emergency, and a site is "remote" when that can't always be met, by road or by air, day and night. Paper draft in
+  `tobler-skills` `drafts/cap-check/`. Nothing here blocks a push; Tobler builds nothing until the atlas says what it
+  can serve.
+  1. **The queued CAP items, sooner if the atlas can.** Items (iii) coverage grid, (iv) travel time and (v) OurAirports
+     from Rob's yeses of 2 Dec. For (v), please widen it from scheduled airports only to **heliports and small
+     airports too** (OurAirports types `heliport`, `small_airport`, `medium_airport`, `large_airport`; not `closed`),
+     keeping `type`, `scheduled_service` and the fields listed on 2 Dec. Helicopter and light-aircraft landing is how
+     an injured person leaves a remote site; many heliports are at hospitals. Say the size per market and for the
+     world, and whether the file is read whole or by country.
+  2. **Hospitals that can admit and treat an emergency ("Tier 3"), as points, per market.** Not every hospital or
+     clinic: Tobler's `community.health-care` check already counts hospitals, clinics and care homes from
+     OpenStreetMap, and a care home or minor injuries unit is no answer here. What's wanted is a list that says
+     which sites have a 24-hour emergency department (and, where published, emergency surgery or a trauma level).
+     Leads, none checked: UK: NHS England's type 1 A&E sites, Public Health Scotland's open data separating emergency
+     departments from minor injury units, NHS Wales and Northern Ireland equivalents; Netherlands: RIVM's list of
+     emergency departments (SEH) with 24/7 opening; Australia: AIHW's hospitals with emergency departments; USA:
+     HIFLD hospitals with trauma level. Back for each: the record or file, the field that says ED or trauma level, the
+     licence as stated, the date, and how complete it is.
+  3. **Air ambulance and search and rescue helicopter bases, and whether they fly at night.** UK: HM Coastguard's
+     search and rescue bases, the air ambulance charities and ScotAmbulance's bases; Netherlands: the four trauma
+     helicopter (MMT) bases; Australia: Royal Flying Doctor Service and state helicopter bases. Probably no single
+     published layer: say whether one exists; if not, whether a small hand-made list with a source per row is
+     something the atlas would hold (as it holds curated records), or whether Tobler should keep it. Night
+     capability as a field where the operator states it; "unknown" otherwise.
+  4. **Two more OpenStreetMap kinds and one tag**, for the next build: `helipad` (`aeroway` = helipad or heliport) and
+     `ambulance station` (`emergency` = ambulance_station), plus `emergency` in `keep_tags` so a hospital tagged
+     `emergency=yes` can be told from one that isn't (a weak signal, used only where item 2 has no list). Say the
+     counts per market, as on 2 Dec. Tobler adds them to `catalogue/osm-snapshot.json` once the atlas says which it
+     will build.
+  **Not asked:** routing (travel time by road to a hospital). That's a service decision for Tobler and Rob, not a
+  dataset; the 2015 travel-time grids (item 1) stay the only modelled times meanwhile.
+
 - **9 Dec (~22:30): list the lab's historic maps API as a keyed service.** Tobler now reads
   `https://historical-maps-pollution.robdunfey.workers.dev` (past land uses read from old OS maps of Great Britain;
   `docs/API.md` in pushpingeo/historical-maps-pollution) for a new check, with its record held in Tobler's `uk.json`
