@@ -3,8 +3,8 @@
 // scripted (it does what the note says), so this checks the page and tools, not the model. Desktop and phone.
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-coords.mjs [chrome path].
 import { chromium } from "playwright-core";
-import { fakeEpsg } from "../test/fake-epsg.mjs";
-const epsg = fakeEpsg();
+import { offline } from "../test/epsg-offline.mjs";
+const epsg = offline();
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const toolUse = (...u) => ({ id: "m", type: "message", role: "assistant", stop_reason: "tool_use", content: u.map(([name, input], i) => ({ type: "tool_use", id: `t${Date.now()}${i}`, name, input })), usage: { input_tokens: 100, output_tokens: 10 } });

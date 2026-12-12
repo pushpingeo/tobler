@@ -127,6 +127,15 @@ function anchorOf(points) {
 }
 const inArea = ([lon, lat], b) => !b || (b[0] <= b[2] ? lon >= b[0] && lon <= b[2] : lon >= b[0] || lon <= b[2]) && lat >= b[1] && lat <= b[3];
 
+// Every [lon, lat] of the site, so the operation's area of use is tested at each (R1).
+function verticesOf(f) {
+  const out = [];
+  const walk = (c) => { if (typeof c?.[0] === "number") out.push([c[0], c[1]]); else if (Array.isArray(c)) c.forEach(walk); };
+  const g = f?.geometry || f;
+  if (g?.type === "GeometryCollection") g.geometries.forEach((x) => walk(x.coordinates)); else walk(g?.coordinates);
+  return out;
+}
+
 // presentationCrs({ feature, ref, grids, epsg }) → the run record's presentation_crs. ref.get(name) loads data/ref;
 // epsg is host.epsg (null: the registry isn't connected, so no grid on another datum can be reached). Never throws:
 // anything that stops the grid falls back to UTM, and the record says what and why.
@@ -147,7 +156,8 @@ async function choose({ feature, ref, grids, epsg }) {
     const points = samplePoints(feature);
     choice = { grid: null, utm: utmFor(points), share: 0, why: `The outlines couldn't be read (${String(e.message || e).slice(0, 120)}), so it's shown in WGS 84 / UTM.`, points };
   }
-  const geo = epsg ? createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).presentationGeodesy : null;
+  // The registry is read through Tobler's pinned copy first, so a grid in its markets is reachable offline too.
+  const geo = createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).presentationGeodesy;
   const base = { chosen_by: "js/presentation.js", grids_version: grids?.version ?? null };
   const utmRecord = async (why, extra = {}) => {
     const u = choice.utm;
@@ -164,7 +174,7 @@ async function choose({ feature, ref, grids, epsg }) {
   if (!geo) return fallback(`The EPSG registry wasn't connected, so ${crs.name} couldn't be reached by a registered transformation.`);
   const anchor = anchorOf(choice.points);
   let r;
-  try { r = await geo.reach({ code: crs.code, lonlat: anchor }); }
+  try { r = await geo.reach({ code: crs.code, lonlat: anchor, vertices: verticesOf(feature) }); }
   catch (e) { return fallback(`The EPSG registry couldn't be read (${String(e.message || e).slice(0, 120)}).`); }
   if (r.error) return fallback(`The EPSG registry couldn't be read (${String(r.error).slice(0, 120)}).`);
   const d = r.crs;
@@ -279,7 +289,6 @@ export async function projectorFor(pc, { grids, epsg = null, proj4 = null } = {}
   const fwd = P(ellipsoidalOf(def.projection), def.projection);
   let toGrid = (ll) => ll, toWgs = (ll) => ll;
   if (pc.operation?.kind === "transformation") {
-    if (!epsg) throw new Error("The EPSG registry is needed to rebuild this run's transformation.");
     const geo = createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).presentationGeodesy;
     const prep = await geo.reachWith({ operation: pc.operation.code, base: def.base });
     toGrid = ([lon, lat]) => { const [o] = prep.toGrid([[lat, lon]]); return [o[1], o[0]]; };

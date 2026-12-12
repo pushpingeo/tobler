@@ -5,12 +5,20 @@
 // host.epsg({ path, query }) → parsed JSON (or text for exports). host.transformationChoice() → "choose" | "ask".
 // locate(ref) → [lon, lat] for a candidate id, place name or "lon,lat".
 
-import { canApply, METHODS, applyTransformation, readParameters, unitCodes, ellipsoidFromRecord, shiftMetres } from "./transform.js";
+import { canApply, METHODS, applyTransformation, readParameters, unitCodes, ellipsoidFromRecord, shiftMetres, gridHeld as heldGridFile } from "./transform.js";
+import { pinnedEpsg, loadPractice } from "./epsgsnapshot.js";
+import * as M from "./measure.js";
 
 export const ASK_ABOVE_M = 25; // "choose for me" still asks when the best option is worse than this (skill, section 4)
 const MAX_POINTS = 200;
-const MAX_CANDIDATES = 40;
-const MAX_POLYGONS = 6;
+// R1 for Helmert methods (geodesist's review, 12 Dec): they change smoothly beyond their approximate areas of use, so
+// vertices up to this far outside are applied and recorded; further out, the person is asked. Grid methods have no
+// margin: a vertex off the grid is outside.
+export const HELMERT_MARGIN_KM = 10;
+// EPSG writes 999 for an accuracy that isn't known; it's never 999 m.
+export const accuracyOf = (a) => (typeof a === "number" && Number.isFinite(a) && a < 999 ? a : null);
+// A grid method applies only where Tobler holds the grid file (js/transform.js).
+const gridHeld = (d) => heldGridFile((d.ParameterValues || []).find((p) => p.ParamValueFileRef)?.ParamValueFileRef) && canApply(d.Method?.Code);
 
 export const EPSG_TOOL_DEFS = [
   {
@@ -90,34 +98,121 @@ const boxArea = (e) => {
 };
 const boxOf = (e) => [e.BoundingBoxWestBoundLongitude, e.BoundingBoxSouthBoundLatitude, e.BoundingBoxEastBoundLongitude, e.BoundingBoxNorthBoundLatitude];
 
-// Rank: contains the place, then best stated accuracy (unknown last), then current before superseded, then the
-// smaller area, then the higher code (newer records). Exported for tests.
+// Rank (IOGP 373-07-1's usage model; R4 and R5 of the step 2 design): covering every vertex, then covering with a
+// Helmert's margin, then current before superseded (R5: a superseded operation only when nothing current covers),
+// then best stated accuracy (unknown last), then the smaller area, then the higher code. Exported for tests.
+const coverLevel = (c) => (c === true ? 2 : c === "near" ? 1 : 0);
 export function rankOptions(opts) {
   return [...opts].sort((a, b) =>
-    (b.contains === true) - (a.contains === true)
-    || (a.accuracy_m ?? Infinity) - (b.accuracy_m ?? Infinity)
+    coverLevel(b.contains) - coverLevel(a.contains)
     || !!a.superseded_by - !!b.superseded_by
+    || (a.accuracy_m ?? Infinity) - (b.accuracy_m ?? Infinity)
     || (a._area ?? Infinity) - (b._area ?? Infinity)
     || b.code - a.code);
 }
 
-// What to do with the ranked options, given the setting. Exported for tests.
-export function decide(ranked, setting) {
-  const usable = ranked.filter((o) => o.contains === true);
-  const best = usable.find((o) => o.can_apply) || null;
-  const top = usable[0] || null;
-  const out = { recommended: top?.code ?? null, setting };
+// What to do with the ranked options, given the setting and any practice row that matched. Exported for tests.
+// rule says how the choice was made: "practice" (a row in catalogue/geodesy-practice.json) or "ranked".
+export function decide(ranked, setting, practice = null) {
+  const usable = ranked.filter((o) => o.contains);
+  const pick = practice?.op && practice.op.contains === true && practice.op.can_apply ? practice.op : null;
+  const best = pick || usable.find((o) => o.can_apply) || null;
+  const top = pick || usable[0] || null;
+  const prac = practice ? { practice: { id: practice.row.id, operation: practice.row.operation, applied: !!pick, ...(pick ? {} : { why_not: practice.why_not }), why: practice.row.why, reference: practice.row.reference } } : {};
+  const out = { recommended: top?.code ?? null, setting, rule: pick ? "practice" : "ranked", ...prac };
   if (!top) return { ...out, chosen: null, ask: true, why: "No transformation in the registry covers this place." };
   if (setting === "ask") return { ...out, chosen: null, ask: true, why: "The person chose to pick transformations themselves." };
-  if (!best) return { ...out, chosen: null, ask: true, why: `The best option (${top.name}) needs a grid file this page can't apply; the others are less accurate.` };
+  if (!best) return { ...out, chosen: null, ask: true, why: `The best option (${top.name}) needs a grid file Tobler doesn't hold; the others are less accurate.` };
   if (best.accuracy_m == null || best.accuracy_m > ASK_ABOVE_M) return { ...out, chosen: null, ask: true, why: `The best option that can be applied here is only ${best.accuracy_m == null ? "of unknown accuracy" : `good to about ${best.accuracy_m} m`}, worse than the ${ASK_ABOVE_M} m accepted without asking.` };
-  const note = best.code !== top.code ? ` (${top.name}, ${top.accuracy_m ?? "?"} m, is better but needs a grid file this page can't apply)` : "";
-  return { ...out, chosen: best.code, ask: false, why: `Chosen for the person: ${best.name}, good to about ${best.accuracy_m} m here${note}. Chosen, not yet applied: coordinates move only when transform runs with operation ${best.code}.` };
+  const near = best.contains === "near" ? ` ${best.vertices_outside} of the data's points lie up to ${best.max_outside_km} km outside its area of use; a Helmert transformation changes smoothly there, so it's applied and recorded.` : "";
+  const note = !pick && best.code !== top.code ? ` (${top.name}, ${top.accuracy_m ?? "?"} m, is better but needs a grid file Tobler doesn't hold)` : "";
+  const how = pick ? `Chosen by Tobler's practice for this area (${practice.row.why}): ` : "Chosen for the person: ";
+  return { ...out, chosen: best.code, ask: false, why: `${how}${best.name}, good to about ${best.accuracy_m} m here${note}.${near} Chosen, not yet applied: coordinates move only when transform runs with operation ${best.code}.` };
+}
+
+// ---- where the data is, against an area of use ------------------------------------------------------------------
+// Vertices are [lon, lat] in degrees (on the data's own datum: area-of-use boundaries are approximate to far more
+// than a datum shift). Duplicates are tested once.
+export function uniqueVertices(pts) {
+  const seen = new Set(), out = [];
+  for (const p of pts || []) {
+    if (!Array.isArray(p) || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue;
+    const k = `${Math.round(p[0] * 1e7)},${Math.round(p[1] * 1e7)}`;
+    if (!seen.has(k)) { seen.add(k); out.push([p[0], p[1]]); }
+  }
+  return out;
+}
+export const boxOfPoints = (pts) => pts.reduce(([w, s, e, n], [x, y]) => [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)], [Infinity, Infinity, -Infinity, -Infinity]);
+const boxCentre = ([w, s, e, n]) => [(w + e) / 2, (s + n) / 2];
+function boxesTouch([w, s, e, n], ext) {
+  const es = ext.BoundingBoxSouthBoundLatitude, en = ext.BoundingBoxNorthBoundLatitude, ew = ext.BoundingBoxWestBoundLongitude, ee = ext.BoundingBoxEastBoundLongitude;
+  if ([es, en, ew, ee].some((v) => typeof v !== "number")) return false;
+  if (s > en || n < es) return false;
+  const spans = ew <= ee ? [[ew, ee]] : [[ew, 180], [-180, ee]];
+  return spans.some(([a, b]) => a <= e && b >= w);
+}
+// The outline's edges, kept once per outline and query band: ray casting needs only edges whose latitudes reach the
+// query's, so a 45,000-vertex outline costs a site a few hundred edges.
+function edgesOf(g, [, s, , n]) {
+  const polys = g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : [];
+  const out = [];
+  for (const rings of polys) for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[j], b = ring[i];
+    if (Math.max(a[1], b[1]) < s || Math.min(a[1], b[1]) > n) continue;
+    out.push([a[0], a[1], b[0], b[1]]);
+  }
+  return out;
+}
+// Even-odd over every ring of every part (EPSG's parts don't overlap), so holes and islands both count.
+function insideEdges([x, y], edges) {
+  let inside = false;
+  for (const [xj, yj, xi, yi] of edges) if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  return inside;
+}
+// How far a point outside lies from the outline: the nearest edge is picked on a plane scaled by cos(latitude)
+// (narrowing only), then measured along the ellipsoid by js/measure.js.
+function kmOutside(p, g, ext) {
+  const rings = g ? (g.type === "Polygon" ? g.coordinates : g.coordinates.flat()) : [[[ext.BoundingBoxWestBoundLongitude, ext.BoundingBoxSouthBoundLatitude], [ext.BoundingBoxEastBoundLongitude, ext.BoundingBoxSouthBoundLatitude], [ext.BoundingBoxEastBoundLongitude, ext.BoundingBoxNorthBoundLatitude], [ext.BoundingBoxWestBoundLongitude, ext.BoundingBoxNorthBoundLatitude], [ext.BoundingBoxWestBoundLongitude, ext.BoundingBoxSouthBoundLatitude]]];
+  const k = Math.cos((p[1] * Math.PI) / 180);
+  let best = null, bd = Infinity;
+  for (const ring of rings) for (let i = 1; i < ring.length; i++) {
+    const ax = (ring[i - 1][0] - p[0]) * k, ay = ring[i - 1][1] - p[1], bx = (ring[i][0] - p[0]) * k, by = ring[i][1] - p[1];
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    const d = (ax + t * dx) ** 2 + (ay + t * dy) ** 2;
+    if (d < bd) { bd = d; best = [ring[i - 1], ring[i]]; }
+  }
+  if (!best) return null;
+  const on = M.nearestOnLine({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: best } }, p);
+  return on ? on.km : null;
+}
+// Every vertex against one area of use: box first, then the outline. { inside, outside, max_outside_km, checked_by }.
+const OUTSIDE_SAMPLE = 64;
+export function coverage(pts, ext, outline) {
+  const qbox = boxOfPoints(pts);
+  const edges = outline ? edgesOf(outline, qbox) : null;
+  let inside = 0;
+  const out = [];
+  for (const p of pts) {
+    const ok = inBox(p, ext) && (!edges || insideEdges(p, edges));
+    if (ok) inside++; else out.push(p);
+  }
+  let max = null;
+  if (out.length) {
+    const step = Math.max(1, Math.ceil(out.length / OUTSIDE_SAMPLE));
+    for (let i = 0; i < out.length; i += step) { const d = kmOutside(out[i], outline, ext); if (d != null) max = Math.max(max ?? 0, d); }
+    if (max != null) max = Math.round(max * 10) / 10;
+  }
+  return { inside, outside: out.length, max_outside_km: max, checked_by: outline ? "area-of-use outline" : "bounding box only (outline not available)" };
 }
 
 // typedAt(ref) → [lon, lat] only for coordinates the person typed (their numbers, before any datum is assumed).
+// host.epsg is the live registry (or null offline). It's read through Tobler's pinned copy (js/epsgsnapshot.js)
+// first, so market codes never depend on the network. host.pinned === false (or a host.epsg marked pinned: false) is
+// the whole registry already: no copy goes in front (the GIGS live check; tests that alter one record of the copy).
+// host.epsgSnapshot replaces the copy's loader (tests).
 export function createEpsgTools(host, locate, typedAt = () => null) {
-  const epsg = host.epsg;
+  const epsg = host.pinned === false || host.epsg?.pinned === false ? host.epsg : pinnedEpsg(host.epsg || null, host.epsgSnapshot ? { load: host.epsgSnapshot } : {});
   const missing = { not_checked: "The EPSG registry isn't connected here." };
   const get = (path, query) => epsg({ path, query });
 
@@ -149,15 +244,46 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
     const ext = c.Usage?.[0]?.Extent;
     const area = ext ? await get(`Extent/${ext.Code}`).catch(() => null) : null;
     const dep = c.Deprecations?.[0];
+    const repl = dep?.ReplacedBy || dep?.Replacement; // the registry says ReplacedBy
     return {
       code, name: c.Name, kind, base, projection, datum,
       axes: c.CoordSys?.Name || null,
       area_of_use: area ? { code: ext.Code, name: area.Name, description: area.Description, bbox: boxOf(area) } : (ext ? { code: ext.Code, name: ext.Name } : null),
       deprecated: !!dep,
-      ...(dep ? { replaced_by: dep.Replacement ? { code: dep.Replacement.Code, name: dep.Replacement.Name } : null, deprecation_reason: dep.Reason || null } : {}),
+      ...(dep ? { replaced_by: repl ? { code: repl.Code, name: repl.Name } : null, deprecation_reason: dep.Reason || null } : {}),
       source: `EPSG:${code}, EPSG Geodetic Parameter Dataset (IOGP)`,
     };
   }
+
+  // Area-of-use outlines, once each: from the pinned copy where it holds them, else the registry; null if neither.
+  function outlineReader() {
+    const seen = new Map();
+    return (code) => {
+      if (!seen.has(code)) seen.set(code, get(`Extent/${code}/polygon`).then((g) => (typeof g === "string" ? JSON.parse(g) : g)).then((g) => (g?.type ? g : null)).catch(() => null));
+      return seen.get(code);
+    };
+  }
+  // Tobler's practice rows for this pair (catalogue/geodesy-practice.json): the first whose area holds every vertex.
+  async function practiceFor({ src, tgt, pts, ranked, outlineOf, get: extentOf }) {
+    let rows;
+    try { rows = (await (host.geodesyPractice ? host.geodesyPractice() : loadPractice())).rows || []; } catch { return null; }
+    for (const row of rows.filter((r) => (r.source === src && r.target === tgt) || (r.source === tgt && r.target === src))) {
+      const ext = await extentOf(row.extent);
+      if (!ext) continue;
+      const g = await outlineOf(row.extent);
+      if (!g) continue; // a practice area is decided on its outline, never its box
+      const c = coverage(pts, ext, g);
+      if (c.outside) continue;
+      const op = ranked.find((o) => o.code === row.operation) || null;
+      const why_not = !op ? `EPSG:${row.operation} isn't among the registry's transformations here` : op.contains !== true ? `EPSG:${row.operation}'s own area of use doesn't hold every point` : !op.can_apply ? `EPSG:${row.operation} can't be applied here` : null;
+      return { row, op, why_not };
+    }
+    return null;
+  }
+  const registryNote = async () => {
+    const v = await epsg?.version?.();
+    return v ? `EPSG Geodetic Parameter Dataset (IOGP), Tobler's pinned copy ${v.name} (${v.date}); codes outside it read live.` : "EPSG Geodetic Parameter Dataset (IOGP), apps.epsg.org, read live.";
+  };
 
   // The EPSG dataset version in force (the last VersionHistory entry), once per session.
   let versionP = null;
@@ -222,11 +348,12 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
 
   // What to do with data in EPSG:source at lonlat, as the skill's section 4 says, all in code: no change needed,
   // a transformation chosen and ready to apply, or a decision for the person (the analyst asks). For site files.
-  async function plan({ source, lonlat }) {
-    const r = await tools.transformation_options({ source: String(source), target: "4326", lonlat });
+  // vertices: every [lon, lat] of the data on its own datum, so R1 tests them all; lonlat alone for one point.
+  async function plan({ source, lonlat, vertices }) {
+    const r = await tools.transformation_options({ source: String(source), target: "4326", lonlat, vertices });
     if (r.not_checked || r.error) throw new Error(r.not_checked || r.error);
     if (r.same_base) return { kind: "none", source: r.source };
-    const options = (r.options || []).slice(0, 5).map((o) => ({ code: o.code, name: o.name, accuracy_m: o.accuracy_m, can_apply: o.can_apply, area: o.area }));
+    const options = (r.options || []).slice(0, 5).map((o) => ({ code: o.code, name: o.name, accuracy_m: o.accuracy_m, can_apply: o.can_apply, area: o.area, ...(o.superseded_by ? { superseded_by: o.superseded_by.code } : {}) }));
     if (r.ask || !r.chosen) return { kind: "ask", source: r.source, why: r.why, recommended: r.recommended, options };
     const prep = await prepareOperation(r.chosen, r.source.base, r.target.base);
     if (prep.error) return { kind: "ask", source: r.source, why: prep.error, recommended: r.recommended, options };
@@ -327,13 +454,21 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
       };
     },
 
-    async transformation_options({ source, target = "4326", at, lonlat: given }) {
+    async transformation_options({ source, target = "4326", at, lonlat: given, vertices }) {
       if (!epsg) return missing;
       let src = codeOf(source), tgt = codeOf(target);
       if (!src || !tgt) return { error: "source and target must be EPSG codes. Use crs_lookup to find one by name." };
-      let lonlat = given;
-      if (!lonlat) { try { lonlat = locate(at); } catch (e) { return { error: e.message }; } }
-      if (!lonlat) return { error: `Couldn't place "${at}".` };
+      // Where: every vertex of the data when code knows them (a file, a site), else the one place the analyst named.
+      let pts = Array.isArray(vertices) && vertices.length ? vertices : null;
+      if (!pts) {
+        let lonlat = given;
+        if (!lonlat) { try { lonlat = locate(at); } catch (e) { return { error: e.message }; } }
+        if (!lonlat) return { error: `Couldn't place "${at}".` };
+        pts = [lonlat];
+      }
+      pts = uniqueVertices(pts);
+      if (!pts.length) return { error: "No coordinates to choose a transformation for." };
+      const centre = pts.length === 1 ? pts[0] : boxCentre(boxOfPoints(pts));
 
       // Transformations are between geographic CRSs: a projected CRS goes through its base.
       const resolved = {};
@@ -345,7 +480,8 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
         } else resolved[k] = { given: c, given_name: r.Name, base: c, base_name: r.Name };
       }
       src = resolved.source.base; tgt = resolved.target.base;
-      if (src === tgt) return { source: resolved.source, target: resolved.target, same_base: true, note: "Same geographic CRS: only a conversion (projection) is needed, no datum transformation and no loss of accuracy." };
+      const where = { at: centre, ...(pts.length > 1 ? { vertices: pts.length } : {}) };
+      if (src === tgt) return { source: resolved.source, target: resolved.target, ...where, same_base: true, note: "Same geographic CRS: only a conversion (projection) is needed, no datum transformation and no loss of accuracy." };
 
       // EPSG's search finds transformations between the two CRSs whichever way round they're stored, so one search
       // does; each record's own source CRS says which way it runs (most are reversible).
@@ -358,71 +494,78 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
       const listed = [...new Map((found.Results || []).map((r) => [+r.Code, r])).values()];
       const live = listed.filter((r) => !r.Deprecated);
       const dropped = listed.length - live.length;
-      if (!live.length) return { source: resolved.source, target: resolved.target, at: lonlat, options: [], ...decide([], host.transformationChoice?.() || "choose"), deprecated_dropped: dropped };
+      const setting = host.transformationChoice?.() || "choose";
+      if (!live.length) return { source: resolved.source, target: resolved.target, ...where, options: [], ...decide([], setting), deprecated_dropped: dropped };
 
+      // Every candidate the registry lists is read (the pinned copy makes this cheap; R5 needs them all).
       const once = (fn) => (x) => fn(x).catch(() => fn(x)); // one retry per record, as for the search
-      const details = await mapLimited(live.slice(0, MAX_CANDIDATES), 6, once((r) => get(`Transformation/${r.Code}`)));
+      const details = await mapLimited(live, 6, once((r) => get(`Transformation/${r.Code}`)));
       if (details.every((d) => d._error)) return { error: `The EPSG registry didn't answer for any of the ${details.length} transformations it listed (${details[0]._error.slice(0, 120)}).` };
+      const unread = details.filter((d) => d._error).length;
       const extentCodes = [...new Set(details.flatMap((d) => (d.Usage || []).map((u) => u.Extent?.Code)).filter(Boolean))];
       const extentList = await mapLimited(extentCodes, 6, once((c) => get(`Extent/${c}`)));
       if (extentList.length && extentList.every((e) => e._error)) return { error: `The EPSG registry didn't answer for the transformations' areas of use (${extentList[0]._error.slice(0, 120)}).` };
       const extents = Object.fromEntries(extentList.map((e, i) => [extentCodes[i], e]));
 
-      let opts = details.map((d, i) => {
+      // R1: an operation applies only inside its area of use, tested at every vertex (box first, then the outline
+      // where the box can't settle it). Outlines are read only for extents whose box holds some vertex.
+      const qbox = boxOfPoints(pts);
+      const outlineOf = outlineReader();
+      const coverOf = async (code) => {
+        const e = extents[code];
+        if (!e || e._error) return null;
+        if (!boxesTouch(qbox, e)) return { inside: 0, outside: pts.length, checked_by: "bounding box" };
+        const g = await outlineOf(code);
+        return coverage(pts, e, g);
+      };
+      const covers = Object.fromEntries(await Promise.all(extentCodes.map(async (c) => [c, await coverOf(c)])));
+
+      const opts = details.map((d) => {
         if (d._error) return null;
-        const usages = (d.Usage || []).map((u) => ({ code: u.Extent?.Code, scope: u.Scope?.Name, e: extents[u.Extent?.Code] })).filter((u) => u.e && !u.e._error);
-        const hit = usages.filter((u) => inBox(lonlat, u.e));
         const grid = (d.ParameterValues || []).some((p) => p.ParamValueFileRef);
-        const u = hit[0] || usages[0];
+        const usages = (d.Usage || []).map((u) => ({ code: u.Extent?.Code, scope: u.Scope?.Name, e: extents[u.Extent?.Code], c: covers[u.Extent?.Code] })).filter((u) => u.e && !u.e._error && u.c);
+        // The usage that covers best (most vertices inside, then nearest when outside).
+        const u = [...usages].sort((x, y) => x.c.outside - y.c.outside || (x.c.max_outside_km ?? 0) - (y.c.max_outside_km ?? 0))[0];
+        const c = u?.c;
+        // R1 by method: a grid is hard (a vertex off the grid is outside, never a zero shift); a Helmert is smooth
+        // beyond its approximate extent, so a few vertices just outside are applied and recorded.
+        let contains = false;
+        if (c && c.outside === 0) contains = true;
+        else if (c && !grid && c.inside + c.outside > 0 && c.max_outside_km != null && c.max_outside_km <= HELMERT_MARGIN_KM) contains = "near";
+        const acc = accuracyOf(d.Accuracy);
         return {
-          code: d.Code, name: d.Name, accuracy_m: typeof d.Accuracy === "number" ? d.Accuracy : null,
+          code: d.Code, name: d.Name, accuracy_m: acc,
           method: d.Method?.Name, method_code: d.Method?.Code,
-          can_apply: !grid && canApply(d.Method?.Code),
+          can_apply: grid ? gridHeld(d) : canApply(d.Method?.Code),
           ...(grid ? { grid_file: (d.ParameterValues || []).find((p) => p.ParamValueFileRef)?.ParamValueFileRef } : {}),
           reversed: d.SourceCrs?.Code != null ? d.SourceCrs.Code !== src : false,
           ...(d.Supersessions?.[0]?.SupersededBy ? { superseded_by: { code: d.Supersessions[0].SupersededBy.Code, name: d.Supersessions[0].SupersededBy.Name, year: d.Supersessions[0].Year ?? null } } : {}),
-          area: u ? u.e.Name : null, area_description: u ? u.e.Description : null, area_bbox: u ? boxOf(u.e) : null,
+          area: u ? u.e.Name : null, area_code: u?.code ?? null, area_description: u ? u.e.Description : null, area_bbox: u ? boxOf(u.e) : null,
           scope: u?.scope || null,
-          contains: hit.length ? "box" : false,
-          _area: hit.length ? Math.min(...hit.map((h) => boxArea(h.e))) : Infinity,
-          _hits: hit.map((h) => h.code),
+          contains,
+          ...(c && c.outside && contains ? { vertices_outside: c.outside, max_outside_km: c.max_outside_km } : {}),
+          checked_by: c?.checked_by || null,
+          _area: contains ? boxArea(u.e) : Infinity,
           remark: (d.Remark || "").slice(0, 240) || null,
         };
       }).filter(Boolean);
 
-      // Boxes overlap (Scotland's box reaches into England): settle with the outlines when it matters.
-      const inBoxes = opts.filter((o) => o.contains === "box");
-      const needPoly = inBoxes.length > 1 ? [...new Set(inBoxes.flatMap((o) => o._hits))] : [];
-      const polys = {};
-      if (needPoly.length) {
-        const got = await mapLimited(needPoly.slice(0, MAX_POLYGONS), 3, (c) => get(`Extent/${c}/polygon`));
-        needPoly.slice(0, MAX_POLYGONS).forEach((c, i) => { polys[c] = got[i]; });
-      }
-      let outlineChecked = 0;
-      opts = opts.map((o) => {
-        if (o.contains !== "box") return o;
-        if (inBoxes.length === 1) return { ...o, contains: true, checked_by: "bounding box (the only candidate)" };
-        const checked = o._hits.filter((c) => polys[c] && !polys[c]._error);
-        if (!checked.length) return { ...o, contains: true, checked_by: "bounding box only (outline not fetched)" };
-        outlineChecked++;
-        const inside = checked.some((c) => pointInGeoJSON(lonlat, typeof polys[c] === "string" ? JSON.parse(polys[c]) : polys[c]));
-        return { ...o, contains: inside, checked_by: "area-of-use outline" };
-      });
-
       const ranked = rankOptions(opts);
-      const setting = host.transformationChoice?.() || "choose";
-      const verdict = decide(ranked, setting);
-      const covering = ranked.filter((o) => o.contains === true);
-      const clean = (o) => { const { _area, _hits, ...rest } = o; return rest; };
+      // Practice (catalogue/geodesy-practice.json): an approved operation for a source CRS in an area wins over the
+      // ranking, when every vertex is inside the practice area and the operation itself covers and can be applied.
+      const practice = await practiceFor({ src, tgt, pts, ranked, outlineOf, get: (c) => get(`Extent/${c}`).catch(() => null) });
+      const verdict = decide(ranked, setting, practice);
+      const covering = ranked.filter((o) => o.contains);
+      const clean = (o) => { const { _area, ...rest } = o; return rest; };
       return {
-        source: resolved.source, target: resolved.target, at: lonlat,
+        source: resolved.source, target: resolved.target, ...where,
         options: covering.slice(0, 8).map(clean),
-        not_covering: ranked.filter((o) => o.contains !== true).map((o) => `${o.name} (${o.area || "?"})`).slice(0, 12),
+        not_covering: ranked.filter((o) => !o.contains).map((o) => `${o.name} (${o.area || "?"})`).slice(0, 12),
         ...verdict,
-        listed: listed.length, deprecated_dropped: dropped, ...(live.length > MAX_CANDIDATES ? { only_first: MAX_CANDIDATES } : {}),
-        outlines_checked: outlineChecked,
+        listed: listed.length, deprecated_dropped: dropped, ...(unread ? { unread } : {}),
+        outlines_checked: opts.filter((o) => o.checked_by === "area-of-use outline").length,
         ...(tgt === 4326 ? { wgs84_note: "WGS 84 (EPSG:4326) is a datum ensemble good to about 2 m; for screening that's below notice." } : {}),
-        source_note: "EPSG Geodetic Parameter Dataset (IOGP), apps.epsg.org, read live.",
+        source_note: await registryNote(),
       };
     },
   };
@@ -432,9 +575,9 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
   // registry reads and the same choosing as everything else, never a second route to a datum shift.
   // reach({ code, lonlat }): how to get from WGS 84 to a CRS at a place, in code, as section 4 of the skill says, with
   // "choose" (nobody is asked: a display system that can't be reached falls back, and says why).
-  async function reach({ code, lonlat }) {
+  async function reach({ code, lonlat, vertices }) {
     const crs = await describeCrs(code);
-    const r = await tools.transformation_options({ source: String(code), target: "4326", lonlat });
+    const r = await tools.transformation_options({ source: String(code), target: "4326", lonlat, vertices });
     if (r.not_checked || r.error) return { crs, error: r.not_checked || r.error };
     if (r.same_base) return { crs, kind: "conversion", note: "Same datum as WGS 84: a conversion (projection) only, nothing to choose." };
     if (r.ask || !r.chosen) return { crs, kind: "none", why: r.why, recommended: r.recommended };

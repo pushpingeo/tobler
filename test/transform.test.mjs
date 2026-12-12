@@ -1,11 +1,12 @@
-// Datum transformations applied in code (js/transform.js) and the transform tool (js/epsgtools.js) against a fake
-// EPSG registry. Expected values were computed with PROJ 9 (pyproj) from the same parameters, independently of this
+// Datum transformations applied in code (js/transform.js) and the transform tool (js/epsgtools.js) against Tobler's
+// pinned copy of the EPSG registry (data/ref/epsg/, offline). Expected values were computed with PROJ 9 (pyproj) from the same parameters, independently of this
 // code. The GIGS checks (tests 5203 and 5204) are in scripts/gigs-check.mjs, run against IOGP's own files, which this
 // repo doesn't carry.
 import assert from "node:assert/strict";
 import { ellipsoid, toGeocentric, toGeographic, helmert, applyTransformation, readParameters, ellipsoidFromRecord, canApply, shiftMetres } from "../js/transform.js";
 import { createEpsgTools } from "../js/epsgtools.js";
-import { fakeEpsg } from "./fake-epsg.mjs";
+import { offline } from "./epsg-offline.mjs";
+const V = JSON.parse((await import("node:fs")).readFileSync(new URL("../data/ref/epsg/index.json", import.meta.url), "utf8")).version;
 
 let pass = 0;
 const t = async (name, fn) => { await fn(); pass++; console.log(`ok  ${name}`); };
@@ -75,9 +76,9 @@ await t("parameters read by code with the registry's own units (milliarc-seconds
   near(1 / clarke.f, 293.4660213, 1e-6, "1/f from b");
 });
 
-// The tool, through the fake registry.
+// The tool, through the pinned copy.
 const typed = { C1: [1.75, 57.5], C9: [-3.6, 55.97] };
-const T = () => createEpsgTools({ epsg: fakeEpsg(), transformationChoice: () => "choose" }, () => null, (ref) => (ref === "C1" ? typed.C1 : null));
+const T = () => createEpsgTools({ epsg: offline(), transformationChoice: () => "choose" }, () => null, (ref) => (ref === "C1" ? typed.C1 : null));
 
 await t("transform: the ED50 well by 1311 → WGS 84, with code, accuracy, direction and EPSG version recorded", async () => {
   const r = await T().transform({ operation: "1311", source: "4230", target: "4326", at: "C1" });
@@ -86,8 +87,8 @@ await t("transform: the ED50 well by 1311 → WGS 84, with code, accuracy, direc
   near(r.points[0].moved_m, 117.6, 0.05, "moved");
   assert.equal(r.operation.code, 1311); assert.equal(r.operation.accuracy_m, 1); assert.equal(r.operation.direction, "forward");
   assert.equal(r.from.ellipsoid, "International 1924"); assert.equal(r.to.ellipsoid, "WGS 84");
-  assert.match(r.epsg_version, /13\.106 \(2026-10-15\)/);
-  assert.deepEqual(r.record, { operation: "EPSG:1311", name: "ED50 to WGS 84 (18)", accuracy_m: 1, direction: "forward", epsg_version: "13.106", applied_in: "Tobler (js/transform.js), from the EPSG record's parameters" });
+  assert.equal(r.epsg_version, `EPSG Dataset ${V.name} (${V.date})`);
+  assert.deepEqual(r.record, { operation: "EPSG:1311", name: "ED50 to WGS 84 (18)", accuracy_m: 1, direction: "forward", epsg_version: V.name, applied_in: "Tobler (js/transform.js), from the EPSG record's parameters" });
   assert.match(r.note, /Applied in code with EPSG:1311/);
   assert.equal(r.warning, undefined);
 });
@@ -104,17 +105,18 @@ await t("transform: reverse when asked the other way; Coordinate Frame with mill
 });
 
 await t("transform: refuses what it can't do honestly (grid, wrong pair, places already in WGS 84, projected numbers)", async () => {
-  assert.match((await T().transform({ operation: "1613", source: "4230", points: [[57, 2]] })).error, /can't be applied here/);
+  assert.match((await T().transform({ operation: "7710", source: "4277", points: [[57, -2]] })).error, /can't be applied here/);
   assert.match((await T().transform({ operation: "1311", source: "4277", points: [[57, 2]] })).error, /runs between EPSG:4230/);
   assert.match((await T().transform({ operation: "1311", source: "4230", at: "C9" })).error, /isn't coordinates the person typed/);
   assert.match((await T().transform({ operation: "1311", source: "4230", points: [[6400000, 450000]] })).error, /Projected coordinates/);
   assert.match((await T().transform({ operation: "1311", source: "4230" })).error, /No coordinates/);
   assert.match((await T().transform({ operation: "99999", source: "4230", points: [[57, 2]] })).hint, /transformation code/);
-  assert.match((await createEpsgTools({}, () => null).transform({ operation: "1311", source: "4230", points: [[57, 2]] })).not_checked, /isn't connected/);
+  // Offline, a code outside the pinned copy is an error that says so, never a guess.
+  assert.match((await createEpsgTools({}, () => null).transform({ operation: "1565", source: "4272", points: [[-41, 174]] })).error, /pinned copy/);
 });
 
 await t("transformation_options: a chosen operation is described as chosen, not applied, and points to transform", async () => {
-  const r = await createEpsgTools({ epsg: fakeEpsg(), transformationChoice: () => "choose" }, () => [-3.6, 55.97]).transformation_options({ source: "4277", at: "x" });
+  const r = await createEpsgTools({ epsg: offline(), transformationChoice: () => "choose" }, () => [-3.6, 55.97]).transformation_options({ source: "4277", at: "x" });
   assert.equal(r.chosen, 1314);
   assert.match(r.why, /Chosen, not yet applied: coordinates move only when transform runs with operation 1314/);
 });

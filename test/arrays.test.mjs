@@ -7,7 +7,7 @@ import { minOf, maxOf, boundsOf } from "../js/arrays.js";
 import * as R from "../js/reference.js";
 import { presentationCrs, projectorFor } from "../js/presentation.js";
 import * as S from "../js/mapsheet.js";
-import { fakeEpsg } from "./fake-epsg.mjs";
+import { offline } from "./epsg-offline.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const json = (p) => JSON.parse(readFileSync(ROOT + p, "utf8"));
@@ -32,7 +32,7 @@ await test("minOf, maxOf and boundsOf agree with Math on small lists and take an
 await test("a report map round a flood zone of 110,000 points is planned (Safari's argument limit in force)", async () => {
   const grids = json("catalogue/grids.json");
   const ref = R.createReference(async (k) => json(`data/ref/${k}.json`));
-  const epsg = fakeEpsg();
+  const epsg = offline();
   const site = { type: "Feature", properties: { role: "site" }, geometry: { type: "Polygon", coordinates: [[[-1.235, 51.652], [-1.229, 51.652], [-1.229, 51.655], [-1.235, 51.655], [-1.235, 51.652]]] } };
   const pc = await presentationCrs({ feature: site, ref, grids, epsg });
   const P = await projectorFor(pc, { grids, epsg });

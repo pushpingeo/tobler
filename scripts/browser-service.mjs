@@ -6,10 +6,10 @@
 // never saved or logged. A point needs a buffer. Desktop and phone.
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-service.mjs [chrome path].
 import { chromium } from "playwright-core";
-import { fakeEpsg } from "../test/fake-epsg.mjs";
+import { offline } from "../test/epsg-offline.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
-const epsg = fakeEpsg();
+const epsg = offline();
 const BASE = "https://gis.example-council.gov.uk/arcgis/rest/services/Planning/Parcels/MapServer";
 const SECURE = "https://gis.corp.example/arcgis/rest/services/Assets/MapServer";
 // A 100 m parcel and a well, near Linlithgow, in British National Grid (EPSG:27700).

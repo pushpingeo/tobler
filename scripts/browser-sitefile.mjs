@@ -5,7 +5,7 @@
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-sitefile.mjs [chrome path].
 import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
-import { fakeEpsg } from "../test/fake-epsg.mjs";
+import { offline } from "../test/epsg-offline.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const FIX = new URL("../test/fixtures/import/", import.meta.url).pathname;
@@ -13,7 +13,7 @@ const toolUse = (name, input) => ({ id: "m", type: "message", role: "assistant",
 const text = (t) => ({ id: "m", type: "message", role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: t }], usage: { input_tokens: 100, output_tokens: 10 } });
 let lastSummary = "";
 const asked = [];
-const epsg = fakeEpsg();
+const epsg = offline();
 function model(body) {
   const last = body.messages.at(-1);
   if (typeof last.content === "string" || last.content.some((b) => b.type === "text")) {

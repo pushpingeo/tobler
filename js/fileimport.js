@@ -294,7 +294,9 @@ export async function readFiles(files, { geodesy = null } = {}) {
         crs = { ...crs, pending: { why: code ? "The file's coordinates couldn't be placed to choose a transformation." : "The file's coordinate system couldn't be matched to an EPSG code, so no transformation could be chosen from the registry.", options: [], recommended: null } };
       } else {
         let pl = null;
-        try { pl = await geodesy.plan({ source: code, lonlat: at }); } catch (e) { crs = { ...crs, fallback: `the EPSG registry couldn't be reached (${String(e.message || e).slice(0, 80)}), so the built-in conversion was used`, how: `${crs.how}. The EPSG registry couldn't be reached, so this used Tobler's built-in shift` }; }
+        // Every vertex on the file's own datum, so the transformation's area of use is tested at each (R1).
+        const vertices = raws.flatMap((g2) => coordsOf(mapCoords(g2, projOnly)));
+        try { pl = await geodesy.plan({ source: code, lonlat: at, vertices }); } catch (e) { crs = { ...crs, fallback: `the EPSG registry couldn't be reached (${String(e.message || e).slice(0, 80)}), so the built-in conversion was used`, how: `${crs.how}. The EPSG registry couldn't be reached, so this used Tobler's built-in shift` }; }
         if (pl) {
           const src = pl.source;
           const named = `${src.given_name} (EPSG:${src.given})`;

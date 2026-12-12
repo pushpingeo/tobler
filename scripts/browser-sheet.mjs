@@ -2,7 +2,7 @@
 // vector tiles built here (geojson-vt and vt-pbf, dev only) holding dots at known places, served in place of
 // OpenFreeMap, drawn by the page's own MapLibre (WebGL through SwiftShader) and warped into British National Grid
 // through the run's projector. Each dot must come out within a pixel of where the projector puts it. The EPSG
-// registry is the tests' fake (real OSGB36 records). It proves the page and the warp's positions; how the real positron
+// registry is Tobler's pinned copy (offline). It proves the page and the warp's positions; how the real positron
 // basemap looks is for Rob's browser.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-sheet.mjs [chrome path]
 import { chromium } from "playwright-core";
@@ -12,7 +12,7 @@ import vtpbf from "vt-pbf";
 import * as R from "../js/reference.js";
 import { presentationCrs, projectorFor } from "../js/presentation.js";
 import { encodeRun, slimRun } from "../js/share.js";
-import { fakeEpsg } from "../test/fake-epsg.mjs";
+import { offline } from "../test/epsg-offline.mjs";
 import { auditSheet, auditReport, auditPack, auditOutputs } from "../js/gridaudit.js";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
@@ -21,7 +21,7 @@ const OUT = "/tmp/tobler-sheet"; mkdirSync(OUT, { recursive: true });
 const json = (p) => JSON.parse(readFileSync(ROOT + p, "utf8"));
 const grids = json("catalogue/grids.json");
 const ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
-const epsg = fakeEpsg();
+const epsg = offline();
 const results = [];
 const check = (ok, what) => results.push(`${ok ? "PASS" : "FAIL"} ${what}`);
 

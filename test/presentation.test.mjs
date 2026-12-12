@@ -7,7 +7,9 @@ import * as R from "../js/reference.js";
 import { chooseRegion, presentationCrs, projectorFor, presentationLine, utmZone, samplePoints, ellipsoidalOf } from "../js/presentation.js";
 import { crossCheck, nativeDefinition, servicePairs } from "../js/crosscheck.js";
 import { gridRefToEN, osgbToLatLon } from "../js/coords.js";
-import { fakeEpsg, box, CS_EN_M } from "./fake-epsg.mjs";
+import { pinnedEpsg } from "../js/epsgsnapshot.js";
+import { editedCopy } from "./epsg-offline.mjs";
+const V = JSON.parse(readFileSync(new URL("../data/ref/epsg/index.json", import.meta.url), "utf8")).version;
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
@@ -20,62 +22,17 @@ const pt = (lon, lat) => ({ type: "Feature", properties: {}, geometry: { type: "
 const sq = (w, s, e, n) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } });
 const region = (f) => { const c = chooseRegion(f, { grids, layers }); return c.grid ? `${c.grid.id} ${c.crs.code}` : `utm ${c.utm.code}`; };
 
-// ---- a registry for these tests: the shared fake (real OSGB36 records), plus the other grids' CRSs ----------------
-// Transformations for Ireland, the Netherlands and Australia are stand-ins with test codes (99000x), so nothing here
-// passes for a real EPSG record; the real ones are read in scripts/presentation-check.mjs (an Action).
-const shared = fakeEpsg();
-const EXT = {
-  4390: { Name: "UK - Britain and UKCS", ...box(-9, 49.75, 2.01, 61.01) },
-  1305: { Name: "Europe - Ireland (Republic and Ulster) - onshore", ...box(-10.56, 51.39, -5.34, 55.43) },
-  1275: { Name: "Netherlands - onshore", ...box(3.2, 50.75, 7.22, 53.7) },
-  4177: { Name: "Australia - GDA", ...box(93.41, -60.55, 173.35, -8.47) },
-  1262: { Name: "World", ...box(-180, -90, 180, 90) },
-};
-const PROJ = {
-  27700: ["OSGB36 / British National Grid", 4277, "OSGB36", 4390], 2157: ["IRENET95 / Irish Transverse Mercator", 4173, "IRENET95", 1305],
-  28992: ["Amersfoort / RD New", 4289, "Amersfoort", 1275], 7856: ["GDA2020 / MGA zone 56", 7844, "GDA2020", 4177], 7850: ["GDA2020 / MGA zone 50", 7844, "GDA2020", 4177],
-};
-const GEOG = { 4173: [6173, "IRENET95", 7019], 4289: [6289, "Amersfoort", 7004], 7844: [1168, "Geocentric Datum of Australia 2020", 7019] };
-const ELL = { 7004: { Name: "Bessel 1841", SemiMajorAxis: 6377397.155, InverseFlattening: 299.1528128 } };
-const tr = (Code, Name, Accuracy, src, ext, ParameterValues, method = { Code: 9603, Name: "Geocentric translations (geog2D domain)" }) => ({ Code, Name, Accuracy, Method: method,
-  SourceCrs: { Code: src, Name: GEOG[src][1] }, TargetCrs: { Code: 4326, Name: "WGS 84" }, Usage: [{ Extent: { Code: ext, Name: EXT[ext].Name } }], ParameterValues });
-const t3 = (x, y, z) => [x, y, z].map((v, i) => ({ ParameterCode: 8605 + i, ParameterValue: v, ParamValueFileRef: null, Unit: { Code: 9001 }, SignReversible: true }));
-const TR = {
-  990001: tr(990001, "IRENET95 to WGS 84 (test)", 1, 4173, 1305, t3(0, 0, 0)),
-  990002: tr(990002, "Amersfoort to WGS 84 (test)", 1, 4289, 1275, t3(593, 26, 478)),
-  990003: tr(990003, "GDA2020 to WGS 84 (test)", 3, 7844, 4177, t3(0, 0, 0)),
-};
-const PAIRS = { "4173,4326": [990001], "4289,4326": [990002], "4326,7844": [990003] };
-// RD New's coordinate system (CS 4499), as EPSG names it: same units, different axis abbreviations.
-const CS_XY_M = { Code: 4499, Name: "Cartesian 2D CS. Axes: easting, northing (X,Y). Orientations: east, north. UoM: m." };
-// coordSys: { code: a CoordSys record, or null for none } to stand in for what the registry says of a grid's axes.
+// ---- the registry for these tests: Tobler's pinned copy (data/ref/epsg/, offline), so every grid and operation here
+// is the registry's real record. baseOf and coordSys alter one record to stand in for a registry that says something
+// else (a wrong base CRS, axes in feet). The live registry is read in scripts/presentation-check.mjs (an Action).
 function testEpsg({ baseOf = {}, coordSys = {} } = {}) {
+  const altered = Object.keys(baseOf).length || Object.keys(coordSys).length;
+  const copy = pinnedEpsg(null, altered ? { load: editedCopy((r) => {
+    for (const [c, b] of Object.entries(baseOf)) r[`ProjectedCoordRefSystem/${c}`] = { ...r[`ProjectedCoordRefSystem/${c}`], BaseCoordRefSystem: { Code: b, Name: r[`CoordRefSystem/${b}`]?.Name || `EPSG:${b}` } };
+    for (const [c, cs] of Object.entries(coordSys)) { const x = { ...r[`CoordRefSystem/${c}`] }; if (cs) x.CoordSys = cs; else delete x.CoordSys; r[`CoordRefSystem/${c}`] = x; }
+  }) } : {});
   const calls = [];
-  const f = async ({ path, query }) => {
-    calls.push(path);
-    let m;
-    if ((m = path.match(/^CoordRefSystem\/(\d+)$/))) {
-      const c = +m[1];
-      if (PROJ[c]) return { Code: c, Kind: "projected", Name: PROJ[c][0], Usage: [{ Extent: { Code: PROJ[c][3] } }], ...(c in coordSys ? (coordSys[c] ? { CoordSys: coordSys[c] } : {}) : { CoordSys: c === 28992 ? CS_XY_M : CS_EN_M }) };
-      if ((c > 32600 && c <= 32660) || (c > 32700 && c <= 32760)) return { Code: c, Kind: "projected", Name: `WGS 84 / UTM zone ${c % 100}${c > 32700 ? "S" : "N"}`, Usage: [{ Extent: { Code: 1262 } }], CoordSys: CS_EN_M };
-      if (GEOG[c]) return { Code: c, Kind: "geographic 2D", Name: GEOG[c][1] };
-    }
-    if ((m = path.match(/^ProjectedCoordRefSystem\/(\d+)$/))) {
-      const c = +m[1];
-      if (PROJ[c]) { const b = baseOf[c] ?? PROJ[c][1]; return { BaseCoordRefSystem: { Code: b, Name: GEOG[b]?.[1] || PROJ[c][2] } }; }
-      if (c > 32600 && c <= 32760) return { BaseCoordRefSystem: { Code: 4326, Name: "WGS 84" } };
-    }
-    if ((m = path.match(/^GeodeticCoordRefSystem\/(\d+)$/)) && GEOG[m[1]]) return { Datum: { Code: GEOG[m[1]][0], Name: GEOG[m[1]][1] } };
-    if ((m = path.match(/^Datum\/(\d+)$/))) { const g = Object.values(GEOG).find((x) => x[0] === +m[1]); if (g) return { Code: g[0], Name: g[1], Ellipsoid: { Code: g[2] }, PrimeMeridian: { Code: 8901 } }; }
-    if ((m = path.match(/^Ellipsoid\/(\d+)$/)) && ELL[m[1]]) return { Code: +m[1], ...ELL[m[1]], Unit: { Code: 9001 } };
-    if ((m = path.match(/^Extent\/(\d+)$/)) && EXT[m[1]]) return { Code: +m[1], ...EXT[m[1]] };
-    if (path === "Transformation/crs") {
-      const k = [query.sourceCRSCode, query.targetCRSCode].map(Number).sort((a, b) => a - b).join();
-      if (PAIRS[k]) return { Results: PAIRS[k].map((c) => ({ Code: c, Name: TR[c].Name, Deprecated: false })) };
-    }
-    if ((m = path.match(/^Transformation\/(\d+)$/)) && TR[m[1]]) return TR[m[1]];
-    return shared({ path, query });
-  };
+  const f = Object.assign(async (q) => { calls.push(q.path); return copy(q); }, { pinned: false });
   f.calls = calls;
   return f;
 }
@@ -153,7 +110,7 @@ await test("record: Great Britain is British National Grid, reached by the regis
   assert.equal(pc.operation.code, 1314); // the best one that can be applied; OSTN15 (7710, a grid file) can't
   assert.equal(pc.operation.direction, "reverse");
   assert.equal(pc.accuracy_m, 2);
-  assert.equal(pc.operation.epsg_version, "13.106");
+  assert.equal(pc.operation.epsg_version, V.name);
   assert.equal(pc.registry_checked, true);
   assert.ok(!/towgs84/.test(JSON.stringify(pc)), "no datum shift in the record");
   assert.equal(presentationLine(pc), "OSGB36 / British National Grid (EPSG:27700), reached from WGS 84 by OSGB36 to WGS 84 (6) (EPSG:1314, run in reverse, about 2 m).");
@@ -162,29 +119,26 @@ await test("record: Great Britain is British National Grid, reached by the regis
 await test("record: Northern Ireland, the Netherlands and Australia take their grids; elsewhere UTM, named by the registry", async () => {
   const at = async (f) => presentationCrs({ feature: f, ref, grids, epsg: testEpsg() });
   const ni = await at(pt(-5.93, 54.6));
-  assert.deepEqual([ni.code, ni.operation.code, ni.accuracy_m], [2157, 990001, 1]);
+  assert.deepEqual([ni.code, ni.operation.code, ni.accuracy_m], [2157, 1678, 1]);
   const nl = await at(pt(4.9, 52.37));
-  assert.deepEqual([nl.code, nl.base.code, nl.operation.code], [28992, 4289, 990002]);
+  // 4833 (1.5 m, current), not 15934 (1 m, superseded by 4833): R5, current before superseded.
+  assert.deepEqual([nl.code, nl.base.code, nl.operation.code], [28992, 4289, 4833]);
   const au = await at(pt(151.2, -33.87));
-  assert.deepEqual([au.code, au.zone, au.operation.code, au.accuracy_m], [7856, 56, 990003, 3]);
+  assert.deepEqual([au.code, au.zone, au.operation.code, au.accuracy_m], [7856, 56, 9690, 3]);
   const be = await at(pt(4.35, 50.85));
   assert.deepEqual([be.kind, be.code, be.name, be.accuracy_m, be.registry_checked], ["utm", 32631, "WGS 84 / UTM zone 31N", 0, true]);
   assert.equal(be.operation.kind, "conversion");
   assert.match(presentationLine(be), /a conversion from WGS 84 on one datum/);
 });
 
-await test("record: what stops a grid falls back to UTM and says why (no registry, a table that disagrees with it)", async () => {
+await test("record: no live registry still reaches the grid (the pinned copy); a table that disagrees with the registry falls back to UTM and says why", async () => {
   const none = await presentationCrs({ feature: pt(-1.25, 51.65), ref, grids, epsg: null });
-  assert.equal(none.code, 32630);
-  assert.equal(none.fallback_from.code, 27700);
-  assert.match(none.why, /registry wasn't connected/);
-  assert.equal(none.registry_checked, false);
+  assert.deepEqual([none.code, none.operation.code], [27700, 1314]);
   const wrong = await presentationCrs({ feature: pt(4.9, 52.37), ref, grids, epsg: testEpsg({ baseOf: { 28992: 4173 } }) });
   assert.equal(wrong.kind, "utm");
   assert.match(wrong.fallback_from.reason, /base CRS in the registry is EPSG:4173, not EPSG:4289/);
   const broken = await presentationCrs({ feature: pt(-1.25, 51.65), ref, grids, epsg: async () => { throw new Error("EPSG answered 503"); } });
-  assert.equal(broken.kind, "utm");
-  assert.match(broken.why, /EPSG answered 503/);
+  assert.deepEqual([broken.code, broken.operation.code], [27700, 1314], "the live registry down doesn't matter for a market grid");
 });
 
 // Paisley R1 (5 Dec): the transformation search failed mid-run and the run said "No transformation in the registry
@@ -193,7 +147,7 @@ await test("record: a transformation search that fails once is retried; one that
   const flaky = (failures) => {
     const real = testEpsg();
     let left = failures;
-    return async (q) => { if (q.path === "Transformation/crs" && left-- > 0) throw new Error("EPSG answered 502"); return real(q); };
+    return Object.assign(async (q) => { if (q.path === "Transformation/crs" && left-- > 0) throw new Error("EPSG answered 502"); return real(q); }, { pinned: false });
   };
   const once = await presentationCrs({ feature: pt(-4.43, 55.85), ref, grids, epsg: flaky(1) }); // Paisley
   assert.deepEqual([once.code, once.operation.code], [27700, 1314]);
@@ -203,7 +157,7 @@ await test("record: a transformation search that fails once is retried; one that
   assert.doesNotMatch(down.why, /covers this place/);
   // Every record behind the search failing is the same: not checked.
   const real = testEpsg();
-  const noDetails = await presentationCrs({ feature: pt(-4.43, 55.85), ref, grids, epsg: async (q) => { if (/^Transformation\/\d+$/.test(q.path)) throw new Error("EPSG answered 502"); return real(q); } });
+  const noDetails = await presentationCrs({ feature: pt(-4.43, 55.85), ref, grids, epsg: Object.assign(async (q) => { if (/^Transformation\/\d+$/.test(q.path)) throw new Error("EPSG answered 502"); return real(q); }, { pinned: false }) });
   assert.match(noDetails.fallback_from.reason, /didn't answer for any of the/);
 });
 

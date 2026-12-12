@@ -1,13 +1,15 @@
 // Headless browser check of the coordinate reference tools: the skill loads, there is no datum setting,
 // transformation_options chooses through the page's Worker client, and transform applies
 // EPSG:1311 to an ED50 well typed in the chat and puts the moved point on the map with its record. The model and
-// the EPSG registry are faked (test/fake-epsg.mjs), so this checks the page and tools, not the model or EPSG.
+// the live EPSG registry is offline (the page reads Tobler's pinned copy), so this checks the page and tools, not the model or EPSG.
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-epsg.mjs [chrome path].
 import { chromium } from "playwright-core";
-import { fakeEpsg } from "../test/fake-epsg.mjs";
+import { offline } from "../test/epsg-offline.mjs";
+import { loadSnapshot } from "../js/epsgsnapshot.js";
+const EPSG_V = (await loadSnapshot()).version.name;
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
-const epsg = fakeEpsg();
+const epsg = offline();
 const toolUse = (...u) => ({ id: "m", type: "message", role: "assistant", stop_reason: "tool_use", content: u.map(([name, input], i) => ({ type: "tool_use", id: `t${Date.now()}${i}`, name, input })), usage: { input_tokens: 100, output_tokens: 10 } });
 const text = (t) => ({ id: "m", type: "message", role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: t }], usage: { input_tokens: 100, output_tokens: 10 } });
 const outputs = [];
@@ -82,7 +84,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(toolNames.includes("transform"), `${label}: the analyst has transform`);
   check(tr && Math.abs(tr.points[0].output.lat - 57.49936045) < 2e-8 && Math.abs(tr.points[0].output.lon - 1.74843851) < 2e-8 && Math.abs(tr.points[0].moved_m - 117.6) < 0.1,
     `${label}: transform moves the well by 1311 to 57.49936045, 1.74843851 (117.6 m)${tr ? "" : ": no transform result"}`);
-  check(tr?.record?.operation === "EPSG:1311" && tr?.record?.accuracy_m === 1 && tr?.record?.epsg_version === "13.106", `${label}: the result records EPSG:1311, 1 m and the EPSG version`);
+  check(tr?.record?.operation === "EPSG:1311" && tr?.record?.accuracy_m === 1 && tr?.record?.epsg_version === EPSG_V, `${label}: the result records EPSG:1311, 1 m and the EPSG version`);
   const well = await page.evaluate(() => { const p = window.__ws.host.places().find((x) => x.name === "Well"); return p && { c: p.feature.geometry.coordinates, t: p.origin?.anchor?.extra?.transformation }; });
   check(well && Math.abs(well.c[1] - 57.49936045) < 1e-7 && Math.abs(well.c[0] - 1.74843851) < 1e-7, `${label}: the well is placed at the transformed position${well ? ` (${well.c})` : ": not placed"}`);
   check(well?.t?.operation === "EPSG:1311", `${label}: the place keeps the transformation it was built from`);

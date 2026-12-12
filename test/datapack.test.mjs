@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import * as R from "../js/reference.js";
 import { presentationCrs, projectorFor } from "../js/presentation.js";
 import { copyRule, wkb, gpkgGeometry, buildPack, csv, serviceOf, lookUpServices, sourcesOfRun, crsFor, nativeCode } from "../js/datapack.js";
-import { fakeEpsg } from "./fake-epsg.mjs";
+import { offline } from "./epsg-offline.mjs";
 
 const require = createRequire(import.meta.url);
 const SQL = await require("sql.js")();
@@ -17,7 +17,7 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const json = (p) => JSON.parse(readFileSync(ROOT + p, "utf8"));
 const grids = json("catalogue/grids.json");
 const ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
-const epsg = fakeEpsg();
+const epsg = offline();
 const hex = (u8) => Buffer.from(u8).toString("hex").toUpperCase();
 
 // A run at Culham, in British National Grid by EPSG:1314 (as the sheet's browser check).

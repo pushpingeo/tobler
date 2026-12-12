@@ -5,7 +5,7 @@ import * as turf from "../js/vendor/turf.js";
 import { proj4 } from "../js/vendor/fileread.js";
 import { readFiles, placesFromFile, fileSummary, fileOriginText, converterFor, resolveLayer, epsgFromPrj } from "../js/fileimport.js";
 import { createEpsgTools } from "../js/epsgtools.js";
-import { fakeEpsg, TF } from "./fake-epsg.mjs";
+import { offline, onlyOps } from "./epsg-offline.mjs";
 // Independent reference for British National Grid → WGS84 (proj4 with the OSGB36 Helmert parameters of EPSG:1314).
 const osgbToWgs84 = (e, n) => proj4("+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 +ellps=airy +towgs84=446.448,-125.157,542.06,0.15,0.247,0.842,-20.489 +units=m", "WGS84", [e, n]);
 import { placeRole } from "../js/siterole.js";
@@ -152,7 +152,9 @@ await test("the analyst can pick in words: use_file_features makes accepted plac
 });
 
 // ---- the EPSG registry chooses the transformation (Rob, 23 Nov: one way of choosing, as for typed coordinates) ----
-const geodesyWith = (tfs) => createEpsgTools({ epsg: fakeEpsg(tfs), transformationChoice: () => "choose" }, () => null).fileGeodesy;
+// The registry's real records, from Tobler's pinned copy (offline); gridOnly lists only OSGB36's grid transformations.
+const geodesyWith = (epsgSnapshot) => createEpsgTools({ epsg: offline(), transformationChoice: () => "choose", ...(epsgSnapshot ? { epsgSnapshot } : {}) }, () => null).fileGeodesy;
+const gridOnly = onlyOps(4277, 4326, [5339, 7710]);
 const geodesy = geodesyWith();
 
 await test("a .prj's EPSG code: its own authority, or a well-known Esri name", () => {
@@ -193,7 +195,7 @@ await test("WGS 84 / UTM needs no transformation; ETRS89 / UTM gets the registry
 });
 
 await test("only grid transformations cover the site: the layer waits for the person, and nothing can be used yet", async () => {
-  let f = await readFiles(shp("redline"), { geodesy: geodesyWith({ 5339: TF[5339], 7710: TF[7710] }) });
+  let f = await readFiles(shp("redline"), { geodesy: geodesyWith(gridOnly) });
   const crs = f.layers[0].crs;
   assert.ok(crs.pending);
   assert.match(crs.pending.why, /grid file/);
@@ -206,7 +208,7 @@ await test("only grid transformations cover the site: the layer waits for the pe
   assert.ok(metres(f.features[0].geometry.coordinates[0][0], osgbToWgs84(300200, 677400)) > 50, "unshifted is visibly off");
   assert.equal(placesFromFile(f, {})[0].origin.crs.chosen_by, "the person");
   // Or names another applicable transformation between the same CRSs.
-  f = await readFiles(shp("redline"), { geodesy: geodesyWith({ 5339: TF[5339], 7710: TF[7710] }) });
+  f = await readFiles(shp("redline"), { geodesy: geodesyWith(gridOnly) });
   await resolveLayer(f, "redline", "1314", { geodesy });
   assert.ok(metres(f.features[0].geometry.coordinates[0][0], osgbToWgs84(300200, 677400)) < 1);
   await assert.rejects(() => resolveLayer(f, "redline", "1314", { geodesy }), /doesn't need a decision/);
@@ -224,7 +226,7 @@ await test("a datum the registry can't be matched to waits for the person; an un
 
 await test("the analyst settles a waiting layer with set_file_transformation", async () => {
   const ref = R.createReference(async (n) => JSON.parse(readFileSync(new URL(`../data/ref/${n}.json`, import.meta.url))));
-  const loaded = await readFiles(shp("redline"), { geodesy: geodesyWith({ 5339: TF[5339], 7710: TF[7710] }) });
+  const loaded = await readFiles(shp("redline"), { geodesy: geodesyWith(gridOnly) });
   const list = [];
   const host = { ref, headers: {}, places: () => list, findPlace: () => null, loadedFile: () => loaded,
     addPlace({ feature, origin, name, status }) { const p = { name, feature, origin, status, edits: [] }; list.push(p); return p; },
@@ -241,17 +243,17 @@ await test("the analyst settles a waiting layer with set_file_transformation", a
 // ---- typed grid references go the same way (Rob, 23 Nov: move them to the registry path) ----
 await test("a typed grid reference: converted with the registry's EPSG:1314, never the unshifted position", async () => {
   const ref = R.createReference(async (n) => JSON.parse(readFileSync(new URL(`../data/ref/${n}.json`, import.meta.url))));
-  const toolsWith = (epsg) => createPlaceTools({ ref, headers: {}, places: () => [], findPlace: () => null, epsg, transformationChoice: () => "choose",
+  const toolsWith = (epsg, epsgSnapshot) => createPlaceTools({ ref, headers: {}, places: () => [], findPlace: () => null, epsg, transformationChoice: () => "choose", ...(epsgSnapshot ? { epsgSnapshot } : {}),
     fetchFn: async () => ({ ok: true, status: 200, json: async () => ({}), text: async () => "{}" }) });
-  const out = await toolsWith(fakeEpsg()).exec("find_place", { query: "E 300200 N 677400" });
+  const out = await toolsWith(offline()).exec("find_place", { query: "E 300200 N 677400" });
   const c = out.candidates[0];
   assert.match(c.details.datum, /EPSG:1314.*about 2 m.*EPSG registry/);
   assert.ok(metres([c.lon, c.lat], osgbToWgs84(300200, 677400)) < 15, "within the 4 dp the analyst sees");
-  // Registry down: the built-in shift, and it says so.
+  // The live registry down: Tobler's pinned copy still answers, with the same choice.
   const down = await toolsWith(async () => { throw new Error("EPSG answered 503"); }).exec("find_place", { query: "NT 002 774" });
-  assert.match(down.candidates[0].details.datum, /built-in shift.*couldn't be reached/);
+  assert.match(down.candidates[0].details.datum, /EPSG:1314/);
   // Only grid transformations cover it: no candidate, a decision for the person.
-  const ask = await toolsWith(fakeEpsg({ 5339: TF[5339], 7710: TF[7710] })).exec("find_place", { query: "NT 002 774" });
+  const ask = await toolsWith(offline(), gridOnly).exec("find_place", { query: "NT 002 774" });
   assert.equal(ask.candidates.length, 0);
   assert.match(ask.needs_decision[0], /NT 002 774: .*grid file/);
 });

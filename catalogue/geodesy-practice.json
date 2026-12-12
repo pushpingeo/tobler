@@ -1,0 +1,20 @@
+{
+  "about": "Tobler's practice for datum transformations: which EPSG operation is used for a source CRS in an area, where the registry's own ranking isn't the whole story. Read only by js/epsgtools.js (transformation_options), after the area-of-use test and before the ranking. A row applies when every vertex of the data is inside its area (an EPSG extent, tested on the extent's outline, never a hand-drawn shape) and the operation's own area of use holds them too; otherwise the ranking decides and the record says why. Rows hold EPSG codes only, never parameters (invariant 1). Every run records the rule it used.",
+  "version": "2026-12-12",
+  "rows": [
+    { "id": "ed50-uk-offshore", "source": 4230, "target": 4326, "extent": 4391, "operation": 1311,
+      "why": "ED50 offshore UK: the UKOOA common offshore transformation", "reference": "EPSG:1311 (UKOOA-CO); IOGP 373-01", "approved": "Rob Dunfey, 12 Dec 2026" },
+    { "id": "ed50-nl-offshore", "source": 4230, "target": 4326, "extent": 1630, "operation": 1311,
+      "why": "ED50 offshore Netherlands: the common offshore transformation", "reference": "EPSG:1311 (UKOOA-CO)", "approved": "Rob Dunfey, 12 Dec 2026" },
+    { "id": "ed50-dk-offshore", "source": 4230, "target": 4326, "extent": 4756, "operation": 1311,
+      "why": "ED50 offshore Denmark: the common offshore transformation", "reference": "EPSG:1311 (UKOOA-CO)", "approved": "Rob Dunfey, 12 Dec 2026" },
+    { "id": "ed50-common-offshore", "source": 4230, "target": 4326, "extent": 2342, "operation": 1311,
+      "why": "ED50 in the common offshore area (UK, Netherlands, Denmark North Sea, Ireland offshore)", "reference": "EPSG:1311 (UKOOA-CO); extent 2342", "approved": "Rob Dunfey, 12 Dec 2026" },
+    { "id": "ed50-no-south-62", "source": 4230, "target": 4326, "extent": 2334, "operation": 1613,
+      "why": "ED50 offshore Norway south of 62°N: the Norwegian authority's transformation", "reference": "EPSG:1613", "approved": "Rob Dunfey, 12 Dec 2026" },
+    { "id": "ed50-no-north-62", "source": 4230, "target": 4326, "extent": 2601, "operation": 1612,
+      "why": "ED50 offshore Norway north of 62°N: the Norwegian authority's transformation", "reference": "EPSG:1612", "approved": "Rob Dunfey, 12 Dec 2026" },
+    { "id": "ed50-de-offshore", "source": 4230, "target": 4326, "extent": 2879, "operation": 1998,
+      "why": "ED50 offshore Germany: the German sector's transformation", "reference": "EPSG:1998", "approved": "Rob Dunfey, 12 Dec 2026" }
+  ]
+}

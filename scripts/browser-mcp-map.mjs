@@ -12,12 +12,12 @@ import { createEngine } from "../mcp/engine.mjs";
 import { withManifest } from "./private-skills.mjs";
 import { mapHtml } from "../mcp/apps.mjs";
 import { shareCode } from "../js/share.js";
-import { fakeEpsg } from "../test/fake-epsg.mjs";
+import { offline } from "../test/epsg-offline.mjs";
 
 const CHROME = process.argv.find((a, i) => i >= 2 && a.startsWith("/")) || "/usr/bin/google-chrome";
 const OUT = "/tmp/browser-mcp-map"; mkdirSync(OUT, { recursive: true });
 const readCore = await withManifest(async (path, kind) => (kind === "text" ? readFileSync(path, "utf8") : JSON.parse(readFileSync(path, "utf8"))));
-const engine = createEngine({ readCore, callClaude: async () => { throw new Error("no model here"); }, atlas: async () => { throw new Error("offline"); }, epsg: fakeEpsg(), fetchFn: async () => { throw new Error("offline"); } });
+const engine = createEngine({ readCore, callClaude: async () => { throw new Error("no model here"); }, atlas: async () => { throw new Error("offline"); }, epsg: offline(), fetchFn: async () => { throw new Error("offline"); } });
 // The fixture predates 3 Dec's recorded grid units; a run today has them (invariant 11), and the map sheet needs them.
 const rec = JSON.parse(readFileSync("test/fixtures/runs/granary-wind-farm.json", "utf8"));
 rec.tobler_run.presentation_crs.axis_units = "metre";

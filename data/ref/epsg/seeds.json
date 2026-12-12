@@ -1,0 +1,26 @@
+{
+  "about": "What the pinned EPSG copy (data/ref/epsg/index.json) holds, read by scripts/build-epsg-snapshot.mjs. The CRSs Tobler's markets and the North Sea use: the national grids in catalogue/grids.json, the systems site files arrive in, and their geographic bases. For every base, the registry's transformations to each target (so one-pivot chains are in the copy too), their areas of use, units, datums and ellipsoids. Outlines (Extent/<code>/polygon) are kept one file each, only for operations whose area of use touches a market region. A code not in the copy is still read from the live registry, and the record says so. Nothing here is a parameter: only EPSG codes.",
+  "crs": [4326, 4258, 4277, 4230, 4289, 4283, 7844, 4269, 4267, 6318, 4173, 4300, 4299, 4314, 4313, 4231,
+    27700, 29902, 29903, 2157, 28992, 3857, 3395, 3035, 3034, 4936, 4979],
+  "crs_ranges": [
+    [23028, 23038, "ED50 / UTM zones 28N to 38N"],
+    [25828, 25838, "ETRS89 / UTM zones 28N to 38N"],
+    [32601, 32660, "WGS 84 / UTM north"],
+    [32701, 32760, "WGS 84 / UTM south"],
+    [7846, 7859, "GDA2020 / MGA zones 46 to 59"],
+    [28348, 28358, "GDA94 / MGA zones 48 to 58"],
+    [26901, 26923, "NAD83 / UTM zones 1N to 23N"],
+    [26703, 26722, "NAD27 / UTM zones 3N to 22N"]
+  ],
+  "targets": [4326, 4258, 7844, 4283, 4269],
+  "grids_held": [],
+  "regions": {
+    "about": "Boxes [west, south, east, north] used only to decide which operations' outlines to keep; the chooser always tests the real outline.",
+    "uk-ie-north-sea": [-16, 48, 12, 72],
+    "netherlands": [3, 50.5, 7.5, 56],
+    "australia": [108, -48, 160, -8],
+    "usa-conus": [-125, 24, -66, 49.5],
+    "usa-alaska": [-170, 51, -129, 72],
+    "usa-hawaii": [-161, 18, -154, 23]
+  }
+}

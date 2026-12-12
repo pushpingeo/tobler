@@ -10,7 +10,8 @@ import { presentationCrs, projectorFor, gridLabel, gridUnits, axisUnitsOf } from
 import * as S from "../js/mapsheet.js";
 import { buildPack } from "../js/datapack.js";
 import { auditOutputs, auditSheet, auditReport, auditPack } from "../js/gridaudit.js";
-import { fakeEpsg } from "./fake-epsg.mjs";
+import { offline } from "./epsg-offline.mjs";
+import { pinnedEpsg } from "../js/epsgsnapshot.js";
 
 const require = createRequire(import.meta.url);
 const SQL = await require("sql.js")();
@@ -20,7 +21,7 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const json = (p) => JSON.parse(readFileSync(ROOT + p, "utf8"));
 const grids = json("catalogue/grids.json");
 const ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
-const epsg = fakeEpsg();
+const epsg = offline();
 
 const sq = (w, s, e, n, props = {}) => ({ type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } });
 const ev = (lon, lat, props) => ({ type: "Feature", properties: { role: "evidence", theme: "heritage", dataset: "Listed buildings", publisher: "Historic England", licence: "OGL v3.0", checked_at: "2026-11-28T11:00:00Z", distance_km: 2, ...props }, geometry: { type: "Point", coordinates: [lon, lat] } });
@@ -33,7 +34,7 @@ const sheetOf = async (record, kind = "around") => {
   const plan = S.planSheet(S.sheetInputs(record, { kind, printed: "2026-12-03T12:00:00Z" }), await projectorFor(pc, { grids, epsg }));
   return { plan, svg: S.sheetSvg(plan) };
 };
-// Hand-made records for the grids the shared fake registry doesn't hold. Labels don't depend on the datum shift, so
+// Hand-made records for grids tested elsewhere. Labels don't depend on the datum shift, so
 // these are recorded as conversions; the real choice and its transformation are tested in presentation.test.mjs.
 const handPc = (code, name, base) => ({ chosen_by: "js/presentation.js", kind: "national grid", code, epsg: `EPSG:${code}`, name, base: { code: base }, axis_units: "metre", operation: { kind: "conversion" } });
 const utmPc = (zone, south = false) => ({ chosen_by: "js/presentation.js", kind: "utm", code: (south ? 32700 : 32600) + zone, epsg: `EPSG:${(south ? 32700 : 32600) + zone}`, name: `WGS 84 / UTM zone ${zone}${south ? "S" : "N"}`, base: { code: 4326 }, axis_units: "metre", operation: { kind: "conversion" } });
@@ -64,7 +65,9 @@ await test("the run records its grid's units: from the registry for a national g
 });
 
 await test("a grid the registry says isn't in metres, or doesn't say, falls back to UTM and says why", async () => {
-  const say = (Name) => async (q) => { const r = await epsg(q); return q.path === "CoordRefSystem/27700" ? { ...r, CoordSys: Name == null ? undefined : { Code: 0, Name } } : r; };
+  // The pinned copy with one record altered; marked as the whole registry so no copy is put in front of it.
+  const copy = pinnedEpsg(null);
+  const say = (Name) => Object.assign(async (q) => { const r = await copy(q); return q.path === "CoordRefSystem/27700" ? { ...r, CoordSys: Name == null ? undefined : { Code: 0, Name } } : r; }, { pinned: false });
   const feet = await presentationCrs({ feature: culham, ref, grids, epsg: say("Cartesian 2D CS. Axes: easting, northing (X,Y). Orientations: east, north. UoM: ftUS.") });
   assert.equal(feet.kind, "utm");
   assert.equal(feet.axis_units, "metre");

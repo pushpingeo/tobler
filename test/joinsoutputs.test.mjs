@@ -9,7 +9,7 @@ import { presentationCrs, projectorFor } from "../js/presentation.js";
 import { buildPack } from "../js/datapack.js";
 import { sourcesOf } from "../js/report.js";
 import * as S from "../js/mapsheet.js";
-import { fakeEpsg } from "./fake-epsg.mjs";
+import { offline } from "./epsg-offline.mjs";
 import { slimRun, encodeRun, decodeRun } from "../js/share.js";
 import { runJoins } from "../js/joins.js";
 import { readdirSync } from "node:fs";
@@ -22,7 +22,7 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const json = (p) => JSON.parse(readFileSync(ROOT + p, "utf8"));
 const grids = json("catalogue/grids.json");
 const ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
-const epsg = fakeEpsg();
+const epsg = offline();
 
 const sq = (w, s, e, n) => ({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
 const site = { type: "Feature", properties: { role: "site", name: "Culham" }, geometry: sq(-1.235, 51.652, -1.229, 51.655) };

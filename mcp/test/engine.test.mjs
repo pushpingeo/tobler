@@ -184,8 +184,8 @@ console.log("mcp engine tests passed");
 
   // The run's map sheet for the view's picture: the cartography skill's A3 sheet in the run's grid (BNG here, through
   // the registry's transformation, faked offline), with its ticks, and the basemap's warp plan as plain arrays.
-  const { fakeEpsg } = await import("../../test/fake-epsg.mjs");
-  const e2 = createEngine({ readCore, callClaude: async () => { throw new Error("no model"); }, atlas: async () => { throw new Error("offline"); }, epsg: fakeEpsg(), fetchFn: async () => { throw new Error("offline"); } });
+  const { offline } = await import("../../test/epsg-offline.mjs");
+  const e2 = createEngine({ readCore, callClaude: async () => { throw new Error("no model"); }, atlas: async () => { throw new Error("offline"); }, epsg: offline(), fetchFn: async () => { throw new Error("offline"); } });
   // The fixture predates 3 Dec's recorded units; a run today records them (invariant 11).
   const rec3 = { ...rec, tobler_run: { ...rec.tobler_run, presentation_crs: { ...rec.tobler_run.presentation_crs, axis_units: "metre" } } };
   const share3 = await shareCode(rec3);

@@ -8,7 +8,9 @@
 import { chromium } from "playwright-core";
 import { readFileSync, mkdirSync } from "node:fs";
 import { encodeRun, slimRun } from "../js/share.js";
-import { fakeEpsg, CS_EN_M } from "../test/fake-epsg.mjs";
+import { offline } from "../test/epsg-offline.mjs";
+import { loadSnapshot } from "../js/epsgsnapshot.js";
+const CS_EN_M = (await loadSnapshot()).records["CoordRefSystem/27700"].CoordSys;
 import { axisUnitsOf } from "../js/presentation.js";
 
 const ONLY = process.argv[2] && !process.argv[2].startsWith("/") ? process.argv[2] : null;
@@ -16,7 +18,7 @@ const CHROME = process.argv.find((a, i) => i >= 2 && a.startsWith("/")) || "/usr
 const ROOT = new URL("..", import.meta.url).pathname;
 const OUT = "/tmp/tobler-fixtures"; mkdirSync(OUT, { recursive: true });
 const runs = JSON.parse(readFileSync(ROOT + "test/fixtures/runs/index.json", "utf8")).filter((r) => !ONLY || r.slug === ONLY);
-const epsg = fakeEpsg();
+const epsg = offline();
 const BLANK = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#ffffff" } }] };
 const results = [];
 const check = (ok, what) => { results.push(`${ok ? "PASS" : "FAIL"} ${what}`); console.log(results.at(-1)); };

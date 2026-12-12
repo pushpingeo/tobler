@@ -33,7 +33,6 @@ export async function crossCheck({ points, nativeCrs, grids, epsg, proj4 = null 
   const proj = P(ellipsoidalOf(def.projection), def.projection);
   let toWgs = null, operation = null;
   if (def.base !== 4326) {
-    if (!epsg) return { error: "The EPSG registry isn't connected, so the transformation can't be chosen." };
     const geo = createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).presentationGeodesy;
     const r = await geo.reach({ code: def.code, lonlat: points[0].wgs84 });
     if (r.error) return { error: String(r.error) };

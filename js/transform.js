@@ -23,6 +23,9 @@ export const METHODS = {
   9605: { kind: "abridged_molodensky", domain: "geog2D" },
 };
 export const canApply = (methodCode) => Object.prototype.hasOwnProperty.call(METHODS, +methodCode);
+// Grid files Tobler holds, by the file name the EPSG record gives (ParamValueFileRef). None yet: step 3 adds OSTN15.
+export const GRIDS = {};
+export const gridHeld = (file) => !!file && Object.prototype.hasOwnProperty.call(GRIDS, file);
 
 const D2R = Math.PI / 180;
 const AS2R = Math.PI / (180 * 3600);

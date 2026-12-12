@@ -129,7 +129,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
   }
   async function siteFromFile(args, desk) {
     const o = await open(desk, { words: args.words || "" });
-    const geodesy = epsg ? createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).fileGeodesy : null;
+    const geodesy = createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).fileGeodesy;
     const given = decodeFiles(args.files);
     let file = given ? await readFiles(given, { geodesy }) : desk.file || null;
     if (!file) throw new Error("No file has been sent. Pass the site's file in files (GeoJSON or KML as text; a zip, KMZ or shapefile parts as base64).");
