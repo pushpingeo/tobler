@@ -151,22 +151,26 @@ function boxesTouch([w, s, e, n], ext) {
   const spans = ew <= ee ? [[ew, ee]] : [[ew, 180], [-180, ee]];
   return spans.some(([a, b]) => a <= e && b >= w);
 }
-// The outline's edges, kept once per outline and query band: ray casting needs only edges whose latitudes reach the
-// query's, so a 45,000-vertex outline costs a site a few hundred edges.
+// The outline's edges that reach the query's latitudes, bucketed into latitude bands, so ray casting a vertex reads only
+// the edges of its own band: a 45,000-vertex outline costs each vertex a handful of edges.
 function edgesOf(g, [, s, , n]) {
   const polys = g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : [];
-  const out = [];
+  const all = [];
   for (const rings of polys) for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const a = ring[j], b = ring[i];
     if (Math.max(a[1], b[1]) < s || Math.min(a[1], b[1]) > n) continue;
-    out.push([a[0], a[1], b[0], b[1]]);
+    all.push([a[0], a[1], b[0], b[1]]);
   }
-  return out;
+  const N = Math.max(1, Math.min(1024, Math.ceil(all.length / 8))), h = (n - s) / N || 1;
+  const bands = Array.from({ length: N }, () => []);
+  const band = (y) => Math.max(0, Math.min(N - 1, Math.floor((y - s) / h)));
+  for (const e of all) for (let k = band(Math.min(e[1], e[3])), K = band(Math.max(e[1], e[3])); k <= K; k++) bands[k].push(e);
+  return { all, bands, band, some: (f) => all.some(f) };
 }
 // Even-odd over every ring of every part (EPSG's parts don't overlap), so holes and islands both count.
 function insideEdges([x, y], edges) {
   let inside = false;
-  for (const [xj, yj, xi, yi] of edges) if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  for (const [xj, yj, xi, yi] of edges.bands[edges.band(y)]) if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   return inside;
 }
 // How far each point outside lies from the outline, for every outside vertex (geodesist's review: a sample could miss
@@ -215,14 +219,30 @@ export function helmertMarginKm(ext) {
 }
 // Every vertex against one area of use: box first, then the outline.
 // { inside, outside, max_outside_km, beyond_margin, margin_km, checked_by }.
+// Outlines that cross the antimeridian run past ±180° (EPSG writes Alaska's to -192°): a point is tried at its own
+// longitude and shifted by 360° into the outline's range.
+function lonRange(g) {
+  let lo = Infinity, hi = -Infinity;
+  const walk = (c) => { if (typeof c[0] === "number") { lo = Math.min(lo, c[0]); hi = Math.max(hi, c[0]); } else c.forEach(walk); };
+  walk(g.coordinates);
+  return [lo, hi];
+}
 export function coverage(pts, ext, outline, marginKm = helmertMarginKm(ext)) {
-  const qbox = boxOfPoints(pts);
+  const [lo, hi] = outline ? lonRange(outline) : [-180, 180];
+  const wrap = (p) => (p[0] > hi && p[0] - 360 >= lo ? [p[0] - 360, p[1]] : p[0] < lo && p[0] + 360 <= hi ? [p[0] + 360, p[1]] : p);
+  const q = outline ? pts.map(wrap) : pts;
+  const qbox = boxOfPoints(q);
   const edges = outline ? edgesOf(outline, qbox) : null;
+  // Fast path: no edge of the outline crosses the data's box, so every vertex is on the same side; test one.
+  const crossing = edges && edges.some(([x1, y1, x2, y2]) => Math.max(x1, x2) >= qbox[0] && Math.min(x1, x2) <= qbox[2] && Math.max(y1, y2) >= qbox[1] && Math.min(y1, y2) <= qbox[3]);
   let inside = 0;
   const out = [];
-  for (const p of pts) {
-    const ok = inBox(p, ext) && (!edges || insideEdges(p, edges));
-    if (ok) inside++; else out.push(p);
+  if (edges && !crossing && q.length > 1) {
+    const ok = inBox(pts[0], ext) && insideEdges(q[0], edges) && pts.every((p) => inBox(p, ext));
+    if (ok) inside = q.length; else out.push(...q);
+  } else for (let i = 0; i < q.length; i++) {
+    const ok = inBox(pts[i], ext) && (!edges || insideEdges(q[i], edges));
+    if (ok) inside++; else out.push(q[i]);
   }
   const far = out.length ? outsideDistances(out, outline, ext, marginKm) : { max_outside_km: null, beyond_margin: false };
   return { inside, outside: out.length, ...far, margin_km: Math.round(marginKm * 10) / 10, checked_by: outline ? "area-of-use outline" : "bounding box only (outline not available)" };
@@ -404,6 +424,19 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
 
   // What to do with data in EPSG:source at lonlat, as the skill's section 4 says, all in code: no change needed,
   // a transformation chosen and ready to apply, or a decision for the person (the analyst asks). For site files.
+  // Every point of the data against a prepared operation's area of use, by its method's rule (R1).
+  async function areaCheck(prep, lonlats) {
+    const ext = prep.extent;
+    if (!ext) return { ok: true };
+    const g = await outlineReader()(ext.Code);
+    const grid = GRID_METHODS.has(+prep.mcode);
+    const c = coverage(lonlats, ext, g, grid ? 0 : helmertMarginKm(ext));
+    if (!c.outside) return { ok: true, c };
+    if (grid || c.beyond_margin) {
+      return { ok: false, c, error: `${c.outside} of ${lonlats.length} point${lonlats.length > 1 ? "s" : ""} ${c.outside > 1 ? "lie" : "lies"} outside EPSG:${prep.rec.Code}'s area of use (${ext.Name})${grid ? "; a grid transformation is never applied off its area" : `, more than ${c.margin_km} km beyond it`}, so it isn't applied. Call transformation_options for these coordinates.` };
+    }
+    return { ok: true, c, near: true };
+  }
   // How transformation_options chose, onto the operation's record.
   const withChoice = (record, r) => {
     const o = (r.options || []).find((x) => x.code === r.chosen);
@@ -420,11 +453,13 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
     if (prep.error) return { kind: "ask", source: r.source, why: prep.error, recommended: r.recommended, options };
     return { kind: "apply", source: r.source, apply: prep.apply, operation: withChoice(prep.record, r), why: r.why, options };
   }
-  // One the person chose (from the options, or any applicable code between the same CRSs).
-  async function useOperation({ source, operation }) {
+  // One the person chose (from the options, or another applicable code between the same CRSs), tested against the
+  // data's vertices (R1) like any other: a code whose area doesn't hold them is refused, whoever brought it.
+  async function useOperation({ source, operation, vertices }) {
     const base = await baseOf(source);
     const prep = await prepareOperation(+operation, base.base, 4326);
     if (prep.error) throw new Error(prep.error);
+    if (vertices?.length) { const area = await areaCheck(prep, uniqueVertices(vertices)); if (!area.ok) throw new Error(area.error); }
     return { kind: "apply", source: base, apply: prep.apply, operation: { ...prep.record, rule: "person" } };
   }
   async function baseOf(c) {
@@ -466,6 +501,9 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
 
       const prep = await prepareOperation(op, src, tgt);
       if (prep.error) return prep;
+      // R1 again, for these points: an operation offered at one place isn't applied at another outside its area.
+      const area = await areaCheck(prep, pts.map(([la, lo]) => [lo, la]));
+      if (!area.ok) return { error: area.error, applied: false };
       const { rec, mcode, from, to, reverse, version, extent } = prep;
       const out = prep.apply(pts);
       const Eout = reverse ? from.E : to.E;
@@ -484,7 +522,7 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
       const outside = rows.filter((r) => r.outside_area_of_use).length;
       const domain = METHODS[mcode].domain;
       const operationRec = {
-        code: op, name: rec.Name, method: rec.Method?.Name, method_code: mcode, accuracy_m: typeof rec.Accuracy === "number" ? rec.Accuracy : null,
+        code: op, name: rec.Name, method: rec.Method?.Name, method_code: mcode, accuracy_m: accuracyOf(rec.Accuracy),
         direction: reverse ? "reverse" : "forward", version: rec.CoordTfmVersion || null,
         area_of_use: extent ? extent.Name : rec.Usage?.[0]?.Extent?.Name || null,
       };
@@ -597,7 +635,8 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
         // R1 by method: a grid is hard (a vertex off the grid is outside, never a zero shift); a Helmert is smooth
         // beyond its approximate extent, so a few vertices just outside are applied and recorded.
         let contains = false;
-        if (c && c.outside === 0) contains = true;
+        // A grid operation's area is decided on its outline: on a box alone it doesn't count as covering.
+        if (c && c.outside === 0 && !(grid && c.checked_by !== "area-of-use outline")) contains = true;
         else if (c && !grid && !c.beyond_margin && c.max_outside_km != null) contains = "near";
         const acc = accuracyOf(d.Accuracy);
         return {

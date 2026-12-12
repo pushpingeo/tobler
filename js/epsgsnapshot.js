@@ -56,6 +56,21 @@ export function roundOutline(g) {
   return { type: g.type, coordinates: r(g.coordinates) };
 }
 
+// A page lists its data files' versioned addresses in <script id="asset-versions"> (scripts/stamp.mjs).
+export function stampedUrl(u) {
+  if (typeof document === "undefined") return null;
+  let map = null;
+  try { map = JSON.parse(document.getElementById("asset-versions")?.textContent || "null"); } catch { map = null; }
+  if (!map) return null;
+  const rel = u.pathname.slice(new URL("../", import.meta.url).pathname.length);
+  return map[rel] ? new URL(map[rel], document.baseURI) : null;
+}
+async function fetchJson(u) {
+  const r = await fetch(u);
+  if (!r.ok) throw new Error(`${u.pathname} couldn't be read (${r.status}).`);
+  return r.json();
+}
+
 const served = new WeakMap();
 // "pinned" or "live" for a record the pinned registry returned (undefined for anything else).
 export const servedFrom = (rec) => (rec && typeof rec === "object" ? served.get(rec) : undefined);
@@ -65,8 +80,10 @@ let loaded = null;
 export function loadSnapshot(base = new URL("../data/ref/epsg/", import.meta.url)) {
   if (loaded) return loaded;
   loaded = (async () => {
-    const read = async (name) => {
+    const read = async (name, v) => {
       const u = new URL(name, base);
+      // A page's stamped address (its asset-versions map), else the copy's version on the outline files.
+      if (u.protocol !== "file:") { const s = stampedUrl(u); if (s) return fetchJson(s); if (v) u.searchParams.set("v", v); }
       if (u.protocol === "file:") { const { readFile } = await import("node:fs/promises"); return JSON.parse(await readFile(u, "utf8")); }
       const r = await fetch(u);
       if (!r.ok) throw new Error(`The pinned EPSG copy couldn't be read (${r.status}).`);
@@ -76,7 +93,7 @@ export function loadSnapshot(base = new URL("../data/ref/epsg/", import.meta.url
     const outlines = new Map();
     return {
       version: index.version, records: index.records, outlineCodes: new Set(index.outlines),
-      outline: (c) => { if (!outlines.has(c)) outlines.set(c, read(`extent-${c}.json`)); return outlines.get(c); },
+      outline: (c) => { if (!outlines.has(c)) outlines.set(c, read(`extent-${c}.json`, index.version.name)); return outlines.get(c); },
     };
   })();
   loaded.catch(() => { loaded = null; });
@@ -89,7 +106,7 @@ export function loadPractice(url = new URL("../catalogue/geodesy-practice.json",
   if (practice) return practice;
   practice = (async () => {
     if (url.protocol === "file:") { const { readFile } = await import("node:fs/promises"); return JSON.parse(await readFile(url, "utf8")); }
-    const r = await fetch(url);
+    const r = await fetch(stampedUrl(url) || url);
     if (!r.ok) throw new Error(`Tobler's geodesy practice couldn't be read (${r.status}).`);
     return r.json();
   })();

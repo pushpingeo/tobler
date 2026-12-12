@@ -13,7 +13,7 @@
     [26703, 26722, "NAD27 / UTM zones 3N to 22N"]
   ],
   "targets": [4326, 4258, 7844, 4283, 4269],
-  "grids_held": [],
+  "grids_held": [7710],
   "regions": {
     "about": "Boxes [west, south, east, north] used only to decide which operations' outlines to keep; the chooser always tests the real outline.",
     "uk-ie-north-sea": [-16, 48, 12, 72],

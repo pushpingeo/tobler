@@ -222,6 +222,12 @@ await test("a datum the registry can't be matched to waits for the person; so do
   const f = await readFiles(shp("redline"), { geodesy: down });
   assert.match(f.layers[0].crs.pending.why, /couldn't be read \(EPSG answered 503\)/);
   assert.match(f.layers[0].crs.how, /needs a decision.*no datum shift/);
+  // Drawn unshifted, as the card says: about 100 m from the shifted position, never proj4's own or the .prj's shift.
+  const off = metres(f.features[0].geometry.coordinates[0][0], osgbToWgs84(300200, 677400));
+  assert.ok(off > 50 && off < 200, `${off} m from the shifted position`);
+  // The person's pick is held to its area of use like any other choice (architect's review): England's 1196 for a
+  // Linlithgow file is refused.
+  await assert.rejects(() => resolveLayer(f, "redline", "1196", { geodesy }), /outside EPSG:1196's area of use/);
   assert.throws(() => placesFromFile(f, {}), (e) => e.needs_decision === true);
 });
 

@@ -59,17 +59,44 @@ await t("geometry helpers: point in polygon with holes; boxes across the antimer
   assert.equal(coverage([[5, 5]], box(0, 0, 10, 10), null).checked_by, "bounding box only (outline not available)");
 });
 
+await t("an outline across the antimeridian: Attu (173°E) is inside Alaska's, the open sea at 174°W isn't", async () => {
+  const { loadSnapshot } = await import("../js/epsgsnapshot.js");
+  const s = await loadSnapshot();
+  const code = [...s.outlineCodes].find((c) => /Alaska/.test(s.records[`Extent/${c}`]?.Name || "") && s.records[`Extent/${c}`].BoundingBoxWestBoundLongitude > s.records[`Extent/${c}`].BoundingBoxEastBoundLongitude);
+  assert.ok(code, "an Alaska extent that crosses the antimeridian is pinned");
+  const e = s.records[`Extent/${code}`], g = await s.outline(code);
+  assert.equal(coverage([[173.2, 52.9]], e, g, 0).inside, 1, `Attu in ${e.Name}`);
+  assert.equal(coverage([[-174.0, 40.0]], e, g, 0).inside, 0);
+});
+
+await t("a grid operation whose outline isn't held never counts as covering on its box alone", async () => {
+  const r = await tools().transformation_options({ source: "4269", at: "-77,39" });
+  assert.ok(!r.options.some((o) => o.grid_file), r.options.map((o) => o.code).join(","));
+  assert.equal(r.chosen, 1188);
+});
+
+await t("50,000 vertices across a sector boundary are tested within a few seconds (the main thread on a desktop)", async () => {
+  const pts = Array.from({ length: 50000 }, (_, i) => [1 + (i % 500) * 0.006, 56 + Math.floor(i / 500) * 0.04]); // UK into Norway
+  const t0 = Date.now();
+  const r = await tools().transformation_options({ source: "4230", vertices: pts });
+  const ms = Date.now() - t0;
+  assert.ok(r.listed > 0);
+  assert.ok(ms < 8000, `${ms} ms`);
+  console.log(`    (${ms} ms for 50,000 vertices)`);
+});
+
 await t("999 is an unknown accuracy, never 999 m", () => {
   assert.equal(accuracyOf(999), null);
   assert.equal(accuracyOf(2), 2);
   assert.equal(accuracyOf(null), null);
 });
 
-await t("Linlithgow (British National Grid): 1314 chosen; OSTN15 (7710) best but a grid file; superseded 5339 last", async () => {
+await t("Linlithgow (British National Grid): 1314 chosen; OSTN15 (7710) best but a grid file; OSTN02 (5339) not counted", async () => {
   const r = await tools().transformation_options({ source: "27700", target: "4326", at: LINLITHGOW });
   assert.equal(r.source.given, 27700);
   assert.equal(r.source.base, 4277);
-  assert.deepEqual(codes(r), [7710, 1314, 1198, 1195, 5339]);
+  // 5339 (OSTN02, superseded by 7710) is a grid whose outline Tobler doesn't hold: never covering on a box alone.
+  assert.deepEqual(codes(r), [7710, 1314, 1198, 1195]);
   assert.equal(r.recommended, 7710);
   assert.equal(r.chosen, 1314);
   assert.equal(r.rule, "ranked");
@@ -77,7 +104,7 @@ await t("Linlithgow (British National Grid): 1314 chosen; OSTN15 (7710) best but
   assert.match(r.why, /needs a grid file Tobler doesn't hold/);
   assert.equal(r.options[0].can_apply, false);
   assert.match(r.options[0].grid_file, /OSTN15/);
-  assert.equal(r.options.at(-1).superseded_by.code, 7710, "R5: superseded only after every current one");
+  assert.ok(r.not_covering.some((x) => /OSGB36 to WGS 84 \(7\)/.test(x)));
   assert.ok(r.not_covering.some((x) => /England/.test(x)), "England's transformation is outside Scotland's outline");
   assert.equal(r.listed, 9);
   assert.ok(r.outlines_checked > 0);
@@ -126,9 +153,10 @@ await t("ED50 offshore by sector (Rob, 12 Dec): UK, NL, DK → 1311; Norway → 
     assert.equal(r.practice.id, id, lonlat);
     assert.match(r.why, /Tobler's practice/);
   }
-  // North of 62°N the superseded 1590 and 1450 state 0.5 m; the current 1612 wins (and is the practice).
+  // North of 62°N the superseded 1590 and 1450 state 0.5 m; they're grid methods Tobler doesn't hold, and superseded;
+  // the current 1612 wins (and is the practice).
   const no = await at("2,63");
-  assert.ok(no.options.find((o) => o.code === 1590)?.superseded_by);
+  assert.ok(!codes(no).includes(1590) && !codes(no).includes(1450));
   // Onshore (Germany, 10°E 50°N) no practice row applies: ranked.
   const on = await at("10,50");
   assert.equal(on.rule, "ranked");

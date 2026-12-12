@@ -145,7 +145,7 @@ const sizeOf = (kind, geometry) => {
 // The person's answer to a layer waiting for a decision: an EPSG transformation code (one of the options, or another
 // between the same CRSs that can be applied here), or "none" (use it with no datum shift, flagged). Converts that
 // layer's features again from the file's own coordinates.
-export async function resolveLayer(file, layerName, choice, { geodesy = null } = {}) {
+export async function resolveLayer(file, layerName, choice, { geodesy = defaultGeodesy() } = {}) {
   const { proj4 } = await load();
   const layer = file?.layers.find((l) => l.name === layerName) || (file?.layers.length === 1 ? file.layers[0] : null);
   if (!layer) throw new Error(`No layer called "${layerName}" in the file.`);
@@ -158,8 +158,10 @@ export async function resolveLayer(file, layerName, choice, { geodesy = null } =
     crs = { name: layer.crs.name, epsg: layer.crs.epsg, datum: "as WGS 84, unshifted", accuracy_m: null, chosen_by: "the person",
       how: `${layer.crs.name}: used with no datum transformation, as you chose. Positions could be out by tens to hundreds of metres`, warning: "no datum shift applied (the person's choice)" };
   } else {
-    if (!geodesy || !layer.crs.epsg) throw new Error("The EPSG registry isn't available here, so only \"none\" can be chosen.");
-    const pl = await geodesy.useOperation({ source: layer.crs.epsg, operation: choice });
+    if (!layer.crs.epsg) throw new Error("The file's coordinate system has no EPSG code, so only \"none\" can be chosen.");
+    // Every vertex of the layer on its own datum, so the person's choice is held to its area of use too (R1).
+    const vertices = file.features.filter((x) => x.layer === layer.name).flatMap((f) => coordsOf(mapCoords(f.raw, projOnly)));
+    const pl = await geodesy.useOperation({ source: layer.crs.epsg, operation: choice, vertices });
     const o = pl.operation;
     convert = (g) => applyGeographic(mapCoords(g, projOnly), pl.apply);
     crs = { name: layer.crs.name, epsg: layer.crs.epsg, datum: pl.source.base_name, accuracy_m: o.accuracy_m, transformation: o, chosen_by: "the person",
@@ -303,7 +305,13 @@ export async function readFiles(files, { geodesy = defaultGeodesy() } = {}) {
           }
         }
       }
-      if (crs.pending) crs.how = `${crs.name}: needs a decision before it can be used. ${crs.pending.why} Shown for now on its own datum, with no datum shift`;
+      if (crs.pending) {
+        // Drawn on its own datum, unshifted, as the card says: never with a shift proj4 knows from its own tables or a
+        // .prj's TOWGS84 (architect's review, 12 Dec).
+        const projOnly2 = crsText ? projectionOnly(proj4, crsText) : null;
+        if (projOnly2) geoms = raws.map((g2) => mapCoords(g2, projOnly2));
+        crs.how = `${crs.name}: needs a decision before it can be used. ${crs.pending.why} Shown for now on its own datum, with no datum shift`;
+      }
     }
     // Every coordinate converted (2D: heights and measures are dropped); anything off the Earth is left out.
     let bad = 0;

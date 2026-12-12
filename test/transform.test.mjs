@@ -113,16 +113,27 @@ await t("transform: reverse when asked the other way; Coordinate Frame with mill
   const r = await T().transform({ operation: "1311", source: "4326", target: "4230", points: [[57.5, 1.75]] });
   assert.equal(r.operation.direction, "reverse");
   near(r.points[0].output.lat, 57.500639514, 2e-8, "lat");
-  const b = await T().transform({ operation: "15929", source: "4313", target: "4326", points: [[50.8, 4.35], [60, 120]] });
-  near(b.points[1].output.lat, 59.998073368, D, "BD72 lat"); near(b.points[1].output.lon, 120.00197117, D, "BD72 lon");
+  // Far outside Belgium (a GIGS-style point at 60°N 120°E): refused, not applied with a warning (R1 in transform).
+  const far = await T().transform({ operation: "15929", source: "4313", target: "4326", points: [[50.8, 4.35], [60, 120]] });
+  assert.equal(far.applied, false);
+  assert.match(far.error, /1 of 2 points lies outside EPSG:15929's area of use .* more than [\d.]+ km beyond it/);
+  // Just over the border into Germany (within the margin): applied, and flagged point by point.
+  const b = await T().transform({ operation: "15929", source: "4313", target: "4326", points: [[50.8, 4.35], [50.6, 6.3]] }); // about 3 km into Germany
+  assert.equal(b.applied, true);
   assert.equal(b.points[0].outside_area_of_use, undefined);
-  assert.equal(b.points[1].outside_area_of_use, true); // GIGS-style point far outside Belgium
+  assert.equal(b.points[1].outside_area_of_use, true);
   assert.match(b.warning, /1 of 2 points? lies? outside the operation's area of use \(Belgium - onshore\)/);
 });
 
 await t("transform: refuses what it can't do honestly (not offered, grid, wrong pair, places already in WGS 84, projected numbers)", async () => {
   assert.match((await T0().transform({ operation: "1311", source: "4230", points: [[57, 2]] })).error, /wasn't offered in this conversation/);
   assert.match((await T().transform({ operation: "1133", source: "4230", points: [[57, 2]] })).error, /wasn't offered/, "1133 covers Europe onshore, not the well");
+  // Offered at one place, refused at another outside its area (architect's review): 1613 for Norway, not Madrid.
+  const no = T0();
+  await no.transformation_options({ source: "4230", lonlat: [3, 58.5] });
+  const madrid = await no.transform({ operation: "1613", source: "4230", points: [[40.4, -3.7]] });
+  assert.equal(madrid.applied, false);
+  assert.match(madrid.error, /outside EPSG:1613's area of use/);
   assert.match((await T().transform({ operation: "7710", source: "4277", points: [[57, -2]] })).error, /can't be applied here/);
   assert.match((await T().transform({ operation: "1311", source: "4277", points: [[57, 2]] })).error, /runs between EPSG:4230/);
   assert.match((await T().transform({ operation: "1311", source: "4230", at: "C9" })).error, /isn't coordinates the person typed/);

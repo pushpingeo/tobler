@@ -24,7 +24,9 @@ const PAGES = [
 const FETCHED_DIRS = ["skills", "catalogue", "data/ref", "data/voice"];
 // The towns layer's 800 cells (scripts/build-towns.mjs) aren't listed: each holds its own country names, so a cell
 // cached for a few minutes past a rebuild still reads right, and listing them would add ~50 KB to every page.
-const UNSTAMPED = /^data\/ref\/towns\/(?!index\.json)/;
+// The pinned EPSG copy's outlines (data/ref/epsg/extent-*.json) likewise: js/epsgsnapshot.js fetches them with the
+// copy's own registry version, so a rebuilt copy's outlines are never read from a stale cache.
+const UNSTAMPED = /^data\/ref\/towns\/(?!index\.json)|^data\/ref\/epsg\/extent-/;
 const FETCHED_EXT = /\.(json|md)$/;
 
 const hash = (rel) => createHash("sha1").update(readFileSync(join(root, rel))).digest("hex").slice(0, 8);
