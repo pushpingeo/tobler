@@ -8,7 +8,7 @@ import { candidate } from "./gazetteer.js";
 import { classifyLicence, LICENCE_NOTE, licenceBlock } from "./licence.js";
 import { themeFor, TOPIC_IDS } from "./findings.js";
 import { nearestKm } from "./nearness.js";
-import { relationFields, isOnSite } from "./relation.js";
+import { relationFields, isOnSite, siteAccuracy, accuracyOf, combinedAccuracy } from "./relation.js";
 import { minOf } from "./arrays.js";
 import { filterKeeps } from "./layerfilter.js";
 import { isProperFrom } from "./identity.js";
@@ -333,7 +333,7 @@ export function createDataTools(host) {
     // where the layer couldn't answer.
     // name_suffix (run-only): words after a name from the name field, so a bare name says what it is ("South West
     // Hampshire" → "South West Hampshire Green Belt"; MHCLG's GB_Name is the Green Belt's urban core).
-    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, name_missing = null, limit = 100, collect = null, filter = null, close_in = null, query = null, no_data = null, name_suffix = null, precision_m = null }) {
+    async get_data({ dataset, place, within_km, name, days, theme, fields = [], name_field = null, name_missing = null, limit = 100, collect = null, filter = null, close_in = null, query = null, no_data = null, name_suffix = null, precision_m = null, accuracy_m = null }) {
       const lim = Math.max(1, Math.min(500, +limit || 100));
       const d = datasets.get(String(dataset).trim().toUpperCase());
       if (!d) throw new Error(`"${dataset}" isn't a dataset id from find_data in this conversation. Use find_data first.`);
@@ -437,7 +437,9 @@ export function createDataTools(host) {
         const around = aroundSiteKm2(siteKm2, f.geometry, dist);
         if (around) { c.around_site = true; c.area_km2 = Math.round(around); }
         // How it sits against the site: on it, crossing its edge, next to it (js/relation.js). Sites with an outline.
-        else Object.assign(c, relationFields(p.feature.geometry, f.geometry, dist));
+        // Held to both shapes' positional accuracy (Rob, 12 Dec 2026): a feature only within the band at the edge is on
+        // the edge, not on the site (accuracy_m: a binding's stated figure; none yet, so Tobler's default).
+        else Object.assign(c, relationFields(p.feature.geometry, f.geometry, dist, { accuracy: combinedAccuracy(siteAccuracy(p.origin), accuracyOf(accuracy_m, "the layer's binding")) }));
         // precision_m (run-only, 10 Dec): the binding's, on each finding as OpenStreetMap's rows carry it, so a flag's place
         // words hold a near distance to it as the check's line does (Ravenscraig: the check said "within 150 m", the flag 100 m).
         if (precision_m > 0) c.precision_m = precision_m;

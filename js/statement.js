@@ -23,6 +23,9 @@ export const REASONS = {
   no_check: "no standard check yet",
 };
 
+// On the edge within positional accuracy (js/relation.js; Rob, 12 Dec 2026): not on the site and not cleared.
+export const edgeWords = (e) => `at the edge, within positional accuracy of about ${e.within_m} m, so not clear whether on the site`;
+
 // What a check's answer says, as values. kind: not_checked, value, classes, irz, inside, count.
 export function statementOf(r = {}) {
   const query = checkCompleteness(r.sources || []);
@@ -37,18 +40,18 @@ export function statementOf(r = {}) {
     // far; a run before 8 Dec marks only a site it couldn't settle.
     // Per class (Fable: a class from a whole source isn't the sample's because another source was capped).
     const sampled = (c) => (r.near_sampled ? !!c.sampled && !(r.whole_within_km != null && c.nearest_km != null && c.nearest_km <= r.whole_within_km + 1e-9) : !!r.on_site_unclear);
-    return { ...common, kind: "classes", search_area: !!r.search_area, reach_km: r.reach_km, none: r.state === "none", unclear: !!r.on_site_unclear, ...(r.whole_within_km != null ? { whole_within_km: r.whole_within_km } : {}),
+    return { ...common, kind: "classes", search_area: !!r.search_area, reach_km: r.reach_km, none: r.state === "none", unclear: !!r.on_site_unclear, ...(r.on_edge ? { on_edge: r.on_edge } : {}), ...(r.whole_within_km != null ? { whole_within_km: r.whole_within_km } : {}),
       on: (r.classes || []).filter((c) => c.on_site).map((c) => ({ label: c.label, coverage: c.coverage || null })),
       near: (r.classes || []).filter((c) => !c.on_site).map((c) => ({ label: c.label, nearest_km: c.nearest_km, ...(sampled(c) ? { sampled: true } : {}) })) };
   }
   if (r.irz) return { ...common, kind: "irz", inside: !!r.inside, consult: r.inside ? r.irz.filter((x) => x.consult).map((x) => x.category.toLowerCase()) : [] };
   const reach = { reach_km: r.reach_km, reach_wanted_km: r.reach_wanted_km || null, search_area: !!r.search_area };
   if (r.answer === "inside") {
-    return { ...common, ...reach, kind: "inside", inside: !!r.inside, next_to: r.next_to || null, zones: r.zones || 0, name: r.nearest?.name || null,
+    return { ...common, ...reach, kind: "inside", inside: !!r.inside, ...(r.on_edge ? { on_edge: r.on_edge } : {}), next_to: r.next_to || null, zones: r.zones || 0, name: r.nearest?.name || null,
       around: !!r.nearest?.around, share: r.site_share == null || r.nearest?.around ? null : r.site_share, ...(r.policy?.length ? { policy: r.policy } : {}) };
   }
   return { ...common, ...reach, kind: "count", none: r.state === "none", only_partial: !!r.only_partial, partial: r.partial || null,
-    count: r.count, at_least: !!r.capped, bands: r.bands || [], bands_imperial: r.bands_imperial || null, adjacent: r.adjacent || 0,
+    count: r.count, at_least: !!r.capped, bands: r.bands || [], bands_imperial: r.bands_imperial || null, adjacent: r.adjacent || 0, ...(r.on_edge ? { on_edge: r.on_edge } : {}),
     around: r.around || 0, nearest: r.nearest || null, presence: r.presence || [],
     // A found check whose counted layers sent only a sample (a network beside it is present): the counted part isn't
     // checked, and says so (Fable, finished step; invariant 12).
@@ -70,6 +73,7 @@ function presenceWords(p, st, km, { short = false, units = "metric" } = {}) {
   const sample = !p.at_least ? "" : p.whole_within_km != null ? `; beyond ${km(p.whole_within_km)} only a sample came back` : " in the sample that came back";
   if (short) {
     if (p.on_site) return `${p.name} on the site${share}`;
+    if (p.on_edge && !st.search_area) return `${p.name} ${edgeWords(p.on_edge)}`;
     if (bands) return `${p.name} present ${bands}${sample}${near ? `, ${near}` : ""}`;
     return `${p.name} present${p.at_least ? " (only a sample came back)" : ""}${near ? `, ${near}` : ""}`;
   }
@@ -81,6 +85,8 @@ function presenceWords(p, st, km, { short = false, units = "metric" } = {}) {
     // On the site and nowhere else in reach: an absence only where the answer was whole that far.
     return `${onSite}${share}; ${p.at_least && !(p.whole_within_km >= st.reach_km - 1e-9) ? "elsewhere, none in the sample that came back" : `not present elsewhere within ${reach}`}. ${why}`;
   }
+  const edge = p.on_edge && !st.search_area ? `${edgeWords(p.on_edge)}; ` : "";
+  if (edge && !p.on_site) return `${edge}present ${bands || (reach ? `within ${reach}` : "")}${sample}${near ? `; ${near}` : ""}. ${why}`;
   if (bands) {
     if (p.on_site) return `${onSite}${share}; also present ${bands}${sample}. ${why}`;
     return `none ${onSite}${p.at_least && !p.site_clear ? " in the sample that came back" : ""}; present ${bands}${sample}${near ? `; ${near}` : ""}. ${why}`;
@@ -165,7 +171,7 @@ function lineOnly(st, { nearest: withNearest = true, units = "metric", both = fa
     // sample say so. The check's state is unchanged: it found classes nearby.
     const allSampled = st.near.length && st.near.every((c) => c.sampled);
     const near = st.near.map((c) => `${c.label} ${c.nearest_km > 0 ? `at ${km(c.nearest_km)}` : "at the edge"}${c.sampled && !allSampled ? " (in the sample)" : ""}`);
-    return [on.length ? `${where}: ${on.join(", ")}` : st.unclear ? `${where}: not checked (only a sample came back)` : `none ${where}`, near.length ? `nearby${allSampled ? " in the sample" : ""}: ${near.join(", ")}` : null].filter(Boolean).join("; ");
+    return [on.length ? `${where}: ${on.join(", ")}` : st.on_edge ? `${where}: not clear (${st.on_edge.count} ${edgeWords(st.on_edge)})` : st.unclear ? `${where}: not checked (only a sample came back)` : `none ${where}`, near.length ? `nearby${allSampled ? " in the sample" : ""}: ${near.join(", ")}` : null].filter(Boolean).join("; ");
   }
   if (st.kind === "irz") {
     if (!st.inside) return "the site isn't in a risk zone";
@@ -175,6 +181,7 @@ function lineOnly(st, { nearest: withNearest = true, units = "metric", both = fa
   if (st.kind === "inside") {
     // A none from policy, not from a layer (Green Belt in Wales and Northern Ireland): the policy's own words.
     if (!st.inside && st.policy?.length) return st.policy.join("; ");
+    if (!st.inside && st.on_edge) return `not clear: ${st.on_edge.name || "one"} is ${edgeWords(st.on_edge).replace("whether on the site", `whether the ${st.search_area ? "search area" : "site"} is inside it`)}`;
     if (!st.inside) return `the site isn't inside one${st.next_to ? ` (${st.next_to.name} is next to it, ${st.next_to.distance_km > 0 ? km(st.next_to.distance_km) : "touching its edge"})` : ""}`;
     const share = st.share == null ? "" : st.share >= 0.995 ? ", all of it" : st.share >= 0.01 ? `, about ${shareWords(st.share)} of it` : ", under 1% of it";
     return `the ${st.search_area ? "search area" : "site"} is inside ${st.zones > 1 ? `${st.zones} zones, among them ${st.name || "one"}` : st.name || "one"}${st.around ? " (a wide area it lies within)" : ""}${share}`;
@@ -199,6 +206,7 @@ function lineOnly(st, { nearest: withNearest = true, units = "metric", both = fa
   const words = !st.search_area && n && whereWords(n, km);
   const nearest = withNearest && n ? `; nearest ${n.name}${n.around ? " (around the site)" : words ? ` (${words})` : n.distance_km > 0 ? `, ${distanceWords(n, km)}` : ` (${onSite})`}` : "";
   if (st.around) bits.push(`${st.around} around the site`);
+  if (st.on_edge && !st.search_area) bits.push(`${st.on_edge.count} ${edgeWords(st.on_edge)}`);
   return `${st.count}${st.at_least ? "+" : ""} ${where}${bits.length ? ` (${bits.join(", ")})` : ""}${nearest}${also}`;
 }
 
@@ -232,12 +240,14 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
       if (st.on.length) onSite.push({ ...base, line: st.on.map((x) => `${x.label}${x.coverage ? ` (${coverWords(x.coverage)})` : ""}`).join(", ") });
       // Rob (8 Dec): it reads "not checked" on the site, and is listed under not checked for the site, though its state
       // stays found (the gap summary counts states, so it can say one fewer).
+      else if (st.on_edge) onSite.push({ ...base, line: `not clear: ${st.on_edge.count} ${edgeWords(st.on_edge)}` });
       else if (st.unclear) { onSite.push({ ...base, line: "not checked (only a sample came back)" }); notChecked.push({ ...base, why: "on the site: only a sample came back", must: st.must }); }
       for (const x of st.near.filter((y) => y.nearest_km != null)) into(...bandOf(x.nearest_km), { ...base, line: `${x.label}, ${x.nearest_km > 0 ? km(x.nearest_km) : "at the edge"}${x.sampled ? " (in the sample)" : ""}`, nearest_km: x.nearest_km });
       continue;
     }
     if (st.kind === "inside") {
       if (st.inside) onSite.push({ ...base, line: `inside ${st.zones > 1 ? `${st.zones} zones, among them ${st.name || "one"}` : st.name || "one"}${st.share == null ? "" : ` (${st.share >= 0.995 ? "all of it" : st.share >= 0.01 ? `about ${shareWords(st.share)}` : "under 1%"} of the site)`}` });
+      else if (st.on_edge) onSite.push({ ...base, line: lineOnly(st, { units, nearest: false }) });
       else if (st.next_to?.distance_km > 0) into(...bandOf(st.next_to.distance_km), { ...base, line: `${st.next_to.name}, ${km(st.next_to.distance_km)}`, nearest_km: st.next_to.distance_km });
       continue;
     }
@@ -254,9 +264,10 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
       into(b.from_km, b.to_km, { ...base, line: `${floor}${b.count}${has ? `, nearest ${n.name} ${n.precision_m && n.distance_km * 1000 < n.precision_m ? distanceWords(n, km) : `at ${km(n.distance_km)}`}` : ""}${b.from_km === 0 && st.adjacent ? ` (${st.adjacent} next to the site)` : ""}${take()}`, nearest_km: has ? n.distance_km : b.to_km });
     }
     if (st.around) onSite.push({ ...base, line: `${st.around} around the site (a wide area it lies within)` });
+    if (st.on_edge && !st.search_area) onSite.push({ ...base, line: `not clear: ${st.on_edge.count} ${edgeWords(st.on_edge)}` });
     // A network layer present: on the site with its share, or "present" in its nearest's band (Rob, 7 Dec).
     for (const p of st.presence) {
-      if (p.on_site) onSite.push({ ...base, line: presenceWords(p, st, km, { short: true, units }) });
+      if (p.on_site || (p.on_edge && !st.search_area)) onSite.push({ ...base, line: presenceWords(p, st, km, { short: true, units }) });
       const nearW = p.nearest_km > 0 ? distanceWords({ distance_km: p.nearest_km, precision_m: p.precision_m }, km) : "at the edge";
       const beyondClose = (b) => p.at_least && (p.whole_within_km == null || b.from_km >= p.whole_within_km - 1e-9);
       // Present in every band it's in (Rob, 8 Dec), its nearest in the nearest's band; a run before 8 Dec, the nearest's.

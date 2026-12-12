@@ -17,7 +17,7 @@ import { DISCLAIMER } from "./disclaimer.js";
 // The caveat for a screen of something the profile isn't built for, when the profile doesn't give its own words.
 export const OUTSIDE_PROFILE = "A general screen: the method wasn't built for this kind of development, so treat it as a first look.";
 import { aroundSiteKm2 } from "./datatools.js";
-import { relationPart, zonesAtSite, isOnSite } from "./relation.js";
+import { relationPart, zonesAtSite, isOnSite, combinedAccuracy, siteAccuracy, DEFAULT_ACCURACY_M } from "./relation.js";
 import { siteChange } from "./outofdate.js";
 import { runDiff } from "./rundiff.js";
 import { waterDepth, vesselTraffic, seaLines } from "./seavalues.js";
@@ -106,6 +106,17 @@ const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").tr
 
 // The site as screened: a point gets a footprint circle (radius from the asset table: the footprint's own width, which
 // belongs to the place); lines and areas as they are. asset: { footprint_km, label }.
+// How on the site is held to positional accuracy (js/relation.js; Rob, 12 Dec 2026), for the record and the method line.
+export function relationAccuracyRecord(origin) {
+  const sa = siteAccuracy(origin), u = combinedAccuracy(sa);
+  return { site_m: sa.m, site_basis: sa.basis, layer_default_m: DEFAULT_ACCURACY_M, typical_within_m: u.within_m,
+    rule: "on the edge, not on the site, when a feature lies only within the two sources' combined accuracy (√(site² + layer²)) of the edge, either side" };
+}
+export function relationAccuracyWords(origin) {
+  const r = relationAccuracyRecord(origin);
+  return `A feature that lies only within about ${r.typical_within_m} m of the site's edge, either side, is reported as on the edge (not clear whether on the site), not as on it: the positional accuracy of the site (${r.site_m} m, ${r.site_basis}) and of each layer (${r.layer_default_m} m where it states none), combined.`;
+}
+
 export function footprintOf(feature, asset) {
   if (feature.geometry.type !== "Point") return { feature, note: null };
   const f = M.circle(feature.geometry.coordinates, asset.footprint_km, { steps: 48 });
@@ -809,7 +820,7 @@ export async function fetchLayers(run) {
     // already had its 45 s), Overpass gets the quick wait only: the public servers are a fallback, not a dependable
     // second source (30 Nov to 5 Dec they were down whenever the copy failed), and a study shouldn't wait 100 s.
     const patient = !!study;
-    const got = await osmAnswers({ wants: osmWants, site: fp.feature, snapshot, timeoutS: patient ? 50 : 25,
+    const got = await osmAnswers({ wants: osmWants, site: fp.feature, accuracy: combinedAccuracy(siteAccuracy(site.origin)), snapshot, timeoutS: patient ? 50 : 25,
       onOverpass: () => onEvent({ type: "tool_start", name: "openstreetmap", input: { kinds, overpass: true, patient } }),
       query: (q, { copyFailed = false } = {}) => overpassQuery(q, host.fetchFn || globalThis.fetch, host.headers || {}, { patient: patient && !copyFailed }), now });
     for (const [kind, a] of got) {
@@ -1179,11 +1190,12 @@ export async function settleRecord(run) {
       ...(Object.keys(seaVals).length ? { sea: seaVals } : {}),
       ...(elevation ? { elevation: { ...elevation, ...(elevSig ? { significance: elevSig } : {}) } } : {}),
       extent: inside ? "inside" : "around", reach: reachRec, fetched_to_km: reach, assessed_within_km: reach, presentation_crs, measure: M.MEASURE,
-      method: inside
+      relation_accuracy: relationAccuracyRecord(site.origin),
+      method: (inside
         ? `Inside the area only, at the person's request: features inside the area or touching its edge (distance 0), ${M.DISTANCE_WORDS} from WGS84 coordinates; the surroundings weren't fetched. Coordinates WGS84 (EPSG:4326).`
         : searchArea
           ? `The site's outline wasn't found, so it was screened as a search area: features inside it are reported by the share of it they cover (overlay in a Lambert azimuthal equal-area projection centred on it), not as on site; under 10% covered is low confidence, 10% or more isn't capped, and points or lines inside are medium. Distances outside it ${M.DISTANCE_WORDS} from WGS84 coordinates, measured from its edge; each check fetched once, out to its own reach. Coordinates WGS84 (EPSG:4326).`
-          : `Distances ${M.DISTANCE_WORDS} from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326).`,
+          : `Distances ${M.DISTANCE_WORDS} from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326).`) + (searchArea ? "" : ` ${relationAccuracyWords(site.origin)}`),
       flags, checked, data_gaps: [...(Array.isArray(parsed.json?.data_gaps) ? parsed.json.data_gaps.map(String) : []), ...traced.not_raised.map(notRaisedGap)],
       ...(traced.not_raised.length ? { not_raised: traced.not_raised } : {}),
       ...(brought.length ? { brought_in: brought } : {}),

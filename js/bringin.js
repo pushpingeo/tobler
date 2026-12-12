@@ -6,7 +6,7 @@ import * as turf from "./vendor/turf.js";
 import { classifyLicence, licenceBlock } from "./licence.js";
 import { runBand, runFurthest } from "./reach.js";
 import { geometryDistanceKm } from "./datatools.js";
-import { relationFields, relationPart, isOnSite } from "./relation.js";
+import { relationFields, relationPart, isOnSite, combinedAccuracy, siteAccuracy } from "./relation.js";
 import { pickName, tidyName } from "./atlasfeatures.js";
 import * as M from "./measure.js";
 
@@ -187,7 +187,7 @@ export async function offerFor(record, { atlas, catalogue = {}, allow = {}, trus
       let dk;
       try { dk = geometryDistanceKm(site.geometry, f.geometry); } catch { continue; }
       if (dk == null || dk > km + 1e-9) continue;
-      near.push({ name: tidyName(pickName(f.properties || {}) || d.title), distance_km: Math.round(dk * 1000) / 1000, ...relationFields(site.geometry, f.geometry, dk) });
+      near.push({ name: tidyName(pickName(f.properties || {}) || d.title), distance_km: Math.round(dk * 1000) / 1000, ...relationFields(site.geometry, f.geometry, dk, { accuracy: combinedAccuracy(siteAccuracy(record.site?.origin)) }) });
     }
     near.sort((a, b) => a.distance_km - b.distance_km);
     return { near, capped: (got?.returned ?? (got?.features || []).length) >= PREVIEW_LIMIT };

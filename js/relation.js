@@ -25,8 +25,36 @@ import * as M from "./measure.js";
 export const ADJACENT_KM = 0.05;
 export const RELATIONS = ["within", "crosses", "covers", "adjacent", "outside"];
 
-const SLIVER_KM2 = 1e-6; // 1 m²: an overlap smaller than this is a touch, not a crossing
-const ON_EDGE_KM = 1e-6; // 1 mm
+const SLIVER_KM2 = 1e-6; // 1 m²: an overlap smaller than this is a touch, not a crossing (a floor under the band below)
+const ON_EDGE_KM = 1e-6; // 1 mm: likewise, for lines and points
+
+// ---- positional accuracy (Rob, 12 Dec 2026; claude/relation-accuracy-design-2026-12-12.md) ------------------------
+// Whether a feature is on the site is held to how well both shapes' positions are known. Each source's positional
+// accuracy (metres, accuracy_m) is what it states, or Tobler's default where it states nothing: 2 m, the WGS 84
+// ensemble's own uncertainty, a floor rather than a guess at the source's quality. The two combine as
+// √(site² + layer²), rounded up to 0.1 m and never under 1 m. A feature that touches or overlaps the site only within
+// that band of the edge (either side) is "on the edge": its relation stays what the geometry says, it carries
+// on_edge: { within_m, basis }, and it is neither counted on the site nor cleared (Rob: "A").
+// precision_m (a layer's display rule: "within 50 m") is a different question and isn't used here.
+export const DEFAULT_ACCURACY_M = 2;
+const ACC_FLOOR_M = 1;
+// A source's positional accuracy: { m, basis }. given: a figure the source or its transformation states (null when
+// none); what: words for the record ("the site's transformation", "the layer's binding").
+export function accuracyOf(given, what) {
+  return given > 0 ? { m: Math.max(+given, DEFAULT_ACCURACY_M), basis: given >= DEFAULT_ACCURACY_M ? what : `${what}, raised to Tobler's ${DEFAULT_ACCURACY_M} m floor` }
+    : { m: DEFAULT_ACCURACY_M, basis: "not stated: Tobler's default" };
+}
+// A site's positional accuracy from its origin: a typed grid reference's square, a file's or service's transformation;
+// drawn and named sites state nothing.
+export function siteAccuracy(origin = {}) {
+  if (origin?.grid_square_m > 0) return { m: Math.max(+origin.grid_square_m, DEFAULT_ACCURACY_M), basis: `the grid reference's ${origin.grid_square_m} m square` };
+  return accuracyOf(origin?.crs?.accuracy_m ?? null, "the site's transformation");
+}
+// The band either side of the site's edge: { within_m, basis }.
+export function combinedAccuracy(site = accuracyOf(null), layer = accuracyOf(null)) {
+  const m = Math.max(ACC_FLOOR_M, Math.ceil(Math.hypot(site.m, layer.m) * 10) / 10);
+  return { within_m: m, basis: `site ${site.m} m (${site.basis}); layer ${layer.m} m (${layer.basis})` };
+}
 const F = (geometry) => ({ type: "Feature", properties: {}, geometry });
 const geomOf = (x) => (x?.type === "Feature" ? x.geometry : x);
 const walk = (g, f) => {
@@ -55,6 +83,23 @@ function prepareSite(g) {
   s = { g, P, S, km2, edges, box: turf.bbox(F(S)) };
   cache.set(g, s);
   return s;
+}
+
+// The site shrunk by the band (its part deeper than within_m inside the edge), prepared once per site and band; null when
+// nothing of the site is that deep (a strip narrower than twice the band).
+const innerCache = new WeakMap();
+function innerSite(g, withinM) {
+  let m = innerCache.get(g);
+  if (!m) innerCache.set(g, (m = new Map()));
+  if (m.has(withinM)) return m.get(withinM);
+  let inner = null;
+  try {
+    const b = M.buffer(F(g), -withinM / 1000);
+    const ig = b?.geometry;
+    if (ig && ig.coordinates?.length && ig.coordinates.flat(3).length >= 8) inner = prepareSite(ig);
+  } catch { inner = null; }
+  m.set(withinM, inner);
+  return inner;
 }
 
 // Inside the projected site, even-odd over every ring, so a point in a hole is outside.
@@ -157,7 +202,27 @@ const offSite = (base, km, adjacentKm) => ({ ...base, relation: km <= adjacentKm
 
 // site: a (Multi)Polygon geometry or feature in WGS84. feature: any point, line or area geometry or feature.
 // Returns { relation, distance_km, site_km2, ... } (see the top of the file), or null for a shape it can't read.
-export function relationOf(site, feature, { adjacentKm = ADJACENT_KM } = {}) {
+// accuracy (optional): { within_m, basis } from combinedAccuracy. With it, a feature that reaches no deeper than within_m
+// inside the edge, or lies no further than within_m outside it, carries on_edge (see the top of the file).
+export function relationOf(site, feature, { adjacentKm = ADJACENT_KM, accuracy = null } = {}) {
+  const r = relationGeometric(site, feature, { adjacentKm });
+  if (!r || !accuracy?.within_m) return r;
+  return onEdge(site, feature, r, accuracy) ? { ...r, on_edge: { within_m: accuracy.within_m, basis: accuracy.basis } } : r;
+}
+// Whether a feature already related to the site lies only within the band either side of its edge.
+function onEdge(site, feature, r, accuracy) {
+  const bandKm = accuracy.within_m / 1000;
+  if (!ON_SITE.has(r.relation)) return r.distance_km != null && r.distance_km <= bandKm;
+  const sg = geomOf(site), g = geomOf(feature);
+  const inner = innerSite(sg, accuracy.within_m);
+  if (!inner) return true; // nothing of the site lies deeper than the band: anything on it is on the edge
+  const parts = partsOf(g);
+  if (/Point/.test(g.type)) return !parts.some((p) => insidePlane(inner, ...inner.P(p.coordinates)));
+  if (/LineString/.test(g.type)) return !parts.some((p) => lineInside(inner, p.coordinates).inside > ON_EDGE_KM);
+  if (r.relation === "covers") return false; // the site lies wholly inside it: its deep part too
+  return !parts.some((p) => (intersectKm2(inner, walk(p, inner.P)) ?? 1) > SLIVER_KM2);
+}
+function relationGeometric(site, feature, { adjacentKm = ADJACENT_KM } = {}) {
   const sg = geomOf(site);
   if (!isArea(sg)) throw new Error("How a feature sits against the site needs the site's outline: a point or a line has no inside.");
   const g = geomOf(feature);
@@ -241,46 +306,54 @@ export function zonesAtSite(site, zones = []) {
 // ---- for the places that measure features (fetch_features, the OpenStreetMap checks, the offer) ----------------
 
 // precision_m: the layer's, carried with the relation so every reader words a near distance the same way (8 Dec).
-const KEEP = ["site_share", "length_inside_km", "parts", "parts_on_site", "precision_m"];
+const KEEP = ["site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "on_edge"];
 // The relations that put a feature on the site. Adjacent, touching included, isn't on it (Rob, 26 Nov).
 export const ON_SITE = new Set(["within", "crosses", "covers"]);
 // Just the relation fields of a feature, to copy onto another record (a check's nearest, a card row, the map).
 export const relationPart = (f = {}) => Object.fromEntries(["relation", ...KEEP].filter((k) => f[k] != null).map((k) => [k, f[k]]));
-export const isOnSite = (f) => (f?.relation ? ON_SITE.has(f.relation) : f?.distance_km != null && !(f.distance_km > 0));
+// A feature on the edge within positional accuracy isn't on the site (nor cleared: isOnEdge).
+export const isOnSite = (f) => (f?.on_edge ? false : f?.relation ? ON_SITE.has(f.relation) : f?.distance_km != null && !(f.distance_km > 0));
+export const isOnEdge = (f) => !!f?.on_edge;
 
 // The fields a measured feature carries: relation, and the overlap that goes with it. distKm is the distance the
 // caller has already measured, so a feature off the site costs nothing more. {} when the site has no outline (a point:
 // its run measures from the point), or when the shape can't be read.
-export function relationFields(site, geometry, distKm = null) {
+// accuracy (optional): the band from combinedAccuracy; a feature within it either side of the edge carries on_edge.
+export function relationFields(site, geometry, distKm = null, { accuracy = null } = {}) {
   const sg = geomOf(site);
   if (!isArea(sg) || !geometry) return {};
-  if (distKm != null && distKm > ADJACENT_KM) return { relation: "outside" };
-  if (distKm != null && distKm > 0) return { relation: "adjacent" };
+  const edge = accuracy?.within_m && distKm != null && distKm > 0 && distKm <= accuracy.within_m / 1000 ? { on_edge: { within_m: accuracy.within_m, basis: accuracy.basis } } : {};
+  if (distKm != null && distKm > ADJACENT_KM) return { relation: "outside", ...edge };
+  if (distKm != null && distKm > 0) return { relation: "adjacent", ...edge };
   let r;
-  try { r = relationOf(sg, geometry); } catch { return {}; }
+  try { r = relationOf(sg, geometry, { accuracy }); } catch { return {}; }
   if (!r) return {};
   return Object.fromEntries([["relation", r.relation], ...KEEP.filter((k) => r[k] != null && !(k === "site_share" && !r.site_share) && !(k === "length_inside_km" && !r.length_inside_km)).map((k) => [k, r[k]])]);
 }
 
 // One thing in several pieces (a road, a river, patches of homes): its relation as a whole. Pieces of one kind are
 // measured together as one multi-part shape; mixed kinds fall back to the pieces one by one.
-export function relationFieldsAll(site, geometries, distKm = null) {
+export function relationFieldsAll(site, geometries, distKm = null, opts = {}) {
   const gs = geometries.filter((g) => g?.coordinates);
-  if (gs.length <= 1) return relationFields(site, gs[0], distKm);
+  if (gs.length <= 1) return relationFields(site, gs[0], distKm, opts);
   const fam = (g) => g.type.replace(/^Multi/, "");
   const kinds = new Set(gs.map(fam));
   if (kinds.size === 1) {
     const k = [...kinds][0];
     const coords = gs.flatMap((g) => (/^Multi/.test(g.type) ? g.coordinates : [g.coordinates]));
-    const out = relationFields(site, { type: `Multi${k}`, coordinates: coords }, distKm);
+    const out = relationFields(site, { type: `Multi${k}`, coordinates: coords }, distKm, opts);
     // Pieces of one thing aren't "parts" to the person: say how much is on the site, not how many pieces.
     delete out.parts; delete out.parts_on_site;
     return out;
   }
-  const each = gs.map((g) => relationFields(site, g));
+  const each = gs.map((g) => relationFields(site, g, null, opts));
   const on = each.filter((x) => ON_SITE.has(x.relation));
-  if (!on.length) return each.some((x) => x.relation === "adjacent") ? { relation: "adjacent" } : each[0] || {};
-  return { relation: on.length === each.length && on.every((x) => x.relation === "within") ? "within" : "crosses" };
+  const edge = each.find((x) => x.on_edge)?.on_edge;
+  // On the edge as a whole only when no piece is deeper on the site than the band.
+  if (on.length && on.some((x) => !x.on_edge)) return { relation: on.length === each.length && on.every((x) => x.relation === "within") ? "within" : "crosses" };
+  if (on.length) return { relation: on.length === each.length && on.every((x) => x.relation === "within") ? "within" : "crosses", on_edge: edge };
+  const off = each.some((x) => x.relation === "adjacent") ? { relation: "adjacent" } : each[0] || {};
+  return edge ? { ...off, on_edge: edge } : off;
 }
 
 // One entity's relation from all its parts (the statement step; step 6's debt: an OpenStreetMap line read the whole
@@ -293,7 +366,10 @@ export function entityRelation(site, parts = []) {
   const head = parts[0] || {};
   if (parts.length < 2) return relationPart(head);
   const on = parts.filter(isOnSite);
-  if (!on.length) return relationPart(head);
+  if (!on.length) {
+    const edge = parts.find(isOnEdge)?.on_edge;
+    return edge ? { ...relationPart(head), on_edge: edge } : relationPart(head);
+  }
   const kind = (g) => String(g?.type || "").replace(/^Multi/, "");
   const kinds = new Set(on.map((p) => kind(p.geometry)).filter(Boolean));
   const out = {};
@@ -341,6 +417,8 @@ export function distanceWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
 // Where a feature is, in a few words, for the card, the map, the report and the replies. dist formats a distance in
 // the person's units. Null for a feature off the site and not next to it: the caller writes its distance as usual.
 export function whereWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
+  // Within the two sources' positional accuracy of the edge (Rob, 12 Dec 2026): not said to be on the site, or off it.
+  if (f?.on_edge) return `at the site's edge, within positional accuracy of about ${f.on_edge.within_m} m`;
   switch (f?.relation) {
     case "within": return "on site";
     case "covers": return "the site lies within it";

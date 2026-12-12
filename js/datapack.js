@@ -242,7 +242,7 @@ function citations(record, J) {
 // part, if any, is the AI's.
 const FEATURE_FIELDS = [["tobler_id", "TEXT"], ["entity", "TEXT"], ["parts", "INTEGER"], ["name", "TEXT"], ["summary", "TEXT"], ["description", "TEXT"], ["type", "TEXT"], ["topic", "TEXT"],
   ["check_id", "TEXT"], ["check", "TEXT"], ["distance_m", "INTEGER"], ["on_site", "INTEGER"], ["where_in_report", "TEXT"], ["band", "TEXT"],
-  ["relation", "TEXT"], ["site_share_pct", "REAL"], ["area_ha", "REAL"], ["looked_out_to_m", "INTEGER"], ["reach_set_by", "TEXT"],
+  ["relation", "TEXT"], ["on_edge_within_m", "REAL"], ["site_share_pct", "REAL"], ["area_ha", "REAL"], ["looked_out_to_m", "INTEGER"], ["reach_set_by", "TEXT"],
   ["findings", "TEXT"], ["finding_class", "TEXT"], ["finding_lines", "TEXT"], ["finding_words_ai", "TEXT"],
   ["dataset", "TEXT"], ["publisher", "TEXT"], ["licence", "TEXT"], ["licence_class", "TEXT"], ["licence_note", "TEXT"], ["service_url", "TEXT"],
   ["checked_at", "TEXT"], ["details", "TEXT"], ["lineage", "TEXT"], ["ai_part", "TEXT"]];
@@ -543,7 +543,7 @@ function featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, se
   const ai_part = aiWords ? `Only finding_words_ai, and the same words inside finding_lines: the AI analyst's wording of ${fl.map((x) => x.id).join(", ")}${fl.some((x) => x.what) ? " (what the thing is and what it means; the place words in finding_lines are code's)" : ""}. Every other field is measured or copied by code.` : "None. Every field is measured or copied by code.";
   return {
     tobler_id: p.fid, name: p.name, summary, description, type: p.type, topic: topicLabel(topic), check_id: c?.id || "", check: c?.label || "",
-    distance_m: km2m(km), on_site: onSite, where_in_report: where, band: p.band, relation: p.relation || "",
+    distance_m: km2m(km), on_site: onSite, where_in_report: where, band: p.band, relation: p.relation || "", on_edge_within_m: p.on_edge?.within_m ?? null,
     site_share_pct: p.site_share != null ? Math.round(p.site_share * 1000) / 10 : p.coverage != null ? Math.round(p.coverage * 1000) / 10 : null,
     area_ha: p.area_km2 != null ? Math.round(p.area_km2 * 1e4) / 100 : null, looked_out_to_m: km2m(reachKm), reach_set_by: reachBy,
     findings: fl.map((x) => x.id).join("; "), finding_class: cls, finding_lines: lines, finding_words_ai: aiWords,

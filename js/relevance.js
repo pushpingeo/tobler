@@ -30,7 +30,7 @@ const PATHWAYS = new Set(["water", "ground", "flight"]);
 const PATHWAY_WORDS = { water: "by water", ground: "through the ground", flight: "by flight" };
 const ON = new Set(["within", "crosses", "covers"]);
 // The fields whereWords reads, so the card can say "crosses the site's edge, 2% of the site" from the record.
-const pickRel = (o = {}) => Object.fromEntries(["site_share", "length_inside_km", "parts", "parts_on_site", "precision_m"].filter((k) => o[k] != null).map((k) => [k, o[k]]));
+const pickRel = (o = {}) => Object.fromEntries(["site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "on_edge"].filter((k) => o[k] != null).map((k) => [k, o[k]]));
 const cut = (t, n = 80) => (t.length > n ? `${t.slice(0, n - 1).replace(/[\s,;]+\S*$/, "")}…` : t);
 // A check's label without its bracketed detail: "Nationally designated sites (SSSI and equivalents)" → "Nationally
 // designated sites". An old run's "Nearest homes" reads as "Homes" in a list (the label is "Residential land
@@ -72,6 +72,8 @@ function classifyFor(e, cid, { byCheck = new Map() } = {}) {
     ...(c?.irz && !c.irz.some((x) => x.consult) ? { quiet: true } : {}),
   };
   if (e.in_search_area || e.band === SEARCH_BAND) return { ...out, class: "in_search_area" };
+  // On the edge within positional accuracy (Rob, 12 Dec 2026): at the edge, never on the site.
+  if (e.on_edge || out.on_edge) return { ...out, class: "at_edge" };
   if (ON.has(e.relation) || (d === 0 && (!e.relation || e.check))) return { ...out, class: "on_site" };
   if (e.relation === "adjacent") return { ...out, class: "at_edge" };
   if (d == null || e.band === "around the site") return { ...out, class: "in_range" };
@@ -255,6 +257,7 @@ export function placeWords(flag, dist = unitDist) {
   }
   const d = rel.distance_km;
   if (d == null) return "";
+  if (rel.on_edge) return many ? `, at least one at the site's edge (within positional accuracy of about ${rel.on_edge.within_m} m)` : `at the site's edge, within positional accuracy of about ${rel.on_edge.within_m} m`;
   if (d === 0 || (rel.class === "at_edge" && d < 0.0005)) return many ? ", at least one at the site's edge" : "at the site's edge";
   if (heldToPrecision(rel)) return `, ${many ? "nearest " : ""}${distanceWords(rel, dist)} of the edge`;
   return `, ${many ? "nearest " : ""}${dist(d)} from the edge`;

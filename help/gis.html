@@ -30,7 +30,7 @@
   <tr><td>Check: inside a zone</td><td>Point-in-polygon or intersect against a published zone.</td><td>A published zone is used as drawn. Tobler doesn't buffer and call it a zone.</td></tr>
   <tr><td>Check: value at site</td><td>Sample a raster or grid.</td><td></td></tr>
   <tr><td>Distance bands</td><td>Multiple ring buffer.</td><td>For reporting. Never a risk class.</td></tr>
-  <tr><td>On site, at edge, outside</td><td>Spatial predicates: within, crosses, contains, plus a 50 m adjacency test.</td><td>Decided once, by one module. An overlap under 1 m² is a touch.</td></tr>
+  <tr><td>On site, at edge, outside</td><td>Spatial predicates: within, crosses, contains, plus a 50 m adjacency test.</td><td>Decided once, by one module, held to positional accuracy: the site's and the layer's combined as √(a² + b²), 2 m each where a source states none (the WGS 84 ensemble), so about 3 m. A feature only within that band of the edge, either side, is "at the edge, within positional accuracy": not on the site, not cleared.</td></tr>
   <tr><td>Topic</td><td>A theme field every result is grouped by.</td><td></td></tr>
   <tr><td>Developable area</td><td>Buffer and erase, in a fixed order.</td><td>Soft constraints are measured, not erased.</td></tr>
   <tr><td>A failed service</td><td>An empty selection.</td><td>Recorded as not checked, with the reason. Never as zero features.</td></tr>

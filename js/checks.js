@@ -6,7 +6,7 @@
 import { sampledAnswers, sampledOf, completeWithinKm, completenessOf } from "./query.js";
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { localise } from "./units.js";
-import { isOnSite, relationPart as relOf, entityRelation, zonesAtSite, partDistancesKm, ADJACENT_KM } from "./relation.js";
+import { isOnSite, isOnEdge, relationPart as relOf, entityRelation, zonesAtSite, partDistancesKm, ADJACENT_KM } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
 import { REASONS, statementOf, line as statementLine, sampledWords, sameAnswer } from "./statement.js";
 import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
@@ -194,6 +194,15 @@ export function notChecked(plan, why, extra = {}) {
   return { ...base(plan), state: "not_checked", reason, why: String(plainWhy(why) || REASONS[reason]).split(/(?<=(?:\w{2}|\))\.)\s+(?=[A-Z])/)[0].slice(0, 200), source: srcOf(plan, extra) };
 }
 
+// Features on the edge within positional accuracy (js/relation.js): not on the site and not cleared (Rob, 12 Dec 2026).
+// { count, within_m, basis } for the check's record, or null.
+export function edgeOf(fs) {
+  const e = fs.filter((f) => !f.around_site && isOnEdge(f));
+  if (!e.length) return null;
+  const w = Math.max(...e.map((f) => f.on_edge.within_m));
+  return { count: e.length, within_m: w, basis: e.find((f) => f.on_edge.within_m === w).on_edge.basis };
+}
+
 // A count or inside check from the features the tool returned (each { name, distance_km, around_site }).
 // meta: { dataset, publisher, licence, checked_at, capped, fetched_km }.
 export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
@@ -208,7 +217,10 @@ export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
     // Inside means on the site: a zone that only touches its edge from outside isn't (js/relation.js).
     const hit = within.filter(isOnSite);
     out.inside = hit.length > 0;
-    out.state = hit.length ? "found" : "none";
+    // A zone on the edge within positional accuracy, none clearly on the site: found, and not clear (never a none).
+    const edge = hit.length ? null : edgeOf(within);
+    if (edge) out.on_edge = { ...edge, name: within.find(isOnEdge).name };
+    out.state = hit.length || edge ? "found" : "none";
     if (hit.length) out.nearest = { name: hit[0].name, distance_km: 0, ...(hit[0].around_site ? { around: true } : {}), ...relOf(hit[0]) };
     return out;
   }
@@ -239,9 +251,11 @@ export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
     ];
   }
   if (around.length) out.around = around.length;
+  const edge = edgeOf(rest);
+  if (edge) out.on_edge = edge;
   // "Next to the site" only where the layer's positions support it: a historic map label (precision 150 m, 9 Dec) 30 m
   // off isn't said to be next to the site; its distance reads "within 150 m" instead.
-  const adjacent = rest.filter((f) => f.relation === "adjacent" && !(f.precision_m > ADJACENT_KM * 1000)).length;
+  const adjacent = rest.filter((f) => f.relation === "adjacent" && !f.on_edge && !(f.precision_m > ADJACENT_KM * 1000)).length;
   if (adjacent) out.adjacent = adjacent;
   // Nearest: something on the site first, then the closest off it.
   const near = [...onSite].sort(nearer)[0] || [...rest].sort(nearer)[0] || [...around].sort(nearer)[0];
@@ -451,6 +465,7 @@ function presenceOf(net, ok, reachKm, site, edges = LADDER) {
     // Whole close in (any rung covers the site): "none on the site" is a real none even where farther out was a sample.
     const siteClear = !sampled || closeKm != null;
     const on = inReach.filter((x) => !x.around_site && isOnSite(x));
+    const edge = on.length ? null : edgeOf(inReach);
     const geoms = on.flatMap((x) => [x.geometry, ...(x.pieces || []).filter((pc) => !(pc.distance_km > 0)).map((pc) => pc.geometry)]).filter((g) => /Polygon/.test(g?.type || ""));
     let share = null;
     // The parcels on the site, unioned. Many parcels (a big site in a dense network) would freeze a phone (Fable: 3,000
@@ -489,7 +504,7 @@ function presenceOf(net, ok, reachKm, site, edges = LADDER) {
       // How the network sits against the site is all its parcels' (Fable: the head parcel's "within" read as "on site").
       ...(on.length ? { distance_km: 0, relation: share != null && share >= 0.995 ? "covers" : "crosses", ...(share != null ? { site_share: share } : {}) } : {}) };
     delete member.other_parts; delete member.pieces; delete member.layer; delete member.kind; delete member.scheme; delete member.part; delete member.piece_refs;
-    out.push({ name, why: osm ? "is mapped as patches" : "is a network of parcels", dataset: title, layer, on_site: on.length > 0,
+    out.push({ name, why: osm ? "is mapped as patches" : "is a network of parcels", dataset: title, layer, on_site: on.length > 0, ...(edge ? { on_edge: edge } : {}),
       ...(share != null ? { site_share: share } : {}), ...(sampled ? { at_least: true } : {}), ...(sampled && siteClear ? { site_clear: true } : {}), ...(off ? { off_site: true } : {}),
       ...(off ? { nearest_km: off.distance_km, ...(off.unnamed || !off.name ? {} : { nearest_name: off.name }) } : {}),
       // Always written on a new run, empty when it's on the site alone, so an empty list isn't read as an old record.
@@ -547,7 +562,7 @@ export function classOf(source, x) {
 function classesFrom(plan, ok, missing, sources, edges) {
   const reach = plan.reach_km ?? 0;
   const by = new Map();
-  const members = [];
+  const members = [], edgeFeats = [];
   for (const a of ok) for (const x of a.features || []) {
     if (!passes(a.source, x)) continue;
     const label = classOf(a.source, x);
@@ -561,6 +576,7 @@ function classesFrom(plan, ok, missing, sources, edges) {
       ? !(x.distance_km > 0) && (x.coverage == null || x.coverage >= ON_SITE_MIN)
       : x.relation ? isOnSite(x) : !(x.distance_km > 0) && (x.coverage == null || x.coverage > 0);
     const c = by.get(label) || { label, on_site: false, coverage: 0, nearest_km: null };
+    if (!a.source.coarse && isOnEdge(x)) { c.on_edge = true; edgeFeats.push(x); }
     if (onSite) { c.on_site = true; if (x.coverage != null) c.coverage = Math.min(1, c.coverage + x.coverage); }
     else { const d = x.distance_km > 0 ? x.distance_km : 0; if (c.nearest_km == null || d < c.nearest_km) { c.nearest_km = d; c.nearest_sampled = sampledAnswers([a]).length > 0; } }
     by.set(label, c);
@@ -577,6 +593,9 @@ function classesFrom(plan, ok, missing, sources, edges) {
   // A close-in answer that came back whole (any rung covers the site: Rob, 8 Dec) makes the site part clear.
   const sampledHere = sampledAnswers(ok), closeKm = completeWithinKm(sampledHere);
   if (classes.length && !classes.some((c) => c.on_site) && sampledHere.length && closeKm == null) r.on_site_unclear = true;
+  // A class on the edge within positional accuracy, none clearly on the site: not clear, for that reason.
+  const edge = edgeOf(edgeFeats);
+  if (edge && !classes.some((c) => c.on_site)) { r.on_site_unclear = true; r.on_edge = edge; }
   // Classes found nearby from a sample: their distances are the sample's, except within a close-in answer that came
   // back whole (the statement's words, 8 Dec: "nearby in the sample").
   if (classes.some((c) => !c.on_site) && sampledHere.length) Object.assign(r, { near_sampled: true, ...(closeKm != null ? { whole_within_km: closeKm } : {}) });

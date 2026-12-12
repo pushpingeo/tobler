@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import * as turf from "../js/vendor/turf.js";
 import { fromLocal } from "../js/geometry.js";
-import { relationOf, zonesAtSite, ADJACENT_KM, RELATIONS, relationFields, relationFieldsAll, whereWords, isOnSite, entityRelation } from "../js/relation.js";
+import { relationOf, zonesAtSite, ADJACENT_KM, RELATIONS, relationFields, relationFieldsAll, whereWords, isOnSite, entityRelation, isOnEdge, accuracyOf, siteAccuracy, combinedAccuracy, DEFAULT_ACCURACY_M } from "../js/relation.js";
 import { laea } from "../js/siterole.js";
 import { planarKm2 } from "../js/areabudget.js";
 import * as M from "../js/measure.js";
@@ -306,6 +306,65 @@ test("entityRelation: one SAC from two publishers isn't on twice the site; a riv
 test("whereWords: 'partly on site' only when some parts are off it", () => {
   assert.equal(whereWords({ relation: "crosses", parts: 4, parts_on_site: 4, site_share: 0.004 }), "crosses the site's edge, under 1% of the site");
   assert.match(whereWords({ relation: "crosses", parts: 4, parts_on_site: 1, site_share: 0.004 }), /^partly on site \(1 of 4 parts\)/);
+});
+
+// ---- positional accuracy (Rob, 12 Dec 2026: on the edge marked "not clear"; 2 m where nothing is stated) ----------
+test("accuracy: stated figures, Tobler's 2 m default and floor, a grid square, and the combined band", () => {
+  assert.deepEqual(accuracyOf(null, "x"), { m: DEFAULT_ACCURACY_M, basis: "not stated: Tobler's default" });
+  assert.equal(accuracyOf(0.1, "the site's transformation").m, 2, "an OSTN15 site's 0.1 m is raised to the WGS 84 floor");
+  assert.equal(accuracyOf(3, "x").m, 3);
+  assert.equal(siteAccuracy({ crs: { accuracy_m: 3 } }).m, 3);
+  assert.equal(siteAccuracy({ grid_square_m: 100 }).m, 100);
+  assert.equal(siteAccuracy({ method: "drawn" }).basis, "not stated: Tobler's default");
+  const u = combinedAccuracy();
+  assert.equal(u.within_m, 2.9, "√(2² + 2²) = 2.83, rounded up");
+  assert.match(u.basis, /site 2 m .*layer 2 m/);
+  assert.equal(combinedAccuracy(accuracyOf(3, "a"), accuracyOf(4, "b")).within_m, 5);
+});
+
+test("on the edge: a stream 2 m inside the boundary, a designation shifted 3 m, a point just outside; 10 m inside is on the site", () => {
+  const acc = combinedAccuracy(); // 2.9 m
+  const along = relationOf(site, line([-150, 198], [150, 198]), { accuracy: acc });
+  assert.equal(along.relation, "within", "the geometry still says within");
+  assert.equal(along.on_edge.within_m, 2.9);
+  assert.ok(!isOnSite(along) && isOnEdge(along), "not on the site, not cleared");
+  const deep = relationOf(site, line([-150, 190], [150, 190]), { accuracy: acc });
+  assert.equal(deep.relation, "within");
+  assert.equal(deep.on_edge, undefined);
+  assert.ok(isOnSite(deep));
+  // A designation sharing the site's north edge, its copy 3 m south (a server's shift): within the band.
+  const shifted = relationOf(site, poly(box(-300, 197.5, 300, 400)), { accuracy: acc });
+  assert.equal(shifted.relation, "crosses");
+  assert.ok(shifted.on_edge);
+  const across = relationOf(site, poly(box(-300, 150, 300, 400)), { accuracy: acc });
+  assert.equal(across.on_edge, undefined, "50 m over the edge is on the site");
+  // A zone the site lies wholly inside covers it, whatever the band.
+  assert.equal(relationOf(site, poly(box(-500, -500, 500, 500)), { accuracy: acc }).on_edge, undefined);
+  const outside = relationOf(site, pt(201.5, 0), { accuracy: acc });
+  assert.equal(outside.relation, "adjacent");
+  assert.ok(outside.on_edge, "1.5 m outside might be on it");
+  assert.equal(relationOf(site, pt(205, 0), { accuracy: acc }).on_edge, undefined);
+  assert.ok(relationOf(site, pt(199, 0), { accuracy: acc }).on_edge);
+  assert.equal(relationOf(site, pt(190, 0), { accuracy: acc }).on_edge, undefined);
+  // Without accuracy: as before.
+  assert.equal(relationOf(site, line([-150, 198], [150, 198])).on_edge, undefined);
+});
+
+test("on the edge: a wider band from a grid-square site; a strip narrower than the band; relationFields and pieces carry it", () => {
+  const wide = combinedAccuracy(siteAccuracy({ grid_square_m: 10 }));
+  assert.ok(relationOf(site, line([-150, 192], [150, 192]), { accuracy: wide }).on_edge, "8 m in, inside a 10.2 m band");
+  const strip = { type: "Feature", properties: {}, geometry: poly(box(-200, -2, 200, 2)) };
+  assert.ok(relationOf(strip, pt(0, 0), { accuracy: combinedAccuracy() }).on_edge, "nothing of a 4 m strip is deeper than 2.9 m");
+  const acc = combinedAccuracy();
+  const f = relationFields(site, line([-150, 198], [150, 198]), 0, { accuracy: acc });
+  assert.equal(f.relation, "within");
+  assert.equal(f.on_edge.within_m, 2.9);
+  assert.ok(relationFields(site, pt(201.5, 0), 0.0015, { accuracy: acc }).on_edge);
+  assert.equal(relationFields(site, pt(240, 0), 0.04, { accuracy: acc }).on_edge, undefined);
+  const pieces = relationFieldsAll(site, [line([-150, 198], [0, 198]), line([0, 198], [150, 198])], 0, { accuracy: acc });
+  assert.ok(pieces.on_edge, "every piece on the edge: the whole is");
+  const one = relationFieldsAll(site, [line([-150, 198], [0, 198]), line([0, 198], [0, 100])], 0, { accuracy: acc });
+  assert.equal(one.on_edge, undefined, "one piece runs onto the site");
 });
 
 console.log(`relation: ${passed} passed`);

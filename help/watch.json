@@ -20,9 +20,11 @@
         "js/relation.js#RELATIONS": "8fd4fb366e0b",
         "js/relation.js#ADJACENT_KM": "519129f7ea0c",
         "catalogue/config/checks.json#topics": "8a93590d2a05",
-        "docs/conceptual-model.md": "7e5484cc3198"
+        "docs/conceptual-model.md": "7e5484cc3198",
+        "js/relation.js#combinedAccuracy": "878840deb12e",
+        "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7"
       },
-      "reviewed": "2026-12-08"
+      "reviewed": "2026-12-12"
     },
     "method.html": {
       "sources": {
@@ -75,7 +77,9 @@
         "js/presentation.js#operationHow": "ea66b50af2c7",
         "js/presentation.js#RULE_WORDS": "34d9b3f885cf",
         "data/ref/grids/ostn15/index.json#model.accuracy_m": "ef2d127de37b",
-        "data/ref/grids/ostn15/index.json#model.extent": "ad890fe3e1cb"
+        "data/ref/grids/ostn15/index.json#model.extent": "ad890fe3e1cb",
+        "js/relation.js#combinedAccuracy": "878840deb12e",
+        "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7"
       },
       "reviewed": "2026-12-12"
     },
@@ -118,9 +122,11 @@
         "js/relevance.js#CLASSES": "abf85e4dca3c",
         "js/ntrrun.js#FLAG_LIMIT": "04b7421d0431",
         "js/ntrrun.js#traceResult": "f67297a906a0",
-        "private:skills/ntr-screening/SKILL.md#version": "f31ff8ea10d8"
+        "private:skills/ntr-screening/SKILL.md#version": "f31ff8ea10d8",
+        "js/relation.js#combinedAccuracy": "878840deb12e",
+        "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7"
       },
-      "reviewed": "2026-12-10"
+      "reviewed": "2026-12-12"
     },
     "checks.html": {
       "generated": "worked out in the page from catalogue/config/ by js/configview.js",

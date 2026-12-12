@@ -690,4 +690,30 @@ await test("nearer: one key per feature, so the on-site nearest is the one with 
   const plan = { check: { id: "t", label: "Streams", topic: "water", answer: "count_by_band" }, reach_km: 1, edges: LADDER };
   for (let i = 0; i < 10; i++) assert.equal(K.fromFeatures(plan, [...[a, b, d]].sort(() => Math.random() - 0.5), LADDER).nearest.length_inside_km, 3.1);
 });
+await test("on the edge within positional accuracy (Rob, 12 Dec 2026): not on the site, not cleared, said once", () => {
+  const edge = { within_m: 2.9, basis: "site 2 m; layer 2 m" };
+  // A count: the edge feature is in the first band, not "on site", and not "next to the site" either.
+  const sac = plan("bio.sac");
+  const f = K.fromFeatures(sac, [{ name: "Shared edge SAC", distance_km: 0, relation: "crosses", on_edge: edge }, { name: "Far SAC", distance_km: 6, relation: "outside" }], LADDER, { fetched_km: 20 });
+  assert.equal(f.bands.find((b) => b.label === "on site"), undefined);
+  assert.equal(f.adjacent, undefined);
+  assert.deepEqual([f.on_edge.count, f.on_edge.within_m], [1, 2.9]);
+  assert.match(K.checkLine(f), /1 at the edge, within positional accuracy of about 2\.9 m, so not clear whether on the site/);
+  assert.match(K.checkLine(f), /nearest Shared edge SAC \(at the site's edge, within positional accuracy of about 2\.9 m\)/);
+  // An inside check with only an edge zone: found and not clear, never "the site isn't inside one".
+  const coal = plan("hazards.coal-mining");
+  const z = K.fromFeatures(coal, [{ name: "Coal area", distance_km: 0, relation: "crosses", on_edge: edge }], LADDER, { fetched_km: 20 });
+  assert.equal(z.state, "found");
+  assert.equal(z.inside, false);
+  assert.match(K.checkLine(z), /^not clear: Coal area is at the edge, within positional accuracy of about 2\.9 m, so not clear whether the site is inside it/);
+  // A class check (a must topic): a flood zone only at the edge reads "on the site: not clear", never "none on the site".
+  const fz = plan("water.flood-zones"), src = fz.check.sources.find((x) => x.class || x.class_field) || fz.check.sources[0];
+  const cls = src.class || (src.classes ? Object.keys(src.classes)[0] : "x");
+  const feat = { name: "Zone", distance_km: 0, relation: "crosses", on_edge: edge, coverage: 0.0001, ...(src.class_field ? { extra: { [src.class_field]: cls } } : {}) };
+  const c = K.fromSources(fz, [{ source: src, features: [feat], meta: { dataset: "x", fetched_km: 1 } }], LADDER);
+  assert.equal(c.classes.length, 1, JSON.stringify(c).slice(0, 300));
+  assert.ok(!c.classes.some((x) => x.on_site));
+  assert.equal(c.on_site_unclear, true);
+  assert.match(K.checkLine(c), /on the site: not clear \(1 at the edge, within positional accuracy of about 2\.9 m/);
+});
 console.log(`${passed} checks tests passed`);
