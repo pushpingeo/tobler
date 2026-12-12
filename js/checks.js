@@ -200,7 +200,8 @@ export function edgeOf(fs) {
   const e = fs.filter((f) => !f.around_site && isOnEdge(f));
   if (!e.length) return null;
   const w = Math.max(...e.map((f) => f.on_edge.within_m));
-  return { count: e.length, within_m: w, basis: e.find((f) => f.on_edge.within_m === w).on_edge.basis };
+  const names = [...new Set(e.filter((f) => f.name && !f.unnamed).map((f) => f.name))].slice(0, 2);
+  return { count: e.length, within_m: w, basis: e.find((f) => f.on_edge.within_m === w).on_edge.basis, ...(names.length ? { names } : {}) };
 }
 
 // A count or inside check from the features the tool returned (each { name, distance_km, around_site }).
@@ -595,7 +596,7 @@ function classesFrom(plan, ok, missing, sources, edges) {
   if (classes.length && !classes.some((c) => c.on_site) && sampledHere.length && closeKm == null) r.on_site_unclear = true;
   // A class on the edge within positional accuracy, none clearly on the site: not clear, for that reason.
   const edge = edgeOf(edgeFeats);
-  if (edge && !classes.some((c) => c.on_site)) { r.on_site_unclear = true; r.on_edge = edge; }
+  if (edge && !classes.some((c) => c.on_site)) { r.on_site_unclear = true; r.on_edge = { ...edge, labels: classes.filter((c) => c.on_edge).map((c) => c.label) }; }
   // Classes found nearby from a sample: their distances are the sample's, except within a close-in answer that came
   // back whole (the statement's words, 8 Dec: "nearby in the sample").
   if (classes.some((c) => !c.on_site) && sampledHere.length) Object.assign(r, { near_sampled: true, ...(closeKm != null ? { whole_within_km: closeKm } : {}) });

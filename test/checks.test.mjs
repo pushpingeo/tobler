@@ -698,14 +698,14 @@ await test("on the edge within positional accuracy (Rob, 12 Dec 2026): not on th
   assert.equal(f.bands.find((b) => b.label === "on site"), undefined);
   assert.equal(f.adjacent, undefined);
   assert.deepEqual([f.on_edge.count, f.on_edge.within_m], [1, 2.9]);
-  assert.match(K.checkLine(f), /1 at the edge, within positional accuracy of about 2\.9 m, so not clear whether on the site/);
-  assert.match(K.checkLine(f), /nearest Shared edge SAC \(at the site's edge, within positional accuracy of about 2\.9 m\)/);
+  assert.match(K.checkLine(f), /1 at 0–100 m \(1 along the site boundary \(Shared edge SAC\), within about 3 m, so not clear whether on the site\)/);
+  assert.match(K.checkLine(f), /nearest Shared edge SAC \(along the site boundary, within about 3 m\)/);
   // An inside check with only an edge zone: found and not clear, never "the site isn't inside one".
   const coal = plan("hazards.coal-mining");
   const z = K.fromFeatures(coal, [{ name: "Coal area", distance_km: 0, relation: "crosses", on_edge: edge }], LADDER, { fetched_km: 20 });
   assert.equal(z.state, "found");
   assert.equal(z.inside, false);
-  assert.match(K.checkLine(z), /^not clear: Coal area is at the edge, within positional accuracy of about 2\.9 m, so not clear whether the site is inside it/);
+  assert.match(K.checkLine(z), /^not clear: Coal area runs along the site boundary, within about 3 m, so not clear whether the site is inside it/);
   // A class check (a must topic): a flood zone only at the edge reads "on the site: not clear", never "none on the site".
   const fz = plan("water.flood-zones"), src = fz.check.sources.find((x) => x.class || x.class_field) || fz.check.sources[0];
   const cls = src.class || (src.classes ? Object.keys(src.classes)[0] : "x");
@@ -714,6 +714,6 @@ await test("on the edge within positional accuracy (Rob, 12 Dec 2026): not on th
   assert.equal(c.classes.length, 1, JSON.stringify(c).slice(0, 300));
   assert.ok(!c.classes.some((x) => x.on_site));
   assert.equal(c.on_site_unclear, true);
-  assert.match(K.checkLine(c), /on the site: not clear \(1 at the edge, within positional accuracy of about 2\.9 m/);
+  assert.match(K.checkLine(c), /on the site: not clear \(\S.* along the site boundary, within about 3 m, so not clear whether on the site\)/);
 });
 console.log(`${passed} checks tests passed`);

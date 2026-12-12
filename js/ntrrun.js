@@ -114,7 +114,7 @@ export function relationAccuracyRecord(origin) {
 }
 export function relationAccuracyWords(origin) {
   const r = relationAccuracyRecord(origin);
-  return `A feature that lies only within about ${r.typical_within_m} m of the site's edge, either side, is reported as on the edge (not clear whether on the site), not as on it: the positional accuracy of the site (${r.site_m} m, ${r.site_basis}) and of each layer (${r.layer_default_m} m where it states none), combined.`;
+  return `A feature that lies only within about ${Math.ceil(r.typical_within_m - 1e-9)} m of the site's edge, either side, is reported as along the site boundary (not clear whether on the site), not as on it or next to it: the positional accuracy of the site (${r.site_m} m, ${r.site_basis}) and of each layer (${r.layer_default_m} m where it states none), combined as √(a² + b²) (${r.typical_within_m} m).`;
 }
 
 export function footprintOf(feature, asset) {

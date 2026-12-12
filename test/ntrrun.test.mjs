@@ -1003,8 +1003,8 @@ await test("how a feature sits against the site (package B): crossing the edge, 
   // and not "next to" (it may be on the site).
   assert.equal(sac.adjacent, undefined);
   assert.deepEqual([sac.on_edge.count, sac.on_edge.within_m], [1, 2.9]);
-  assert.match(K.checkLine(sac), /1 at the edge, within positional accuracy of about 2\.9 m, so not clear whether on the site.*nearest Neighbour Bank \(at the site's edge, within positional accuracy of about 2\.9 m\)/);
-  assert.match(rec.tobler_run.method, /within about 2\.9 m of the site's edge, either side, is reported as on the edge/);
+  assert.match(K.checkLine(sac), /1 along the site boundary \(Neighbour Bank\), within about 3 m, so not clear whether on the site.*nearest Neighbour Bank \(along the site boundary, within about 3 m\)/);
+  assert.match(rec.tobler_run.method, /within about 3 m of the site's edge, either side, is reported as along the site boundary/);
   assert.equal(rec.tobler_run.relation_accuracy.typical_within_m, 2.9);
   const marpol = by["material.marpol-special-areas"];
   assert.equal(marpol.inside, true);

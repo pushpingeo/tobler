@@ -257,7 +257,7 @@ export function placeWords(flag, dist = unitDist) {
   }
   const d = rel.distance_km;
   if (d == null) return "";
-  if (rel.on_edge) return many ? `, at least one at the site's edge (within positional accuracy of about ${rel.on_edge.within_m} m)` : `at the site's edge, within positional accuracy of about ${rel.on_edge.within_m} m`;
+  if (rel.on_edge) return many ? `, at least one along the site boundary (within about ${Math.ceil(rel.on_edge.within_m - 1e-9)} m)` : `along the site boundary, within about ${Math.ceil(rel.on_edge.within_m - 1e-9)} m`;
   if (d === 0 || (rel.class === "at_edge" && d < 0.0005)) return many ? ", at least one at the site's edge" : "at the site's edge";
   if (heldToPrecision(rel)) return `, ${many ? "nearest " : ""}${distanceWords(rel, dist)} of the edge`;
   return `, ${many ? "nearest " : ""}${dist(d)} from the edge`;

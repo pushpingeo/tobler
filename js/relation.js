@@ -418,7 +418,7 @@ export function distanceWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
 // the person's units. Null for a feature off the site and not next to it: the caller writes its distance as usual.
 export function whereWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
   // Within the two sources' positional accuracy of the edge (Rob, 12 Dec 2026): not said to be on the site, or off it.
-  if (f?.on_edge) return `at the site's edge, within positional accuracy of about ${f.on_edge.within_m} m`;
+  if (f?.on_edge) return `along the site boundary, within about ${Math.ceil(f.on_edge.within_m - 1e-9)} m`;
   switch (f?.relation) {
     case "within": return "on site";
     case "covers": return "the site lies within it";
