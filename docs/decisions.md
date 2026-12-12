@@ -4,6 +4,29 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 12 Dec 2026 (~15:20): the native-reading core; service sites in RD and MGA2020 read in their own coordinates
+
+Phase B review change 1 (Rob: "yes to the shared native-reading core, its place on invariant 10's proj4 allow-list").
+- **`js/nativeread.js`** holds definition (a .prj's projection, or the grid table's for an EPSG code), unproject,
+  plan (the chooser in `js/epsgtools.js`, grid tiles loaded inside it), apply and the operation's record. Site files
+  (`js/fileimport.js`, both the chooser's pick and the person's own operation) and the cross-check (`js/crosscheck.js`)
+  read through it. Invariant 10's proj4 allow-list gains it, nothing else.
+- **Refactor proved:** old against new on the cross-check (Historic England, a skipped shift, 1 km off, Web Mercator,
+  RD, MGA, UTM) and on nine site files (BNG on land and off Scotland, ITM, Irish Grid, UTM, ED50 in UK and German
+  waters, ETRS89, WGS 84): figures, verdicts and records identical, except the cross-check's operation `direction`,
+  which now reads "forward", the way it's applied (it said "reverse", the presentation's direction). The cross-check
+  is the oracle in `test/nativeread.test.mjs`: core and cross-check agree to 1 cm on BNG, RD and MGA, and BNG through
+  the core is within 5 cm of Historic England's own WGS 84.
+- **Service sites were already read natively** (the panel asks for the service's own coordinates and sends them through
+  the file pipeline); `help/places.html` said the server converted them, which was wrong. The gap: a layer in a grid
+  the file reader's short table lacks (RD, MGA2020) was refused, so it fell back to the server's WGS 84. `readFiles`
+  now takes the grid table (page, service panel, MCP), and the core gives that grid's projection, so Tobler chooses the
+  shift. GDA94 / MGA (283xx) and other codes still fall back, and say so.
+- **Tested:** `npm test` (new `test/nativeread.test.mjs`, a fileimport case for RD and MGA2020); browser checks
+  sitefile 52/52, epsg, service 66/66. Gate `gate-2026-12-12-native-core` (against the AU gate): 64 of 64, no
+  regressions; 417 of 421 checks identical, the four others source outages (EMODnet offshore wind farms answered
+  this time on R1 and R6; the EA's surface water on R17 and elevation on R21 didn't), not the change.
+
 ## 12 Dec 2026 (~14:40): Australia's two datums line up (practice rows; Rob: "yes to AU practice rows now")
 
 The fault found at ~13:50: EPSG:9688 (GDA94 → WGS 84) and 9690 (WGS 84 → GDA2020) both carry 8048's parameters, so
