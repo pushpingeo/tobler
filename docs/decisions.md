@@ -39,7 +39,7 @@ Design and reviews: `claude/phase-b-native-design-2026-12-12.md` ("Build plan", 
 - **Found by the gate:** the data tools didn't see the registry and tables (`js/placetools.js` builds their host), so
   the first gate read nothing natively; getters added, and an end-to-end `get_data` test in `test/data.test.mjs`.
 - **Proof:** `test/nativefeatures.test.mjs` (MCZs from the publisher's own service, `scripts/build-mcz-fixture.mjs`:
-  the server's unshifted features move 74–143 m, its shifted ones agree with Tobler within 5 cm; HE, RD and GDA
+  the server's unshifted features move 73–141 m by OSTN15 (measured with the site at each vertex), its shifted ones agree with Tobler within 5 cm; HE, RD and GDA
   control; one operation either order; every not-native path says so; axes refused; the record at the far end).
 - **Not done here:** `js/gazetteer.js` and a service site's fallback still take the server's WGS 84 (next); the
   consultant's three report asks (name the "publisher's server" layers, OSTN15's plain name in the body, name every

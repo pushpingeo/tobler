@@ -1,5 +1,5 @@
 // Fetched layers in their own coordinates (js/nativefeatures.js; phase B, 12 Dec 2026). The proving set from the design
-// and the architect's review: Natural England's MCZs, which the publisher's server sends partly unshifted (77–143 m
+// and the architect's review: Natural England's MCZs, which the publisher's server sends partly unshifted (73–141 m
 // out), move by Tobler's transformation and agree with the server where it did shift; control points in BNG, RD and
 // GDA land within accuracy; one operation per layer, chosen at the site, whatever order layers answer in; a layer past
 // a grid's edge is taken whole by a parametric operation (Rob, 12 Dec 17:25); every way of not reading natively says
