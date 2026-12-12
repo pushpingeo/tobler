@@ -565,6 +565,61 @@ await test("helper searches round a candidate stay off the map unless the person
   assert.equal(round.out.on_map, undefined);
 });
 
+// Rob's Kelso log, 12 Dec: "Kelso" as an anchor took the latest candidate of that name, Kelso in Washington, so the
+// search round the Borders town checked US layers and found nothing.
+const kelsoHost = () => {
+  const host = memoryHost();
+  host.fetchFn = async (url) => {
+    const u = decodeURIComponent(String(url));
+    if (u.includes("nominatim") && /q=Kelso/.test(u)) return { ok: true, status: 200, json: async () => [
+      { osm_type: "node", osm_id: 1, category: "place", type: "town", addresstype: "town", name: "Kelso", display_name: "Kelso, Scottish Borders, Scotland, United Kingdom", lat: "55.5984", lon: "-2.4338", importance: 0.46, address: { country: "United Kingdom" } },
+      { osm_type: "node", osm_id: 2, category: "place", type: "city", addresstype: "city", name: "Kelso", display_name: "Kelso, Cowlitz County, Washington, United States", lat: "46.1419", lon: "-122.906", importance: 0.4, address: { country: "United States" } }] };
+    if (/overpass|interpreter/.test(u)) throw new Error("timed out");
+    return fetchFn(url);
+  };
+  return host;
+};
+await test("a name that's two places far apart isn't guessed: the map view decides, or the analyst is asked for the id", async () => {
+  const host = kelsoHost();
+  const asked = [];
+  host.atlas = async (tool, args) => { asked.push(args); return tool === "find_datasets" ? { matches: 0, results: [] } : { returned: 0, features: [] }; };
+  const t = createPlaceTools(host);
+  const r = await t.exec("find_place", { query: "Kelso" });
+  assert.ok(r.candidates.filter((c) => c.name === "Kelso").length >= 2, "both Kelsos found");
+  await assert.rejects(() => t.exec("find_features_near", { anchor: "Kelso", feature_type: "wind farm", radius_km: 40 }), /more than one place.*candidate id/);
+  host.view = () => [-2.5, 55.55, -2.37, 55.65]; // the map is on the Borders town
+  const out = await t.exec("find_features_near", { anchor: "Kelso", feature_type: "wind farm", radius_km: 40 });
+  assert.equal(out.anchor, "Kelso");
+  assert.ok(asked.length && asked.every((a) => Math.abs(a.lon - -2.43) < 0.05 && Math.abs(a.lat - 55.6) < 0.05), "searched round the Scottish Kelso");
+});
+
+await test("asked to see wind farms round a town: all found are drawn, nearest listed first, and the view moves to the search (Rob's Kelso log, 12 Dec)", async () => {
+  const host = kelsoHost();
+  const drawn = [];
+  let fitted = null;
+  host.addFindings = (l) => drawn.push(...l);
+  host.showArea = (f) => { fitted = f; };
+  host.personMessages = () => ["show me all the wind farms around here"];
+  const t = createPlaceTools(host);
+  const r = await t.exec("find_place", { query: "Kelso", country: "GB" });
+  const c = r.candidates.find((x) => x.name === "Kelso" && x.lon > -3);
+  // 20 wind farms north of Kelso, 2 to 21 km away, the furthest the largest; and one huge zone 35 km off.
+  host.atlas = async (tool) => (tool === "find_datasets"
+    ? { matches: 1, results: [{ id: "wf", title: "Onshore Windfarm Proposals", publisher: "NatureScot", publisher_type: "government", geometry: ["polygon"] }] }
+    : { returned: 21, features: [...Array.from({ length: 20 }, (_, i) => turf.bboxPolygon([c.lon - 0.01, c.lat + 0.02 + i * 0.009, c.lon + 0.01 + i * 0.002, c.lat + 0.025 + i * 0.009])),
+      turf.bboxPolygon([c.lon - 1, c.lat + 0.32, c.lon + 1, c.lat + 1.5])].map((f, i) => ({ ...f, properties: { NAME: i === 20 ? "Big zone" : `Wind farm ${i + 1}`, TYPE: "Onshore Wind" } })) });
+  const out = await t.exec("find_features_near", { anchor: c.id, feature_type: "wind farm", radius_km: 40 });
+  assert.equal(out.listed, 15);
+  assert.equal(drawn.length, 21, "every one found is on the map, not only the listed 15");
+  assert.equal(out.candidates[0].name, "Wind farm 1", "nearest first when the person asked");
+  assert.ok(fitted && Math.abs(M.areaKm2(fitted) - Math.PI * 40 * 40) < 200, "view fitted to the 40 km searched, not the zone's extent");
+  assert.match(out.on_map, /all 21 drawn.*Don't offer to draw/);
+  // A screen's own search (it carries a query id) never moves the view.
+  fitted = null;
+  await t.exec("find_features_near", { anchor: c.id, feature_type: "wind farm", radius_km: 40, query: "q:an:near:wind farm" });
+  assert.equal(fitted, null);
+});
+
 await test("a road is found by its number in Tobler's copy of OpenStreetMap (the M53 has no name)", async () => {
   const { findFeaturesNearCopy } = await import("../js/gazetteer.js");
   const at = [-3.08, 53.37];

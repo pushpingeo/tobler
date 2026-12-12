@@ -4070,3 +4070,17 @@ Rob's order: on a branch, step by step, each gated; no answer may change; no `wo
   Live checked on asktobler.com (`js/workspace.js` is the entry). **Still to do:** delete `preview-r/` (Rob's go); the
   OpenStreetMap error Rob saw during his run (which address, which words: not yet known); `browser-osmcopy`'s
   expectation.
+
+## 12 Dec: "what's near here" draws everything found; a name that's two places isn't guessed (Rob's Kelso log)
+
+Rob's log: "show me all the wind farms around here" at Kelso found at least 68 (NatureScot onshore proposals) but drew
+only the 15 listed, largest first, so what was drawn was offshore zones out of view, and the reply offered to draw them.
+Asked to add them, the analyst passed the anchor as the name "Kelso", which took the most recent candidate of that name,
+Kelso in Washington: US layers were searched, nothing came back, and the reply then doubted its first (correct) list.
+- `resolve` in `js/placetools.js`: same-named candidates within 25 km are one place (a town, its parish, its Wikidata
+  entry); further apart, the one in the map view is used when only one is, otherwise the tool refuses with the ids and
+  where each is. The view test is a box: it only picks between candidates, never says what a place is in.
+- `find_features_near`, when the person's own message asks for that kind of thing and it isn't a screen's search (no
+  query id): asks for up to 200, draws all, lists the nearest 15 (not largest), moves the view to the circle searched
+  (not the features' extent, so a 29,000 km² offshore zone doesn't zoom out to the North Sea), and says in its result
+  that they're drawn. Screens unchanged. Tests: two in `test/places.test.mjs`; page: `scripts/browser-nearby.mjs`.

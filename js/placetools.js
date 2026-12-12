@@ -450,9 +450,23 @@ export function createPlaceTools(host) {
     if (c) return { feature: { type: "Feature", properties: {}, geometry: c.geometry }, lonlat: c.lonlat, label: c.name || c.id, cand: c };
     const p = host.findPlace(ref);
     if (!p) {
-      // The model sometimes passes a name instead of an id: take the most recent candidate with that name.
-      const byName = [...cands.values()].reverse().find((x) => x.name && x.name.toLowerCase() === String(ref).trim().toLowerCase());
-      if (byName) return resolve(byName.id);
+      // The model sometimes passes a name instead of an id. One name can be several places (Rob's Kelso log, 12 Dec:
+      // "Kelso" took the most recent candidate, Kelso in Washington, and a search round the Borders town checked US
+      // layers and found nothing). Same-named candidates close together are one place: take the most recent. Far
+      // apart, the map view decides when it holds only one of them; otherwise the analyst is asked for the id.
+      const key = String(ref).trim().toLowerCase();
+      const same = [...cands.values()].filter((x) => x.name && x.name.toLowerCase() === key && x.lonlat);
+      if (same.length) {
+        const latest = same.at(-1);
+        // 25 km: a town, its parish and its Wikidata entry sit a few hundred metres apart; namesakes are far further.
+        const oneplace = (xs) => xs.every((x) => M.distanceKm(x.lonlat, xs.at(-1).lonlat) <= 25);
+        if (oneplace(same)) return resolve(latest.id);
+        const v = host.view?.();
+        const seen = Array.isArray(v) && v.length === 4 ? same.filter((x) => x.lonlat[0] >= v[0] && x.lonlat[0] <= v[2] && x.lonlat[1] >= v[1] && x.lonlat[1] <= v[3]) : [];
+        if (seen.length && oneplace(seen)) return resolve(seen.at(-1).id);
+        const where = (x) => x.extra?.place || x.extra?.description || [x.type, x.extra?.country].filter(Boolean).join(", ");
+        throw new Error(`"${ref}" names more than one place found in this conversation: ${same.map((x) => `${x.id} (${where(x)})`).join("; ")}. Give the candidate id of the one meant.`);
+      }
     }
     if (p) {
       const at = p.feature.geometry.type === "Point" ? p.feature.geometry.coordinates : turf.centroid(p.feature).geometry.coordinates;
@@ -715,7 +729,12 @@ export function createPlaceTools(host) {
       // For an area or line, search a circle that covers the shape plus the radius, then measure each feature from
       // the shape's edge (Rosebank, 17 Nov: distances were from the field's centre and read as from its edge).
       const reach = shaped ? maxOf(walkCoords(g).map((c) => M.distanceKm(a.lonlat, c))) : 0;
-      const r = await findFeaturesNear(a.lonlat, feature_type, Math.min(radius_km + reach, 50), { name, fetchFn: host.fetchFn, headers: host.headers, atlas: host.atlas || null, host, limit: shaped ? 200 : 15, allow: allowed() });
+      // The person asked to see this kind of thing ("show me the wind farms around here"): everything found goes on
+      // the map, not only the 15 listed (Rob's Kelso log, 12 Dec: 68 found, 15 drawn, largest first, so the drawn ones
+      // were offshore zones out of view and the reply offered to draw what was already drawn).
+      // A screen's own search (it carries a query id) is not the person asking: it never moves the view.
+      const asked = !query && askedForType(feature_type, host.personMessages?.()?.at(-1) ?? host.personSaid?.() ?? "");
+      const r = await findFeaturesNear(a.lonlat, feature_type, Math.min(radius_km + reach, 50), { name, fetchFn: host.fetchFn, headers: host.headers, atlas: host.atlas || null, host, limit: shaped || asked ? 200 : 15, allow: allowed() });
       let found = r.candidates;
       if (shaped) {
         for (const c of found) { const d = geometryDistanceKm(g, c.geometry); c.distance_km = d == null ? null : round(d, 2); delete c.bearing; delete c.edge_km; }
@@ -728,12 +747,18 @@ export function createPlaceTools(host) {
       // answered with as many as it was asked for: it may hold more.
       const cut = shaped && r.total > r.candidates.length;
       const sampled = cut || !!r.layer_capped;
-      const list = found.slice(0, 15).map((c) => cands.get(keep(c)));
+      // Asked for by the person, the list is nearest first: they want what's around them, not the largest asset.
+      if (asked && !shaped) found = [...found].sort((x, y) => (x.edge_km ?? x.distance_km) - (y.edge_km ?? y.distance_km));
       // Drawn when the search is round a place, or the person asked for these by name; a search round a candidate
       // while the place is still being found is the analyst's working and stays off the map and its key (Rob's
       // Wirral log, 28 Nov: 25 M53 and green-space features drew before any site existed).
-      const drawn = !a.cand || askedForType(feature_type, host.personMessages?.()?.at(-1) ?? host.personSaid?.() ?? "");
-      if (list.length && drawn) (host.addFindings ? host.addFindings(list, { theme: themeFor({ theme, featureType: feature_type }), dataset: feature_type, place: a.feature, ...(query ? { query } : {}), ...(r.sources?.some((x) => /^OpenStreetMap/.test(x.source) && x.found) && !r.sources.some((x) => !/^OpenStreetMap/.test(x.source) && x.found) ? { publisher: "OpenStreetMap", licence: "ODbL" } : {}) }) : host.onCandidates?.(list));
+      const drawn = !a.cand || asked;
+      const all = (drawn && asked ? found : found.slice(0, 15)).map((c) => cands.get(keep(c)));
+      const list = all.slice(0, 15);
+      if (all.length && drawn) (host.addFindings ? host.addFindings(all, { theme: themeFor({ theme, featureType: feature_type }), dataset: feature_type, place: a.feature, ...(query ? { query } : {}), ...(r.sources?.some((x) => /^OpenStreetMap/.test(x.source) && x.found) && !r.sources.some((x) => !/^OpenStreetMap/.test(x.source) && x.found) ? { publisher: "OpenStreetMap", licence: "ODbL" } : {}) }) : host.onCandidates?.(all));
+      // And the view moves to the search, so what was drawn is seen: the circle searched, not the features' extent
+      // (an offshore zone 30,000 km² across would zoom out to the North Sea).
+      const fitted = all.length && drawn && asked && host.showArea ? (host.showArea(M.buffer(a.feature, radius_km, { steps: 32 })), true) : false;
       const count = sampled ? `at least ${total}` : `${total}`;
       return {
         anchor: a.label, feature_type, radius_km, ...(asked_km > 50 ? { radius_note: `${asked_km} km was asked for; a search goes out 50 km at most, so 50 km was used.` } : {}),
@@ -742,7 +767,7 @@ export function createPlaceTools(host) {
           cut ? `only the ${r.candidates.length} nearest the centre of ${a.label} were measured from its edge, of ${r.total} the sources returned in the wider circle searched` : null,
           r.layer_capped ? `${r.layer_capped} catalogue layer${r.layer_capped > 1 ? "s" : ""} returned as many features as ${r.layer_capped > 1 ? "they were" : "it was"} asked for, so ${r.layer_capped > 1 ? "they" : "it"} may hold more` : null,
         ].filter(Boolean).join("; ") + `; there may be more within ${radius_km} km` } : {}),
-        listed: list.length, ...(list.length && !drawn ? { on_map: "not drawn: searched round a candidate while the place is still being found. Make the place first if the person wants to see them." } : {}), ...(total > list.length ? { not_listed: `${sampled ? "at least " : ""}${total - list.length} more found but not listed (nearest ${list.length} shown). Say "${count} found", not ${list.length}.` } : {}),
+        listed: list.length, ...(all.length && drawn && asked ? { on_map: `all ${all.length} drawn on the map with their sources${fitted ? `, and the view moved to the ${radius_km} km searched` : ""}. Don't offer to draw them; they're there.` } : {}), ...(list.length && !drawn ? { on_map: "not drawn: searched round a candidate while the place is still being found. Make the place first if the person wants to see them." } : {}), ...(total > list.length ? { not_listed: `${sampled ? "at least " : ""}${total - list.length} more found but not listed (nearest ${list.length} shown). Say "${count} found", not ${list.length}.` } : {}),
         ...(shaped && reach + radius_km > 50 ? { note_reach: "The search stops 50 km from the shape's centre, so features near the far end of the radius may be missed." } : {}),
         sources: r.sources, wind_turbines: r.wind_turbines, ...(r.note ? { note: r.note } : {}), candidates: list.map(compact),
       };
