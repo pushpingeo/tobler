@@ -196,6 +196,9 @@ export function notChecked(plan, why, extra = {}) {
 
 // Features on the edge within positional accuracy (js/relation.js): not on the site and not cleared (Rob, 12 Dec 2026).
 // { count, within_m, basis } for the check's record, or null.
+// How many on-site names a count line gives before "and N more" (the report's page one stays short).
+export const ON_NAMES = 8;
+
 export function edgeOf(fs) {
   const e = fs.filter((f) => !f.around_site && isOnEdge(f));
   if (!e.length) return null;
@@ -252,6 +255,13 @@ export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
     ];
   }
   if (around.length) out.around = around.length;
+  // Every feature an on-site count holds, by name (the consultant, 12 Dec): a proper name once each, in nearest-first
+  // order, at most ON_NAMES of them; the rest (and the unnamed) are counted, not dropped. Names only: identity
+  // (js/identity.js) has already made one feature of a thing's parts.
+  if (onSite.length) {
+    const named = [...new Set([...onSite].sort(nearer).filter((f) => f.name && !f.unnamed).map((f) => f.name))];
+    out.on_names = { names: named.slice(0, ON_NAMES), more: Math.max(0, named.length - ON_NAMES), unnamed: onSite.filter((f) => !f.name || f.unnamed).length };
+  }
   const edge = edgeOf(rest);
   if (edge) out.on_edge = edge;
   // "Next to the site" only where the layer's positions support it: a historic map label (precision 150 m, 9 Dec) 30 m

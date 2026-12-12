@@ -55,7 +55,7 @@ export function statementOf(r = {}) {
       around: !!r.nearest?.around, share: r.site_share == null || r.nearest?.around ? null : r.site_share, ...(r.policy?.length ? { policy: r.policy } : {}) };
   }
   return { ...common, ...reach, kind: "count", none: r.state === "none", only_partial: !!r.only_partial, partial: r.partial || null,
-    count: r.count, at_least: !!r.capped, bands: r.bands || [], bands_imperial: r.bands_imperial || null, adjacent: r.adjacent || 0, ...(r.on_edge ? { on_edge: r.on_edge } : {}),
+    count: r.count, at_least: !!r.capped, ...(r.on_names ? { on_names: r.on_names } : {}), bands: r.bands || [], bands_imperial: r.bands_imperial || null, adjacent: r.adjacent || 0, ...(r.on_edge ? { on_edge: r.on_edge } : {}),
     around: r.around || 0, nearest: r.nearest || null, presence: r.presence || [],
     // A found check whose counted layers sent only a sample (a network beside it is present): the counted part isn't
     // checked, and says so (Fable, finished step; invariant 12).
@@ -219,6 +219,16 @@ function lineOnly(st, { nearest: withNearest = true, units = "metric", both = fa
 // Report page one: on the site, around the site by band, not checked. Every line from the run's checks, never the
 // analyst; km: the page's distance formatter (units are for display); units: for band words. Page one carries the
 // card's qualifiers (the statement step: it dropped "at least", partial records and "not clear").
+// The features an on-site count holds, by name (the consultant, 12 Dec): ": A, B and 2 unnamed". Runs from before
+// 12 Dec have no on_names and keep "among them" their nearest.
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+function onNames(st) {
+  const o = st.on_names;
+  if (!o || !(o.names?.length)) return "";
+  const parts = [...o.names, ...(o.more ? [`${NUM[o.more] || o.more} more named`] : []), ...(o.unnamed ? [`${NUM[o.unnamed] || o.unnamed} unnamed`] : [])];
+  return `: ${parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`}`;
+}
+
 export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {}) {
   const checks = Array.isArray(run?.checks) ? run.checks : [];
   const onSite = [], bands = new Map(), notChecked = [];
@@ -264,7 +274,7 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
     let tail = st.partial ? ` (partial records: ${st.partial})` : "";
     const take = () => { const t = tail; tail = ""; return t; };
     const onBand = st.bands.find((b) => b.from_km == null);
-    if (onBand?.count) onSite.push({ ...base, line: `${floor}${onBand.count} on or crossing the site${n && !(n.distance_km > 0) && !n.around ? `, among them ${n.name}` : ""}${take()}` });
+    if (onBand?.count) onSite.push({ ...base, line: `${floor}${onBand.count} on or crossing the site${onNames(st) || (n && !(n.distance_km > 0) && !n.around ? `, among them ${n.name}` : "")}${take()}` });
     for (const b of st.bands.filter((x) => x.from_km != null && x.count)) {
       const has = n && n.distance_km > 0 && n.distance_km > b.from_km - 1e-9 && n.distance_km <= b.to_km + 1e-9;
       into(b.from_km, b.to_km, { ...base, line: `${floor}${b.count}${has ? `, nearest ${n.name} ${n.precision_m && n.distance_km * 1000 < n.precision_m ? distanceWords(n, km) : `at ${km(n.distance_km)}`}` : ""}${b.from_km === 0 && st.adjacent ? ` (${st.adjacent} next to the site)` : ""}${take()}`, nearest_km: has ? n.distance_km : b.to_km });

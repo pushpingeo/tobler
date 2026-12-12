@@ -717,3 +717,21 @@ await test("on the edge within positional accuracy (Rob, 12 Dec 2026): not on th
   assert.match(K.checkLine(c), /on the site: not clear \(\S.* along the site boundary, within about 3 m, so not clear whether on the site\)/);
 });
 console.log(`${passed} checks tests passed`);
+
+await test("an on-site count names every feature it holds (the consultant, 12 Dec), on report page one", async () => {
+  const { pageOneOf } = await import("../js/statement.js");
+  const sac = plan("bio.sac");
+  const f = K.fromFeatures(sac, [
+    { name: "B Moss", distance_km: 0 }, { name: "A Wood", distance_km: 0 }, { name: "A Wood", distance_km: 0 },
+    { name: "Unnamed", unnamed: true, distance_km: 0 }, { name: "Off", distance_km: 1.5 }], LADDER, { fetched_km: 20 });
+  assert.deepEqual(f.on_names, { names: ["A Wood", "B Moss"], more: 0, unnamed: 1 });
+  const p = pageOneOf({ checks: [{ ...f, id: "bio.sac", label: "SACs", topic: "biodiversity" }] });
+  assert.equal(p.onSite[0].line, "4 on or crossing the site: A Wood, B Moss and one unnamed");
+  // More names than the line holds: counted, not dropped.
+  const many = K.fromFeatures(sac, Array.from({ length: 11 }, (_, i) => ({ name: `S${i}`, distance_km: 0 })), LADDER, { fetched_km: 20 });
+  assert.equal(many.on_names.names.length, K.ON_NAMES);
+  assert.match(pageOneOf({ checks: [{ ...many, id: "bio.sac", label: "SACs", topic: "biodiversity" }] }).onSite[0].line, /S6 and three more named$/);
+  // A run from before 12 Dec keeps its nearest.
+  const old = { ...f }; delete old.on_names;
+  assert.match(pageOneOf({ checks: [{ ...old, id: "bio.sac", label: "SACs", topic: "biodiversity" }] }).onSite[0].line, /, among them A Wood$/);
+});
