@@ -29,6 +29,12 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
      service)". Please say whether `get_dataset` and `fetch_features` both carry the two fields.
   **What Tobler needs back:** the contract note, a date, and two or three layers to test against (one BNG, one RD,
   one GDA).
+  **Status (12 Dec ~13:30):** item 4 (the licence split) done by the atlas the same day. Item 2 (`native: true`) not
+  yet: `docs/mcp-tools.md` still says "GeoJSON in WGS84". Asked again through Rob, with one question first: how
+  `fetch_features` asks ArcGIS for WGS 84 today (`outSR=4326`, any `datumTransformation`), which settles whether
+  Tobler's current copies carry the 77–94 m error. Tobler's phase B design waits on it
+  (`claude/phase-b-native-design-2026-12-12.md` in the claude.ai project). Added to the ask: Esri WKIDs as both
+  `wkid` and `latestWkid` as stated, and the units where not metres or degrees.
 
 - **12 Dec (~06:00): data for CAP judged for an activity: where emergency care is, and how fast it can come.** CAP
   (communication, access, proximity; asked of the atlas on 1 Dec, reply `docs/cap-data-reply-2026-12-02.md` in the
