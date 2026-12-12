@@ -141,4 +141,40 @@ await t("through the tools: OSGB36 by EPSG:7710 (OSTN15), recorded with its grid
   assert.match(off.error, /outside EPSG:7710's area of use|off EPSG:7710's grid/);
 });
 
+await t("outside OS's own OSTN15 grid (south of Scilly, west of the Hebrides) a point still transforms, flagged with its accuracy", async () => {
+  // The model area in the index is OS's rectangle, eastings 0–700 km and northings 0–1,250 km, projected node by node.
+  assert.equal(g.index.model.rows.length, g.index.rows);
+  const inside = (e, n) => g.modelCheck([bng.forward([e, n])]).outside === 0;
+  assert.equal(inside(150000, 20000), true, "St Mary's area");
+  assert.equal(inside(150000, -20000), false, "south of Scilly, northing below 0");
+  assert.equal(g.modelCheck([[-6.65, 49.8]]).outside, 1, "49.8°N 6.65°W: in 7710's area, out of OS's grid");
+  assert.equal(inside(-15000, 900000), false, "west of the Outer Hebrides, easting below 0");
+  // Just inside OS's grid (E 200 m) the cell's west nodes are in the fill, so its interpolation mixes the two: flagged.
+  assert.equal(inside(200, 900000), false, "the cell at the edge mixes OS's values and the fill");
+  assert.equal(inside(1500, 900000), true);
+  // Beyond OS's grid the file's nodes are EPSG:1314's Helmert (checked against PROJ: scripts/build-ostn15-model.mjs).
+  // Where both hold: inside EPSG:7710's area of use (UKCS from 49°45'N, to 9°W) and outside OS's grid. A survey at
+  // 0.05° (12 Dec) found 62 such points: a band at 49°45'–49°51'N south of Scilly and the Lizard, and a strip about
+  // 8.5°–9°W west of the Hebrides. Most of the fill is already outside 7710's area, so refused (R1).
+  const [lon, lat] = [-8.75, 57.7];
+  const T = createEpsgTools({ epsg: null, transformationChoice: () => "choose" }, (r) => String(r).split(",").map(Number));
+  const offer = await T.transformation_options({ source: "27700", at: `${lon},${lat}` });
+  assert.equal(offer.chosen, 7710);
+  const x = await T.transform({ operation: "7710", source: "4277", points: [[lat, lon]] });
+  assert.equal(x.applied, true, "inside the grid file, so EPSG:7710 applies (R1)");
+  const om = x.record.grid.outside_model;
+  assert.deepEqual([om.vertices, om.of, om.accuracy_m], [1, 1, 5]);
+  assert.match(om.extent, /eastings 0 to 700 km, northings 0 to 1,250 km/);
+  assert.match(om.accuracy_basis, /95th percentile/);
+  await T.transformation_options({ source: "27700", at: "-3.19,55.95" });
+  const inGb = await T.transform({ operation: "7710", source: "4277", points: [[55.95, -3.19]] });
+  assert.equal(inGb.record.grid.outside_model, undefined, "Edinburgh: nothing flagged");
+  // A site file in British National Grid reaching south of Scilly: the place's record carries the flag.
+  const F = T.fileGeodesy;
+  const pts = [[-6.3, 49.92], [-6.65, 49.8], [-6.5, 49.8]];
+  const plan = await F.plan({ source: "27700", lonlat: pts[0], vertices: pts });
+  assert.equal(plan.kind, "apply");
+  assert.deepEqual([plan.operation.grid.outside_model.vertices, plan.operation.grid.outside_model.of], [2, 3]);
+});
+
 console.log(`\n${pass} NTv2 tests passed`);

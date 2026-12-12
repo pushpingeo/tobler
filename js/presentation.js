@@ -243,8 +243,36 @@ export function presentationLine(pc) {
   const how = op?.kind === "transformation"
     ? `, reached from WGS 84 by ${op.name} (${op.epsg}, ${op.direction === "reverse" ? "run in reverse, " : ""}${op.accuracy_m == null ? "accuracy not stated" : `about ${op.accuracy_m} m`})`
     : ", a conversion from WGS 84 on one datum";
-  return `${pc.name} (EPSG:${pc.code})${how}.${pc.fallback_from ? ` ${pc.fallback_from.name} wasn't used: ${pc.fallback_from.reason}` : ""}`;
+  const more = op?.kind === "transformation" ? operationHow(op) : "";
+  return `${pc.name} (EPSG:${pc.code})${how}.${more ? ` ${more}` : ""}${pc.fallback_from ? ` ${pc.fallback_from.name} wasn't used: ${pc.fallback_from.reason}` : ""}`;
 }
+
+// How an operation was reached and where it is weaker than stated, from its record (js/epsgtools.js operationRecord):
+// the rule that chose it, a Helmert applied a little beyond its area of use ("near"), and points where a grid file
+// holds a fill rather than its publisher's model. One writer for the report's method line, the map sheet, the data
+// pack's README and MCP get_run (Rob, 12 Dec). A record from before 12 Dec has no rule and says nothing more.
+const RULE_WORDS = {
+  ranked: "Chosen from the EPSG registry's operations for the site's area, by area of use and then stated accuracy.",
+  practice: "Chosen by Tobler's geodesy practice for this area",
+  person: "Chosen by you.",
+  site: "The same operation the site's own file was brought in with.",
+};
+export function operationHow(op) {
+  if (!op || op.kind !== "transformation") return "";
+  const s = [];
+  if (op.rule === "practice") s.push(`${RULE_WORDS.practice}${op.practice ? ` (${op.practice})` : ""}.`);
+  else if (RULE_WORDS[op.rule]) s.push(RULE_WORDS[op.rule]);
+  if (op.vertices_outside) {
+    const n = op.vertices_outside;
+    s.push(`${n} site point${n > 1 ? "s lie" : " lies"} up to ${fmtKm(op.max_outside_km)} beyond its area of use; a Helmert changes smoothly there, so it is applied up to ${fmtKm(op.margin_km)} beyond.`);
+  }
+  const om = op.grid?.outside_model;
+  if (om?.vertices) {
+    s.push(`${om.vertices} of ${om.of} site point${om.of > 1 ? "s are" : " is"} outside ${om.model} (${om.extent}), where the grid file holds a fill equal to a Helmert: good to about ${om.accuracy_m} m there, not ${op.accuracy_m ?? "the stated"} m.`);
+  }
+  return s.join(" ");
+}
+const fmtKm = (km) => (km == null ? "a short way" : km < 1 ? `${Math.max(1, Math.round(km * 1000))} m` : `${Math.round(km * 10) / 10} km`);
 
 // The projection-only definition and base geographic CRS of a CRS Tobler can draw in or read: a grid in the table,
 // or UTM on WGS 84 (EPSG 326zz, 327zz). null if it isn't one of those. Always rebuilt from the code, never read from a

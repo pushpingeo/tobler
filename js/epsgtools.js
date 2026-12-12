@@ -277,6 +277,21 @@ export function operationRecord({ rec, reverse = false, extent = null, version =
     reversal: !reverse ? null : GRID_METHODS.has(+rec.Method?.Code) ? "iterated to 1e-10°" : /molodensky/i.test(rec.Method?.Name || "") ? "parameters' signs changed" : "exact inverse",
   };
 }
+// Where a grid file holds a fill beyond its publisher's own model (OSTN15 beyond OS's grid: EPSG:1314's Helmert,
+// scripts/build-ostn15-model.mjs), the record says how many of the data's points use it and what that means for
+// accuracy. Only points Tobler transforms are counted (features drawn around them came in as WGS 84). Nothing is refused: these points are inside the
+// grid, so the operation's area-of-use test (R1) passes. The record is the source for the words (presentationLine).
+function modelNote(record, grid, points) {
+  const m = grid?.modelCheck?.(points);
+  if (!m) return;
+  const model = grid.index.model;
+  if (!m.outside) { delete record.grid.outside_model; return; }
+  record.grid.outside_model = {
+    model: model.name, extent: model.extent, vertices: m.outside, of: m.of,
+    accuracy_m: model.accuracy_m, note: model.outside, accuracy_basis: model.accuracy_basis,
+  };
+}
+
 // Said once per run, with the presentation CRS: what "WGS 84" means in Tobler's record (IOGP 373-01).
 export const FRAME_NOTE = Object.freeze({
   wgs84: "WGS 84 (EPSG:4326) is a datum ensemble, good to about 2 m. Sources published in ETRS89 (about 0.9 m from WGS 84 today), GDA2020 (about 0.5 m), GDA94 (about 1.8 m) or NAD83 (1.5 to 2 m) are taken as WGS 84 at that level, and EPSG's stated accuracies for operations \"to WGS 84\" already include that assumption.",
@@ -437,6 +452,7 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
         if (!grid) return [];
         const keys = await grid.load(where);
         record.grid.tiles = [...new Set([...record.grid.tiles, ...keys])].sort();
+        if (Array.isArray(where?.[0])) modelNote(record, grid, where);
         return keys;
       },
       record,
@@ -744,6 +760,9 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
     if (!preps[0].grid) return;
     const box = M.boxKm(boxOfPoints(uniqueVertices(pts)), OUTPUT_REACH_KM);
     for (const p of preps) await p.load(box);
+    // The grid is indexed in its source CRS (OSGB36 for OSTN15), so the site's WGS 84 vertices are taken there first.
+    const onGrid = preps[0].apply(uniqueVertices(pts).map(([lon, lat]) => [lat, lon])).filter(([a]) => Number.isFinite(a)).map(([lat, lon]) => [lon, lat]);
+    modelNote(preps[0].record, preps[0].grid, onGrid);
     out.operation.grid = { ...preps[0].record.grid };
   }
   // The operation a run recorded, rebuilt by its code (an output drawing that run's maps): nothing is chosen again.

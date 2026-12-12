@@ -37,6 +37,9 @@ export function openGrid(id, base = new URL(`../data/ref/grids/${id}/`, import.m
     const S = ix.south_sec, W = ix.west_sec, dLat = ix.lat_inc_sec, dLon = ix.lon_inc_sec;
     const tileOf = (row, col) => [Math.min(Math.floor(row / ix.tile_rows), Math.floor((ix.rows - 2) / ix.tile_rows)), Math.min(Math.floor(col / ix.tile_cols), Math.floor((ix.cols - 2) / ix.tile_cols))];
     const cellOf = (lon, lat) => [Math.floor((lat * 3600 - S) / dLat), Math.floor((lon * 3600 - W) / dLon)];
+    const nodeInModel = (r, c) => (ix.model.rows[r] || []).some(([a, b]) => c >= a && c <= b);
+    const cellInModel = (r, c) => r >= 0 && c >= 0 && r < ix.rows - 1 && c < ix.cols - 1
+      && nodeInModel(r, c) && nodeInModel(r, c + 1) && nodeInModel(r + 1, c) && nodeInModel(r + 1, c + 1);
     async function loadTile(key) {
       if (!known.has(key)) return;
       if (!tiles.has(key)) {
@@ -82,6 +85,20 @@ export function openGrid(id, base = new URL(`../data/ref/grids/${id}/`, import.m
         return y >= -1e-9 && y <= ix.rows - 1 + 1e-9 && x >= -1e-9 && x <= ix.cols - 1 + 1e-9;
       },
       loaded: () => [...tiles.keys()].filter((k) => tiles.get(k) instanceof Float32Array),
+      // The publisher's own model area inside the grid file (index.model, scripts/build-ostn15-model.mjs), where the
+      // file's nodes hold the publisher's values rather than a fill. modelCheck(points) → { outside, of } counting
+      // points whose interpolation uses any node outside it (the cell at the edge mixes the two), or null when the
+      // grid records no model area. Points are [lon, lat] in the grid's source CRS.
+      modelCheck(points) {
+        if (!ix.model?.rows) return null;
+        let outside = 0;
+        for (const [lon, lat] of points) {
+          const [r, c] = cellOf(lon, lat);
+          // A point on the north or east edge is in the last cell, as ntv2Shift reads it.
+          if (!cellInModel(r === ix.rows - 1 ? r - 1 : r, c === ix.cols - 1 ? c - 1 : c)) outside++;
+        }
+        return { outside, of: points.length };
+      },
     };
   })();
   opened.set(id, p);

@@ -42,7 +42,7 @@ import { offerFor } from "./bringin.js";
 import { areaBudget, budgetLines } from "./areabudget.js";
 import { budgetRules, resolveDeductions, reachByCheck, classMatches, budgetSummary, netWords } from "./developable.js";
 import { placeRole, coverageIn, whereText, applySearchArea, reword, sameShape, SEARCH_BAND, SEARCH_NOTE } from "./siterole.js";
-import { presentationCrs } from "./presentation.js";
+import { presentationCrs, presentationLine } from "./presentation.js";
 import { skillReady } from "./skillref.js";
 import * as M from "./measure.js";
 
@@ -1695,6 +1695,9 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         ...(r.offer?.items?.length ? { offered_after_run: r.offer.items.map((x) => ({ id: x.id, for: x.label, dataset: x.dataset.title, publisher: x.dataset.publisher, licence: x.dataset.licence_short, state: x.state })) } : {}),
         ...(r.offer?.nothing?.length ? { atlas_had_nothing_for: r.offer.nothing } : {}),
         ...(r.added?.length ? { brought_in_after_run: r.added } : {}),
+        // How coordinates were reached: the presentation CRS, the operation, the rule that chose it and any weakness
+        // (js/presentation.js presentationLine, the one writer; Rob, 12 Dec).
+        ...(r.presentation_crs?.code ? { coordinate_system: presentationLine(r.presentation_crs) } : {}),
       };
     },
   };

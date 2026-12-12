@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as R from "../js/reference.js";
-import { chooseRegion, presentationCrs, projectorFor, presentationLine, utmZone, samplePoints, ellipsoidalOf } from "../js/presentation.js";
+import { chooseRegion, presentationCrs, projectorFor, presentationLine, operationHow, utmZone, samplePoints, ellipsoidalOf } from "../js/presentation.js";
 import { crossCheck, nativeDefinition, servicePairs } from "../js/crosscheck.js";
 import { gridRefToEN, osgbToLatLon } from "../js/coords.js";
 import { pinnedEpsg } from "../js/epsgsnapshot.js";
@@ -116,7 +116,21 @@ await test("record: Great Britain is British National Grid, reached by the regis
   assert.equal(pc.operation.epsg_version, V.name);
   assert.equal(pc.registry_checked, true);
   assert.ok(!/towgs84/.test(JSON.stringify(pc)), "no datum shift in the record");
-  assert.equal(presentationLine(pc), "OSGB36 / British National Grid (EPSG:27700), reached from WGS 84 by OSGB36 to WGS 84 (9) (EPSG:7710, run in reverse, about 1 m).");
+  assert.equal(pc.operation.rule, "ranked");
+  assert.equal(pc.operation.grid.outside_model, undefined, "Oxfordshire is inside OS's own OSTN15 grid");
+  assert.equal(presentationLine(pc), "OSGB36 / British National Grid (EPSG:27700), reached from WGS 84 by OSGB36 to WGS 84 (9) (EPSG:7710, run in reverse, about 1 m). Chosen from the EPSG registry's operations for the site's area, by area of use and then stated accuracy.");
+});
+
+await test("the operation's words: practice, the person, the site's own operation, a Helmert near its area; old records say nothing more", () => {
+  const op = { kind: "transformation", name: "ED50 to WGS 84 (14)", epsg: "EPSG:1311", accuracy_m: 4, direction: "forward" };
+  assert.equal(operationHow({ ...op, rule: "practice", practice: "ed50-uk-offshore (geodesy practice 2026-12-12)" }), "Chosen by Tobler's geodesy practice for this area (ed50-uk-offshore (geodesy practice 2026-12-12)).");
+  assert.equal(operationHow({ ...op, rule: "person" }), "Chosen by you.");
+  assert.equal(operationHow({ ...op, rule: "site" }), "The same operation the site's own file was brought in with.");
+  assert.equal(operationHow({ ...op, rule: "ranked", vertices_outside: 3, max_outside_km: 2.34, margin_km: 10 }),
+    "Chosen from the EPSG registry's operations for the site's area, by area of use and then stated accuracy. 3 site points lie up to 2.3 km beyond its area of use; a Helmert changes smoothly there, so it is applied up to 10 km beyond.");
+  assert.equal(operationHow({ ...op, rule: "ranked", vertices_outside: 1, max_outside_km: 0.2, margin_km: 1 }).split(". ")[1], "1 site point lies up to 200 m beyond its area of use; a Helmert changes smoothly there, so it is applied up to 1 km beyond.");
+  assert.equal(operationHow(op), "", "a record from before 12 Dec has no rule");
+  assert.equal(operationHow({ kind: "conversion" }), "");
 });
 
 await test("record: Northern Ireland, the Netherlands and Australia take their grids; elsewhere UTM, named by the registry", async () => {

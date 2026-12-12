@@ -79,6 +79,8 @@ const code = r.code;
 // A run read back from its stored code, and its briefing, written by code.
 r = await engine.call("get_run", {}, desk, { code });
 assert.equal(r.result.site, "Test site");
+// How coordinates were reached, from the one writer (js/presentation.js presentationLine; Rob, 12 Dec).
+assert.match(r.result.coordinate_system || "", /\(EPSG:\d+\)/, JSON.stringify(r.result.coordinate_system));
 r = await engine.call("get_briefing", {}, desk, { code });
 assert.ok(r.result.scenes?.length, JSON.stringify(r.result).slice(0, 200));
 assert.ok(r.result.scenes.every((s) => s.title && s.text), "each scene is a title and its text");

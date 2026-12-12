@@ -4,6 +4,34 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 12 Dec 2026 (~13:15): positions outside OS's OSTN15 model flagged; outputs say how coordinates were reached
+
+Rob's two step 3 follow-ups (12 Dec).
+- **Where OS's model stops, measured.** OS defines OSTN15 on its own grid, BNG eastings 0–700 km and northings
+  0–1,250 km; the NTv2 file (EPSG:7710) covers 49°–61°N, 9°W–2°E. At every one of the file's 122,019 nodes outside OS's
+  grid the offsets equal EPSG:1314 (the OSGB36 Helmert) to 0.00 m (median and p95; pyproj 3.8 / PROJ 9.8), and the
+  field steps at the edge; inside, OSTN15 differs from 1314 by 1.9 m median, 4.5 m p95, 7.1 m at most. So a position
+  in the fill is Helmert-quality. Recorded accuracy 5 m (the p95, rounded up); the basis travels in the record.
+- **How it's found.** `scripts/build-ostn15-model.mjs` projects each node (OSGB36, BNG's own Transverse Mercator on
+  Airy; no datum shift) and writes per-row column ranges into the grid's index (`model`; the index grows from about
+  5 KB to 20 KB). `js/gridfiles.js` `modelCheck` flags a point whose interpolation cell has any corner outside (the
+  edge cell mixes the two). Agreed with pyproj on 5,000 random points, none different.
+- **How much it matters.** Most of the fill is outside 7710's own area (UKCS from 49°45′N), so already refused (R1). A
+  0.05° survey found 62 points where both hold: a band at 49°45′–49°51′N south of Scilly and the Lizard, and a strip
+  about 8.5°–9°W west of the Hebrides. All GB land is inside OS's grid, so a presentation CRS (BNG only for sites
+  touching land) almost never meets it; a site file in BNG offshore can, and phase B's native data will.
+- **The record:** `grid.outside_model` on the operation record (`js/epsgtools.js` `modelNote`, the one writer), with
+  the count of the data's points, the model's name and extent, the accuracy and its basis. Nothing is refused.
+- **The words:** `operationHow` in `js/presentation.js`, read by `presentationLine`, so the report's method line, the
+  map sheet panel and the data pack README say the rule (ranked, practice, person, site), any Helmert applied near its
+  area, and the outside-model flag. MCP `get_run` gains `coordinate_system` (named so, not `coordinates`, which the
+  host tests treat as geometry). Records from before 12 Dec have no rule and say nothing more.
+- **Tested:** `npm test`; `ntv2.test.mjs` (model area, the edge cell, a transform and a site file in the slivers);
+  `presentation.test.mjs` (each rule's words); `mcp` tests with a `get_run` assertion; browser checks sheet, fixtures,
+  sitefile, help and epsg on desktop and phone; the sheet's coordinate panel looked at in the PDF. No replay gate:
+  words and record fields only, no answer can move. `help/gis.html` corrected ("OS's fill … 2 to 5 m" → equal to
+  EPSG:1314, about 5 m, flagged) and its watch now includes the words and the model's figures.
+
 ## 12 Dec 2026 (~11:30): invariant 1 admits approved practice (Rob: "make the proposed change")
 
 `catalogue/geodesy-practice.json` names operations (ED50 offshore by sector), which the old wording ("no other file
