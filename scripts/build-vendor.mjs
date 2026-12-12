@@ -14,7 +14,7 @@ async function mcpView() {
 if (ONLY === "mcp-view") { await mcpView(); console.log("js/vendor/mcp-view.js written"); process.exit(0); }
 await mcpView();
 mkdirSync("fonts", { recursive: true });
-for (const name of ["turf", "draw", "osmtogeojson", "fileread", "flatgeobuf"]) {
+for (const name of ["turf", "draw", "osmtogeojson", "fileread", "flatgeobuf", "geodesic"]) {
   await build({ entryPoints: [`scripts/vendor/${name}.mjs`], bundle: true, format: "esm", minify: true,
     outfile: `js/vendor/${name}.js`, legalComments: "eof", logLevel: "warning" });
 }
