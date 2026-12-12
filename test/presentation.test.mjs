@@ -141,7 +141,8 @@ await test("record: Northern Ireland, the Netherlands and Australia take their g
   // 4833 (1.5 m, current), not 15934 (1 m, superseded by 4833): R5, current before superseded.
   assert.deepEqual([nl.code, nl.base.code, nl.operation.code], [28992, 4289, 4833]);
   const au = await at(pt(151.2, -33.87));
-  assert.deepEqual([au.code, au.zone, au.operation.code, au.accuracy_m], [7856, 56, 9690, 3]);
+  // GDA2020 taken as WGS 84 by practice (gda2020-as-wgs84, 12 Dec): the null 8450, not 9690 (8048's parameters).
+  assert.deepEqual([au.code, au.zone, au.operation.code, au.operation.rule, au.accuracy_m], [7856, 56, 8450, "practice", 3]);
   const be = await at(pt(4.35, 50.85));
   assert.deepEqual([be.kind, be.code, be.name, be.accuracy_m, be.registry_checked], ["utm", 32631, "WGS 84 / UTM zone 31N", 0, true]);
   assert.equal(be.operation.kind, "conversion");

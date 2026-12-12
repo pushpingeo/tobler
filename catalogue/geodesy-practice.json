@@ -15,6 +15,10 @@
     { "id": "ed50-no-north-62", "source": 4230, "target": 4326, "extent": 2601, "operation": 1612,
       "why": "ED50 offshore Norway north of 62°N: EPSG's transformation for industry use, an approximation of the Norwegian authority's", "reference": "EPSG:1612", "approved": "Rob Dunfey, 12 Dec 2026" },
     { "id": "ed50-de-offshore", "source": 4230, "target": 4326, "extent": 2879, "operation": 1998,
-      "why": "ED50 offshore Germany: the German sector's transformation", "reference": "EPSG:1998", "approved": "Rob Dunfey, 12 Dec 2026" }
+      "why": "ED50 offshore Germany: the German sector's transformation", "reference": "EPSG:1998", "approved": "Rob Dunfey, 12 Dec 2026" },
+    { "id": "gda2020-as-wgs84", "source": 7844, "target": 4326, "extent": 4177, "operation": 8450,
+      "why": "GDA2020 taken as WGS 84 (null), so GDA94 and GDA2020 data line up", "reference": "EPSG:8450; ICSM GDA2020 Technical Manual. EPSG:9690 carries 8048's parameters, checked against PROJ 9.8", "approved": "Rob Dunfey, 12 Dec 2026" },
+    { "id": "gda94-via-gda2020", "source": 4283, "target": 4326, "extent": 4177, "operation": 9688,
+      "why": "GDA94 to WGS 84 through GDA2020 (EPSG:9688 has GDA94 to GDA2020's parameters)", "reference": "EPSG:9688 = EPSG:8048 parameters; ICSM GDA2020 Technical Manual", "approved": "Rob Dunfey, 12 Dec 2026" }
   ]
 }
