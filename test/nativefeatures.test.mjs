@@ -68,7 +68,9 @@ await test("all of England's MCZs: features beyond OSTN15's grid take the whole 
   // An outside-area feature doesn't take the operation's stated accuracy: the layer default holds it.
   const fo = out.features.find((f) => f.geodesy?.outside_area);
   assert.equal(fetchedAccuracy({ geodesy: out.geodesy, feature: fo.geodesy }).m, 5);
-  assert.equal(fetchedAccuracy({ geodesy: { ...out.geodesy, accuracy_m: 3 } }).m, 3);
+  // The layer's 5 m stays the floor (Rob, 18:36): a 3 m conversion doesn't narrow it; a 7 m one widens it.
+  assert.equal(fetchedAccuracy({ geodesy: { ...out.geodesy, accuracy_m: 3 } }).m, 5);
+  assert.equal(fetchedAccuracy({ geodesy: { ...out.geodesy, accuracy_m: 7 } }).m, 7);
 });
 
 await test("control points through the owner: Historic England's BNG within 5 cm, RD and GDA94/GDA2020 within accuracy, and the same as the core", async () => {

@@ -49,16 +49,16 @@ export function accuracyOf(given, what, fallback = DEFAULT_ACCURACY_M) {
 }
 // A published layer's: its binding's stated figure, else the layer default.
 export const layerAccuracy = (given = null) => accuracyOf(given, "the layer's binding", LAYER_DEFAULT_ACCURACY_M);
-// A fetched feature's (phase B, 12 Dec 2026): the binding's stated figure; else how its positions were reached (the
-// query's geodesy record) where that's better than the layer default, unless the feature lies outside the applied
-// operation's area of use; never better than the simplification its measured shape was fetched at (fault 63: a shape
-// simplified at 90 m doesn't hold a 3 m band).
+// A fetched feature's (phase B, 12 Dec 2026): the binding's stated figure, else the layer default (5 m); never better
+// than how its positions were reached (the query's geodesy record) where that's worse, nor than the simplification its
+// measured shape was fetched at (fault 63: a shape simplified at 90 m doesn't hold a 5 m band).
 export function fetchedAccuracy({ binding = null, geodesy = null, feature = null, tolerance_m = 0 } = {}) {
-  // A feature outside the applied operation's area of use doesn't take that operation's stated accuracy.
+  // The layer's 5 m (how well a boundary was drawn) stays the floor: a better conversion doesn't make the drawing better
+  // (Rob, 12 Dec 18:36, after the consultant's review). A conversion only widens it, where it's worse than 5 m (OSTN15's
+  // fill, 7 m). A feature outside the applied operation's area of use doesn't take that operation's figure at all.
   const st = feature?.outside_area ? null : geodesy?.accuracy_m;
-  const base = binding > 0 ? layerAccuracy(binding)
-    : st > 0 && st < LAYER_DEFAULT_ACCURACY_M ? accuracyOf(st, `positions ${geodesy.status}`, LAYER_DEFAULT_ACCURACY_M)
-      : layerAccuracy();
+  const layer = binding > 0 ? layerAccuracy(binding) : layerAccuracy();
+  const base = st > layer.m ? accuracyOf(st, `positions ${geodesy.status}`, LAYER_DEFAULT_ACCURACY_M) : layer;
   return tolerance_m > base.m ? { m: tolerance_m, basis: `its shape as simplified for the wide search (${tolerance_m} m)` } : base;
 }
 // A site's positional accuracy from its origin: a typed grid reference's square, a file's or service's transformation;
