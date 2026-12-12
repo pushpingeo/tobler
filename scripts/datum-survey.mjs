@@ -64,6 +64,7 @@ for (const L of layers.values()) {
         row.why = "no features came back";
       } else {
         const r = await crossCheck({ points: pairs.points, nativeCrs: pairs.native_crs, grids, epsg });
+        if (r.error || !r.verdict) { row.result = "not tested"; row.why = r.error || "the cross-check gave no verdict"; rows.push(row); console.log(`not tested ${row.id}: ${row.why}`); continue; }
         Object.assign(row, { result: r.verdict, median_m: r.median_m, max_m: r.max_m, operation: r.operation, what: r.what, points: pairs.points.length });
       }
     }
@@ -72,7 +73,7 @@ for (const L of layers.values()) {
     row.why = String(e.message || e).slice(0, 200);
   }
   rows.push(row);
-  console.log(`${row.result.padEnd(32)} ${row.file} ${row.id} ${row.title.slice(0, 60)}${row.median_m != null ? ` (median ${row.median_m} m)` : row.why ? ` — ${row.why}` : ""}`);
+  console.log(`${String(row.result).padEnd(32)} ${row.file} ${row.id} ${row.title.slice(0, 60)}${row.median_m != null ? ` (median ${row.median_m} m)` : row.why ? ` — ${row.why}` : ""}`);
 }
 
 const count = (r) => rows.filter((x) => x.result === r).length;
