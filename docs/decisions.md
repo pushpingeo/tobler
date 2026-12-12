@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 12 Dec 2026 (~22:10): on-site counts name their features; the consultant's other two asks closed (Rob, 21:29)
+- Page one's count line names every on-site feature (`checks.js` keeps `on_names`: proper names, nearest first, up to
+  `ON_NAMES` = 8, then "N more named" and "N unnamed"; `statement.js` writes it; share link allow-list carries it). Runs
+  without `on_names` keep "among them" their nearest. Gate on the branch: 64 of 64 must facts, no regressions.
+- Not built, by Rob's call: how each layer's positions were reached stays in the data pack's sources table (already
+  there), not the report body or displays; OSTN15's plain name stays out of the body.
+- Rob asked for releases (stable asktobler.com, preview he builds in, v1/v2 every week or two; MCP tracks the
+  preview). Design for his yes: `claude/release-design-2026-12-12.md` in the claude.ai project.
+
 ## 12 Dec 2026 (~18:45): phase B, fetched layers read in their own coordinates (Rob, 17:10–18:36)
 
 Design and reviews: `claude/phase-b-native-design-2026-12-12.md` ("Build plan", "Architect review of the build plan").
