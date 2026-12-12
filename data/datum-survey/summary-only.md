@@ -6,8 +6,8 @@ Does each ArcGIS layer the checks read give the same WGS 84 as Tobler's own tran
 
 | Result | File | Layer | Native CRS | Median m | Checks |
 |---|---|---|---|---|---|
-| service skipped the datum shift | uk | Marine Conservation Zones (MCZ), England (Natural England) | 27700 | 2.57 | bio.marine-protected |
-| service skipped the datum shift | uk | Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland  | 27700 | 2.72 | bio.marine-protected |
+| service skipped the datum shift | uk | Marine Conservation Zones (MCZ), England (Natural England) | 27700 | 2.58 | bio.marine-protected |
+| service skipped the datum shift | uk | Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland  | 27700 | 2.73 | bio.marine-protected |
 
 Not tested and errors, with the reason:
 
