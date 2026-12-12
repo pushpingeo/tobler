@@ -1,0 +1,32 @@
+name: Datum survey
+# Does each ArcGIS layer the checks read give the same WGS 84 as Tobler's own transformation of its native coordinates,
+# or did the server skip the datum shift (about 100 m in Great Britain)? scripts/datum-survey.mjs. Diagnostic only; no
+# Anthropic cost. Commits data/datum-survey/. Runs by hand or when .github/datum-survey-request changes.
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'Comma-separated atlas ids to test (blank: every bound layer)', required: false, default: '' }
+  push:
+    branches: [main, geodesy-measure]
+    paths: ['.github/datum-survey-request']
+permissions:
+  contents: write
+concurrency: datum-survey
+jobs:
+  survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/datum-survey.mjs
+        env: { ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}", ONLY: "${{ inputs.only }}" }
+      - name: Commit the results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/datum-survey
+          git diff --cached --quiet || git commit -m "Datum survey: results"
+          git pull --rebase && git push
