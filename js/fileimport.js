@@ -13,6 +13,7 @@ const defaultGeodesy = () => (fileGeodesyDefault ||= createEpsgTools({ epsg: nul
 import { readKml } from "./kml.js";
 import { boundsOf } from "./arrays.js";
 import * as M from "./measure.js";
+import { projectionOnly, coordsOf, mapCoords, toWgs84, toWgs84With } from "./nativeread.js";
 
 export const ACCEPT = ".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz";
 export const MAX_BYTES = 100e6; // per drop; bigger than any red-line boundary needs
@@ -111,26 +112,8 @@ export function epsgFromPrj(text) {
   return null;
 }
 
-// Projection only: grid coordinates to longitude and latitude on the file's own datum, with no datum shift, so the
-// shift can be chosen from the registry and applied once with Tobler's own maths (js/transform.js).
-function projectionOnly(proj4, text) {
-  try {
-    proj4.defs("TOBLER_FILE_SRC", text);
-    const def = { ...proj4.defs("TOBLER_FILE_SRC"), datumCode: "none" };
-    delete def.datum_params; delete def.nadgrids; // proj4 keeps a .prj's shift in datum_params
-    const src = proj4.Proj(def);
-    if (src.projName === "longlat") return (c) => [c[0], c[1]]; // already longitude and latitude on its own datum
-    const t = proj4(src, proj4.Proj(`+proj=longlat +a=${src.a} +b=${src.b} +no_defs`));
-    return (c) => t.forward([c[0], c[1]]);
-  } catch { return null; }
-}
-// Apply a registry transformation ([lat, lon] in, [lat, lon] out) to a geometry in [lon, lat].
-function applyGeographic(g, apply) {
-  const pts = coordsOf(g);
-  const out = apply(pts.map(([lon, lat]) => [lat, lon]));
-  let i = 0;
-  return mapCoords(g, () => { const [la, lo] = out[i++]; return [lo, la]; });
-}
+// Projection only, unproject, plan and apply are the native-reading core's (js/nativeread.js), shared with the
+// cross-check and service sites so a site file is read by the same route as everything else.
 const onEarth = (g) => coordsOf(g).every(([x, y]) => Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) <= 180 && Math.abs(y) <= 90);
 function centreOf(geoms) {
   if (!geoms.length) return null;
@@ -159,12 +142,12 @@ export async function resolveLayer(file, layerName, choice, { geodesy = defaultG
       how: `${layer.crs.name}: used with no datum transformation, as you chose. Positions could be out by tens to hundreds of metres`, warning: "no datum shift applied (the person's choice)" };
   } else {
     if (!layer.crs.epsg) throw new Error("The file's coordinate system has no EPSG code, so only \"none\" can be chosen.");
-    // Every vertex of the layer on its own datum, so the person's choice is held to its area of use too (R1).
-    const vertices = file.features.filter((x) => x.layer === layer.name).flatMap((f) => coordsOf(mapCoords(f.raw, projOnly)));
-    const pl = await geodesy.useOperation({ source: layer.crs.epsg, operation: choice, vertices });
-    const o = pl.operation;
-    convert = (g) => applyGeographic(mapCoords(g, projOnly), pl.apply);
-    crs = { name: layer.crs.name, epsg: layer.crs.epsg, datum: pl.source.base_name, accuracy_m: o.accuracy_m, transformation: o, chosen_by: "the person",
+    // Through the core, with the person's operation held to every vertex of the layer on its own datum (R1).
+    const r = await toWgs84With({ geoms: file.features.filter((x) => x.layer === layer.name).map((f) => f.raw), unproject: projOnly, source: layer.crs.epsg, operation: choice, geodesy });
+    const o = r.operation;
+    const shifted = new Map(file.features.filter((x) => x.layer === layer.name).map((f, i) => [f.raw, r.geoms[i]]));
+    convert = (g) => shifted.get(g);
+    crs = { name: layer.crs.name, epsg: layer.crs.epsg, datum: r.source.base_name, accuracy_m: o.accuracy_m, transformation: o, chosen_by: "the person",
       how: `converted from ${layer.crs.name} to WGS 84 with EPSG:${o.code}, ${o.name}, good to about ${o.accuracy_m ?? "an unknown number of"} m, as you chose` };
   }
   for (const f of file.features.filter((x) => x.layer === layer.name)) { f.geometry = convert(f.raw); f.size = sizeOf(f.kind, f.geometry); }
@@ -284,19 +267,18 @@ export async function readFiles(files, { geodesy = defaultGeodesy() } = {}) {
         crs = { ...crs, pending: { why: code ? "The file's coordinates couldn't be placed to choose a transformation." : "The file's coordinate system couldn't be matched to an EPSG code, so no transformation could be chosen from the registry.", options: [], recommended: null } };
       } else {
         let pl = null;
-        // Every vertex on the file's own datum, so the transformation's area of use is tested at each (R1).
-        const vertices = raws.flatMap((g2) => coordsOf(mapCoords(g2, projOnly)));
-        try { pl = await geodesy.plan({ source: code, lonlat: at, vertices }); }
+        // The native-reading core: every vertex on the file's own datum tested against the operation's area (R1).
+        try { pl = await toWgs84({ geoms: raws, unproject: projOnly, source: code, lonlat: at, geodesy }); }
         catch (e) { crs = { ...crs, pending: { why: `The EPSG registry couldn't be read (${String(e.message || e).slice(0, 80)}), so no transformation could be chosen.`, options: [], recommended: null } }; }
         if (pl) {
           const src = pl.source;
           const named = `${src.given_name} (EPSG:${src.given})`;
           const guess = conv.guessed ? `no coordinate system was given, so ${named} was assumed from the numbers (if that's wrong, ${kindName === "GeoJSON" ? "save the file as WGS 84 GeoJSON" : "add the .prj"}); ` : "";
           if (pl.kind === "none") {
-            geoms = raws.map((g2) => mapCoords(g2, projOnly));
+            geoms = pl.geoms;
             crs = { name: named, epsg: src.given, epsg_how: codeHow, datum: src.base_name, accuracy_m: 0, how: `${guess}${named}${codeHow === "read from the .prj" || guess ? "" : `, ${codeHow}`}: already on WGS 84, so no datum transformation was needed`, ...(conv.guessed ? { guessed: true } : {}) };
           } else if (pl.kind === "apply") {
-            geoms = raws.map((g2) => applyGeographic(mapCoords(g2, projOnly), pl.apply));
+            geoms = pl.geoms;
             const o = pl.operation;
             crs = { name: named, epsg: src.given, epsg_how: codeHow, datum: src.base_name, accuracy_m: o.accuracy_m, transformation: o,
               how: `${guess}converted from ${named}${codeHow === "read from the .prj" || guess ? "" : ` (${codeHow})`} to WGS 84 with EPSG:${o.code}, ${o.name}, good to about ${o.accuracy_m} m, chosen from the EPSG registry for where the data is`, ...(conv.guessed ? { guessed: true } : {}) };
@@ -340,17 +322,6 @@ function labelOf(props, layer, n) {
   }
   return `${layer} ${n}`;
 }
-function coordsOf(g) {
-  const out = [];
-  const walk = (c) => (typeof c[0] === "number" ? out.push(c) : c.forEach(walk));
-  walk(g.coordinates);
-  return out;
-}
-function mapCoords(g, f) {
-  const walk = (c) => (typeof c[0] === "number" ? f(c) : c.map(walk));
-  return { type: g.type, coordinates: walk(g.coordinates) };
-}
-
 // A compact view of a loaded file for the analyst and the card: never the coordinates.
 export function fileSummary(file, limit = 40) {
   if (!file) return null;

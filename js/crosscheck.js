@@ -8,7 +8,8 @@
 // the grid table's (catalogue/grids.json) or UTM's. No DOM; the network only through the fetch passed in.
 import * as turf from "./vendor/turf.js";
 import { createEpsgTools } from "./epsgtools.js";
-import { ellipsoidalOf, definitionOf } from "./presentation.js";
+import { definitionOf } from "./presentation.js";
+import { definitionFromCode, toWgs84 } from "./nativeread.js";
 import * as M from "./measure.js";
 
 export const SKIP_MATCH_M = 5; // within this of the unshifted position: the service skipped the shift
@@ -30,24 +31,27 @@ export async function crossCheck({ points, nativeCrs, grids, epsg, proj4 = null 
   if (!def) return { error: `EPSG:${nativeCrs} isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here.` };
   if (!points?.length) return { error: "No points to check." };
   const P = proj4 || await loadProj4();
-  const proj = P(ellipsoidalOf(def.projection), def.projection);
-  let toWgs = null, operation = null;
+  // The native-reading core (js/nativeread.js): the grid table's projection, unprojected on the native datum, then
+  // one operation for the whole set, chosen for every point's WGS 84 position (R1), never from the first point alone.
+  const D = definitionFromCode(P, def.code, grids);
+  const geoms = points.map((p) => ({ type: "Point", coordinates: p.native }));
+  let ours, operation = null;
   if (def.base !== 4326) {
-    const geo = createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).presentationGeodesy;
-    // One operation for the whole set, chosen for every point (R1), never from the first point alone.
-    const r = await geo.reach({ code: def.code, lonlat: points[0].wgs84, vertices: points.map((p) => p.wgs84) });
-    if (r.error) return { error: String(r.error) };
-    if (r.kind === "transformation") { toWgs = r.toWgs; operation = r.operation; }
-    else if (r.kind === "none") return { error: `No transformation could be applied here: ${r.why}` };
-  }
+    const geodesy = createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).fileGeodesy;
+    let r;
+    try { r = await toWgs84({ geoms, unproject: D.unproject, source: def.code, geodesy, vertices: points.map((p) => p.wgs84), lonlat: points[0].wgs84 }); }
+    catch (e) { return { error: String(e.message || e) }; }
+    if (r.kind === "ask") return { error: `No transformation could be applied here: ${r.why}` };
+    if (r.kind === "apply") operation = r.operation;
+    ours = r.geoms.map((g) => g.coordinates);
+  } else ours = geoms.map((g) => D.unproject(g.coordinates));
   const acc = operation?.accuracy_m ?? 0;
   const agreeM = Math.max(AGREE_MIN_M, 2.5 * acc);
-  const rows = points.map((p) => {
-    const geog = proj.inverse(p.native); // [lon, lat] on the native datum
-    const ours = toWgs ? (([o]) => [o[1], o[0]])(toWgs([[geog[1], geog[0]]])) : geog;
-    const dOurs = metres(p.wgs84, ours), dRaw = metres(p.wgs84, geog);
+  const rows = points.map((p, i) => {
+    const geog = D.unproject(p.native); // [lon, lat] on the native datum
+    const dOurs = metres(p.wgs84, ours[i]), dRaw = metres(p.wgs84, geog);
     const verdict = dOurs <= agreeM ? "agree"
-      : toWgs && dRaw <= SKIP_MATCH_M ? "service skipped the datum shift"
+      : operation && dRaw <= SKIP_MATCH_M ? "service skipped the datum shift"
         : "disagree";
     return { id: p.id, from_ours_m: r2(dOurs), from_unshifted_m: r2(dRaw), verdict };
   });
