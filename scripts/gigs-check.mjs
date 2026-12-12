@@ -64,7 +64,10 @@ async function liveSetup(op) {
   return { params: readParameters(rec.ParameterValues, units), from: await ell(rec.SourceCrs.Code), to: await ell(rec.TargetCrs.Code), label: `EPSG:${op} ${rec.Name}, read live` };
 }
 
-const tools = LIVE ? createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null) : null;
+// Live: the registry itself (pinned: false, no copy in front), through the tools' own prepared operation, the path
+// every transformation Tobler applies takes. (The analyst's transform tool also gates on what it was offered and on the
+// operation's area, and GIGS's points include some far outside it, so the maths is tested below that gate.)
+const tools = LIVE ? createEpsgTools({ epsg, pinned: false, transformationChoice: () => "choose" }, () => null) : null;
 
 async function run({ test, op, gigs, ells, methods, srcCrs, tgtCrs }) {
   const s = LIVE ? await liveSetup(op) : { ...gigsParams(gigs), from: ellipsoid(ELL[ells[0]]), to: ellipsoid(ELL[ells[1]]) };
@@ -82,10 +85,10 @@ async function run({ test, op, gigs, ells, methods, srcCrs, tgtCrs }) {
     // 2D points go through the transform tool itself when live (the record's own method); 3D through the 3D method.
     const apply = async (list, reverse) => {
       if (LIVE && dims === 2) {
-        const r = await tools.transform({ operation: String(op), source: String(reverse ? tgtCrs : srcCrs), target: String(reverse ? srcCrs : tgtCrs), points: list.map((p) => p.slice(0, 2)) });
-        if (!r.applied) throw new Error(r.error);
-        version = r.epsg_version;
-        return r.points.map((p) => [p.output.lat, p.output.lon, null]);
+        if (tgtCrs !== 4326) throw new Error(`GIGS ${test}: the live check runs to WGS 84 only.`);
+        const r = await tools.presentationGeodesy.reachWith({ operation: op, base: srcCrs });
+        version = r.operation.epsg_version;
+        return (reverse ? r.toGrid : r.toWgs)(list.map((p) => p.slice(0, 2))).map((o) => [o[0], o[1], null]);
       }
       return applyTransformation(list, { method, params: s.params, from: s.from, to: s.to, reverse });
     };
