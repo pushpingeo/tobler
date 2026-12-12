@@ -1,7 +1,8 @@
 // NTv2 in js/transform.js and OSTN15 in Tobler's tiles (data/ref/grids/ostn15/), against Ordnance Survey's own test
 // points for the NTv2 files (OSTN15-NTv2.zip: OSTN15_TestInput/TestOutput_*.txt, test/fixtures/ostn15/). OS's guide
-// says results "should be within a cm or so"; the NTv2 version agrees with native OSTN15 to 0.001 m. Tobler is held to
-// 1 cm per point here, and the run prints the mean and largest differences.
+// says results "should be within a cm or so" and that NTv2 agrees with native OSTN15 to 0.001 m; at OS's own test
+// points the NTv2 file is up to 8 mm from OS's expected answers (TP15; PROJ gives the same), so Tobler is held to 1 cm
+// per point against OS and to 0.1 mm against PROJ's own NTv2 code on the same file, which is what proves the reader.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { openGrid } from "../js/gridfiles.js";
@@ -97,8 +98,15 @@ await t("off the grid is outside, never a zero shift; exactly on its north and e
     assert.ok(Number.isNaN(o[0]) && Number.isNaN(o[1]), "NaN, never the input");
   }
   for (const [lat, lon] of [[61, -3], [55, 2], [49, -9], [61, 2]]) assert.ok(ntv2Shift(g, lat, lon), `${lat},${lon} on the edge`);
-  // Reverse: a target just inside whose source would fall off the grid is refused.
-  assert.equal(ntv2(g, 49.00001, -3, true) === null || ntv2Shift(g, ...ntv2(g, 49.00001, -3, true)) !== null, true);
+  // Reverse: a target just off the west edge is refused even where its source would be on the grid (a strip about
+  // 60 m wide, as PROJ does): refused, never extrapolated. Just inside, the source is found and is on the grid.
+  assert.equal(ntv2(g, 55, -9.0005, true), null);
+  for (const [lat, lon] of [[55, -8.9995], [55, 1.995], [49.002, -3], [60.998, -3]]) {
+    const r = ntv2(g, lat, lon, true);
+    assert.ok(r && ntv2Shift(g, r[0], r[1]), `${lat},${lon}: the source is found on the grid`);
+    const f = ntv2(g, r[0], r[1]);
+    assert.ok(Math.abs(f[0] - lat) < 1e-10 && Math.abs(f[1] - lon) < 1e-10, "and maps back");
+  }
 });
 
 await t("the shift is the size a skipped OSGB36 shift shows: about 100 m in Great Britain", () => {

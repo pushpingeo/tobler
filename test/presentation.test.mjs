@@ -222,6 +222,12 @@ await test("control points: outside the tiles a run loaded, a position is NaN, n
   const Q = await projectorFor(small, { grids, epsg: testEpsg() });
   assert.ok(Q.forward([-1.25, 51.65]).every(Number.isFinite));
   assert.ok(Q.forward([-4.5, 58.5]).every(Number.isNaN), "northern Scotland is beyond Oxfordshire's tiles");
+  // The locator inset (the whole country at about 1:5,000,000) still places it, to within tens of metres of the full
+  // grid (geodesist's review: with no fallback every GB sheet's locator was NaN).
+  const north = await projectorFor(await presentationCrs({ feature: pt(-4.5, 58.5), ref, grids, epsg: testEpsg() }), { grids, epsg: testEpsg() });
+  const loc = Q.forwardLocator([-4.5, 58.5]), full = north.forward([-4.5, 58.5]);
+  assert.ok(loc.every(Number.isFinite) && Math.hypot(loc[0] - full[0], loc[1] - full[1]) < 50, `${loc} vs ${full}`);
+  assert.ok(small.operation.grid.tiles.length <= 30, `${small.operation.grid.tiles.length} tiles for a site's outputs`);
 });
 
 await test("control points: round trips return the start point, and our projection matches coords.js's own", async () => {

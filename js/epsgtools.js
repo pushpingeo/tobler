@@ -12,7 +12,9 @@ import { gridFor } from "./gridfiles.js";
 
 export const ASK_ABOVE_M = 25; // "choose for me" still asks when the best option is worse than this (skill, section 4)
 const MAX_POINTS = 200;
-const OUTPUT_REACH_KM = 75; // grid tiles loaded around a site for its outputs: the 50 km reach and a margin
+// Grid tiles loaded around a site for its outputs: a sheet at the furthest reach (50 km) with its frame's margin and
+// aspect reaches about 80 km from the site; 100 km covers it (geodesist's review, 12 Dec).
+const OUTPUT_REACH_KM = 100;
 // R1 for Helmert methods (geodesist's review, 12 Dec): they change smoothly beyond their approximate areas of use, so
 // vertices up to this far outside are applied and recorded (Tobler's practice; EPSG claims nothing outside an area);
 // further out, the person is asked. Less for a small area (helmertMarginKm). Grid methods have no margin.
@@ -425,7 +427,7 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
         rec.Usage?.[0]?.Extent?.Code ? get(`Extent/${rec.Usage[0].Extent.Code}`).catch(() => null) : null]);
     } catch (e) { return { error: `Couldn't read what EPSG:${op} needs: ${e.message}`, applied: false }; }
     const record = operationRecord({ rec, reverse, extent, version, served: servedFrom(rec) });
-    if (grid) record.grid = { file, tiles_from: `data/ref/grids/${grid.index.id}/`, source_sha256: grid.index.source_sha256, publisher: grid.index.publisher, licence: grid.index.licence, attribution: grid.index.attribution, tiles: [] };
+    if (grid) record.grid = { file, tiles_from: `data/ref/grids/${grid.index.id}/`, source_sha256: grid.index.source_sha256, tiles_sha256: grid.index.tiles_sha256 || null, proj_grid: grid.index.proj_grid || null, publisher: grid.index.publisher, licence: grid.index.licence, attribution: grid.index.attribution, tiles: [] };
     return {
       rec, mcode, from, to, reverse, version, extent, grid,
       // Points are [lat, lon] in the operation's source (or, reversed, target) CRS; grid tiles must be loaded first.
@@ -750,7 +752,7 @@ export function createEpsgTools(host, locate, typedAt = () => null) {
     const toGrid = await prepareOperation(+operation, 4326, +base);
     const toWgs = await prepareOperation(+operation, +base, 4326);
     if (toGrid.error || toWgs.error) throw new Error(toGrid.error || toWgs.error);
-    const out = { operation: toGrid.record, toGrid: toGrid.apply, toWgs: toWgs.apply };
+    const out = { operation: toGrid.record, toGrid: toGrid.apply, toWgs: toWgs.apply, grid: toGrid.grid || null };
     if (toGrid.grid) {
       if (tiles?.length) { await toGrid.grid.loadTiles(tiles); toGrid.record.grid.tiles = [...tiles]; }
       if (near) await gridAround(out, [toGrid, toWgs], Array.isArray(near[0]) ? near : [[near[0], near[1]], [near[2], near[3]]]);

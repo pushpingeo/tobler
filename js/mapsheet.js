@@ -382,7 +382,8 @@ export function planSheet(inputs, projector) {
   // The locator: the country in the same grid, fitted to the panel's box, with the frame drawn on it.
   let locator = null;
   if (inputs.locator?.geometry) {
-    const s = projectGeometry(inputs.locator.geometry, fwd);
+    // The inset uses the projector's locator projection: the whole country, at a scale where metres don't show.
+    const s = projectGeometry(inputs.locator.geometry, (ll) => (projector.forwardLocator || projector.forward)(ll));
     const b = boundsOf([s]);
     locator = { shape: s, bounds: b, frameGround: ground };
   }

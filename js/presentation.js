@@ -295,7 +295,7 @@ export async function projectorFor(pc, { grids, epsg = null, proj4 = null } = {}
   if (!def) throw new Error(`EPSG:${pc?.code} isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone.`);
   if (def.base !== (pc.base?.code ?? def.base)) throw new Error(`The run's base CRS (EPSG:${pc.base?.code}) isn't the grid table's (EPSG:${def.base}).`);
   const fwd = P(ellipsoidalOf(def.projection), def.projection);
-  let toGrid = (ll) => ll, toWgs = (ll) => ll;
+  let toGrid = (ll) => ll, toWgs = (ll) => ll, coarse = null;
   if (pc.operation?.kind === "transformation") {
     const geo = createEpsgTools({ epsg, transformationChoice: () => "choose" }, () => null).presentationGeodesy;
     // A grid operation (OSTN15) loads the tiles the run recorded: the site and its outputs' reach.
@@ -304,10 +304,21 @@ export async function projectorFor(pc, { grids, epsg = null, proj4 = null } = {}
     const safe = (f) => ([lon, lat]) => { try { const [o] = f([[lat, lon]]); return [o[1], o[0]]; } catch { return [NaN, NaN]; } };
     toGrid = safe(prep.toGrid);
     toWgs = safe(prep.toWgs);
+    // The locator inset only (a country at about 1:5,000,000, where 100 m is 0.02 mm): beyond the loaded tiles, the
+    // shift the operation gives at the middle of the run's tiles, held constant. Never used for the map face.
+    const keys = pc.operation.grid?.tiles || [];
+    if (keys.length && prep.grid) {
+      const ix = prep.grid.index, mid = keys[Math.floor(keys.length / 2)].split("-").map(Number);
+      const ref = [(ix.west_sec + (mid[1] + 0.5) * ix.tile_cols * ix.lon_inc_sec) / 3600, (ix.south_sec + (mid[0] + 0.5) * ix.tile_rows * ix.lat_inc_sec) / 3600];
+      const at = toGrid(ref);
+      if (Number.isFinite(at[0])) { const d = [at[0] - ref[0], at[1] - ref[1]]; coarse = (ll) => { const g = toGrid(ll); return Number.isFinite(g[0]) ? g : [ll[0] + d[0], ll[1] + d[1]]; }; }
+    }
   }
   return {
     code: pc.code, name: pc.name,
     forward: (lonlat) => { const g = toGrid(lonlat); return Number.isFinite(g[0]) && Number.isFinite(g[1]) ? fwd.forward(g) : [NaN, NaN]; },
+    // For the locator inset alone: positions good to tens of metres anywhere in the grid's country (see above).
+    forwardLocator: (lonlat) => { const g = (coarse || toGrid)(lonlat); return Number.isFinite(g[0]) && Number.isFinite(g[1]) ? fwd.forward(g) : [NaN, NaN]; },
     inverse: (en) => toWgs(fwd.inverse(en)),
   };
 }

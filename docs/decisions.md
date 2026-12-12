@@ -4,6 +4,47 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 12 Dec 2026 (~11:00): the geodetic framework and OSTN15 (geodesy steps 2 and 3; Rob, 08:52: practice by sector, retire the built-ins, OSTN15 yes)
+
+Design and reviews: `claude/geodesy-design-2026-12-12.md` in the claude.ai project ("Step 2 reviews", then "Steps 2 and
+3 built").
+- **A pinned copy of the EPSG registry** (`data/ref/epsg/`, v13.111; `js/epsgsnapshot.js`), read before the live
+  registry: 1,242 records (59 KB gzipped, fetched on first use) and 59 area-of-use outlines, one file each, only for
+  operations Tobler applies or practice names. A code outside it is read live and its record says "live". Built by
+  `scripts/build-epsg-snapshot.mjs` from `seeds.json`; `epsg-drift.yml` compares it with the live registry monthly and
+  commits `drift.md` only when something changed. It never rebuilds itself: a change to an operation Tobler uses is a
+  decision. Tests run on the copy offline (`test/epsg-offline.mjs`); `test/fake-epsg.mjs` is gone (Rob's yes, 09:38).
+- **The chooser** (`transformation_options`): every candidate read (not the first 40); 999 is unknown; current before
+  superseded, then accuracy (R5: Amersfoort's RD now by 4833, 1.5 m, not the superseded 15934); every vertex tested
+  against the area's outline, edges bucketed by latitude (50,000 vertices in about 0.35 s). R1 by method: a grid is
+  strict, and also limited by its own grid; a Helmert may run past its area by `helmertMarginKm` (10 km, or a twentieth
+  of a small area's narrower side; Tobler's practice, recorded), offered only when nothing applicable covers every
+  point. A grid operation whose outline isn't held never covers on a box.
+- **Practice** (`catalogue/geodesy-practice.json`, EPSG codes and extent codes only): ED50 offshore by sector, 1311
+  UK/NL/DK/IE, 1613 and 1612 Norway south and north of 62°N, 1998 Germany. A row that can't be honoured (Denmark's
+  extent takes in the Baltic, where 1311 doesn't reach) is recorded and the next row or the ranking decides.
+- **One record** (`operationRecord` in `js/epsgtools.js`) on the place, the run's presentation CRS and the transform
+  tool: code, method, accuracy, direction and how a reverse is done, source and target CRS, area, registry version and
+  pinned or live, the rule (ranked, practice, person, site), vertices outside, and for a grid its file, source hash,
+  tiles and attribution. `FRAME_NOTE` once per run says what "WGS 84" means here.
+- **Gates:** `transform` applies only what `transformation_options` offered in the conversation, and re-tests its points
+  (1613 offered for Norway is refused at Madrid); a person's pick for a file layer is tested against the layer's
+  vertices. The presentation CRS reuses the site's own operation, reversed, when it reaches the grid's base CRS.
+- **Retired** (Rob's yes): `fileimport.js`'s built-in OSGB36, Irish Grid and ED50 shifts and `builtinToWgs84`; a layer
+  or grid reference the registry can't settle waits for the person, drawn unshifted. I1's KNOWN list is empty.
+- **OSTN15** (Rob's yes; BSD licence, © Ordnance Survey 2016, `data/ref/grids/ostn15/LICENCE.txt`): OS's own
+  `OSTN15_NTv2_OSGBtoETRS.gsb` from `OSTN15-NTv2.zip` as 264 tiles (8.3 MB in the repo; a site loads a few, about 30 KB
+  each); identical to PROJ's conversion of the same file. NTv2 in `js/transform.js`: bilinear inside the grid only,
+  reverse by iteration. EPSG:7710 now reaches British National Grid and reads BNG files offshore as well as on land.
+  OS's 40 test points: mean 1.9 mm, largest 7.8 mm (TP15, the same in PROJ); Historic England's control points now
+  agree with Tobler's to 1 cm (3.8 m with the Helmert).
+- **What moves:** GB positions from files, typed grid references and BNG outputs by up to about 2 m (1314 → 7710);
+  offshore BNG data, refused under step 2 without the grid, is now transformed; NL outputs by about 1 m (4833).
+- **Not done, and why:** one-pivot chains (not needed for the markets yet); outputs don't yet show the rule or "near"
+  (the record carries them); `worker/worker.js boxSidesKm` still measures on a sphere (Rob: leave it); sub-grids in
+  NTv2 (OSTN15 has none: the converter refuses a file with them); grids for NL (RDNAPTRANS2018) and AU are new data
+  sources, each its own yes.
+
 ## 12 Dec 2026 (~09:30): one measurer, on the WGS 84 ellipsoid (geodesy step 1; Rob, 07:58: "all yes, lets go")
 
 Design and reviews: `claude/geodesy-design-2026-12-12.md` in the claude.ai project. Turf measured on a sphere of

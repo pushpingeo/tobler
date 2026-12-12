@@ -28,7 +28,7 @@ if (!le && dv.getInt32(8, false) !== 11) throw new Error("Not an NTv2 file: NUM_
 const key = (o) => String.fromCharCode(...buf.subarray(o, o + 8)).trim();
 const int = (o) => dv.getInt32(o + 8, le);
 const dbl = (o) => dv.getFloat64(o + 8, le);
-const str = (o) => String.fromCharCode(...buf.subarray(o + 8, o + 16)).trim();
+const str = (o) => String.fromCharCode(...buf.subarray(o + 8, o + 16)).replace(/\0/g, "").trim();
 
 const header = {};
 let o = 0;
@@ -65,6 +65,7 @@ await mkdir(DIR, { recursive: true });
 for (const f of await readdir(DIR)) if (/^t-\d+-\d+\.bin$/.test(f)) await unlink(DIR + f);
 if (new Uint8Array(new Float32Array([1]).buffer)[3] !== 0x3f) throw new Error("Tiles are written little-endian; this machine isn't.");
 const tiles = [];
+const tileHash = createHash("sha256"); // over every tile's bytes in key order: the tiles as published
 for (let tr = 0; tr * TR < rows - 1; tr++) for (let tc = 0; tc * TC < cols - 1; tc++) {
   const r0 = tr * TR, c0 = tc * TC, nr = Math.min(TR, rows - 1 - r0) + 1, nc = Math.min(TC, cols - 1 - c0) + 1;
   const out = new Float32Array(nr * nc * 2);
@@ -74,11 +75,14 @@ for (let tr = 0; tr * TR < rows - 1; tr++) for (let tc = 0; tc * TC < cols - 1; 
   }
   const bytes = new Uint8Array(out.buffer);
   await writeFile(`${DIR}t-${tr}-${tc}.bin`, bytes);
+  tileHash.update(`t-${tr}-${tc}.bin\n`).update(bytes);
   tiles.push(`${tr}-${tc}`);
 }
 const index = {
   about: "An NTv2 grid in Tobler's tiles (scripts/build-ostn15-grid.mjs), read by js/gridfiles.js, applied by js/transform.js. Each tile t-<row>-<col>.bin is little-endian float32 pairs [Δlatitude, Δlongitude] in arc-seconds, longitude positive east, nodes row by row from the south, west to east, with its edge nodes repeated so a cell never spans two tiles. Values are the source file's own, reordered and with the longitude sign flipped; nothing is interpolated or smoothed.",
-  id, file: src.split(/[\\/]/).pop(), source_sha256: sha256,
+  id, file: src.split(/[\\/]/).pop(), source_sha256: sha256, tiles_sha256: tileHash.digest("hex"),
+  // The same grid in PROJ's distribution (cdn.proj.org), for anyone replicating a result with PROJ.
+  proj_grid: id === "ostn15" ? "uk_os_OSTN15_NTv2_OSGBtoETRS.tif" : null,
   model: header.VERSION, from: header.SYSTEM_F, to: header.SYSTEM_T, sub_grid: sub.SUB_NAME, created: sub.CREATED, updated: sub.UPDATED,
   // Limits and spacing in arc-seconds, longitude positive east (the file's E_LONG and W_LONG with their signs flipped).
   south_sec: sub.S_LAT, north_sec: sub.N_LAT, west_sec: -sub.W_LONG, east_sec: -sub.E_LONG, lat_inc_sec: sub.LAT_INC, lon_inc_sec: sub.LONG_INC,
