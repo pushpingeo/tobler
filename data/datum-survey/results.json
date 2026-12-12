@@ -1,0 +1,2232 @@
+{
+ "made": "2026-12-12T06:46:24.150Z",
+ "rows": [
+  {
+   "id": "a9cad137cd6e2466",
+   "file": "uk",
+   "title": "Special Areas of Conservation (SAC), England (Natural England)",
+   "checks": [
+    "bio.sac"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Special_Areas_of_Conservation_England/FeatureServer/1",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.63,
+   "max_m": 3.06,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.63 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "7d382e1686a08bff",
+   "file": "uk",
+   "title": "Special Areas of Conservation (SAC), Scotland (NatureScot)",
+   "checks": [
+    "bio.sac"
+   ],
+   "publisher": "NatureScot",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Special_Areas_of_Conservation/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 2.03,
+   "max_m": 2.78,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 2.03 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "8b28077c10e3e057",
+   "file": "uk",
+   "title": "Special Protection Areas (SPA), England (Natural England)",
+   "checks": [
+    "bio.spa"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Special_Protection_Areas_England/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 2.29,
+   "max_m": 3.39,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 2.29 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "b10cb9d7a2892f7f",
+   "file": "uk",
+   "title": "Special Protection Areas (SPA), Scotland (NatureScot)",
+   "checks": [
+    "bio.spa"
+   ],
+   "publisher": "NatureScot",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Special_Protection_Areas/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 4.04,
+   "max_m": 4.04,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 4.04 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "fc67624f3bd09663",
+   "file": "uk",
+   "title": "Ramsar sites (wetlands of international importance), England (Natural England)",
+   "checks": [
+    "bio.ramsar"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Ramsar_England/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 2.21,
+   "max_m": 3.06,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 2.21 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "b2f1c178d39c0d0e",
+   "file": "uk",
+   "title": "Ramsar sites (wetlands of international importance), Scotland (NatureScot)",
+   "checks": [
+    "bio.ramsar"
+   ],
+   "publisher": "NatureScot",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/RAMSAR_Wetlands_of_International_Importance/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 3.14,
+   "max_m": 3.14,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 3.14 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "0c53cecc65701f0c",
+   "file": "uk",
+   "title": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+   "checks": [
+    "bio.national-sites"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/SSSI_England/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.77,
+   "max_m": 3.1,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.77 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "c6e90f0435ff9097",
+   "file": "uk",
+   "title": "Sites of Special Scientific Interest (SSSI), Scotland (NatureScot)",
+   "checks": [
+    "bio.national-sites"
+   ],
+   "publisher": "NatureScot",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Sites_of_Special_Scientific_Interest/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.41,
+   "max_m": 1.67,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.41 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "4d20427c9827e672",
+   "file": "uk",
+   "title": "Ancient Woodland, England (Natural England)",
+   "checks": [
+    "bio.ancient-woodland"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Ancient_Woodland_England/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.93,
+   "max_m": 1.99,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.93 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "83edcb984cbc578d",
+   "file": "uk",
+   "title": "Ancient Woodland Inventory, Scotland (NatureScot)",
+   "checks": [
+    "bio.ancient-woodland"
+   ],
+   "publisher": "NatureScot",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Ancient_Woodland_Inventory/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.4,
+   "max_m": 1.41,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.4 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "02f871844d7c6748",
+   "file": "uk",
+   "title": "Environment Agency: Water Abstraction Licences",
+   "checks": [
+    "water.abstractions"
+   ],
+   "publisher": "Environment Agency",
+   "url": "https://services1.arcgis.com/JZM7qJpmv7vJ0Hzx/arcgis/rest/services/Abstraction_licences/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.98,
+   "max_m": 2.54,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.98 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "3ab45d9b3f6c7b62",
+   "file": "uk",
+   "title": "Scheduled Monuments, England (Historic England)",
+   "checks": [
+    "heritage.scheduled-monuments"
+   ],
+   "publisher": "Historic England",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/6",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.89,
+   "max_m": 4.07,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.89 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "983f6d4fe0ad19b7",
+   "file": "uk",
+   "title": "Listed Buildings, England (Historic England)",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Historic England",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 0.6,
+   "max_m": 0.64,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 0.6 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "88dd85f584df67eb",
+   "file": "uk",
+   "title": "World Heritage Sites, England (Historic England)",
+   "checks": [
+    "heritage.world-heritage",
+    "heritage.whs-buffer"
+   ],
+   "publisher": "Historic England",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/10",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.72,
+   "max_m": 2.14,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.72 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "cb837def8797354a",
+   "file": "uk",
+   "title": "Registered Parks and Gardens, England (Historic England)",
+   "checks": [
+    "heritage.parks-gardens"
+   ],
+   "publisher": "Historic England",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/7",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.6,
+   "max_m": 2.16,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.6 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "eeddb3a335fe89ac",
+   "file": "uk",
+   "title": "Registered Battlefields, England (Historic England)",
+   "checks": [
+    "heritage.battlefields"
+   ],
+   "publisher": "Historic England",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/8",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.74,
+   "max_m": 2.99,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.74 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "e6b26569ae936cbc",
+   "file": "uk",
+   "title": "National Parks, England (Natural England)",
+   "checks": [
+    "landscape.national-parks"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/National_Parks_England/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.49,
+   "max_m": 3.43,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.49 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "2c64c45082dde4d4",
+   "file": "uk",
+   "title": "Cairngorms National Park, Scotland (Scottish Government)",
+   "checks": [
+    "landscape.national-parks"
+   ],
+   "publisher": "Scottish Government",
+   "url": "https://maps.gov.scot/server/rest/services/ScotGov/ProtectedSites/MapServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.57,
+   "max_m": 1.57,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.57 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 1
+  },
+  {
+   "id": "31c64df372cb3cc8",
+   "file": "uk",
+   "title": "Loch Lomond and The Trossachs National Park, Scotland (Scottish Government)",
+   "checks": [
+    "landscape.national-parks"
+   ],
+   "publisher": "Scottish Government",
+   "url": "https://maps.gov.scot/server/rest/services/ScotGov/ProtectedSites/MapServer/1",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.31,
+   "max_m": 1.31,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.31 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 1
+  },
+  {
+   "id": "516acf7fb62329d4",
+   "file": "uk",
+   "title": "National Landscapes (Areas of Outstanding Natural Beauty), England (Natural England)",
+   "checks": [
+    "landscape.national-landscapes"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Areas_of_Outstanding_Natural_Beauty_England/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.65,
+   "max_m": 4.81,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.65 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "cab9ecdbc9a0d348",
+   "file": "uk",
+   "title": "National Scenic Areas, Scotland (Scottish Government)",
+   "checks": [
+    "landscape.national-landscapes"
+   ],
+   "publisher": "Scottish Government",
+   "url": "https://maps.gov.scot/server/rest/services/ScotGov/ProtectedSites/MapServer/3",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 2.32,
+   "max_m": 4.03,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 2.32 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "e3aaad523213b9e5",
+   "file": "uk",
+   "title": "Wild Land Areas 2014, Scotland (NatureScot)",
+   "checks": [
+    "landscape.wild-land"
+   ],
+   "publisher": "NatureScot",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Wild_Land_Areas_2014/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 2.36,
+   "max_m": 2.77,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 2.36 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "f267f1d11983d686",
+   "file": "uk",
+   "title": "River flooding, medium likelihood (1 in 200 years), Scotland (SEPA)",
+   "checks": [
+    "water.flood-zones"
+   ],
+   "publisher": "Scottish Environment Protection Agency (SEPA)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/River_Flooding_Medium_Likelihood/FeatureServer/1",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.51,
+   "max_m": 1.56,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.51 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "e65fa9c5834c9d96",
+   "file": "uk",
+   "title": "River flooding, low likelihood (1 in 1,000 years and 1 in 200 plus climate change), Scotland (SEPA)",
+   "checks": [
+    "water.flood-zones"
+   ],
+   "publisher": "Scottish Environment Protection Agency (SEPA)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/River_Flooding_Low_Likelihood/FeatureServer/2",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.49,
+   "max_m": 1.55,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.49 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "874a454456a0df96",
+   "file": "uk",
+   "title": "Surface water and small watercourses flooding, medium likelihood (1 in 200 years), Scotland (SEPA)",
+   "checks": [
+    "water.surface-water"
+   ],
+   "publisher": "Scottish Environment Protection Agency (SEPA)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Surface_Water_and_Small_Watercourses_Flooding_Medium_Likelihood/FeatureServer/4",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.43,
+   "max_m": 1.44,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.43 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "6c3e0babf56f294e",
+   "file": "uk",
+   "title": "Source Protection Zones, England (Environment Agency)",
+   "checks": [
+    "water.source-protection"
+   ],
+   "publisher": "Environment Agency",
+   "url": "https://services-eu1.arcgis.com/KB6uNVj5ZcJr7jUP/arcgis/rest/services/SourceProtectionZonesMerged/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.85,
+   "max_m": 2.12,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.85 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "5e7c583217c03078",
+   "file": "uk",
+   "title": "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+   "checks": [
+    "land.farmland-grade"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Agricultural_Land_Classification_Post_1988/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 2.55,
+   "max_m": 2.55,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 2.55 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "13092572fa28c747",
+   "file": "uk",
+   "title": "Provisional Agricultural Land Classification, England (Natural England)",
+   "checks": [
+    "land.farmland-grade"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Provisional%20Agricultural%20Land%20Classification%20(ALC)%20(England)/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 2.51,
+   "max_m": 2.61,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 2.51 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "9c44057149e34495",
+   "file": "uk",
+   "title": "Peaty soil extent, England (Natural England, England Peat Map)",
+   "checks": [
+    "ground.peat"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/peaty_soil_extent_v1/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.63,
+   "max_m": 1.65,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.63 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "c083949b58058a10",
+   "file": "uk",
+   "title": "Carbon and Peatland 2016 map, Scotland (NatureScot)",
+   "checks": [
+    "ground.peat"
+   ],
+   "publisher": "NatureScot",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Carbon_And_Peatland_2016_map/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.99,
+   "max_m": 2.76,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.99 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "3a4c49302d01deb3",
+   "file": "uk",
+   "title": "Historic Landfill Sites, England (Environment Agency)",
+   "checks": [
+    "ground.landfill"
+   ],
+   "publisher": "Environment Agency",
+   "url": "https://services-eu1.arcgis.com/KB6uNVj5ZcJr7jUP/arcgis/rest/services/HistoricLandfill/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.79,
+   "max_m": 2.46,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.79 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "7c9fa9e8c48a162a",
+   "file": "uk",
+   "title": "Authorised Landfill Site Boundaries, England (Environment Agency)",
+   "checks": [
+    "ground.landfill"
+   ],
+   "publisher": "Environment Agency",
+   "url": "https://services-eu1.arcgis.com/KB6uNVj5ZcJr7jUP/arcgis/rest/services/PermittedWasteSitesAuthorisedLandfillSiteBoundaries/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.72,
+   "max_m": 2.11,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.72 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "164c454dced356b7",
+   "file": "uk",
+   "title": "Contaminated Land (Possible), Lambeth (London Borough of Lambeth)",
+   "checks": [
+    "ground.council-records"
+   ],
+   "publisher": "London Borough of Lambeth",
+   "url": "https://gis.lambeth.gov.uk/arcgis/rest/services/LambethContaminatedLandPossible/MapServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.76,
+   "max_m": 1.76,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.76 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "ac1475ee668c32b4",
+   "file": "uk",
+   "title": "Historic Landfill Sites, Lambeth (London Borough of Lambeth)",
+   "checks": [
+    "ground.council-records"
+   ],
+   "publisher": "London Borough of Lambeth",
+   "url": "https://gis.lambeth.gov.uk/arcgis/rest/Services/LambethHistoricLandfillSites/MapServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.78,
+   "max_m": 1.85,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.78 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "8d25d1f7b39def53",
+   "file": "uk",
+   "title": "Contaminated Land register, Sheffield (Sheffield City Council)",
+   "checks": [
+    "ground.council-records"
+   ],
+   "publisher": "Sheffield City Council",
+   "url": "https://utility.arcgis.com/usrsvcs/servers/602d312d41514bcb9b6758d0812746af/rest/services/AGOL/INSPIRE/MapServer/6",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 2,
+   "max_m": 2.01,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 2 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 2
+  },
+  {
+   "id": "80e7b5e449003b93",
+   "file": "uk",
+   "title": "Conservation Areas, England (Historic England, from local planning authorities)",
+   "checks": [
+    "heritage.conservation-areas"
+   ],
+   "publisher": "Historic England",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/Conservation_Areas/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "agree",
+   "median_m": 1.74,
+   "max_m": 1.86,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 1.74 m): two valid transformations (Tobler's is OSGB36 to WGS 84 (6), about 2 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "56b77c065cb619e9",
+   "file": "nl",
+   "title": "Former landfills closed before 1996, Noord-Holland (NAVOS, Provincie Noord-Holland)",
+   "checks": [
+    "ground.landfill"
+   ],
+   "publisher": "Provincie Noord-Holland",
+   "url": "https://geoservices.noord-holland.nl/ags/rest/services/thematische_services/pnh_thema_natuur_milieu/MapServer/54",
+   "native_crs": 28992,
+   "result": "agree",
+   "median_m": 0.1,
+   "max_m": 0.19,
+   "operation": {
+    "code": 15934,
+    "name": "Amersfoort to WGS 84 (3)",
+    "accuracy_m": 1,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 is within 5 m of Tobler's (median 0.1 m): two valid transformations (Tobler's is Amersfoort to WGS 84 (3), about 1 m) agreeing about as well as they should.",
+   "points": 10
+  },
+  {
+   "id": "b32daeca2c368112",
+   "file": "uk",
+   "title": "Granted authorisations, Scotland (SEPA)",
+   "checks": [
+    "air.permitted-sites",
+    "water.abstractions",
+    "water.private-sewage",
+    "water.other-authorisations"
+   ],
+   "publisher": "Scottish Environment Protection Agency (SEPA)",
+   "url": "https://services-eu1.arcgis.com/jj6fR2HO7enbrICO/arcgis/rest/services/Authorised_Sites/FeatureServer/443",
+   "result": "error",
+   "why": "The layer doesn't say its spatial reference."
+  },
+  {
+   "id": "a6136b469d7f05be",
+   "file": "uk",
+   "title": "Scheduled Monuments, Scotland (Historic Environment Scotland)",
+   "checks": [
+    "heritage.scheduled-monuments"
+   ],
+   "publisher": "Historic Environment Scotland",
+   "url": "https://inspire.hes.scot/arcgis/rest/services/HES/HES_Designations/MapServer/5",
+   "result": "error",
+   "why": "Pagination is not supported."
+  },
+  {
+   "id": "11286ed717adf1b6",
+   "file": "uk",
+   "title": "Listed Buildings, Scotland (Historic Environment Scotland)",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Historic Environment Scotland",
+   "url": "https://inspire.hes.scot/arcgis/rest/services/HES/HES_Designations/MapServer/0",
+   "result": "error",
+   "why": "Pagination is not supported."
+  },
+  {
+   "id": "0d622d81aa3431a4",
+   "file": "uk",
+   "title": "World Heritage Sites, Scotland (Historic Environment Scotland)",
+   "checks": [
+    "heritage.world-heritage",
+    "heritage.whs-buffer"
+   ],
+   "publisher": "Historic Environment Scotland",
+   "url": "https://inspire.hes.scot/arcgis/rest/services/HES/HES_Designations/MapServer/6",
+   "result": "error",
+   "why": "Pagination is not supported."
+  },
+  {
+   "id": "34e3e976f1938536",
+   "file": "uk",
+   "title": "Inventory of Gardens and Designed Landscapes, Scotland (Historic Environment Scotland)",
+   "checks": [
+    "heritage.parks-gardens"
+   ],
+   "publisher": "Historic Environment Scotland",
+   "url": "https://inspire.hes.scot/arcgis/rest/services/HES/HES_Designations/MapServer/4",
+   "result": "error",
+   "why": "Pagination is not supported."
+  },
+  {
+   "id": "f4cbbfd5efdb9163",
+   "file": "uk",
+   "title": "Inventory of Historic Battlefields, Scotland (Historic Environment Scotland)",
+   "checks": [
+    "heritage.battlefields"
+   ],
+   "publisher": "Historic Environment Scotland",
+   "url": "https://inspire.hes.scot/arcgis/rest/services/HES/HES_Designations/MapServer/3",
+   "result": "error",
+   "why": "Pagination is not supported."
+  },
+  {
+   "id": "b92f5c5c3588e51d",
+   "file": "uk",
+   "title": "National Parks, Wales (Natural Resources Wales)",
+   "checks": [
+    "landscape.national-parks"
+   ],
+   "publisher": "Natural Resources Wales",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/National_Parks/FeatureServer/0",
+   "result": "error",
+   "why": "The layer doesn't say its spatial reference."
+  },
+  {
+   "id": "b998a526249919d6",
+   "file": "uk",
+   "title": "Coastal flooding, medium likelihood (1 in 200 years), Scotland (SEPA)",
+   "checks": [
+    "water.flood-zones"
+   ],
+   "publisher": "Scottish Environment Protection Agency (SEPA)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Coastal_Flooding_Medium_Likelihood/FeatureServer/7",
+   "result": "error",
+   "why": "Error performing query operation"
+  },
+  {
+   "id": "53dde745af4ecbd8",
+   "file": "uk",
+   "title": "Coastal flooding, low likelihood (1 in 1,000 years and 1 in 200 plus climate change), Scotland (SEPA)",
+   "checks": [
+    "water.flood-zones"
+   ],
+   "publisher": "Scottish Environment Protection Agency (SEPA)",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Coastal_Flooding_Low_Likelihood/FeatureServer/8",
+   "result": "error",
+   "why": "Error performing query operation"
+  },
+  {
+   "id": "339b7b656d0df917",
+   "file": "uk",
+   "title": "Land Capability for Agriculture, national scale (1:250,000), Scotland (James Hutton Institute)",
+   "checks": [
+    "land.farmland-grade"
+   ],
+   "publisher": "James Hutton Institute",
+   "url": "http://druid.hutton.ac.uk/arcgis/rest/services/Hutton_LCA250K_UKSO/MapServer/0",
+   "result": "error",
+   "why": "Pagination is not supported."
+  },
+  {
+   "id": "f1f2acb0cb971df9",
+   "file": "uk",
+   "title": "Special Areas of Conservation (SAC), Wales (Natural Resources Wales)",
+   "checks": [
+    "bio.sac"
+   ],
+   "publisher": "Natural Resources Wales",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Special_Areas_of_Conservation/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "da17adda6e50b6da",
+   "file": "uk",
+   "title": "Special Areas of Conservation (SAC), Northern Ireland (DAERA)",
+   "checks": [
+    "bio.sac"
+   ],
+   "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/SAC/FeatureServer/0",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "1d6371b702df0abc",
+   "file": "uk",
+   "title": "UK offshore Marine Protected Areas (JNCC)",
+   "checks": [
+    "bio.sac",
+    "bio.spa",
+    "bio.marine-protected"
+   ],
+   "publisher": "Joint Nature Conservation Committee (JNCC)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "0f71127c51a2172c",
+   "file": "uk",
+   "title": "Special Protection Areas (SPA), Wales (Natural Resources Wales)",
+   "checks": [
+    "bio.spa"
+   ],
+   "publisher": "Natural Resources Wales",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Special_Protection_Areas/FeatureServer/0",
+   "native_crs": 3395,
+   "result": "not tested",
+   "why": "EPSG:3395 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "7571a1f57be683da",
+   "file": "uk",
+   "title": "Special Protection Areas (SPA), Northern Ireland (DAERA)",
+   "checks": [
+    "bio.spa"
+   ],
+   "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/SPA/FeatureServer/0",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "a6fa6c34e1ffe4c1",
+   "file": "uk",
+   "title": "Ramsar sites (wetlands of international importance), Wales (Natural Resources Wales)",
+   "checks": [
+    "bio.ramsar"
+   ],
+   "publisher": "Natural Resources Wales",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Ramsar/FeatureServer/0",
+   "native_crs": 3395,
+   "result": "not tested",
+   "why": "EPSG:3395 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "a13d205bd42efeb8",
+   "file": "uk",
+   "title": "Ramsar sites (wetlands of international importance), Northern Ireland (DAERA)",
+   "checks": [
+    "bio.ramsar"
+   ],
+   "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/Ramsar/FeatureServer/0",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "0761e0de1e55f269",
+   "file": "uk",
+   "title": "Sites of Special Scientific Interest (SSSI), Wales (Natural Resources Wales)",
+   "checks": [
+    "bio.national-sites"
+   ],
+   "publisher": "Natural Resources Wales",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Sites_of_Special_Scientific_Interest/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "e4d3902ce86a9334",
+   "file": "uk",
+   "title": "Areas of Special Scientific Interest (ASSI), Northern Ireland (DAERA)",
+   "checks": [
+    "bio.national-sites"
+   ],
+   "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/ASSI/FeatureServer/0",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "10f54cd67c434aa8",
+   "file": "uk",
+   "title": "Marine Conservation Zones (MCZ), Wales (Natural Resources Wales)",
+   "checks": [
+    "bio.marine-protected"
+   ],
+   "publisher": "Natural Resources Wales",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Marine_Conservation_Zones/FeatureServer/0",
+   "native_crs": 3395,
+   "result": "not tested",
+   "why": "EPSG:3395 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "6f8ffc3a4d831d53",
+   "file": "uk",
+   "title": "Marine Protected Areas (SAC, SPA, MCZ, ASSI with marine parts), Northern Ireland (DAERA)",
+   "checks": [
+    "bio.marine-protected"
+   ],
+   "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+   "url": "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/All_MPAs_NI_Marine_Plan_Extent/FeatureServer/0",
+   "native_crs": 4326,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4326; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "dae5eef189e09f22",
+   "file": "uk",
+   "title": "Ancient Woodland Inventory 2021, Wales (Natural Resources Wales)",
+   "checks": [
+    "bio.ancient-woodland"
+   ],
+   "publisher": "Natural Resources Wales",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/NRW_ANCIENT_WOODLAND_INVENTORY_2021/FeatureServer/2",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "05ca97cc51458e33",
+   "file": "uk",
+   "title": "SSSI Impact Risk Zones, England (Natural England)",
+   "checks": [
+    "bio.sssi-irz"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/SSSI_Impact_Risk_Zones_England/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "not tested",
+   "why": "No transformation could be applied here: No transformation in the registry covers this place."
+  },
+  {
+   "id": "3f1f871836efd2da",
+   "file": "uk",
+   "title": "Maximum radon potential, 1 km grid, UK and Isle of Man (UK Health Security Agency)",
+   "checks": [
+    "community.radon"
+   ],
+   "publisher": "UK Health Security Agency (UKHSA)",
+   "url": "https://services1.arcgis.com/0IrmI40n5ZYxTUrV/arcgis/rest/services/Maximum_radon_potential_UK_and_IoM/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "e96296234c630eca",
+   "file": "uk",
+   "title": "Environmental permits for industrial installations, England (Environment Agency)",
+   "checks": [
+    "air.permitted-sites"
+   ],
+   "publisher": "Environment Agency",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "81ad43b046380b3d",
+   "file": "uk",
+   "title": "Environmental permits for waste sites, England (Environment Agency)",
+   "checks": [
+    "air.permitted-sites"
+   ],
+   "publisher": "Environment Agency",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "ec38ddbef814026b",
+   "file": "uk",
+   "title": "Coal Development High Risk Area, Great Britain (Mining Remediation Authority)",
+   "checks": [
+    "hazards.coal-mining"
+   ],
+   "publisher": "Mining Remediation Authority",
+   "url": "https://services-eu1.arcgis.com/Qn4lKcPDVHNivEyr/arcgis/rest/services/DevelopmentHighRiskArea/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "4e485998501cde5f",
+   "file": "uk",
+   "title": "Offshore Wind (Crown Estate Scotland)",
+   "checks": [
+    "material.wind-leases"
+   ],
+   "publisher": "Crown Estate Scotland",
+   "url": "https://services3.arcgis.com/nGV4jiurzcahJ9LV/arcgis/rest/services/Offshore_Wind_Crown_Estate_Scotland/FeatureServer/0",
+   "native_crs": 4326,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4326; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "4d4f3f1290943689",
+   "file": "uk",
+   "title": "Wind Site Agreements (England, Wales & NI), The Crown Estate",
+   "checks": [
+    "material.wind-leases"
+   ],
+   "publisher": "The Crown Estate - Mapping Portal",
+   "url": "https://services2.arcgis.com/PZklK9Q45mfMFuZs/arcgis/rest/services/WindSite_EngWalNI_TheCrownEstate/FeatureServer/0",
+   "native_crs": 4326,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4326; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "d769096b70ee72bb",
+   "file": "uk",
+   "title": "ScotWind Offers (Crown Estate Scotland)",
+   "checks": [
+    "material.wind-leases"
+   ],
+   "publisher": "Crown Estate Scotland",
+   "url": "https://services3.arcgis.com/nGV4jiurzcahJ9LV/arcgis/rest/services/ScotWind_Offers_Crown_Estate_Scotland/FeatureServer/0",
+   "native_crs": 4326,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4326; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "2b0ba4d2646c0a50",
+   "file": "uk",
+   "title": "INTOG Application Areas (Crown Estate Scotland)",
+   "checks": [
+    "material.wind-leases"
+   ],
+   "publisher": "Crown Estate Scotland",
+   "url": "https://services3.arcgis.com/nGV4jiurzcahJ9LV/arcgis/rest/services/INTOG_Application_Areas/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "not tested",
+   "why": "No transformation could be applied here: The best option (OSGB36 to WGS 84 (9)) needs a grid file this page can't apply; the others are less accurate."
+  },
+  {
+   "id": "b19662f3493ef9a3",
+   "file": "uk",
+   "title": "Offshore Wind Leasing Round 5 - Project Development Areas",
+   "checks": [
+    "material.wind-leases"
+   ],
+   "publisher": "The Crown Estate - Mapping Portal",
+   "url": "https://services2.arcgis.com/PZklK9Q45mfMFuZs/arcgis/rest/services/OffshoreWindLeasingRound5_PDAs_EngWal_TheCrownEstate/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "not tested",
+   "why": "No transformation could be applied here: The best option (OSGB36 to WGS 84 (9)) needs a grid file this page can't apply; the others are less accurate."
+  },
+  {
+   "id": "6f36ead7970b8386",
+   "file": "uk",
+   "title": "Telecommunication Cables - UK OGA",
+   "checks": [
+    "material.cables"
+   ],
+   "publisher": "EMODnet Human Activities",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, wms)"
+  },
+  {
+   "id": "0db236263e88622b",
+   "file": "uk",
+   "title": "Wind Cable Agreements (England, Wales & NI), The Crown Estate",
+   "checks": [
+    "material.cables"
+   ],
+   "publisher": "The Crown Estate - Mapping Portal",
+   "url": "https://services2.arcgis.com/PZklK9Q45mfMFuZs/arcgis/rest/services/WindCable_EngWalNI_TheCrownEstate/FeatureServer/0",
+   "native_crs": 4326,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4326; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "16a401bb82d4d010",
+   "file": "uk",
+   "title": "Cables (Crown Estate Scotland)",
+   "checks": [
+    "material.cables"
+   ],
+   "publisher": "Crown Estate Scotland",
+   "url": "https://services3.arcgis.com/nGV4jiurzcahJ9LV/arcgis/rest/services/Cables/FeatureServer/0",
+   "native_crs": 4326,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4326; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "c026fa004eab396c",
+   "file": "uk",
+   "title": "Pipelines (Crown Estate Scotland)",
+   "checks": [
+    "material.subsea-pipelines"
+   ],
+   "publisher": "Crown Estate Scotland",
+   "url": "https://services3.arcgis.com/nGV4jiurzcahJ9LV/arcgis/rest/services/Pipelines/FeatureServer/0",
+   "native_crs": 4326,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4326; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "d562171a3698a42b",
+   "file": "uk",
+   "title": "Natural Gas Storage Pipeline Agreements (England, Wales & NI), The Crown Estate",
+   "checks": [
+    "material.subsea-pipelines"
+   ],
+   "publisher": "The Crown Estate - Mapping Portal",
+   "url": "https://services2.arcgis.com/PZklK9Q45mfMFuZs/arcgis/rest/services/NGSPipeline_EngWalNI_TheCrownEstate/FeatureServer/0",
+   "native_crs": 4326,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4326; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "2a620f0931d8f136",
+   "file": "uk",
+   "title": "Scheduled Monuments, Wales (Cadw)",
+   "checks": [
+    "heritage.scheduled-monuments"
+   ],
+   "publisher": "Cadw (Welsh Government)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "bd19212dd9c5657b",
+   "file": "uk",
+   "title": "Scheduled Monument Zones, Northern Ireland (DfC Historic Environment Division)",
+   "checks": [
+    "heritage.scheduled-monuments"
+   ],
+   "publisher": "Department for Communities (DfC), Historic Environment Division",
+   "url": "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/10",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "80195c0f4b64266b",
+   "file": "uk",
+   "title": "Listed Buildings, Wales (Cadw)",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Cadw (Welsh Government)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "f88428f3ab779e89",
+   "file": "uk",
+   "title": "Historic Buildings Record incl. Listed Buildings, Northern Ireland (DfC Historic Environment Division)",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Department for Communities (DfC), Historic Environment Division",
+   "url": "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/1",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "4af8b44459c04866",
+   "file": "uk",
+   "title": "World Heritage Sites, Wales (Cadw)",
+   "checks": [
+    "heritage.world-heritage",
+    "heritage.whs-buffer"
+   ],
+   "publisher": "Cadw (Welsh Government)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "916bd027a2130550",
+   "file": "uk",
+   "title": "World Heritage Site (Giant's Causeway), Northern Ireland (DAERA)",
+   "checks": [
+    "heritage.world-heritage",
+    "heritage.whs-buffer"
+   ],
+   "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA)",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/World_Heritage_Site/FeatureServer/0",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "72b425ef6d5c8d27",
+   "file": "uk",
+   "title": "Registered Historic Parks and Gardens, Wales (Cadw)",
+   "checks": [
+    "heritage.parks-gardens"
+   ],
+   "publisher": "Cadw (Welsh Government)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "950ab4ea78ffb5d6",
+   "file": "uk",
+   "title": "Historic Parks, Gardens and Demesnes, Northern Ireland (DfC Historic Environment Division)",
+   "checks": [
+    "heritage.parks-gardens"
+   ],
+   "publisher": "Department for Communities (DfC), Historic Environment Division",
+   "url": "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/9",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "94d72c520a2f4a38",
+   "file": "uk",
+   "title": "Battlesites, Northern Ireland (DfC Historic Environment Division)",
+   "checks": [
+    "heritage.battlefields"
+   ],
+   "publisher": "Department for Communities (DfC), Historic Environment Division",
+   "url": "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/8",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "c36dc458130de6ad",
+   "file": "uk",
+   "title": "National Landscapes (Areas of Outstanding Natural Beauty), Wales (Natural Resources Wales)",
+   "checks": [
+    "landscape.national-landscapes"
+   ],
+   "publisher": "Natural Resources Wales",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Area_of_Outstanding_Natural_Beauty/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "e592ebe2d66ea421",
+   "file": "uk",
+   "title": "Areas of Outstanding Natural Beauty, Northern Ireland (DAERA)",
+   "checks": [
+    "landscape.national-landscapes"
+   ],
+   "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA)",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/AONB/FeatureServer/0",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "23e9f9f5e575b7f3",
+   "file": "uk",
+   "title": "Local Landscape Areas, Scotland (councils' local landscape designations, via the Spatial Hub)",
+   "checks": [
+    "landscape.local-designations"
+   ],
+   "publisher": "Improvement Service (Spatial Hub Scotland), from Scotland's local authorities",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "59dcdad44dc244ad",
+   "file": "uk",
+   "title": "Special Landscape Areas, Wales (local plan designations, collated by Natural Resources Wales)",
+   "checks": [
+    "landscape.local-designations"
+   ],
+   "publisher": "Natural Resources Wales",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Special_Landscape_Areas_Wales/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "f4a9ac905085b8bb",
+   "file": "uk",
+   "title": "Registered Historic Landscapes, Wales (Cadw)",
+   "checks": [
+    "landscape.local-designations"
+   ],
+   "publisher": "Cadw (Welsh Government)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "5ffe9c81924b8082",
+   "file": "uk",
+   "title": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+   "checks": [
+    "water.flood-zones"
+   ],
+   "publisher": "Environment Agency",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "9474dd68603a995c",
+   "file": "uk",
+   "title": "Flood Map for Planning: rivers, Wales (Natural Resources Wales)",
+   "checks": [
+    "water.flood-zones"
+   ],
+   "publisher": "Natural Resources Wales",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "56805a5239c6052a",
+   "file": "uk",
+   "title": "Flood Map for Planning: sea, Wales (Natural Resources Wales)",
+   "checks": [
+    "water.flood-zones"
+   ],
+   "publisher": "Natural Resources Wales",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "41de546bf15fc7fa",
+   "file": "uk",
+   "title": "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+   "checks": [
+    "water.surface-water"
+   ],
+   "publisher": "Environment Agency",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (api, landing)"
+  },
+  {
+   "id": "75b9c6058f651588",
+   "file": "uk",
+   "title": "Flood Map for Planning: surface water and small watercourses, Wales (Natural Resources Wales)",
+   "checks": [
+    "water.surface-water"
+   ],
+   "publisher": "Natural Resources Wales",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "5d4037034edc4d37",
+   "file": "uk",
+   "title": "Source Protection Zones, Wales (Natural Resources Wales)",
+   "checks": [
+    "water.source-protection"
+   ],
+   "publisher": "Natural Resources Wales",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/NRW_SPZ_Source_Protection_Zones/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "d4e38afd394a1bf4",
+   "file": "uk",
+   "title": "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
+   "checks": [
+    "water.pollution-incidents"
+   ],
+   "publisher": "Environment Agency",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "ca262452381e06c6",
+   "file": "uk",
+   "title": "Confirmed water pollution incidents per 1 km square, 2011-2024, Northern Ireland (DAERA)",
+   "checks": [
+    "water.pollution-incidents"
+   ],
+   "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA)",
+   "url": "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/Pollution_Incidents_2011_to_2024/FeatureServer/0",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "ad19381cfa5083b1",
+   "file": "uk",
+   "title": "Predictive Agricultural Land Classification Map 2, Wales (Welsh Government)",
+   "checks": [
+    "land.farmland-grade"
+   ],
+   "publisher": "Welsh Government",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "02cc6d750c3c890b",
+   "file": "uk",
+   "title": "Peatlands of Wales, peat thickness (Welsh Government and Natural Resources Wales, 2022)",
+   "checks": [
+    "ground.peat"
+   ],
+   "publisher": "Welsh Government (Peatlands of Wales maps, with Natural Resources Wales)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "7719defbb5b780ef",
+   "file": "uk",
+   "title": "Inventory of Closed Mining Waste Facilities, England (Environment Agency)",
+   "checks": [
+    "ground.mining-waste"
+   ],
+   "publisher": "Environment Agency",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "4f4d8e01d0678a76",
+   "file": "uk",
+   "title": "Inventory of Closed Mining Waste Facilities, Wales (Natural Resources Wales)",
+   "checks": [
+    "ground.mining-waste"
+   ],
+   "publisher": "Natural Resources Wales",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/NRW_Inventory_of_Closed_Mining_Waste_Facilities/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "5ef41092de2010de",
+   "file": "uk",
+   "title": "Potentially Contaminated Sites, Derby (Derby City Council)",
+   "checks": [
+    "ground.council-records"
+   ],
+   "publisher": "Derby City Council",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "e310e4158da08197",
+   "file": "uk",
+   "title": "Potentially Contaminated Land, Clackmannanshire (Clackmannanshire Council)",
+   "checks": [
+    "ground.council-records"
+   ],
+   "publisher": "Clackmannanshire Council",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "ecea8189ad7c042f",
+   "file": "uk",
+   "title": "Historical Land Use Database, Northern Ireland (NIEA)",
+   "checks": [
+    "ground.ni-land-use"
+   ],
+   "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA)",
+   "url": "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/HistoricalLanduseDataset/FeatureServer/0",
+   "native_crs": 29902,
+   "result": "not tested",
+   "why": "EPSG:29902 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "3564abcf6e20b945",
+   "file": "uk",
+   "title": "Green Belt, England (MHCLG, from local planning authorities, year to 31 March 2026)",
+   "checks": [
+    "land.green-belt"
+   ],
+   "publisher": "Ministry of Housing, Communities and Local Government",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "f7e8eea9a381b07e",
+   "file": "uk",
+   "title": "Green Belt, Scotland (councils' green belts, via the Spatial Hub)",
+   "checks": [
+    "land.green-belt"
+   ],
+   "publisher": "Improvement Service (Spatial Hub Scotland), from Scotland's local authorities",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "3eaf87babe29452a",
+   "file": "uk",
+   "title": "Conservation Areas, England: councils missing from Historic England's layer (via planning.data.gov.uk)",
+   "checks": [
+    "heritage.conservation-areas"
+   ],
+   "publisher": "Local planning authorities (via planning.data.gov.uk, MHCLG)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "28bb28f4c35862b3",
+   "file": "uk",
+   "title": "Conservation Areas, Scotland (councils' conservation areas, via the Spatial Hub)",
+   "checks": [
+    "heritage.conservation-areas"
+   ],
+   "publisher": "Improvement Service (Spatial Hub Scotland), from Scotland's local authorities",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "9727d665d1fefb83",
+   "file": "nl",
+   "title": "Natura 2000 sites, Netherlands (RVO)",
+   "checks": [
+    "bio.sac",
+    "bio.spa"
+   ],
+   "publisher": "Rijksdienst voor Ondernemend Nederland (RVO)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (ogc-api-features, landing)"
+  },
+  {
+   "id": "fc9f45c1e7d37e4e",
+   "file": "nl",
+   "title": "Natuurnetwerk Nederland (NNN), national, from the provinces (Interprovinciaal Overleg, via PDOK)",
+   "checks": [
+    "bio.national-sites"
+   ],
+   "publisher": "Interprovinciaal Overleg (IPO), for the twelve provinces",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "73963d5137969e18",
+   "file": "nl",
+   "title": "Industrial pollutant releases to air and water, Netherlands (RIVM, E-PRTR)",
+   "checks": [
+    "air.permitted-sites"
+   ],
+   "publisher": "RIVM (National Institute for Public Health and the Environment)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "7f87520e311460a7",
+   "file": "nl",
+   "title": "Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland)",
+   "checks": [
+    "heritage.scheduled-monuments"
+   ],
+   "publisher": "Provincie Zuid-Holland",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "c01b690926120ca5",
+   "file": "nl",
+   "title": "Rijksmonumenten (national listed monuments), points, Netherlands (RCE)",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "8c37bb367155f3c3",
+   "file": "nl",
+   "title": "UNESCO World Heritage properties and buffer zones, Netherlands (RCE)",
+   "checks": [
+    "heritage.world-heritage",
+    "heritage.whs-buffer"
+   ],
+   "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "69aaa1a9a875ff64",
+   "file": "nl",
+   "title": "Provinciaal Landschapsbeleid (formerly Nationale Landschappen), Netherlands (Interprovinciaal Overleg, via PDOK)",
+   "checks": [
+    "landscape.national-landscapes"
+   ],
+   "publisher": "Interprovinciaal Overleg (IPO), for the provinces",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "b2675ae9e3899f3a",
+   "file": "nl",
+   "title": "Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland)",
+   "checks": [
+    "landscape.local-designations"
+   ],
+   "publisher": "Provincie Zuid-Holland",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "3405c2be84260997",
+   "file": "nl",
+   "title": "Groundwater protection areas around drinking water abstractions, Netherlands (RIVM)",
+   "checks": [
+    "water.source-protection"
+   ],
+   "publisher": "RIVM (National Institute for Public Health and the Environment)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "b668c500d2cd403f",
+   "file": "nl",
+   "title": "Drinking water abstraction areas (waterwingebieden), Netherlands (RIVM)",
+   "checks": [
+    "water.source-protection"
+   ],
+   "publisher": "RIVM (National Institute for Public Health and the Environment)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "5f87eb3c3010bb00",
+   "file": "nl",
+   "title": "Bore-free zones for drinking water, Netherlands (RIVM)",
+   "checks": [
+    "water.source-protection"
+   ],
+   "publisher": "RIVM (National Institute for Public Health and the Environment)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "1ca59aff62d63b99",
+   "file": "nl",
+   "title": "Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland)",
+   "checks": [
+    "ground.peat"
+   ],
+   "publisher": "Provincie Zuid-Holland",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "1974a617115df3b0",
+   "file": "nl",
+   "title": "Soil map of the Netherlands 1:50,000 (BRO Bodemkaart), national (Wageningen Environmental Research, via PDOK)",
+   "checks": [
+    "ground.peat"
+   ],
+   "publisher": "Wageningen Environmental Research, for the Basisregistratie Ondergrond (BRO)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "b822efc24a0a7512",
+   "file": "nl",
+   "title": "Former landfills, Zeeland (Provincie Zeeland)",
+   "checks": [
+    "ground.landfill"
+   ],
+   "publisher": "Provincie Zeeland",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "231d99a8a7586e28",
+   "file": "nl",
+   "title": "Soil Protection Act decisions on serious contamination, Netherlands (Kadaster WKPB, Wbb)",
+   "checks": [
+    "ground.council-records"
+   ],
+   "publisher": "Kadaster",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (ogc-api-features, landing)"
+  },
+  {
+   "id": "19cf6887948dea7f",
+   "file": "au",
+   "title": "Ramsar wetlands, Australia",
+   "checks": [
+    "bio.ramsar"
+   ],
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/Ramsar_Wetlands/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "2eebaf74780b369a",
+   "file": "au",
+   "title": "Protected areas (CAPAD, terrestrial), Australia",
+   "checks": [
+    "bio.national-sites",
+    "landscape.national-parks"
+   ],
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/CAPAD/FeatureServer/0",
+   "native_crs": 4283,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4283; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "630e5b048e552af7",
+   "file": "au",
+   "title": "Marine protected areas (CAPAD, marine), Australia",
+   "checks": [
+    "bio.marine-protected"
+   ],
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/CAPAD/FeatureServer/1",
+   "native_crs": 4283,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4283; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "f37a921726605439",
+   "file": "au",
+   "title": "Australian Marine Parks (Commonwealth waters), with zones",
+   "checks": [
+    "bio.marine-protected"
+   ],
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW), Parks Australia",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/Australian_Marine_Parks/FeatureServer/0",
+   "native_crs": 4283,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4283; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "541ead1d03884da2",
+   "file": "au",
+   "title": "Great Barrier Reef Marine Park zoning (GDA2020)",
+   "checks": [
+    "bio.marine-protected"
+   ],
+   "publisher": "Great Barrier Reef Marine Park Authority",
+   "url": "https://services-ap1.arcgis.com/8gXWSCxaJlFIfiTr/arcgis/rest/services/Great_Barrier_Reef_Marine_Park_Zoning/FeatureServer/1",
+   "native_crs": 7844,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:7844; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "22b2d6f7fc349934",
+   "file": "au",
+   "title": "National Pollutant Inventory reporting facilities, Australia (DCCEEW)",
+   "checks": [
+    "air.permitted-sites"
+   ],
+   "publisher": "Department of Climate Change, Energy, the Environment and Water (National Pollutant Inventory)",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "dda78b96ce8f48f7",
+   "file": "au",
+   "title": "Environment protection licences, New South Wales (NSW EPA)",
+   "checks": [
+    "air.permitted-sites"
+   ],
+   "publisher": "NSW Environment Protection Authority",
+   "url": "https://mapprod.environment.nsw.gov.au/arcgis/rest/services/EPA/Environment_Protection_Licences_Pub/FeatureServer/3",
+   "native_crs": 4283,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4283; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "0ae1001313dcb65a",
+   "file": "au",
+   "title": "Environmental authority locations, Queensland (Department of Environment)",
+   "checks": [
+    "air.permitted-sites"
+   ],
+   "publisher": "Queensland Department of Environment, Tourism, Science and Innovation",
+   "url": "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/Boundaries/AdminBoundariesFramework/FeatureServer/140",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "5e29dc2787eb459d",
+   "file": "au",
+   "title": "Victorian Heritage Inventory (historical archaeological sites), Victoria",
+   "checks": [
+    "heritage.scheduled-monuments"
+   ],
+   "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
+   "url": "https://plan-gis.mapshare.vic.gov.au/arcgis/rest/services/Planning/VicPlan_Heritage/MapServer/1",
+   "native_crs": 4283,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4283; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "392cae6cd0f61949",
+   "file": "au",
+   "title": "National Heritage List places, Australia",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/National_Heritage_List/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "aed8fd81aeede592",
+   "file": "au",
+   "title": "Commonwealth Heritage List places, Australia",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/Commonwealth_Heritage_List/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "55e692cc1e2515d7",
+   "file": "au",
+   "title": "State Heritage Register curtilages, New South Wales",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "NSW Department of Climate Change, Energy, the Environment and Water (Heritage NSW)",
+   "url": "http://mapprod3.environment.nsw.gov.au/arcgis/rest/services/EDP/SHR_Curtilage/MapServer/0",
+   "native_crs": 4283,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4283; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "b4f5f4ab73f3734f",
+   "file": "au",
+   "title": "Victorian Heritage Register places, Victoria",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
+   "url": "https://plan-gis.mapshare.vic.gov.au/arcgis/rest/services/Planning/VicPlan_Heritage/MapServer/2",
+   "native_crs": 4283,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4283; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "b19cd3b661b2c825",
+   "file": "au",
+   "title": "Queensland heritage register boundaries, Queensland",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Queensland Government (Department of Environment, Tourism, Science and Innovation)",
+   "url": "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/Boundaries/AdminBoundariesFramework/FeatureServer/78",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "3b3efd78f912f886",
+   "file": "au",
+   "title": "State Register of Heritage Places, Western Australia",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Government of Western Australia, Department of Planning, Lands and Heritage",
+   "url": "https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/People_and_Society/MapServer/7",
+   "native_crs": 7844,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:7844; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "6683cee900a98c5d",
+   "file": "au",
+   "title": "Tasmanian Heritage Register places, Tasmania",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Tasmanian Government (Heritage Tasmania, through the LIST)",
+   "url": "http://services.thelist.tas.gov.au/arcgis/rest/services/HT/HT_Public/MapServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "d2a9190e12581225",
+   "file": "au",
+   "title": "Heritage places, South Australia (State, Local and Contributory)",
+   "checks": [
+    "heritage.listed-buildings"
+   ],
+   "publisher": "Government of South Australia, Department for Housing and Urban Development",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (geojson, landing)"
+  },
+  {
+   "id": "61907761b95f5793",
+   "file": "au",
+   "title": "World Heritage areas and buffer zones, Australia",
+   "checks": [
+    "heritage.world-heritage",
+    "heritage.whs-buffer"
+   ],
+   "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/World_Heritage_Areas/FeatureServer/0",
+   "native_crs": 3857,
+   "result": "not tested",
+   "why": "EPSG:3857 isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone, so it can't be cross-checked here."
+  },
+  {
+   "id": "3e2cf0ee7b684466",
+   "file": "au",
+   "title": "Waste management facilities, Australia (Geoscience Australia)",
+   "checks": [
+    "ground.landfill"
+   ],
+   "publisher": "Geoscience Australia",
+   "url": "https://services.ga.gov.au/gis/rest/services/Waste_Management_Facilities/MapServer/0",
+   "native_crs": 7844,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:7844; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "7d565ad35e8e82b5",
+   "file": "au",
+   "title": "Mine waste (tailings, waste rock), Australia (Geoscience Australia)",
+   "checks": [
+    "ground.mining-waste"
+   ],
+   "publisher": "Geoscience Australia",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "72bdef1614fc2fda",
+   "file": "au",
+   "title": "Contaminated land notified to the EPA, New South Wales (NSW EPA)",
+   "checks": [
+    "ground.council-records"
+   ],
+   "publisher": "NSW Environment Protection Authority",
+   "url": "https://mapprod2.environment.nsw.gov.au/arcgis/rest/services/EPA/Contaminated_land_notified_sites/FeatureServer/0",
+   "native_crs": 4283,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4283; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "7c8ed69c4821d0ef",
+   "file": "au",
+   "title": "Contaminated land record of notices, New South Wales (NSW EPA)",
+   "checks": [
+    "ground.council-records"
+   ],
+   "publisher": "NSW Environment Protection Authority",
+   "url": "https://mapprod1.environment.nsw.gov.au/arcgis/rest/services/PropertyNSW/ContamintedLandMgmt_PublicRegister/MapServer/0",
+   "native_crs": 4283,
+   "result": "not tested",
+   "why": "stored in geographic EPSG:4283; no projection to undo (a datum difference of at most a couple of metres)"
+  },
+  {
+   "id": "ecfa7155cd9c6baf",
+   "file": "au",
+   "title": "Priority Sites Register, Victoria (EPA Victoria)",
+   "checks": [
+    "ground.council-records"
+   ],
+   "publisher": "Environment Protection Authority Victoria",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "ef7d25de438c6e16",
+   "file": "au",
+   "title": "Priority Sites Register areas, Victoria (EPA Victoria)",
+   "checks": [
+    "ground.council-records"
+   ],
+   "publisher": "Environment Protection Authority Victoria",
+   "result": "not tested",
+   "why": "not an ArcGIS layer (wfs, landing)"
+  },
+  {
+   "id": "2470b667af95db9c",
+   "file": "uk",
+   "title": "Marine Conservation Zones (MCZ), England (Natural England)",
+   "checks": [
+    "bio.marine-protected"
+   ],
+   "publisher": "Natural England",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Marine_Conservation_Zones_England/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "service skipped the datum shift",
+   "median_m": 2.57,
+   "max_m": 94.34,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 matches the native coordinates with no datum shift (within 5 m), and is 2.57 m (median) from Tobler's: the service skipped the shift. Take its native coordinates through Tobler's pipeline (lesson 12).",
+   "points": 3
+  },
+  {
+   "id": "f682edebaabd1b8b",
+   "file": "uk",
+   "title": "Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland (NatureScot)",
+   "checks": [
+    "bio.marine-protected"
+   ],
+   "publisher": "NatureScot",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Marine_Protected_Areas/FeatureServer/0",
+   "native_crs": 27700,
+   "result": "service skipped the datum shift",
+   "median_m": 2.72,
+   "max_m": 80.9,
+   "operation": {
+    "code": 1314,
+    "name": "OSGB36 to WGS 84 (6)",
+    "accuracy_m": 2,
+    "direction": "reverse",
+    "epsg_version": "13.111"
+   },
+   "what": "The service's WGS 84 matches the native coordinates with no datum shift (within 5 m), and is 2.72 m (median) from Tobler's: the service skipped the shift. Take its native coordinates through Tobler's pipeline (lesson 12).",
+   "points": 10
+  }
+ ]
+}
