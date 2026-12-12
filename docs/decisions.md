@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 12 Dec 2026 (~13:50): phase B design reviewed; waits on the atlas
+
+`claude/phase-b-native-design-2026-12-12.md` in the claude.ai project, reviewed by the architect (Fable) and the
+geodesist; claims reproduced first. Nothing built: the atlas hasn't added `native: true`. What changed: one shared
+native-reading core for file sites, service sites, the cross-check and fetched features (not a fourth route); the
+operation chosen per layer answer per run from the vertices inside the search box; features beyond every operation's
+area kept and marked with `precision_m`, not dropped; service sites and the gazetteer in scope; status words carry an
+accuracy, plus "checked against control"; `relation.js`'s 1 m² and 1 mm thresholds to come from combined accuracy
+(Rob's call, can change answers). **Found while reproducing (live today):** EPSG:9688 (GDA94 → WGS 84) and 9690 (WGS 84
+→ GDA2020) both carry 8048's parameters (checked against PROJ 9.8), so GDA94 and GDA2020 data land about 1.5 m apart,
+swapped; within the stated 3 m, but a regional pivot (practice rows: GDA94 → GDA2020 by 8048, GDA2020 as WGS 84) would
+line them up. Asked of Rob.
+
 ## 12 Dec 2026 (~13:15): positions outside OS's OSTN15 model flagged; outputs say how coordinates were reached
 
 Rob's two step 3 follow-ups (12 Dec).
