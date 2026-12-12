@@ -4,6 +4,32 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- **12 Dec (~08:00): native coordinates from `fetch_features`, now needed; and the licence split.** Rob's decision
+  (12 Dec): Tobler, not the publisher's server, chooses and applies every datum transformation, from the EPSG registry.
+  Asked as "later, not urgent" on 29 Nov (below); now it blocks a fix that changes answers. Nothing here blocks a push.
+  1. **Why.** Tobler's datum survey (12 Dec; `scripts/datum-survey.mjs`, results in `data/datum-survey/` on branch
+     `geodesy-measure`) read each ArcGIS layer the checks use twice, in its own CRS and as `outSR=4326`. In Natural
+     England's Marine Conservation Zones and NatureScot's inshore MPAs (both native EPSG:27700), most features come
+     back correctly shifted, but some come back with **no datum shift at all, 77–94 m out** (their WGS 84 equals the
+     unshifted grid coordinates to the centimetre): the server's OSTN15 grid stops short of them and it lets them
+     through unshifted. Tobler's copies, read through `fetch_features`, almost certainly carry the same error.
+  2. **The ask: `fetch_features` with `native: true`.** Return each feature's geometry in the layer's own CRS, with
+     the CRS as an EPSG code (`native_crs`) and the axis order used; no simplification in native mode (or say the
+     tolerance in the native unit). Everything else as now (paging, limits, `may_be_more`, text search, hosted copies).
+     For WFS and OGC API Features, the `srsName` / `crs` the service declares as default. For hosted copies, the CRS
+     the copy holds. Where a layer can't be read natively, say so (`native: false`, with the reason) rather than
+     silently returning WGS 84. Please note the change in `docs/mcp-tools.md` before making it.
+  3. **The search box** stays in WGS 84 as today (Tobler grows it a little and filters by true distance afterwards),
+     so the atlas needn't transform boxes. Say if a service needs the box in its own CRS and the atlas does that.
+  4. **The licence split** (from the cold-eyes review, 10 Dec): each curated record's licence as two fields:
+     `licence`, exactly as the publisher states it (or "unknown"), and `licence_note`, the curation note (who read it,
+     when, where, caveats). Tobler's report appendix prints the whole curated string today, names included, and its
+     licence classifier reads the notes as licence text. Two records to settle with the publisher's own words: a CC BY
+     3.0 record whose service says "All rights reserved", and NOAA's "public domain (inferred; not stated on the
+     service)". Please say whether `get_dataset` and `fetch_features` both carry the two fields.
+  **What Tobler needs back:** the contract note, a date, and two or three layers to test against (one BNG, one RD,
+  one GDA).
+
 - **12 Dec (~06:00): data for CAP judged for an activity: where emergency care is, and how fast it can come.** CAP
   (communication, access, proximity; asked of the atlas on 1 Dec, reply `docs/cap-data-reply-2026-12-02.md` in the
   atlas repo) is being redrawn around an activity at the site (a survey crew, heavy-lift construction, drilling or a
