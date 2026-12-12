@@ -16,6 +16,9 @@ Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-ar
 - **`help/geodesy.html`** (Rob asked): coordinates and geodetic integrity, for consultants and GIS specialists. Listed
   under "For GIS specialists" and on the front page; watched on the files it describes; its 2 m, 5 m and "about 6 m"
   pinned in `test/help.test.mjs`. `gis.html`, `concepts.html` and `flags.html` say about 6 m.
+- **Gate** `gate-2026-12-12-layer-5m`: 64 of 64, no regressions; 414 of 421 checks identical. Moved to "along the
+  site boundary": R1 one watercourse, R11 three watercourses and one turbine, R17 a railway and a watercourse, R2 the
+  Sound of Gigha SPA (was "next to the site"). Browser check help 150/150 (desktop and phone), `npm test`.
 
 ## 12 Dec 2026 (~16:30): on the site held to positional accuracy (Rob: "A", 2 m)
 
