@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~10:15): the tools menu and mode chips, a prototype behind ?modes=1 (Rob, 09:32 and 09:36)
+- Rob: type-ahead doesn't fire once the place is inside a sentence; could tools and skills be picked from a menu, with
+  a chip showing what's active (as in VS Code)? Design and a cold-eyes UX review, with what changed because of it:
+  `claude/composer-modes-design-2026-12-13.md` in the claude.ai project.
+- Built (`js/ws/modes.js`; type-ahead takes a mode through `setTypeaheadMode`): "+" in the box (it takes the draw
+  button's place) and "/" open one menu, skills first, filterable; "Find a place by name" and each skill set a chip;
+  under a chip every keystroke from two characters searches Photon, the last row hands the words to the analyst, and
+  a pick ends the mode. A skill's chip offers the place in focus first; a picked place is asked for in code
+  (`screen_site` for the plan card, `run_study` for a study), as the skill chips already do. Without the flag nothing
+  changes. Check: `scripts/browser-modes.mjs` (26 of 26).
+- Not built from the review: the phone menu as its own sheet; rings that can be picked on the map; in-sentence
+  type-ahead (the reviewer's simpler alternative, to weigh against the menu after a test with consultants).
+
 ## 13 Dec 2026 (~09:40): type-ahead in the chat box; search effects to try (Rob, 08:40 and 08:47)
 - **Type-ahead** (Rob: "put photon in as a setting"): Settings → "Suggest places as I type", off by default, stored as
   `typeahead`. Suggestions from Photon's public server (Nominatim forbids autocomplete), after a 280 ms pause, biased
