@@ -4,6 +4,22 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~09:40): type-ahead in the chat box; search effects to try (Rob, 08:40 and 08:47)
+- **Type-ahead** (Rob: "put photon in as a setting"): Settings → "Suggest places as I type", off by default, stored as
+  `typeahead`. Suggestions from Photon's public server (Nominatim forbids autocomplete), after a 280 ms pause, biased
+  to the map view, remembered for the session; only for short place names (`suggestQuery` in `js/gazetteer.js`: up to
+  six words and 60 characters, a leading "find"/"screen" and a trailing "for …" taken off, never coordinates or grid
+  references). Up to five chips above the box and faint rings on the map; arrows move through them and the map follows
+  one that's out of view; Enter or a tap picks. **A pick is made in code, with no model call:** looked up in Nominatim
+  by its OSM id (one request, so the place has its real outline and the same fields as find_place's), kept as a
+  candidate (`keepCandidate`), built by `make_place` as `named_place` (high), with the reason saying it was picked from
+  the suggestions. If the lookup fails, the words go to the analyst as a normal message. The setting's text says
+  what's typed goes to komoot while it's on. Check: `scripts/browser-typeahead.mjs` (26 of 26).
+- **Search effects** (Rob: the ripple fixed to the screen looks artificial when the map is panned): five, picked with
+  `?searchfx=` until Rob settles one (`searchFx` in `js/ws/map.js`): centre (the first version, still the default),
+  anchored (pinned to the map, pans with it), edge (the visible map's edge breathes red), sweep (a red line along the
+  top of the visible map), calm (nothing on the map). Not yet chosen.
+
 ## 13 Dec 2026 (~09:10): finding a place, quicker and visible while it searches (Rob, 07:01: "go with your suggestion")
 - **Measured first** (`try-requests`, eight place requests): the model's rounds were 1-2 s each; `find_place` was most
   of the wait, about 2.5 s typically, because the analyst sends three spellings and Nominatim's one-a-second queue ran
