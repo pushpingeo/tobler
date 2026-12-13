@@ -33,7 +33,7 @@
 <p>The AI decides what to search for and which result fits. Code does the searching, builds every shape and works out the confidence.</p>
 <ol>
   <li><strong>It reads the request for clues:</strong> names, what kind of thing it is, sizes, distances and bearings ("10 km north of"), and the country.</li>
-  <li><strong>It looks for the thing itself first,</strong> not the nearest town. Sources: published layers in the catalogue (licence blocks, fields, protected areas, official boundaries), OpenStreetMap, Wikidata, and a gazetteer of towns.</li>
+  <li><strong>It looks for the thing itself first,</strong> not the nearest town. Sources: published layers in the catalogue (licence blocks, fields, protected areas, official boundaries), OpenStreetMap, Wikidata, and a gazetteer of towns. While it searches, what each source finds drops onto the map as that source answers.</li>
   <li><strong>If the name isn't found,</strong> it finds the town or feature the site is described from and looks for the right kind of feature near it.</li>
   <li><strong>It checks the result against every clue.</strong> "The village is 25 km east of the mine" is measured from the place found. A clue that doesn't fit is reported, not argued away.</li>
   <li><strong>Code builds the shape</strong> from the anchor it found: the feature's own outline, a square, circle or rectangle of a given size, a buffer along a line, or any of these offset by a distance and bearing.</li>
