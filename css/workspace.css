@@ -318,17 +318,25 @@ a { color: var(--sea); }
 .chip.soon { opacity: .7; border-style: dashed; }
 .chip.soon:hover { opacity: .8; border-color: var(--rule); color: inherit; }
 .chip .soon-tag { margin-left: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
-.ask { display: flex; align-items: flex-end; gap: 6px; padding: 6px 6px 6px 12px; border: 1.5px solid var(--rule); border-radius: 14px; background: var(--panel); }
+/* On a wide screen the buttons stand in two columns, find over draw on the left and mic over send on the right, so
+   the message box gets the width (Rob, 13 Dec: four in a row left the placeholder in three lines). The box is at
+   least as tall as a column. A phone keeps them in one row (the phone rules below): its sheet is short of height,
+   and stacking took 44 px from the conversation. */
+.ask { --ask-btn: 36px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 1fr auto;
+  align-items: end; gap: 4px 8px; padding: 6px; border: 1.5px solid var(--rule); border-radius: 14px; background: var(--panel); }
 .ask:focus-within { border-color: var(--ink); }
-.ask textarea { flex: 1; border: 0; outline: 0; resize: none; padding: 6px 0; max-height: 140px; background: transparent; line-height: 1.4; }
+.ask .findbtn { grid-column: 1; grid-row: 1; }
+.ask .drawbtn { grid-column: 1; grid-row: 2; }
+.ask .mic { grid-column: 3; grid-row: 1; }
+.ask .send { grid-column: 3; grid-row: 2; }
+.ask textarea { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; width: 100%; border: 0; outline: 0; resize: none; padding: 6px 0;
+  min-height: calc(2 * var(--ask-btn) + 4px); max-height: 140px; background: transparent; line-height: 1.4; }
 .ask .drawbtn.on, .ask .findbtn.on { background: var(--pole); color: #fff; }
-.ask button { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 0; border-radius: 10px; background: var(--paper); }
+.ask button { width: var(--ask-btn); height: var(--ask-btn); flex: none; display: grid; place-items: center; border: 0; border-radius: 10px; background: var(--paper); }
 .ask .send { background: var(--ink); color: #fff; }
 .ask svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ask .mic.on { background: var(--pole); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
-/* Four buttons in the box on a phone (13 Dec: Find joined draw, mic and send); a little tighter, so the box keeps
-   room to type. */
-@media (max-width: 720px) { .ask { gap: 4px; padding-left: 6px; } .ask button { width: 34px; height: 34px; } }
+
 .links { margin: 8px 2px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; }
 
 /* ---- phone: the panel becomes a bottom sheet ---- */
@@ -789,7 +797,8 @@ button > .ic { margin-right: 6px; }
   /* The half-height sheet is short of room (the review: a run card showed two lines in it). The composer's own
      buttons stop at 40 px so the message box keeps two lines; and the place line under the chat takes one line.
      (Hiding "Sites and screens" in half was tried and taken back: it's how an earlier project is opened.) */
-  .ask button { width: 40px; height: 40px; }
+  .ask { --ask-btn: 40px; display: flex; align-items: flex-end; gap: 4px; padding-left: 6px; }
+  .ask textarea { flex: 1; min-height: 0; }
   .activity .activity-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .handle { width: 100%; height: 28px; }
   .handle::after { left: calc(50% - 20px); right: auto; width: 40px; top: 11px; }

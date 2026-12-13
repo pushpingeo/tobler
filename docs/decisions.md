@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~21:30): the composer's buttons stand in two columns on a wide screen, one row on a phone (Rob)
+
+Rob, 19:46: the four buttons in a row left the message box narrow (his screenshot, the web page: the placeholder in
+three lines). Wide screens now have find over draw on the left and mic over send on the right, the box between
+taking the width (CSS grid on `.ask`, no markup change; the box is at least as tall as a column). First tried on the
+phone too: the empty composer went from 54 to 98 px and the half sheet's conversation from 275 to 231 px, and
+`browser-ux` "a short turn that fits ends at the bottom" failed. Rob, 21:19: stack on the web page, keep the row on a
+phone, where height is short and the placeholder is already the short one. Tested: `npm test`; `browser-panel`,
+`browser-ux`, `browser-typeahead`, `browser-placesearch` all pass; the box measured and looked at, desktop and phone,
+empty, with a long message and with the mic hidden.
 ## 13 Dec 2026 (~21:00): country practice from real EIAs (Rob's picks, 19:50–20:13)
 - **Source:** `claude/eia-practice-summary-2026-12-13.md` and four practice packs in the claude.ai project; Rob chose
   from groups A–D one at a time, taking Claude's recommendation on each. Held-back documents weren't read.
