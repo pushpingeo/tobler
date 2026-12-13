@@ -1,0 +1,59 @@
+{
+ "label": "ps-speed-described",
+ "set": "described",
+ "model": "claude-haiku-5-5",
+ "skill_version": "4.19",
+ "created": "2026-12-13T08:04:00.849Z",
+ "sites": 48,
+ "placed": 47,
+ "errors": 0,
+ "median_error_km": 1.08,
+ "within_1km": 49,
+ "within_5km": 74,
+ "within_10km": 83,
+ "truth_inside_shape": 10,
+ "by_confidence": {
+  "high": {
+   "n": 5,
+   "median_km": 0.45,
+   "within_1km": 100,
+   "within_10km": 100
+  },
+  "medium": {
+   "n": 31,
+   "median_km": 1.61,
+   "within_1km": 45,
+   "within_10km": 84
+  },
+  "low": {
+   "n": 11,
+   "median_km": 1.34,
+   "within_1km": 36,
+   "within_10km": 73
+  }
+ },
+ "atlas": {
+  "used": true,
+  "reachable_at_start": true
+ },
+ "overpass": {
+  "reachable_at_start": false,
+  "feature_searches": 34,
+  "feature_searches_failed": 10
+ },
+ "checks": {
+  "given": 55,
+  "failed": 11
+ },
+ "earlier_pins": {
+  "note": "The original pins in the evaluation set, before Rob checked them against imagery",
+  "n": 48,
+  "median_error_km": 0.535,
+  "within_1km": 56,
+  "within_10km": 83
+ },
+ "tokens": {
+  "input": 1707800,
+  "output": 179789
+ }
+}
