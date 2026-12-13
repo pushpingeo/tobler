@@ -14,8 +14,15 @@ import { readKml } from "./kml.js";
 import { boundsOf } from "./arrays.js";
 import * as M from "./measure.js";
 import { projectionOnly, projectionFor, coordsOf, mapCoords, toWgs84, toWgs84With } from "./nativeread.js";
+import { readPdf } from "./pdfread.js";
 
-export const ACCEPT = ".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz";
+// A GeoPDF's layers offered as sites (13 Dec): a boundary first, then markers (turbines), then the rest; layers with
+// no meaningful name ("Other 2", "Image") aren't offered. The person picks; nothing is picked for them.
+const PDF_SKIP_LAYER = /^(other(\s*\d+)?|unnamed layer|image|labels?|layers?|graticule|grid|measured grid|basemap|base map)(\s*\((lines|markers)\))?$/i;
+const PDF_BOUNDARY = /\b(red\s*line|site\s*boundary|application\s*boundary|planning\s*boundary|order\s*limits?|development\s*boundary)\b/i;
+const pdfLayerRank = (n) => (PDF_BOUNDARY.test(n) ? 0 : /turbine|marker/i.test(n) ? 1 : 2);
+
+export const ACCEPT = ".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz,.pdf";
 export const MAX_BYTES = 100e6; // per drop; bigger than any red-line boundary needs
 export const LIST_MAX = 200; // features offered for picking; more than this are named in words
 export const MAX_VERTICES = 5000; // a place's outline is simplified beyond this, and the shift said
@@ -97,7 +104,7 @@ function guessConverter(proj4, coords, kind = "shapefile") {
 const ESRI_NAMES = {
   british_national_grid: 27700, osgb_1936_british_national_grid: 27700, gcs_osgb_1936: 4277, tm65_irish_grid: 29903,
   irenet95_irish_transverse_mercator: 2157, gcs_wgs_1984: 4326, gcs_etrs_1989: 4258, gcs_european_1950: 4230,
-  wgs_1984_web_mercator_auxiliary_sphere: 3857,
+  wgs_1984_web_mercator_auxiliary_sphere: 3857, gcs_north_american_1983: 4269,
 };
 export function epsgFromPrj(text) {
   const t = String(text || "");
@@ -186,8 +193,30 @@ export async function readFiles(files, { geodesy = defaultGeodesy(), grids = nul
       for (const [n, b] of list) all.push({ name: n, bytes: b, from: base(f.name) });
     } else all.push(f);
   }
+  // A PDF: its georeferenced map pages become layers, each like a shapefile with a .prj (js/pdfread.js); its text is
+  // kept for reading what's proposed, and never leaves the page here.
+  const documents = [], pdfLayers = [];
+  for (const f of all.filter((x) => ext(x.name) === "pdf")) {
+    const { proj4 } = await load();
+    let r;
+    const projectFor = (vp) => { const P = proj4(vp.wkt || epsgDef(vp.epsg)?.def); return (c) => P.forward(c); };
+    try { r = await readPdf(f.bytes, { projectFor }); } catch (e) { skipped.push(`${base(f.name)}: couldn't be opened as a PDF (${String(e.message || e).slice(0, 80)})`); continue; }
+    documents.push({ name: base(f.name), pages: r.pages, text: r.text });
+    notes.push(...r.notes.map((t) => `${base(f.name)}: ${t}`));
+    const usable = r.layers.filter((l) => !PDF_SKIP_LAYER.test(l.name.trim()));
+    const left = r.layers.length - usable.length;
+    if (!r.layers.length) skipped.push(`${base(f.name)}: no georeferenced map in it (a GeoPDF exported from GIS carries one; a scanned or plain plan doesn't), so no shapes could be read`);
+    else if (left) notes.push(`${base(f.name)}: ${left} layer${left > 1 ? "s" : ""} with no meaningful name (such as "Other 2") left out`);
+    usable.sort((a, b) => pdfLayerRank(a.name) - pdfLayerRank(b.name));
+    for (const l of usable) pdfLayers.push({ file: base(f.name), layer: l });
+  }
   const groups = new Map();
+  for (const { file: fname, layer: l } of pdfLayers) {
+    const nm = `${l.name}${pdfLayers.filter((x) => x.layer.name === l.name).length > 1 ? ` (page ${l.page}, ${l.frame})` : ""}`;
+    groups.set(`pdf:${fname}:${nm}`.toLowerCase(), { name: nm, parts: { _pdf: { ...l, file: fname } } });
+  }
   for (const f of all) {
+    if (ext(f.name) === "pdf") continue;
     const k = stem(f.name).toLowerCase();
     if (!groups.has(k)) groups.set(k, { name: base(stem(f.name)), parts: {} });
     groups.get(k).parts[ext(f.name)] = f.bytes;
@@ -198,7 +227,27 @@ export async function readFiles(files, { geodesy = defaultGeodesy(), grids = nul
     const P = g.parts;
     let rows = null, conv = null, kindName, crsText = null, code = null, codeHow = null;
     try {
-      if (P.shp) {
+      if (P._pdf) {
+        // Shapes in the map's own grid, with its WKT as the .prj: the same route as a shapefile from here on.
+        kindName = "GeoPDF";
+        const l = P._pdf;
+        rows = l.rows;
+        crsText = l.wkt || null;
+        if (crsText) {
+          conv = converterFor(proj4, crsText);
+          const id = epsgFromPrj(crsText);
+          if (id) ({ code, how: codeHow } = { code: id.code, how: "read from the PDF's georeferencing" });
+          else if (geodesy?.findByName) {
+            const name = String(crsText).match(/^\s*\w+\s*\[\s*"([^"]+)"/)?.[1];
+            const hit = name ? await geodesy.findByName(name).catch(() => null) : null;
+            if (hit) { code = hit.code; codeHow = `matched by name to EPSG:${hit.code} (${hit.name})`; }
+          }
+        } else if (l.epsg) { const d = epsgDef(l.epsg); if (d) { conv = converterFor(proj4, d.def, d); crsText = d.def; code = +l.epsg; codeHow = "named in the PDF"; } }
+        // One line per map frame for the card; what's particular to a layer (closed along the frame, markers) on its own.
+        const frameNote = `${l.file}: the map on page ${l.page} (frame "${l.frame}") is read to about ${l.accuracy_m} m (its scale and the fit of its control points). Shapes from it are derived from the plan, not official boundaries.`;
+        if (!notes.includes(frameNote)) notes.push(frameNote);
+        for (const t of l.notes) notes.push(`${g.name}: ${t}.`);
+      } else if (P.shp) {
         kindName = "shapefile";
         const shapes = parseShp(P.shp);
         let attrs = [];
@@ -243,7 +292,7 @@ export async function readFiles(files, { geodesy = defaultGeodesy(), grids = nul
       } else {
         const has = Object.keys(P).filter((e) => !["shx", "cpg", "prj", "qmd", "xml", "sbn", "sbx", "qix", "fix", "aih", "ain", "atx", "lock"].includes(e));
         if (P.dbf && !P.shp) skipped.push(`${g.name}.dbf: no matching .shp, so there are no shapes. Drop the .shp with it, or the whole folder`);
-        else if (has.length) skipped.push(`${g.name}.${has[0]}: not a file type Tobler reads (shapefiles, zips, GeoJSON and KML or KMZ for now)`);
+        else if (has.length) skipped.push(`${g.name}.${has[0]}: not a file type Tobler reads (shapefiles, zips, GeoJSON, KML or KMZ, and GeoPDF maps)`);
         else if (P.prj || P.shx) skipped.push(`${g.name}: only its ${P.prj ? ".prj" : ".shx"} arrived. Drop the .shp and .dbf with it, or the whole folder`);
         continue;
       }
@@ -301,7 +350,7 @@ export async function readFiles(files, { geodesy = defaultGeodesy(), grids = nul
     }
     // Every coordinate converted (2D: heights and measures are dropped); anything off the Earth is left out.
     let bad = 0;
-    const layer = { name: g.name, type: kindName, crs, count: 0, _src: { text: crsText, code } };
+    const layer = { name: g.name, type: kindName, crs, count: 0, _src: { text: crsText, code }, ...(P._pdf ? { document: { file: P._pdf.file, page: P._pdf.page, frame: P._pdf.frame, accuracy_m: P._pdf.accuracy_m, derived: "from the plan in the document, not an official boundary" } } : {}) };
     rows.forEach((r, i) => {
       const geometry = geoms[i];
       if (!onEarth(geometry)) { bad++; return; }
@@ -314,7 +363,7 @@ export async function readFiles(files, { geodesy = defaultGeodesy(), grids = nul
     if (layer.count) layers.push(layer);
   }
   const name = files.length === 1 ? base(files[0].name) : layers.length === 1 ? `${layers[0].name}${{ shapefile: ".shp", KML: ".kml" }[layers[0].type] || ".geojson"}` : `${files.length} files`;
-  return { name, layers, features, notes, skipped };
+  return { name, layers, features, notes, skipped, ...(documents.length ? { documents } : {}) };
 }
 
 const NAME_KEYS = [/^name$/i, /^site_?name$/i, /^site$/i, /^title$/i, /^label$/i, /name/i, /^desc(ription)?$/i, /^ref(erence)?$/i, /^id$/i];
@@ -399,6 +448,7 @@ export function placesFromFile(file, { fids, combine = "parts", buffer_m = null,
       method: "file", file: file.name, layer: layers.join(", "), features: feats.map((f) => ({ fid: f.fid, label: f.label })),
       crs: { name: crs?.name, how: crs?.how, ...(crs?.epsg ? { epsg: crs.epsg } : {}), ...(crs?.guessed ? { guessed: true } : {}), ...(crs?.transformation ? { transformation: crs.transformation } : {}), ...(crs?.fallback ? { fallback: crs.fallback } : {}), ...(crs?.warning ? { warning: crs.warning } : {}), ...(crs?.chosen_by ? { chosen_by: crs.chosen_by } : {}) },
       ...(buffer_m && !allPolygons ? { buffer_m } : {}), steps,
+      ...(file.layers.find((l) => l.name === feats[0].layer)?.document ? { document: file.layers.find((l) => l.name === feats[0].layer).document } : {}),
       role: allPolygons ? "footprint" : "area",
       role_why: allPolygons ? `the outline from your file ${file.name}` : `the site as you defined it: ${buffer_m} m round ${feats.length > 1 ? "the features" : `${feats[0].label}`} from your file`,
       at: new Date().toISOString(),
@@ -415,5 +465,6 @@ function countVertices(g) { return coordsOf(g).length; }
 export function fileOriginText(o) {
   if (o?.method !== "file") return null;
   const which = o.features?.length === 1 ? `"${o.features[0].label}"` : `${o.features?.length} features`;
-  return `from your file ${o.file} (${which}${o.buffer_m ? `, ${o.buffer_m} m wide` : ""}); ${o.crs?.how || "coordinates as given"}`;
+  const doc = o.document ? `, page ${o.document.page}'s map, good to about ${o.document.accuracy_m} m, ${o.document.derived}` : "";
+  return `from your file ${o.file} (${which}${o.buffer_m ? `, ${o.buffer_m} m wide` : ""}${doc}); ${o.crs?.how || "coordinates as given"}`;
 }

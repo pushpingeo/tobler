@@ -46,7 +46,7 @@
   "./js/feedback.js": "./js/feedback.js?v=f09b2bc7",
   "./js/fence.js": "./js/fence.js?v=e71117a1",
   "./js/filedrop.js": "./js/filedrop.js?v=57c4c487",
-  "./js/fileimport.js": "./js/fileimport.js?v=c762748c",
+  "./js/fileimport.js": "./js/fileimport.js?v=abe8dd26",
   "./js/findings.js": "./js/findings.js?v=fdb22604",
   "./js/g2p.js": "./js/g2p.js?v=37983e03",
   "./js/gaps.js": "./js/gaps.js?v=17efbc5c",
@@ -75,6 +75,7 @@
   "./js/osmchecks.js": "./js/osmchecks.js?v=5bc085b6",
   "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=22a265d9",
   "./js/outofdate.js": "./js/outofdate.js?v=e93126d5",
+  "./js/pdfread.js": "./js/pdfread.js?v=41efc2bd",
   "./js/placetools.js": "./js/placetools.js?v=3e88afe8",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
   "./js/presentation.js": "./js/presentation.js?v=7cb1eeb5",
@@ -108,6 +109,8 @@
   "./js/vendor/fileread.js": "./js/vendor/fileread.js?v=c6e0d988",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/geodesic.js": "./js/vendor/geodesic.js?v=e5fd7a53",
+  "./js/vendor/pdf-lib.js": "./js/vendor/pdf-lib.js?v=cc150930",
+  "./js/vendor/pdf.js": "./js/vendor/pdf.js?v=713632d9",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=6dfb9fc9",
   "./js/voiceclient.js": "./js/voiceclient.js?v=169cf1f7",
   "./js/voiceworker.js": "./js/voiceworker.js?v=347361b6",
@@ -124,7 +127,7 @@
   "./js/ws/runcard.js": "./js/ws/runcard.js?v=f2dd7323",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=d3c6bb08",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=0d0ca31b",
-  "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=1ccbd967",
+  "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=3261d6c1",
   "./js/ws/state.js": "./js/ws/state.js?v=bd2252a6",
   "./js/ws/typeahead.js": "./js/ws/typeahead.js?v=15dac610",
   "./js/ws/voiceprefetch.js": "./js/ws/voiceprefetch.js?v=1bfbb6fa",
@@ -232,7 +235,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.2"/></svg><span class="sr">Draw a circle</span></button>
       <button type="button" data-action="file" title="Use a site file (shapefile, zip, GeoJSON or KML)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg><span class="sr">Use a site file (shapefile, zip, GeoJSON or KML)</span></button>
-      <input type="file" id="site-file" multiple hidden accept=".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz">
+      <input type="file" id="site-file" multiple hidden accept=".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz,.pdf">
       <span class="tools-gap"></span>
       <button type="button" data-action="done" class="tools-done" title="Stop drawing and close the tools">Done</button>
       <button type="button" data-action="delete" title="Delete the selected shape" disabled>

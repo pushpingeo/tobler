@@ -65,7 +65,7 @@ export function showFileCard(file, problems) {
     more.hidden = false;
     more.textContent = `${file.features.length - LIST_MAX} more aren't listed. Tell me which you want in words (by name or by a field's value).`;
   }
-  card.querySelector(".notes").textContent = problems.join(" ");
+  card.querySelector(".notes").textContent = problems.map((t) => (/[.!?)]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`)).join(" ");
   const widthIn = card.querySelector(".widths input");
   card.querySelectorAll("[data-w]").forEach((b) => b.addEventListener("click", () => { W.siteFile.width = +b.dataset.w; widthIn.value = ""; paintFileCard(); }));
   widthIn.addEventListener("input", () => { const v = parseFloat(widthIn.value); W.siteFile.width = v >= 0.5 && v <= 50000 ? v : null; paintFileCard(); });
@@ -74,7 +74,12 @@ export function showFileCard(file, problems) {
   card.querySelector('[data-op="cancel"]').addEventListener("click", () => closeSiteFile("cancelled"));
   $("conversation").append(card);
   expandSheet();
-  const fc = turf.featureCollection(file.features.map((f) => ({ type: "Feature", geometry: f.geometry, properties: {} })));
+  // A GeoPDF's map holds more than the site (a haul route 35 km long): the view goes to its boundary layer when it has one.
+  const docOf = (f) => file.layers.find((l) => l.name === f.layer)?.document;
+  const bounds = file.features.filter((f) => f.kind === "polygon" && /\b(red\s*line|site\s*boundary|application\s*boundary|planning\s*boundary)\b/i.test(f.layer) && docOf(f));
+  const finest = Math.min(...bounds.map((f) => docOf(f).accuracy_m));
+  const boundary = bounds.filter((f) => docOf(f).accuracy_m === finest); // the most detailed map's, not an overview inset
+  const fc = turf.featureCollection((boundary.length ? boundary : file.features).map((f) => ({ type: "Feature", geometry: f.geometry, properties: {} })));
   fitTo(fc, { maxZoom: 16, instant: true });
   if (file.features.length === 1) W.siteFile.picked.add(file.features[0].fid);
   paintFileCard();

@@ -12,6 +12,16 @@ async function mcpView() {
     platform: "browser", outfile: "js/vendor/mcp-view.js", legalComments: "eof", logLevel: "warning" });
 }
 if (ONLY === "mcp-view") { await mcpView(); console.log("js/vendor/mcp-view.js written"); process.exit(0); }
+// Reading PDFs (13 Dec, Rob's yes 17:07): pdf.js (Apache 2.0) for text, layers and drawings, with its worker (the "legacy" build, which also runs in Node for the MCP engine and the tests); pdf-lib
+// (MIT) for a GeoPDF's georeferencing, which pdf.js doesn't expose. Copied as published (already minified ES modules,
+// licence comments kept); loaded only when someone drops a PDF. `node scripts/build-vendor.mjs pdf` copies only these.
+function pdfVendor() {
+  copyFileSync("node_modules/pdfjs-dist/legacy/build/pdf.min.mjs", "js/vendor/pdf.js");
+  copyFileSync("node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs", "js/vendor/pdf.worker.js");
+  copyFileSync("node_modules/pdf-lib/dist/pdf-lib.esm.min.js", "js/vendor/pdf-lib.js");
+}
+if (ONLY === "pdf") { pdfVendor(); console.log("js/vendor/pdf.js, pdf.worker.js and pdf-lib.js written"); process.exit(0); }
+pdfVendor();
 await mcpView();
 mkdirSync("fonts", { recursive: true });
 for (const name of ["turf", "draw", "osmtogeojson", "fileread", "flatgeobuf", "geodesic"]) {

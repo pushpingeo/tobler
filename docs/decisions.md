@@ -4,6 +4,37 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~18:30): GeoPDF maps read as site files (Rob's yes to pdf.js and pdf-lib, 16:33 and 17:07)
+- **What:** a PDF dropped on the page (or picked) goes to `readFiles` like any site file. `js/pdfread.js` reads each
+  page's map frames (ISO 32000 `/VP` → `/Measure /GEO`: box, GPTS, LPTS, WKT; pdf-lib, since pdf.js doesn't expose
+  them), fits page → grid by least squares through the control points (refused above 2 m residual), and reads what's
+  drawn layer by layer (pdf.js's operator list: optional content groups, the graphics and text matrices, clipping
+  rectangles). Strokes are joined end to end; a boundary that runs past the map's clip is closed along it the shorter
+  way round and cut to it (Sutherland–Hodgman), and that's said; rings inside rings are holes; one- or two-glyph text
+  runs (map symbols) are points, the smallest glyph's centre kept. Shapes come out in the map's own grid with its WKT
+  and go through the shapefile route (`converterFor`, `epsgFromPrj`, the native-reading core), so the datum
+  transformation is the registry's (invariant 1). Projection is built in `js/fileimport.js` and passed in
+  (`projectFor`), so invariant 10's allow-list is unchanged.
+- **Offered:** named layers only, boundary first (`PDF_BOUNDARY`), then markers, then the rest; layers named "Other
+  N", "Image", "Labels" and the like are left out and the card says how many. The view goes to the boundary from the
+  most detailed frame (not an overview inset). The card has one line per frame: read to about N m (half a point at the
+  map's scale plus the fit), derived from the plan, not an official boundary; the place's origin carries `document`
+  (file, page, frame, accuracy, "derived from the plan").
+- **Barachander NTS, page 29 (development; the document is in `tobler-skills`' eval, not here):** both frames fit
+  (0.15 m and 0.22 m); the red line 846.3 ha gross with two holes (53.09 ha, 0.65 ha), 792.4 ha net, matching the
+  8 Dec prototype (7.924 km²); nine turbines, good to about 29 m (the "E" and "!" glyphs' centres differ by 1.6
+  points, ~11 m); read in about 2 s in the browser. Holes are still filled when a site is made (fault 68, parked):
+  the card's steps say "2 holes filled (adds 53.73 ha)".
+- **Lairg III scoping report:** no georeferencing, so "no georeferenced map in it"; its text (94 pages, ~211,000
+  characters, about 53,000 tokens) is kept on the file (`documents`) for the reading route, not built yet.
+- **Libraries:** `pdfjs-dist` 6.5.438 (Apache 2.0; the legacy build, which also runs in Node) and `pdf-lib` 1.17.1
+  (MIT), pinned devDependencies, copied by `node scripts/build-vendor.mjs pdf` to `js/vendor/pdf.js`,
+  `pdf.worker.js`, `pdf-lib.js`; loaded only when a PDF arrives (checked). About 2.3 MB.
+- **Also:** `epsgFromPrj` knows Esri's `GCS_North_American_1983` (EPSG:4269).
+- **Checks:** `test/pdfread.test.mjs` (6: frame closure, holes, lines, the fit, GDAL's sample GeoPDF, a plain PDF);
+  `scripts/browser-pdf.mjs` (10, desktop and phone); sitefile 52, panel 28, ux 40; `npm test`. Docs: places (a
+  GeoPDF line under boundary files) and gis; MCP is unchanged (a host can't pass a 5 MB PDF as base64).
+
 ## 13 Dec 2026 (~17:10): Find is a magnifier in the box, one click (Rob, 16:33: two clicks defeats a quick search)
 - `#findbtn` sits beside the draw button; one click turns the box into a place search (the button red, the
   placeholder saying so), a second click, Escape, a pick or a send ends it. The mode chip is gone (the red button and

@@ -24,7 +24,7 @@
   <tr><th>From</th><th>How</th><th>What you get</th></tr>
   <tr><td>A name or description</td><td>"The old Oracle campus in Linlithgow", "a 3 km² block round the Jackdaw platform", "a 1 km corridor along the M9 between Linlithgow and Falkirk".</td><td>A proposal on the map, with where it came from and a confidence rating. You confirm it.</td></tr>
   <tr><td>A drawing</td><td>Point, area or rectangle on the map.</td><td>The outline as drawn.</td></tr>
-  <tr><td>A boundary file</td><td>Drop it on the map, or use "Use a site file". GeoJSON, KML, KMZ, or a shapefile (zipped, or its parts together).</td><td>The outline in the file. Read in your browser; never uploaded.</td></tr>
+  <tr><td>A boundary file</td><td>Drop it on the map, or use "Use a site file". GeoJSON, KML, KMZ, a shapefile (zipped, or its parts together), or a GeoPDF map from an EIA or planning document.</td><td>The outline in the file. Read in your browser; never uploaded.</td></tr>
   <tr><td>A map service</td><td>Paste an ArcGIS REST address and pick the feature on the map.</td><td>That feature's outline. The site keeps the geometry and where it came from, and lets go of the service.</td></tr>
   <tr><td>Coordinates</td><td>Decimal degrees, degrees minutes seconds, or a British National Grid reference, typed into the conversation.</td><td>A point, read by code, not by the AI.</td></tr>
 </table></div>
@@ -76,6 +76,7 @@
   <li><strong>Several features.</strong> Pick the ones you want: one site in several parts, or separate sites.</li>
   <li><strong>Points and lines</strong> need a width to become an area. You choose it.</li>
   <li><strong>Very detailed outlines</strong> (over 5,000 corners) are simplified, and the site records by how much the edge could have moved.</li>
+  <li><strong>GeoPDF maps</strong> (a PDF exported from ArcGIS or QGIS with its georeferencing, common for EIA figures). Each map frame's control points place the page; each layer the PDF names (red line, turbines, tracks) is offered, boundary first. A red line that runs off the map is closed along the map frame, and the card says so. Turbine symbols become points, good to about half a symbol (around 30 m at 1:20,000). Everything read from a plan is marked as derived from the plan, not an official boundary. A scanned or plain PDF has no georeferencing, so nothing is read from it as a map.</li>
   <li><strong>Holes are filled.</strong> A boundary with a hole cut out is treated as solid, for now. The site records how many holes and how much area that added.</li>
 </ul>
 
