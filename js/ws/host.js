@@ -10,7 +10,7 @@ import { resolveLayer } from "../fileimport.js";
 import { loadCore, loadProfile, createCore, conversationSkillNames } from "../core.js";
 import { skillMethod, SKILLS_MANIFEST } from "../skillref.js";
 import { W, $, asset, store, ref, places } from "./state.js";
-import { viewBounds, scheduleRefresh, showCandidates, addFindings, clearFindings, clearCandidateFindings, showFindings, zoomTo, fitTo, showMeasureLine } from "./map.js";
+import { viewBounds, scheduleRefresh, showCandidates, showArrivals, addFindings, clearFindings, clearCandidateFindings, showFindings, zoomTo, fitTo, showMeasureLine } from "./map.js";
 import { placeByName, renameTo, splitParts, newPlace, removePlace, applyGeometry, logEdit, addShape } from "./places.js";
 import { fileGeodesy, paintFileCard, usePicked, closeSiteFile } from "./sitefile.js";
 import { makeChoiceCard, paintStatus } from "./cards.js";
@@ -85,6 +85,12 @@ export function initHost() {
     findPlace: placeByName,
     skillText: (name) => skillMethod(skills[name]),
     onCandidates: showCandidates,
+    // A place search's sources as they answer (13 Dec): candidates drop onto the map and the activity line counts them.
+    onSearchProgress({ query, answered, candidates }) {
+      showArrivals(candidates);
+      const n = new Set(candidates.map((c) => c.lonlat.map((v) => (+v).toFixed(4)).join(","))).size;
+      activity(`Searching for “${query}”: ${n ? `${n} found so far` : "nothing yet"} (${answered.join(", ")} answered)…`, true, "search");
+    },
     addFindings,
     showFindings,
     // show_area: the view only. A town or area whole; never closer than a neighbourhood.

@@ -658,10 +658,24 @@ export function createPlaceTools(host) {
       }
       const errors = [];
       // Every source and every spelling at once, the catalogue too; results keep this order (authoritative first).
-      const perName = (q) => Promise.allSettled([
-        searchAnchors(host.anchors, q, { near: nearAt, fetchFn: host.fetchFn }),
-        searchNominatim(q, { near: nearAt, country, fetchFn: host.fetchFn, headers: host.headers }),
-        searchWikidata(q, { fetchFn: host.fetchFn, headers: host.headers }),
+      // Nominatim answers one request a second, so three spellings queue for over two seconds (13 Dec: 2.5 s of a
+      // typical find_place was that queue). It gets the main spelling only; the others go to it only when the main one
+      // finds nothing (below). Every other source gets every spelling at once.
+      // host.onSearchProgress({ source, found, candidates }) as each source answers, so the page can show what's in
+      // while the rest are still out; display only, nothing is kept from it.
+      const arrived = [], answered = [];
+      const progress = (source) => (v) => {
+        const got = Array.isArray(v) ? v.filter((x) => x && !x.error && x.lonlat) : [];
+        arrived.push(...got);
+        if (!answered.includes(source)) answered.push(source);
+        try { host.onSearchProgress?.({ query: names[0], source, answered: answered.slice(), candidates: arrived.slice() }); } catch { /* display only */ }
+        return v;
+      };
+      const nominatim = (q) => searchNominatim(q, { near: nearAt, country, fetchFn: host.fetchFn, headers: host.headers }).then(progress("OpenStreetMap"));
+      const perName = (q, i) => Promise.allSettled([
+        searchAnchors(host.anchors, q, { near: nearAt, fetchFn: host.fetchFn }).then(progress("national layers")),
+        i === 0 ? nominatim(q) : Promise.resolve([]),
+        searchWikidata(q, { fetchFn: host.fetchFn, headers: host.headers }).then(progress("Wikidata")),
       ]);
       // The catalogue also gets the name without words that describe the kind of thing ("Mars platform" → "Mars"),
       // because a publisher's record rarely repeats them ("A-Mars TLP"; Mars missed on 17 Nov when the analyst
@@ -674,7 +688,15 @@ export function createPlaceTools(host) {
       // ("Riccarton solar farm" beside "Riccarton Road") made a 3 s search take 34 s in a replay (26 Nov).
       const named = !kind ? projectKind([asked[0]]) : null;
       const namedSearch = named ? searchCatalogue(catalogueNames, named, area || country, nearAt, { maxSpanDeg: 15 }) : null;
-      const [atlas, ...byName] = await Promise.all([kind ? searchCatalogue(catalogueNames, kind, area, nearAt) : namedSearch, ...names.map(perName)]);
+      const catalogue = kind ? searchCatalogue(catalogueNames, kind, area, nearAt) : namedSearch;
+      const [atlas, ...byName] = await Promise.all([catalogue?.then((r) => (progress("the catalogue")(r?.candidates), r)), ...names.map(perName)]);
+      // The other spellings go to Nominatim only when the main one answered with nothing.
+      if (names.length > 1 && byName[0]?.[1].status === "fulfilled" && !byName[0][1].value.length) {
+        for (let i = 1; i < names.length; i++) {
+          try { byName[i][1] = { status: "fulfilled", value: await nominatim(names[i]) }; }
+          catch (e) { byName[i][1] = { status: "rejected", reason: e }; }
+        }
+      }
       if (atlas?.report && named) atlas.report.kind_from_name = named;
       const anchors = [], others = [];
       byName.forEach(([an, nom, wd], i) => {

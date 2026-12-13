@@ -820,3 +820,32 @@ button > .ic { margin-right: 6px; }
 
 /* The early run card (9 Dec): the checks while the analyst judges (its buttons are hidden in ws/runcard.js). */
 .run.interim .flag.note.judging { color: var(--ink-2); font-style: italic; }
+
+/* ---- finding a place (13 Dec) -------------------------------------------------------------------------------------
+   One family with the buffer pulse. While a search is out, slow rings ripple from the middle of the map and the
+   activity line's dot sends rings out (no features lighting up: nothing's measured yet). Each candidate drops in as a
+   ring that pops once and settles to a small dot-and-ring in the candidates' blue, then fades into the quiet markers
+   when the full list is in. The analyst's pick becomes the site's red dot and ring. */
+.search-ripple { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 2; transition: opacity .5s; }
+.search-ripple i { position: absolute; left: -110px; top: -110px; width: 220px; height: 220px; border-radius: 50%;
+  border: 2px solid var(--pole); opacity: 0; animation: search-ring 2.4s cubic-bezier(.2, .6, .4, 1) infinite; }
+.search-ripple::after { content: ""; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--pole); box-shadow: 0 0 0 3px #fff; animation: dot-breathe 1.2s ease-in-out infinite; }
+.search-ripple i:nth-child(2) { animation-delay: -.8s; }
+.search-ripple i:nth-child(3) { animation-delay: -1.6s; }
+.search-ripple.ending { opacity: 0; }
+@keyframes search-ring { 0% { transform: scale(.05); opacity: .9; } 60% { opacity: .3; } 100% { transform: scale(1); opacity: 0; } }
+.cand-drop { position: relative; width: 14px; height: 14px; pointer-events: none; transition: opacity .4s; }
+.cand-drop::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: #fff; border: 2px solid var(--sea);
+  animation: cand-land .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+.cand-drop i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--sea); animation: cand-pop .9s ease-out both; }
+.cand-drop.still::before, .cand-drop.still i { animation: none; }
+.cand-drop.still i { display: none; }
+.cand-drop.settled { opacity: 0; }
+@keyframes cand-land { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes cand-pop { from { transform: scale(.4); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+/* The activity line while searching: the dot sends rings out, as the map does. */
+.activity.busy.with-search .pulse .ring { display: inline; animation: buffer-ring 1.8s linear infinite; }
+.activity.busy.with-search .pulse .r2 { animation-delay: -.9s; }
+.activity.busy.with-search .pulse .dot { animation: none; }
+@media (prefers-reduced-motion: reduce) { .activity.busy.with-search .pulse .ring { animation: none; } }

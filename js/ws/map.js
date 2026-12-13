@@ -431,6 +431,56 @@ const isGuide = (f) => ["selectionPoint", "midPoint", "closingPoint", "snappingP
 export function showCandidates(list) {
   const feats = list.map((c) => ({ type: "Feature", geometry: c.geometry, properties: { label: c.name || c.type || "" } }));
   map.getSource("cands")?.setData(turf.featureCollection(feats));
+  settleArrivals();
+}
+
+// ---- finding a place (13 Dec) ------------------------------------------------------------------------------------
+// The same family as the buffer pulse: while a place is searched for, slow rings ripple out from the middle of the
+// map; each candidate drops in as a ring where it is, as its source answers; the analyst's pick then becomes the
+// site's dot and ring, which a run's pulse grows from. Display only: what's shown here is never read back.
+const calm = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+let ripple = null;
+export function startSearchRipple() {
+  if (!map || ripple || calm()) return;
+  ripple = document.createElement("div");
+  ripple.className = "search-ripple";
+  ripple.setAttribute("aria-hidden", "true");
+  ripple.innerHTML = "<i></i><i></i><i></i>";
+  // In the middle of the map you can see: beside the panel on a desktop, above the sheet on a phone.
+  const box = map.getContainer().getBoundingClientRect(), panel = document.getElementById("panel")?.getBoundingClientRect();
+  let x = box.width / 2, y = box.height / 2;
+  if (panel?.width && panel.width < box.width * 0.6) x = (panel.right - box.left + box.width) / 2;
+  else if (panel?.height) y = Math.max(80, (panel.top - box.top) / 2);
+  ripple.style.left = `${x}px`; ripple.style.top = `${y}px`;
+  map.getContainer().append(ripple);
+}
+export function stopSearchRipple() {
+  if (!ripple) return;
+  const r = ripple; ripple = null;
+  r.classList.add("ending");
+  setTimeout(() => r.remove(), 600);
+}
+// Candidates as they arrive, one ring each, keyed by where they are so a feature found under two spellings drops once.
+const arrivals = new Map();
+export function showArrivals(list) {
+  if (!map) return;
+  for (const c of list) {
+    const at = c.lonlat || (c.geometry?.type === "Point" ? c.geometry.coordinates : c.geometry && labelAt(c.geometry));
+    if (!at) continue;
+    const key = at.map((v) => (+v).toFixed(4)).join(",");
+    if (arrivals.has(key)) continue;
+    const el = document.createElement("div");
+    el.className = `cand-drop${calm() ? " still" : ""}`;
+    el.title = c.name || c.type || "";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = "<i></i>";
+    arrivals.set(key, new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(at).addTo(map));
+  }
+}
+// The full list is in (or a new turn has begun): the drops fade into the quiet candidate markers underneath.
+function settleArrivals() {
+  for (const mk of arrivals.values()) { const el = mk.getElement(); el.classList.add("settled"); setTimeout(() => mk.remove(), 450); }
+  arrivals.clear();
 }
 
 // Findings stay until cleared, one entry per feature id, drawn by topic; the analyst can bring them into view with

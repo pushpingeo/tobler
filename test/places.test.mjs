@@ -1057,4 +1057,25 @@ await test("place search: anchor services asked side by side, a silent one cut o
   await assert.rejects(Promise.race([settlementNear([-4.4, 58.0], { fetchFn: () => new Promise(() => {}) }), new Promise((ok) => setTimeout(ok, REVERSE_CALL_MS + 2500, "hung"))]).then((v) => { if (v === "hung") throw new Error("hung"); }), /didn't answer/);
 });
 
+await test("13 Dec: Nominatim gets the main spelling only, and the others only when the main one finds nothing; the page hears each source", async () => {
+  const pt = (id, name, lon, lat) => ({ osm_type: "node", osm_id: id, category: "historic", type: "castle", lat: String(lat), lon: String(lon), name, display_name: `${name}, Scotland`, importance: 0.4, geojson: { type: "Point", coordinates: [lon, lat] }, address: { country: "United Kingdom" } });
+  const asked = [];
+  const host = memoryHost();
+  host.fetchFn = async (url) => { const u = decodeURIComponent(String(url)); const j = (x) => ({ ok: true, status: 200, json: async () => x, text: async () => JSON.stringify(x) });
+    if (/nominatim/.test(u)) { const q = (u.match(/[?&]q=([^&]*)/) || [])[1]?.replace(/\+/g, " "); asked.push(q); return j(/^Quarrelwood Keep$/.test(q) ? [pt(7, "Quarrelwood Keep", -3.6, 55.1)] : /^Glenmorrow Tower/.test(q) ? [pt(8, "Glenmorrow Tower", -3.7, 55.2)] : []); }
+    return j(/wikidata/.test(u) ? { search: [] } : { type: "FeatureCollection", features: [] }); };
+  const heard = [];
+  host.onSearchProgress = (p) => heard.push(p);
+  const t = createPlaceTools(host);
+  const a = await t.exec("find_place", { query: "Quarrelwood Keep", also: ["Quarrelwood Keep, Scotland", "Quarrelwood castle"] });
+  assert.deepEqual(asked, ["Quarrelwood Keep"], "only the main spelling went to Nominatim");
+  assert.ok(a.candidates.some((c) => c.name === "Quarrelwood Keep"));
+  assert.ok(heard.some((h) => h.answered.includes("OpenStreetMap") && h.candidates.length === 1), "the page heard the OpenStreetMap answer");
+  assert.ok(heard.every((h) => h.query === "Quarrelwood Keep"));
+  asked.length = 0;
+  const b = await t.exec("find_place", { query: "Glenmorow Twr", also: ["Glenmorrow Tower"] });
+  assert.deepEqual(asked, ["Glenmorow Twr", "Glenmorrow Tower"], "nothing for the main spelling, so the other one was asked");
+  assert.ok(b.candidates.some((c) => c.name === "Glenmorrow Tower"));
+});
+
 console.log(`${passed} place tests passed`);

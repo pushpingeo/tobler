@@ -18,7 +18,7 @@ import { coordinateNote } from "../coords.js";
 import { picksFor, pickMessage } from "../assetpicks.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs } from "./state.js";
-import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
+import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap, startSearchRipple, stopSearchRipple } from "./map.js";
 import { placeByName, drawReady, openTray } from "./places.js";
 import { saveSoon } from "./projects.js";
 import { host, assetPicks, tools, conversationSkills } from "./host.js";
@@ -43,9 +43,11 @@ export function activity(text, isBusy = false, icon = "dot") {
   a.classList.toggle("busy", isBusy);
   a.classList.toggle("empty", !text);
   a.classList.toggle("with-pulse", icon === "pulse");
+  a.classList.toggle("with-search", icon === "search");
 }
 let MEASURES;
-const iconFor = (name) => (MEASURES.has(name) ? "pulse" : "dot");
+const SEARCHES = new Set(["find_place", "find_features_near"]);
+const iconFor = (name) => (MEASURES.has(name) ? "pulse" : SEARCHES.has(name) ? "search" : "dot");
 
 // The last few exchanges as plain text; tool results are never replayed (see converse.js).
 const recent = [];
@@ -184,6 +186,8 @@ export async function send(text, forModel = text, direct = null) {
       onEvent: (ev) => {
         if (ev.type === "round") turnLog.events.push({ model_round: ev.round, ms: ev.ms, tokens_in: ev.input_tokens, tokens_out: ev.output_tokens, tool_calls: ev.tools });
         if (ev.type === "tool_start") activity(`${activityFor(ev.name, ev.input)}…`, true, iconFor(ev.name));
+        if (ev.type === "tool_start" && ev.name === "find_place") startSearchRipple();
+        if (ev.type === "tool" && ev.name === "find_place") { stopSearchRipple(); activity("Thinking…", true); }
         if (ev.type === "tool" && ev.name === "load_skill" && !ev.error) loadedSkills.add(ev.input?.name);
         if (ev.type === "tool") toolEvent(ev, turnLog, steps);
         if (ev.type === "warning") { steps.append(el("li", ev.message, "err")); turnLog.events.push({ warning: ev.message }); }
@@ -216,6 +220,7 @@ export async function send(text, forModel = text, direct = null) {
     turnLog.error = String(err.message || err);
     activity("");
   } finally {
+    stopSearchRipple();
     turnLog.ms = Date.now() - Date.parse(turnLog.at);
     sharer.share(turnLog);
     stopProgress(null);
