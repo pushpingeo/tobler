@@ -30,6 +30,7 @@ function paintSettings() {
   form.esri.checked = host.esriLicence();
   form.nonCommercial.checked = host.nonCommercial();
   form.mergeShapes.checked = host.mergeShapes();
+  form.typeahead.checked = store.get("typeahead") === "on";
   form.analyst.checked = host.analyst() !== "off";
   form.shareSessions.checked = store.get("shareSessions") !== "no";
   const chosen = store.get("units");
@@ -82,6 +83,7 @@ export function initSheet() {
   form.esri.addEventListener("change", () => store.set("esriLicence", form.esri.checked ? "yes" : null));
   form.nonCommercial.addEventListener("change", () => store.set("nonCommercial", form.nonCommercial.checked ? "yes" : null));
   form.mergeShapes.addEventListener("change", () => store.set("mergeShapes", form.mergeShapes.checked ? null : "no"));
+  form.typeahead.addEventListener("change", () => store.set("typeahead", form.typeahead.checked ? "on" : null));
   form.analyst.addEventListener("change", () => store.set("analyst", form.analyst.checked ? null : "off"));
   form.shareSessions.addEventListener("change", () => store.set("shareSessions", form.shareSessions.checked ? null : "no"));
   // "settings" in the welcome card's note opens the dialog at the sharing switch.

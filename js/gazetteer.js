@@ -8,6 +8,7 @@ import { osmSnapshot } from "./osmsnapshot.js";
 import { nearestKm } from "./nearness.js";
 import { OSM_KINDS } from "./osmchecks.js";
 import * as M from "./measure.js";
+import { parseCoordinates } from "./coords.js";
 
 const round = (v, d = 4) => Math.round(v * 10 ** d) / 10 ** d;
 
@@ -197,7 +198,13 @@ export async function searchNominatim(term, { near = null, country = null, fetch
     if (!r.ok) throw new Error(`Nominatim ${r.status}`);
     return r.json();
   });
-  return j.map((x) => {
+  return j.map(fromNominatim);
+}
+
+// One Nominatim row as a candidate: shared by the name search and the lookup of a type-ahead pick, so a place picked
+// from a suggestion is built exactly as one the analyst found.
+function fromNominatim(x) {
+  {
     // Towns and admin areas anchor on their centre ("5 km round Linlithgow" means from the town, not its edge),
     // but keep their outline for when the person asks for the area itself ("Fife").
     const isArea = x.category === "boundary" || x.category === "place";
@@ -219,7 +226,67 @@ export async function searchNominatim(term, { near = null, country = null, fetch
     const bb = (x.boundingbox || []).map(Number);
     if (bb.length === 4 && bb.every(Number.isFinite) && bb[2] < bb[3] && bb[0] < bb[1]) c.view = [bb[2], bb[0], bb[3], bb[1]];
     return c;
+  }
+}
+
+// ---- Type-ahead (13 Dec, Rob's go, behind a setting that starts off) ------------------------------------------------
+// Nominatim's policy forbids autocomplete, so suggestions come from Photon (komoot's public server, OpenStreetMap
+// data, ODbL), built for search-as-you-type; its terms ask for reasonable use, so requests wait for a pause in typing
+// and are remembered. Biased to the map view. A suggestion is only a name and a point: picking one looks the feature
+// up in Nominatim by its OpenStreetMap id (one request, not autocomplete), so the place has its real outline and
+// Nominatim's own fields.
+const LEAD = /^(?:please\s+)?(?:find|show(?:\s+me)?|locate|search(?:\s+for)?|where(?:'s|\s+is)|go\s+to|zoom\s+(?:in\s+)?to|take\s+me\s+to|screen|look\s+at)\s+/i;
+
+// The part of what's typed worth suggesting for: a short place name, without a leading "find" or "screen" and without
+// what follows " for " ("Screen Linlithgow Palace for housing"). Null for sentences, coordinates and grid references.
+export function suggestQuery(text) {
+  let t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t || /\n/.test(text) || t.length > 60) return null;
+  t = t.replace(LEAD, "").replace(/\s+for\s+.*$/i, "").replace(/[?.!]+$/, "").trim();
+  if (t.length < 3 || t.split(" ").length > 6) return null;
+  if (parseCoordinates(t)) return null;
+  return t;
+}
+
+export const PHOTON = "https://photon.komoot.io/api/";
+export const SUGGEST_MS = 4000;
+const OSM_TYPES = { N: "node", W: "way", R: "relation" };
+export async function suggestPlaces(term, { near = null, zoom = null, fetchFn = fetch, limit = 5 } = {}) {
+  const q = new URLSearchParams({ q: term, limit: String(limit), lang: "en" });
+  if (near) { q.set("lon", String(round(near[0], 3))); q.set("lat", String(round(near[1], 3))); if (zoom != null) q.set("zoom", String(Math.round(zoom))); q.set("location_bias_scale", "0.3"); }
+  const j = await remembered(`photon:${q}`, async () => {
+    const r = await timed(fetchFn, `${PHOTON}?${q}`, {}, SUGGEST_MS, "Photon");
+    if (!r.ok) throw new Error(`Photon ${r.status}`);
+    return r.json();
   });
+  const seen = new Set();
+  return (j.features || []).filter((f) => f.geometry?.type === "Point" && f.properties?.name && OSM_TYPES[f.properties.osm_type]).map((f) => {
+    const p = f.properties;
+    const where = [p.street && p.housenumber ? `${p.housenumber} ${p.street}` : p.street, p.district, p.city || p.town || p.village, p.county, p.state, p.country]
+      .filter((x, i, a) => x && x !== p.name && a.indexOf(x) === i);
+    return {
+      name: p.name,
+      kind: String(p.osm_value || p.type || "").replace(/_/g, " "),
+      where: where.slice(0, 3).join(", "),
+      lonlat: f.geometry.coordinates.map((v) => round(v, 5)),
+      osm: { type: OSM_TYPES[p.osm_type], id: p.osm_id },
+      // Photon's box (west, north, east, south) as west, south, east, north: for moving the map only (invariant 2).
+      ...(Array.isArray(p.extent) && p.extent.length === 4 ? { view: [p.extent[0], p.extent[3], p.extent[2], p.extent[1]] } : {}),
+    };
+  }).filter((s) => { const k = `${s.name}|${s.lonlat.map((v) => v.toFixed(3))}`; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+// A picked suggestion, looked up in Nominatim by its OpenStreetMap id: the candidate find_place would have made.
+export async function lookupOsm(osm, { fetchFn = fetch, headers = {} } = {}) {
+  const id = `${osm.type[0].toUpperCase()}${osm.id}`;
+  const q = new URLSearchParams({ osm_ids: id, format: "jsonv2", polygon_geojson: "1", polygon_threshold: "0.0005", addressdetails: "1" });
+  const j = await remembered(`nominatim-lookup:${q}`, async () => {
+    await nominatimSlot();
+    const r = await timed(fetchFn, `${NOMINATIM.replace(/search$/, "lookup")}?${q}`, { headers }, PLACE_CALL_MS, "Nominatim");
+    if (!r.ok) throw new Error(`Nominatim ${r.status}`);
+    return r.json();
+  });
+  return Array.isArray(j) && j[0] ? fromNominatim(j[0]) : null;
 }
 
 // ---- Natural Earth towns (already loaded for the reference layer) ------------------------------

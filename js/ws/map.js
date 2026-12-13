@@ -477,6 +477,30 @@ export function showArrivals(list) {
     arrivals.set(key, new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(at).addTo(map));
   }
 }
+// Type-ahead suggestions (13 Dec): a faint ring each where it is; the one in focus on the chips is ringed in ink.
+const suggestRings = [];
+export function showSuggestions(list, active = -1) {
+  if (!map) return;
+  while (suggestRings.length > list.length) suggestRings.pop().remove();
+  list.forEach((s, i) => {
+    let mk = suggestRings[i];
+    if (!mk) {
+      const el = document.createElement("div");
+      el.className = "suggest-ring";
+      el.setAttribute("aria-hidden", "true");
+      mk = suggestRings[i] = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(s.lonlat).addTo(map);
+    }
+    mk.setLngLat(s.lonlat);
+    mk.getElement().classList.toggle("on", i === active);
+  });
+}
+// Whether a point is in the part of the map you can see.
+export function inView(lonlat) {
+  if (!map) return false;
+  const b = map.getBounds();
+  return lonlat[0] >= b.getWest() && lonlat[0] <= b.getEast() && lonlat[1] >= b.getSouth() && lonlat[1] <= b.getNorth();
+}
+export function viewCentre() { if (!map) return null; const c = map.getCenter(); return { lonlat: [c.lng, c.lat], zoom: map.getZoom() }; }
 // The full list is in (or a new turn has begun): the drops fade into the quiet candidate markers underneath.
 function settleArrivals() {
   for (const mk of arrivals.values()) { const el = mk.getElement(); el.classList.add("settled"); setTimeout(() => mk.remove(), 450); }

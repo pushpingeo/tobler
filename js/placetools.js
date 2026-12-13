@@ -1257,6 +1257,8 @@ export function createPlaceTools(host) {
 
   return {
     candidates: cands,
+    // A candidate made outside a search (a type-ahead pick, 13 Dec), kept like find_place's: returns its id.
+    keepCandidate: (c) => keep(c),
     datasets: data.datasets,
     newTurn: () => { turn++; },
     // The card's own yes to a held plan (its button, or a pick): the next call for that run goes straight through.

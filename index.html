@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=1543ead9">
+<link rel="stylesheet" href="css/workspace.css?v=1c565f96">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -50,7 +50,7 @@
   "./js/findings.js": "./js/findings.js?v=fdb22604",
   "./js/g2p.js": "./js/g2p.js?v=37983e03",
   "./js/gaps.js": "./js/gaps.js?v=17efbc5c",
-  "./js/gazetteer.js": "./js/gazetteer.js?v=4c868c01",
+  "./js/gazetteer.js": "./js/gazetteer.js?v=80f526ac",
   "./js/geometry.js": "./js/geometry.js?v=cd2413fc",
   "./js/gridfiles.js": "./js/gridfiles.js?v=f326e096",
   "./js/guide.js": "./js/guide.js?v=819d36ed",
@@ -75,7 +75,7 @@
   "./js/osmchecks.js": "./js/osmchecks.js?v=5bc085b6",
   "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=22a265d9",
   "./js/outofdate.js": "./js/outofdate.js?v=e93126d5",
-  "./js/placetools.js": "./js/placetools.js?v=2713b58d",
+  "./js/placetools.js": "./js/placetools.js?v=8dca9474",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
   "./js/presentation.js": "./js/presentation.js?v=7cb1eeb5",
   "./js/projectstore.js": "./js/projectstore.js?v=c0e11ae3",
@@ -111,20 +111,21 @@
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=6dfb9fc9",
   "./js/voiceclient.js": "./js/voiceclient.js?v=169cf1f7",
   "./js/voiceworker.js": "./js/voiceworker.js?v=347361b6",
-  "./js/workspace.js": "./js/workspace.js?v=f7317eed",
+  "./js/workspace.js": "./js/workspace.js?v=060a8624",
   "./js/ws/cards.js": "./js/ws/cards.js?v=fa3f503a",
-  "./js/ws/chat.js": "./js/ws/chat.js?v=f2b732ac",
+  "./js/ws/chat.js": "./js/ws/chat.js?v=bfb56c23",
   "./js/ws/guide.js": "./js/ws/guide.js?v=14dc91b4",
   "./js/ws/host.js": "./js/ws/host.js?v=a16ac272",
-  "./js/ws/map.js": "./js/ws/map.js?v=74521e05",
+  "./js/ws/map.js": "./js/ws/map.js?v=6b2f7e18",
   "./js/ws/places.js": "./js/ws/places.js?v=26b07f27",
   "./js/ws/progress.js": "./js/ws/progress.js?v=8f3f0487",
   "./js/ws/projects.js": "./js/ws/projects.js?v=5be29e85",
   "./js/ws/runcard.js": "./js/ws/runcard.js?v=f2dd7323",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=d3c6bb08",
-  "./js/ws/sheet.js": "./js/ws/sheet.js?v=0d0ca31b",
+  "./js/ws/sheet.js": "./js/ws/sheet.js?v=be07218e",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=1ccbd967",
   "./js/ws/state.js": "./js/ws/state.js?v=42424a56",
+  "./js/ws/typeahead.js": "./js/ws/typeahead.js?v=5a81b096",
   "./js/ws/voiceprefetch.js": "./js/ws/voiceprefetch.js?v=1bfbb6fa",
   "@turf/turf": "./js/vendor/turf.js?v=6dfb9fc9",
   "osmtogeojson": "./js/vendor/osmtogeojson.js?v=75ffea00"
@@ -262,6 +263,10 @@
     <fieldset>
       <legend>The analyst</legend>
       <label class="switch"><input type="checkbox" name="analyst" checked> <span><b>Judge the checks with AI</b>On: the analyst reads every check and raises the flags that matter for this project, with next steps. Off: a screen is the checks alone, measured in code, with no flags, in a few seconds. Studies always use the analyst.</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>Finding places</legend>
+      <label class="switch"><input type="checkbox" name="typeahead"> <span><b>Suggest places as I type</b>Short place names typed in the box bring up suggestions from OpenStreetMap, above the box and on the map; pick one to put it on the map straight away. What you type is sent to komoot's Photon service while this is on.</span></label>
     </fieldset>
     <fieldset>
       <legend>Data the analyst may use</legend>
@@ -467,6 +472,6 @@
   </article>
 </template>
 
-<script type="module" src="js/workspace.js?v=f7317eed"></script>
+<script type="module" src="js/workspace.js?v=060a8624"></script>
 </body>
 </html>

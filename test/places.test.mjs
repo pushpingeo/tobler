@@ -6,7 +6,7 @@ import * as R from "../js/reference.js";
 import { createPlaceTools, placeToolDefs, projectSummary, cleanName, placeName } from "../js/placetools.js";
 import { buildMessages, runTurn, resultFor } from "../js/converse.js";
 import { skillMethod, isSkillMarker } from "../js/skillref.js";
-import { BLOCK_REF, findFeaturesNear, searchAnchors, settlementNear, REVERSE_CALL_MS } from "../js/gazetteer.js";
+import { BLOCK_REF, findFeaturesNear, searchAnchors, settlementNear, REVERSE_CALL_MS, suggestQuery, suggestPlaces, lookupOsm } from "../js/gazetteer.js";
 import { rateConfidence, runCheck } from "../js/confidence.js";
 import * as M from "../js/measure.js";
 
@@ -1076,6 +1076,40 @@ await test("13 Dec: Nominatim gets the main spelling only, and the others only w
   const b = await t.exec("find_place", { query: "Glenmorow Twr", also: ["Glenmorrow Tower"] });
   assert.deepEqual(asked, ["Glenmorow Twr", "Glenmorrow Tower"], "nothing for the main spelling, so the other one was asked");
   assert.ok(b.candidates.some((c) => c.name === "Glenmorrow Tower"));
+});
+
+await test("13 Dec: type-ahead suggests for short place names only, and a pick is built from OpenStreetMap by its id", async () => {
+  assert.equal(suggestQuery("Linlithgow Pal"), "Linlithgow Pal");
+  assert.equal(suggestQuery("find Linlithgow Palace"), "Linlithgow Palace");
+  assert.equal(suggestQuery("Screen Granton gasworks for housing"), "Granton gasworks");
+  assert.equal(suggestQuery("Li"), null, "too short");
+  assert.equal(suggestQuery("Screen a 10 km² area between Swaffham and Castle Acre, Norfolk, for the proposed Droves solar farm"), null, "a sentence");
+  assert.equal(suggestQuery("55.97, -3.60"), null, "coordinates are read in code");
+  assert.equal(suggestQuery("NT 002 773"), null, "a grid reference too");
+  const urls = [];
+  const fetchFn = async (url) => { urls.push(String(url)); const j = (x) => ({ ok: true, status: 200, json: async () => x });
+    if (/photon/.test(url)) return j({ type: "FeatureCollection", features: [
+      { type: "Feature", geometry: { type: "Point", coordinates: [-3.6015, 55.9787] }, properties: { osm_type: "W", osm_id: 40000001, osm_key: "historic", osm_value: "castle", name: "Linlithgow Palace", city: "Linlithgow", county: "West Lothian", country: "United Kingdom", extent: [-3.6025, 55.9795, -3.6005, 55.9780] } },
+      { type: "Feature", geometry: { type: "Point", coordinates: [-3.6015, 55.9787] }, properties: { osm_type: "N", osm_id: 9, osm_value: "castle", name: "Linlithgow Palace", country: "United Kingdom" } },
+      { type: "Feature", geometry: { type: "Point", coordinates: [-3.6, 55.97] }, properties: { osm_type: "N", osm_id: 10, osm_value: "bus_stop" } }] });
+    return j([{ osm_type: "way", osm_id: 40000001, category: "historic", type: "castle", name: "Linlithgow Palace", display_name: "Linlithgow Palace, Linlithgow, West Lothian, Scotland, United Kingdom", lat: "55.9787", lon: "-3.6015", importance: 0.4, address: { country: "United Kingdom" },
+      geojson: { type: "Polygon", coordinates: [[[-3.6025, 55.978], [-3.6005, 55.978], [-3.6005, 55.9795], [-3.6025, 55.9795], [-3.6025, 55.978]]] } }]); };
+  const got = await suggestPlaces("Linlithgow Pal", { near: [-3.6, 55.97], zoom: 12, fetchFn });
+  assert.equal(got.length, 1, "the same name at the same spot comes once; a nameless stop isn't a suggestion");
+  assert.deepEqual(got[0].osm, { type: "way", id: 40000001 });
+  assert.equal(got[0].kind, "castle");
+  assert.equal(got[0].where, "Linlithgow, West Lothian, United Kingdom");
+  assert.ok(/lat=55\.97/.test(urls[0]) && /lon=-3\.6/.test(urls[0]), "biased to the map view");
+  const c = await lookupOsm(got[0].osm, { fetchFn });
+  assert.ok(/lookup\?osm_ids=W40000001/.test(urls.at(-1)), "looked up by its id");
+  assert.equal(c.geometry.type, "Polygon", "with its real outline");
+  assert.equal(c.source.licence, "ODbL 1.0");
+  const host = memoryHost();
+  const t = createPlaceTools(host);
+  const id = t.keepCandidate(c);
+  const made = await t.exec("make_place", { anchor: id, shape: "feature", words: "Linlithgow Palace, Linlithgow", match: "named_place", reason: "picked from the suggestions" });
+  assert.equal(made.confidence, "high");
+  assert.equal(host.list[0].origin.method, "words");
 });
 
 console.log(`${passed} place tests passed`);

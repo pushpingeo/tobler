@@ -261,7 +261,9 @@ async function runDirect({ name, input }, turnLog, steps) {
   const out = await tools.exec(name, input);
   toolEvent({ name, input, output: out, ms: Date.now() - t0 }, turnLog, steps);
   const f = finishTurn(host.screening, { cards: true })(name, input, out);
-  const text = (typeof f === "string" ? f : f?.text) || "Done.";
+  // A type-ahead pick (13 Dec): the place card asks whether it's right; the reply says where it came from.
+  const picked = name === "make_place" && out?.place ? `Here's ${out.place}, from OpenStreetMap.` : null;
+  const text = (typeof f === "string" ? f : f?.text) || picked || "Done.";
   return { text, ...(f?.shown != null ? { shown: f.shown } : {}), usage: { input_tokens: 0, output_tokens: 0 }, stopReason: "finished_in_code" };
 }
 
