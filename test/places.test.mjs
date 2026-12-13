@@ -1098,6 +1098,8 @@ await test("13 Dec: type-ahead suggests for short place names only, and a pick i
   assert.equal(got.length, 1, "the same name at the same spot comes once; a nameless stop isn't a suggestion");
   assert.deepEqual(got[0].osm, { type: "way", id: 40000001 });
   assert.equal(got[0].kind, "castle");
+  const yes = await suggestPlaces("Linlithgow P", { fetchFn: async () => ({ ok: true, status: 200, json: async () => ({ features: [{ type: "Feature", geometry: { type: "Point", coordinates: [-3.6, 55.97] }, properties: { osm_type: "W", osm_id: 2, osm_key: "historic", osm_value: "yes", name: "Linlithgow Palace" } }] }) }) });
+  assert.equal(yes[0].kind, "historic", "a \"yes\" tag is named by its key");
   assert.equal(got[0].where, "Linlithgow, West Lothian, United Kingdom");
   assert.ok(/lat=55\.97/.test(urls[0]) && /lon=-3\.6/.test(urls[0]), "biased to the map view");
   const c = await lookupOsm(got[0].osm, { fetchFn });

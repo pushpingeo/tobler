@@ -266,7 +266,8 @@ export async function suggestPlaces(term, { near = null, zoom = null, fetchFn = 
       .filter((x, i, a) => x && x !== p.name && a.indexOf(x) === i);
     return {
       name: p.name,
-      kind: String(p.osm_value || p.type || "").replace(/_/g, " "),
+      // A tag whose value is just "yes" (historic=yes, building=yes) is named by its key (13 Dec: "Linlithgow Palace yes").
+      kind: String((p.osm_value === "yes" ? p.osm_key : p.osm_value) || p.type || "").replace(/_/g, " "),
       where: where.slice(0, 3).join(", "),
       lonlat: f.geometry.coordinates.map((v) => round(v, 5)),
       osm: { type: OSM_TYPES[p.osm_type], id: p.osm_id },
