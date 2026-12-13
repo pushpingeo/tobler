@@ -45,11 +45,12 @@ a { color: var(--sea); }
 
 /* ---- drawing tools: a tray above the input, opened by the Draw button ---- */
 .tools {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; margin: 0 0 8px;
+  /* One row of tools (13 Dec: Find joined the tray and the row wrapped, on a desktop too). */
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 0; padding: 4px; margin: 0 0 8px;
   background: var(--paper); border-radius: 12px;
 }
 .tools button {
-  width: 38px; height: 38px; display: grid; place-items: center;
+  width: 36px; height: 38px; flex: none; display: grid; place-items: center;
   border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink); cursor: pointer;
 }
 .tools button:hover:not(:disabled) { background: var(--panel); }
@@ -58,7 +59,7 @@ a { color: var(--sea); }
 .tools button:disabled { opacity: .35; cursor: default; }
 .tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .tools-gap { flex: 1; }
-.tools .tools-done { width: auto; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 600; color: var(--sea); }
+.tools .tools-done { width: auto; padding: 0 8px; font: inherit; font-size: 13px; font-weight: 600; color: var(--sea); }
 
 /* The hint sits at the foot of the map, centred in the part the panel doesn't cover (the key has the top right). */
 .hint {
@@ -329,10 +330,7 @@ a { color: var(--sea); }
 
 /* ---- phone: the panel becomes a bottom sheet ---- */
 @media (max-width: 720px) {
-  /* Nine tools in one row at 390 px (13 Dec: Find joined the tray and the row wrapped). */
-  .tools { flex-wrap: nowrap; gap: 0; }
-  .tools button { width: 36px; height: 40px; flex: none; }
-  .tools .tools-done { padding: 0 8px; }
+  .tools button { width: 36px; height: 40px; }
   @media (max-width: 375px) { .tools button { width: 34px; } .tools .tools-done { padding: 0 6px; } }
   .hint { top: 44px; bottom: auto; left: 12px; right: 12px; transform: none; max-width: none; font-size: 13px; border-radius: 16px; justify-content: space-between; text-align: left; }
   .key { top: 44px; right: 12px; max-width: 220px; font-size: 12px; }
