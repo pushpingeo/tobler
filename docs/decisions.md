@@ -4,6 +4,32 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~20:00): a document's text read for the site and the proposal (invariant 7 reworded, Rob 16:33)
+- **What:** a PDF with text (from `readFiles`' `documents`) is offered for reading on its own card, saying what goes
+  where; nothing is sent before "Read it". `js/docread.js` sends the pages (whole pages, up to 250,000 characters) to
+  tobler-api's `/v1/read` (document-reading skill, no tools, thinking off, 16,000 tokens). The result card shows the
+  summary, what's proposed, where, the area and what it says it will assess, each with its page.
+- **Coordinates are kept only if code finds both numbers on a page** (`checkCoordinates`). A cited page is tried
+  first; if they aren't there, the pair is kept only when it's printed on exactly one page (the model cites printed
+  page numbers: Lairg III's Table 4.1 is printed page 9, PDF page 15). The grid is decided in code (`crsFor`): named
+  wins; otherwise six-figure eastings and northings in Britain's range are British National Grid, said as a guess
+  and left to the file reader (no `crs` in the points file, so it records the guess itself).
+- **The site** is made in code from the kept points, a width round each that the person picks (100, 250, 500 m),
+  through `readFiles` → `placesFromFile`, so the datum step is the registry's (invariant 1). `origin.document` names
+  the file, page and table. The screen is then sent in the person's words, built from the extract ("Screen X for an
+  onshore wind farm: 20 turbines, 230 m to blade tip, up to 132MW (file, pages 6, 14)"), so `assetwords.js` reads
+  the asset as from anything typed, and the plan card holds it as usual. A first try ("for environmental constraints:
+  an onshore…") wasn't read as an asset: the words now lead with "for an".
+- **Invariant 7** reworded in CLAUDE.md as agreed. I7 now also checks `pdfread.js` makes no calls, `docread.js` calls
+  only `/skills` and `/v1/read`, the page's session log of a reading carries no text, and the Worker's reading route
+  stores nothing.
+- **Judgement calls:** the widths (100/250/500 m) are mine, a site for screening, not a red line; a document whose
+  only map is a GeoPDF still gets the reading offer under the file card. The skills manifest stand-in
+  (`test/fixtures/skills-manifest.json`) gains document-reading 1.1, as live.
+- **Approximations:** the site is circles round turbines, not the applicant's boundary (Lairg III: 3.9 km² at 250 m
+  against ~18.6 km² stated); that changes which data a site gets near its edges. The card says how it was made. The
+  model's summary may still quote printed page numbers; the card's pages are code's.
+
 ## 13 Dec 2026 (~18:30): GeoPDF maps read as site files (Rob's yes to pdf.js and pdf-lib, 16:33 and 17:07)
 - **What:** a PDF dropped on the page (or picked) goes to `readFiles` like any site file. `js/pdfread.js` reads each
   page's map frames (ISO 32000 `/VP` → `/Measure /GEO`: box, GPTS, LPTS, WKT; pdf-lib, since pdf.js doesn't expose

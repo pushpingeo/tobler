@@ -12,6 +12,7 @@ import { host } from "./host.js";
 import { el, note, activity, send, showCard } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import * as M from "../measure.js";
+import { offerReading } from "./docreader.js";
 // Datum transformations for files come from the live EPSG registry, chosen in code by where the data is, as for typed
 // coordinates (js/epsgtools.js). Only a real judgement goes to the analyst and the coordinate-reference skill.
 // Registry lookups are counted and timed per drop and shown on the card (Rob, 23 Nov: is a local copy worth it?).
@@ -34,14 +35,21 @@ export async function openSiteFile(files) {
   catch (e) { activity(""); note(`That file couldn't be read: ${e.message}`); expandSheet(); return; }
   activity("");
   const problems = [...file.skipped, ...file.notes];
+  if (!file.features.length && file.documents?.length && !file.skipped.some((t) => !/no georeferenced map/.test(t))) {
+    // A document with no map in it (a scoping report): the reading is the offer.
+    for (const d of file.documents) offerReading(d, { noMap: true });
+    return;
+  }
   if (!file.features.length) {
     const m = el("div", null, "msg analyst");
     m.append(el("p", `Nothing in ${file.name} could be used as a site.`));
     if (problems.length) { const ul = el("ul"); problems.forEach((t) => ul.append(el("li", t))); m.append(ul); }
     $("conversation").append(m); expandSheet(); m.scrollIntoView({ block: "end", behavior: "smooth" });
+    for (const d of file.documents || []) offerReading(d); // a document: its text can still be read, with a yes
     return;
   }
   showFileCard(file, problems);
+  for (const d of file.documents || []) offerReading(d);
 }
 
 export function showFileCard(file, problems) {

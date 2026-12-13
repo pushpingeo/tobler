@@ -29,7 +29,7 @@
     },
     "method.html": {
       "sources": {
-        "test/invariants.test.mjs": "d6de06b59172",
+        "test/invariants.test.mjs": "9dfeebbee635",
         "js/ntrrun.js#traceResult": "f67297a906a0",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
@@ -39,7 +39,7 @@
         "catalogue/config/au.json#status": "6ae048f08fca",
         "catalogue/config/us.json#status": "6ae048f08fca"
       },
-      "reviewed": "2026-12-12"
+      "reviewed": "2026-12-13"
     },
     "countries.html": {
       "sources": {
@@ -98,7 +98,10 @@
         "private:skills/place-finding/SKILL.md#version": "465d0c8ac1fb",
         "js/reference.js#landFromRegions": "aa459e9917b7",
         "js/nativeread.js#projectionFor": "cc5f061b1b94",
-        "js/nativeread.js#toWgs84": "7508b2208679"
+        "js/nativeread.js#toWgs84": "7508b2208679",
+        "js/ws/docreader.js#WIDTHS_M": "403926f1da25",
+        "js/docread.js#crsFor": "6b8c7851eccb",
+        "js/docread.js#READ_MAX_CHARS": "4c515f2b8554"
       },
       "reviewed": "2026-12-13"
     },
@@ -187,7 +190,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "669c46df2043",
+        "CLAUDE.md": "feca6e59d575",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",

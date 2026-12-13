@@ -81,10 +81,21 @@ await test("I6 no CDN at run time: pages load only vendored files", () => {
 });
 
 await test("I7 the person's files stay in the browser: the file readers make no network calls", () => {
-  for (const f of ["js/fileimport.js", "js/filedrop.js"]) {
+  for (const f of ["js/fileimport.js", "js/filedrop.js", "js/pdfread.js"]) {
     const src = read(f).replace(/\/\/.*$/gm, "");
     assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|import\(\s*["']https?:/.test(src), `${f} reaches the network`);
   }
+  // A document's text (13 Dec, invariant 7 as reworded with Rob): sent only by js/docread.js, only to tobler-api's
+  // reading route (and /skills for the method's version); the page's log of it holds no text; the Worker's reading
+  // route stores nothing.
+  const dr = read("js/docread.js").replace(/\/\/.*$/gm, "");
+  const urls = [...dr.matchAll(/fetchFn\(`([^`]*)`/g)].map((m) => m[1].replace(/^\$\{[^}]*\}/, ""));
+  assert.deepEqual(urls.sort(), ["/skills", "/v1/read"], "js/docread.js reaches somewhere other than the reading route");
+  assert.ok(!/XMLHttpRequest|sendBeacon|WebSocket/.test(dr));
+  const log = read("js/ws/docreader.js").match(/sessionLog\.push\(([^\n]*)\)/)?.[1] || "";
+  assert.ok(log && !/\btext\b|\bpages:\s*sent\.pages(?!\.length)|\bsummary\b|\bdata\b/.test(log), "the session log of a reading carries document text");
+  const wk = read("worker/worker.js"); const at = wk.indexOf('if (route === "/v1/read") {');
+  assert.ok(at > 0 && !/LOGS|\.put\(|\.add\(/.test(wk.slice(at, wk.indexOf("\n    }\n", at))), "the Worker's reading route stores something");
 });
 
 await test("I8 one model setting: the model id lives only in js/config.js (and the Worker's env)", () => {

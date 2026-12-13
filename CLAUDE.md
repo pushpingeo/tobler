@@ -122,11 +122,17 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    run feature carries its source, licence and date. Known gaps in tracing are listed in the plan's small fixes;
    don't add new ones.
 6. **No CDN at run time** (*tested*). Pages load only vendored files.
-7. **The person's files stay in their browser** (*tested*). Site files are read in the page. Only EPSG codes and
+7. **The person's files are read as little as the job needs, and kept no longer** (Rob, 13 Dec; *tested*). GIS
+   files (shapefiles, GeoJSON, KML, a GeoPDF's map) are read in the page and never leave it; only EPSG codes and
    registry lookups go to the Worker. **Through MCP** (Rob, 5 Dec) there is no browser: the host passes the file as
    given (`site_from_file`), Tobler's own reader places and measures it on Tobler's server, and it is kept only as
    the site made from it and in that site's runs (90 days); a file not yet used waits on the key's desk, without its
-   bytes, until a site is made from it or another file arrives. The host never converts or measures it.
+   bytes, until a site is made from it or another file arrives. The host never converts or measures it. A
+   **document** (a PDF report) may have its text sent once, with the person's yes, to the model through the Worker's
+   reading route (`js/docread.js`, `POST /v1/read`) to extract the site, what's proposed and what it says, each with
+   its page. What's used from the extract is kept with the site; the document and its text are stored and logged
+   nowhere (the session log has the file's name, size and pages only). Geometry from a document is built by code
+   from coordinates checked against the page, never by the model (invariant 3).
 8. **One model setting** (*tested*). The model id is set in `js/config.js` and the Worker's environment only.
 9. **Rules live in skills, not prompts.** Expertise goes in `skills/*/SKILL.md`; tools stay deterministic and
    generic. Don't add a rule to fix one evaluation case.
