@@ -160,4 +160,18 @@ test("a site's recall leaves gaps out of the denominator, and regressions are fo
   assert.match(gateReport([s1]), /Threshold \(every must fact with a check surfaced\):\*\* met/);
 });
 
+test("country gates: the country kinds apply only to a sheet with a country, so the UK set scores as before", () => {
+  assert.deepEqual(checksFor("Natura 2000 site").ids, []);
+  assert.deepEqual(checksFor("Natura 2000 site", "NL").ids, ["bio.sac", "bio.spa"]);
+  assert.deepEqual(checksFor("landfill").ids, []);
+  assert.deepEqual(checksFor("landfill", "AU").ids, ["ground.landfill"]);
+  assert.equal(checksFor("bushfire prone area", "AU").mode, "class");
+  assert.deepEqual(checksFor("wetland", "US").ids, []);
+  // A UK kind keeps its UK check when a country is given.
+  assert.deepEqual(checksFor("SAC", "NL").ids, ["bio.sac"]);
+  const f = { feature: "Bushfire prone area", kind: "bushfire prone area", relation: "on_site", distance_km: 0, weight: "must" };
+  assert.equal(scoreSite({ id: "X", name: "x", expected: [f] }, record([])).rows[0].outcome, "no_check");
+  assert.equal(scoreSite({ id: "X", name: "x", country: "AU", expected: [f] }, record([])).rows[0].outcome, "check_not_run");
+});
+
 console.log(`${n} replay-score tests passed`);

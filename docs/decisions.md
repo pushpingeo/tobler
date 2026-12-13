@@ -4,6 +4,25 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~23:55): country gates from the held-back EIAs, the scorer's side (Rob)
+
+- **Rob (23:13):** make gates for the US, Australia and the Netherlands from the held-back documents downloaded that
+  evening. His calls (23:20): boundaries from official GIS first, Rob georeferences the rest; a country's gate is
+  report-only until he has seen its baseline; the held-back documents become the ongoing gate (they stop being a blind
+  test over time, which he accepted); go with what's there (Arica not downloaded; Riverside is 5 exhibits).
+- **Answer sheets are written by fresh agents** that read only the held-back documents, never the configs or the
+  practice packs (whoever drafts a country's practice doesn't write its answer sheets). Build chats don't open them.
+  They go in `tobler-skills` as `eval/replay-us/`, `-au/`, `-nl/`, each a set for `--dir=`.
+- **`scripts/replay-score.mjs`:** `COUNTRY_KIND_CHECKS`, the kinds of the answer-sheet brief's vocabulary mapped to
+  checks, written before any sheet existed. It applies only to a sheet with a `country`, so the UK set scores exactly
+  as before (the last UK gate re-scored: every outcome identical, 8 sites). Kinds with no check (wetland, threatened
+  ecological community, archaeological site, mine, solar farm, state priority habitat) score no_check: a gap.
+- **`scripts/replay-gate.mjs`:** `--report-only` (writes the report and baseline, always exits 0); `--sites=` matches
+  ids case-insensitively (the new ids are lower case). `judgement-score.mjs` reads the country kinds for found rows
+  (a found row already matched a check, UK first, so nothing UK moves).
+- **Tested:** `npm test` (new test: country kinds apply only with a country); the UK re-score above. Not tested: a live
+  country gate run (waits on the sheets and boundaries).
+
 ## 13 Dec 2026 (~22:45): the site is picked from a file layer by layer, in a panel over the map (Rob)
 
 Rob, 21:21, dropping the Barachander NTS: "way too much text". The file card listed every drawing (314: "Turbine

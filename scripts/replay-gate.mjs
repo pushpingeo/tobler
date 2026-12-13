@@ -31,7 +31,10 @@ if (!existsSync(`${DIR}/sites.json`)) { console.log(`No replay set at ${DIR}: ch
 const OUT = `${DIR}/runs/${label}`;
 const all = JSON.parse(readFileSync(`${DIR}/sites.json`, "utf8")).sites;
 const pick = arg("sites") ? String(arg("sites")).split(",").map((s) => s.trim().toUpperCase()) : null;
-const sites = pick ? all.filter((s) => pick.includes(s.id)) : all;
+const sites = pick ? all.filter((s) => pick.includes(String(s.id).toUpperCase())) : all;
+// --report-only (Rob, 13 Dec: the country gates): the report and scores are written and the baseline set as usual,
+// but the exit code is always 0, so a country's gate never fails a push until Rob has seen its baseline.
+const reportOnly = !!arg("report-only");
 const scoreOnly = !!arg("score-only");
 const offline = !!arg("offline");
 mkdirSync(OUT, { recursive: true });
@@ -165,7 +168,7 @@ const latest = existsSync(latestPath) ? json(latestPath) : null;
 const before = latest && latest.label !== label && existsSync(`${DIR}/runs/${latest.label}/scores.json`) ? json(`${DIR}/runs/${latest.label}/scores.json`) : null;
 const regressed = regressions(scores, before);
 const trust = trustChecks(sessions);
-const report = gateReport(scores, { label: `${label}${before ? ` (against ${latest.label})` : " (first run: sets the baseline)"}`, trust, regressed, failed });
+const report = gateReport(scores, { label: `${label}${before ? ` (against ${latest.label})` : " (first run: sets the baseline)"}${reportOnly ? ", report only: never fails" : ""}`, trust, regressed, failed });
 writeFileSync(`${OUT}/scores.json`, JSON.stringify(scores, null, 1));
 writeFileSync(`${OUT}/report.md`, report);
 // The judgement score (29 Nov): what the analyst's one call did with the checks. Reported beside the gate; it never fails it.
@@ -180,4 +183,4 @@ console.log(`\n${report}`);
 if (!scoreOnly) console.log(`Tokens: ${spend.input} in, ${spend.output} out`);
 // The gate fails on a regression, a site that didn't run, or a must fact with a check not surfaced (the threshold), so
 // the Action shows red.
-process.exitCode = regressed.length || failed.length || belowThreshold(scores).length ? 1 : 0;
+process.exitCode = !reportOnly && (regressed.length || failed.length || belowThreshold(scores).length) ? 1 : 0;

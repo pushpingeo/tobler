@@ -126,7 +126,8 @@ export function flagRecall(rows = [], run) {
   const found = rows.filter((r) => r.fact?.weight === "must" && (r.outcome === "found" || r.outcome === "found_elsewhere"));
   let byName = 0, byCheck = 0; const unflagged = [];
   for (const r of found) {
-    const ids = new Set(checksFor(r.fact.kind).ids);
+    // A found row's kind already matched a check, UK first, so the country kinds can only add, never change it.
+    const ids = new Set(checksFor(r.fact.kind, "any").ids);
     const named = (run.flags || []).some((f) => (f.evidence || []).some((e) => e.traced !== false && r.name && e.name && sameName(r.name, e.name)));
     const checked = (run.flags || []).some((f) => [...flagChecks(f)].some((id) => ids.has(id)));
     if (named) byName++;

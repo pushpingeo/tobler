@@ -62,12 +62,42 @@ export const KIND_CHECKS = [
   [/^(water|CAR) authori[sz]ations?$/i, ["water.abstractions", "water.private-sewage", "water.other-authorisations"], "class"],
 ];
 
-// A combined kind ("SAC / SSSI", "substation / river") takes every part's checks.
-export function checksFor(kind) {
+// Country gates (13 Dec 2026, Rob): the held-back EIAs for the US, Australia and the Netherlands. Their answer sheets
+// name a `country` and use the kinds in this list, which was written from the answer-sheet brief's vocabulary before
+// any sheet existed, so it can't be fitted to one. It applies only to sheets with a country: the UK set's kinds score
+// exactly as before. A kind with no check here (wetland, threatened ecological community, archaeological site, mine,
+// solar farm, state priority habitat…) scores no_check: a gap, never a miss.
+export const COUNTRY_KIND_CHECKS = [
+  [/^natura 2000( site)?$/i, ["bio.sac", "bio.spa"], "name"],
+  [/^(protected area|nature reserve)$/i, ["bio.national-sites"], "name"],
+  [/^(natuurnetwerk nederland|nnn)$/i, ["bio.national-sites"], "class"],
+  [/^critical habitat$/i, ["bio.us-critical-habitat"], "name"],
+  [/^(national register property|heritage register place)$/i, ["heritage.listed-buildings"], "name"],
+  [/^townscape$/i, ["heritage.conservation-areas"], "name"],
+  [/^aboriginal heritage place$/i, ["indigenous.aboriginal-heritage"], "name"],
+  [/^native title$/i, ["indigenous.native-title"], "name"],
+  [/^indigenous land$/i, ["indigenous.territories"], "class"],
+  [/^landscape designation$/i, ["landscape.national-landscapes", "landscape.local-designations"], "name"],
+  [/^(groundwater protection area|drinking water catchment)$/i, ["water.source-protection"], "class"],
+  [/^flood defen[cs]e$/i, ["water.flood-defences"], "class"],
+  [/^bushfire prone area$/i, ["hazards.bushfire-prone"], "class"],
+  [/^contaminated site$/i, ["ground.council-records", "ground.us-cleanup"], "class"],
+  [/^superfund site$/i, ["ground.us-superfund"], "name"],
+  [/^landfill$/i, ["ground.landfill"], "class"],
+  [/^school$/i, ["community.schools"], "class"],
+  [/^hospital$/i, ["community.health-care"], "class"],
+  [/^pipeline$/i, ["material.pipelines"], "class"],
+  [/^nonattainment area$/i, ["air.us-nonattainment"], "class"],
+];
+
+// A combined kind ("SAC / SSSI", "substation / river") takes every part's checks. `country` (a country gate's sheet)
+// adds the country kinds.
+export function checksFor(kind, country = null) {
   const parts = String(kind || "").split(/\s*\/\s*/).map((p) => p.trim()).filter(Boolean);
   const ids = new Set(), modes = new Set();
+  const table = country ? [...KIND_CHECKS, ...COUNTRY_KIND_CHECKS] : KIND_CHECKS;
   for (const part of parts) {
-    const hit = KIND_CHECKS.find(([re]) => re.test(part));
+    const hit = table.find(([re]) => re.test(part));
     if (hit) { hit[1].forEach((x) => ids.add(x)); modes.add(hit[2]); }
   }
   return { ids: [...ids], mode: modes.has("name") ? "name" : modes.size ? "class" : null };
@@ -166,9 +196,9 @@ export function inPlace(fact, km) {
 const evidenceOf = (record) => (record.features || []).filter((f) => f.properties?.role === "evidence").map((f) => f.properties);
 
 // One fact against one run record.
-export function scoreFact(fact, record) {
+export function scoreFact(fact, record, country = null) {
   const run = record.tobler_run || {};
-  const { ids, mode } = checksFor(fact.kind);
+  const { ids, mode } = checksFor(fact.kind, country);
   if (!ids.length) return { outcome: "no_check" };
   const results = (run.checks || []).filter((c) => ids.includes(c.id));
   if (!results.length) return { outcome: "check_not_run", checks: ids };
@@ -220,7 +250,7 @@ export function scoreFact(fact, record) {
 
 // A whole site: every fact scored, and the counts.
 export function scoreSite(expected, record) {
-  const rows = (expected.expected || []).map((f) => ({ fact: f, ...scoreFact(f, record) }));
+  const rows = (expected.expected || []).map((f) => ({ fact: f, ...scoreFact(f, record, expected.country || null) }));
   const of = (w) => rows.filter((r) => r.fact.weight === w);
   const count = (list) => list.reduce((m, r) => ((m[r.outcome] = (m[r.outcome] || 0) + 1), m), {});
   const must = of("must");
