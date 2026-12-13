@@ -5,7 +5,7 @@ import * as G from "../geometry.js";
 import * as R from "../reference.js";
 import { settlementNear } from "../gazetteer.js";
 import { W, $, C, store, applyColourCss, places, counts } from "./state.js";
-import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClickZoom } from "./map.js";
+import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClickZoom, viewCentre, fitTo } from "./map.js";
 import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
@@ -200,6 +200,13 @@ export function focusPlace(p) {
 
 // The drawing tools sit in a tray above the input, opened by the Draw button beside it.
 export function openTray(open) {
+  // Drawing at country scale is no use (13 Dec, the panel review's rule 2): opening the tools from far out goes to
+  // the last area shown, or the place in focus, so the person draws where they mean to.
+  if (open && $("tools").hidden) {
+    const v = viewCentre();
+    const target = W.lastArea || (W.focusName && placeByName(W.focusName)?.feature);
+    if (v && v.zoom < 9 && target) fitTo(target, { maxZoom: 14 });
+  }
   $("tools").hidden = !open;
   $("drawbtn").setAttribute("aria-expanded", String(open));
   $("drawbtn").classList.toggle("on", open);

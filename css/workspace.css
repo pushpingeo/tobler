@@ -53,7 +53,8 @@ a { color: var(--sea); }
   border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink); cursor: pointer;
 }
 .tools button:hover:not(:disabled) { background: var(--panel); }
-.tools button[aria-pressed="true"] { background: var(--pole); color: #fff; }
+/* The pressed tool stays red under the pointer (13 Dec: hover won, so it showed white on white). */
+.tools button[aria-pressed="true"], .tools button[aria-pressed="true"]:hover:not(:disabled) { background: var(--pole); color: #fff; }
 .tools button:disabled { opacity: .35; cursor: default; }
 .tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .tools-gap { flex: 1; }
@@ -328,7 +329,11 @@ a { color: var(--sea); }
 
 /* ---- phone: the panel becomes a bottom sheet ---- */
 @media (max-width: 720px) {
-  .tools button { width: 40px; height: 40px; }
+  /* Nine tools in one row at 390 px (13 Dec: Find joined the tray and the row wrapped). */
+  .tools { flex-wrap: nowrap; gap: 0; }
+  .tools button { width: 36px; height: 40px; flex: none; }
+  .tools .tools-done { padding: 0 8px; }
+  @media (max-width: 375px) { .tools button { width: 34px; } .tools .tools-done { padding: 0 6px; } }
   .hint { top: 44px; bottom: auto; left: 12px; right: 12px; transform: none; max-width: none; font-size: 13px; border-radius: 16px; justify-content: space-between; text-align: left; }
   .key { top: 44px; right: 12px; max-width: 220px; font-size: 12px; }
   .key:has(.feat-list) { max-width: calc(100vw - 24px); }
@@ -855,20 +860,18 @@ button > .ic { margin-right: 6px; }
 .suggest-ring.on { opacity: 1; border-color: var(--ink); transform: scale(1.5); box-shadow: 0 0 0 3px rgba(255, 255, 255, .8); }
 @media (max-width: 720px) { .suggest-chip { padding: 5px 8px; } .suggest { max-height: 34vh; overflow-y: auto; } }
 
-/* ---- the tools menu and mode chips (13 Dec, prototype behind ?modes=1; js/ws/modes.js) --------------------------- */
-.ask .modeplus { background: var(--paper); }
-.ask .modeplus[aria-expanded="true"] { background: var(--ink); color: #fff; }
+/* ---- Find a place by name: its chip in the box (13 Dec; js/ws/modes.js) ---- */
 .mode-chip { flex: none; align-self: center; display: flex; align-items: center; gap: 2px; max-width: 45%; padding: 2px 2px 2px 10px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.mode-chip[hidden] { display: none; }
 .mode-chip span { overflow: hidden; text-overflow: ellipsis; }
 .ask .mode-chip .mode-x { width: 22px; height: 22px; border-radius: 50%; background: transparent; color: #fff; font-size: 16px; line-height: 1; }
 .ask .mode-chip .mode-x:hover { background: rgba(255, 255, 255, .2); }
-.mode-menu { margin: 0 0 8px; padding: 4px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); max-height: 46vh; overflow-y: auto; }
-.mode-group { margin: 6px 10px 2px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
-.mode-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 14px; cursor: pointer; }
-.mode-row span { flex: 1; }
-.mode-row kbd { font: 11.5px ui-monospace, monospace; color: var(--ink-2); }
-.mode-row em { font-style: normal; font-size: 11px; text-transform: uppercase; color: var(--ink-2); }
-.mode-row.on { background: var(--paper); color: var(--sea); }
-.mode-row.soon { opacity: .6; }
 .suggest-chip.ask-row b { font-weight: 500; color: var(--sea); }
-@media (max-width: 720px) { .mode-row kbd { display: none; } .mode-chip { max-width: 40%; } }
+@media (max-width: 720px) { .mode-chip { max-width: 40%; } }
+
+/* Skill chips only when they can be pressed (13 Dec, the panel review): not while a turn or a screen is running, nor
+   while a plan card waits for its answer (its own buttons are the question then).
+   Hidden, not removed, so the conversation doesn't jump when they come back. */
+.composer:has(#ask.busy) .chips, .panel:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .chips { visibility: hidden; pointer-events: none; }
+/* The welcome card goes once there's a place (13 Dec, the panel review): it had scrolled back above every run. */
+#conversation:has(> .msg.shape) > .welcome { display: none; }

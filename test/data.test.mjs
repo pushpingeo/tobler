@@ -531,6 +531,47 @@ await test("show_area: moves the map to a found area and makes nothing; with pla
   assert.equal((await t.exec("show_area", { area })).map_moved, false);
 });
 
+await test("settleView: a turn that searched, made nothing and asked about a named town leaves the map on it (13 Dec)", async () => {
+  const h = host();
+  const moved = [];
+  let said = "Screen the new housing development on the edge of Kimberley, Nottinghamshire";
+  h.showArea = (f) => moved.push(turf.bbox(f).map((v) => +v.toFixed(2)));
+  h.lastPersonText = () => said;
+  const nom = [
+    { osm_type: "node", osm_id: 3, category: "amenity", type: "school", name: "Kimberley School", display_name: "Kimberley School", lat: "52.99", lon: "-1.26", address: {} },
+    { osm_type: "relation", osm_id: 4, category: "place", type: "town", name: "Kimberley", display_name: "Kimberley, Nottinghamshire", lat: "52.998", lon: "-1.263", boundingbox: ["52.98", "53.01", "-1.29", "-1.24"], address: { country: "United Kingdom" } },
+  ];
+  h.fetchFn = async (url) => ({ ok: true, status: 200, json: async () => (/nominatim/.test(String(url)) ? nom : []) });
+  const t = createPlaceTools(h);
+  t.newTurn();
+  await t.exec("find_place", { query: "Kimberley housing development" });
+  const r = await t.settleView();
+  assert.equal(r?.map_moved, true, JSON.stringify(r));
+  assert.equal(r.showing, "Kimberley", "the town, not the school: a site sits in a town");
+  assert.equal(moved.length, 1);
+  // The analyst already moved the map: nothing more.
+  t.newTurn();
+  const f2 = await t.exec("find_place", { query: "Kimberley" });
+  await t.exec("show_area", { area: f2.candidates.find((c) => c.name === "Kimberley").id });
+  const n = moved.length;
+  assert.equal(await t.settleView(), null);
+  assert.equal(moved.length, n);
+  // A town the person didn't name isn't a reason to move.
+  t.newTurn();
+  said = "find the housing estate";
+  await t.exec("find_place", { query: "housing estate" });
+  assert.equal(await t.settleView(), null);
+  // No search this turn: nothing.
+  t.newTurn();
+  said = "Kimberley";
+  assert.equal(await t.settleView(), null);
+  // Without a map (MCP, the gate): nothing.
+  delete h.showArea;
+  t.newTurn();
+  await t.exec("find_place", { query: "Kimberley" });
+  assert.equal(await t.settleView(), null);
+});
+
 await test("findings: themes from the analyst, the feature type or the atlas concept; bands (labels: test/maplabels.test.mjs)", async () => {
   const F = await import("../js/findings.js");
   assert.equal(F.themeFor({ theme: "heritage", featureType: "protected area" }), "heritage");

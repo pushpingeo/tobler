@@ -94,7 +94,7 @@ export function initHost() {
     addFindings,
     showFindings,
     // show_area: the view only. A town or area whole; never closer than a neighbourhood.
-    showArea: (target) => fitTo(target, { maxZoom: 14 }),
+    showArea: (target) => { W.lastArea = target; fitTo(target, { maxZoom: 14 }); },
     showGuide: (topic) => showGuide(topic),
     showMeasureLine: (ends, label) => showMeasureLine(ends, label),
     clearFindings,

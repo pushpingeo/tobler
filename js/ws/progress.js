@@ -4,6 +4,7 @@ import { W, $, store } from "./state.js";
 import { el, activity, showCard } from "./chat.js";
 import { showRunOnMap, clearFindings } from "./map.js";
 import { showRun } from "./runcard.js";
+import { setSheet } from "./sheet.js";
 import { statementOf } from "../statement.js";
 import { evidenceWithin } from "../ntrrun.js";
 import { lineKeys } from "../lines.js";
@@ -50,6 +51,9 @@ function startProgress(ev) {
   box.append(bar, el("p", "Starting…", "progress-step"));
   const host = W.pendingReply?.isConnected ? W.pendingReply : $("conversation");
   host.append(box);
+  // On a phone the plan card had the sheet tall; while the screen runs it drops to half, so what's found can be seen
+  // arriving on the map (13 Dec, the panel review: the map was a 200 px strip). The run card still opens it tall.
+  if (innerWidth <= 720) setSheet(true);
   showCard(box);
   W.progress = { box, kind, est: est.secs, t0: Date.now(), base: 0, baseDone: 0, round: 0, step: "Starting", writing: false };
   W.progress.timer = setInterval(paintProgress, 1000);

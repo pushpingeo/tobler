@@ -4,6 +4,43 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~11:45): the panel and the map as one (the whole-panel review; Rob's go 10:38, yes to removals 10:58)
+- **Review:** a cold-eyes product designer looked at 45 live screenshots (desktop and phone; find, a vague site, a
+  screen, a follow-up, the `?modes=1` menu) and the code: `claude/panel-review-2026-12-13.md` in the claude.ai project.
+  Its rule: when the panel asks about a place, the map already shows what's needed to answer. Controls: the button
+  beside the box sets the site; the chips are the skills; the box takes the rest.
+- **The map is on the town before the reply shows** (rule 1; `settleView` in `js/placetools.js`, called by
+  `ws/chat.js` at the end of a model turn). If the turn searched, made no place and didn't move the map, and a
+  candidate of a settlement or council kind (`AREA_KINDS`) has a name the person's message contains, it goes through
+  `show_area`, so show_area's own rule (don't take a view of the person's places away unasked) still holds. Before,
+  the same Kimberley request left the map on Europe in one run and on Kimberley in the next. Unit test in
+  `test/data.test.mjs`. Approximation: the first matching candidate in the search's order wins; a same-named town
+  abroad could be taken if it came first with a settlement kind (Natural Earth's are "populated place", not matched).
+- **The tray from country scale** (rule 2; `openTray`): below zoom 9 it goes to the last area shown (`W.lastArea`,
+  set by `host.showArea`), or the place in focus. No hint yet when there's neither.
+- **The tray is "set the site"**: Find a place by name first, then the drawing tools and a file. Find (`js/ws/modes.js`,
+  rewritten) is one-shot: a chip in the box, Photon suggestions from two characters, Enter takes the first, a pick
+  makes the place in code (no model call), the last row "Send '…' as a message" sends the words as typed, and a pick
+  or a send ends it. **Removed (Rob's yes):** the "Suggest places as I type" setting (type-ahead now runs only in
+  Find; a stored "on" is ignored), the "+" button, the "/" menu and `?modes=1`. The pressed tool showed white on
+  white (hover beat `aria-pressed`): fixed. Suggestions take focus on mousemove, not mouseenter (a list opening under
+  a resting pointer took its focus). The phone tray is one row (34–36 px buttons).
+- **The place card's one action is "Screen it"** (Rob's yes): with nothing held it asks for the screen in code
+  (`screen_site`, so the plan card comes up, no model call); held runs keep "Yes, go ahead" and "Use all of it". Its
+  question reads "Is this the right place?". Not done: code writing the one-line reply under a card so the analyst
+  doesn't ask a second question (a prompt change in tobler-skills).
+- **Smaller:** skill chips hidden (visibility, so nothing jumps) while a turn runs or a plan card waits at the end of
+  the conversation; the welcome card hidden once a place exists; a found point zooms to 15 (a town 12), not 11; the
+  activity line says "Choosing from what was found…" after `find_place`; a folded plan card reads "Screening X · as
+  planned", not "Ready to screen X · run"; on a phone the sheet drops to half when a screen starts (the run card
+  still opens it tall, Rob's 30 Nov call) and the map credits start as the (i).
+- **Checks:** `scripts/browser-panel.mjs` (new, from `browser-modes.mjs`; 28 of 28), `browser-typeahead.mjs` (now
+  Find; 30 of 30); placesearch, ux, run-card, welcome, draw, sheet, study, sitezoom, cards, sitefile, guide,
+  startview all pass. `npm test` passes. No replay gate: nothing a run reads changed (`exec` only records what a
+  tool did).
+- **Not built from the review (later):** reach rings on the plan card; highlighting what a follow-up names; the
+  welcome card's rows as Find/Draw/File/Describe; "Tap" for "Click" in touch hints; three sheet heights per state.
+
 ## 13 Dec 2026 (~10:50): no map-wide search effect; the five to try are gone (Rob, 10:35)
 - Rob tried the five (`?searchfx=`): none works; an effect at the middle of the screen fails in too many cases, and
   the wait belongs in the chat. Kept: the activity line (its dot's rings, the count and who has answered) and each

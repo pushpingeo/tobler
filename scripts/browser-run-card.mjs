@@ -139,7 +139,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     help: c.querySelector(".adjust-help").textContent, hint: !document.getElementById("hint").hidden, active: c.classList.contains("active"),
     selected: ws.draw.getSnapshot().some((f) => f.properties?.selected) }; });
   let c = await card();
-  check(c.accept && c.delInRow && !c.adjustOpen && !c.hint, `${label}: card: Use this area, Adjust and delete in one row; no banner`);
+  check(c.accept && c.delInRow && !c.adjustOpen && !c.hint, `${label}: card: its main button (Screen it), Adjust and delete in one row; no banner`);
   // The chip brings up the plan first (1 Dec; no model call): the site, what will run, and, as nothing was said about
   // what's planned, quick picks for the setting, More…, a general screen. The place card stops asking: one question.
   await page.click(".chip[data-screen]");

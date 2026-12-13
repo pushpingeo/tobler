@@ -1,16 +1,15 @@
-// Type-ahead in the chat box (13 Dec, Rob's go; Settings → "Suggest places as I type", off by default). There is no
-// search box: the chat box is it. While a short place name is typed, up to five suggestions appear as chips above the
-// box and as faint rings on the map. Picking one makes the place in code, with no model call: the suggestion is looked
+// Place suggestions in the chat box (13 Dec), only while Find is on (js/ws/modes.js: the tray's Find puts a chip in the
+// box). The setting that ran them on any short message is gone (the panel review, Rob's yes 10:58: it fired on
+// questions). Up to five suggestions (three on a phone) appear as chips above the box and as faint rings on the map. Picking one makes the place in code, with no model call: the suggestion is looked
 // up in OpenStreetMap by its id (js/gazetteer.js lookupOsm), kept as a candidate like find_place's, and built by
 // make_place as "the place the person named". Pressing Enter without picking sends the message as usual.
-// Suggestions come from Photon (komoot's public server); what's typed goes there only while the setting is on.
-import { suggestPlaces, lookupOsm, suggestQuery } from "../gazetteer.js";
-import { W, $, store } from "./state.js";
+// Suggestions come from Photon (komoot's public server); what's typed goes there only while Find is on.
+import { suggestPlaces, lookupOsm } from "../gazetteer.js";
+import { W, $ } from "./state.js";
 import { showSuggestions, viewCentre, inView, flyToPoint } from "./map.js";
 import { host, tools } from "./host.js";
 import { send, activity, el } from "./chat.js";
 
-export const typeaheadOn = () => store.get("typeahead") === "on";
 // A mode chip in the box (js/ws/modes.js, the ?modes=1 prototype, 13 Dec): while one is active, every keystroke from
 // two characters is a place search, whatever the setting or the length, and a pick hands the place to the mode
 // (onPlace) instead of ending there. lead: suggestions shown before anything's typed (the place already on the map).
@@ -40,12 +39,12 @@ function paint() {
     const sub = [s.kind, s.where].filter(Boolean).join(" · ");
     if (sub) b.append(el("span", sub));
     if (s.ask) b.classList.add("ask-row");
-    b.addEventListener("mouseenter", () => { active = i; mark(); });
+    b.addEventListener("mousemove", () => { if (active !== i) { active = i; mark(); } }); // not mouseenter: a list that opens under a resting pointer would take its focus
     b.addEventListener("mousedown", (e) => e.preventDefault()); // keep the box's focus
     b.addEventListener("click", () => pick(s));
     box.append(b);
   });
-  if (list.some((x) => x.osm)) box.append(el("p", "Suggestions: OpenStreetMap, via Photon", "suggest-credit"));
+  if (list.some((x) => x.osm)) box.append(el("p", "Suggestions from OpenStreetMap, via komoot's Photon service, which sees what you type here", "suggest-credit"));
   box.hidden = false;
   showSuggestions(list.filter((x) => x.lonlat), list[active]?.lonlat ? list.filter((x) => x.lonlat).indexOf(list[active]) : -1);
 }
@@ -56,8 +55,8 @@ function mark() {
 
 async function ask(text) {
   const raw = String(text || "").trim();
-  const q = mode ? (raw.length >= 2 ? raw : null) : suggestQuery(text);
-  if (!q || W.busy || !(mode || typeaheadOn())) { if (mode?.lead?.length && !raw) setTypeaheadMode(mode); else clear(); return; }
+  const q = mode && raw.length >= 2 ? raw : null;
+  if (!q || W.busy) { if (mode?.lead?.length && !raw) setTypeaheadMode(mode); else clear(); return; }
   const n = ++asked;
   const v = viewCentre();
   try {
@@ -107,9 +106,7 @@ export function initTypeahead() {
   form.before(box);
   say.addEventListener("input", () => {
     clearTimeout(timer);
-    if (say.value.startsWith("/")) { clear(); return; } // the tools menu's shortcut (js/ws/modes.js)
-    if (!mode && !typeaheadOn()) return;
-    if (!mode && !suggestQuery(say.value)) { clear(); return; }
+    if (!mode) return;
     timer = setTimeout(() => ask(say.value), PAUSE_MS);
   });
   // Before the box's own Enter-to-send (a capture listener on the box runs first): arrows move through the

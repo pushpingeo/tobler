@@ -75,7 +75,12 @@ export function makeCard(p) {
     if (held) {
       const whole = held.held === "which_part";
       send(whole ? `Use all of ${p.name}, as a rough first look.` : `Yes, use ${p.name}.`, undefined, { name: held.tool, input: { ...held.input, place: p.name, ...(whole ? { whole: true } : {}) } });
-    } else send(`Yes, use ${p.name}.`);
+    } else {
+      // Nothing waiting (13 Dec, the panel review; Rob's yes, 10:58): the card's one action is the next step, a screen.
+      // It goes in code, as the screen chip does; its plan card then asks what's planned.
+      const t = `Screen ${p.name} for environmental constraints`;
+      send(t, t, { name: "screen_site", input: { place: p.name } });
+    }
   });
   // A screen waiting on this place's yes, with what's planned read from the person's words: they can change it here,
   // and the pick is their yes to the place too (package E, 27 Nov).
@@ -153,7 +158,7 @@ export function paintStatus(p, card = p.card) {
   card.querySelectorAll('.question, [data-op="accept"], [data-op="revise"]').forEach((e) => { e.hidden = !asking; });
   // Asked which part of a lake, a country, a town or a road: the button uses all of it, said as a rough look.
   const accept = card.querySelector('[data-op="accept"]');
-  if (accept) accept.textContent = held?.held === "which_part" ? "Use all of it" : "Use this area";
+  if (accept) accept.textContent = held?.held === "which_part" ? "Use all of it" : held ? "Yes, go ahead" : "Screen it";
   const asset = card.querySelector('[data-op="asset"]');
   if (asset) asset.hidden = true; // what's planned is changed on the plan card now
   card.querySelector(".badge").textContent = p.status === "proposed" ? "Proposed" : "";

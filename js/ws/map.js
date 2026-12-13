@@ -82,6 +82,9 @@ function placeControls() {
   for (const c of [creditsCtl, scaleCtl, zoomCtl]) { if (c && map.hasControl(c)) map.removeControl(c); }
   creditsCtl = new maplibregl.AttributionControl({ compact: true, ...(dataCredits ? { customAttribution: esc(dataCredits) } : {}) });
   map.addControl(creditsCtl, phone ? "top-right" : "bottom-right");
+  // On a phone the credits start as the (i) alone (13 Dec, the panel review): MapLibre opens a compact control when
+  // it's added, and it's added again each time the findings change, so after a screen they covered half the map.
+  if (phone) map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
   map.addControl(scaleCtl, "bottom-right");
   if (!phone) { zoomCtl = zoomCtl || new maplibregl.NavigationControl({ showCompass: false }); map.addControl(zoomCtl, "bottom-right"); }
 }
@@ -997,7 +1000,10 @@ export function autoUnits(p, d, { force = false } = {}) {
 }
 
 export function zoomTo(p) {
-  if (p.kind === "Point") map.flyTo({ center: p.feature.geometry.coordinates, zoom: Math.max(map.getZoom(), 11), padding: fitPadding() });
+  // A point is shown close enough to check it (13 Dec, the panel review: at 11 a palace was a dot in a county): a
+  // building, site or address at 15, a town or wider area at 12. Never zoomed out.
+  const wide = /\b(city|town|village|hamlet|suburb|county|district|borough|region|province|state|administrative|municipality)\b/i.test(p.origin?.anchor?.type || "");
+  if (p.kind === "Point") map.flyTo({ center: p.feature.geometry.coordinates, zoom: Math.max(map.getZoom(), wide ? 12 : 15), padding: fitPadding() });
   else map.fitBounds(turf.bbox(p.feature), { padding: fitPadding(), maxZoom: 15 });
   if (places.has(p.id)) focusPlace(p);
 }

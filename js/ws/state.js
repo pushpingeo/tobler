@@ -31,6 +31,7 @@ export const W = {
   shownRun: null, // the id of the run on the map (map)
   busy: false, // a turn is running (chat)
   pendingReply: null, // the reply being written; new cards go in above it (chat)
+  lastArea: null, // the last area the map was sent to by show_area (a feature), for the draw tray (host, places)
 };
 
 export const $ = (id) => document.getElementById(id);

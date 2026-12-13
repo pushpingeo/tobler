@@ -186,13 +186,15 @@ export async function send(text, forModel = text, direct = null) {
       onEvent: (ev) => {
         if (ev.type === "round") turnLog.events.push({ model_round: ev.round, ms: ev.ms, tokens_in: ev.input_tokens, tokens_out: ev.output_tokens, tool_calls: ev.tools });
         if (ev.type === "tool_start") activity(`${activityFor(ev.name, ev.input)}…`, true, iconFor(ev.name));
-        if (ev.type === "tool" && ev.name === "find_place") activity("Thinking…", true);
+        if (ev.type === "tool" && ev.name === "find_place") activity("Choosing from what was found…", true);
         if (ev.type === "tool" && ev.name === "load_skill" && !ev.error) loadedSkills.add(ev.input?.name);
         if (ev.type === "tool") toolEvent(ev, turnLog, steps);
         if (ev.type === "warning") { steps.append(el("li", ev.message, "err")); turnLog.events.push({ warning: ev.message }); }
       },
     });
     turnLog.reply = res.text;
+    // The map is on the place the reply asks about before the reply shows (13 Dec; js/placetools.js settleView).
+    if (!direct) { const v = await tools.settleView().catch(() => null); if (v?.map_moved) turnLog.events.push({ settle_view: v.showing }); }
     // Turn usage counts every model call the turn made: the conversation's rounds and, when it ran a screen, the
     // screen's (logged as screen_model_round). A run started from a button makes no conversation call, so it read 0.
     turnLog.usage = turnUsage(res.usage, turnLog.events);
@@ -465,7 +467,10 @@ function foldPlan(card, how) {
   card.classList.add("done");
   card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
   const d = card.querySelector("details");
-  if (d) { d.open = false; d.querySelector("summary .state").textContent = how; }
+  if (d) { d.open = false; d.querySelector("summary .state").textContent = how === "run" ? "as planned" : how; }
+  // Folded, it says what was chosen, not "Ready to…" (13 Dec, the panel review).
+  const t = card.querySelector(".ptitle");
+  if (t && how !== "not the right place") t.textContent = t.textContent.replace(/^Ready to screen /, "Screening ").replace(/^Ready to run the (.+?) on /, "Running the $1 on ");
 }
 export function showPlanCard(o) {
   const p = placeByName(o.place);

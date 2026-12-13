@@ -103,6 +103,9 @@ const GENERIC_WORDS = /^(the|of|a|an|platform|platforms|field|fields|block|block
 // "now to Edinburgh" and the like (9 Dec): a follow-up that takes its verb from the turn before.
 const SEE_WORDS = /\b(zoom|show|go to|take me|move the map|pan|cent(?:re|er)|fly|let me see|can i see|look at|where is|where's|(?:now|over|across|back|then|next|onto|on) to|head (?:to|over)|jump to|switch to|hop to)\b/i;
 
+// Kinds of place that can hold a site: a town, a village, a council (13 Dec, the panel review's rule 1).
+const AREA_KINDS = /\b(city|town|village|hamlet|suburb|neighbourhood|quarter|locality|municipality|county|district|borough|parish|administrative|province|state|region)\b/i;
+
 // Kinds of place that are wide: a centre-only result of one of these is shown with 15 km round it, not 5.
 const WIDE_KINDS = /region|county|district|borough|province|city|metropolitan|area\b/i;
 
@@ -372,6 +375,7 @@ export function createPlaceTools(host) {
   // A run goes straight through when the card's own button or a pick sent it (approved), when the plan was shown in
   // an earlier message and this one is the person's answer, or when this skill already ran on this outline (a re-run).
   let turn = 0;
+  let seen = { found: [], made: false, shown: false }; // this turn, for settleView
   const planShown = new Map(); // plan key → { turn, geom }
   const approved = new Set();
   const planKey = (tool, p, i) => `${pkey(p)}:${tool === "run_study" ? i.study : "screen"}`;
@@ -1260,7 +1264,20 @@ export function createPlaceTools(host) {
     // A candidate made outside a search (a type-ahead pick, 13 Dec), kept like find_place's: returns its id.
     keepCandidate: (c) => keep(c),
     datasets: data.datasets,
-    newTurn: () => { turn++; },
+    newTurn: () => { turn++; seen = { found: [], made: false, shown: false }; },
+    // The end of a turn (13 Dec, the panel review's rule 1: "when the panel asks about a place, the map is already
+    // showing what's needed to answer"). If this turn searched, made no place and didn't move the map, and the search
+    // found a town or area the person named, the map goes there, through show_area and its own rule on not taking a
+    // view of the person's places away. Before, it moved only when the analyst happened to call show_area: the same
+    // words left the map on Europe in one run and on Kimberley in the next. Returns what show_area said, or null.
+    async settleView() {
+      if (!host.showArea || seen.made || seen.shown || !seen.found.length) return null;
+      const said = String(host.lastPersonText?.() || "").toLowerCase();
+      const named = (c) => { const n = String(c?.name || "").trim().toLowerCase(); return n.length > 2 && new RegExp(`(^|[^a-z])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(said); };
+      const c = seen.found.map((id) => cands.get(id)).find((x) => x && AREA_KINDS.test(x.type || "") && named(x));
+      if (!c) return null;
+      return run.show_area({ area: c.id });
+    },
     // The card's own yes to a held plan (its button, or a pick): the next call for that run goes straight through.
     approvePending: (ref) => { const p = typeof ref === "string" ? host.findPlace(ref) : ref; const h = p && pending.get(pkey(p)); if (h?.held === "plan") approved.add(planKey(h.tool, p, h.input)); },
     pendingLines,
@@ -1273,7 +1290,12 @@ export function createPlaceTools(host) {
       // Grid references anywhere in the input are converted first, so every tool sees them in WGS84.
       const strings = Object.values(input || {}).flatMap((v) => (typeof v === "string" ? [v] : Array.isArray(v) ? v.filter((x) => typeof x === "string") : []));
       for (const v of strings) await readTyped(v);
-      return run[name](input || {});
+      const out = await run[name](input || {});
+      // What the turn did to the view, for settleView.
+      if (name === "find_place") seen.found.push(...(out?.candidates || []).map((c) => c.id).filter(Boolean));
+      if (name === "make_place" || name === "use_file_features" || name === "edit_place") seen.made = true;
+      if (name === "show_area" && out?.map_moved) seen.shown = true;
+      return out;
     },
   };
 }
