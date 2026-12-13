@@ -4,6 +4,27 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~09:10): finding a place, quicker and visible while it searches (Rob, 07:01: "go with your suggestion")
+- **Measured first** (`try-requests`, eight place requests): the model's rounds were 1-2 s each; `find_place` was most
+  of the wait, about 2.5 s typically, because the analyst sends three spellings and Nominatim's one-a-second queue ran
+  them in turn; catalogue searches (`kind`) took 8-16 s, waiting on slow publisher layers to their 10 s limit. My
+  guess beforehand (the model) was wrong.
+- **Nominatim gets the main spelling only**; the others go to it only when the main one answers with nothing (a
+  failed main search doesn't trigger them). Wikidata, the national layers and the catalogue still get every spelling.
+  Same eight requests after: `find_place` 0.5-0.7 s for names (was 2.3-2.7 s); a typical "find X" 3-4 s (was 5-7 s).
+  Place eval, described set, main vs branch, one run each: placed 45 vs 47 of 48, median error 2.1 vs 1.1 km; three
+  sites worse and more better, which reads as the model's run-to-run spread, not the change (the two worst moved for
+  reasons outside Nominatim: Abydos was declined from the same catalogue match; Sierra Rutile chose a village).
+- **Candidates show as each source answers** (`host.onSearchProgress`, display only, nothing read back): each drops
+  onto the map as a ring that pops once and settles; the activity line counts them and names who has answered. While
+  `find_place` is out, rings ripple from the middle of the visible map (beside the panel, above the phone sheet), in
+  the site's red, and the activity dot sends rings out. Reduced motion: no ripple, drops without the pop. The drops
+  fade into the quiet candidate markers when the full list is in. New check: `scripts/browser-placesearch.mjs`.
+- **Not built:** searching while typing (the analyst's spellings differ from what's typed, so the cache would rarely
+  be hit); a shorter limit for slow catalogue layers in `find_place` (would cut Tasiast-like searches from ~16 s to
+  ~6 s but could lose a slow layer's match; for Rob). Type-ahead on Photon's public server waits on Rob (a new
+  outside service).
+
 ## 12 Dec 2026 (~22:10): on-site counts name their features; the consultant's other two asks closed (Rob, 21:29)
 - Page one's count line names every on-site feature (`checks.js` keeps `on_names`: proper names, nearest first, up to
   `ON_NAMES` = 8, then "N more named" and "N unnamed"; `statement.js` writes it; share link allow-list carries it). Runs
