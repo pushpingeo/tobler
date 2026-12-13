@@ -1,12 +1,12 @@
 name: Build region outlines
 # Downloads the Netherlands' province outlines (CBS, via PDOK) and Australia's state and territory outlines (ABS ASGS
-# 2021), both CC BY 4.0, and builds data/ref/nl-areas.json and au-areas.json with scripts/build-region-areas.mjs, then
+# 2021), both CC BY 4.0, and the US states (Census cartographic boundaries, public domain), and builds the region files with scripts/build-region-areas.mjs, then
 # re-stamps the pages and commits to the branch it ran on. By hand only: the editions change once a year at most.
 # Build chats can't reach PDOK or the ABS, so this is how the outlines are made.
 on:
   workflow_dispatch:
     inputs:
-      parts: { description: 'nl, au or both (space-separated)', required: false, default: 'nl au' }
+      parts: { description: 'nl, au, us (space-separated)', required: false, default: 'nl au us' }
 permissions:
   contents: write
 concurrency: build-region-areas-${{ github.ref }}
@@ -27,6 +27,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/ref/nl-areas.json data/ref/au-areas.json ./*.html
-          git diff --cached --quiet || git commit -m "Region outlines: NL provinces (CBS) and AU states (ABS ASGS 2021), CC BY 4.0"
+          git add -A data/ref/nl-areas.json data/ref/au-areas.json data/ref/us-areas.json ./*.html
+          git diff --cached --quiet || git commit -m "Region outlines: NL provinces (CBS), AU states (ABS ASGS 2021), US states (Census)"
           git pull --rebase && git push

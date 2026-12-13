@@ -1,15 +1,19 @@
-// Builds data/ref/nl-areas.json and data/ref/au-areas.json: the real outlines of the Netherlands' twelve provinces and
-// Australia's states and territories. The checks use them, as they use data/ref/uk-areas.json, to decide which
+// Builds data/ref/nl-areas.json, au-areas.json and us-areas.json: the real outlines of the Netherlands' twelve provinces,
+// Australia's states and territories, and the United States' fifty states and the District of Columbia (13 Dec). The checks use them, as they use data/ref/uk-areas.json, to decide which
 // province's or state's layers a site's reach touches (invariant 2: real outlines, never boxes; js/ukareas.js).
-// Usage: node scripts/build-region-areas.mjs [nl|au ...]   (both when none named)
-// Build chats can't reach PDOK or the ABS, so this runs in the build-region-areas Action, which commits the files.
+// Usage: node scripts/build-region-areas.mjs [nl|au|us ...]   (all when none named)
+// Build chats can't reach PDOK, the ABS or the Census Bureau, so this runs in the build-region-areas Action, which
+// commits the files.
 //
-// Sources, both CC BY 4.0:
+// Sources (nl and au CC BY 4.0; us public domain):
 //  - nl: CBS Gebiedsindelingen, "Provincie gegeneraliseerd", the latest year (PDOK's OGC API). CBS keeps them in RD
 //    New; PDOK serves them in CRS84 with its own RD to ETRS89 step (well under a metre).
 //  - au: ABS ASGS Edition 3 (2021), State and Territory, STE_GEN (generalised). Kept in GDA2020; served in WGS 84 by
 //    the ABS's own server (under 2 m between them).
-// Both shifts are well under the 100 m simplification below, so nothing here picks or applies a datum transformation
+//  - us: US Census Bureau, cartographic boundary file, states, 1:500,000 (cb_<year>_us_state_500k), the latest year
+//    published. Kept in NAD83 geographic and read as WGS 84 (they differ by under 2 m in the lower 48, well under the 100 m simplification). Practice that differs by state
+//    (California's CEQA questions, Washington's priority habitat) is matched on these (EIA practice, 13 Dec).
+// All shifts are well under the 100 m simplification below, so nothing here picks or applies a datum transformation
 // (invariant 1), as scripts/build-uk-areas.mjs does for the ONS's outlines.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync, statSync } from "node:fs";
@@ -62,6 +66,40 @@ export const REGION_FILES = {
       const out = fc.features.filter((f) => f.geometry).map((f) => ({ geometry: f.geometry, name: prop(f, "STATE_NAME_2021"), code: String(prop(f, "STATE_CODE_2021")) }));
       if (out.some((g) => !g.name)) throw new Error("au: a state without a name");
       if (out.length < 8) throw new Error(`au: ${out.length} states and territories, expected at least 8`);
+      return out;
+    },
+  },
+  us: {
+    country: "United States of America", kind: "state",
+    // Alaska's and the Aleutians' small islands go under 5 km², as Australia's; a site on land always takes its nearest state.
+    islands_km2: 5,
+    source: "US Census Bureau, cartographic boundary files (states, 1:500,000)",
+    licence: "Public domain (US federal government work, 17 U.S.C. §105)",
+    attribution: "Source: US Census Bureau, cartographic boundary file, states (1:500,000)",
+    async features() {
+      const years = [2025, 2024, 2023];
+      let zip = null;
+      for (const y of years) {
+        const url = `https://www2.census.gov/geo/tiger/GENZ${y}/shp/cb_${y}_us_state_500k.zip`;
+        const r = await fetch(url, { signal: AbortSignal.timeout(120000) });
+        if (!r.ok) continue;
+        zip = join(tmp, `cb_${y}_us_state_500k.zip`);
+        writeFileSync(zip, Buffer.from(await r.arrayBuffer()));
+        this.edition = `cb_${y}_us_state_500k (${y})`;
+        break;
+      }
+      if (!zip) throw new Error(`us: no cartographic boundary file for ${years.join(", ")}`);
+      const dir = join(tmp, "us-shp");
+      mkdirSync(dir, { recursive: true });
+      execFileSync("unzip", ["-o", "-q", zip, "-d", dir]);
+      const shp = join(dir, `${this.edition.split(" ")[0]}.shp`);
+      const gj = join(tmp, "us-states.geojson");
+      execFileSync("npx", ["mapshaper", shp, "-o", gj, "format=geojson"], { stdio: "inherit" });
+      // The fifty states and DC; Puerto Rico and the island areas are countries of their own in the world outlines.
+      const keep = (f) => +f.properties.STATEFP <= 56;
+      const out = JSON.parse(readFileSync(gj, "utf8")).features.filter((f) => f.geometry && keep(f))
+        .map((f) => ({ geometry: f.geometry, name: f.properties.NAME, code: f.properties.STUSPS }));
+      if (out.length !== 51) throw new Error(`us: ${out.length} states and DC, expected 51`);
       return out;
     },
   },
