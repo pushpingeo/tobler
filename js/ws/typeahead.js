@@ -6,7 +6,7 @@
 // Suggestions come from Photon (komoot's public server); what's typed goes there only while the setting is on.
 import { suggestPlaces, lookupOsm, suggestQuery } from "../gazetteer.js";
 import { W, $, store } from "./state.js";
-import { showSuggestions, viewCentre, inView, flyToPoint, startSearchRipple, stopSearchRipple } from "./map.js";
+import { showSuggestions, viewCentre, inView, flyToPoint } from "./map.js";
 import { host, tools } from "./host.js";
 import { send, activity, el } from "./chat.js";
 
@@ -84,10 +84,8 @@ async function pick(s) {
   say.value = "";
   say.dispatchEvent(new Event("input"));
   activity(`Looking up “${s.name}” in OpenStreetMap…`, true, "search");
-  startSearchRipple();
   let cand = null;
   try { cand = await lookupOsm(s.osm, { fetchFn: host.fetchFn, headers: host.headers }); } catch { /* falls back below */ }
-  stopSearchRipple();
   if (!cand) { activity(""); await send(m ? `Find ${words}` : words); m?.onEnd?.(); return; }
   const id = tools.keepCandidate(cand);
   const shape = cand.geometry.type === "Point" && !cand.outline ? "point" : "feature";

@@ -51,9 +51,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   asked.length = 0;
   await page.fill("#say", "Find Linlithgow Palace");
   await page.click("#ask button[type=submit]");
-  await page.waitForSelector(".search-ripple", { state: "attached", timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => document.getElementById("activity").classList.contains("with-search"), null, { timeout: 8000 }).catch(() => {});
   if (process.env.DEBUG) for (let i = 0; i < 10; i++) { console.log(i, await page.evaluate(() => [document.getElementById("activity").className, document.querySelector("#activity .activity-text").textContent, !!document.querySelector(".search-ripple"), document.querySelectorAll(".msg").length].join(" | "))); await page.waitForTimeout(400); }
-  check(!!(await page.$(".search-ripple")), `${label}: rings ripple on the map while the search is out`);
+  check(!(await page.$(".search-ripple, .search-edge, .search-sweep")), `${label}: nothing moves on the map as a whole while the search is out (13 Dec)`);
   check(await page.evaluate(() => document.getElementById("activity").classList.contains("with-search")), `${label}: the activity line shows the searching rings`);
   await page.waitForFunction(() => document.querySelectorAll(".cand-drop").length >= 3, null, { timeout: 8000 }).catch(() => {});
   const drops = await page.$$eval(".cand-drop", (l) => l.length);
@@ -64,7 +64,6 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.screenshot({ path: `/tmp/placesearch-${label}-searching.png` });
   await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 30000 });
   await page.waitForTimeout(900);
-  check(!(await page.$(".search-ripple")), `${label}: the ripple has stopped`);
   check((await page.$$eval(".cand-drop", (l) => l.length)) === 0, `${label}: the drops have settled into the quiet markers`);
   check((await page.evaluate(() => window.__ws.host.places().length)) === 1, `${label}: the pick is a place on the map`);
   check(asked.length === 1 && asked[0] === "Linlithgow Palace", `${label}: only the main spelling went to Nominatim (${asked.join(" | ")})`);

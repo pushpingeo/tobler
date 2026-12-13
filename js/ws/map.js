@@ -435,61 +435,11 @@ export function showCandidates(list) {
 }
 
 // ---- finding a place (13 Dec) ------------------------------------------------------------------------------------
-// The same family as the buffer pulse: while a place is searched for, slow rings ripple out from the middle of the
-// map; each candidate drops in as a ring where it is, as its source answers; the analyst's pick then becomes the
-// site's dot and ring, which a run's pulse grows from. Display only: what's shown here is never read back.
+// While a place is searched for, nothing moves on the map as a whole (Rob, 13 Dec ~10:35: an effect at the middle
+// of the screen fails in too many cases; the wait is said in the chat's activity line). Each candidate drops in as
+// a ring where it is, as its source answers; the analyst's pick then becomes the site's dot and ring, which a run's
+// pulse grows from. Display only: what's shown here is never read back.
 const calm = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-// Which effect (13 Dec, Rob: the ripple fixed in the middle of the screen looks artificial once the map is panned):
-// five to try, chosen with ?searchfx= in the address until one is settled.
-//   centre   rings from the middle of the visible map, fixed to the screen (the first version)
-//   anchored the same rings, pinned to the map where the view was when the search began, so they pan with it
-//   edge     the visible map's edge breathes a soft red glow; nothing at any one place
-//   sweep    a thin red line runs along the top of the visible map, like a progress bar
-//   calm     nothing on the map: only the activity line's rings and the candidates dropping in
-export const SEARCH_FX = ["centre", "anchored", "edge", "sweep", "calm"];
-export function searchFx() {
-  const q = new URLSearchParams(globalThis.location?.search || "").get("searchfx");
-  return SEARCH_FX.includes(q) ? q : "centre";
-}
-// The part of the map you can see, in the map's own pixels: beside the panel on a desktop, above the sheet on a phone.
-function visibleBox() {
-  const box = map.getContainer().getBoundingClientRect(), panel = document.getElementById("panel")?.getBoundingClientRect();
-  let left = 0, top = 0, width = box.width, height = box.height;
-  if (panel?.width && panel.width < box.width * 0.6) { left = panel.right - box.left; width = box.width - left; }
-  else if (panel?.height) height = Math.max(160, panel.top - box.top);
-  return { left, top, width, height };
-}
-let ripple = null; // { el, marker? }
-export function startSearchRipple() {
-  if (!map || ripple || calm()) return;
-  const fx = searchFx();
-  if (fx === "calm") return;
-  const v = visibleBox();
-  const el = document.createElement("div");
-  el.setAttribute("aria-hidden", "true");
-  if (fx === "centre" || fx === "anchored") {
-    el.className = `search-ripple${fx === "anchored" ? " pinned" : ""}`;
-    el.innerHTML = "<i></i><i></i><i></i>";
-    if (fx === "anchored") {
-      const at = map.unproject([v.left + v.width / 2, v.top + v.height / 2]);
-      ripple = { el, marker: new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(at).addTo(map) };
-      return;
-    }
-    el.style.left = `${v.left + v.width / 2}px`; el.style.top = `${v.top + v.height / 2}px`;
-  } else {
-    el.className = fx === "edge" ? "search-edge" : "search-sweep";
-    if (fx === "sweep") el.innerHTML = "<i></i>";
-    Object.assign(el.style, { left: `${v.left}px`, top: `${v.top}px`, width: `${v.width}px`, ...(fx === "edge" ? { height: `${v.height}px` } : {}) });
-  }
-  map.getContainer().append(el);
-  ripple = { el };
-}
-export function stopSearchRipple() {
-  if (!ripple) return;
-  const r = ripple; ripple = null;
-  r.el.classList.add("ending");
-  setTimeout(() => (r.marker ? r.marker.remove() : r.el.remove()), 600);
-}
 // Candidates as they arrive, one ring each, keyed by where they are so a feature found under two spellings drops once.
 const arrivals = new Map();
 export function showArrivals(list) {

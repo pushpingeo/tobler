@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~10:50): no map-wide search effect; the five to try are gone (Rob, 10:35)
+- Rob tried the five (`?searchfx=`): none works; an effect at the middle of the screen fails in too many cases, and
+  the wait belongs in the chat. Kept: the activity line (its dot's rings, the count and who has answered) and each
+  candidate dropping onto the map as its source answers. Removed: `startSearchRipple`, `stopSearchRipple`,
+  `searchFx`, `SEARCH_FX` and their CSS; the `?searchfx=` switch does nothing now. Check: `browser-placesearch.mjs`
+  asserts nothing moves on the map as a whole (16 of 16); typeahead and modes 26 of 26 each.
+- Also agreed (10:35–10:38): "+" doesn't replace the draw button; nothing more is built on the tools menu or place
+  search until a whole-panel review (the panel and the map together) is back; Rob approved acting on its outcome.
+
 ## 13 Dec 2026 (~10:45): a screen's zoom keeps the site in sight (Rob, 10:01: Kimber village went to a regional view)
 - Fitting to a run's findings (`showRunOnMap`, and "show these" from the analyst, `showFindings`) goes out no further
   than one zoom level below the zoom that fits the site (`siteFloorZoom`, `fitAroundSite` in `js/ws/map.js`): the site
