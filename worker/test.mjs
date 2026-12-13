@@ -408,6 +408,24 @@ try {
     assert.ok(upstreamCalls.claude.at(-1).body.system[0].text.includes("ntr-screening"));
   });
 
+  await t("/v1/read: one document's pages become one message under the read prompt; its own size limit; one analyst call", async () => {
+    const READ = { name: "document-reading", version: bundle.skills["document-reading"].version };
+    const doc = { name: "Lairg III Scoping Report.pdf", pages: [{ page: 1, text: "Lairg III Wind Farm" }, { page: 15, text: "Table 4.1: Turbine Locations 1 263380 900425" }] };
+    const r = await post("/v1/read", { skill: READ, document: doc }, { ip: "8.8.4.1" });
+    assert.equal(r.status, 200);
+    const sent = upstreamCalls.claude.at(-1).body;
+    assert.ok(sent.system[0].text.includes('<method skill="document-reading"'));
+    assert.equal(sent.tools, undefined, "no tools for a reading");
+    assert.equal(sent.messages.length, 1);
+    assert.match(sent.messages[0].content, /=== Page 15 ===\nTable 4\.1/);
+    assert.ok(sent.max_tokens <= 8000);
+    assert.equal((await post("/v1/read", { skill: READ, document: { name: "x", pages: [] } }, { ip: "8.8.4.2" })).status, 400);
+    assert.equal((await post("/v1/read", { skill: NTR, document: doc }, { ip: "8.8.4.3" })).status, 400, "only the reading skill");
+    const big = { skill: READ, document: { name: "x", pages: [{ page: 1, text: "y".repeat(300_000) }] } };
+    assert.equal((await post("/v1/read", big, { ip: "8.8.4.4" })).status, 200, "a document is allowed more than a conversation");
+    assert.equal((await post("/v1/messages", { ...msg(), pad: "y".repeat(300_000) }, { ip: "8.8.4.4" })).status, 413, "but a conversation isn't");
+  });
+
   console.log(`\n${passed} passed`);
 } finally {
   await mf.dispose();

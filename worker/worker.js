@@ -5,6 +5,10 @@
 //                      ({ prompt, messages, tools }); the system prompt and skill text are added here (B3). A visitor's
 //                      own key comes in the body as own_key: used for that call only, never stored or logged, and
 //                      the daily limits don't apply to it.
+//   POST /v1/read      One document's text read once by the model (13 Dec 2026; invariant 7 as reworded with Rob,
+//                      16:33): { skill: { name, version }, document: { name, pages: [{ page, text }] } }. The text is
+//                      sent on to Anthropic and nothing of it is stored or logged here; it counts as one analyst call.
+//                      Its own size limit (READ_MAX_BODY), since a document is bigger than a conversation.
 //   POST /atlas        Read-only calls to the AI Living World Atlas (find_datasets, get_dataset,
 //                      fetch_features, vocabulary), adding the atlas key, through the ATLAS service
 //                      binding (a Worker can't fetch another Worker on the account by workers.dev: 1042).
@@ -33,6 +37,7 @@ import { modelLimit } from "../js/modellimit.js";
 
 const ATLAS_TOOLS = new Set(["find_datasets", "get_dataset", "fetch_features", "vocabulary"]);
 const MAX_BODY = 120_000;
+const READ_MAX_BODY = 450_000; // about 110,000 tokens of text at most; the page sends less (js/docread.js)
 // FIRMS sources Tobler may ask for (near real-time; the archive "_SP" ones too, for a date).
 const FIRMS_SOURCES = new Set(["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT", "VIIRS_SNPP_SP", "VIIRS_NOAA20_SP", "MODIS_SP", "LANDSAT_NRT"]);
 const FIRMS_MAX_DEG2 = 400; // keeps one call to a few FIRMS transactions
@@ -219,14 +224,22 @@ export default {
       return new Response(bytes, { status: r.ok ? 200 : 502, headers: { ...cors, "content-type": image ? type : "application/json", "x-tobler-via": "tobler-api" } });
     }
 
-    const route = request.method === "POST" && ["/v1/messages", "/atlas", "/firms", "/historic-maps", "/epsg", "/logs"].includes(url.pathname) ? url.pathname : null;
+    const route = request.method === "POST" && ["/v1/messages", "/v1/read", "/atlas", "/firms", "/historic-maps", "/epsg", "/logs"].includes(url.pathname) ? url.pathname : null;
     if (!route) return reply(404, { message: "Not found" });
     if (!okOrigin) return reply(403, { message: "This endpoint only serves Tobler." });
 
     const raw = await request.text();
-    if (raw.length > MAX_BODY) return reply(413, { message: "Conversation too long. Start a new chat." });
+    if (raw.length > (route === "/v1/read" ? READ_MAX_BODY : MAX_BODY)) return reply(413, { message: route === "/v1/read" ? "That document's text is too long to read in one go." : "Conversation too long. Start a new chat." });
     let body;
     try { body = JSON.parse(raw); } catch { return reply(400, { message: "Bad request" }); }
+    // A reading becomes a request like any other, with the "read" prompt and the pages as its one message.
+    if (route === "/v1/read") {
+      const pages = Array.isArray(body?.document?.pages) ? body.document.pages : null;
+      if (!pages?.length || pages.some((p) => !Number.isInteger(p?.page) || typeof p?.text !== "string")) return reply(400, { message: "No document pages to read." });
+      const name = String(body.document.name || "the document").replace(/[\r\n]/g, " ").slice(0, 160);
+      body = { prompt: { kind: "read", skill: body.skill }, max_tokens: 8000, own_key: body.own_key,
+        messages: [{ role: "user", content: `The document: ${name}, ${pages.length} page${pages.length > 1 ? "s" : ""} of text.\n\n${pages.map((p) => `=== Page ${p.page} ===\n${p.text}`).join("\n\n")}` }] };
+    }
 
     const day = new Date().toISOString().slice(0, 10);
     const visitor = counter(env, `${day}:${await visitorId(request)}`);
