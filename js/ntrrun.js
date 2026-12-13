@@ -900,6 +900,11 @@ export async function fetchLayers(run) {
       // This fetch's own output and features: two fetches of one layer share its dataset id and title.
       const raw = output;
       if (!raw || raw.not_checked) { layerAnswers.set(l.key, { not_checked: raw?.not_checked || "no reply", meta: raw || {}, query }); return; }
+      // A layer that tiles everywhere it maps (FEMA's NFHL: every mapped community is covered wall to wall, minimal
+      // hazard included; EIA practice, 13 Dec) holds nothing at all in reach only where it has no map: not checked,
+      // never none. fills_coverage on the binding is the reason said.
+      const fills = l.sources.find((x) => x.fills_coverage);
+      if (fills && !got.length && !raw.capped && !raw.wide_failed) { layerAnswers.set(l.key, { not_checked: fills.fills_coverage, meta: raw, query }); return; }
       // Each feature with its own extent (duplicates across layers) and, for class layers, the share of the site it
       // covers (equal-area, js/siterole.js), so a polygon that only touches the edge isn't counted as on the site.
       const cov = (c) => { if (!l.coverage || c.distance_km > 0 || !isArea(fp.feature)) return null; try { return coverageIn(fp.feature, c.geometry)?.coverage ?? 0; } catch { return null; } };
@@ -1478,7 +1483,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
   // After a screen or a study, the atlas is searched for what wasn't checked, and what it has is offered (plan item 1,
   // 26 Nov; js/bringin.js). A failed search is said, never hidden; it doesn't fail the run.
   const offerOpts = (atlas) => { const pats = host.trusted?.publishers?.patterns || []; return { atlas: atlas || null, host, catalogue: catalogue(),
-    allow: { esri: !!host.esriLicence?.(), nonCommercial: !!host.nonCommercial?.() }, trusted: pats.length ? new RegExp(pats.join("|"), "i") : null, ...(now ? { now } : {}) }; };
+    allow: { esri: !!host.esriLicence?.(), nonCommercial: !!host.nonCommercial?.(), shareAlike: host.shareAlike?.() !== false }, trusted: pats.length ? new RegExp(pats.join("|"), "i") : null, ...(now ? { now } : {}) }; };
   const offer = async (record, atlas = host.atlas) => {
     onEvent({ type: "offer_start", run: record.tobler_run.id });
     try {

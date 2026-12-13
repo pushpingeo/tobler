@@ -37,7 +37,7 @@ export const PACK_VERSION = "1";
 // ---- licences -------------------------------------------------------------------------------------------------------
 
 const CLASS_WORDS = {
-  open: "open licence", "esri-mla": "Esri Master License Agreement", "non-commercial": "non-commercial only",
+  open: "open licence", "share-alike": "open, share-alike (what's made from it carries the same licence)", "esri-mla": "Esri Master License Agreement", "non-commercial": "non-commercial only",
   unknown: "licence not stated", stated: "licence stated but not a recognised open one",
 };
 // Whether a layer's features go into the pack. more: the person ticked "also copy layers whose licence isn't
@@ -45,6 +45,8 @@ const CLASS_WORDS = {
 export function copyRule(licence, { more = false } = {}) {
   const cls = classifyLicence(licence).class;
   if (cls === "open") return { copy: true, class: cls };
+  // Share-alike (13 Dec): copied, as open data is, and the pack says what that means for what's made from it.
+  if (cls === "share-alike") return { copy: true, class: cls, note: "share-alike licence (CC BY-SA): this copy, and maps or data made from it, must be shared under the same licence, with attribution" };
   if (more) return { copy: true, class: cls, note: `copied at the person's request; ${CLASS_WORDS[cls]}: check before any commercial use` };
   return { copy: false, class: cls, why: `${CLASS_WORDS[cls]}, so not copied: open the service from its link` };
 }

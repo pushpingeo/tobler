@@ -77,8 +77,11 @@ await t("must comes from practice where recorded (any country's must makes it on
 // The real files.
 const config = buildScreenConfig({ checks: catalogue, assets, rules: {}, files });
 await t("the screen config carries practice by country, and its version names it", async () => {
-  assert.deepEqual(Object.keys(config.practice), UK);
+  // UK practice since 6 Dec; US and Australian rows since 13 Dec (EIA practice, chosen by Rob). No Dutch row yet.
+  assert.deepEqual(Object.keys(config.practice).sort(), ["Australia", "United Kingdom", "United States of America"]);
   assert.equal(config.practice["United Kingdom"].part, "uk");
+  assert.equal(config.practice["United States of America"].part, "us");
+  assert.equal(config.practice.Australia.part, "au");
   const without = buildScreenConfig({ checks: catalogue, assets, rules: {} });
   assert.notEqual(config.version, without.version);
   const edited = structuredClone(files);
@@ -104,6 +107,28 @@ await t("UK: applying practice changes no reach and no must, at any scale, for a
   }
   // Outside the nations a row's must_in names (here, a site in Scotland), the must is the check's own.
   for (const c of catalogue.checks) if (idx.has(c.id)) assert.equal(D.mustAt(idx, c, { Scotland: 0 }), !!c.must, c.id);
+});
+// EIA practice (13 Dec): US contamination at the ASTM distances; schools a must in California only; bush fire prone land
+// a must in New South Wales and South Australia only. Outside those states the must is the check's own.
+await t("US and Australian practice: ASTM reaches, and musts by state on the outlines", async () => {
+  const US = ["United States of America"];
+  const r = D.resolveReaches(catalogue, { scale: "local", practice: config.practice, countries: US });
+  assert.equal(r.get("ground.us-superfund").km, 1.6);
+  assert.equal(r.get("ground.us-cleanup").km, 0.8);
+  assert.equal(r.get("community.homes").km, 0.8);
+  assert.equal(r.get("community.schools").km, 1, "Tobler's 1 km search kept (Rob, 13 Dec)");
+  assert.equal(r.get("ground.us-superfund").steps.at(-1).from, "practice");
+  const us = D.practiceIndex(config.practice, US);
+  const schools = catalogue.checks.find((c) => c.id === "community.schools");
+  assert.equal(D.mustAt(us, schools, { California: 0 }), true);
+  assert.equal(D.mustAt(us, schools, { Texas: 0, California: 30 }), false, "a neighbouring state doesn't make it one");
+  const au = D.practiceIndex(config.practice, ["Australia"]);
+  const fire = catalogue.checks.find((c) => c.id === "hazards.bushfire-prone");
+  assert.equal(D.mustAt(au, fire, { "New South Wales": 0 }), true);
+  assert.equal(D.mustAt(au, fire, { "South Australia": 0 }), true);
+  assert.equal(D.mustAt(au, fire, { Victoria: 0 }), false);
+  // A UK site never takes US or Australian practice.
+  assert.equal(D.resolveReaches(catalogue, { scale: "local", practice: config.practice, countries: UK }).get("community.homes").km, 0.5);
 });
 // Green Belt is a must-check in England only (Rob, 9 Dec 2026 17:10): must_in on its UK practice row, matched on the
 // site's own outlines. Changing it changes answers on purpose: it was gated.

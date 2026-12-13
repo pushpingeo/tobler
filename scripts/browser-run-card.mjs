@@ -551,6 +551,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.uncheck('#settings input[name="mergeShapes"]');
   check(await page.evaluate(() => localStorage.getItem("tobler.mergeShapes") === "no" && window.__ws.host.mergeShapes() === false), `${label}: switching it off is saved`);
   await page.check('#settings input[name="mergeShapes"]');
+  // Share-alike data (Rob, 13 Dec): on by default; off is saved and reaches the host.
+  check(await page.evaluate(() => document.querySelector('#settings input[name="shareAlike"]').checked && window.__ws.host.shareAlike() === true), `${label}: share-alike data is on by default`);
+  await page.uncheck('#settings input[name="shareAlike"]');
+  check(await page.evaluate(() => localStorage.getItem("tobler.shareAlike") === "no" && window.__ws.host.shareAlike() === false), `${label}: switching share-alike off is saved`);
+  await page.check('#settings input[name="shareAlike"]');
   // The analyst (Rob, 9 Dec): on by default; off is saved and reaches the host.
   check(await page.evaluate(() => document.querySelector('#settings input[name="analyst"]').checked && window.__ws.host.analyst() === "on"), `${label}: the analyst is on by default`);
   await page.uncheck('#settings input[name="analyst"]');

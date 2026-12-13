@@ -5393,10 +5393,487 @@
     },
     "run": 47773964897
    }
+  ],
+  "eaa82aacf611ec76": [
+   {
+    "returned": 3,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "4563cecca85eb8ee": [
+   {
+    "returned": 6,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "e5d917180e6b0ea9": [
+   {
+    "returned": 8,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "651b240144413f48": [
+   {
+    "returned": 35,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "38e3c6f56443a76f": [
+   {
+    "returned": 1,
+    "read": 1,
+    "fields_seen": [
+     "AANGEWEZEN",
+     "AANGEWEZ_S",
+     "BEGRENSD_S",
+     "BRON_ID",
+     "CENTROID_X",
+     "CENTROID_Y",
+     "DATUM_BEGR",
+     "IN_PROCEDU",
+     "IN_PROC_S",
+     "JURSTATUS",
+     "KICHLINK",
+     "NAAM",
+     "ONDERGROND",
+     "OPPERV_HA",
+     "OPPERV_KM2",
+     "type"
+    ],
+    "values_seen": {
+     "AANGEWEZEN": [
+      "1975-12-03"
+     ],
+     "AANGEWEZ_S": [
+      "19751203"
+     ],
+     "BEGRENSD_S": [
+      "20060210"
+     ],
+     "BRON_ID": [
+      "1657"
+     ],
+     "CENTROID_X": [
+      "136885"
+     ],
+     "CENTROID_Y": [
+      "455752"
+     ],
+     "DATUM_BEGR": [
+      "2006-02-10"
+     ],
+     "IN_PROCEDU": [
+      "1972-05-10"
+     ],
+     "IN_PROC_S": [
+      "19720510"
+     ],
+     "JURSTATUS": [
+      "rijksbeschermd stads- of dorpsgezicht"
+     ],
+     "KICHLINK": [
+      "https://kennis.cultureelerfgoed.nl/index.php/Gezicht/1657"
+     ],
+     "NAAM": [
+      "Utrecht"
+     ],
+     "ONDERGROND": [
+      "onbekend"
+     ],
+     "OPPERV_HA": [
+      "147.6"
+     ],
+     "OPPERV_KM2": [
+      "1.5"
+     ],
+     "type": [
+      "I. De dichte stad"
+     ]
+    },
+    "run": 49159021519
+   }
+  ],
+  "8fa7060f008aa060": [
+   {
+    "returned": 1,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "8e8b8467f00e0865": [
+   {
+    "returned": 0,
+    "read": 0,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "8c6257abf59b7e80": [
+   {
+    "returned": 0,
+    "read": 0,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "ea5f8d6f9aebcc29": [
+   {
+    "returned": null,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "57c249ab7014f1eb": [
+   {
+    "returned": 1,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "dff89fa939732600": [
+   {
+    "returned": 1,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "043582eb571bb87f": [
+   {
+    "returned": 4,
+    "read": 4,
+    "fields_seen": [
+     "BFE_REVERT",
+     "DEPTH",
+     "DEP_REVERT",
+     "DFIRM_ID",
+     "FLD_AR_ID",
+     "FLD_ZONE",
+     "GFID",
+     "GlobalID",
+     "OBJECTID",
+     "SFHA_TF",
+     "SHAPE.STArea()",
+     "SHAPE.STLength()",
+     "SOURCE_CIT",
+     "STATIC_BFE",
+     "STUDY_TYP",
+     "VELOCITY",
+     "VERSION_ID",
+     "ZONE_SUBTY"
+    ],
+    "values_seen": {
+     "BFE_REVERT": [
+      "-9999"
+     ],
+     "DEPTH": [
+      "-9999"
+     ],
+     "DEP_REVERT": [
+      "-9999"
+     ],
+     "DFIRM_ID": [
+      "48201C"
+     ],
+     "FLD_AR_ID": [
+      "48201C_891",
+      "48201C_1790",
+      "48201C_5642",
+      "48201C_9356"
+     ],
+     "FLD_ZONE": [
+      "AE",
+      "X"
+     ],
+     "GFID": [
+      "94211c9e-b3b3-4bed-aebd-20a999043878"
+     ],
+     "GlobalID": [
+      "{9632ED9A-A10C-4C83-AF8E-F42AF9F83357}",
+      "{6397164B-DFDF-423C-9114-27FB6A10C13D}",
+      "{C4474C1C-4CF8-41F1-B849-F040772ADCF6}",
+      "{32E4866D-269C-4696-863B-64769423AC45}"
+     ],
+     "OBJECTID": [
+      "25764078",
+      "25764958",
+      "25773593",
+      "25773855"
+     ],
+     "SFHA_TF": [
+      "T",
+      "F"
+     ],
+     "SHAPE.STArea()": [
+      "0.000009408177730300296",
+      "0.0001502353122245456",
+      "0.00015934600001702532",
+      "0.000035787766228524316"
+     ],
+     "SHAPE.STLength()": [
+      "0.013949947550364926",
+      "0.08482445270270188",
+      "0.1045764205537188",
+      "0.06380169666916462"
+     ],
+     "SOURCE_CIT": [
+      "48201C_LOMC90",
+      "48201C_STUDY1"
+     ],
+     "STATIC_BFE": [
+      "-9999"
+     ],
+     "STUDY_TYP": [
+      "NP"
+     ],
+     "VELOCITY": [
+      "-9999"
+     ],
+     "VERSION_ID": [
+      "1.1.1.0"
+     ],
+     "ZONE_SUBTY": [
+      "0.2 PCT ANNUAL CHANCE FLOOD HAZARD"
+     ]
+    },
+    "run": 49159021519
+   }
+  ],
+  "da21bdced2a4095c": [
+   {
+    "returned": 1,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "77e43826a4a096cb": [
+   {
+    "returned": 1,
+    "read": 1,
+    "fields_seen": [
+     "CurrentYearDesignValue",
+     "CurrentYear_minus1",
+     "CurrentYear_minus2",
+     "CurrentYear_minus3",
+     "CurrentYear_minus4",
+     "CurrentYear_minus5",
+     "CurrentYear_minus6",
+     "CurrentYear_minus7",
+     "CurrentYear_minus8",
+     "CurrentYear_minus9",
+     "area_name",
+     "cdd_effective_date",
+     "cdd_final_citation",
+     "cdd_final_pub_date",
+     "cdd_final_url",
+     "cdd_proposed_citation",
+     "cdd_proposed_pub_date",
+     "cdd_proposed_url",
+     "classification",
+     "classification_citation",
+     "classification_effective_date",
+     "classification_pub_date",
+     "classification_url",
+     "composite_id_with_state",
+     "current_status",
+     "designation_citation",
+     "designation_effective_date",
+     "designation_pub_date",
+     "designation_url",
+     "dv_units",
+     "epa_region",
+     "epa_region_office",
+     "original_dv24",
+     "original_dv_years",
+     "pollutant_name",
+     "state_name",
+     "state_suffix",
+     "statutory_attainment_date"
+    ],
+    "values_seen": {
+     "CurrentYearDesignValue": [
+      "38"
+     ],
+     "CurrentYear_minus1": [
+      "35"
+     ],
+     "CurrentYear_minus2": [
+      "34"
+     ],
+     "CurrentYear_minus3": [
+      "41"
+     ],
+     "CurrentYear_minus4": [
+      "41"
+     ],
+     "CurrentYear_minus5": [
+      "37"
+     ],
+     "CurrentYear_minus6": [
+      "38"
+     ],
+     "CurrentYear_minus7": [
+      "38"
+     ],
+     "CurrentYear_minus8": [
+      "39"
+     ],
+     "CurrentYear_minus9": [
+      "43"
+     ],
+     "area_name": [
+      "Los Angeles-South Coast Air Basin"
+     ],
+     "cdd_effective_date": [
+      "1751544000000"
+     ],
+     "cdd_final_citation": [
+      "90 FR 23443"
+     ],
+     "cdd_final_pub_date": [
+      "1748952000000"
+     ],
+     "cdd_final_url": [
+      "https://www.govinfo.gov/link/fr/90/23443"
+     ],
+     "cdd_proposed_citation": [
+      "89 FR 92873"
+     ],
+     "cdd_proposed_pub_date": [
+      "1732536000000"
+     ],
+     "cdd_proposed_url": [
+      "https://www.govinfo.gov/link/fr/89/92873"
+     ],
+     "classification": [
+      "Serious"
+     ],
+     "classification_citation": [
+      "79 FR 31566"
+     ],
+     "classification_effective_date": [
+      "1455278400000"
+     ],
+     "classification_pub_date": [
+      "1401710400000"
+     ],
+     "classification_url": [
+      "https://www.govinfo.gov/link/fr/79/31566"
+     ],
+     "composite_id_with_state": [
+      "PM-2.5.2006.LA-South_Coast.CA"
+     ],
+     "current_status": [
+      "Nonattainment"
+     ],
+     "designation_citation": [
+      "74 FR 58688"
+     ],
+     "designation_effective_date": [
+      "1260792000000"
+     ],
+     "designation_pub_date": [
+      "1258070400000"
+     ],
+     "designation_url": [
+      "https://www.govinfo.gov/link/fr/74/58688"
+     ],
+     "dv_units": [
+      "µg/m³"
+     ],
+     "epa_region": [
+      "9"
+     ],
+     "epa_region_office": [
+      "San Francisco"
+     ],
+     "original_dv24": [
+      "49"
+     ],
+     "original_dv_years": [
+      "2006-2008"
+     ],
+     "pollutant_name": [
+      "PM-2.5 (2006 Standard)\r\n"
+     ],
+     "state_name": [
+      "California"
+     ],
+     "state_suffix": [
+      "CA"
+     ],
+     "statutory_attainment_date": [
+      "1577793600000"
+     ]
+    },
+    "run": 49159021519
+   }
+  ],
+  "9189980baa488a83": [
+   {
+    "returned": 1,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "aa58c8923bb7c7ef": [
+   {
+    "returned": 0,
+    "read": 0,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
+  ],
+  "dc8913dbf8ce35ba": [
+   {
+    "returned": 1,
+    "read": 0,
+    "answer_cut": true,
+    "fields_seen": [],
+    "values_seen": {},
+    "run": 49159021519
+   }
   ]
  },
  "runs": [
   47762945251,
-  47773964897
+  47773964897,
+  49159021519
  ]
 }

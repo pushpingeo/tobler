@@ -1,6 +1,6 @@
 {
  "schema": "tobler-config/1",
- "about": "Australia: a machine-made draft (configuration step b). Layers keyed by where the data is, from the atlas's Australia records; no practice of its own yet, so every distance is Tobler's default.",
+ "about": "Australia: a machine-made draft (configuration step b). Layers keyed by where the data is, from the atlas's Australia records; practice rows only where Rob chose them from the EIA practice packs (13 Dec), otherwise Tobler's default.",
  "part": "au",
  "country": "Australia",
  "version": "0.1",
@@ -13,7 +13,8 @@
   "table": "au-nl-check-sources-2026-12-05",
   "probe_runs": [
    47762945251,
-   47773964897
+   47773964897,
+   49159021519
   ]
  },
  "regions": {
@@ -33,54 +34,75 @@
  },
  "coverage": {
   "about": "checks that apply to a site on land in Australia (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one) somewhere in the country; by_region counts them for a site in each state, since a state's layer answers only there. A layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
-  "applies": 37,
-  "with_layer": 28,
-  "partly": 4,
+  "applies": 40,
+  "with_layer": 31,
+  "partly": 6,
   "must": 7,
   "must_with_layer": 6,
-  "figure": "28 of 37 checks have a layer; 6 of 7 must-checks; for a site in any one state, 26 to 28 of 37 and 5 to 6 of 7",
+  "figure": "31 of 40 checks have a layer; 6 of 7 must-checks; for a site in any one state, 27 to 31 of 40 and 5 to 6 of 7",
   "by_region": {
    "New South Wales": {
-    "with_layer": 27,
-    "must_with_layer": 5
+    "with_layer": 29,
+    "must_with_layer": 6
    },
    "Victoria": {
-    "with_layer": 28,
+    "with_layer": 31,
     "must_with_layer": 6
    },
    "Queensland": {
-    "with_layer": 26,
+    "with_layer": 27,
     "must_with_layer": 5
    },
    "South Australia": {
-    "with_layer": 26,
+    "with_layer": 27,
     "must_with_layer": 5
    },
    "Western Australia": {
-    "with_layer": 26,
+    "with_layer": 28,
     "must_with_layer": 5
    },
    "Tasmania": {
-    "with_layer": 26,
+    "with_layer": 27,
     "must_with_layer": 5
    },
    "Northern Territory": {
-    "with_layer": 26,
+    "with_layer": 27,
     "must_with_layer": 5
    },
    "Australian Capital Territory": {
-    "with_layer": 26,
+    "with_layer": 27,
     "must_with_layer": 5
    },
    "Other Territories": {
-    "with_layer": 26,
+    "with_layer": 27,
     "must_with_layer": 5
    }
   }
  },
  "regime_note": "Australian practice is set by the EPBC Act referral for matters of national environmental significance plus each state's own regime (effectively eight jurisdictions)",
- "practice": [],
- "practice_about": "No Australian figure is set. Each check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: nitrogen (the NL nitrogen check in place of a 25 km reach) and regime (an optional assessment regime on practice rows). Both are Rob's to decide.",
+ "practice": [
+  {
+   "checks": [
+    "hazards.bushfire-prone"
+   ],
+   "reach_km": {
+    "local": 0,
+    "regional": 0,
+    "global": null
+   },
+   "must": false,
+   "must_in": [
+    "New South Wales",
+    "South Australia"
+   ],
+   "must_in_why": "bush fire prone land is read for the site as law in NSW (EP&A Act s10.3; Planning for Bush Fire Protection) and SA (Planning and Design Code overlays)",
+   "why": "The land the site takes; a must where the documents read the statutory map for the site (3 of 5)",
+   "basis": "reg",
+   "source": "NSW EP&A Act s10.3 and PBP 2019; SA Planning and Design Code (Northern Water EIS); New England Solar and Tomago EISs",
+   "from_pack": "claude/practice-au-2026-12-13.md"
+  }
+ ],
+ "practice_about": "1 Australian practice row, each from the EIA practice packs (13 Dec) and chosen by Rob; every other check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: regime (an optional assessment regime on practice rows).",
  "practice_notes": [
   {
    "check": "bio.ramsar",
@@ -153,6 +175,13 @@
    "taken_from": "Tobler's default",
    "why": "Ground rupture on the fault itself, and shaking near it; a first look, not a seismic hazard assessment.",
    "australian_source": "not looked yet"
+  },
+  {
+   "check": "hazards.bushfire-prone",
+   "reach": "practice",
+   "taken_from": "EIA practice (claude/practice-au-2026-12-13.md)",
+   "why": "The land the site takes; a must where the documents read the statutory map for the site (3 of 5)",
+   "australian_source": "NSW EP&A Act s10.3 and PBP 2019; SA Planning and Design Code (Northern Water EIS); New England Solar and Tomago EISs"
   },
   {
    "check": "material.power-lines",
@@ -360,6 +389,20 @@
    "reach": "Tobler's default",
    "taken_from": "Tobler's default",
    "why": "IFC PS7 and lender work start with whether the land is, or is near, Indigenous Peoples' territory. Indicative only: these are not legal boundaries. Native Land Digital maps the Americas, Australia and New Zealand well, so the check applies there only: elsewhere it would answer \"none\" for land it doesn't map.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "indigenous.native-title",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The land the site takes: whether native title has been determined, is claimed or is under an Indigenous Land Use Agreement, and with whom. These are legal boundaries (National Native Title Tribunal), unlike the indicative territories. Searched over the project area in Australian EIAs (EIA practice, 13 Dec).",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "indigenous.aboriginal-heritage",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Registered Aboriginal places, and areas where cultural heritage is likely (Victoria's sensitivity areas decide whether a Cultural Heritage Management Plan is mandatory). Most states' registers are restricted: those lines say who to ask, and a search there is still needed (EIA practice, 13 Dec: WA's places reported to 2.3 km).",
    "australian_source": "not looked yet"
   }
  ],
@@ -2447,6 +2490,291 @@
     },
     "approved": null
    }
+  ],
+  "indigenous.native-title": [
+   {
+    "id": "au.indigenous.native-title.nntt-determinations",
+    "region": "Australia",
+    "atlas_id": "8fa7060f008aa060",
+    "record": {
+     "title": "Native title determinations (National Native Title Register), Australia",
+     "publisher": "National Native Title Tribunal",
+     "licence": "CC BY 4.0: \"Data is licensed under a Creative Commons Attribution 4.0 International license (CC BY 4.0)\" (NNTT Geospatial Data Model, v2.4, February 2025). Service: \"National Native Title Tribunal, © Commonwealth of Australia\"",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "Name",
+     "code": "Tribunal_ID",
+     "class": "Determination_Type"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-nntt-determinations",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "atlas_terms": "Products using this data should acknowledge the National Native Title Tribunal as the data source. The NNTT says the information is for general information only and \"should not be relied upon in relation to any matters associated with cultural heritage\". Spatial shapes follow the written descriptions where possible."
+    },
+    "evidence": {
+     "probe": "atlas-probe run 49159021519, 2026-12-07",
+     "reads": [
+      {
+       "returned": 1,
+       "read": 0,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {}
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.indigenous.native-title.nntt-claims-register",
+    "region": "Australia",
+    "atlas_id": "8e8b8467f00e0865",
+    "record": {
+     "title": "Register of Native Title Claims, Australia",
+     "publisher": "National Native Title Tribunal",
+     "licence": "CC BY 4.0: \"Data is licensed under a Creative Commons Attribution 4.0 International license (CC BY 4.0)\" (NNTT Geospatial Data Model, v2.4, February 2025). Service: \"National Native Title Tribunal, © Commonwealth of Australia\"",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "Name",
+     "code": "Tribunal_ID",
+     "class": "Status"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-nntt-claims-register",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "atlas_terms": "Products using this data should acknowledge the National Native Title Tribunal as the data source. The NNTT says the information is for general information only and \"should not be relied upon in relation to any matters associated with cultural heritage\". Spatial shapes follow the written descriptions where possible."
+    },
+    "evidence": {
+     "probe": "atlas-probe run 49159021519, 2026-12-07",
+     "reads": [
+      {
+       "returned": 0,
+       "read": 0,
+       "fields_missing": [],
+       "values_seen": {}
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.indigenous.native-title.nntt-iluas",
+    "region": "Australia",
+    "atlas_id": "8c6257abf59b7e80",
+    "record": {
+     "title": "Indigenous Land Use Agreements, Australia",
+     "publisher": "National Native Title Tribunal",
+     "licence": "CC BY 4.0: \"Data is licensed under a Creative Commons Attribution 4.0 International license (CC BY 4.0)\" (NNTT Geospatial Data Model, v2.4, February 2025). Service: \"National Native Title Tribunal, © Commonwealth of Australia\"",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "Name",
+     "code": "Tribunal_ID",
+     "class": "Agreement_Status"
+    },
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-nntt-iluas",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "atlas_terms": "Products using this data should acknowledge the National Native Title Tribunal as the data source. The NNTT says the information is for general information only and \"should not be relied upon in relation to any matters associated with cultural heritage\". Spatial shapes follow the written descriptions where possible."
+    },
+    "evidence": {
+     "probe": "atlas-probe run 49159021519, 2026-12-07",
+     "reads": [
+      {
+       "returned": 0,
+       "read": 0,
+       "fields_missing": [],
+       "values_seen": {}
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "hazards.bushfire-prone": [
+   {
+    "id": "au.hazards.bushfire-prone.nsw-bushfire-prone-land",
+    "region": "New South Wales",
+    "atlas_id": "ea5f8d6f9aebcc29",
+    "record": {
+     "title": "Bush fire prone land, New South Wales",
+     "publisher": "NSW Rural Fire Service",
+     "licence": "Creative Commons Attribution, stated on Data.NSW (NSW Bush Fire Prone Land)",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "d_Category",
+     "code": "Category",
+     "class": "d_Category"
+    },
+    "name_is_label": true,
+    "in": [
+     "New South Wales"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-nsw-bushfire-prone-land",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "the map's categories include the vegetation buffer"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 49159021519, 2026-12-07",
+     "reads": [
+      {
+       "returned": null,
+       "read": 0,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {}
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.hazards.bushfire-prone.vic-bushfire-prone-areas",
+    "region": "Victoria",
+    "atlas_id": "57c249ab7014f1eb",
+    "record": {
+     "title": "Designated bushfire prone areas, Victoria",
+     "publisher": "Victorian Government (Department of Transport and Planning)",
+     "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "lga_name",
+     "code": "plan_number"
+    },
+    "name_is_label": true,
+    "in": [
+     "Victoria"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-vic-bushfire-prone-areas",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 49159021519, 2026-12-07",
+     "reads": [
+      {
+       "returned": 1,
+       "read": 0,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {}
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "au.hazards.bushfire-prone.wa-bushfire-prone-areas",
+    "region": "Western Australia",
+    "atlas_id": "dff89fa939732600",
+    "record": {
+     "title": "Bush fire prone areas (OBRM-026), Western Australia",
+     "publisher": "Government of Western Australia, Department of Fire and Emergency Services",
+     "licence": "Creative Commons Attribution 4.0, stated on DataWA (Bushfire Prone Areas (OBRM-026))",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "designation",
+     "code": "planningarea",
+     "class": "type"
+    },
+    "name_is_label": true,
+    "in": [
+     "Western Australia"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-wa-bushfire-prone-areas",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 49159021519, 2026-12-07",
+     "reads": [
+      {
+       "returned": 1,
+       "read": 0,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {}
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "indigenous.aboriginal-heritage": [
+   {
+    "id": "au.indigenous.aboriginal-heritage.victoria",
+    "region": "Victoria",
+    "atlas_id": "94fa3aef061c3fc8",
+    "record": {
+     "title": "Areas of Aboriginal cultural heritage sensitivity, Victoria",
+     "publisher": "Victorian Government (First Peoples - State Relations)",
+     "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "sensitivity",
+     "code": "vdpid"
+    },
+    "name_is_label": true,
+    "in": [
+     "Victoria"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "au-pack.yaml",
+     "atlas_slug": "au-vic-aboriginal-heritage-sensitivity",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "areas of cultural heritage sensitivity: inside one, a Cultural Heritage Management Plan may be mandatory; Victoria's register of places (VAHR) itself is restricted"
+    },
+    "evidence": null,
+    "approved": null
+   }
   ]
  },
  "gaps": {
@@ -2687,6 +3015,137 @@
      "table": "au-nl-check-sources-2026-12-05"
     }
    }
+  ],
+  "hazards.bushfire-prone": [
+   {
+    "id": "au.hazards.bushfire-prone.not-looked-yet-south-australia",
+    "region": "South Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet (the Planning and Design Code's bushfire hazard overlays, asked of the atlas)",
+    "in": [
+     "South Australia"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   },
+   {
+    "id": "au.hazards.bushfire-prone.not-looked-yet-elsewhere",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet",
+    "in": [
+     "Queensland",
+     "Tasmania",
+     "Northern Territory",
+     "Australian Capital Territory",
+     "Other Territories"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
+  ],
+  "indigenous.aboriginal-heritage": [
+   {
+    "id": "au.indigenous.aboriginal-heritage.restricted-new-south-wales",
+    "region": "New South Wales",
+    "pending": "New South Wales's Aboriginal Heritage Information Management System (AHIMS) isn't open data, so registered sites weren't checked",
+    "restricted": true,
+    "ask": "an AHIMS search (Heritage NSW)",
+    "in": [
+     "New South Wales"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "gap": "restricted",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   },
+   {
+    "id": "au.indigenous.aboriginal-heritage.restricted-tasmania",
+    "region": "Tasmania",
+    "pending": "the Tasmanian Aboriginal Heritage Register isn't open data, so registered sites weren't checked",
+    "restricted": true,
+    "ask": "Aboriginal Heritage Tasmania",
+    "in": [
+     "Tasmania"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "gap": "restricted",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   },
+   {
+    "id": "au.indigenous.aboriginal-heritage.restricted-south-australia",
+    "region": "South Australia",
+    "pending": "South Australia's Register of Aboriginal Sites and Objects isn't open data, so registered sites weren't checked",
+    "restricted": true,
+    "ask": "a register search through Aboriginal Affairs and Reconciliation (AAR)",
+    "in": [
+     "South Australia"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "gap": "restricted",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   },
+   {
+    "id": "au.indigenous.aboriginal-heritage.licence-unconfirmed-western-australia",
+    "region": "Western Australia",
+    "pending": "Western Australia's Aboriginal Cultural Heritage Register is published under DPLH's own terms (non-commercial), so it's held until the licence is confirmed",
+    "ask": "the Aboriginal Heritage Inquiry System (DPLH)",
+    "in": [
+     "Western Australia"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "gap": "licence_unconfirmed",
+    "records": [
+     {
+      "atlas_slug": "au-wa-aboriginal-heritage-register",
+      "atlas_id": "a79dc68d784ed6b8",
+      "title": "Aboriginal Cultural Heritage Register (registered places), Western Australia",
+      "licence_class": "non-commercial"
+     }
+    ],
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   },
+   {
+    "id": "au.indigenous.aboriginal-heritage.not-looked-yet-elsewhere",
+    "region": "Australia",
+    "pending": "Tobler hasn't looked for an Australian source yet",
+    "in": [
+     "Queensland",
+     "Northern Territory",
+     "Australian Capital Territory",
+     "Other Territories"
+    ],
+    "countries": [
+     "Australia"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
   ]
  },
  "gap_kinds": {
@@ -2694,7 +3153,8 @@
   "no_source_found": "looked: no published source found (not_published where it isn't published as data at all)",
   "licence_unconfirmed": "a source exists, but its licence isn't confirmed for commercial use; held until it is",
   "download_only": "published as a download only; hosting it is Rob's call",
-  "meaning_differs": "a source exists but measures something else; see candidates"
+  "meaning_differs": "a source exists but measures something else; see candidates",
+  "restricted": "a register exists but isn't open: not checked, and the line says who to ask (EIA practice, 13 Dec)"
  },
  "not_here": {
   "bio.ancient-woodland": "a UK inventory",
@@ -2711,105 +3171,6 @@
   "ground.gb-land-use": "Great Britain only"
  },
  "candidates": [
-  {
-   "id": "au.native-title",
-   "label": "Native title: determinations, claims and land use agreements",
-   "answer": "count_by_band",
-   "records": [
-    {
-     "atlas_slug": "au-nntt-determinations",
-     "atlas_id": "8fa7060f008aa060",
-     "title": "Native title determinations (National Native Title Register), Australia",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "au-nntt-determination-outcomes",
-     "atlas_id": "f64cc3f15f3d5ccf",
-     "title": "Native title determination outcomes, Australia",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "au-nntt-claims-register",
-     "atlas_id": "8e8b8467f00e0865",
-     "title": "Register of Native Title Claims, Australia",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "au-nntt-applications-schedule",
-     "atlas_id": "a4ccc0c74f6aafd7",
-     "title": "Schedule of native title determination applications, Australia",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "au-nntt-iluas",
-     "atlas_id": "8c6257abf59b7e80",
-     "title": "Indigenous Land Use Agreements, Australia",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "au-nntt-rntbcs",
-     "atlas_id": "f32bb82f084dbb6b",
-     "title": "Registered Native Title Bodies Corporate (prescribed bodies corporate), Australia",
-     "licence_class": "open"
-    }
-   ],
-   "why": "whether native title exists, is claimed or is under an agreement, and who holds it; the Tribunal says it isn't for cultural heritage matters",
-   "runs": false
-  },
-  {
-   "id": "au.aboriginal-heritage",
-   "label": "Aboriginal cultural heritage",
-   "answer": "inside",
-   "records": [
-    {
-     "atlas_slug": "au-vic-aboriginal-heritage-sensitivity",
-     "atlas_id": "94fa3aef061c3fc8",
-     "title": "Areas of Aboriginal cultural heritage sensitivity, Victoria",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "au-vic-registered-aboriginal-parties",
-     "atlas_id": "db9039ba8a64b753",
-     "title": "Registered Aboriginal Parties (appointed areas), Victoria",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "au-wa-aboriginal-heritage-register",
-     "atlas_id": "a79dc68d784ed6b8",
-     "title": "Aboriginal Cultural Heritage Register (registered places), Western Australia",
-     "licence_class": "non-commercial"
-    }
-   ],
-   "why": "Victoria's sensitivity areas decide whether a Cultural Heritage Management Plan is mandatory; WA's register is under custom terms (not open) and flags restricted places",
-   "runs": false
-  },
-  {
-   "id": "au.bushfire",
-   "label": "Bushfire prone land",
-   "answer": "inside",
-   "records": [
-    {
-     "atlas_slug": "au-nsw-bushfire-prone-land",
-     "atlas_id": "ea5f8d6f9aebcc29",
-     "title": "Bush fire prone land, New South Wales",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "au-vic-bushfire-prone-areas",
-     "atlas_id": "57c249ab7014f1eb",
-     "title": "Designated bushfire prone areas, Victoria",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "au-wa-bushfire-prone-areas",
-     "atlas_id": "dff89fa939732600",
-     "title": "Bush fire prone areas (OBRM-026), Western Australia",
-     "licence_class": "open"
-    }
-   ],
-   "why": "state layers only (needs state outlines); Queensland's and South Australia's not found as services",
-   "runs": false
-  },
   {
    "id": "au.threatened-species",
    "label": "Listed threatened and migratory species that may occur",
@@ -2951,6 +3312,12 @@
    "check": "hazards.active-faults",
    "must": false,
    "state": "wider layer"
+  },
+  {
+   "check": "hazards.bushfire-prone",
+   "must": false,
+   "state": "layer",
+   "partly": true
   },
   {
    "check": "material.marpol-special-areas",
@@ -3147,6 +3514,17 @@
    "check": "indigenous.territories",
    "must": false,
    "state": "wider layer"
+  },
+  {
+   "check": "indigenous.native-title",
+   "must": false,
+   "state": "layer"
+  },
+  {
+   "check": "indigenous.aboriginal-heritage",
+   "must": false,
+   "state": "layer",
+   "partly": true
   }
  ]
 }

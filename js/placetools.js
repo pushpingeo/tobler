@@ -351,7 +351,7 @@ function assetQuestion(name, settled, guess) {
 
 export function createPlaceTools(host) {
   // The person's licence settings, for every catalogue search (Esri MLA and non-commercial data are off by default).
-  const allowed = () => ({ esri: !!host.esriLicence?.(), nonCommercial: !!host.nonCommercial?.() });
+  const allowed = () => ({ esri: !!host.esriLicence?.(), nonCommercial: !!host.nonCommercial?.(), shareAlike: host.shareAlike?.() !== false });
   const cands = new Map();
   // Candidates count from C1 in a conversation; a host that keeps candidates between separate calls (MCP, where each
   // call builds the tools afresh) says where to carry on counting, so a new C id never overwrites a kept one.
@@ -1050,6 +1050,7 @@ export function createPlaceTools(host) {
     get geodesyPractice() { return host.geodesyPractice || undefined; },
     esriLicence: () => !!host.esriLicence?.(),
     nonCommercial: () => !!host.nonCommercial?.(),
+    shareAlike: () => host.shareAlike?.() !== false,
     resolve,
     area: (ref) => catalogueArea(ref, null),
     keep: (c) => keep(c),

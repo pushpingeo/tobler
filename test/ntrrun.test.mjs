@@ -505,6 +505,18 @@ await test("out-of-date runs: undoing the edit clears it, a deleted site says so
   assert.equal(slim.replaces.run, "R0");
 });
 
+// FEMA's NFHL fills every community it maps (zone X included), so nothing at all in reach means no digital flood map
+// there: "not checked", never "none" (EIA practice, 13 Dec). The fake atlas answers every catalogue layer with nothing.
+await test("US flood zones: an NFHL answer with nothing in reach is not checked, with the reason", async () => {
+  const hou = { name: "Houston lot", feature: G.squareAround([-95.39, 29.71], 4, 0), origin: { method: "drawn" } };
+  const d = chooseAsset(table, { asset_type: "solar", offshore: false, area_km2: 0.16, countries: ["United States of America"] });
+  const rec = await runScreening({ host: host(), site: hou, asset: d, skill, callClaude: scriptedModel([final("Nothing to flag.")]), inputs: { asset_type: "solar", asset_label: "solar farm" } });
+  const fz = (rec.tobler_run.checks || rec.tobler_run.checked).find((c) => c.id === "water.flood-zones");
+  assert.equal(fz.state, "not_checked");
+  assert.match(fz.why, /No digital FEMA flood map here/);
+  assert.equal(fz.must, true);
+});
+
 await test("a sealed run has no tools to call, and a missing JSON block is reported, not hidden", async () => {
   // A model that tries a tool anyway gets nothing run: no tools are offered and none is carried out.
   const model = scriptedModel([toolTurn(use("x", "make_place", { anchor: "Area 1", shape: "circle", radius_km: 5, words: "x", match: "none", reason: "x" })), final("I looked but couldn't finish.")]);

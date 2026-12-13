@@ -691,6 +691,42 @@
    ]
   },
   {
+   "id": "air.us-nonattainment",
+   "topic": "air-climate",
+   "label": "Air quality nonattainment and maintenance areas (EPA)",
+   "search": [
+    "nonattainment",
+    "air quality designation",
+    "green book"
+   ],
+   "answer": "inside",
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "The land the site takes: in a nonattainment or maintenance area, new emission sources face stricter permitting (New Source Review) and federal actions need a General Conformity review (Clean Air Act). Read in 3 of 5 federal EIAs (EIA practice, 13 Dec)."
+   },
+   "applies": {
+    "setting": "land",
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "countries": [
+     "United States of America",
+     "United States"
+    ]
+   },
+   "bound_in": [
+    "us"
+   ]
+  },
+  {
    "id": "hazards.coal-mining",
    "topic": "hazards",
    "label": "Coal mining: development high risk area",
@@ -752,6 +788,40 @@
    },
    "bound_in": [
     "world"
+   ]
+  },
+  {
+   "id": "hazards.bushfire-prone",
+   "topic": "hazards",
+   "label": "Bush fire prone land",
+   "search": [
+    "bushfire",
+    "bush fire prone"
+   ],
+   "answer": "inside",
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "The land the site takes: bush fire prone land is a statutory map in most Australian states, and development on it must meet the state's bushfire protection rules (NSW Planning for Bush Fire Protection; SA Planning and Design Code). NSW's map includes the vegetation buffer."
+   },
+   "applies": {
+    "setting": "land",
+    "where": [
+     112,
+     -44.5,
+     154.5,
+     -9
+    ],
+    "countries": [
+     "Australia"
+    ]
+   },
+   "bound_in": [
+    "au"
    ]
   },
   {
@@ -1551,18 +1621,28 @@
    },
    "applies": {
     "setting": "land_or_coast",
-    "where": [
-     -14,
-     49.8,
-     2.5,
-     61
-    ],
     "countries": [
-     "United Kingdom"
+     "United Kingdom",
+     "Netherlands"
+    ],
+    "where_any": [
+     [
+      -14,
+      49.8,
+      2.5,
+      61
+     ],
+     [
+      3,
+      50.7,
+      7.3,
+      53.7
+     ]
     ]
    },
    "bound_in": [
-    "uk"
+    "uk",
+    "nl"
    ]
   },
   {
@@ -1819,7 +1899,9 @@
     "countries": [
      "United Kingdom",
      "Netherlands",
-     "Australia"
+     "Australia",
+     "United States of America",
+     "United States"
     ],
     "where_any": [
      [
@@ -1839,21 +1921,66 @@
       -44.5,
       154.5,
       -9
+     ],
+     [
+      -180,
+      13,
+      -60,
+      72
      ]
     ]
    },
    "bound_in": [
     "uk",
     "nl",
-    "au"
+    "au",
+    "us"
    ],
    "class_order": [
     "Flood Zone 3",
     "River, medium",
     "Coastal, medium",
+    "1% annual chance (FEMA Special Flood Hazard Area)",
     "Flood Zone 2",
     "River, low",
-    "Coastal, low"
+    "Coastal, low",
+    "0.2% annual chance (FEMA)"
+   ]
+  },
+  {
+   "id": "water.flood-defences",
+   "topic": "water",
+   "label": "Flood defences and their protection zones",
+   "search": [
+    "dike",
+    "dyke",
+    "flood defence",
+    "waterkering"
+   ],
+   "answer": "count_by_band",
+   "default": {
+    "reach_km": {
+     "local": 0.1,
+     "regional": 0.25,
+     "global": null
+    },
+    "must": false,
+    "why": "Building on or near a flood defence is restricted (the water board's keur and its protection zones); dike zones constrained siting in Dutch EIAs (EIA practice, 13 Dec)."
+   },
+   "applies": {
+    "setting": "land_or_coast",
+    "where": [
+     3,
+     50.7,
+     7.3,
+     53.7
+    ],
+    "countries": [
+     "Netherlands"
+    ]
+   },
+   "bound_in": [
+    "nl"
    ]
   },
   {
@@ -2769,6 +2896,75 @@
    },
    "bound_in": [
     "world"
+   ]
+  },
+  {
+   "id": "indigenous.native-title",
+   "topic": "indigenous",
+   "label": "Native title: determinations, claims and land use agreements",
+   "search": [
+    "native title",
+    "indigenous land use agreement"
+   ],
+   "answer": "inside",
+   "default": {
+    "reach_km": {
+     "local": 0,
+     "regional": 0,
+     "global": null
+    },
+    "must": false,
+    "why": "The land the site takes: whether native title has been determined, is claimed or is under an Indigenous Land Use Agreement, and with whom. These are legal boundaries (National Native Title Tribunal), unlike the indicative territories. Searched over the project area in Australian EIAs (EIA practice, 13 Dec)."
+   },
+   "applies": {
+    "setting": "land",
+    "where": [
+     112,
+     -44.5,
+     154.5,
+     -9
+    ],
+    "countries": [
+     "Australia"
+    ]
+   },
+   "bound_in": [
+    "au"
+   ]
+  },
+  {
+   "id": "indigenous.aboriginal-heritage",
+   "topic": "indigenous",
+   "label": "Aboriginal cultural heritage: registered places and sensitive areas",
+   "search": [
+    "aboriginal heritage",
+    "aboriginal sites",
+    "cultural heritage"
+   ],
+   "answer": "count_by_band",
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 2.5,
+     "global": null
+    },
+    "must": false,
+    "why": "Registered Aboriginal places, and areas where cultural heritage is likely (Victoria's sensitivity areas decide whether a Cultural Heritage Management Plan is mandatory). Most states' registers are restricted: those lines say who to ask, and a search there is still needed (EIA practice, 13 Dec: WA's places reported to 2.3 km)."
+   },
+   "applies": {
+    "setting": "land",
+    "where": [
+     112,
+     -44.5,
+     154.5,
+     -9
+    ],
+    "countries": [
+     "Australia"
+    ]
+   },
+   "bound_in": [
+    "au"
    ]
   }
  ],

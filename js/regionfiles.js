@@ -6,4 +6,6 @@ export const REGION_FILES = [
   { layer: "uk-areas", country: "United Kingdom", window: [-14, 49, 3.5, 61.5], label: "UK nation and council outlines" },
   { layer: "nl-areas", country: "Netherlands", window: [2.5, 50.5, 7.5, 54], label: "Dutch province outlines" },
   { layer: "au-areas", country: "Australia", window: [108, -48, 160, -8], label: "Australian state and territory outlines" },
+  // The fifty states and DC (Census, 13 Dec): state practice and state layers (California's CEQA questions, state habitat).
+  { layer: "us-areas", country: "United States of America", window: [-180, 17, -64, 72], label: "US state outlines" },
 ];

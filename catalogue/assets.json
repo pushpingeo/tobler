@@ -125,7 +125,10 @@
           "not_extended": "Listed buildings stay at the check's own reach: towns have hundreds, and the layer's fetch limit would undercount them." },
         { "checks": ["bio.spa"], "to_km": 20,
           "why": "Special Protection Areas for wintering geese and other wide-ranging birds: functional linkage to wind farms",
-          "source": "scoping reports for Whitelee (p.69) and Hare Hill (pp.60–63) (claude/research-reach-evidence.md)" }
+          "source": "scoping reports for Whitelee (p.69) and Hare Hill (pp.60–63) (claude/research-reach-evidence.md)" },
+        { "checks": ["community.homes"], "to_km": 3.2, "countries": ["United States of America"],
+          "why": "homes within 2 miles for wind turbine noise, as US wind EIAs assess it",
+          "source": "Silver Maple wind application, Maine (us-s-2, s05 pp.35, 40: residences modelled within 2 mi), EIA practice pack claude/practice-us-states-2026-12-13.md, 13 Dec 2026; one document", "basis": "case" }
       ],
       "effects": [
         { "by": "sight", "source": "NatureScot (SNH), Visual Representation of Wind Farms v2.2 (2017)" },

@@ -284,11 +284,11 @@ export const kindOf = (plan, src = {}) => src.kind || plan?.check?.kind || "item
 
 // Short reason for one source, for the partly-checked note: "Natural England: didn't answer".
 // A licence reason in the words that fit any dataset (the tool's own wording names WDPA as its example).
-const plainWhy = (t) => (/non-commercial/i.test(t || "") ? "non-commercial licence: off unless switched on in Settings" : /Master License/i.test(t || "") ? "Esri licence: off unless you hold one (Settings)" : t);
+const plainWhy = (t) => (/non-commercial/i.test(t || "") ? "non-commercial licence: off unless switched on in Settings" : /share-alike/i.test(t || "") ? "share-alike licence: switched off in Settings" : /Master License/i.test(t || "") ? "Esri licence: off unless you hold one (Settings)" : t);
 const firstSentence = (t) => String(plainWhy(t) || "").split(/(?<=(?:\w{2}|\))\.)\s+(?=[A-Z])/)[0].slice(0, 200);
 const whoOf = (x) => String(x.source?.label || x.source?.record?.publisher || x.source?.region || "a source").replace(/\s*\([^)]*\)\s*$/, "");
 // What happened to a source that didn't answer, in a few words; the full reason is in the gaps list.
-const shortWhy = (a) => (a.source.not_published ? "isn't published as GIS data" : a.source.pending || a.not_in_copy ? "isn't in Tobler's data yet" : /licen[cs]e|non-commercial|Master License/i.test(a.not_checked || "") ? "is left out (licence)" : "didn't answer");
+const shortWhy = (a) => (a.source.restricted ? "is a restricted register" : a.source.not_published ? "isn't published as GIS data" : a.source.pending || a.not_in_copy ? "isn't in Tobler's data yet" : /licen[cs]e|non-commercial|Master License|share-alike/i.test(a.not_checked || "") ? "is left out (licence)" : "didn't answer");
 
 // A count or inside check from every source that covers it. answers: one per source,
 // { source, features?: [{ name, distance_km, around_site, extra }], meta?: { dataset, publisher, licence, checked_at,
