@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~10:45): a screen's zoom keeps the site in sight (Rob, 10:01: Kimber village went to a regional view)
+- Fitting to a run's findings (`showRunOnMap`, and "show these" from the analyst, `showFindings`) goes out no further
+  than one zoom level below the zoom that fits the site (`siteFloorZoom`, `fitAroundSite` in `js/ws/map.js`): the site
+  then fills about a quarter of the visible map, at any site size. A point site counts as 200 m across. When the
+  findings' box needs more, the view centres on the site at that zoom (the floor wins over the fit's maxZoom of 13; a
+  150 m site lands at about 16). Not changed: a check's own "show on the map" and a flag's feature, where the person
+  asked to see those features. Found on the way: `easeTo`'s `padding` becomes the map's standing padding in MapLibre,
+  so a one-off `offset` centres it instead. Check: `scripts/browser-sitezoom.mjs` (6 of 6).
+
 ## 13 Dec 2026 (~10:15): the tools menu and mode chips, a prototype behind ?modes=1 (Rob, 09:32 and 09:36)
 - Rob: type-ahead doesn't fire once the place is inside a sentence; could tools and skills be picked from a menu, with
   a chip showing what's active (as in VS Code)? Design and a cold-eyes UX review, with what changed because of it:
