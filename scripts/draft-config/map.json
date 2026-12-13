@@ -116,7 +116,7 @@
               "kind": "no_source_found",
               "not_published": true,
               "text": "national archaeology isn't published as data: the AMK hasn't been kept up since 2014 and has no service",
-              "ask": "the municipality's archaeology map"
+              "ask": "the municipality's archaeology map, or Archis (the RCE's archaeology register, for registered users)"
             }
           ],
           "layers": [
@@ -383,6 +383,56 @@
               "name_is_label": true
             }
           ]
+        },
+        "water.flood-defences": {
+          "layers": [
+            {
+              "record": "nl-primary-flood-defences-norms",
+              "fields": {
+                "code": "TRAJECT_ID",
+                "keep": [
+                  "NORM_OG"
+                ]
+              },
+              "note": "primary defences by dike section, with their legal standard"
+            },
+            {
+              "record": "nl-regional-flood-defences",
+              "fields": {
+                "class": "beheerder",
+                "keep": [
+                  "norm"
+                ]
+              }
+            },
+            {
+              "record": "nl-waterboards-protection-zones",
+              "fields": {
+                "code": "code",
+                "class": "zoneringtype"
+              },
+              "note": "the water boards' protection zones (keur): CC BY-SA 4.0, share-alike"
+            }
+          ]
+        },
+        "heritage.conservation-areas": {
+          "layers": [
+            {
+              "record": "nl-rce-protected-townscapes",
+              "fields": {
+                "name": "NAAM",
+                "code": "BRON_ID",
+                "class": "JURSTATUS"
+              }
+            }
+          ],
+          "gaps": [
+            {
+              "kind": "no_source_found",
+              "text": "municipal townscapes (gemeentelijke beschermde gezichten) aren't published nationally",
+              "ask": "the municipality's omgevingsplan"
+            }
+          ]
         }
       },
       "not_here": {
@@ -419,28 +469,6 @@
             "nl-ror3-flood-depth-t10000"
           ],
           "why": "depth bands per scenario, not likelihood zones (design E); many small polygons (10,271 in a 7 km box), so read near the site only"
-        },
-        {
-          "id": "nl.flood-defences",
-          "label": "Flood defences and their protection zones",
-          "answer": "count_by_band",
-          "records": [
-            "nl-primary-flood-defences-norms",
-            "nl-regional-flood-defences",
-            "nl-waterboards-flood-defences",
-            "nl-waterboards-protection-zones",
-            "nl-rws-primary-defence-protection-zone"
-          ],
-          "why": "building near a dike is restricted (keur); the water boards' layers are CC BY-SA 4.0 (share-alike)"
-        },
-        {
-          "id": "nl.townscapes",
-          "label": "Protected town- and villagescapes",
-          "answer": "count_by_band",
-          "records": [
-            "nl-rce-protected-townscapes"
-          ],
-          "why": "the national conservation areas; no UK check holds them"
         },
         {
           "id": "nl.meadow-birds",
@@ -1001,6 +1029,155 @@
               }
             }
           ]
+        },
+        "indigenous.native-title": {
+          "layers": [
+            {
+              "record": "au-nntt-determinations",
+              "fields": {
+                "name": "Name",
+                "code": "Tribunal_ID",
+                "class": "Determination_Type"
+              }
+            },
+            {
+              "record": "au-nntt-claims-register",
+              "fields": {
+                "name": "Name",
+                "code": "Tribunal_ID",
+                "class": "Status"
+              }
+            },
+            {
+              "record": "au-nntt-iluas",
+              "fields": {
+                "name": "Name",
+                "code": "Tribunal_ID",
+                "class": "Agreement_Status"
+              }
+            }
+          ]
+        },
+        "hazards.bushfire-prone": {
+          "layers": [
+            {
+              "record": "au-nsw-bushfire-prone-land",
+              "in": [
+                "New South Wales"
+              ],
+              "fields": {
+                "name": "d_Category",
+                "code": "Category",
+                "class": "d_Category"
+              },
+              "name_is_label": true,
+              "note": "the map's categories include the vegetation buffer"
+            },
+            {
+              "record": "au-vic-bushfire-prone-areas",
+              "in": [
+                "Victoria"
+              ],
+              "fields": {
+                "name": "lga_name",
+                "code": "plan_number"
+              },
+              "name_is_label": true
+            },
+            {
+              "record": "au-wa-bushfire-prone-areas",
+              "in": [
+                "Western Australia"
+              ],
+              "fields": {
+                "name": "designation",
+                "code": "planningarea",
+                "class": "type"
+              },
+              "name_is_label": true
+            }
+          ],
+          "gaps": [
+            {
+              "kind": "not_looked_yet",
+              "in": [
+                "South Australia"
+              ],
+              "also": "the Planning and Design Code's bushfire hazard overlays, asked of the atlas"
+            },
+            {
+              "kind": "not_looked_yet",
+              "not_in": [
+                "New South Wales",
+                "Victoria",
+                "Western Australia",
+                "South Australia"
+              ]
+            }
+          ]
+        },
+        "indigenous.aboriginal-heritage": {
+          "layers": [
+            {
+              "record": "au-vic-aboriginal-heritage-sensitivity",
+              "in": [
+                "Victoria"
+              ],
+              "fields": {
+                "name": "sensitivity",
+                "code": "vdpid"
+              },
+              "name_is_label": true,
+              "note": "areas of cultural heritage sensitivity: inside one, a Cultural Heritage Management Plan may be mandatory; Victoria's register of places (VAHR) itself is restricted"
+            }
+          ],
+          "gaps": [
+            {
+              "kind": "restricted",
+              "in": [
+                "New South Wales"
+              ],
+              "text": "New South Wales's Aboriginal Heritage Information Management System (AHIMS) isn't open data, so registered sites weren't checked",
+              "ask": "an AHIMS search (Heritage NSW)"
+            },
+            {
+              "kind": "restricted",
+              "in": [
+                "Tasmania"
+              ],
+              "text": "the Tasmanian Aboriginal Heritage Register isn't open data, so registered sites weren't checked",
+              "ask": "Aboriginal Heritage Tasmania"
+            },
+            {
+              "kind": "restricted",
+              "in": [
+                "South Australia"
+              ],
+              "text": "South Australia's Register of Aboriginal Sites and Objects isn't open data, so registered sites weren't checked",
+              "ask": "a register search through Aboriginal Affairs and Reconciliation (AAR)"
+            },
+            {
+              "kind": "licence_unconfirmed",
+              "in": [
+                "Western Australia"
+              ],
+              "records": [
+                "au-wa-aboriginal-heritage-register"
+              ],
+              "text": "Western Australia's Aboriginal Cultural Heritage Register is published under DPLH's own terms (non-commercial), so it's held until the licence is confirmed",
+              "ask": "the Aboriginal Heritage Inquiry System (DPLH)"
+            },
+            {
+              "kind": "not_looked_yet",
+              "not_in": [
+                "New South Wales",
+                "Tasmania",
+                "South Australia",
+                "Western Australia",
+                "Victoria"
+              ]
+            }
+          ]
         }
       },
       "not_here": {
@@ -1018,42 +1195,6 @@
         "ground.gb-land-use": "Great Britain only"
       },
       "candidates": [
-        {
-          "id": "au.native-title",
-          "label": "Native title: determinations, claims and land use agreements",
-          "answer": "count_by_band",
-          "records": [
-            "au-nntt-determinations",
-            "au-nntt-determination-outcomes",
-            "au-nntt-claims-register",
-            "au-nntt-applications-schedule",
-            "au-nntt-iluas",
-            "au-nntt-rntbcs"
-          ],
-          "why": "whether native title exists, is claimed or is under an agreement, and who holds it; the Tribunal says it isn't for cultural heritage matters"
-        },
-        {
-          "id": "au.aboriginal-heritage",
-          "label": "Aboriginal cultural heritage",
-          "answer": "inside",
-          "records": [
-            "au-vic-aboriginal-heritage-sensitivity",
-            "au-vic-registered-aboriginal-parties",
-            "au-wa-aboriginal-heritage-register"
-          ],
-          "why": "Victoria's sensitivity areas decide whether a Cultural Heritage Management Plan is mandatory; WA's register is under custom terms (not open) and flags restricted places"
-        },
-        {
-          "id": "au.bushfire",
-          "label": "Bushfire prone land",
-          "answer": "inside",
-          "records": [
-            "au-nsw-bushfire-prone-land",
-            "au-vic-bushfire-prone-areas",
-            "au-wa-bushfire-prone-areas"
-          ],
-          "why": "state layers only (needs state outlines); Queensland's and South Australia's not found as services"
-        },
         {
           "id": "au.threatened-species",
           "label": "Listed threatened and migratory species that may occur",
@@ -1090,6 +1231,23 @@
             "australia-ga-dem-1-second"
           ],
           "why": "values at a point; the elevation tool would need to read them"
+        }
+      ],
+      "practice": [
+        {
+          "checks": [
+            "hazards.bushfire-prone"
+          ],
+          "must": false,
+          "must_in": [
+            "New South Wales",
+            "South Australia"
+          ],
+          "must_in_why": "bush fire prone land is read for the site as law in NSW (EP&A Act s10.3; Planning for Bush Fire Protection) and SA (Planning and Design Code overlays)",
+          "why": "The land the site takes; a must where the documents read the statutory map for the site (3 of 5)",
+          "basis": "reg",
+          "source": "NSW EP&A Act s10.3 and PBP 2019; SA Planning and Design Code (Northern Water EIS); New England Solar and Tomago EISs",
+          "from_pack": "claude/practice-au-2026-12-13.md"
         }
       ]
     }

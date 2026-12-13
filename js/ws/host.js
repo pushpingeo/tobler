@@ -74,6 +74,8 @@ export function initHost() {
     esriLicence: () => store.get("esriLicence") === "yes",
     // Non-commercial data (e.g. WDPA): off by default; on only for people whose use allows it (Rob, 18 Nov).
     nonCommercial: () => store.get("nonCommercial") === "yes",
+    // Share-alike data (CC BY-SA): on by default; off for people who can't share what they make on the same terms (Rob, 13 Dec).
+    shareAlike: () => store.get("shareAlike") !== "no",
     // Count the same shape from two layers once in the checks: on by default (Rob, 24 Nov).
     mergeShapes: () => store.get("mergeShapes") !== "no",
     // The analyst (Rob, 9 Dec): off makes a screen the checks alone, with no model call (a demonstration of what the

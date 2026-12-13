@@ -1,11 +1,73 @@
 {
  "schema": "tobler-config/1",
- "about": "Layers covering the United States. No practice yet: US checks use Tobler's default.",
+ "about": "Layers covering the United States, and US practice (EIA practice, 13 Dec 2026: from 10 EISs, EAs and EIRs read with page citations, claude/practice-us-federal-2026-12-13.md and claude/practice-us-states-2026-12-13.md in the claude.ai project). Practice is keyed by where the site is; a row with must_in is a must only in those states, matched on the Census outlines (data/ref/us-areas.json).",
  "part": "us",
- "version": "1",
+ "country": "United States of America",
+ "version": "2",
  "status": "draft",
  "how": "never evaluated",
- "practice": [],
+ "practice": [
+  {
+   "checks": [
+    "ground.us-superfund"
+   ],
+   "reach_km": {
+    "local": 1.6,
+    "regional": 1.6,
+    "global": null
+   },
+   "must": false,
+   "why": "Superfund (NPL) sites within 1 mile: the ASTM E1527-21 Phase I search distance for the National Priorities List",
+   "basis": "prof",
+   "source": "ASTM E1527-21 (40 CFR 312, All Appropriate Inquiries); used in 2 of 5 federal EIAs (EIA practice pack, us-federal, 13 Dec 2026)"
+  },
+  {
+   "checks": [
+    "ground.us-cleanup"
+   ],
+   "reach_km": {
+    "local": 0.8,
+    "regional": 1.6,
+    "global": null
+   },
+   "must": false,
+   "why": "Brownfields and RCRA treatment, storage and disposal sites to half a mile, RCRA corrective action to 1 mile: the ASTM E1527-21 Phase I search distances",
+   "basis": "prof",
+   "source": "ASTM E1527-21 (40 CFR 312, All Appropriate Inquiries); EIA practice pack, us-federal, 13 Dec 2026"
+  },
+  {
+   "checks": [
+    "community.homes"
+   ],
+   "reach_km": {
+    "local": 0.8,
+    "regional": 2,
+    "global": null
+   },
+   "must": false,
+   "why": "Homes within half a mile: the distance US EIAs use for residential receptors (2 of 5 federal documents); wind noise further out is the asset's, not this row's",
+   "basis": "case",
+   "source": "EIA practice pack, us-federal, 13 Dec 2026"
+  },
+  {
+   "checks": [
+    "community.schools"
+   ],
+   "reach_km": {
+    "local": 1,
+    "regional": 2,
+    "global": null
+   },
+   "must": false,
+   "must_in": [
+    "California"
+   ],
+   "must_in_why": "CEQA Appendix G asks whether a project emits or handles hazardous materials within a quarter mile of a school; the report's quarter-mile band answers it",
+   "why": "Sensitive receptors for noise, air quality and construction traffic; Tobler's 1 km search kept (Rob, 13 Dec), a must in California",
+   "basis": "reg",
+   "source": "CEQA Guidelines Appendix G, IX(c); Key Energy Storage draft EIR (EIA practice pack, us-states, 13 Dec 2026)"
+  }
+ ],
  "bindings": {
   "bio.us-critical-habitat": [
    {
@@ -204,6 +266,295 @@
      "code": "HANDLER_ID"
     },
     "partial": "RCRA boundaries for EPA Regions 1, 3, 4, 7 and 10 only",
+    "role": "primary"
+   }
+  ],
+  "water.flood-zones": [
+   {
+    "id": "us.water.flood-zones.united-states",
+    "region": "United States",
+    "atlas_id": "043582eb571bb87f",
+    "record": {
+     "title": "Flood hazard zones, National Flood Hazard Layer (FEMA)",
+     "publisher": "Federal Emergency Management Agency (FEMA)",
+     "licence": "US federal government work: public domain in the US (inferred, 17 U.S.C. §105; not stated by the publisher)",
+     "as_of": "2026-12-13"
+    },
+    "fields": {
+     "class": "FLD_ZONE",
+     "keep": [
+      "ZONE_SUBTY"
+     ]
+    },
+    "classes": {
+     "A": "1% annual chance (FEMA Special Flood Hazard Area)",
+     "AE": "1% annual chance (FEMA Special Flood Hazard Area)",
+     "AH": "1% annual chance (FEMA Special Flood Hazard Area)",
+     "AO": "1% annual chance (FEMA Special Flood Hazard Area)",
+     "AR": "1% annual chance (FEMA Special Flood Hazard Area)",
+     "A99": "1% annual chance (FEMA Special Flood Hazard Area)",
+     "V": "1% annual chance (FEMA Special Flood Hazard Area)",
+     "VE": "1% annual chance (FEMA Special Flood Hazard Area)"
+    },
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "fills_coverage": "No digital FEMA flood map here: the NFHL covers only communities with digital Flood Insurance Rate Maps, and holds nothing for this area. Older paper maps may apply",
+    "no_data": {
+     "field": "FLD_ZONE",
+     "value": "D"
+    },
+    "dense": true,
+    "role": "primary"
+   },
+   {
+    "id": "us.water.flood-zones.united-states-0-2-pct",
+    "region": "United States",
+    "atlas_id": "043582eb571bb87f",
+    "record": {
+     "title": "Flood hazard zones, National Flood Hazard Layer (FEMA)",
+     "publisher": "Federal Emergency Management Agency (FEMA)",
+     "licence": "US federal government work: public domain in the US (inferred, 17 U.S.C. §105; not stated by the publisher)",
+     "as_of": "2026-12-13"
+    },
+    "fields": {
+     "class": "ZONE_SUBTY"
+    },
+    "classes": {
+     "0.2 PCT ANNUAL CHANCE FLOOD HAZARD": "0.2% annual chance (FEMA)",
+     "0.2 PCT ANNUAL CHANCE FLOOD HAZARD CONTAINED IN CHANNEL": "0.2% annual chance (FEMA)",
+     "0.2 PCT ANNUAL CHANCE FLOOD HAZARD IN COMBINED RIVERINE AND COASTAL ZONE": "0.2% annual chance (FEMA)"
+    },
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "dense": true,
+    "role": "primary"
+   }
+  ],
+  "air.us-nonattainment": [
+   {
+    "id": "us.air.us-nonattainment.ozone-2015",
+    "region": "United States",
+    "atlas_id": "a83dc70f27dfe083",
+    "record": {
+     "title": "Air quality nonattainment and maintenance areas: 8-hour ozone, 2015 standard (EPA Green Book)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work)",
+     "as_of": "2026-12-13"
+    },
+    "fields": {
+     "name": "area_name",
+     "code": "composite_id_with_state",
+     "class": "current_status",
+     "keep": [
+      "classification"
+     ]
+    },
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "us.air.us-nonattainment.ozone-2008",
+    "region": "United States",
+    "atlas_id": "da21bdced2a4095c",
+    "record": {
+     "title": "Air quality nonattainment and maintenance areas: 8-hour ozone, 2008 standard (EPA Green Book)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work)",
+     "as_of": "2026-12-13"
+    },
+    "fields": {
+     "name": "area_name",
+     "code": "composite_id_with_state",
+     "class": "current_status",
+     "keep": [
+      "classification"
+     ]
+    },
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "us.air.us-nonattainment.pm25-annual-2012",
+    "region": "United States",
+    "atlas_id": "b0894c21ad432656",
+    "record": {
+     "title": "Air quality nonattainment and maintenance areas: PM2.5 annual, 2012 standard (EPA Green Book)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work)",
+     "as_of": "2026-12-13"
+    },
+    "fields": {
+     "name": "area_name",
+     "code": "composite_id_with_state",
+     "class": "current_status",
+     "keep": [
+      "classification"
+     ]
+    },
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "us.air.us-nonattainment.pm25-24hr-2006",
+    "region": "United States",
+    "atlas_id": "77e43826a4a096cb",
+    "record": {
+     "title": "Air quality nonattainment and maintenance areas: PM2.5 24-hour, 2006 standard (EPA Green Book)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work)",
+     "as_of": "2026-12-13"
+    },
+    "fields": {
+     "name": "area_name",
+     "code": "composite_id_with_state",
+     "class": "current_status",
+     "keep": [
+      "classification"
+     ]
+    },
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "us.air.us-nonattainment.pm10-1987",
+    "region": "United States",
+    "atlas_id": "9189980baa488a83",
+    "record": {
+     "title": "Air quality nonattainment and maintenance areas: PM10, 1987 standard (EPA Green Book)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work)",
+     "as_of": "2026-12-13"
+    },
+    "fields": {
+     "name": "area_name",
+     "code": "composite_id_with_state",
+     "class": "current_status",
+     "keep": [
+      "classification"
+     ]
+    },
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "us.air.us-nonattainment.so2-2010",
+    "region": "United States",
+    "atlas_id": "aa58c8923bb7c7ef",
+    "record": {
+     "title": "Air quality nonattainment and maintenance areas: SO2 1-hour, 2010 standard (EPA Green Book)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work)",
+     "as_of": "2026-12-13"
+    },
+    "fields": {
+     "name": "area_name",
+     "code": "composite_id_with_state",
+     "class": "current_status",
+     "keep": [
+      "classification"
+     ]
+    },
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "us.air.us-nonattainment.lead-2008",
+    "region": "United States",
+    "atlas_id": "dc8913dbf8ce35ba",
+    "record": {
+     "title": "Air quality nonattainment and maintenance areas: lead, 2008 standard (EPA Green Book)",
+     "publisher": "U.S. Environmental Protection Agency",
+     "licence": "Public domain (US federal work)",
+     "as_of": "2026-12-13"
+    },
+    "fields": {
+     "name": "area_name",
+     "code": "composite_id_with_state",
+     "class": "current_status",
+     "keep": [
+      "classification"
+     ]
+    },
+    "where": [
+     -180,
+     13,
+     -60,
+     72
+    ],
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
     "role": "primary"
    }
   ]

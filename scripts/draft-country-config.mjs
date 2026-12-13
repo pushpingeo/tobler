@@ -122,6 +122,9 @@ const KIND = {
   download_only: (cc, g) => g.text,
   meaning_differs: (cc, g) => g.text,
   licence_unconfirmed: (cc, g) => g.text,
+  // A register that exists but isn't open (EIA practice, 13 Dec: NSW AHIMS, the Tasmanian Aboriginal Heritage Register):
+  // not checked, and the line says who to ask. A search there is still needed.
+  restricted: (cc, g) => g.text,
 };
 function gapLine(part, cc, checkId, g) {
   if (!KIND[g.kind]) fail(`${checkId}: gap kind ${g.kind}`);
@@ -132,6 +135,7 @@ function gapLine(part, cc, checkId, g) {
     region: regions?.length === 1 ? regions[0] : cc.country,
     pending: KIND[g.kind](cc, g),
     ...(g.not_published ? { not_published: true } : {}),
+    ...(g.kind === "restricted" ? { restricted: true } : {}),
     ...(g.ask ? { ask: g.ask } : {}),
     ...(regions ? { in: regions } : {}),
     countries: [cc.country],
@@ -237,15 +241,29 @@ for (const [part, cc] of Object.entries(map.countries)) {
     rows.push({ check: c.id, must: !!c.default?.must, state: own ? "layer" : wide ? "wider layer" : "gap", ...(own && gap ? { partly: true } : {}) });
   }
   const runs = rows.filter((r) => !["not_here", "sea", "sea_not_drafted"].includes(r.state));
+  const runsHere = (id) => runs.some((r) => r.check === id);
   const answered = runs.filter((r) => r.state !== "gap");
   const must = runs.filter((r) => r.must), mustAnswered = must.filter((r) => r.state !== "gap");
   // Per province or state: a check has a layer there when one of this file's layers covers it (no in, or in naming it)
   // or a world or European one does. The country's figure counts a layer anywhere in it.
   const names = regionNames(part);
+  // Practice (13 Dec): rows Rob chose from the EIA practice packs, in map.json with their source; a row's reach is the
+  // check's default unless the row says otherwise (no country figure is set without a source). must_in names the
+  // states or provinces where the check is a must, on the region outlines.
+  const practiceRows = (cc.practice || []).map((r) => {
+    for (const id of r.checks) { const c = byId.get(id) || fail(`practice names ${id}, which isn't a check`); if (!runsHere(id)) fail(`practice for ${id}, which doesn't run in ${cc.country}`); }
+    if (!r.source || !r.why || !r.from_pack) fail(`a practice row for ${r.checks.join(", ")} needs why, source and from_pack`);
+    for (const n of r.must_in || []) if (!names.includes(n)) fail(`practice: ${n} isn't one of ${cc.country}'s outlines`);
+    const c = byId.get(r.checks[0]);
+    return { checks: r.checks, reach_km: r.reach_km || c.default.reach_km, must: r.must ?? !!c.default.must, ...(r.must_in ? { must_in: r.must_in, must_in_why: r.must_in_why || null } : {}),
+      why: r.why, basis: r.basis || null, source: r.source, from_pack: r.from_pack };
+  });
+  const inPractice = new Map(practiceRows.flatMap((r) => r.checks.map((id) => [id, r])));
   const ownIn = (id, n) => (bindings[id] || []).some((l) => !l.in || l.in.includes(n));
   const by_region = Object.fromEntries(names.map((n) => {
     const has = runs.filter((r) => r.state === "wider layer" || ownIn(r.check, n));
-    return [n, { with_layer: has.length, must_with_layer: has.filter((r) => r.must).length }];
+    // A must in some regions only (practice's must_in, as js/configview.js counts it).
+    return [n, { with_layer: has.length, must_with_layer: has.filter((r) => r.must || inPractice.get(r.check)?.must_in?.includes(n)).length }];
   }));
   const span = (k) => { const v = Object.values(by_region).map((x) => x[k]); return Math.min(...v) === Math.max(...v) ? `${v[0]}` : `${Math.min(...v)} to ${Math.max(...v)}`; };
   const coverage = {
@@ -257,12 +275,14 @@ for (const [part, cc] of Object.entries(map.countries)) {
     ...(names.length ? { by_region } : {}),
   };
 
-  // Practice: none. A note per check that runs here, saying where its distance and must come from.
+  // A note per check that runs here, saying where its distance and must come from.
   // Sea checks with lines still run (for a site at sea, or on land near the coast), so they keep their note.
   const practice_notes = [...runs, ...rows.filter((r) => r.state === "sea")].sort((a, b) => rows.indexOf(a) - rows.indexOf(b)).map((r) => {
     const c = byId.get(r.check);
     const why = c.default?.why || null;
     const touched = cc.checks[r.check]?.touched_by;
+    const pr = inPractice.get(r.check);
+    if (pr) return { check: r.check, reach: "practice", taken_from: `EIA practice (${pr.from_pack})`, why: pr.why, [`${cc.adjective.toLowerCase()}_source`]: pr.source, ...(touched ? { touched_by: touched } : {}) };
     return {
       check: r.check,
       reach: c.answer === "value_at_site" ? "reads the site: no reach" : "Tobler's default",
@@ -275,7 +295,7 @@ for (const [part, cc] of Object.entries(map.countries)) {
 
   out[part] = {
     schema: "tobler-config/1",
-    about: `${cc.country}: a machine-made draft (configuration step b). Layers keyed by where the data is, from the atlas's ${cc.country} records; no practice of its own yet, so every distance is Tobler's default.`,
+    about: `${cc.country}: a machine-made draft (configuration step b). Layers keyed by where the data is, from the atlas's ${cc.country} records; ${practiceRows.length ? "practice rows only where Rob chose them from the EIA practice packs (13 Dec), otherwise Tobler's default" : "no practice of its own yet, so every distance is Tobler's default"}.`,
     part,
     country: cc.country,
     version: DRAFT_VERSION,
@@ -285,8 +305,10 @@ for (const [part, cc] of Object.entries(map.countries)) {
     regions: regionsAbout(part, cc),
     coverage,
     regime_note: cc.regime_note,
-    practice: [],
-    practice_about: `No ${cc.adjective} figure is set. Each check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: nitrogen (the NL nitrogen check in place of a 25 km reach) and regime (an optional assessment regime on practice rows). Both are Rob's to decide.`,
+    practice: practiceRows,
+    practice_about: practiceRows.length
+      ? `${practiceRows.length} ${cc.adjective} practice row${practiceRows.length > 1 ? "s" : ""}, each from the EIA practice packs (13 Dec) and chosen by Rob; every other check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: regime (an optional assessment regime on practice rows).`
+      : `No ${cc.adjective} figure is set. Each check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: regime (an optional assessment regime on practice rows).`,
     practice_notes,
     bindings,
     gaps,
@@ -296,6 +318,7 @@ for (const [part, cc] of Object.entries(map.countries)) {
       licence_unconfirmed: "a source exists, but its licence isn't confirmed for commercial use; held until it is",
       download_only: "published as a download only; hosting it is Rob's call",
       meaning_differs: "a source exists but measures something else; see candidates",
+      restricted: "a register exists but isn't open: not checked, and the line says who to ask (EIA practice, 13 Dec)",
     },
     not_here: cc.not_here,
     candidates: cc.candidates.map((k) => ({ ...k, records: k.records.map((s) => ({ atlas_slug: s, atlas_id: record(s).atlas_id, title: record(s).title, licence_class: classifyLicence(licenceText(record(s))).class })), runs: false })),

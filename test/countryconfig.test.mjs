@@ -125,9 +125,10 @@ t("a new field on a layer survives", () => {
 
 // 4. The machine-made drafts (step b, 7 Dec: scripts/draft-country-config.mjs): every line says where it came from, no
 // figure is set without a source, gaps say which kind they are, and the files are what the script makes.
-const DRAFTS = CONFIG_PARTS.filter((p) => files[p].status === "draft" && files[p].country);
+// us.json has a country since 13 Dec (US practice from the EIA packs) but is edited by hand, so it isn't one of them.
+const DRAFTS = CONFIG_PARTS.filter((p) => files[p].status === "draft" && files[p].country && files[p].drafted);
 // waits_on_outlines went on 7 Dec (step b2): the outlines came, and those gaps became layers limited by in.
-const KINDS = ["not_looked_yet", "no_source_found", "download_only", "meaning_differs", "licence_unconfirmed"];
+const KINDS = ["not_looked_yet", "no_source_found", "download_only", "meaning_differs", "licence_unconfirmed", "restricted"];
 t("the NL and AU drafts exist, as drafts", () => assert.deepEqual(DRAFTS, ["nl", "au"]));
 t("a drafted layer names its pack, table, atlas record and licence class, and what was read live", () => {
   for (const p of DRAFTS) for (const [id, list] of Object.entries(files[p].bindings)) for (const l of list) {
@@ -138,11 +139,19 @@ t("a drafted layer names its pack, table, atlas record and licence class, and wh
     assert.ok(l.id.startsWith(`${p}.${id}.`), l.id);
   }
 });
-t("a draft sets no figure of its own: practice is empty, and every note says where its distance comes from", () => {
+// Since 13 Dec a draft may carry practice rows Rob chose from the EIA practice packs: each names its pack and source,
+// and its check's note says so; every other note still sets nothing.
+t("a draft sets no figure without a source: practice rows name their EIA pack, and every note says where its distance comes from", () => {
   for (const p of DRAFTS) {
     const f = files[p];
-    assert.deepEqual(f.practice, [], `${p}: no practice rows until a source is found`);
+    const fromPractice = new Set();
+    for (const r of f.practice) {
+      assert.match(r.from_pack, /^claude\/practice-[a-z-]+-\d{4}-\d{2}-\d{2}\.md$/, `${p} ${r.checks}: from_pack`);
+      assert.ok(r.why && r.source, `${p} ${r.checks}: why and source`);
+      for (const id of r.checks) fromPractice.add(id);
+    }
     for (const n of f.practice_notes) {
+      if (fromPractice.has(n.check)) { assert.equal(n.reach, "practice", `${p} ${n.check}`); assert.match(n.taken_from, /^EIA practice/); continue; }
       assert.ok(["Tobler's default", "reads the site: no reach"].includes(n.reach), `${p} ${n.check}: ${n.reach}`);
       assert.ok(["UK practice", "Tobler's default", "Tobler's default, no source recorded"].includes(n.taken_from), `${p} ${n.check}`);
       assert.ok(!("reach_km" in n) && !("must" in n), `${p} ${n.check}: a note sets nothing`);

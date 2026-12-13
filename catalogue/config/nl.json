@@ -13,7 +13,8 @@
   "table": "au-nl-check-sources-2026-12-05",
   "probe_runs": [
    47762945251,
-   47773964897
+   47773964897,
+   49159021519
   ]
  },
  "regions": {
@@ -36,66 +37,66 @@
  },
  "coverage": {
   "about": "checks that apply to a site on land in Netherlands (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one) somewhere in the country; by_region counts them for a site in each province, since a province's layer answers only there. A layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
-  "applies": 39,
-  "with_layer": 30,
-  "partly": 3,
+  "applies": 41,
+  "with_layer": 32,
+  "partly": 4,
   "must": 10,
   "must_with_layer": 7,
-  "figure": "30 of 39 checks have a layer; 7 of 10 must-checks; for a site in any one province, 27 to 29 of 39 and 6 to 7 of 10",
+  "figure": "32 of 41 checks have a layer; 7 of 10 must-checks; for a site in any one province, 29 to 31 of 41 and 6 to 7 of 10",
   "by_region": {
    "Groningen": {
-    "with_layer": 27,
+    "with_layer": 29,
     "must_with_layer": 6
    },
    "Fryslân": {
-    "with_layer": 27,
+    "with_layer": 29,
     "must_with_layer": 6
    },
    "Drenthe": {
-    "with_layer": 27,
+    "with_layer": 29,
     "must_with_layer": 6
    },
    "Overijssel": {
-    "with_layer": 27,
+    "with_layer": 29,
     "must_with_layer": 6
    },
    "Flevoland": {
-    "with_layer": 27,
+    "with_layer": 29,
     "must_with_layer": 6
    },
    "Gelderland": {
-    "with_layer": 27,
+    "with_layer": 29,
     "must_with_layer": 6
    },
    "Utrecht": {
-    "with_layer": 27,
+    "with_layer": 29,
     "must_with_layer": 6
    },
    "Noord-Holland": {
-    "with_layer": 28,
+    "with_layer": 30,
     "must_with_layer": 6
    },
    "Zuid-Holland": {
-    "with_layer": 29,
+    "with_layer": 31,
     "must_with_layer": 7
    },
    "Zeeland": {
-    "with_layer": 28,
+    "with_layer": 30,
     "must_with_layer": 6
    },
    "Noord-Brabant": {
-    "with_layer": 27,
+    "with_layer": 29,
     "must_with_layer": 6
    },
    "Limburg": {
-    "with_layer": 27,
+    "with_layer": 29,
     "must_with_layer": 6
    }
   }
  },
  "regime_note": "Dutch practice is set by the assessment regime (voortoets and passende beoordeling for Natura 2000, m.e.r.-beoordeling) and the competent authority, often the province",
  "practice": [],
- "practice_about": "No Dutch figure is set. Each check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: nitrogen (the NL nitrogen check in place of a 25 km reach) and regime (an optional assessment regime on practice rows). Both are Rob's to decide.",
+ "practice_about": "No Dutch figure is set. Each check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: regime (an optional assessment regime on practice rows).",
  "practice_notes": [
   {
    "check": "bio.sac",
@@ -283,6 +284,13 @@
    "dutch_source": "not looked yet"
   },
   {
+   "check": "heritage.conservation-areas",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Areas of special architectural or historic interest, designated by the council: development in one, or in its setting, is judged on whether it preserves or enhances the area's character.",
+   "dutch_source": "not looked yet"
+  },
+  {
    "check": "landscape.national-parks",
    "reach": "Tobler's default",
    "taken_from": "Tobler's default",
@@ -308,6 +316,13 @@
    "reach": "Tobler's default",
    "taken_from": "Tobler's default",
    "why": "The site and its immediate surroundings (access routes, drainage)",
+   "dutch_source": "not looked yet"
+  },
+  {
+   "check": "water.flood-defences",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Building on or near a flood defence is restricted (the water board's keur and its protection zones); dike zones constrained siting in Dutch EIAs (EIA practice, 13 Dec).",
    "dutch_source": "not looked yet"
   },
   {
@@ -1709,6 +1724,179 @@
     },
     "approved": null
    }
+  ],
+  "water.flood-defences": [
+   {
+    "id": "nl.water.flood-defences.primary-flood-defences-norms",
+    "region": "Netherlands",
+    "atlas_id": "eaa82aacf611ec76",
+    "record": {
+     "title": "Primary flood defences by dike section, with their legal standards, Netherlands",
+     "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+     "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "code": "TRAJECT_ID",
+     "keep": [
+      "NORM_OG"
+     ]
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pack.yaml",
+     "atlas_slug": "nl-primary-flood-defences-norms",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "primary defences by dike section, with their legal standard"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 49159021519, 2026-12-07",
+     "reads": [
+      {
+       "returned": 3,
+       "read": 0,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {}
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "nl.water.flood-defences.regional-flood-defences",
+    "region": "Netherlands",
+    "atlas_id": "4563cecca85eb8ee",
+    "record": {
+     "title": "Regional flood defences, Netherlands (Floods Directive map)",
+     "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+     "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "class": "beheerder",
+     "keep": [
+      "norm"
+     ]
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pack.yaml",
+     "atlas_slug": "nl-regional-flood-defences",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 49159021519, 2026-12-07",
+     "reads": [
+      {
+       "returned": 6,
+       "read": 0,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {}
+      }
+     ]
+    },
+    "approved": null
+   },
+   {
+    "id": "nl.water.flood-defences.waterboards-protection-zones",
+    "region": "Netherlands",
+    "atlas_id": "651b240144413f48",
+    "record": {
+     "title": "Protection zones along water works, Netherlands (water boards, IMWA)",
+     "publisher": "Het Waterschapshuis (all Dutch water boards)",
+     "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), as stated on the PDOK OGC API and data.overheid.nl",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "code": "code",
+     "class": "zoneringtype"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pack.yaml",
+     "atlas_slug": "nl-waterboards-protection-zones",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "share-alike",
+     "note": "the water boards' protection zones (keur): CC BY-SA 4.0, share-alike",
+     "atlas_terms": "Share-alike: a database built from this data and redistributed must carry the same licence."
+    },
+    "evidence": {
+     "probe": "atlas-probe run 49159021519, 2026-12-07",
+     "reads": [
+      {
+       "returned": 35,
+       "read": 0,
+       "answer_cut": true,
+       "fields_missing": [],
+       "values_seen": {}
+      }
+     ]
+    },
+    "approved": null
+   }
+  ],
+  "heritage.conservation-areas": [
+   {
+    "id": "nl.heritage.conservation-areas.netherlands",
+    "region": "Netherlands",
+    "atlas_id": "38e3c6f56443a76f",
+    "record": {
+     "title": "Protected townscapes and villagescapes (rijksbeschermde stads- en dorpsgezichten), Netherlands (RCE)",
+     "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "name": "NAAM",
+     "code": "BRON_ID",
+     "class": "JURSTATUS"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "pack": "nl-pack.yaml",
+     "atlas_slug": "nl-rce-protected-townscapes",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open"
+    },
+    "evidence": {
+     "probe": "atlas-probe run 49159021519, 2026-12-07",
+     "reads": [
+      {
+       "returned": 1,
+       "read": 1,
+       "fields_missing": [],
+       "values_seen": {
+        "NAAM": [
+         "Utrecht"
+        ],
+        "BRON_ID": [
+         "1657"
+        ],
+        "JURSTATUS": [
+         "rijksbeschermd stads- of dorpsgezicht"
+        ]
+       }
+      }
+     ]
+    },
+    "approved": null
+   }
   ]
  },
  "gaps": {
@@ -1762,7 +1950,7 @@
     "region": "Netherlands",
     "pending": "national archaeology isn't published as data: the AMK hasn't been kept up since 2014 and has no service",
     "not_published": true,
-    "ask": "the municipality's archaeology map",
+    "ask": "the municipality's archaeology map, or Archis (the RCE's archaeology register, for registered users)",
     "countries": [
      "Netherlands"
     ],
@@ -1909,6 +2097,21 @@
      "table": "au-nl-check-sources-2026-12-05"
     }
    }
+  ],
+  "heritage.conservation-areas": [
+   {
+    "id": "nl.heritage.conservation-areas.no-source-found",
+    "region": "Netherlands",
+    "pending": "municipal townscapes (gemeentelijke beschermde gezichten) aren't published nationally",
+    "ask": "the municipality's omgevingsplan",
+    "countries": [
+     "Netherlands"
+    ],
+    "gap": "no_source_found",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05"
+    }
+   }
   ]
  },
  "gap_kinds": {
@@ -1916,7 +2119,8 @@
   "no_source_found": "looked: no published source found (not_published where it isn't published as data at all)",
   "licence_unconfirmed": "a source exists, but its licence isn't confirmed for commercial use; held until it is",
   "download_only": "published as a download only; hosting it is Rob's call",
-  "meaning_differs": "a source exists but measures something else; see candidates"
+  "meaning_differs": "a source exists but measures something else; see candidates",
+  "restricted": "a register exists but isn't open: not checked, and the line says who to ask (EIA practice, 13 Dec)"
  },
  "not_here": {
   "bio.ancient-woodland": "a UK inventory; no Dutch twin assumed",
@@ -1978,60 +2182,6 @@
     }
    ],
    "why": "depth bands per scenario, not likelihood zones (design E); many small polygons (10,271 in a 7 km box), so read near the site only",
-   "runs": false
-  },
-  {
-   "id": "nl.flood-defences",
-   "label": "Flood defences and their protection zones",
-   "answer": "count_by_band",
-   "records": [
-    {
-     "atlas_slug": "nl-primary-flood-defences-norms",
-     "atlas_id": "eaa82aacf611ec76",
-     "title": "Primary flood defences by dike section, with their legal standards, Netherlands",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "nl-regional-flood-defences",
-     "atlas_id": "4563cecca85eb8ee",
-     "title": "Regional flood defences, Netherlands (Floods Directive map)",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "nl-waterboards-flood-defences",
-     "atlas_id": "e5d917180e6b0ea9",
-     "title": "Flood defences managed by the water boards, Netherlands (IMWA)",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "nl-waterboards-protection-zones",
-     "atlas_id": "651b240144413f48",
-     "title": "Protection zones along water works, Netherlands (water boards, IMWA)",
-     "licence_class": "open"
-    },
-    {
-     "atlas_slug": "nl-rws-primary-defence-protection-zone",
-     "atlas_id": "3afdb03b529ce946",
-     "title": "Protection zones of primary flood defences managed by Rijkswaterstaat",
-     "licence_class": "open"
-    }
-   ],
-   "why": "building near a dike is restricted (keur); the water boards' layers are CC BY-SA 4.0 (share-alike)",
-   "runs": false
-  },
-  {
-   "id": "nl.townscapes",
-   "label": "Protected town- and villagescapes",
-   "answer": "count_by_band",
-   "records": [
-    {
-     "atlas_slug": "nl-rce-protected-townscapes",
-     "atlas_id": "38e3c6f56443a76f",
-     "title": "Protected townscapes and villagescapes (rijksbeschermde stads- en dorpsgezichten), Netherlands (RCE)",
-     "licence_class": "open"
-    }
-   ],
-   "why": "the national conservation areas; no UK check holds them",
    "runs": false
   },
   {
@@ -2310,6 +2460,12 @@
    "why": "the UK's registers of parks and gardens"
   },
   {
+   "check": "heritage.conservation-areas",
+   "must": false,
+   "state": "layer",
+   "partly": true
+  },
+  {
    "check": "heritage.battlefields",
    "state": "not_here",
    "why": "the UK's battlefield registers"
@@ -2339,6 +2495,11 @@
    "check": "water.flood-zones",
    "must": true,
    "state": "gap"
+  },
+  {
+   "check": "water.flood-defences",
+   "must": false,
+   "state": "layer"
   },
   {
    "check": "water.surface-water",

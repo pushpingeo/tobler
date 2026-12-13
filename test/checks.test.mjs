@@ -111,9 +111,10 @@ await test("selection by setting, region and scale; sources by country and box",
     "community.radon", "air.permitted-sites", "hazards.active-faults", "material.power-lines", "material.substations", "material.pipelines",
     "material.main-roads", "material.railways", "material.aerodromes", "material.aerodrome-safeguarding", "material.wind-turbines", "topo.elevation",
     "context.boundaries", "heritage.scheduled-monuments", "heritage.listed-buildings", "heritage.world-heritage", "heritage.whs-buffer",
-    "landscape.national-parks", "landscape.national-landscapes", "landscape.local-designations", "water.flood-zones", "water.surface-water",
+    "heritage.conservation-areas", "landscape.national-parks", "landscape.national-landscapes", "landscape.local-designations", "water.flood-zones",
+    "water.flood-defences", "water.surface-water",
     "water.water-bodies", "water.watercourses", "water.source-protection", "water.pollution-incidents", "land.farmland-grade", "ground.peat",
-    "ground.landfill", "ground.mining-waste", "ground.council-records"], "the NL draft's checks; still no UK-local ones (SSSI risk zones, coal mining, rights of way)");
+    "ground.landfill", "ground.mining-waste", "ground.council-records"], "the NL draft's checks (since 13 Dec, conservation areas from the RCE's townscapes and the flood defences); still no UK-local ones (SSSI risk zones, coal mining, rights of way)");
   assert.deepEqual(nl[0].sources.map((x) => x.atlas_id), ["9727d665d1fefb83"]);
   assert.equal(nl[0].reach_km, 10);
   const regions = (plans, id) => plans.find((p) => p.check.id === id).sources.map((x) => x.region);
@@ -716,7 +717,6 @@ await test("on the edge within positional accuracy (Rob, 12 Dec 2026): not on th
   assert.equal(c.on_site_unclear, true);
   assert.match(K.checkLine(c), /on the site: not clear \(\S.* along the site boundary, within about 3 m, so not clear whether on the site\)/);
 });
-console.log(`${passed} checks tests passed`);
 
 await test("an on-site count names every feature it holds (the consultant, 12 Dec), on report page one", async () => {
   const { pageOneOf } = await import("../js/statement.js");
@@ -735,3 +735,28 @@ await test("an on-site count names every feature it holds (the consultant, 12 De
   const old = { ...f }; delete old.on_names;
   assert.match(pageOneOf({ checks: [{ ...old, id: "bio.sac", label: "SACs", topic: "biodiversity" }] }).onSite[0].line, /, among them A Wood$/);
 });
+
+// EIA practice (13 Dec): US flood zones from FEMA's NFHL (an empty answer is "not checked", the layer filling every
+// mapped community), EPA's nonattainment areas; Australia's bush fire prone land, native title and Aboriginal heritage
+// by state, with restricted registers saying who to ask.
+await test("EIA practice: US and Australian checks are planned with the layers and gaps for the site's state", () => {
+  const hou = P({ bbox: box(-95.39, 29.71, 0.005), countries: ["United States of America"], offshore: false, sea: false }, "local");
+  const flood = hou.find((p) => p.check.id === "water.flood-zones");
+  assert.deepEqual(flood.sources.map((x) => x.atlas_id), ["043582eb571bb87f", "043582eb571bb87f"]);
+  assert.ok(flood.sources[0].fills_coverage && flood.sources[0].no_data?.value === "D", "no digital map, or zone D, is not checked");
+  assert.equal(flood.must ?? flood.check.must, true);
+  assert.equal(hou.find((p) => p.check.id === "air.us-nonattainment").sources.length, 7);
+  assert.ok(!ids(hou).includes("hazards.bushfire-prone") && !ids(hou).includes("water.flood-defences"));
+  // Goulburn (NSW): NSW's bush fire layer; AHIMS restricted, with who to ask.
+  const gb = P({ bbox: box(149.75, -34.73, 0.005), countries: ["Australia"], offshore: false, sea: false }, "local");
+  assert.deepEqual(gb.find((p) => p.check.id === "hazards.bushfire-prone").sources.map((x) => x.region), ["New South Wales"]);
+  const ah = gb.find((p) => p.check.id === "indigenous.aboriginal-heritage");
+  assert.equal(ah.sources.length, 1);
+  assert.ok(ah.sources[0].restricted && /AHIMS/.test(ah.sources[0].pending));
+  assert.match(K.unsourced(ah).why, /ask an AHIMS search/);
+  assert.equal(gb.find((p) => p.check.id === "indigenous.native-title").sources.length, 3);
+  // Ballarat (Victoria): the sensitivity areas answer; no restricted line.
+  const vic = P({ bbox: box(143.85, -37.5, 0.005), countries: ["Australia"], offshore: false, sea: false }, "local");
+  assert.deepEqual(vic.find((p) => p.check.id === "indigenous.aboriginal-heritage").sources.map((x) => !!x.restricted), [false]);
+});
+console.log(`${passed} checks tests passed`);

@@ -4,6 +4,41 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~21:00): country practice from real EIAs (Rob's picks, 19:50–20:13)
+- **Source:** `claude/eia-practice-summary-2026-12-13.md` and four practice packs in the claude.ai project; Rob chose
+  from groups A–D one at a time, taking Claude's recommendation on each. Held-back documents weren't read.
+- **US practice (`us.json` now has a country, edited by hand):** Superfund 1.6 km and cleanup 0.8 / 1.6 km (ASTM
+  E1527-21), homes 0.8 km local, schools a must in California only (`must_in`, CEQA Appendix G; the 1 km search kept,
+  Rob 19:14; the quarter mile is the imperial ladder's band). Flood zones open to the US with FEMA's NFHL (two
+  bindings of layer 28: the 1% zones by `FLD_ZONE`, the 0.2% by `ZONE_SUBTY`), and a new `air.us-nonattainment`
+  (EPA Green Book, seven standards). Critical habitat stays not a must until USFWS's layer is bound (NOAA's marine
+  layer's box covers inland, so a must would read "none" inland).
+- **NFHL "nothing at all" is not checked (`fills_coverage`, `js/ntrrun.js`).** NFHL tiles every community it maps,
+  zone X included, so an answer with no feature in reach means no digital map there. A binding's `fills_coverage`
+  is the reason said; zone D (undetermined) is a `no_data` placeholder. A capped or failed answer is left as it was.
+- **State outlines for the US** (`data/ref/us-areas.json`, Census cartographic boundary file, 2025, 50 states and DC,
+  public domain; built by the `build-region-areas` Action). Practice by state uses the existing `must_in` and `in`;
+  no per-state reach was needed (Tasmania's, the only one, is parked).
+- **Australia and the Netherlands stay script-made drafts**: changes went into `scripts/draft-config/map.json`. The
+  script now carries practice rows (each with why, source and `from_pack`; the test checks it) and a gap kind
+  `restricted` (a register that isn't open; the line says who to ask; card words "is a restricted register"). New
+  live checks: `hazards.bushfire-prone` (NSW, Vic, WA layers; a must in NSW and SA; SA a gap until the Code's
+  overlays are in), `indigenous.native-title` (NNTT determinations, claims, ILUAs), `indigenous.aboriginal-heritage`
+  (Victoria's sensitivity areas; NSW, Tas and SA restricted from day one, Rob's yes; WA held for its non-commercial
+  terms), `water.flood-defences` (NL: primary and regional defences, the water boards' protection zones),
+  `heritage.conservation-areas` opened to NL (the RCE's protected townscapes). Archis added to NL scheduled
+  monuments' ask. Coverage per region now counts `must_in`, as the config view does.
+- **Kept at the default:** NL Natura 2000 at 10 km (Claude's steer, Rob agreed: nitrogen is its own check, as review
+  F decided; `nl.nitrogen` stays a candidate because a value at the site needs code); NL scheduled monuments, council
+  records and boundaries; AU permitted sites.
+- **Share-alike (Rob, 20:05):** a licence class `share-alike` (CC BY-SA and the like), used by default, with a
+  setting ("Use share-alike data") to switch it off; the data pack copies it with a note that what's made from it
+  carries the same licence. ODbL stays open: OpenStreetMap's maps and reports are produced works.
+- **Asset table:** US wind extends homes to 3.2 km (2 miles, noise receptors in Maine's Silver Maple application; one document). NL wind's 15 km is already inside the tip-height extension (15 to 45 km); Maine's 8 miles waits for a scenic resources check.
+- **Not built, and why:** BAG for Dutch homes (BAG counts dwellings, the check counts residential land: a meaning
+  change, so the opt-in `replaces_osm` rule waits with it); the other new layers wait on the atlas
+  (`docs/atlas-requests.md`, 13 Dec); the other asset-type distances wait for checks to use them.
+- **Skill:** ntr-screening 4.7-draft (tobler-skills): restricted registers, what a desk screen can't see, share-alike.
 ## 13 Dec 2026 (~20:20): who failed, and when a re-run may help (Rob's Barachander run)
 - **Cause:** 16 of 32 layers failed with "Unexpected end of JSON input". The atlas's Pages deploy at 17:57 published
   1,385 of 4,096 catalogue files empty; the atlas failed on its own record and Tobler said "the publisher's service

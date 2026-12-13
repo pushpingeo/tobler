@@ -19,6 +19,41 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
      atlas's ("The atlas didn't answer for this layer (…)"), not the publisher's; a screen held short only by sources
      that didn't answer says a re-run may settle it.
   **Status:** asked.
+- (13 Dec, evening, **layers from the EIA practice research**; Tobler's chat; nothing here blocks a push) Rob chose
+  these from real EIAs (`claude/eia-practice-summary-2026-12-13.md` and its four packs in the claude.ai project). Each
+  is a curated record Tobler would bind to a check; licences are mostly unchecked, so please confirm each as you add
+  it, and say where one isn't open. Ordered by how much a check needs it.
+  1. **US, for checks that are already live or a must:**
+     - **USFWS critical habitat (final, areas and lines).** Only NOAA's marine critical habitat is curated, and its
+       box covers inland, so `bio.us-critical-habitat` can't be a must until FWS's layer is in (every federal EIA
+       ran an ESA section 7 / IPaC check).
+     - **FEMA NFHL layer 0, "NFHL Availability"**, as a record of its own: Tobler now reads "nothing at all from
+       layer 28" as "no digital map here"; the availability layer would say so directly.
+     - **National Register of Historic Places** (NPS; points and polygons, with listing status), for
+       `heritage.listed-buildings` in the US (0.4 / 1.6 km, a must).
+     - **National Wetlands Inventory** (USFWS; already queued), for a new wetlands check (0.1 / 0.5 km, not a must).
+     - **PAD-US** (USGS; manager, designation, GAP status) or BLM's surface management agency layer: who manages the
+       land, since federal land triggers NEPA.
+     - **SSURGO farmland classification** (NRCS) and **California's FMMP Important Farmland** for
+       `land.farmland-grade` (a must in California).
+     - **NHD** flowlines and waterbodies (USGS), as the US primary layer for watercourses.
+  2. **US states:** WDFW Priority Habitats and Species (Washington), CPW High Priority Habitat and SAM (Colorado),
+     MDIFW Significant Wildlife Habitat (Maine), for a state priority habitat check; California's Alquist-Priolo
+     earthquake fault zones (CGS) and CAL FIRE fire hazard severity zones (both a must in California).
+  3. **Australia:** SA Planning and Design Code overlays (bushfire hazard, flooding, aviation; data.sa.gov.au), which
+     fill South Australia's bush fire gap; NSW acid sulfate soils (EPI maps), Tasmania's (LIST) and WA's (DWER); NSW
+     biophysical strategic agricultural land (SEED); land capability for NSW and Tasmania; NSW drinking water
+     catchments and WA's public drinking water source areas (PDWSA); local heritage (NSW LEP Schedule 5 items and
+     heritage conservation areas; Tasmanian planning scheme lists; SA Code local heritage); a national threatened
+     ecological communities layer (EPBC TECs); BioNet species sightings (NSW) and SA's BDBSA, if any are open;
+     DPLH's terms for WA's Aboriginal Cultural Heritage Register (held as non-commercial today).
+  4. **Netherlands:** RCE's IKAW (indicative archaeological values, CC BY), for an archaeological expectation check;
+     BAG verblijfsobjecten are already in (see below); AHN elevation for a point value; the provinces' archaeology
+     maps where practice uses them (Friesland's FAMKE first); the national external safety register (risicokaart),
+     if it's open.
+  **BAG for Dutch homes, not an atlas ask:** BAG counts dwellings (addresses with a residential use), while
+  `community.homes` counts residential land from OpenStreetMap. Swapping one for the other changes what the check
+  measures, so Tobler will settle the check's meaning first (plan).
 - (12 Dec, evening, **phase B, two small asks from the first native gate**; Tobler's chat, nothing here blocks a push)
   1. **`native_tolerance_m`**: a tolerance in metres, which the atlas turns into the stored CRS's own units (degrees
      for a geographic CRS) before asking the server. Tobler now reads `get_dataset` first for every layer only to learn

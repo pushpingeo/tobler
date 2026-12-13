@@ -439,6 +439,19 @@ await test("licence classes", async () => {
   assert.equal(classifyLicence("No known restrictions; public domain").class, "open");
   assert.equal(classifyLicence("CC BY-NC-ND 4.0").class, "non-commercial");
   assert.equal(classifyLicence("Geographic Information Network of Alaska (GINA) and BLM Alaska Fire Service").class, "stated");
+  // Share-alike (13 Dec): CC BY-SA is its own class, on by default and switched off by a setting; ODbL stays open
+  // (OpenStreetMap's maps and reports are produced works); BY-NC-SA is non-commercial first.
+  for (const t of ["CC BY-SA 4.0", "Creative Commons Attribution-ShareAlike 4.0", "Creative Commons Naamsvermelding-GelijkDelen 4.0 (CC BY-SA 4.0)"])
+    assert.equal(classifyLicence(t).class, "share-alike", t);
+  assert.equal(classifyLicence("Open Database License (ODbL) 1.0").class, "open");
+  assert.equal(classifyLicence("CC BY-NC-SA 4.0").class, "non-commercial");
+  const { licenceBlock } = await import("../js/licence.js");
+  assert.equal(licenceBlock("share-alike", {}), null, "on when a host doesn't say");
+  assert.equal(licenceBlock("share-alike", { shareAlike: true }), null);
+  assert.match(licenceBlock("share-alike", { shareAlike: false }), /share-alike/);
+  const { copyRule } = await import("../js/datapack.js");
+  const c = copyRule("CC BY-SA 4.0");
+  assert.ok(c.copy && /same licence/.test(c.note), "the data pack copies it and says what share-alike means");
 });
 
 await test("find_features_near from an area: distances from its edge, all found counted, findings kept on the map", async () => {

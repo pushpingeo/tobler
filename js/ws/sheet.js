@@ -29,6 +29,7 @@ function paintSettings() {
   paintIndustryAbout();
   form.esri.checked = host.esriLicence();
   form.nonCommercial.checked = host.nonCommercial();
+  form.shareAlike.checked = host.shareAlike();
   form.mergeShapes.checked = host.mergeShapes();
   form.analyst.checked = host.analyst() !== "off";
   form.shareSessions.checked = store.get("shareSessions") !== "no";
@@ -81,6 +82,7 @@ export function initSheet() {
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
   form.esri.addEventListener("change", () => store.set("esriLicence", form.esri.checked ? "yes" : null));
   form.nonCommercial.addEventListener("change", () => store.set("nonCommercial", form.nonCommercial.checked ? "yes" : null));
+  form.shareAlike.addEventListener("change", () => store.set("shareAlike", form.shareAlike.checked ? null : "no"));
   form.mergeShapes.addEventListener("change", () => store.set("mergeShapes", form.mergeShapes.checked ? null : "no"));
   form.analyst.addEventListener("change", () => store.set("analyst", form.analyst.checked ? null : "off"));
   form.shareSessions.addEventListener("change", () => store.set("shareSessions", form.shareSessions.checked ? null : "no"));

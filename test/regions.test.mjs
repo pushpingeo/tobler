@@ -26,7 +26,7 @@ await test("every region file has its source, licence and attribution, and a nam
     const fc = files[r.layer];
     if (r.layer !== "uk-areas") {
       assert.equal(fc.about.country, r.country);
-      assert.match(fc.about.licence, /CC BY 4\.0/);
+      assert.match(fc.about.licence, /CC BY 4\.0|Public domain/);
       assert.ok(fc.about.attribution && fc.about.source && fc.about.editions?.length && fc.about.nearest_on_land, r.layer);
     }
     for (const f of fc.features) {
@@ -38,6 +38,7 @@ await test("every region file has its source, licence and attribution, and a nam
   }
   assert.equal(files["nl-areas"].features.length, 12);
   assert.ok(files["au-areas"].features.length >= 8);
+  assert.equal(files["us-areas"].features.length, 51, "the fifty states and DC");
 });
 
 await test("a site is in its own province or state, and its neighbours count only within the reach", async () => {
@@ -51,6 +52,10 @@ await test("a site is in its own province or state, and its neighbours count onl
     [[116.0, -31.62], ["Australia"], "Western Australia"], // Bullsbrook
     [[149.13, -35.28], ["Australia"], "Australian Capital Territory"],
     [[147.33, -42.88], ["Australia"], "Tasmania"],
+    [[-119.42, 36.78], ["United States of America"], "California"], // Fresno
+    [[-122.33, 47.61], ["United States of America"], "Washington"], // Seattle
+    [[-104.99, 39.74], ["United States of America"], "Colorado"], // Denver
+    [[-69.78, 44.31], ["United States of America"], "Maine"], // Augusta
   ];
   for (const [[lon, lat], countries, want] of cases) {
     const at0 = await regionsNear(load, square(lon, lat), 0, { countries });
