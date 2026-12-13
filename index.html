@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=9de6a724">
+<link rel="stylesheet" href="css/workspace.css?v=d4f22874">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -48,6 +48,7 @@
   "./js/fence.js": "./js/fence.js?v=e71117a1",
   "./js/filedrop.js": "./js/filedrop.js?v=57c4c487",
   "./js/fileimport.js": "./js/fileimport.js?v=abe8dd26",
+  "./js/filepick.js": "./js/filepick.js?v=f4b82ec7",
   "./js/findings.js": "./js/findings.js?v=fdb22604",
   "./js/g2p.js": "./js/g2p.js?v=37983e03",
   "./js/gaps.js": "./js/gaps.js?v=17efbc5c",
@@ -76,7 +77,7 @@
   "./js/osmchecks.js": "./js/osmchecks.js?v=5bc085b6",
   "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=22a265d9",
   "./js/outofdate.js": "./js/outofdate.js?v=e93126d5",
-  "./js/pdfread.js": "./js/pdfread.js?v=41efc2bd",
+  "./js/pdfread.js": "./js/pdfread.js?v=bf7e80d3",
   "./js/placetools.js": "./js/placetools.js?v=e909325c",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
   "./js/presentation.js": "./js/presentation.js?v=7cb1eeb5",
@@ -121,7 +122,7 @@
   "./js/ws/docreader.js": "./js/ws/docreader.js?v=a96374ed",
   "./js/ws/guide.js": "./js/ws/guide.js?v=14dc91b4",
   "./js/ws/host.js": "./js/ws/host.js?v=042b67aa",
-  "./js/ws/map.js": "./js/ws/map.js?v=e0305f94",
+  "./js/ws/map.js": "./js/ws/map.js?v=2c72bc41",
   "./js/ws/modes.js": "./js/ws/modes.js?v=1de8e8cf",
   "./js/ws/places.js": "./js/ws/places.js?v=9081c81b",
   "./js/ws/progress.js": "./js/ws/progress.js?v=67a675df",
@@ -129,8 +130,8 @@
   "./js/ws/runcard.js": "./js/ws/runcard.js?v=f2dd7323",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=d3c6bb08",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=ce7360dd",
-  "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=d21e9ce9",
-  "./js/ws/state.js": "./js/ws/state.js?v=bd2252a6",
+  "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=1aa14bf8",
+  "./js/ws/state.js": "./js/ws/state.js?v=c429f887",
   "./js/ws/typeahead.js": "./js/ws/typeahead.js?v=15dac610",
   "./js/ws/voiceprefetch.js": "./js/ws/voiceprefetch.js?v=1bfbb6fa",
   "@turf/turf": "./js/vendor/turf.js?v=6dfb9fc9",
@@ -182,6 +183,36 @@
 <div id="map" aria-label="Map"></div>
 
 <div class="hint" id="hint" hidden><span class="hint-text"></span><button type="button" data-hint="cancel" hidden>Cancel</button></div>
+
+<!-- Picking the site from a dropped file, one layer at a time (js/ws/sitefile.js, js/filepick.js; 13 Dec). -->
+<section class="filepick" id="filepick" hidden aria-label="Pick the site from your file">
+  <header class="fp-head"><p class="fp-file"></p><button type="button" class="fp-close" data-op="cancel" aria-label="Cancel: keep nothing from this file">&times;</button></header>
+  <div class="fp-card" aria-live="polite">
+    <p class="fp-rec" hidden><span class="badge">Likely site</span> <span class="why"></span></p>
+    <h2 class="fp-name"></h2>
+    <p class="fp-size"></p>
+    <p class="fp-caveat" hidden></p>
+    <ul class="feats"></ul>
+    <p class="more quiet" hidden></p>
+    <button type="button" class="fp-take" data-op="layer"></button>
+  </div>
+  <nav class="fp-nav" aria-label="Layers in the file">
+    <button type="button" data-step="-1" aria-label="Previous layer">&lsaquo;</button>
+    <select class="fp-jump" aria-label="Go to a layer"></select>
+    <button type="button" data-step="1" aria-label="Next layer">&rsaquo;</button>
+  </nav>
+  <div class="width" hidden>
+    <p>How wide should the site be round the <span class="what">lines</span>?</p>
+    <div class="widths"><button type="button" data-w="1">1 m</button><button type="button" data-w="30">30 m</button><button type="button" data-w="100">100 m</button>
+      <label><span class="sr">Width in metres</span><input type="number" min="0.5" max="50000" step="any" inputmode="decimal" placeholder="other"> m</label></div>
+  </div>
+  <p class="fp-picked"></p>
+  <p class="fp-error" hidden></p>
+  <div class="pick">
+    <button type="button" data-op="parts" class="primary" disabled>Use as the site</button>
+    <button type="button" data-op="separate" hidden>One site each</button>
+  </div>
+</section>
 
 <details class="key" id="key" hidden open>
   <summary>On the map</summary>
@@ -393,22 +424,9 @@
 </section>
 
 <template id="file-card">
-  <article class="msg analyst choices filecard">
+  <article class="msg analyst filecard">
     <p class="question"></p>
-    <p class="crs quiet"></p>
-    <ul class="feats"></ul>
-    <p class="more quiet" hidden></p>
-    <div class="width" hidden>
-      <p>How wide should the site be round the <span class="what">lines</span>?</p>
-      <div class="widths"><button type="button" data-w="1">1 m</button><button type="button" data-w="30">30 m</button><button type="button" data-w="100">100 m</button>
-        <label><span class="sr">Width in metres</span><input type="number" min="0.5" max="50000" step="any" inputmode="decimal" placeholder="other"> m</label></div>
-    </div>
-    <p class="notes quiet"></p>
-    <div class="pick">
-      <button data-op="parts" class="primary" disabled>Use as the site</button>
-      <button data-op="separate" hidden>Use as separate sites</button>
-      <button data-op="cancel">Cancel</button>
-    </div>
+    <details class="how"><summary>How this was read</summary><p class="crs quiet"></p><p class="notes quiet"></p></details>
     <p class="result" hidden></p>
   </article>
 </template>

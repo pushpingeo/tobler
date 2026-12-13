@@ -174,9 +174,10 @@ function start() {
   map.addLayer({ id: "cands-pt", type: "circle", source: "cands", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 4, "circle-color": C.white, "circle-stroke-color": C.sea, "circle-stroke-width": 2 } });
   // A dropped site file, before the person picks from it: every feature quiet, the picked ones in ranging-pole red.
   map.addSource("sitefile", { type: "geojson", data: turf.featureCollection([]) });
-  const picked = ["==", ["get", "picked"], true];
-  map.addLayer({ id: "sitefile-fill", type: "fill", source: "sitefile", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": ["case", picked, C.pole, C.sea], "fill-opacity": ["case", picked, 0.18, 0.06] } });
-  map.addLayer({ id: "sitefile-line", type: "line", source: "sitefile", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": ["case", picked, C.pole, C.sea], "line-width": ["case", picked, 3, 1.6] } });
+  // The layer being looked at in the picker (cur) is drawn stronger than picked shapes from other layers.
+  const picked = ["==", ["get", "picked"], true], cur = ["==", ["get", "cur"], true];
+  map.addLayer({ id: "sitefile-fill", type: "fill", source: "sitefile", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": ["case", picked, C.pole, C.sea], "fill-opacity": ["case", picked, 0.18, cur, 0.1, 0.03] } });
+  map.addLayer({ id: "sitefile-line", type: "line", source: "sitefile", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": ["case", picked, C.pole, C.sea], "line-width": ["case", picked, 3, cur, 1.8, 1], "line-opacity": ["case", picked, 1, cur, 1, 0.5] } });
   map.addLayer({ id: "sitefile-pt", type: "circle", source: "sitefile", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": ["case", picked, 7, 5], "circle-color": ["case", picked, C.pole, C.white], "circle-stroke-color": ["case", picked, C.white, C.sea], "circle-stroke-width": 2 } });
   for (const id of ["sitefile-fill", "sitefile-line", "sitefile-pt"]) {
     map.on("click", id, (e) => { const fid = e.features?.[0]?.properties?.fid; if (fid) toggleFileFeature(fid); });
@@ -1038,8 +1039,11 @@ export function fitAroundSite(bbox, site, { maxZoom, instant = false, duration }
   map.easeTo({ center: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], zoom: floor,
     offset: [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2], ...timing });
 }
-export function fitTo(target, { maxZoom, instant = false } = {}) {
-  map.fitBounds(turf.bbox(target), { padding: fitPadding(), maxZoom, ...(instant ? { duration: 0 } : {}) });
+export function fitTo(target, { maxZoom, instant = false, clear = null } = {}) {
+  // clear: { right, top } in pixels the map should keep free (the site file picker floats over the map).
+  const pad = fitPadding();
+  if (clear) for (const k of Object.keys(clear)) pad[k] = Math.max(pad[k], clear[k]);
+  map.fitBounds(turf.bbox(target), { padding: pad, maxZoom, ...(instant ? { duration: 0 } : {}) });
 }
 // Fly to a point, zooming in to at least minZoom (never out).
 export function flyToPoint(coordinates, minZoom) {

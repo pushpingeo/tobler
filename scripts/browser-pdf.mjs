@@ -1,5 +1,5 @@
 // Headless browser check of a GeoPDF dropped on the page (13 Dec 2026; js/pdfread.js): pdf.js and pdf-lib load only
-// then, from the vendored files, the map's layers come up on the file card, and nothing errors. The fixture is GDAL's
+// then, from the vendored files, the map's layers come up in the site picker, and nothing errors. The fixture is GDAL's
 // own test GeoPDF. Desktop and phone. Run: node --import ./scripts/route-local.mjs scripts/browser-pdf.mjs [chrome path]
 import { chromium } from "playwright-core";
 
@@ -20,8 +20,8 @@ for (const [label, vp] of [["desktop", { width: 1280, height: 800 }], ["phone", 
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
   await page.setInputFiles("#site-file", FIX);
   await page.waitForSelector(".filecard .question:not(:empty)", { timeout: 60000 }).catch(() => {});
-  const card = await page.evaluate(() => ({ q: document.querySelector(".filecard .question")?.textContent || "", notes: document.querySelector(".filecard .notes")?.textContent || "", feats: document.querySelectorAll(".filecard .feats input").length }));
-  check(/adobe_style_geospatial\.pdf/.test(card.q) && card.feats >= 1, `${label}: the map's layers are on the file card (${card.q.slice(0, 80)})`);
+  const card = await page.evaluate(() => ({ q: document.querySelector(".filecard .question")?.textContent || "", notes: document.querySelector(".filecard .notes")?.textContent || "", layer: document.querySelector("#filepick .fp-name")?.textContent || "", layers: document.querySelectorAll("#filepick .fp-jump option").length }));
+  check(/adobe_style_geospatial\.pdf/.test(card.q) && card.layer && card.layers >= 1, `${label}: the file card names the file and the picker shows the map's layers (${card.q.slice(0, 80)}; ${card.layers} layers, showing ${card.layer}; one outline is the site at once)`);
   check(/not official boundaries/.test(card.notes), `${label}: the card says shapes from a plan aren't official boundaries`);
   check(loaded.includes("pdf.js") && loaded.includes("pdf-lib.js"), `${label}: the libraries came from the vendored files (${loaded.join(", ")})`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);

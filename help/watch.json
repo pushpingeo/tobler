@@ -101,7 +101,9 @@
         "js/nativeread.js#toWgs84": "7508b2208679",
         "js/ws/docreader.js#WIDTHS_M": "403926f1da25",
         "js/docread.js#crsFor": "6b8c7851eccb",
-        "js/docread.js#READ_MAX_CHARS": "4c515f2b8554"
+        "js/docread.js#READ_MAX_CHARS": "4c515f2b8554",
+        "js/filepick.js#siteLayers": "c60b31562de8",
+        "js/filepick.js#firstPick": "86b5cb632f4d"
       },
       "reviewed": "2026-12-13"
     },

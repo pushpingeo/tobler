@@ -4,6 +4,27 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~22:45): the site is picked from a file layer by layer, in a panel over the map (Rob)
+
+Rob, 21:21, dropping the Barachander NTS: "way too much text". The file card listed every drawing (314: "Turbine
+Layout 1…9", 112 track pieces) with the reading notes under it. Now the chat gets one line ("12 layers that could be
+the site. Red Line Boundary looks like the site.") and "How this was read" folds away; a panel over the map
+(`#filepick`, top right; on a phone at the top, with the sheet lowered until a site is made) steps through layers,
+drawing the one on show and what's picked, nothing else (a national map has 25,000 shapes). `js/filepick.js` (no DOM)
+orders them: a boundary-named area on the most detailed frame, an inset's copy (marked), areas, points, lines, then
+layers of over 1,000 shapes; a GIS layout's furniture (legend, text, "…Anno") isn't offered. A boundary on the main map
+is picked at the start with its reason (Rob, 21:28: no harm in a likely default); otherwise nothing is. Several shapes
+make one site or separate sites (asked again over 50). Rob, 21:55: **only sites are kept**; keeping the other layers as
+context was dropped (it would also have widened invariant 7), and with it the topic matching.
+Rob's second example, the Crown Estate's OTNR generation map (5 MB, 1:5,000,000, 61 layers), never finished reading:
+joining 66,000 strokes compared each with every other, and nesting 24,000 rings did the same. Ends are now indexed
+in cells the size of the join tolerance, making the same choices as before (2,000 random cases compared, and
+Barachander's layers identical to the metre-square), and a ring is tested only against rings whose box holds it. It
+reads in about 28 s (in the page about 22 s, with only "Reading your file…" meanwhile). Its datum waits for a decision
+(the map reaches past the British grid's area), as designed. Tested: `npm test`; `browser-sitefile` 52/52,
+`browser-pdf` 10/10; Barachander and the OTNR map dropped on the page and looked at, desktop and phone. Not tested on
+a real phone or with the live model.
+
 ## 13 Dec 2026 (~21:30): the composer's buttons stand in two columns on a wide screen, one row on a phone (Rob)
 
 Rob, 19:46: the four buttons in a row left the message box narrow (his screenshot, the web page: the placeholder in

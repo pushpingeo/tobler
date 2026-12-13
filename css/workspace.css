@@ -256,21 +256,66 @@ a { color: var(--sea); }
 .drop-overlay.on { display: flex; }
 .drop-overlay p { margin: 0; max-width: 320px; padding: 18px 22px; border: 2px dashed var(--pole); border-radius: var(--radius-panel); background: var(--panel); font-size: 14px; color: var(--ink-2); text-align: center; }
 .drop-overlay strong { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
-.filecard .crs { margin: 0 0 6px; }
+/* The chat's file card is one line; how it was read folds away (13 Dec, Rob: "way too much text"). */
+.filecard .question { margin: 0 0 4px; }
+.filecard .how summary { font-size: 13px; color: var(--ink-2); cursor: pointer; }
+.filecard .how p { margin: 6px 0 0; font-size: 13px; }
 .filecard .crs.warn { color: #9a3412; }
-.filecard .feats { list-style: none; margin: 0 0 6px; padding: 0; max-height: 220px; overflow: auto; }
-.filecard .feats li { padding: 0; margin: 0; }
-.filecard .feats label { display: flex; gap: 8px; align-items: baseline; padding: 4px 2px; cursor: pointer; font-size: 14px; }
-.filecard .feats .size { margin-left: auto; color: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.filecard .width p { margin: 4px 0; font-size: 14px; }
-.filecard .widths { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
-.filecard .widths button { border: 1px solid var(--rule); background: var(--panel); border-radius: 999px; padding: 3px 12px; font-size: 13.5px; }
-.filecard .widths button.on { background: var(--pole); border-color: var(--pole); color: #fff; }
-.filecard .widths input { width: 76px; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 8px; font: inherit; font-size: 13.5px; }
 .filecard .notes:empty { display: none; }
-.filecard .pick button:disabled { opacity: .45; }
-.filecard.done .feats, .filecard.done .width, .filecard.done .more, .filecard.done .notes { display: none; }
 .filecard .result { margin: 6px 0 0; }
+
+/* The picker floats over the map, top right on a desktop, under the hint on a phone; one layer at a time. */
+.filepick {
+  position: fixed; z-index: 5; top: 16px; right: 16px; width: 340px; max-height: calc(100vh - 32px); overflow: auto;
+  padding: 12px 14px 14px; background: var(--panel); border-radius: var(--radius-panel); box-shadow: var(--shadow);
+  font-size: 14px; color: var(--ink);
+}
+.filepick[hidden] { display: none; }
+.fp-head { display: flex; align-items: flex-start; gap: 8px; }
+.fp-file { margin: 0; flex: 1; font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.fp-close { border: 0; background: transparent; font-size: 22px; line-height: 1; padding: 0 4px; color: var(--ink-2); cursor: pointer; min-width: 32px; min-height: 32px; }
+.fp-card { margin: 4px 0 8px; }
+.fp-rec { margin: 0 0 4px; font-size: 12.5px; color: var(--ink-2); }
+.fp-rec .badge { display: inline-block; background: var(--pole); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 650; }
+.fp-name { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+.fp-size { margin: 2px 0 6px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.fp-caveat { margin: 0 0 6px; font-size: 13px; color: #9a3412; }
+.fp-take { border: 1px solid var(--ink); background: var(--panel); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.fp-take.on { background: var(--pole); border-color: var(--pole); color: #fff; }
+.filepick .feats { list-style: none; margin: 0 0 8px; padding: 0; max-height: 168px; overflow: auto; border-top: 1px solid var(--rule); }
+.filepick .feats:empty { display: none; }
+.filepick .feats label { display: flex; gap: 8px; align-items: baseline; padding: 4px 2px; cursor: pointer; font-size: 13.5px; }
+.filepick .feats .size { margin-left: auto; color: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.filepick .more { margin: 0 0 8px; font-size: 12.5px; }
+.fp-nav { display: flex; gap: 6px; align-items: center; margin: 0 0 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.fp-nav button { flex: none; width: 36px; height: 34px; border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; font-size: 20px; line-height: 1; cursor: pointer; }
+.fp-nav button:disabled { opacity: .35; cursor: default; }
+.fp-jump { flex: 1; min-width: 0; height: 34px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); font: inherit; font-size: 13px; padding: 0 6px; }
+.filepick .width p { margin: 4px 0; font-size: 13.5px; }
+.filepick .widths { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.filepick .widths button { border: 1px solid var(--rule); background: var(--panel); border-radius: 999px; padding: 3px 12px; font-size: 13.5px; }
+.filepick .widths button.on { background: var(--pole); border-color: var(--pole); color: #fff; }
+.filepick .widths input { width: 76px; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 8px; font: inherit; font-size: 13.5px; }
+.fp-picked { margin: 0 0 8px; font-size: 13px; }
+.fp-error { margin: 0 0 8px; font-size: 13px; color: #9a3412; }
+.filepick .pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.filepick .pick button { border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
+.filepick .pick .primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.filepick .pick button:disabled { opacity: .45; cursor: default; }
+@media (max-width: 720px) {
+  /* Phone: the sheet is lowered while picking (js/ws/sitefile.js); shapes are picked on the map, not from a list. */
+  .filepick { top: 8px; left: 8px; right: 8px; width: auto; max-height: 52vh; padding: 8px 12px 0; font-size: 13.5px; }
+  .fp-name { font-size: 15.5px; }
+  .fp-rec .why { display: none; }
+  .fp-card { margin: 0 0 6px; }
+  .filepick .feats, .filepick .more { display: none; }
+  .fp-nav { margin-bottom: 6px; padding-top: 6px; }
+  .fp-nav button, .filepick .pick button, .fp-take, .filepick .widths button { min-height: 44px; }
+  .fp-nav button { width: 44px; }
+  .fp-jump { height: 44px; }
+  .fp-picked { margin-bottom: 6px; }
+  .filepick .pick { position: sticky; bottom: 0; background: var(--panel); padding: 4px 0 10px; }
+}
 
 /* the analyst's replies */
 .msg.analyst ul { margin: 4px 0 6px; padding-left: 20px; }

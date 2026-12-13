@@ -88,15 +88,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => document.querySelectorAll(".filecard").length === 2, null, { timeout: 15000 });
   check(await page.evaluate(() => window.__overlayShown), `${label}: dragging files over the page shows the drop overlay`);
   card = await lastCard(page);
-  check(/areas\.shp: 3 polygons\. Which is the site\?/.test(card.text) && /British National Grid \(EPSG:27700\) was assumed from the numbers/.test(card.text), `${label}: the card lists the file and says the coordinate system was guessed`);
-  check(await page.evaluate(() => [...document.querySelectorAll(".filecard")].at(-1).querySelector('[data-op="parts"]').disabled), `${label}: nothing picked yet, so nothing to use`);
-  await page.evaluate(() => { const c = [...document.querySelectorAll(".filecard")].at(-1); c.querySelectorAll(".feats input")[0].click(); c.querySelectorAll(".feats input")[2].click(); });
-  const btn = await page.evaluate(() => { const c = [...document.querySelectorAll(".filecard")].at(-1); return [c.querySelector('[data-op="parts"]').textContent, c.querySelector('[data-op="separate"]').hidden]; });
-  check(btn[0] === "Use as one site in parts" && btn[1] === false, `${label}: two picked offers one site in parts or separate sites`);
+  check(/areas\.shp: 3 polygons\. Pick the site on the map\./.test(card.text) && /British National Grid \(EPSG:27700\) was assumed from the numbers/.test(card.text), `${label}: the card lists the file and says the coordinate system was guessed`);
+  check(await page.evaluate(() => document.getElementById("filepick").querySelector('[data-op="parts"]').disabled), `${label}: nothing picked yet, so nothing to use`);
+  await page.evaluate(() => { const c = document.getElementById("filepick"); c.querySelectorAll(".feats input")[0].click(); c.querySelectorAll(".feats input")[2].click(); });
+  const btn = await page.evaluate(() => { const c = document.getElementById("filepick"); return [c.querySelector('[data-op="parts"]').textContent, c.querySelector('[data-op="separate"]').hidden]; });
+  check(btn[0] === "Use as one site" && btn[1] === false, `${label}: two picked offers one site in parts or separate sites`);
   const mapPicked = await page.evaluate(() => (window.__ws.map.getSource("sitefile").serialize().data.features || []).filter((f) => f.properties.picked).length);
   check(mapPicked >= 2, `${label}: the picked features are picked out on the map (${mapPicked})`);
   if (label === "phone") await page.screenshot({ path: `/tmp/sitefile-${label}-2-pick.png` });
-  await page.evaluate(() => [...document.querySelectorAll(".filecard")].at(-1).querySelector('[data-op="parts"]').click());
+  await page.evaluate(() => document.getElementById("filepick").querySelector('[data-op="parts"]').click());
   ps = await places(page);
   check(ps.length === 2 && ps[1].name === "areas" && ps[1].type === "MultiPolygon", `${label}: one site in two parts (${JSON.stringify(ps[1])})`);
   check(await page.evaluate(() => (window.__ws.map.getSource("sitefile").serialize().data.features || []).length === 0), `${label}: the file is cleared from the map once used`);
@@ -104,10 +104,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // 3. A cable line: it needs a width before it can be used; 30 m makes a corridor.
   await page.setInputFiles("#site-file", ["cable.shp", "cable.dbf", "cable.prj", "cable.shx"].map((n) => FIX + n));
   await page.waitForFunction(() => document.querySelectorAll(".filecard").length === 3, null, { timeout: 15000 });
-  const w = await page.evaluate(() => { const c = [...document.querySelectorAll(".filecard")].at(-1); return { hidden: c.querySelector(".width").hidden, what: c.querySelector(".width .what").textContent, disabled: c.querySelector('[data-op="parts"]').disabled }; });
+  const w = await page.evaluate(() => { const c = document.getElementById("filepick"); return { hidden: c.querySelector(".width").hidden, what: c.querySelector(".width .what").textContent, disabled: c.querySelector('[data-op="parts"]').disabled }; });
   check(!w.hidden && w.what === "lines" && w.disabled, `${label}: a line asks for a width first (${JSON.stringify(w)})`);
-  await page.evaluate(() => [...document.querySelectorAll(".filecard")].at(-1).querySelector('[data-w="30"]').click());
-  await page.evaluate(() => [...document.querySelectorAll(".filecard")].at(-1).querySelector('[data-op="parts"]').click());
+  await page.evaluate(() => document.getElementById("filepick").querySelector('[data-w="30"]').click());
+  await page.evaluate(() => document.getElementById("filepick").querySelector('[data-op="parts"]').click());
   ps = await places(page);
   check(ps.length === 3 && ps[2].role === "area" && ps[2].width === 30 && ps[2].type === "Polygon", `${label}: 30 m corridor made (${JSON.stringify(ps[2])})`);
 
@@ -146,10 +146,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await drop(page, ["sites.kml"]);
   await page.waitForFunction((n) => document.querySelectorAll(".filecard").length === n + 1, cards, { timeout: 15000 });
   card = await lastCard(page);
-  check(/sites\.kml: 2 polygons, 2 lines, 3 points\. Which is the site\?/.test(card.text) && /WGS 84 \(EPSG:4326\), the KML standard: already on WGS 84/.test(card.text), `${label}: a KML is listed and read as WGS 84 by its standard (${card.text.slice(0, 200)})`);
+  check(/sites\.kml: 2 polygons, 2 lines, 3 points\. Pick the site on the map\./.test(card.text) && /WGS 84 \(EPSG:4326\), the KML standard: already on WGS 84/.test(card.text), `${label}: a KML is listed and read as WGS 84 by its standard (${card.text.slice(0, 200)})`);
   check(/network link not followed/.test(card.text) && /image overlay left out/.test(card.text), `${label}: the card says what in the KML wasn't used`);
   if (label === "phone") await page.screenshot({ path: `/tmp/sitefile-${label}-kml.png` });
-  await page.evaluate(() => { const c = [...document.querySelectorAll(".filecard")].at(-1); c.querySelectorAll(".feats input")[0].click(); c.querySelector('[data-op="parts"]').click(); });
+  await page.evaluate(() => { const c = document.getElementById("filepick"); c.querySelectorAll(".feats input")[0].click(); c.querySelector('[data-op="parts"]').click(); });
   ps = await places(page);
   const kmlOrigin = await page.evaluate(() => window.__ws.host.places().at(-1).origin);
   check(ps.length === before + 1 && ps.at(-1).name === "Red line & yard" && ps.at(-1).role === "footprint" && kmlOrigin.file === "sites.kml" && kmlOrigin.steps.some((t) => /hole filled/.test(t)), `${label}: the KML outline is the site, its hole filled and said (${JSON.stringify(ps.at(-1))})`);

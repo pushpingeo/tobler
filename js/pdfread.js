@@ -212,6 +212,41 @@ function clipRing(ring, fr) {
 // Rings and lines from one layer's strokes in one frame, in page coordinates. Strokes that meet end to end are joined;
 // a joined line whose two ends lie on the frame is closed along it (the boundary runs off the map), the shorter way
 // round, and said. Filled paths are areas as drawn.
+// Strokes joined end to end where their ends lie within tol, by an index of their ends. The same choices as testing
+// every stroke in turn (kept so shapes don't change): chains start from the last stroke; at each step the earliest
+// unused stroke that touches either end of the chain joins, tried tail-to-start, tail-to-end, head-to-end, head-to-start.
+export function joinStrokes(strokes, tol) {
+  const key = (x, y) => `${x},${y}`;
+  const cellOf = (p) => [Math.floor(p[0] / tol), Math.floor(p[1] / tol)];
+  const index = new Map(); // cell -> stroke numbers with an end there
+  const add = (i, p) => { const [cx, cy] = cellOf(p); const k = key(cx, cy); if (!index.has(k)) index.set(k, []); index.get(k).push(i); };
+  strokes.forEach((q, i) => { add(i, q[0]); add(i, q.at(-1)); });
+  const used = new Uint8Array(strokes.length);
+  const near = (p, into) => { const [cx, cy] = cellOf(p); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const i of index.get(key(cx + dx, cy + dy)) || []) if (!used[i]) into.add(i); };
+  const chains = [];
+  for (let s = strokes.length - 1; s >= 0; s--) {
+    if (used[s]) continue;
+    used[s] = 1;
+    let c = strokes[s];
+    for (;;) {
+      const cand = new Set(); near(c.at(-1), cand); near(c[0], cand);
+      let joined = false;
+      for (const i of [...cand].sort((x, y) => x - y)) {
+        const q = strokes[i];
+        if (same(c.at(-1), q[0], tol)) c = c.concat(q.slice(1));
+        else if (same(c.at(-1), q.at(-1), tol)) c = c.concat(q.slice(0, -1).reverse());
+        else if (same(c[0], q.at(-1), tol)) c = q.concat(c.slice(1));
+        else if (same(c[0], q[0], tol)) c = q.slice().reverse().concat(c.slice(1));
+        else continue;
+        used[i] = 1; joined = true; break;
+      }
+      if (!joined) break;
+    }
+    chains.push(c);
+  }
+  return chains;
+}
+
 export function shapesFrom(paths, frame, tol = JOIN_TOL_PAGE) {
   const rings = [], lines = [], notes = [];
   const open = [];
@@ -222,26 +257,10 @@ export function shapesFrom(paths, frame, tol = JOIN_TOL_PAGE) {
     if (fill && pts.length >= 3) { pts.push(pts[0]); rings.push({ pts, filled: true }); continue; }
     open.push(pts);
   }
-  // Join open strokes end to end.
-  const chains = [];
-  const pool = open.slice();
-  while (pool.length) {
-    let c = pool.pop();
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (let i = 0; i < pool.length; i++) {
-        const q = pool[i];
-        if (same(c.at(-1), q[0], tol)) c = c.concat(q.slice(1));
-        else if (same(c.at(-1), q.at(-1), tol)) c = c.concat(q.slice(0, -1).reverse());
-        else if (same(c[0], q.at(-1), tol)) c = q.concat(c.slice(1));
-        else if (same(c[0], q[0], tol)) c = q.slice().reverse().concat(c.slice(1));
-        else continue;
-        pool.splice(i, 1); grew = true; break;
-      }
-    }
-    chains.push(c);
-  }
+  // Join open strokes end to end. Stroke ends are indexed in a grid of cells the size of the tolerance, so a map with
+  // tens of thousands of strokes (a national map's coastline: 66,000 on the Crown Estate's OTNR map) joins in about
+  // linear time; comparing every stroke with every other took minutes there (13 Dec).
+  const chains = joinStrokes(open, tol);
   // Chains that close, close; chains whose ends both lie on the frame are closed along it.
   const ftol = Math.max(tol * 2, 1.5);
   let framed = 0;
@@ -284,9 +303,12 @@ export function shapesFrom(paths, frame, tol = JOIN_TOL_PAGE) {
 
 // Polygons (outer rings with the rings inside them as holes) from a set of rings.
 export function polygonsFrom(rings) {
-  const rs = rings.map((r) => ({ ...r, area: Math.abs(ringArea(r.pts)) })).sort((a, b) => b.area - a.area);
+  const box = (pts) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const [x, y] of pts) { if (x < a) a = x; if (y < b) b = y; if (x > c) c = x; if (y > d) d = y; } return [a, b, c, d]; };
+  const rs = rings.map((r) => ({ ...r, area: Math.abs(ringArea(r.pts)), box: box(r.pts) })).sort((a, b) => b.area - a.area);
   const depth = rs.map(() => 0), parent = rs.map(() => -1);
-  for (let i = 0; i < rs.length; i++) for (let j = i - 1; j >= 0; j--) if (inRing(rs[i].pts[0], rs[j].pts) && inRing(rs[i].pts[Math.floor(rs[i].pts.length / 2)], rs[j].pts)) { parent[i] = j; depth[i] = depth[j] + 1; break; }
+  // A ring can only lie in a ring whose box holds its box: tested first, so tens of thousands of rings stay quick.
+  const holds = (o, i) => o[0] <= i[0] && o[1] <= i[1] && o[2] >= i[2] && o[3] >= i[3];
+  for (let i = 0; i < rs.length; i++) for (let j = i - 1; j >= 0; j--) if (holds(rs[j].box, rs[i].box) && inRing(rs[i].pts[0], rs[j].pts) && inRing(rs[i].pts[Math.floor(rs[i].pts.length / 2)], rs[j].pts)) { parent[i] = j; depth[i] = depth[j] + 1; break; }
   const polys = [];
   rs.forEach((r, i) => { if (depth[i] % 2 === 0) polys.push({ outer: r, holes: [], i }); });
   rs.forEach((r, i) => { if (depth[i] % 2 === 1) polys.find((p) => p.i === parent[i])?.holes.push(r); });

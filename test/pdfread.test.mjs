@@ -4,7 +4,7 @@
 // The development documents (an EIA figure, a scoping report) are third parties' and live in tobler-skills' eval.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { shapesFrom, polygonsFrom, fitViewport, readPdf } from "../js/pdfread.js";
+import { shapesFrom, polygonsFrom, fitViewport, readPdf, joinStrokes } from "../js/pdfread.js";
 import { readFiles, ACCEPT } from "../js/fileimport.js";
 
 let passed = 0;
@@ -29,6 +29,18 @@ await test("a boundary cut by the frame is joined end to end, closed along the f
   const polys = polygonsFrom(rings);
   assert.equal(polys.length, 1);
   assert.equal(polys[0].holes.length, 1, "the ring inside is a hole");
+});
+
+await test("tens of thousands of strokes join quickly, end to end, either way round (the Crown Estate's OTNR map: 66,000)", () => {
+  // 20,000 two-point strokes making 2,000 chains of 10, shuffled and half of them reversed.
+  const strokes = [];
+  for (let c = 0; c < 2000; c++) for (let k = 0; k < 10; k++) { const a = [k * 10, c * 10], b = [k * 10 + 10, c * 10]; strokes.push((c + k) % 2 ? [b, a] : [a, b]); }
+  for (let i = strokes.length - 1; i > 0; i--) { const j = (i * 7919) % (i + 1); [strokes[i], strokes[j]] = [strokes[j], strokes[i]]; }
+  const t0 = Date.now();
+  const chains = joinStrokes(strokes, 0.6);
+  assert.ok(Date.now() - t0 < 2000, `took ${Date.now() - t0} ms`);
+  assert.equal(chains.length, 2000);
+  assert.ok(chains.every((c) => c.length === 11 && Math.abs(c[0][0] - c.at(-1)[0]) === 100));
 });
 
 await test("strokes that don't close and don't reach the frame stay lines; a clipping path draws nothing", () => {

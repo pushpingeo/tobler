@@ -26,7 +26,7 @@ export const W = {
   profile: null, // the industry profile in use (host)
   runLog: null, // the turn a run belongs to, for the log (host)
   runSteps: null, // and for "How I worked this out" (host)
-  siteFile: null, // a site file being read: { file, card, picked: Set of fids, width } (sitefile)
+  siteFile: null, // a site file being read: { file, card, panel, picked: Set of fids, width, layers, at, why } (sitefile)
   lastPick: null, // the candidate the person last picked from a choice card (cards)
   shownRun: null, // the id of the run on the map (map)
   busy: false, // a turn is running (chat)
