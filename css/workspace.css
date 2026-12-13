@@ -873,3 +873,21 @@ button > .ic { margin-right: 6px; }
   background: linear-gradient(90deg, transparent, var(--pole), transparent); animation: sweep-run 1.6s ease-in-out infinite; }
 @keyframes sweep-run { from { transform: translateX(-100%); } to { transform: translateX(360%); } }
 .search-edge.ending, .search-sweep.ending { opacity: 0; }
+
+/* ---- the tools menu and mode chips (13 Dec, prototype behind ?modes=1; js/ws/modes.js) --------------------------- */
+.ask .modeplus { background: var(--paper); }
+.ask .modeplus[aria-expanded="true"] { background: var(--ink); color: #fff; }
+.mode-chip { flex: none; align-self: center; display: flex; align-items: center; gap: 2px; max-width: 45%; padding: 2px 2px 2px 10px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.mode-chip span { overflow: hidden; text-overflow: ellipsis; }
+.ask .mode-chip .mode-x { width: 22px; height: 22px; border-radius: 50%; background: transparent; color: #fff; font-size: 16px; line-height: 1; }
+.ask .mode-chip .mode-x:hover { background: rgba(255, 255, 255, .2); }
+.mode-menu { margin: 0 0 8px; padding: 4px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); max-height: 46vh; overflow-y: auto; }
+.mode-group { margin: 6px 10px 2px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
+.mode-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 14px; cursor: pointer; }
+.mode-row span { flex: 1; }
+.mode-row kbd { font: 11.5px ui-monospace, monospace; color: var(--ink-2); }
+.mode-row em { font-style: normal; font-size: 11px; text-transform: uppercase; color: var(--ink-2); }
+.mode-row.on { background: var(--paper); color: var(--sea); }
+.mode-row.soon { opacity: .6; }
+.suggest-chip.ask-row b { font-weight: 500; color: var(--sea); }
+@media (max-width: 720px) { .mode-row kbd { display: none; } .mode-chip { max-width: 40%; } }

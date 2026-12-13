@@ -325,7 +325,7 @@ export function traceLine(ev) {
 // or add to. A skill that isn't built yet is a quieter "soon" chip: a tap says what it will do, with no model call
 // (Rob, 24 Nov: show the potential, never pretend to run). A chip that doesn't suit the place's role is hidden.
 // Finding is typing; drawing is the Draw button.
-function focusedOrLatest() {
+export function focusedOrLatest() {
   return (W.focusName && placeByName(W.focusName)) || [...places.values()].at(-1) || null;
 }
 // The developable area's words for a place's screened asset type, when it has one of its own.
