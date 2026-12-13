@@ -686,7 +686,8 @@ export function showFindings(ids) {
   drawFindings();
   const focus = places.get(W.selectedId) || [...places.values()].at(-1);
   const all = turf.featureCollection([...feats, ...(focus ? [focus.feature] : [])]);
-  map.fitBounds(turf.bbox(all), { padding: fitPadding(), maxZoom: 14 });
+  if (focus) fitAroundSite(turf.bbox(all), focus.feature, { maxZoom: 14 });
+  else map.fitBounds(turf.bbox(all), { padding: fitPadding(), maxZoom: 14 });
   return { shown: feats.length, on_map: findings.size };
 }
 // The map key: one row per topic on the map, with a count and a switch; doubles as the list of what's shown.
@@ -969,7 +970,7 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
   const inside = r.extent === "inside" || W.findingLimit === 0 || !!r.budget;
   // Fit to the middle of the reach (an old run's close band), not the furthest ring: a wind farm's 45 km would lose the site.
   const fitKm = isLegacy(r) ? r.distances.close : Math.min(runFurthest(r), 5);
-  if (fit) map.fitBounds(turf.bbox(inside ? site : M.buffer(site, Math.max(fitKm, 1), { steps: 16 })), { padding: fitPadding(), maxZoom: 13, ...(instant ? { duration: 0 } : {}) });
+  if (fit) fitAroundSite(turf.bbox(inside ? site : M.buffer(site, Math.max(fitKm, 1), { steps: 16 })), site, { maxZoom: 13, instant });
   paintTree();
 }
 
@@ -1056,6 +1057,31 @@ export function zoomTo(p) {
 // (work package R, step 5; what still reaches MapLibre directly is listed in docs/decisions.md). A map library only
 // draws what code has already transformed: geodesy stays in js/epsgtools.js and js/transform.js (invariant 1).
 // Bring a feature or a set of features into view, clear of the panel. instant: no animation.
+// Fitting to a run's findings never loses the site (Rob, 13 Dec: a small site in Kimber village was zoomed out to a
+// regional view). The view goes out no further than the zoom at which the site fills about a quarter of the visible
+// map: one level out from the zoom that fits the site itself (a level halves the width, so quarters the area). A point
+// site counts as 200 m across. If the findings' box needs more than that, the view is centred on the site at that zoom.
+const POINT_SITE_KM = 0.2;
+export function siteFloorZoom(site) {
+  if (!map || !site) return null;
+  const g = site.geometry || site;
+  const shape = g.type === "Point" ? M.buffer({ type: "Feature", properties: {}, geometry: g }, POINT_SITE_KM / 2, { steps: 8 }) : site;
+  const cam = map.cameraForBounds(turf.bbox(shape), { padding: fitPadding() });
+  return cam ? Math.min(cam.zoom - 1, 16) : null;
+}
+export function fitAroundSite(bbox, site, { maxZoom, instant = false, duration } = {}) {
+  const floor = siteFloorZoom(site), pad = fitPadding();
+  const cam = map.cameraForBounds(bbox, { padding: pad });
+  const timing = instant ? { duration: 0 } : duration != null ? { duration } : {};
+  if (floor == null || !cam || cam.zoom >= floor) { map.fitBounds(bbox, { padding: pad, maxZoom, ...timing }); return; }
+  // Centred on the site within the part of the map not under the panel: a one-off offset, not easeTo's padding,
+  // which MapLibre keeps as the map's own and which would skew every later fit.
+  const b = turf.bbox(site);
+  // The floor wins over the fit's own maxZoom: that cap keeps a fit to far findings from zooming in too far, and here
+  // the site itself sets the zoom (a 150 m site at the run's cap of 13 was a few pixels across).
+  map.easeTo({ center: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], zoom: floor,
+    offset: [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2], ...timing });
+}
 export function fitTo(target, { maxZoom, instant = false } = {}) {
   map.fitBounds(turf.bbox(target), { padding: fitPadding(), maxZoom, ...(instant ? { duration: 0 } : {}) });
 }
