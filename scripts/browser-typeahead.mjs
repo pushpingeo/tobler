@@ -1,4 +1,4 @@
-// Headless browser check of Find a place by name (13 Dec; the tray beside the box, js/ws/modes.js). The ordinary box
+// Headless browser check of Find a place by name (13 Dec; the magnifier in the box, js/ws/modes.js). The ordinary box
 // asks Photon nothing, even with the old setting stored. Find: a chip in the box, then a place name brings suggestions
 // above the box and faint rings on the map; arrows move through them (the ring in focus is marked); Enter or a tap
 // makes the place in code, looked up in OpenStreetMap by its id, with no model call, and the chip goes. Photon, Nominatim and the model are faked. Desktop and phone.
@@ -45,9 +45,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(!photon.length && !(await page.$(".suggest-chip")), `${label}: the ordinary box asks Photon nothing`);
   await page.fill("#say", "");
   // Find, from the tray.
-  await page.click("#drawbtn");
-  await page.click('.tools [data-action="find"]');
-  check(await page.evaluate(() => !document.querySelector(".mode-chip").hidden && document.getElementById("tools").hidden && document.activeElement?.id === "say"), `${label}: Find puts its chip in the box, closes the tray and focuses the box`);
+  await page.click("#findbtn");
+  check(await page.evaluate(() => document.getElementById("findbtn").classList.contains("on") && /place/.test(document.getElementById("say").placeholder) && document.activeElement?.id === "say"), `${label}: one click on Find: the button is on, the box says so and has the focus`);
   await page.keyboard.type("Linlithgow Pal", { delay: 30 });
   await page.waitForSelector(".suggest-chip", { timeout: 5000 }).catch(() => {});
   const chips = await page.$$eval(".suggest-chip", (l) => l.map((b) => b.textContent));
@@ -68,7 +67,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(modelCalls === 0, `${label}: no model call (${modelCalls})`);
   check(/Here's Linlithgow Palace, from OpenStreetMap/.test(await page.textContent("#conversation")), `${label}: the reply says where it came from`);
   check(!(await page.$(".suggest-chip")) && !(await page.$(".suggest-ring")), `${label}: the suggestions are put away`);
-  check(await page.evaluate(() => document.querySelector(".mode-chip").hidden), `${label}: one pick ends Find`);
+  check(await page.evaluate(() => !document.getElementById("findbtn").classList.contains("on")), `${label}: one pick ends Find`);
   // A sentence brings none.
   const before = photon.length;
   await page.click("#say");

@@ -2,7 +2,7 @@
 // claude/panel-review-2026-12-13.md in the claude.ai project; Rob's yes 10:38 and 10:58):
 // - a turn that searched and asked the person to draw leaves the map on the town they named (code, not the model);
 // - opening the tray from country scale goes to the last area shown; the pressed tool keeps its colour;
-// - the tray's Find: one pick, no model call; its last row sends the words as typed; no "+" or "/" menu;
+// - Find, one click in the box: one pick, no model call; its last row sends the words as typed; no "+" or "/" menu;
 // - a found place's card says "Screen it", which brings the plan card with no model call; the skill chips step aside
 //   while the plan card waits; the welcome card goes once there's a place.
 // Photon, Nominatim and the model are faked, so this checks the page, not the answers. Desktop and phone.
@@ -48,7 +48,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.goto("http://localhost:8000/?modes=1");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
-  check(!(await page.$("#modeplus")) && await page.isVisible("#drawbtn"), `${label}: no "+", the draw button is there`);
+  check(!(await page.$("#modeplus")) && await page.isVisible("#drawbtn") && await page.isVisible("#findbtn"), `${label}: no "+"; Find and draw are both in the box`);
   await page.click("#say"); await page.keyboard.type("/", { delay: 20 });
   check(!(await page.$(".mode-menu")), `${label}: "/" opens no menu`);
   await page.fill("#say", "");
@@ -69,8 +69,6 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(1500);
   const v2 = await page.evaluate(() => window.__ws.map.getZoom());
   check(v2 >= 10, `${label}: the tray opened from far out goes to Kimberley (zoom ${v2.toFixed(1)})`);
-  const findFirst = await page.$eval("#tools", (t) => t.querySelector("button")?.dataset.action);
-  check(findFirst === "find", `${label}: Find is first in the tray`);
   // The pressed tool keeps its colour under the pointer.
   await page.hover('#tools [data-mode="polygon"]');
   await page.click('#tools [data-mode="polygon"]');
@@ -81,18 +79,17 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.keyboard.press("Escape");
 
   // 3. Find from the tray: "Send as a message" sends the words as typed.
-  if (await page.isHidden("#tools")) await page.click("#drawbtn");
-  await page.click('#tools [data-action="find"]');
+  await page.click("#findbtn");
+  check(await page.isHidden("#tools") && (await page.getAttribute("#findbtn", "aria-pressed")) === "true", `${label}: one click on Find; the drawing tray closes`);
   await page.keyboard.type("is there flood risk", { delay: 20 });
   await page.waitForSelector(".suggest-chip.ask-row", { timeout: 5000 }).catch(() => {});
   const before = modelCalls;
   await page.click(".suggest-chip.ask-row");
   await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 15000 });
   check(modelCalls > before && /\n\nis there flood risk$/.test(sent.at(-1) || ""), `${label}: the last row sends the words as typed (${JSON.stringify((sent.at(-1) || "").slice(-40))})`);
-  check(await page.evaluate(() => document.querySelector(".mode-chip").hidden), `${label}: sending ends Find`);
+  check(await page.evaluate(() => document.getElementById("findbtn").getAttribute("aria-pressed") === "false"), `${label}: sending ends Find`);
   // Find, then a pick: no model call.
-  await page.click("#drawbtn");
-  await page.click('#tools [data-action="find"]');
+  await page.click("#findbtn");
   await page.keyboard.type("Linlithgow Pal", { delay: 30 });
   await page.waitForSelector(".suggest-chip:not(.ask-row)", { timeout: 5000 }).catch(() => {});
   const calls = modelCalls;

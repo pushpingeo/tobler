@@ -321,11 +321,14 @@ a { color: var(--sea); }
 .ask { display: flex; align-items: flex-end; gap: 6px; padding: 6px 6px 6px 12px; border: 1.5px solid var(--rule); border-radius: 14px; background: var(--panel); }
 .ask:focus-within { border-color: var(--ink); }
 .ask textarea { flex: 1; border: 0; outline: 0; resize: none; padding: 6px 0; max-height: 140px; background: transparent; line-height: 1.4; }
-.ask .drawbtn.on { background: var(--pole); color: #fff; }
+.ask .drawbtn.on, .ask .findbtn.on { background: var(--pole); color: #fff; }
 .ask button { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 0; border-radius: 10px; background: var(--paper); }
 .ask .send { background: var(--ink); color: #fff; }
 .ask svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ask .mic.on { background: var(--pole); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+/* Four buttons in the box on a phone (13 Dec: Find joined draw, mic and send); a little tighter, so the box keeps
+   room to type. */
+@media (max-width: 720px) { .ask { gap: 4px; padding-left: 6px; } .ask button { width: 34px; height: 34px; } }
 .links { margin: 8px 2px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; }
 
 /* ---- phone: the panel becomes a bottom sheet ---- */
@@ -858,14 +861,8 @@ button > .ic { margin-right: 6px; }
 .suggest-ring.on { opacity: 1; border-color: var(--ink); transform: scale(1.5); box-shadow: 0 0 0 3px rgba(255, 255, 255, .8); }
 @media (max-width: 720px) { .suggest-chip { padding: 5px 8px; } .suggest { max-height: 34vh; overflow-y: auto; } }
 
-/* ---- Find a place by name: its chip in the box (13 Dec; js/ws/modes.js) ---- */
-.mode-chip { flex: none; align-self: center; display: flex; align-items: center; gap: 2px; max-width: 45%; padding: 2px 2px 2px 10px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-.mode-chip[hidden] { display: none; }
-.mode-chip span { overflow: hidden; text-overflow: ellipsis; }
-.ask .mode-chip .mode-x { width: 22px; height: 22px; border-radius: 50%; background: transparent; color: #fff; font-size: 16px; line-height: 1; }
-.ask .mode-chip .mode-x:hover { background: rgba(255, 255, 255, .2); }
+/* ---- Find a place by name (13 Dec; js/ws/modes.js): its last row sends the words as a message ---- */
 .suggest-chip.ask-row b { font-weight: 500; color: var(--sea); }
-@media (max-width: 720px) { .mode-chip { max-width: 40%; } }
 
 /* Skill chips only when they can be pressed (13 Dec, the panel review): not while a turn or a screen is running, nor
    while a plan card waits for its answer (its own buttons are the question then).

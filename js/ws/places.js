@@ -5,6 +5,7 @@ import * as G from "../geometry.js";
 import * as R from "../reference.js";
 import { settlementNear } from "../gazetteer.js";
 import { W, $, C, store, applyColourCss, places, counts } from "./state.js";
+import { endFind } from "./modes.js";
 import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClickZoom, viewCentre, fitTo } from "./map.js";
 import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
@@ -202,6 +203,7 @@ export function focusPlace(p) {
 export function openTray(open) {
   // Drawing at country scale is no use (13 Dec, the panel review's rule 2): opening the tools from far out goes to
   // the last area shown, or the place in focus, so the person draws where they mean to.
+  if (open) endFind(); // one way of setting the site at a time
   if (open && $("tools").hidden) {
     const v = viewCentre();
     const target = W.lastArea || (W.focusName && placeByName(W.focusName)?.feature);

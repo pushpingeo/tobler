@@ -1,26 +1,29 @@
 // Find a place by name (13 Dec; the panel review, Rob's yes 10:58: claude/panel-review-2026-12-13.md in the claude.ai
-// project). The button beside the box sets the site: its tray starts with Find, then the drawing tools and a file.
-// Find puts a "Find a place ×" chip in the box: the box is then a place search for one pick (suggestions from Photon
-// on every keystroke from two characters, js/ws/typeahead.js), and its last row sends the words as an ordinary
-// message. A pick makes the place in code, with no model call; a pick or a send ends it. There is no setting and no
-// "/" menu: type-ahead never guesses at a sentence typed in the ordinary chat box (it fired on questions).
-// (Before 13 Dec ~11:30 this file was the ?modes=1 prototype: a "+" menu of skills and ways to set the site.)
+// project). A magnifier in the box, beside the draw button, one click (Rob, 16:33: in the draw tray it took two, which
+// defeats a quick search). While it's on (the button red, the placeholder saying so) the box is a place search for one
+// pick: suggestions from Photon on every keystroke from two characters (js/ws/typeahead.js); Enter takes the first; a
+// pick makes the place in code, with no model call; the last row sends the words as an ordinary message. A pick, a
+// send, Escape, Backspace in an empty box or the button again ends it. Type-ahead never guesses at a sentence typed in
+// the ordinary chat box (the setting that did fired on questions). Before 13 Dec ~11:30 this file was the ?modes=1
+// prototype: a "+" menu of skills and ways to set the site.
 import { $ } from "./state.js";
-import { el } from "./chat.js";
 import { openTray } from "./places.js";
 import { setTypeaheadMode, typeaheadMode } from "./typeahead.js";
 
-const PLACEHOLDER_FIND = "Type a place name. Enter picks the first match";
-let chip = null, placeholder = "";
+// On a phone the box is about 160 px wide beside four buttons, so the placeholders are short enough for one line (a
+// three-line placeholder made the box jump when the first letter was typed).
+const narrow = () => matchMedia("(max-width: 720px)").matches;
+const findPlaceholder = () => (narrow() ? "Type a place name" : "Find a place: type its name. Enter picks the first match");
+let placeholder = "";
 const say = () => $("say");
 
-// Start Find: the tray closes, the chip goes in the box and the box takes the focus.
+// Start Find: the drawing tray closes, the button goes red and the box takes the focus.
 export function startFind() {
   openTray(false);
   const box = say();
   box.value = ""; box.dispatchEvent(new Event("input"));
-  setChip("Find a place");
-  box.placeholder = PLACEHOLDER_FIND;
+  setButton(true);
+  box.placeholder = findPlaceholder();
   box.focus();
   setTypeaheadMode({
     lead: [],
@@ -30,31 +33,27 @@ export function startFind() {
     onEnd: () => endFind(),
   });
 }
-
-function setChip(text) {
-  chip.replaceChildren(el("span", text));
-  const x = el("button", "×", "mode-x"); x.type = "button"; x.title = "Back to chat"; x.setAttribute("aria-label", `Stop: ${text}`);
-  x.addEventListener("click", () => { endFind(); say().focus(); });
-  chip.append(x);
-  chip.hidden = false;
+function setButton(on) {
+  const b = $("findbtn");
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", String(on));
 }
 export function endFind() {
-  if (chip) chip.hidden = true;
+  setButton(false);
   if (typeaheadMode()) setTypeaheadMode(null);
   say().placeholder = placeholder;
 }
 
 export function initModes() {
   const form = $("ask"), box = say();
+  if (narrow()) { box.placeholder = "Where should we look?"; box.dispatchEvent(new Event("input")); }
   placeholder = box.placeholder;
-  chip = el("div", null, "mode-chip"); chip.hidden = true;
-  $("drawbtn").after(chip);
-  document.querySelector('.tools [data-action="find"]')?.addEventListener("click", startFind);
+  $("findbtn").addEventListener("click", () => { if (typeaheadMode()) { endFind(); say().focus(); } else startFind(); });
   // Enter before any suggestion has come back: the words go as typed, as an ordinary message.
   form.addEventListener("submit", () => { if (typeaheadMode()) endFind(); }, true);
   box.addEventListener("keydown", (e) => {
     if (!typeaheadMode()) return;
-    // Backspace in an empty box, or Escape, takes the chip away.
+    // Backspace in an empty box, or Escape, ends it.
     if ((e.key === "Backspace" && !box.value) || e.key === "Escape") { e.preventDefault(); endFind(); }
   }, true);
 }

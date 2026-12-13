@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~17:10): Find is a magnifier in the box, one click (Rob, 16:33: two clicks defeats a quick search)
+- `#findbtn` sits beside the draw button; one click turns the box into a place search (the button red, the
+  placeholder saying so), a second click, Escape, a pick or a send ends it. The mode chip is gone (the red button and
+  placeholder say the mode); the draw tray is drawing and files again, and opening it ends Find.
+- Phone: four buttons left the box about 160 px wide, so the placeholder ran to three lines and the box jumped on the
+  first letter; the phone placeholders are now one line ("Where should we look?", "Type a place name") and the box's
+  gap is 4 px.
+- Checks: panel 28/28, typeahead 30/30, ux 40/40 and the other eight touched pass; `npm test` passes.
+- Also answered (16:33): invariant 7's new wording approved; pdf.js approved, with the ask to consider a library that
+  reads GeoPDFs at the same time; a separate Worker route for reading a document approved
+  (`claude/pdf-drop-design-2026-12-13.md`).
+
 ## 13 Dec 2026 (~11:45): the panel and the map as one (the whole-panel review; Rob's go 10:38, yes to removals 10:58)
 - **Review:** a cold-eyes product designer looked at 45 live screenshots (desktop and phone; find, a vague site, a
   screen, a follow-up, the `?modes=1` menu) and the code: `claude/panel-review-2026-12-13.md` in the claude.ai project.
