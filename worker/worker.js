@@ -237,7 +237,7 @@ export default {
       const pages = Array.isArray(body?.document?.pages) ? body.document.pages : null;
       if (!pages?.length || pages.some((p) => !Number.isInteger(p?.page) || typeof p?.text !== "string")) return reply(400, { message: "No document pages to read." });
       const name = String(body.document.name || "the document").replace(/[\r\n]/g, " ").slice(0, 160);
-      body = { prompt: { kind: "read", skill: body.skill }, max_tokens: 8000, own_key: body.own_key,
+      body = { prompt: { kind: "read", skill: body.skill }, max_tokens: 16000, own_key: body.own_key,
         messages: [{ role: "user", content: `The document: ${name}, ${pages.length} page${pages.length > 1 ? "s" : ""} of text.\n\n${pages.map((p) => `=== Page ${p.page} ===\n${p.text}`).join("\n\n")}` }] };
     }
 
@@ -392,6 +392,8 @@ export default {
           system: built.system,
           messages: built.messages,
           tools: built.tools,
+          // A reading is copying, not reasoning: no thinking, so the whole reply goes on the list (lesson 11).
+          ...(route === "/v1/read" ? { thinking: { type: "disabled" } } : {}),
         }),
       });
     } catch (e) {

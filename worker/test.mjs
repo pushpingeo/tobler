@@ -418,7 +418,8 @@ try {
     assert.equal(sent.tools, undefined, "no tools for a reading");
     assert.equal(sent.messages.length, 1);
     assert.match(sent.messages[0].content, /=== Page 15 ===\nTable 4\.1/);
-    assert.ok(sent.max_tokens <= 8000);
+    assert.ok(sent.max_tokens <= 16000);
+    assert.deepEqual(sent.thinking, { type: "disabled" }, "a reading doesn't think");
     assert.equal((await post("/v1/read", { skill: READ, document: { name: "x", pages: [] } }, { ip: "8.8.4.2" })).status, 400);
     assert.equal((await post("/v1/read", { skill: NTR, document: doc }, { ip: "8.8.4.3" })).status, 400, "only the reading skill");
     const big = { skill: READ, document: { name: "x", pages: [{ page: 1, text: "y".repeat(300_000) }] } };
