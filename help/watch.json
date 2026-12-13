@@ -198,7 +198,7 @@
         "js/measure.js#MEASURE": "f0850e282c7c",
         "js/epsgtools.js#decide": "9f32ce1a1ee6",
         "js/gridfiles.js": "f68a45787875",
-        "js/fileimport.js#readFiles": "3f45a57e6c34",
+        "js/fileimport.js#readFiles": "65a3d5fb9ef6",
         "js/nativefeatures.js#readLayer": "239e8cd2ac44",
         "catalogue/readable-crs.json": "1fb45a606dc5"
       },
