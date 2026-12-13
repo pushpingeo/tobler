@@ -25,7 +25,11 @@ export function settleScreen({ checks = [], topicLabel = (t) => t } = {}) {
   const short = topicsShort(checks);
   if (!short.length) return null;
   const names = short.map((t) => topicLabel(t).toLowerCase()).join(" and ");
-  return { value: "insufficient evidence", why: `None of the must-checks for ${names} could be checked, so the screen can't say what's there.`, set_by: "code" };
+  // When every one of those checks fell short because a source didn't answer (not a licence, a gap or a cap), it's
+  // usually a passing outage: say a re-run may settle it (13 Dec, the atlas's empty files).
+  const held = checks.filter((r) => r.must && short.includes(r.topic));
+  const outage = held.length && held.every((r) => r.reason === "failed" || (r.reason === "partly" && String(r.partly || "").split("; ").every((x) => / didn't answer$/.test(x))));
+  return { value: "insufficient evidence", why: `None of the must-checks for ${names} could be checked, so the screen can't say what's there.${outage ? " Their sources didn't answer this time, so running the screen again may settle it." : ""}`, set_by: "code", ...(outage ? { outage: true } : {}) };
 }
 
 // The overall decision, kept to the profile's words; anything else is dropped rather than guessed.

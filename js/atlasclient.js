@@ -37,10 +37,21 @@ async function callWorker(tool, args) {
   }
   if (r.status === 404 || r.status === 405) { unavailable = "the atlas isn't connected to this site yet"; throw new Error(unavailable); }
   if (!r.ok) throw new Error(`the atlas answered ${r.status}`);
-  const j = await r.json();
-  if (j.error) throw new Error(j.error.message);
-  if (j.result?.isError) throw new Error(j.result.content?.[0]?.text || "atlas error");
+  // An empty or broken body is the atlas's fault, said as such (13 Dec: "Unexpected end of JSON input" read as the
+  // publisher's).
+  const text = await r.text();
+  let j; try { j = JSON.parse(text); } catch { throw new Error(`the atlas sent ${text ? "an unreadable" : "an empty"} answer`); }
+  if (j.error) throw new Error(`the atlas couldn't answer: ${j.error.message}`);
+  if (j.result?.isError) throw new Error(atlasError(j.result.content?.[0]?.text || "atlas error"));
   return j.result.structuredContent;
+}
+
+// The atlas reports a publisher's failure as "Couldn't fetch features: <protocol>: …"; any other error is its own (13 Dec:
+// an empty catalogue file made every layer whose record was in it fail with a bare "Unexpected end of JSON input").
+export function atlasError(text) {
+  const t = String(text || "atlas error");
+  if (/^Couldn't fetch features: /.test(t)) return t;
+  return `the atlas couldn't answer: ${t}`;
 }
 
 // Past land uses from old Ordnance Survey maps (the lab's historic maps API, 9 Dec) through the Worker, which holds its

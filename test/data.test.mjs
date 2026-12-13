@@ -386,6 +386,26 @@ await test("get_data: a picture-only dataset or a failed service is 'not checked
   await assert.rejects(() => t.exec("get_data", { dataset: "D42", place: "Area 1" }), /Use find_data first/);
 });
 
+await test("get_data: an atlas failure is named as the atlas's, a publisher's as the publisher's (13 Dec)", async () => {
+  const { atlasError } = await import("../js/atlasclient.js");
+  assert.equal(atlasError("Unexpected end of JSON input"), "the atlas couldn't answer: Unexpected end of JSON input");
+  assert.equal(atlasError("Couldn't fetch features: arcgis: HTTP 500"), "Couldn't fetch features: arcgis: HTTP 500");
+  const h = host();
+  h.list.push({ name: "Area 1", feature: M.circle(MARS, 20), origin: { method: "words", confidence: "high" }, status: "proposed", edits: [] });
+  let err = "the atlas couldn't answer: Unexpected end of JSON input";
+  h.atlas = async () => { throw new Error(err); };
+  const t = createPlaceTools(h);
+  t.datasets.set("D98", { id: "x", title: "X", publisher: "NatureScot", capabilities: ["query"] });
+  let r = await t.exec("get_data", { dataset: "D98", place: "Area 1" });
+  assert.equal(r.not_checked, "The atlas didn't answer for this layer (Unexpected end of JSON input). Report it as not checked, not as nothing found.");
+  err = "the atlas didn't answer (timed out)";
+  r = await t.exec("get_data", { dataset: "D98", place: "Area 1" });
+  assert.match(r.not_checked, /^The atlas didn't answer for this layer \(timed out\)\./);
+  err = "Couldn't fetch features: arcgis: HTTP 503";
+  r = await t.exec("get_data", { dataset: "D98", place: "Area 1" });
+  assert.match(r.not_checked, /^The publisher's service didn't answer: Couldn't fetch features: arcgis: HTTP 503\./);
+});
+
 await test("catalogue areas: country aliases, the USA's main part (not the world), seas by name", async () => {
   const t = createPlaceTools(host());
   const boxes = [];

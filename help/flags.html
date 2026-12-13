@@ -40,7 +40,7 @@
 <p>The layer comes from whoever publishes that data where your site is. For Special Areas of Conservation in Scotland that's NatureScot's layer; in England it's Natural England's. Tobler finds them through its catalogue of public map services, and every result keeps the layer's publisher, licence and date.</p>
 <p>Most checks are <strong>proximity queries</strong>: what in this layer lies within a set distance of the site's edge? They come back as a count in distance bands and the nearest feature. Each check has its own distance. A SAC might be searched to 10 km, homes to 2 km, a flood zone to 500 m. The distance depends on the size and type of what you're building, and you can change it.</p>
 <p>The rest ask something else of their layer: what share of the site falls in each class (flood zones, farmland grade, radon), whether the site sits inside a zone (an SSSI impact risk zone, a coal mining high-risk area), or what the value is at the site (elevation, water depth).</p>
-<p>Every check comes back one of three ways: <strong>found</strong>, <strong>none found</strong>, or <strong>not checked</strong>, because the publisher's service didn't answer or has no data there. Not checked never becomes none found.</p>
+<p>Every check comes back one of three ways: <strong>found</strong>, <strong>none found</strong>, or <strong>not checked</strong>, because the publisher's service (or the atlas Tobler reads it through) didn't answer, or has no data there. Not checked never becomes none found.</p>
 <p>The list for each country, with every layer, its licence and the gaps, is on <a href="checks.html">what Tobler checks, country by country</a>.</p>
 <p>Eleven of the checks are <strong>must-checks</strong>: SACs, SPAs, Ramsar sites, SSSIs and their equivalents, marine protected areas, scheduled monuments, listed buildings, World Heritage Sites, National Parks, National Landscapes and NSAs, and flood zones.</p>
 
@@ -72,7 +72,7 @@
 
 <h2>The headline</h2>
 <p>The line at the top is counted from the badges and the checks, for example: <em>"On the site or at its edge: flood zones and nationally designated sites. 6 more flags within range. 4 of 47 checks couldn't be answered, 1 of them a must-check."</em></p>
-<p>A screen doesn't give a verdict like "go" or "major issue". There's one exception. If every must-check for a topic couldn't be answered, the screen says <strong>insufficient evidence</strong> for that topic, because it can't tell you what's there.</p>
+<p>A screen doesn't give a verdict like "go" or "major issue". There's one exception. If every must-check for a topic couldn't be answered, the screen says <strong>insufficient evidence</strong> for that topic, because it can't tell you what's there. When the only reason is that sources didn't answer, it says so: that's usually a passing outage, and running the screen again may settle it.</p>
 
 <h2>What isn't right yet</h2>
 <ul>

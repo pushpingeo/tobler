@@ -4,6 +4,21 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (13 Dec, ~20:15, **urgent: a third of the catalogue files are empty**; Tobler's chat, from Rob's Barachander run)
+  1. **What's wrong.** 1,385 of the 4,096 `data/dz/<xxx>.json.gz` files on Pages come back `200` with 0 bytes (all
+     last-modified 13 Dec 17:57, `pages` run #303, which reported success). `details()` → `readShard` parses the empty
+     body and throws a bare "Unexpected end of JSON input", so every layer whose record is in one of those files fails
+     before the publisher is asked. `readShard` caches the empty `200` at Cloudflare for an hour (`cacheTtlByStatus`),
+     so layers fail in a shifting mix as older good copies expire. In Rob's run: SSSI, listed buildings, battlefields,
+     NSAs, Wild Land, Loch Lomond NP, local landscapes, SEPA authorisations, conservation areas, radon, JNCC MPAs.
+  2. **The asks.** (a) Re-run `pages` now and check a sample of live `dz` files afterwards. (b) In `pages.yml`, fail the
+     build if any `dz` (or `d`, `f`) file is empty, and check a few live files after deploy. (c) In `readShard`, treat
+     an empty or unparseable body as a failure: retry once, fall back to the other layout, never cache it, and name the
+     file in the error. (d) Find why #303 published empty files (it took 10m 42s, about twice the usual).
+  3. **Tobler's side (done, 13 Dec):** an atlas error that isn't "Couldn't fetch features: …" is now said as the
+     atlas's ("The atlas didn't answer for this layer (…)"), not the publisher's; a screen held short only by sources
+     that didn't answer says a re-run may settle it.
+  **Status:** asked.
 - (12 Dec, evening, **phase B, two small asks from the first native gate**; Tobler's chat, nothing here blocks a push)
   1. **`native_tolerance_m`**: a tolerance in metres, which the atlas turns into the stored CRS's own units (degrees
      for a geographic CRS) before asking the server. Tobler now reads `get_dataset` first for every layer only to learn

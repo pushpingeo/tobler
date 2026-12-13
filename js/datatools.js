@@ -396,7 +396,11 @@ export function createDataTools(host) {
           // The wide question failed (a big box often times out): in a run, ask again close in (Rob, 10 Dec). What
           // comes back is partial: a none only as far as a close-in answer was whole, anything found "at least".
           const near = close_in ? await closeInAfterFailure({ d, p, within, lim, name }) : null;
-          if (!near) return { ...head, not_checked: `The publisher's service didn't answer: ${why}. Report it as not checked, not as nothing found.` };
+          // Who failed: the atlas itself (its route or its own records) or the publisher behind it (13 Dec).
+          const said = /^the atlas /i.test(why)
+            ? `The atlas didn't answer for this layer (${why.replace(/^the atlas (couldn't answer: |didn't answer )?/i, "").replace(/^\((.*)\)$/, "$1")})`
+            : `The publisher's service didn't answer: ${why}`;
+          if (!near) return { ...head, not_checked: `${said}. Report it as not checked, not as nothing found.` };
           g = near.g;
           wideFailed = why;
           extra = { outline_detail: near.detail, wide_failed: why,

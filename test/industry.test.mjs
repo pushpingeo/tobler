@@ -71,4 +71,19 @@ await test("insufficient evidence only when no biodiversity source was checked a
   assert.equal(settleDecision(null, { checked: [] }), null);
 });
 
+
+await test("a screen held short only by sources that didn't answer says a re-run may settle it (13 Dec)", async () => {
+  const { settleScreen } = await import("../js/industry.js");
+  const failed = { must: true, topic: "landscape", state: "not_checked", reason: "failed", why: "The atlas didn't answer for this layer." };
+  const partly = { must: true, topic: "landscape", state: "not_checked", reason: "partly", partly: "Scottish Government didn't answer", why: "Scottish Government didn't answer (none in the others)" };
+  const a = settleScreen({ checks: [failed, partly] });
+  assert.equal(a.value, "insufficient evidence");
+  assert.equal(a.outage, true);
+  assert.match(a.why, /running the screen again may settle it/);
+  const licence = { ...failed, reason: "licence" };
+  const b = settleScreen({ checks: [failed, licence] });
+  assert.ok(!b.outage && !/again/.test(b.why), "a licence gap won't go away on a re-run");
+  const gap = { ...partly, partly: "Scottish Government didn't answer; NatureScot isn't in Tobler's data yet" };
+  assert.ok(!settleScreen({ checks: [failed, gap] }).outage, "a missing layer won't either");
+});
 console.log(`${passed} industry tests passed`);

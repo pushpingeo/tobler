@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 13 Dec 2026 (~20:20): who failed, and when a re-run may help (Rob's Barachander run)
+- **Cause:** 16 of 32 layers failed with "Unexpected end of JSON input". The atlas's Pages deploy at 17:57 published
+  1,385 of 4,096 catalogue files empty; the atlas failed on its own record and Tobler said "the publisher's service
+  didn't answer". Asked of the atlas in `docs/atlas-requests.md` (13 Dec).
+- **What changed:** `js/atlasclient.js` marks any atlas error that isn't "Couldn't fetch features: …" (the atlas's words
+  for a publisher's failure), and an empty or unreadable body, as the atlas's own; `get_data` then says "The atlas
+  didn't answer for this layer (…)". `settleScreen` adds "running the screen again may settle it" (and `outage: true`)
+  when every must-check holding a topic short failed only because sources didn't answer; not for a licence, a missing
+  layer or a cap. The decision value is unchanged; the analyst sees the new not-checked words only on a failure.
+- **Not done:** no retry for an atlas-side failure (an empty file stays empty for an hour in the atlas's cache).
+
 ## 13 Dec 2026 (~20:00): a document's text read for the site and the proposal (invariant 7 reworded, Rob 16:33)
 - **What:** a PDF with text (from `readFiles`' `documents`) is offered for reading on its own card, saying what goes
   where; nothing is sent before "Read it". `js/docread.js` sends the pages (whole pages, up to 250,000 characters) to
