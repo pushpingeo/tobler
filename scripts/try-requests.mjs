@@ -15,6 +15,7 @@ import { industryNote } from "../js/industry.js";
 import { atlasCall } from "./atlas-client.mjs";
 import { evidenceOf } from "../js/run/reassess.js";
 import { loadCore, createCore, conversationSkillNames } from "../js/core.js";
+import { releaseFromGit } from "./release-of.mjs";
 import { siteChange, runLines } from "../js/outofdate.js";
 import { firmsCall } from "./firms-client.mjs";
 import { historicMapsCall } from "./historic-maps-client.mjs";
@@ -63,7 +64,7 @@ const convs = (process.env.REQUESTS || "").split("\n").map((l) => l.trim()).filt
 for (const conv of convs) {
   const list = [];
   const host = {
-    ref, headers: UA, list,
+    ref, headers: UA, list, release: releaseFromGit(),
     firms: process.env.FIRMS_MAP_KEY ? firmsCall : null,
     historicMaps: process.env.HISTORICAL_MAPS_API_KEY ? historicMapsCall : null,
     epsg: epsgCall,

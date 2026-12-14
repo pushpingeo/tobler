@@ -13,6 +13,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // js/ntrrun.js getRun) as nearest_of_each. A detail from an older engine has none, so it's worked out here as before,
 // by each evidence row's title.
 import { nearestOfEach } from "../js/nearestofeach.js";
+import { releaseWords } from "../js/release.js";
 export { nearestOfEach };
 
 // A run's detail as an MCP host reads it (faults 57 and 61, 5 Dec). The page's run id ("R1", counted per
@@ -44,6 +45,7 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
   const date = when ? new Date(when).toUTCString().slice(5, 16) : null;
   L.push(`Screened ${d.site}${place?.area_km2 != null && !place?.where ? ` (${place.area_km2} km²)` : ""} for ${d.asset || "a site of unknown type"}${date ? ` on ${date}` : ""}. Scope: ${d.scope}. Distances: ${d.distances}.`);
   if (d.experimental) L.push(d.experimental); // NL, AU and the US (H1): js/countryconfig.js experimentalLine
+  if (releaseWords(d.release)) L.push(`Made by ${releaseWords(d.release)}.`); // H6, 14 Dec: js/release.js
   if (place?.where) L.push(`Where: ${place.where}.`);
   if (d.decision?.value) L.push(`Decision: ${d.decision.value}${d.decision.why ? ` (${d.decision.why})` : ""}.`);
   if (d.headline) L.push(`Headline: ${d.headline}`);

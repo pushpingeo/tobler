@@ -9,6 +9,7 @@
    "version": "4.7-draft"
   },
   "model": "",
+  "release": "local",
   "industry": null,
   "screen_config": {
    "id": "default",

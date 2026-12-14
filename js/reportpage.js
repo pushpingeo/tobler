@@ -26,6 +26,7 @@ import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
 import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 import { attributionLines, lookUpAttributions, BASEMAP_LINE } from "./attribution.js";
 import * as M from "./measure.js";
+import { releaseWords, checkedRelease, LOCAL } from "./release.js";
 
 // The configuration files a run used (step 1b, 6 Dec): ", configuration uk 9-bf9aefb1 (evaluated: practice, layers);
 // world 9-bf9aefb1 (draft: layers)". Older runs have none.
@@ -293,7 +294,7 @@ function render(record) {
   // 5. Method, change log, sources and licences.
   const meth = el("section", null, "method");
   meth.append(el("h2", "Method"));
-  meth.append(el("p", `Method: ${r.skill?.name} ${r.skill?.version}${r.industry ? ` (${r.industry} profile)` : ""}${r.screen_config ? `, screen ${r.screen_config.id} ${r.screen_config.version}` : ""}${configWords(r.config)}, run by ${r.model || "the analyst"}. ${r.method}`));
+  meth.append(el("p", `Method: ${r.skill?.name} ${r.skill?.version}${r.industry ? ` (${r.industry} profile)` : ""}${r.screen_config ? `, screen ${r.screen_config.id} ${r.screen_config.version}` : ""}${configWords(r.config)}, run by ${r.model || "the analyst"}${releaseWords(r.release) ? ` in ${releaseWords(r.release)}` : ""}. ${r.method}`));
   meth.append(el("p", r.budget ? "An area budget: each deduction's features come from the checks, within the deduction's buffer; the rules (which deductions, their buffers and why) are the developable area skill's, for the asset type, with any changes the person asked for. Hard constraints, then buffers, then what's avoided by default are taken off in that order, each counted once; soft constraints are measured on what's left and not taken off. No model judged this: it's arithmetic on the data." : r.study ? "Each finding is a possible contaminant linkage (a source, a pathway and a receptor), judged from the checks alone, in the shape of the Environment Agency's LCRM Stage 1 desk study. Severity is how much a linkage would matter if it is real; confidence is how sure the evidence is. Open records only: no walkover, historical maps or commercial search." : isRelevanceRun(r) ? "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a screen, not an EIA or IFC review. Each finding's class is set in code from how its evidence sits against the site: on the site or at its edge (within 50 m), within the distance its check looks out to, dependent on a pathway such as water, within a distance the person widened, or beyond the usual range. Findings are listed in that order, then nearest first. Nothing in the order or the headline is the analyst's rating." : "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a screen, not an EIA or IFC review. Severity is how much a finding would matter if the evidence is right; confidence is how sure the evidence is."));
   // The run's presentation CRS (invariant 10): the system this report's maps and coordinates are in.
   if (r.presentation_crs?.code) meth.append(el("p", `Coordinates shown in ${presentationLine(r.presentation_crs)}`));
@@ -324,7 +325,7 @@ function render(record) {
   src.append(el("p", BASEMAP_LINE, "made"));
 
   const foot = el("footer");
-  foot.append(el("p", r.disclaimer || DISCLAIMER, "disclaimer"), el("p", `Made with Tobler (asktobler.com) from run ${r.id}, ${when(r.finished_at)}.`, "made"));
+  foot.append(el("p", r.disclaimer || DISCLAIMER, "disclaimer"), el("p", `Made with ${releaseWords(r.release) || "Tobler"} (asktobler.com) from run ${r.id}, ${when(r.finished_at)}.`, "made"));
 
   const lead = [...head, ...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : [])];
   const site = record.features.find((f) => f.properties.role === "site");
@@ -456,7 +457,7 @@ function render(record) {
   // Tobler's own footer on every printed page, in place of the browser's (Rob, 29 Nov).
   document.querySelector(".print-foot")?.remove();
   const pf = el("div", null, "print-foot");
-  const pfl = el("span"); pfl.append(el("b", "Tobler"), document.createTextNode(" · screen a site of your own at asktobler.com"));
+  const pfl = el("span"); pfl.append(el("b", "Tobler"), document.createTextNode(`${r.release ? (checkedRelease(r.release) === LOCAL ? " (local copy)" : ` ${checkedRelease(r.release)}`) : ""} · screen a site of your own at asktobler.com`));
   pf.append(pfl, el("span", [s.name, kindLabel.toLowerCase(), `screened ${when(r.finished_at)}`].filter(Boolean).join(" · ")));
   document.body.append(pf);
   main.replaceChildren(pageOneSec, listsSec, ...topicSecs.map((x) => x.sec), ...(restSec ? [restSec] : []), siteSec, ...(gapSec.childElementCount ? [gapSec] : []), meth, src, foot);

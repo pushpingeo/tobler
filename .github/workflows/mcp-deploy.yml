@@ -34,6 +34,7 @@ jobs:
       - name: Deploy (builds the container image with Docker)
         if: github.event.inputs.deploy != 'no'
         run: |
+          node scripts/release-of.mjs --json mcp/release.json
           cd mcp && npx wrangler deploy
       - name: Load secrets into the Worker
         if: github.event.inputs.deploy != 'no'

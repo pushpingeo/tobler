@@ -4,3 +4,4 @@ __pycache__/
 web/dist/
 worker/private
 .dev.vars
+mcp/release.json

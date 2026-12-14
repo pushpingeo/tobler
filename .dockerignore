@@ -15,5 +15,6 @@
 !mcp/engine.mjs
 !mcp/server.mjs
 !mcp/replies.mjs
+!mcp/release.json
 js/vendor/ort-*/**
 js/vendor/maplibre-gl.*

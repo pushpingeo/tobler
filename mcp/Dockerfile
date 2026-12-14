@@ -11,7 +11,8 @@ COPY scripts/private-skills.mjs scripts/atlas-client.mjs scripts/firms-client.mj
 COPY worker/private/package.json ./worker/private/
 COPY worker/private/src ./worker/private/src
 COPY worker/private/dist ./worker/private/dist
-COPY mcp/engine.mjs mcp/server.mjs mcp/replies.mjs ./mcp/
+# mcp/release.json: which version the image is (H6), written by mcp-deploy.yml; the [n] lets a local build go without it.
+COPY mcp/engine.mjs mcp/server.mjs mcp/replies.mjs mcp/release.jso[n] ./mcp/
 ENV NODE_ENV=production
 EXPOSE 8080
 USER node

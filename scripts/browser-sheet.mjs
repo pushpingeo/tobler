@@ -44,7 +44,7 @@ const record = { type: "FeatureCollection", features: [site,
   evid({ type: "LineString", coordinates: [[-1.27, 51.640], [-1.23, 51.648], [-1.19, 51.650]] }, { fid: "g", name: "A415", theme: "material-assets", dataset: OSM("main roads"), publisher: "OpenStreetMap contributors", licence: "ODbL 1.0", distance_km: 0.5 }),
   evid({ type: "LineString", coordinates: [[-1.24, 51.67], [-1.22, 51.64]] }, { fid: "h", name: "Power line (132 kV)", theme: "material-assets", dataset: OSM("power lines"), publisher: "OpenStreetMap contributors", licence: "ODbL 1.0", distance_km: 0.3 }),
   evid({ type: "Point", coordinates: [-1.221, 51.659] }, { fid: "i", name: "Substation", theme: "material-assets", dataset: OSM("substations"), publisher: "OpenStreetMap contributors", licence: "ODbL 1.0", distance_km: 0.7 })],
-  tobler_run: { id: "run-browser", skill: { name: "ntr-screening", version: "0.9" }, finished_at: "2026-11-28T12:00:00Z",
+  tobler_run: { id: "run-browser", skill: { name: "ntr-screening", version: "0.9" }, finished_at: "2026-11-28T12:00:00Z", release: "preview 2026-12-14 a1b2c3d",
     site: { name: "Culham", asset_label: "battery storage", area_km2: 0.2 }, presentation_crs: pc,
     reach: { furthest_km: 5, ladder: [0.1, 0.25, 0.5, 1, 2, 5] }, checked: [],
     flags: [{ id: "F-01", risk: "Flood zones 2 and 3 about 500 m north of the site", fids: ["e", "f"], evidence: [] },
@@ -331,6 +331,11 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   // Rob, 29 Nov: no browser header or footer in print (no page margin), Tobler's own footer on every page instead.
   const pf = await page.evaluate(() => ({ foot: document.querySelector(".print-foot")?.textContent || "", page: [...document.styleSheets].flatMap((ss) => { try { return [...ss.cssRules]; } catch { return []; } }).filter((r) => r.type === CSSRule.PAGE_RULE).map((r) => r.style.margin).join("|") }));
   check(/asktobler\.com/.test(pf.foot) && /^0(px)?$/.test(pf.page), `${label}: printed pages have no page margin (so no browser header or footer) and Tobler's own footer (${pf.page}; ${pf.foot.slice(0, 90)})`);
+  // Which version made the run (H6, 14 Dec), at the far end of the share link: method line, footer, printed footer, pack.
+  const rel = await page.evaluate(() => ({ method: document.querySelector("section.method p")?.textContent || "", made: document.querySelector("main footer .made")?.textContent || "" }));
+  const packAbout = Object.values(packText).find((t) => /preview 2026-12-14 a1b2c3d/.test(t));
+  check(/run by .* in Tobler preview 2026-12-14 a1b2c3d\./.test(rel.method) && /^Made with Tobler preview 2026-12-14 a1b2c3d \(asktobler\.com\)/.test(rel.made) && /^Tobler preview 2026-12-14 a1b2c3d ·/.test(pf.foot) && gj2.tobler_run?.release === "preview 2026-12-14 a1b2c3d",
+    `${label}: the run's release is in the method line, the footer, the printed footer and the data pack (${rel.method.slice(0, 70)}… | ${rel.made.slice(0, 60)} | ${pf.foot.slice(0, 50)} | pack ${gj2.tobler_run?.release}${packAbout ? ", in its text files too" : ""})`);
   // The made-up surface water layer and ancient woodland state no licence: their three features go as links only, their
   // properties kept.
   check(!partialShown2 && !gj2.partial && gj2.features.length === fullRecord.features.length && pk2?.partial === false && pk2.notCopied === 3 && gj2.features.filter((f) => !f.geometry).length === 3,

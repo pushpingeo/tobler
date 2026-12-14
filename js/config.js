@@ -4,16 +4,27 @@
 // come through the site's own /hosted/ path: no CORS rule to keep in step, and it opens where data.asktobler.com is
 // blocked (fault 19). Everywhere else (github.io, the gate in Node) they come straight from data.asktobler.com.
 // asktobler.com moved onto tobler-web on 4 Dec, 23:27 (Rob's go).
-export const WEB_HOSTS = ["tobler-web.robdunfey.workers.dev", "asktobler.com", "www.asktobler.com"];
+// The preview (H6, release design 12 Dec): beta.asktobler.com, served by tobler-web-beta (step 2, not deployed yet).
+export const BETA_HOSTS = ["beta.asktobler.com", "tobler-web-beta.robdunfey.workers.dev"];
+export const WEB_HOSTS = ["tobler-web.robdunfey.workers.dev", "asktobler.com", "www.asktobler.com", ...BETA_HOSTS];
 export function hostedBase(loc = globalThis.location) {
   return loc && WEB_HOSTS.includes(loc.hostname) ? `${loc.origin}/hosted/` : "https://data.asktobler.com/";
 }
 const HOSTED = hostedBase();
 
+// Which Worker a page talks to, by the host it's served from (H6): the preview's page talks to the preview's API, so
+// it gets main's prompts and skills; everything else (asktobler.com, the gate, a local check, github.io) to tobler-api,
+// as before. tobler-api-beta doesn't exist until step 2.
+export const API = "https://tobler-api.robdunfey.workers.dev";
+export const BETA_API = "https://tobler-api-beta.robdunfey.workers.dev";
+export function apiFor(loc = globalThis.location) {
+  return loc && BETA_HOSTS.includes(loc.hostname) ? BETA_API : API;
+}
+
 export const CONFIG = {
   // Tobler's own Cloudflare Worker (worker/): holds the keys, pins the model, limits use per visitor.
   // To switch back to demo 1's Worker: "https://north-sea-geo-demo.robdunfey.workers.dev".
-  proxyUrl: "https://tobler-api.robdunfey.workers.dev",
+  proxyUrl: apiFor(),
   model: "claude-haiku-5-5",
   maxTokens: 8000,
   // Screening runs get more room: Haiku thinks before it writes, and on busy sites the thinking used most of 8,000

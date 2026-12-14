@@ -298,6 +298,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // The screen config it ran on (work package R, step 2): the page builds it once its files are in.
   const sc = await page.evaluate(() => window.__ws.host.screening.runs.get("R1").tobler_run.screen_config);
   check(sc?.id === "default" && /^\d+\.\d+\.\d+-[0-9a-f]{8}$/.test(sc?.version || ""), `${label}: the run names its screen config (${JSON.stringify(sc)})`);
+  // Which version made it (H6, 14 Dec): a checkout's page has no build tag, so "local", and settings' About says so.
+  const rel = await page.evaluate(() => ({ run: window.__ws.host.screening.runs.get("R1").tobler_run.release, about: document.getElementById("release-line")?.textContent || "" }));
+  check(rel.run === "local" && rel.about === "This is a local copy of Tobler.", `${label}: the run records the page's release, and settings' About names it (${JSON.stringify(rel)})`);
   check(await page.evaluate(() => window.__ws.host.screening.runs.get("R1").tobler_run.added?.[0]?.count === 2), `${label}: the wreck layer came in on the yes (2 features on the record)`);
   check(/^Brought in after the run \(1\)/.test(got.added) && /made without these/.test(got.added) && got.done, `${label}: the run card lists what came in, apart from the run's own evidence; the offer is closed (${got.added.slice(0, 80)})`);
   await page.screenshot({ path: `/tmp/ux-${label}-bring-in.png` });

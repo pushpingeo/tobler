@@ -6,6 +6,7 @@ import { activityFor } from "../converse.js";
 import { callClaude } from "../claude.js";
 import { atlasViaWorker, firmsViaWorker, epsgViaWorker, historicMapsViaWorker } from "../atlasclient.js";
 import { CONFIG } from "../config.js";
+import { pageRelease, releaseWords } from "../release.js";
 import { resolveLayer } from "../fileimport.js";
 import { loadCore, loadProfile, createCore, conversationSkillNames } from "../core.js";
 import { skillMethod, SKILLS_MANIFEST } from "../skillref.js";
@@ -59,8 +60,13 @@ export async function loadIndustry(stored) {
 
 // The core (js/core.js) adds anchors, trusted, grids, irz, the profile, the screen config and the screening to the host.
 export function initHost() {
+  // The version, in settings' About (H6): the runs this page makes say the same in their reports.
+  const rl = $("release-line");
+  if (rl) rl.textContent = `This is ${releaseWords(pageRelease())}.`;
   host = {
     ref,
+    // Which version this page is (H6; tobler-web's build stamps it): every run it makes carries it.
+    release: pageRelease(),
     fetchFn: (...a) => fetch(...a),
     atlas: atlasViaWorker,
     firms: firmsViaWorker,

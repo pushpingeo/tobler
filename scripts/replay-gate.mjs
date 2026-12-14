@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import * as R from "../js/reference.js";
 import { loadCore, createCore } from "../js/core.js";
+import { releaseFromGit } from "./release-of.mjs";
 import { withManifest, anthropicBody, PRIVATE_DIR } from "./private-skills.mjs";
 import { atlasCall } from "./atlas-client.mjs";
 import { firmsCall } from "./firms-client.mjs";
@@ -40,6 +41,8 @@ const offline = !!arg("offline");
 mkdirSync(OUT, { recursive: true });
 
 const UA = { "User-Agent": "tobler-replay-gate/1.0 (+https://github.com/pushpingeo/tobler)" };
+// The checkout's release, written into every run record (H6, 14 Dec).
+const RELEASE = releaseFromGit();
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 const model = CONFIG.model;
 let spend = { input: 0, output: 0 };
@@ -96,7 +99,7 @@ async function screenSite(site) {
   const events = [];
   let record = null;
   const host = {
-    ref, headers: UA, list, epsg: offline ? null : epsgCall,
+    ref, headers: UA, list, epsg: offline ? null : epsgCall, release: RELEASE,
     firms: process.env.FIRMS_MAP_KEY ? firmsCall : null,
     historicMaps: offline ? null : process.env.HISTORICAL_MAPS_API_KEY ? historicMapsCall : null,
     transformationChoice: () => "choose", esriLicence: () => false, nonCommercial: () => false,

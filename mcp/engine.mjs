@@ -9,7 +9,7 @@
 // What the host's model reads follows the page's rules for Tobler's own analyst (invariant 3): names, sizes, distances
 // and at most a centre, never coordinate lists. The one exception, as on the page, is a person's own file or typed
 // coordinates, passed through as given.
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import * as R from "../js/reference.js";
 import { loadCore, createCore } from "../js/core.js";
@@ -29,15 +29,25 @@ import { chooseLabels, labelFacts } from "../js/maplabels.js";
 import * as G from "../js/geometry.js";
 import * as turf from "../js/vendor/turf.js";
 import * as M from "../js/measure.js";
+import { checkedRelease, LOCAL } from "../js/release.js";
 
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
+// Which version the image is (H6, 14 Dec): mcp-deploy.yml writes mcp/release.json before the image is built
+// (scripts/release-of.mjs); without it (tests, a local build) "local".
+export function imageRelease(path = "mcp/release.json") {
+  try { return existsSync(path) ? checkedRelease(json(path).release) : LOCAL; } catch { return LOCAL; }
+}
 export const UA = { "User-Agent": "tobler-mcp/1.0 (+https://asktobler.com)" };
 
 // The environment a call runs in: how it reaches the model, the atlas, the EPSG registry, NASA FIRMS and the network.
 // Tests pass fakes; the container passes the real ones (mcp/server.mjs).
 export const PLACES_KEPT = 50;
 
-export function createEngine({ callClaude, atlas = null, epsg = null, firms = null, historicMaps = null, fetchFn = globalThis.fetch, model = "", readCore, now } = {}) {
+// Which version made a run (H6, 14 Dec), for the host: added here rather than in getRun, which Tobler's own analyst
+// reads too. A run from before the field has none, and the reply says nothing.
+const withRelease = (detail, record) => (record?.tobler_run?.release ? { ...detail, release: record.tobler_run.release } : detail);
+
+export function createEngine({ callClaude, atlas = null, epsg = null, firms = null, historicMaps = null, fetchFn = globalThis.fetch, model = "", readCore, now, release = imageRelease() } = {}) {
   if (!readCore) throw new Error("readCore is needed (the core's files and the skills' manifest)");
   const ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
   const briefingSkill = parseSkill(readFileSync("skills/video-briefing/SKILL.md", "utf8"));
@@ -48,7 +58,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     const list = desk.places;
     let record = null;
     const host = {
-      ref, headers: UA, list, epsg, firms, historicMaps,
+      ref, headers: UA, list, epsg, firms, historicMaps, release,
       candidateStart: desk.next_candidate || 0,
       transformationChoice: () => "choose", esriLicence: () => false, nonCommercial: () => false,
       fetchFn: (url, opts = {}) => fetchFn(url, { ...opts, headers: { ...UA, ...(opts.headers || {}) } }),
@@ -230,7 +240,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       if (!record) throw new Error("The screen ended without a run.");
       const share = await shareCode(record);
       o.host.screening.restore?.(record);
-      const detail = forHost(o.host.screening.getRun(record.tobler_run.id));
+      const detail = withRelease(forHost(o.host.screening.getRun(record.tobler_run.id)), record);
       return { result: detail, place: await describePlace(p), code: share.tooLong ? null : share.code, usage: record.tobler_run.usage || null,
         when: record.tobler_run.finished_at || null };
     }
@@ -248,7 +258,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       }
       const o = await open({ places: [] });
       o.host.screening.restore?.(record);
-      return { result: forHost(o.host.screening.getRun(record.tobler_run.id)) };
+      return { result: withRelease(forHost(o.host.screening.getRun(record.tobler_run.id)), record) };
     }
     if (name === "draw_view") return { result: await drawView(args, desk) };
     if (name === "map_layers") return { result: code ? runLayers(Object.assign(await decodeRun(code), { __run_id: args.run_id || null }), args.base || "") : deskLayers(desk, args.place) };

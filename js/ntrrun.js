@@ -14,6 +14,7 @@ import * as CC from "./countryconfig.js";
 import { withinReach, LADDER, ASSET_TYPES, MAX_KM, chooseAsset, readDistances, distancesFromInputs, resolveReaches, practiceIndex, changeLines, reachRecord, reachLine, changesLine, runBand, runDistancesLine, runFurthest, isLegacy, ladderBand, kmText } from "./reach.js";
 import { nearestBoundaries, BOUNDARY_SOURCES } from "./boundaries.js";
 import { DISCLAIMER } from "./disclaimer.js";
+import { checkedRelease } from "./release.js";
 // The caveat for a screen of something the profile isn't built for, when the profile doesn't give its own words.
 export const OUTSIDE_PROFILE = "A general screen: the method wasn't built for this kind of development, so treat it as a first look.";
 import { aroundSiteKm2 } from "./datatools.js";
@@ -940,6 +941,8 @@ export async function settleRecord(run) {
     type: "FeatureCollection",
     tobler_run: {
       schema: RUN_SCHEMA, id: runId, kind: own.kind, skill: { name: skill.name, version: skill.version }, model,
+      // Which version of Tobler made it (H6, 14 Dec; js/release.js): the host's, "local" where no build stamped one.
+      release: checkedRelease(host.release),
       ...own.parts,
       industry: host.profile?.()?.id || null,
       screen_config: configRef(config), ...(configUsed?.length ? { config: configUsed } : {}),

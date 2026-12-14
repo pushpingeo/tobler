@@ -435,6 +435,8 @@ export function buildPack(record, opts) {
   const aboutRows = [
     ["run", r.id], ["site", r.site?.name], ["screened", r.finished_at], ["screen", r.study?.label || "Constraints screen"], ["skill", `${r.skill?.name || ""} ${r.skill?.version || ""}`.trim()],
     ...(r.screen_config ? [["screen_config", `${r.screen_config.id} ${r.screen_config.version}`]] : []),
+    // Which version of Tobler made the run (H6, 14 Dec; js/release.js); a run from before the field has none.
+    ...(r.release ? [["release", r.release]] : []),
     ["coordinates", crsLine], ["pack", `Tobler data pack ${PACK_VERSION}, made ${now}`], ["whole_run", full ? "yes" : "no"], ...(partial ? [["partial", partial]] : []),
     ["features_copied", String(copied)], ["features_not_copied", String(notCopied)], ["disclaimer", DISCLAIMER],
   ].map(([key, value]) => ({ key, value: value ?? "" }));

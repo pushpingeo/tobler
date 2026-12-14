@@ -10,7 +10,7 @@ the record `settleRecord` returns.*
 
 | Field | What it is |
 |---|---|
-| `host` | The environment: `ref` (reference files), `atlas`, `grids`, `epsg`, `profile()`, `analyst()`… The page, the gate and MCP each bring their own (`js/core.js`). |
+| `host` | The environment: `ref` (reference files), `atlas`, `grids`, `epsg`, `profile()`, `analyst()`, `release`… The page, the gate and MCP each bring their own (`js/core.js`). `release` (14 Dec, H6) is which version of Tobler is running (`js/release.js`): the page's from tobler-web's build tag, MCP's from the image's `mcp/release.json`, the gate's and try-requests' from git; none is `"local"`. |
 | `site` | `{ name, feature, origin }`: the place as made (`origin.method`: words, drawn, file, service). |
 | `inputs` | What was asked: `asset_type`, `asset_label`, `asset_assumed`, `stage`, `focus`, `extent` (`inside` or `around`), `capacity_mw`, `tip_height_m`, `outside_profile`, `asset_from`. |
 | `asset` | The asset row the run uses (`js/reach.js` `chooseAsset`; a study's or budget's is made by its workflow's `setup`). |
@@ -71,5 +71,8 @@ with the analyst switched off or capped), `budgetOut` (a budget's result and sha
 
 ## Read by `settleRecord`
 
-All of the above; it returns the record (`{ type, tobler_run, features }`) and adds nothing to the run.
+All of the above; it returns the record (`{ type, tobler_run, features }`) and adds nothing to the run. The record's
+`release` ("v1", "preview 2026-12-14 a1b2c3d" or "local") is `host.release`, checked; it travels in the share link
+(`slimRun`) and is shown in the report's method line and footer, the data pack's about table and MCP's screen and
+`get_run` replies. Runs from before 14 Dec have none, and outputs say nothing for them.
 `interimRecord` settles a copy of the run with no judgement, for the page's early draw.
