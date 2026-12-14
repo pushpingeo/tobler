@@ -96,7 +96,8 @@ export function initHost() {
     addFindings,
     showFindings,
     // show_area: the view only. A town or area whole; never closer than a neighbourhood.
-    showArea: (target) => { W.lastArea = target; fitTo(target, { maxZoom: 14 }); },
+    // Resolves to what the map actually did, read back after the move (F96, 14 Dec): { reached, view, why }.
+    showArea: (target) => { W.lastArea = target; return fitTo(target, { maxZoom: 14 }); },
     showGuide: (topic) => showGuide(topic),
     showMeasureLine: (ends, label) => showMeasureLine(ends, label),
     clearFindings,

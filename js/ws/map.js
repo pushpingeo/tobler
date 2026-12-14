@@ -550,8 +550,8 @@ async function openCluster(e) {
   if (!c) return;
   try {
     const zoom = await map.getSource("find-points").getClusterExpansionZoom(c.properties.cluster_id);
-    map.easeTo({ center: c.geometry.coordinates, zoom: Math.min(zoom, CLUSTER_MAX_ZOOM + 1) });
-  } catch { map.easeTo({ center: c.geometry.coordinates, zoom: map.getZoom() + 2 }); }
+    moveMap().easeTo({ center: c.geometry.coordinates, zoom: Math.min(zoom, CLUSTER_MAX_ZOOM + 1) });
+  } catch { moveMap().easeTo({ center: c.geometry.coordinates, zoom: map.getZoom() + 2 }); }
 }
 // The "hl" layer, with what it holds kept out of any group.
 function setHl(feats) {
@@ -641,7 +641,7 @@ export function showFindings(ids) {
   const focus = places.get(W.selectedId) || [...places.values()].at(-1);
   const all = turf.featureCollection([...feats, ...(focus ? [focus.feature] : [])]);
   if (focus) fitAroundSite(turf.bbox(all), focus.feature, { maxZoom: 14 });
-  else map.fitBounds(turf.bbox(all), { padding: fitPadding(), maxZoom: 14 });
+  else moveMap().fitBounds(turf.bbox(all), { padding: fitPadding(), maxZoom: 14 });
   return { shown: feats.length, on_map: findings.size };
 }
 // The map key: one row per topic on the map, with a count and a switch; doubles as the list of what's shown.
@@ -858,7 +858,7 @@ export function showFeatureSet(record, idsOrFids, { fit = true, ids = false } = 
   if (!fit || !feats.length) return;
   const site = record?.features.find((f) => f.properties.role === "site");
   const near = feats.filter((f) => !f.properties.surrounds);
-  map.fitBounds(turf.bbox(turf.featureCollection([...(near.length ? near : feats), ...(site ? [site] : [])])), { padding: fitPadding(), maxZoom: 15 });
+  moveMap().fitBounds(turf.bbox(turf.featureCollection([...(near.length ? near : feats), ...(site ? [site] : [])])), { padding: fitPadding(), maxZoom: 15 });
 }
 // One feature: fly to it, outline it and open its popup. On a phone the sheet lowers so the map shows.
 function flyToFinding(id, record) {
@@ -873,8 +873,8 @@ function flyToFinding(id, record) {
   const at = f.geometry.type === "Point" ? f.geometry.coordinates : turf.pointOnFeature(f).geometry.coordinates;
   // The feature with the site, so it's seen where it is relative to it (a wide area around the site: just centre on it).
   const site = (record || (W.shownRun ? runs.get(W.shownRun)?.record : null))?.features.find((x) => x.properties.role === "site");
-  if (f.properties.surrounds) map.flyTo({ center: at, zoom: Math.max(map.getZoom(), 8) });
-  else map.fitBounds(turf.bbox(turf.featureCollection([f, ...(site ? [site] : [])])), { padding: fitPadding(), maxZoom: 15, duration: 600 });
+  if (f.properties.surrounds) moveMap().flyTo({ center: at, zoom: Math.max(map.getZoom(), 8) });
+  else moveMap().fitBounds(turf.bbox(turf.featureCollection([f, ...(site ? [site] : [])])), { padding: fitPadding(), maxZoom: 15, duration: 600 });
   openPopup(f.properties, at);
 }
 // Which check's list is open on a run card (one at a time).
@@ -970,7 +970,7 @@ export function highlight(record, fids) {
   setHl(feats.map((f) => ({ ...f, properties: { ...f.properties, id: `${record.tobler_run.id}:${f.properties.fid}` } })));
   if (!feats.length) return;
   const site = record.features.find((f) => f.properties.role === "site");
-  map.fitBounds(turf.bbox(turf.featureCollection([...feats, site])), { padding: fitPadding(), maxZoom: 14 });
+  moveMap().fitBounds(turf.bbox(turf.featureCollection([...feats, site])), { padding: fitPadding(), maxZoom: 14 });
 }
 // Display units (package C): the person's choice in Settings wins and is kept; without one, the units follow the
 // country of the place in view (imperial in the United States, metric elsewhere; js/units.js unitsFor). Nothing is
@@ -1004,16 +1004,19 @@ export function zoomTo(p) {
   // A point is shown close enough to check it (13 Dec, the panel review: at 11 a palace was a dot in a county): a
   // building, site or address at 15, a town or wider area at 12. Never zoomed out.
   const wide = /\b(city|town|village|hamlet|suburb|county|district|borough|region|province|state|administrative|municipality)\b/i.test(p.origin?.anchor?.type || "");
-  if (p.kind === "Point") map.flyTo({ center: p.feature.geometry.coordinates, zoom: Math.max(map.getZoom(), wide ? 12 : 15), padding: fitPadding() });
-  else map.fitBounds(turf.bbox(p.feature), { padding: fitPadding(), maxZoom: 15 });
+  const zoom = Math.max(map.getZoom(), wide ? 12 : 15);
+  if (p.kind === "Point") moveMap().flyTo({ center: p.feature.geometry.coordinates, zoom, offset: panelOffset() });
+  else moveMap().fitBounds(turf.bbox(p.feature), { padding: fitPadding(), maxZoom: 15 });
   if (places.has(p.id)) focusPlace(p);
+  return viewAfterMove(p.feature, p.kind === "Point" ? { minZoom: zoom } : {});
 }
 // ---- what the rest of the page may ask of the map, in Tobler's own terms ----------------------------------------
 // The map engine (MapLibre) and the drawing library (Terra Draw) are reached only from this file and the drawing
 // functions in ws/places.js, so the engine can be changed later without touching cards, runs or the conversation
 // (work package R, step 5; what still reaches MapLibre directly is listed in docs/decisions.md). A map library only
 // draws what code has already transformed: geodesy stays in js/epsgtools.js and js/transform.js (invariant 1).
-// Bring a feature or a set of features into view, clear of the panel. instant: no animation.
+// Bring a feature or a set of features into view, clear of the panel. instant: no animation. Returns a promise of what
+// the map actually did (viewAfterMove); callers that only move the view can ignore it.
 // Fitting to a run's findings never loses the site (Rob, 13 Dec: a small site in Kimber village was zoomed out to a
 // regional view). The view goes out no further than the zoom at which the site fills about a quarter of the visible
 // map: one level out from the zoom that fits the site itself (a level halves the width, so quarters the area). A point
@@ -1021,33 +1024,91 @@ export function zoomTo(p) {
 const POINT_SITE_KM = 0.2;
 export function siteFloorZoom(site) {
   if (!map || !site) return null;
+  moveMap();
   const g = site.geometry || site;
   const shape = g.type === "Point" ? M.buffer({ type: "Feature", properties: {}, geometry: g }, POINT_SITE_KM / 2, { steps: 8 }) : site;
   const cam = map.cameraForBounds(turf.bbox(shape), { padding: fitPadding() });
   return cam ? Math.min(cam.zoom - 1, 16) : null;
 }
 export function fitAroundSite(bbox, site, { maxZoom, instant = false, duration } = {}) {
+  moveMap();
   const floor = siteFloorZoom(site), pad = fitPadding();
   const cam = map.cameraForBounds(bbox, { padding: pad });
   const timing = instant ? { duration: 0 } : duration != null ? { duration } : {};
-  if (floor == null || !cam || cam.zoom >= floor) { map.fitBounds(bbox, { padding: pad, maxZoom, ...timing }); return; }
+  if (floor == null || !cam || cam.zoom >= floor) { moveMap().fitBounds(bbox, { padding: pad, maxZoom, ...timing }); return; }
   // Centred on the site within the part of the map not under the panel: a one-off offset, not easeTo's padding,
   // which MapLibre keeps as the map's own and which would skew every later fit.
   const b = turf.bbox(site);
   // The floor wins over the fit's own maxZoom: that cap keeps a fit to far findings from zooming in too far, and here
   // the site itself sets the zoom (a 150 m site at the run's cap of 13 was a few pixels across).
-  map.easeTo({ center: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], zoom: floor,
+  moveMap().easeTo({ center: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], zoom: floor,
     offset: [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2], ...timing });
 }
 export function fitTo(target, { maxZoom, instant = false, clear = null } = {}) {
   // clear: { right, top } in pixels the map should keep free (the site file picker floats over the map).
   const pad = fitPadding();
   if (clear) for (const k of Object.keys(clear)) pad[k] = Math.max(pad[k], clear[k]);
-  map.fitBounds(turf.bbox(target), { padding: pad, maxZoom, ...(instant ? { duration: 0 } : {}) });
+  moveMap().fitBounds(turf.bbox(target), { padding: pad, maxZoom, ...(instant ? { duration: 0 } : {}) });
+  return viewAfterMove(target, { clear });
 }
-// Fly to a point, zooming in to at least minZoom (never out).
+// Padding is never stored on the map (F96, 14 Dec). MapLibre keeps the padding given to flyTo or easeTo as the map's
+// own and then counts it again on top of the padding of every later fitBounds: once a point zoom had stored the panel's
+// 560 + 200 px, a fit needed 1,520 px of width, and on a laptop screen MapLibre refused every fit ("cannot fit within
+// canvas") while the chat said the map had moved. Point moves use an offset instead (as fitAroundSite does), and every
+// move here clears any stored padding first, in case anything else ever sets it.
+function moveMap() {
+  const p = map.getPadding();
+  if (p.top || p.bottom || p.left || p.right) map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+  return map;
+}
+// The pixel offset that centres a point in the part of the map not under the panel (what fitPadding keeps clear).
+export function panelOffset() {
+  const pad = fitPadding();
+  return [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2];
+}
+// What the map actually did (F96): wait for the move to end, then read the view back. Resolves to { reached, view },
+// where reached means the target's middle is in the part of the map not under the panel and, for an area, that it
+// isn't a speck in a much wider view (the fit was refused, or capped far out). Callers report this, never what they
+// asked for. A move the person interrupts by dragging reads back honestly too.
+// minZoom: a point move's own zoom, which it must reach (a point is "in view" at any zoom).
+export function viewAfterMove(target, { clear = null, minZoom = null, timeoutMs = 8000 } = {}) {
+  if (!map || !target) return Promise.resolve({ reached: false, view: null, why: "no map" });
+  const settled = new Promise((ok) => {
+    // A move starts on the next frame or not at all (a refused fit never starts one).
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!map.isMoving()) return ok();
+      const t = setTimeout(ok, timeoutMs);
+      map.once("moveend", () => { clearTimeout(t); ok(); });
+    }));
+  });
+  return settled.then(() => readView(target, { clear, minZoom }));
+}
+export function readView(target, { clear = null, minZoom = null } = {}) {
+  const pad = fitPadding();
+  if (clear) for (const k of Object.keys(clear)) pad[k] = Math.max(pad[k], clear[k]);
+  const c = map.getCanvas(), w = c.clientWidth, h = c.clientHeight;
+  // The visible part: the canvas less what the panel covers (never less than a sliver, on a tiny window).
+  const l = Math.min(pad.left, w * 0.6), r = Math.max(w - pad.right, l + 20), t = Math.min(pad.top, h * 0.6), b = Math.max(h - pad.bottom, t + 20);
+  const nw = map.unproject([l, t]), se = map.unproject([r, b]);
+  const box = [nw.lng, se.lat, se.lng, nw.lat];
+  const tb = turf.bbox(target), mid = [(tb[0] + tb[2]) / 2, (tb[1] + tb[3]) / 2];
+  const inside = (x, y) => x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
+  const across = (bb) => Math.max(M.distanceKm([bb[0], (bb[1] + bb[3]) / 2], [bb[2], (bb[1] + bb[3]) / 2]), M.distanceKm([(bb[0] + bb[2]) / 2, bb[1]], [(bb[0] + bb[2]) / 2, bb[3]]));
+  const viewKm = across(box), targetKm = tb[0] === tb[2] && tb[1] === tb[3] ? 0 : across(tb);
+  // An area should fill a fair part of the view: a fit is capped by maxZoom only for small things, so a big area
+  // that is under a twentieth of the view's width means the map never got there.
+  const fills = targetKm === 0 || targetKm >= viewKm / 20 || map.getZoom() >= 13.9;
+  const deep = minZoom == null || map.getZoom() >= minZoom - 0.5;
+  const reached = inside(mid[0], mid[1]) && fills && deep;
+  const ctr = map.getCenter();
+  return { reached, view: { centre: [+ctr.lng.toFixed(5), +ctr.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2), about_km_across: viewKm >= 10 ? Math.round(viewKm) : +viewKm.toFixed(1) },
+    ...(reached ? {} : { why: !inside(mid[0], mid[1]) ? "the place isn't in the visible part of the map" : !deep ? "the map didn't zoom in to it" : "the place is a small part of a much wider view" }) };
+}
+// Fly to a point, zooming in to at least minZoom (never out). Returns what the map did (viewAfterMove).
 export function flyToPoint(coordinates, minZoom) {
-  map.flyTo({ center: coordinates, zoom: Math.max(map.getZoom(), minZoom), padding: fitPadding() });
+  const zoom = Math.max(map.getZoom(), minZoom);
+  moveMap().flyTo({ center: coordinates, zoom, offset: panelOffset() });
+  return viewAfterMove({ type: "Point", coordinates }, { minZoom: zoom });
 }
 // The highlight layer: the shapes to pick out (features or geometries), or none.
 export function showHighlight(shapes = []) { setHl(shapes); }

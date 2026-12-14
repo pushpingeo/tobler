@@ -213,6 +213,10 @@ export function finishTurn(screening, { cards = false } = {}) {
     // The map moved (9 Dec): code says where it is and what next, and the turn ends. Left to the analyst, every such
     // reply carried a reminder of a held plan whose card was on screen anyway, which a prompt line didn't stop. Soft:
     // a line the analyst wrote in the same step (why this Clapham) is kept. Not moved: the analyst offers to move it.
+    // The map was asked to move and its view afterwards says it didn't (F96): code says so plainly, never "The map is on…".
+    if (name === "show_area" && out.move_failed) {
+      return { text: `I asked the map to go to ${out.area}, but it didn't get there. Try the zoom button on its card, or zoom the map yourself.`, soft: true };
+    }
     if (name === "show_area" && out.map_moved) {
       const across = out.about_km_across != null ? `, about ${U.dist(out.about_km_across)} across` : "";
       const own = out.view_sized_by === "the place itself";

@@ -8,7 +8,7 @@ import { W, $, ref, places } from "./state.js";
 import { scheduleRefresh, showCandidates, autoUnits, zoomTo, fitTo, flyToPoint } from "./map.js";
 import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, removePlace, applyGeometry } from "./places.js";
 import { tools } from "./host.js";
-import { el, activity, send, askAssetType, wireFold, showCard } from "./chat.js";
+import { el, activity, send, askAssetType, wireFold, showCard, sessionLog } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import * as M from "../measure.js";
 
@@ -44,7 +44,15 @@ export function makeCard(p) {
   paintOrigin(p, card);
   paintStatus(p, card);
 
-  card.querySelector('[data-op="zoom"]').addEventListener("click", () => zoomTo(p));
+  // The zoom button reports what the map did (F96): if the view afterwards doesn't show the place, the card says so
+  // and the session log keeps it, rather than looking as if it worked.
+  card.querySelector('[data-op="zoom"]').addEventListener("click", async () => {
+    const did = await zoomTo(p);
+    if (did && !did.reached) {
+      activity(`The map didn't move to ${p.name} (${did.why}). Try again, or zoom the map yourself.`);
+      sessionLog.push({ at: new Date().toISOString(), user: "[zoom button]", events: [{ zoom_failed: { place: p.name, why: did.why, view: did.view } }], reply: "[the map didn't move]" });
+    }
+  });
   card.querySelector(".adjust-help").textContent = p.kind === "Point" ? "Drag the point on the map to move it." : SELECTED_HINT;
   card.querySelector('[data-op="adjust"]').addEventListener("click", () => {
     if (W.adjustingId === p.id) endAdjust();

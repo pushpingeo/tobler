@@ -558,6 +558,17 @@ await test("show_area: moves the map to a found area and makes nothing; with pla
   // A place itself is always shown.
   said = "anything";
   assert.equal((await t.exec("show_area", { area: "Area 1" })).showing, "Area 1");
+  // A map that was asked but didn't get there (F96, 14 Dec: "The map is on Sydney" while the map stayed put): the
+  // result says so from the map's own read-back, never what was asked for.
+  said = "zoom to Northtown Test";
+  h.showArea = async () => ({ reached: false, why: "the place isn't in the visible part of the map", view: { centre: [4.9, 52.37], zoom: 15, about_km_across: 0.8 } });
+  const stuck = await t.exec("show_area", { area });
+  assert.equal(stuck.map_moved, false);
+  assert.equal(stuck.move_failed, true);
+  assert.equal(stuck.showing, undefined, "no 'showing' when it isn't");
+  assert.match(stuck.because, /hasn't moved there/);
+  h.showArea = async () => ({ reached: true, view: { centre: [-0.14, 51.6], zoom: 10, about_km_across: 30 } });
+  assert.equal((await t.exec("show_area", { area })).map_moved, true);
   // Without a map (the gate, live replays) it says the map didn't move rather than pretending.
   delete h.showArea;
   h.list.length = 0;

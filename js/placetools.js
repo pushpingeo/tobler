@@ -1096,8 +1096,15 @@ export function createPlaceTools(host) {
       : c.geometry.type !== "Point" ? "its own shape" : "a circle round its centre: the source gives a centre only, so its real extent isn't known";
     const [w, s, e, n] = turf.bbox(target);
     const across = Math.max(M.distanceKm([w, (s + n) / 2], [e, (s + n) / 2]), M.distanceKm([(w + e) / 2, s], [(w + e) / 2, n]));
-    host.showArea?.(target);
-    return { map_moved: !!host.showArea, showing: a.label, about_km_across: across >= 10 ? Math.round(across) : round(across, 1), view_sized_by: extent, made: "nothing: no place was added" };
+    // What the map did, read back after the move (F96, 14 Dec: "zoom there" said "The map is on Sydney" while the map
+    // stayed where it was). A host with a map returns its view; one without (MCP, the gate) returns nothing, and the
+    // reply is as before: there's no view to read.
+    const did = await host.showArea?.(target);
+    const size = across >= 10 ? Math.round(across) : round(across, 1);
+    if (did?.reached === false) {
+      return { map_moved: false, move_failed: true, area: a.label, about_km_across: size, map_view_now: did.view, because: `the map was asked to show ${a.label} but its view afterwards doesn't (${did.why || "unknown"}), so it hasn't moved there`, made: "nothing: no place was added" };
+    }
+    return { map_moved: !!host.showArea, showing: a.label, about_km_across: size, view_sized_by: extent, made: "nothing: no place was added", ...(did?.view ? { map_view_now: did.view } : {}) };
   };
   // Measures (3 Dec; a user asked for a measure tool). Code measures (js/measures.js) and words it in both unit sets,
   // so the analyst quotes and never converts; the line is drawn by the page. Nothing is made or kept.

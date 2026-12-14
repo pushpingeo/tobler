@@ -4,6 +4,31 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~09:20): the map stopped moving while the chat said it had (F96, Rob)
+
+- **Cause, reproduced in a browser:** `zoomTo` (a point place's zoom button) and `flyToPoint` (choice cards, the
+  type-ahead) passed the panel's padding to MapLibre's `flyTo`. MapLibre 4.7 keeps padding given to `flyTo`/`easeTo` as
+  the map's own and subtracts it again, on top of the padding passed in, in every later `fitBounds` and
+  `cameraForBounds`. After one point zoom a desktop fit needed 560 + 200 + 560 + 200 = 1,520 px of width: below that
+  MapLibre logs "cannot fit within canvas" and doesn't move; above it the view lands off-centre and too wide. Phones
+  were hit too (the browser check shows the map stuck on the point after every later fit). `fitBounds` itself never
+  stores padding, which is why `fitAroundSite` (an offset, 13 Dec) was safe.
+- **Fix (`js/ws/map.js`):** point moves use `panelOffset()` instead of padding; every move in the file goes through
+  `moveMap()`, which clears any stored padding first. `test/mapmoves.test.mjs` refuses padding in any
+  `flyTo`/`easeTo`/`jumpTo` under `js/ws/` and any direct `map.fitBounds/easeTo/flyTo` in `ws/map.js`.
+- **Report what the map did, not what was asked:** `viewAfterMove(target)` waits for the move to end (8 s at most), then
+  `readView` reads the view back: reached means the target's middle is in the part of the map not under the panel, an
+  area isn't under a twentieth of the view's width (unless at zoom 14), and a point move reached its own zoom.
+  `fitTo`, `zoomTo` and `flyToPoint` return it. `show_area` uses it: not reached → `map_moved: false, move_failed:
+  true`, and code writes "I asked the map to go to X, but it didn't get there…" (`js/runreply.js`); reached → as
+  before, with `map_view_now`. Hosts without a map (MCP, try-requests, the gate) return nothing and keep the old reply:
+  there's no view to read. The card's zoom button says on the activity line when the map didn't move and logs
+  `zoom_failed` in the session log. The "fills" and "deep" thresholds are judgement, not measured; they only decide
+  whether a move is called a failure.
+- **Browser check:** `scripts/browser-mapmoves.mjs` replays Rob's session shape (a point in NL, a site in NSW,
+  "zoom there, to sydney", three rounds) on a 1280 px laptop, a 1920 px desktop and a phone, reading the view back
+  after each move; then breaks the map on purpose and checks the reply and the card say so. With the old padding put
+  back it fails 9 ways on the laptop and the phone, as Rob saw. 57/57 with the fix.
 ## 14 Dec 2026 (~09:00): the NNN gets its own line as provincial policy (H20, Rob's R3a)
 
 - **Rob (14 Dec, R3a, from the consultant's review):** the NNN is provincial policy, not "nationally designated".
