@@ -4,6 +4,30 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~11:00): the US's silent checks read not checked (H2, F94; Rob's yes ~10:20)
+
+- **Found:** every check that applied in the US had a layer, so a `gaps` section had nothing to hold. But 17 checks that
+  the Netherlands and Australia carry (as layers or gaps) weren't widened to the US at all, and `bio.national-sites`
+  (a must, `applies: any`) had no line there: a US screen didn't show them. Silence, not "not checked" (invariant 4).
+- **Rob (14 Dec, card):** widen them as gaps, musts stay musts. Done by hand in `checks.json` (US box and names added to
+  `applies`, `us` to `bound_in`, as the draft script's `widen`) and `us.json` (`gaps`, with `gap_kinds`
+  `not_looked_yet` and `no_layer_yet`; `ask` only where there's an obvious body: the SHPO for heritage, USFWS IPaC for
+  critical habitat). Six musts: Ramsar, national sites, scheduled monuments and listed buildings (both NRHP), World
+  Heritage, national parks. Not widened (judgement, as AU): SAC, SPA, the NNN, flood defences, conservation areas,
+  bush fire, council records, the indigenous AU checks; `air.permitted-sites` is `not_here` (the US's own EPA check
+  answers it). Wildfire hazard has no US check: an idea, not a gap.
+- **F94:** a `no_layer_yet` line for USFWS critical habitat (land and fresh water) beside NOAA's marine layer, so
+  inland reads "partly", not "none". Its region names it, so the partly line reads "USFWS critical habitat on land
+  isn't in Tobler's data yet".
+- **Coverage:** the US joins `VIEW_COUNTRIES`, so /help/checks has a US tab; `us.json` carries `regions` (51 Census
+  outlines) and `coverage` (24 of 42 checks have a layer; 1 of 7 must-checks), copied from `js/configview.js` and held
+  equal by `test/configview.test.mjs` (the file is hand-edited, so there's no draft to agree with).
+- **Changes answers (US only):** live replay, Blythe CA solar farm, main against the branch (runs 49264261507,
+  49264265516): 25 checks → 41, the 16 new ones not checked; decision was already insufficient evidence (Overpass was
+  down) and stays so, with more must themes named. Critical habitat: "none" → not checked, partly. UK goldens: only the
+  screen config's hash moved. The UK gate wasn't run: no UK line changed.
+- **Tested:** `npm test` (100 of 100); `browser-checks-view` with a US tab (52 of 52; desktop and phone screenshots).
+
 ## 14 Dec 2026 (~10:20): place calls time out at 4 s (R9)
 
 - **Rob (14 Dec, R9):** 4 s if the place eval holds (same picks); otherwise keep 10 s.
