@@ -162,7 +162,7 @@ function render(region, onlyGaps) {
   }
   document.getElementById("view").innerHTML = `
     ${draft
-      ? `<div class="draft"><strong>Draft, not evaluated.</strong> Made by machine from the atlas's records for ${esc(part === "nl" ? "the Netherlands" : v.country)} (version ${esc(v.version)}, ${esc(v.drafted?.on || "")}). Nobody has checked it against real ${esc(v.country === "Australia" ? "Australian" : "Dutch")} projects yet, and every distance is Tobler's default, mostly taken from UK practice. ${esc((v.regime_note || "").replace(/([^.])$/, "$1."))}</div>`
+      ? `<div class="draft"><strong>Draft, not evaluated.</strong> Made by machine from the atlas's records for ${esc(part === "nl" ? "the Netherlands" : v.country)} (version ${esc(v.version)}, ${esc(v.drafted?.on || "")}). Nobody has checked it against real ${esc(v.country === "Australia" ? "Australian" : "Dutch")} projects yet${v.practice_rows ? `, and only ${v.practice_rows === 1 ? "one practice row comes" : `${v.practice_rows} practice rows come`} from real assessments there, shown with its source on the check; every other distance is Tobler's default, mostly taken from UK practice` : ", and every distance is Tobler's default, mostly taken from UK practice"}. ${esc((v.regime_note || "").replace(/([^.])$/, "$1."))}</div>`
       : `<div class="approved">Reviewed by hand and tested with a replay gate of real UK projects (version ${esc(v.version)}). Distances are UK practice.</div>`}
     <div class="summary">
       <div class="figure">${cov.with_layer} of ${cov.applies} checks have a layer ${esc(where)}</div>

@@ -33,7 +33,7 @@
 
 <h2 id="where">Where the site is decides</h2>
 <ul>
-  <li><strong>The country and region come from real boundaries</strong> (nations and councils in the UK, provinces in the Netherlands, states in Australia), not from a bounding box or the site's centre.</li>
+  <li><strong>The country and region come from real boundaries</strong> (nations and councils in the UK, provinces in the Netherlands, states in Australia and the United States), not from a bounding box or the site's centre.</li>
   <li><strong>A layer answers only where it covers.</strong> A check applies where the site, grown by the check's distance, touches the layer's coverage.</li>
   <li><strong>A site near a border reads both sides.</strong> A site in England within range of Wales asks the Welsh layer too. If one side has no layer, the check reads "only partly checked", not "none found".</li>
   <li><strong>The country also sets how results are shown:</strong> the grid on maps and in tables (the national grid where there is one, otherwise UTM) and the units (imperial in the United States, metric elsewhere). You can change the units in Settings.</li>
@@ -56,14 +56,14 @@
   <tr><th>Country</th><th>Status</th><th>What that means</th></tr>
   <tr><td>United Kingdom</td><td>Evaluated</td><td>Reviewed by hand and tested against real UK projects whose planning documents say what should be found. Distances are UK practice.</td></tr>
   <tr><td>Netherlands</td><td>Draft</td><td>Made by machine from the catalogue's records. Each layer's fields were read live, but nobody has checked it against real Dutch projects, and every distance is still Tobler's default, mostly taken from UK practice.</td></tr>
-  <tr><td>Australia</td><td>Draft</td><td>As the Netherlands.</td></tr>
-  <tr><td>United States</td><td>Draft</td><td>Some national layers. Never evaluated, and not yet in the country view.</td></tr>
+  <tr><td>Australia</td><td>Draft</td><td>Made by machine, as the Netherlands. One distance comes from real Australian assessments: bush fire prone land is read for the site itself in New South Wales and South Australia. Every other distance is Tobler's default.</td></tr>
+  <tr><td>United States</td><td>Draft</td><td>Some national layers, put in by hand. Four distances come from real US environmental documents: Superfund and other cleanup sites (the Phase I search distances), homes, and schools, which must be checked in California. Never evaluated, and not yet in the country view.</td></tr>
   <tr><td>Everywhere else</td><td>World layers only</td><td>World and European layers and OpenStreetMap. Most checks will read not checked.</td></tr>
 </table></div>
-<p class="note"><strong>Draft distances are borrowed.</strong> Dutch practice is set by its own assessment regime and the competent authority, often the province. Australian practice comes from the EPBC Act and each state's own regime. Until those are written in with their sources, a draft looks as far as a UK screen would. Use your own distances if you know them.</p>
+<p class="note"><strong>Most draft distances are borrowed.</strong> Dutch practice is set by its own assessment regime and the competent authority, often the province. Australian practice comes from the EPBC Act and each state's own regime; US practice from NEPA and each state's own law. The few distances already taken from real assessments carry their source. Everywhere else, a draft looks as far as a UK screen would. Use your own distances if you know them.</p>
 
 <h2 id="gaps">Gaps are listed, not hidden</h2>
-<p>A check with no layer in a region is a line in the configuration, with its reason: no published source found, not published as map data, a source on its way, or a licence that rules it out. Where there's a body to ask, the line names it. On a result it reads <strong>not checked</strong>.</p>
+<p>A check with no layer in a region is a line in the configuration, with its reason: no published source found, not published as map data, a source on its way, a licence that rules it out, or a register that exists but isn't open (some heritage registers), where the line says who to ask. Where there's a body to ask, the line names it. On a result it reads <strong>not checked</strong>.</p>
 <p>Some checks have no twin in another country (an SSSI isn't a Dutch designation), and some countries need checks the UK doesn't have. Both are listed for each country, as "not run here" and "candidates".</p>
 
 <h2 id="new">How a country is added</h2>
@@ -74,7 +74,7 @@
   <li><strong>It's evaluated</strong> against real, decided projects. Whoever drafted the practice doesn't write the answer sheets.</li>
   <li><strong>The version is fixed.</strong> Every run names the configuration version it used.</li>
 </ol>
-<p>The Netherlands and Australia are at step 2. No AI picks a layer while a screen is running: the configuration is settled beforehand, and a run only reads it.</p>
+<p>The Netherlands, Australia and the United States are at step 2, with a few of step 3's distances set from real assessments in Australia and the United States. Held-back projects for step 4 are being prepared in all three, and aren't scored yet. No AI picks a layer while a screen is running: the configuration is settled beforehand, and a run only reads it.</p>
 <p>If you work in one of the draft countries, the most useful thing you can do is open <a href="checks.html">its list</a> and say what you'd change: <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
 
 <h2 id="see">See it for a country</h2>

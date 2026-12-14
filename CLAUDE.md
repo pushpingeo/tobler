@@ -23,7 +23,8 @@ isn't built.
   - **Practice** (`practice` in a country's file, keyed by where the site is): reach and must, with why and source;
     applied at run time second, after Tobler's default (`js/reach.js` `resolveReaches`; each step is recorded in the
     check's `reach_steps`). Only a file with a `country` has practice.
-  - **Bindings and gaps** (keyed by where the data is: `uk.json`, `world.json`, `eu.json`, `us.json`): a layer is an
+  - **Bindings and gaps** (keyed by where the data is: `uk.json`, `world.json`, `eu.json`, `us.json`, `nl.json`, `au.json`; `uk.json`, `us.json`,
+    `nl.json` and `au.json` also carry practice): a layer is an
     atlas record (`atlas_id`), an OpenStreetMap kind (`osm`) or a keyed service outside the atlas (`service`, 9 Dec:
     `historic-maps`, asked by `js/datatools.js` through the Worker, its record held in the binding); it has an
     `id` (`<file>.<check>.<region>`), `role` (`primary` or `supplementary`) and `fields` (`name`, `code`, `class`,
@@ -31,8 +32,11 @@ isn't built.
     by file in `bound_in` order, each file's layers before its gaps; a new file in `bound_in` needs lines there.
   `js/countryconfig.js` puts them back into the old in-memory shape (`sources`, `reach_km`, `name_field`…), so code
   reading the catalogue is unchanged; `test/countryconfig.test.mjs` refuses what doesn't fit. A new country is a new
-  file plus `CONFIG_PARTS`; a region is in one file only.
-- **Skills judge.** Which checks matter, the decision, the write-up. The model's severity rating is due to go (plan).
+  file plus `CONFIG_PARTS`; a region is in one file only. **`nl.json` and `au.json` are generated** from
+  `scripts/draft-config/map.json` by the draft script: edit the map and re-run it, never the drafts by hand. `uk.json`
+  and `us.json` are edited by hand.
+- **Skills judge.** Which checks matter, the decision, the write-up. The model's severity rating is gone from screens (package E, 27 Nov): relevance classes set in code
+  order them; studies and runs from before 27 Nov keep theirs.
   **Since B3 (5 Dec) the skills the model reads, and every system prompt, live in the private repo
   `pushpingeo/tobler-skills`** (`skills/`, `src/prompts.mjs`), built into requests by `tobler-api`; the page sends
   prompt names and skill versions (`js/skillref.js`). Skills only code reads (developable area, video briefing,
@@ -49,9 +53,11 @@ isn't built.
 - **A place says where** (role set in code, how it was made recorded); **data says what exists** (the atlas, with
   publisher and licence).
 - **Frameworks map topics to report headings**, per job; each skill owns its report shape and says which frameworks
-  fit. *IFC only, hard-wired* (plan item 3).
-- **Queries, entities, statements** (Rob, 7 Dec; *being built*, the consolidation in the plan; design in
-  `docs/conceptual-model.md`). Each has one owner in code; don't answer its question anywhere else.
+  fit. *Not built:* flags, the map and the report use the neutral themes (`js/findings.js`); no framework, IFC
+  included, sets headings.
+- **Queries, entities, statements** (Rob, 7 Dec; *built*, the consolidation, merged 8 Dec; design in
+  `docs/conceptual-model.md`). Each has one owner in code (`js/query.js`, `js/identity.js`, `js/statement.js`);
+  don't answer its question anywhere else.
   - **A query** is one question to one source for one run, and says whether the answer was everything: `complete`,
     `capped`, `partial` or `failed`, with the reason and the limit, and the licence class set once. "Not checked" and
     the gap list are read from queries, never from the model's words. A capped query with nothing kept is never "none".
@@ -61,8 +67,9 @@ isn't built.
     the word.)
   - **A statement** is the words a person reads for a check's answer, with its qualifiers ("at least", partial,
     "present, nearest"); one writer for the card, report, data pack, briefing, map and MCP.
-  - Until each owner exists, don't add a new place that decides "same entity?", "was that everything?" or the words
-    for an answer; extend the old one and note it in the plan.
+  - What's left (loose-ends H7, F93): the analyst's baseline and `layerReadResult` still write their own words, and
+    a few places still decide "on the site" or "same feature?" outside the owners. Don't add more; a fix that needs a
+    second answer to one of these questions goes to the main chat.
 
 ## Where the run and the page are (work package R, 1 Dec)
 
@@ -110,8 +117,12 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    decided with real outlines, never boxes or centre points; a box may only narrow a search before the real test.
    *Checked by review and the place tests.* UK nations and councils are matched on ONS outlines
    (`data/ref/uk-areas.json`, `js/ukareas.js`) since 26 Nov; the boxes that missed England's border strip are gone.
-   Dutch provinces and Australian states likewise since 7 Dec (`nl-areas.json`, `au-areas.json`, CBS and ABS,
-   `scripts/build-region-areas.mjs` in its Action); `regionsNear` merges them, and a name is in one file only.
+   Dutch provinces and Australian states likewise since 7 Dec, and US states since 13 Dec (`nl-areas.json`,
+   `au-areas.json`, `us-areas.json`; CBS, ABS and the US Census Bureau; `scripts/build-region-areas.mjs` in its
+   Action, listed in `js/regionfiles.js`); `regionsNear` merges them, and a name is in one file only.
+   **Accepted exception** (Rob, 12 Dec): the Worker's historic-maps request-size guard (`worker/worker.js`
+   `boxSidesKm`, 10 km a side) measures on a sphere. It only refuses oversized requests before an upstream call; no
+   answer reads it. I14 covers `js/` and `mcp/`, not `worker/`.
 3. **The model never does geometry** (*tested*: tool inputs and the summaries it reads). The analyst sees names,
    sizes and at most a centre, never coordinate lists. All geometry is done by tools in code. The one exception is `transform.points`: numbers the
    person typed, copied as given.
@@ -152,16 +163,22 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    why. The 28 Nov mock-up's "5724.5" (kilometres, from cartography skill drafts 0.1 and 0.2) is the case this exists for.
 12. **A query says whether it's complete** (Rob, 7 Dec; *tested in part*, `invariants.test.mjs` I12 and
    `test/query.test.mjs`: every layer answer carries its completeness from `js/query.js`, and a sample never reads as
-   "none found"; near-first fetching, the backed nearest and the report's method line are still to build). Every layer a
+   "none found"; near-first fetching and the backed nearest are the close-in re-ask, `js/datatools.js`, 8 Dec; the report's method
+   line listing sampled layers is still to build). Every layer a
    run reads records `complete`, `capped` (a sample in the server's order, with its limit) or `partial` (tiles, pages
    or regions missing), with the reason, set in code from what the service said. It travels like provenance: a capped
    count is "at least N"; a nearest from a capped query only where a close-in query backs it; the report's method
    lists sampled layers. A capped or partial query never reads as "none found". Fetch near first, then widen, so
    capping is rare. Rob ties this to geodetic integrity: a query is expected to return what's there.
-13. **One owner each for "on the site", "how far it looks" and joins** (Rob, 7 Dec; *to be tested* in the
-   consolidation). How a feature sits against the site (on, crosses, adjacent, distance) is decided only by
+13. **One owner each for "on the site", "how far it looks" and joins** (Rob, 7 Dec; *tested in part*: joins in
+   `test/joins.test.mjs`; "on the site" and reach still to test, loose-ends H4 and F93). How a feature sits against the site (on, crosses, adjacent, distance) is decided only by
    `js/relation.js`, with distances rounded for display only; a check's reach only by `js/reach.js`; outputs join by
    entity or query id, never by dataset title.
+14. **One owner for fetched layers** (Rob, 14 Dec, R21; *tested*: I15). Every layer read from the atlas's
+   `fetch_features` is read through `js/nativefeatures.js` alone: in the publisher's own coordinates where it has
+   them, taken to WGS 84 by Tobler's pipeline (invariant 1), so no caller keeps a copy the publisher's server shifted
+   beside one Tobler shifted. Checked for `js/` and `mcp/`. Where a layer still arrives in WGS 84 from the server, the
+   record says the server chose the shift (fault 89).
 
 ## Geodetic integrity
 
@@ -211,8 +228,8 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   to gate a branch; results commit there. Put only the top of its `report.md` in a public push note. A regression is
   fixed or explained to Rob before the next push. Never open or tune to `eval/replay/*/expected.json`: it's the answer
   sheet (`eval/replay/README.md` in tobler-skills).
-- Run the browser checks the change touches (`scripts/browser-*.mjs`, with `python3 -m http.server 8000` running)
-  and look at the phone screenshots.
+- Run the browser checks the change touches (`scripts/browser-*.mjs`; no server needed, see "How things run") and
+  look at the phone screenshots.
 - Search for the commercial site-report product's name before any push touching checks, distances or skills. It
   must never appear in the repo.
 - **The docs** (`help/`, Rob, 8 Dec): each page lists what it was written from in `help/watch.json`, and `npm test`
@@ -233,7 +250,7 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   or set `TOBLER_SKILLS_DIR`); `npm test` doesn't. Changing a private skill or prompt: edit and test it there, bump the
   skill's `version:`, gate it (the gate checks out the private repo's main), then dispatch `worker-deploy.yml` by hand. Read the exit code: the
   tests are chained with `&&`, and a thrown assertion stops the chain without printing "fail".
-- **Browser checks** (`scripts/browser-*.mjs`, 21): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
+- **Browser checks** (`scripts/browser-*.mjs`, 40): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
   `https://` addresses, or it blocks Tobler's own files. A scripted check must queue exactly the model calls the page
@@ -294,7 +311,7 @@ The dated history and reasons are in `docs/decisions.md` (before 1 Dec: `docs/de
 - **Relations:** within, crosses, covers, adjacent (within 50 m, touching included), outside. An overlap under 1 m² is
   a touch; class checks count any overlap over 1 m² except from sources marked `coarse`.
 - **Units:** the record is metric; code converts with exact factors (`js/units.js`); the model never converts.
-- **Severity:** the model's rating goes; relevance classes set in code replace it (plan, step 2).
+- **Severity:** the model's rating is gone from screens; relevance classes set in code replace it (package E).
 - **Licences:** non-commercial and Esri MLA data off unless switched on; "unknown" stays unknown; no competitor or
   commercial product names in the repo.
 - **Services and sign-in:** a site from a service keeps the geometry and drops the service. Tokens live in memory

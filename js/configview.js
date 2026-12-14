@@ -194,6 +194,7 @@ export function countryView(files, part, { regionNames } = {}) {
     drafted: file.drafted ?? null,
     regime_note: file.regime_note ?? null,
     practice_about: file.practice_about ?? null,
+    practice_rows: (file.practice || []).length,
     regions,
     coverage: {
       applies: rows.length, with_layer: rows.filter(has).length, partly: rows.filter((r) => r.partly).length,

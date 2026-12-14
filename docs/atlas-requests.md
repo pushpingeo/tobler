@@ -93,10 +93,13 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
   Tobler's current copies carry the 77–94 m error. Tobler's phase B design waits on it
   (`claude/phase-b-native-design-2026-12-12.md` in the claude.ai project). Added to the ask: Esri WKIDs as both
   `wkid` and `latestWkid` as stated, and the units where not metres or degrees.
+  **Done (12 Dec, later):** the atlas built `native: true`; Tobler reads every fetched layer through it
+  (`js/nativefeatures.js`, phase B; invariant 14). Item 2 of the 13 Dec ask above (`native_crs` for SEPA's coastal
+  layers) and `native_tolerance_m` stay open (loose-ends A4).
 
 - **12 Dec (~06:00): data for CAP judged for an activity: where emergency care is, and how fast it can come.** CAP
-  (communication, access, proximity; asked of the atlas on 1 Dec, reply `docs/cap-data-reply-2026-12-02.md` in the
-  atlas repo) is being redrawn around an activity at the site (a survey crew, heavy-lift construction, drilling or a
+  (communication, access, proximity; asked of the atlas on 1 Dec, reply `claude/cap-data-reply-2026-12-02.md` in the
+  claude.ai project) is being redrawn around an activity at the site (a survey crew, heavy-lift construction, drilling or a
   camp, a maintenance visit), with its time windows taken from IOGP-Ipieca Report 654, *Medical emergency response and
   primary healthcare guideline* (2022): a regional hospital that can admit and treat (its "Tier 3") within 3–4 hours of
   an emergency, and a site is "remote" when that can't always be met, by road or by air, day and night. Paper draft in
@@ -156,6 +159,11 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
      (OGL v3, says it is incomplete, part Historic England, part councils). Please say which is better to bind, the
      name field, and **how a council with no data can be told from a council with no conservation areas**, since
      Tobler must say "not checked" there, not "none". Scotland (HES), Wales (Cadw) and Northern Ireland: what exists?
+  **Done (items 1 and 2):** bound in `uk.json`: Green Belt for England (`3564abcf6e20b945`, MHCLG) and Scotland
+  (`f7e8eea9a381b07e`), Wales and Northern Ireland left as gaps; conservation areas for England
+  (`80e7b5e449003b93`, Historic England, with the councils missing from it filled from planning.data.gov.uk,
+  `3eaf87babe29452a`) and Scotland
+  (`28bb28f4c35862b3`). Items 3 and 4 are the atlas's ranking work (loose-ends F83).
   3. **Concept tags that pull in the wrong kind of layer** (Tobler's `find_features_near` asks the atlas by concept):
      - `protected-area`: Local Nature Recovery Strategy areas (a whole county), Environmental and Countryside
        Stewardship agreements, the Priority Habitats Inventory, Catchment Sensitive Farming air quality priority
@@ -183,6 +191,7 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
   1. **England's surface water flooding, current edition, hosted** (range-readable like the OSM files; 1 in 30, 100
      and 1000 extents; OGL; edition date; a class field). The FeatureServer record `50580970eebca32e` is the retired
      2015 version and timed out on a 5 km box; `3de9d23815c2c1fb` and `5396debc02b14d05` are WMS only.
+     **Done:** the current edition is hosted as `41de546bf15fc7fa`, bound in `uk.json` (`uk.water.surface-water.england`).
   2. **EMODnet offshore wind farm polygons (`f70f5adfc354d387`) and offshore installations (`a38e968b2ce8d36a`)** fail
      with an XML exception on every Scottish coastal gate site since at least 7 Dec: a working endpoint, or hosted.
   3. **Peatlands of Wales** (NRW 2022, OGL, WFS on DataMapWales): curate.
@@ -274,6 +283,8 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
   4. **Ask Rob before anything that adds cost** (a new bucket, a paid tier); he expects free-tier storage but hasn't
      agreed spend.
   Tobler then replaces the three NL gaps (and SA's) with layers, by live replays (no NL or AU gate).
+  **Done (7 Dec):** all four hosted (`claude/hosted-copies-reply-2026-12-07.md` in the claude.ai project) and bound in
+  `nl.json` and `au.json`, each line noting it's a hosted copy read as a sample of nearby tiles.
 
 - **7 Dec (morning): from the NL and AU drafts (configuration step b).** Tobler now reads 23 of the atlas's NL and AU
   records as check layers (`catalogue/config/nl.json`, `au.json`; records named in `scripts/draft-config/map.json`).

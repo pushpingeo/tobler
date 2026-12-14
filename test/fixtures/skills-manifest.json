@@ -3,7 +3,7 @@
   "skills": [
     {
       "name": "contamination-desk-study",
-      "version": "0.3-draft",
+      "version": "0.4-draft",
       "description": "An early contaminated-land look at a site on land, from open records: the potential sources on and around it, the pathways and the receptors, set out as a preliminary conceptual site model with the possible contaminant linkages, and what a full desk study would add. Use when someone asks about contamination, past land use, landfill, pollution or ground conditions at a site, or picks the contamination desk study."
     },
     {
@@ -18,7 +18,7 @@
     },
     {
       "name": "ntr-screening",
-      "version": "4.4-draft",
+      "version": "4.7-draft",
       "description": "Screen a site, onshore or offshore, for non-technical risk (NTR) from published spatial data. Flags anything that could become a risk, concern or delay (land and livelihoods, biodiversity, Indigenous Peoples, cultural heritage, community health and safety, and the operating context), with traced evidence and what wasn't checked. Use when someone asks what risks, sensitivities or constraints a site, block, field, route or area might raise."
     },
     {
