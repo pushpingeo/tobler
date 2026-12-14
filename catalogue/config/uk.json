@@ -4182,7 +4182,7 @@
    {
     "id": "uk.material.aerodrome-safeguarding.united-kingdom",
     "region": "United Kingdom",
-    "pending": "no national layer: each aerodrome lodges its safeguarding map with the council, and NATS and the MOD don't publish theirs as data",
+    "pending": "no national layer: aerodromes lodge their safeguarding maps with the council, and NATS and the MOD (for its radars and other technical sites, such as a seismic array) don't publish theirs as data",
     "ask": "the aerodromes nearby, NATS and the MOD's safeguarding team (DIO)",
     "in": [
      "England",

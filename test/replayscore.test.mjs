@@ -17,6 +17,12 @@ test("kinds map to checks; combined kinds take both; unknown kinds have none", (
   assert.equal(checksFor("homes").mode, "class");
   assert.deepEqual(checksFor("core path").ids, []);
   assert.deepEqual(checksFor("potential SPA").ids, ["bio.spa"]);
+  // F80: a zone kind goes to what it guards, read from the fact's name; an aerodrome's stays with the aerodrome check.
+  assert.deepEqual(checksFor("safeguarding zone", null, "Major hazard pipeline consultation zone").ids, ["material.pipelines"]);
+  assert.deepEqual(checksFor("technical safeguarding", null, "Gas pipeline (HSE consultation zone)").ids, ["material.pipelines"]);
+  assert.deepEqual(checksFor("safeguarding zone", null, "Eskdalemuir seismic array (consultation zone)").ids, ["material.aerodrome-safeguarding"]);
+  assert.deepEqual(checksFor("aerodrome safeguarding", null, "Pipeline Road airfield").ids, ["material.aerodrome-safeguarding"]);
+  assert.deepEqual(checksFor("safeguarding zone").ids, ["material.aerodrome-safeguarding"]);
 });
 
 test("names match on their distinctive words, not the designation words", () => {

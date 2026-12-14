@@ -54,7 +54,7 @@ export const KIND_CHECKS = [
   [/^agricultural land (class|grade)$/i, ["land.farmland-grade"], "class"],
   [/^flood zone/i, ["water.flood-zones"], "class"],
   // Kinds with no published GIS data, checked as "not checked: ...; ask <body>" (tidy A1, 6 Dec): scored as gaps.
-  [/^(aerodrome |technical |military )?safeguarding( zone| area)?s?$/i, ["material.aerodrome-safeguarding"], "class"],
+  [/^(aerodrome |technical |military )?safeguarding( zone| area)?s?$/i, ["material.aerodrome-safeguarding"], "class", "zone"],
   [/^(military )?low flying( area| zone)?s?$/i, ["material.military-low-flying"], "class"],
   [/^private water suppl(y|ies)$/i, ["water.private-water-supplies"], "class"],
   [/^public rights? of way$/i, ["community.rights-of-way"], "class"],
@@ -90,14 +90,23 @@ export const COUNTRY_KIND_CHECKS = [
   [/^nonattainment area$/i, ["air.us-nonattainment"], "class"],
 ];
 
+// A zone kind ("safeguarding zone") says what sort of area it is, not what it guards. Unless the kind names an
+// aerodrome, the fact's own name decides: a zone round a pipeline is the pipelines check's, not the aerodrome and
+// technical safeguarding check's (F80, 14 Dec: R19's major hazard pipeline zone was scored against the aerodrome
+// check and its gap line). Read from the name, so it holds for any sheet; nothing here is fitted to one fact.
+const ZONE_OF = [
+  [/\bpipelines?\b/i, ["material.pipelines"], "class"],
+];
+
 // A combined kind ("SAC / SSSI", "substation / river") takes every part's checks. `country` (a country gate's sheet)
-// adds the country kinds.
-export function checksFor(kind, country = null) {
+// adds the country kinds. `feature` is the fact's name, read only for zone kinds.
+export function checksFor(kind, country = null, feature = null) {
   const parts = String(kind || "").split(/\s*\/\s*/).map((p) => p.trim()).filter(Boolean);
   const ids = new Set(), modes = new Set();
   const table = country ? [...KIND_CHECKS, ...COUNTRY_KIND_CHECKS] : KIND_CHECKS;
   for (const part of parts) {
-    const hit = table.find(([re]) => re.test(part));
+    let hit = table.find(([re]) => re.test(part));
+    if (hit?.[3] === "zone" && !/aerodrome/i.test(part)) hit = ZONE_OF.find(([re]) => re.test(String(feature || ""))) || hit;
     if (hit) { hit[1].forEach((x) => ids.add(x)); modes.add(hit[2]); }
   }
   return { ids: [...ids], mode: modes.has("name") ? "name" : modes.size ? "class" : null };
@@ -198,7 +207,7 @@ const evidenceOf = (record) => (record.features || []).filter((f) => f.propertie
 // One fact against one run record.
 export function scoreFact(fact, record, country = null) {
   const run = record.tobler_run || {};
-  const { ids, mode } = checksFor(fact.kind, country);
+  const { ids, mode } = checksFor(fact.kind, country, fact.feature);
   if (!ids.length) return { outcome: "no_check" };
   const results = (run.checks || []).filter((c) => ids.includes(c.id));
   if (!results.length) return { outcome: "check_not_run", checks: ids };

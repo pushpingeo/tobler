@@ -12,7 +12,7 @@
   "industry": null,
   "screen_config": {
    "id": "default",
-   "version": "13.?.?-f654f734"
+   "version": "13.?.?-6ec04575"
   },
   "decision": null,
   "order": "relevance",
@@ -156,7 +156,7 @@
     "evidence": "material-assets",
     "dataset": "Aerodrome and technical safeguarding (United Kingdom)",
     "result": "not checked",
-    "why": "no national layer: each aerodrome lodges its safeguarding map with the council, and NATS and the MOD don't publish theirs as data; ask the aerodromes nearby, NATS and the MOD's safeguarding team (DIO)",
+    "why": "no national layer: aerodromes lodge their safeguarding maps with the council, and NATS and the MOD (for its radars and other technical sites, such as a seismic array) don't publish theirs as data; ask the aerodromes nearby, NATS and the MOD's safeguarding team (DIO)",
     "check": "material.aerodrome-safeguarding"
    },
    {
@@ -3331,7 +3331,7 @@
     ],
     "state": "not_checked",
     "reason": "pending",
-    "why": "no national layer: each aerodrome lodges its safeguarding map with the council, and NATS and the MOD don't publish theirs as data; ask the aerodromes nearby, NATS and the MOD's safeguarding team (DIO)",
+    "why": "no national layer: aerodromes lodge their safeguarding maps with the council, and NATS and the MOD (for its radars and other technical sites, such as a seismic array) don't publish theirs as data; ask the aerodromes nearby, NATS and the MOD's safeguarding team (DIO)",
     "source": {
      "region": "United Kingdom",
      "dataset": null,

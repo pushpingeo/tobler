@@ -4,6 +4,23 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~13:45): the two wrong "who to ask" lines (F80)
+
+- **Where they came from:** the gate's scorer, not a screen. It matches an answer-sheet fact to a check by its kind
+  alone, and a bare or technical "safeguarding zone" kind went to `material.aerodrome-safeguarding`, so its "Must facts
+  not checked" lines gave the aerodrome check's gap words for R6's Eskdalemuir zone and R19's major hazard pipeline zone.
+- **Scorer (`scripts/replay-score.mjs`):** a zone kind that doesn't name an aerodrome is placed by the fact's own name
+  (`ZONE_OF`): a pipeline's zone is the pipelines check's. Read from the name, not fitted to R19 (tests in
+  `replayscore.test.mjs`). `judgement-score.mjs` passes the name too. Re-scoring the saved `h20-nnn` runs: 65 of 65
+  surfaced (was 64 of 64); R19's zone is found elsewhere (a gas pipeline 0.078 km away, the document says on site), and
+  its gap line is gone. Nothing else in the report moved.
+- **Eskdalemuir stays with "Aerodrome and technical safeguarding"** (the check's own meaning: aerodromes, radars,
+  navigation aids). Its UK gap line now says so: "…NATS and the MOD (for its radars and other technical sites, such as a
+  seismic array) don't publish theirs as data"; the ask is unchanged (aerodromes, NATS, the MOD's DIO). Words people
+  read on every UK screen's not-checked list; no answer changes. Goldens: that line and the config hash only.
+- **Tested:** `npm test` (100 of 100); the gate re-scored locally (`--score-only`, saved runs, not committed). Not run:
+  a live gate (the scorer change only re-labels R19's zone, and the screen changes only words).
+
 ## 14 Dec 2026 (~11:15): the US reads Tobler's OpenStreetMap copy (H2, second half)
 
 - `"us"` joins `osmSnapshotMarkets`. The atlas's US copy (manifest built 13 Dec) holds Texas, northern and southern
