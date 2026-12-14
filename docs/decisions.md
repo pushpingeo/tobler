@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~09:20): MCP's "other sites" explained and aged out (Tidy; Rob, R16, fault 52)
+
+- **Explained:** the draw map's "Show my other sites (n)" now has one line beside it: "Sites made with this key in any
+  chat: the newest 50, each kept 90 days." (`mcp/app/map.html`; `mcp/test/apps.test.mjs` holds the figures to
+  `PLACES_KEPT` and `KEPT_DAYS`).
+- **Pruned:** the desk kept the newest 50 since 10 Dec but nothing aged. `settle` (`mcp/engine.mjs`) now dates a site
+  when the desk first keeps it (`desk_at`) and drops one held longer than runs are kept (90 days). Sites already on a
+  desk are dated at their next call, so nothing drops for 90 days. Runs are stored apart and aren't touched.
+- Tested: `npm test`, `mcp/test/engine.test.mjs` (with the private skills), `browser-mcp-map` (screenshot read).
+  Not tested in a real host. No answer changes.
+
 ## 14 Dec 2026 (~08:50): a deleted shape's card folds to one line (Tidy; Rob, R18 / C22)
 
 - The grey card kept every part of the place (facts, history, source) at 55% opacity. Now `.shape.gone` is one line:

@@ -231,6 +231,9 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   await h.page.waitForTimeout(300);
   let v = await h.fr.evaluate(() => ({ shown: OV.data.places.length, button: document.getElementById("bOld")?.textContent }));
   check(v.shown === 0 && /Show my other sites \(1\)/.test(v.button || ""), `old sites: hidden on a drawing map, with a toggle (${JSON.stringify(v)})`);
+  const why = await h.fr.evaluate(() => document.getElementById("oldWhy")?.textContent || "");
+  check(/any chat: the newest 50, each kept 90 days/.test(why), `old sites: one line says what they are (${why})`);
+  await h.page.screenshot({ path: `${OUT}/old-sites.png` });
   await h.fr.click("#bOld");
   v = await h.fr.evaluate(() => ({ shown: OV.data.places.length, button: document.getElementById("bOld")?.textContent }));
   check(v.shown === 1 && /Hide/.test(v.button), `old sites: shown on request (${JSON.stringify(v)})`);

@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rpc, deskCall, callEntry, CHECK_KEYS } from "../desk.mjs";
 import { rpc as rpc2, INSTRUCTIONS, MAP_INSTRUCTIONS } from "../desk.mjs";
-import { screenText } from "../replies.mjs";
+import { screenText, KEPT_DAYS } from "../replies.mjs";
+import { PLACES_KEPT } from "../engine.mjs";
 import { APP_TOOLS, APP_ONLY, APP_MIME, MAP_KEYS, MAP_FOR_ALL, MAP_OFF_KEYS, mapAllowed, uiFromCapabilities, uiFromSession, sessionIdFor, uiOffered, mapHtml, mapUri, appSet, MAP_RESOURCE_META } from "../apps.mjs";
 
 const TOOLS = JSON.parse(readFileSync("mcp/tools.json", "utf8")).tools;
@@ -150,4 +151,6 @@ assert.equal(e.mcp.args.corners, 3);
 assert.ok(!JSON.stringify(e).includes("1.234567"), "no drawn coordinates in the log");
 const p = JSON.parse(callEntry("store_picture", { png_base64: png }, key).body);
 assert.ok(!JSON.stringify(p).includes(png) && p.mcp.args.bytes > 0);
+// The draw map's one line on the other sites says what the desk keeps (R16, 14 Dec): typed in the view, held to the code.
+assert.match(readFileSync("mcp/app/map.html", "utf8"), new RegExp(`the newest ${PLACES_KEPT}, each kept ${KEPT_DAYS} days`));
 console.log("mcp app tests passed");

@@ -376,7 +376,7 @@ function legend() {
   for (const t of L.legend || []) out.push(`<span><i style="background:${esc(t.colour)}"></i>${esc(t.label)}</span>`);
   if ((L.rings || []).length) out.push(`<span>Dashed rings: distance from the site</span>`);
   const n = (S.oldPlaces || []).length;
-  if (S.result?.structuredContent?.mode === "draw" && n) out.push(`<button id="bOld" aria-pressed="${!!S.showOld}">${S.showOld ? "Hide" : "Show"} my other sites (${n})</button>`);
+  if (S.result?.structuredContent?.mode === "draw" && n) out.push(`<button id="bOld" aria-pressed="${!!S.showOld}">${S.showOld ? "Hide" : "Show"} my other sites (${n})</button>`, `<span id="oldWhy">Sites made with this key in any chat: the newest 50, each kept 90 days.</span>`);
   $("legend").innerHTML = out.join("");
   const b = $("bOld");
   if (b) b.onclick = () => { S.showOld = !S.showOld; showPlaces(); legend(); };

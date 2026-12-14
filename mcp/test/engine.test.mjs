@@ -43,6 +43,13 @@ assert.equal(desk.candidates.length, 2);
   assert.equal(big.places[0].name, "Old 5", "the oldest five dropped");
   assert.equal(big.places.at(-1).name, "Old 54", "the newest kept");
 }
+// And a site held longer than runs are kept (90 days) drops off (R16, 14 Dec); one without a date is dated now.
+{
+  const d = { places: [{ ...desk.places[0], id: "a", name: "Aged", desk_at: "2020-01-01T00:00:00Z" }, { ...desk.places[0], id: "b", name: "Undated" }] };
+  await engine.call("find_place", { query: "55.9776, -3.6011" }, d);
+  assert.deepEqual(d.places.map((p) => p.name), ["Undated"], "a site older than 90 days drops off");
+  assert.ok(Date.now() - Date.parse(d.places[0].desk_at) < 60000, "an undated site is dated when the desk first keeps it");
+}
 
 // The plan: no model call, nothing fetched.
 r = await engine.call("plan_screen", { place: "Test site", asset_type: "solar" }, desk);

@@ -17,7 +17,7 @@ import { createPlaceTools } from "../js/placetools.js";
 import { shareCode, decodeRun } from "../js/share.js";
 import { buildBriefing, briefingLines, canBrief, skillVersion } from "../js/briefing.js";
 import { checkBriefing } from "../js/briefingcheck.js";
-import { forHost } from "./replies.mjs";
+import { forHost, KEPT_DAYS } from "./replies.mjs";
 import { parseSkill } from "../js/converse.js";
 import { readFiles, resolveLayer, fileSummary } from "../js/fileimport.js";
 import { createEpsgTools } from "../js/epsgtools.js";
@@ -89,6 +89,11 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     // 190, and list_places took 16 s), and a store rewritten on every call never ages out. Until accounts and projects
     // own a person's sites, the oldest drop off. Runs are stored apart and aren't touched.
     if (desk.places.length > PLACES_KEPT) desk.places = desk.places.slice(-PLACES_KEPT);
+    // And a site the desk has held longer than its runs are kept (90 days; Rob, 14 Dec, R16) drops off too: its runs
+    // have gone, and on the draw map it's only clutter. A site is dated when the desk first keeps it.
+    const t = now ? Date.parse(now()) : Date.now();
+    for (const p of desk.places) p.desk_at ||= new Date(t).toISOString();
+    desk.places = desk.places.filter((p) => t - Date.parse(p.desk_at) <= KEPT_DAYS * 86400000);
   }
 
   // A place as the host's model may read it: its name, how it was made, its size, a centre and one line on where it
