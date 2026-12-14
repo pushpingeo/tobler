@@ -107,7 +107,7 @@ await test("selection by setting, region and scale; sources by country and box",
   // times out from cloud machines); US habitat and sea checks stay out. OpenStreetMap's infrastructure and receptors and
   // the global active faults apply everywhere on land; Indigenous territories only where Native Land Digital maps them.
   const nl = P({ bbox: box(4.93, 51.49), countries: ["Netherlands"], offshore: false, sea: false }, "regional");
-  assert.deepEqual(ids(nl), ["bio.sac", "bio.spa", "bio.ramsar", "bio.national-sites", "community.homes", "community.schools", "community.health-care",
+  assert.deepEqual(ids(nl), ["bio.sac", "bio.spa", "bio.ramsar", "bio.national-sites", "community.homes", "community.dwellings", "community.schools", "community.health-care",
     "community.radon", "air.permitted-sites", "hazards.active-faults", "material.power-lines", "material.substations", "material.pipelines",
     "material.main-roads", "material.railways", "material.aerodromes", "material.aerodrome-safeguarding", "material.wind-turbines", "topo.elevation",
     "context.boundaries", "heritage.scheduled-monuments", "heritage.listed-buildings", "heritage.world-heritage", "heritage.whs-buffer",

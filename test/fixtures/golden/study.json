@@ -61,7 +61,7 @@
   "industry": "energy",
   "screen_config": {
    "id": "default",
-   "version": "13.?.2-91ff17be"
+   "version": "13.?.2-1423ba40"
   },
   "decision": {
    "value": "possible linkages: investigate",
@@ -1109,7 +1109,7 @@
     "scale": "local",
     "reach_km": 0.5,
     "why_reach": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
-    "caveat": "This isn't a check for homes: farmhouses and cottages often aren't mapped as residential land.",
+    "caveat": "This isn't a check for homes: farmhouses, cottages and homes in mixed-use areas (flats over shops) often aren't mapped as residential land. Nearest dwellings are not checked.",
     "reached_by": [
      "sight",
      "road"

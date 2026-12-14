@@ -34,12 +34,12 @@
  },
  "coverage": {
   "about": "checks that apply to a site on land in Australia (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one) somewhere in the country; by_region counts them for a site in each state, since a state's layer answers only there. A layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
-  "applies": 40,
+  "applies": 41,
   "with_layer": 31,
   "partly": 6,
   "must": 7,
   "must_with_layer": 6,
-  "figure": "31 of 40 checks have a layer; 6 of 7 must-checks; for a site in any one state, 27 to 31 of 40 and 5 to 6 of 7",
+  "figure": "31 of 41 checks have a layer; 6 of 7 must-checks; for a site in any one state, 27 to 31 of 41 and 5 to 6 of 7",
   "by_region": {
    "New South Wales": {
     "with_layer": 29,
@@ -139,6 +139,13 @@
    "reach": "Tobler's default",
    "taken_from": "Tobler's default",
    "why": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "australian_source": "not looked yet"
+  },
+  {
+   "check": "community.dwellings",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "Noise, dust, visual and residential amenity are judged at the nearest dwellings. Tobler has no address or building data yet, so this line says so rather than leave dwellings unmentioned (Rob, 14 Dec 2026).",
    "australian_source": "not looked yet"
   },
   {
@@ -3309,6 +3316,11 @@
    "check": "community.homes",
    "must": false,
    "state": "wider layer"
+  },
+  {
+   "check": "community.dwellings",
+   "must": false,
+   "state": "gap"
   },
   {
    "check": "community.schools",

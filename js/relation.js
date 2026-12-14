@@ -436,6 +436,14 @@ export function partDistancesKm(site, geometry) {
 // (CLAUDE.md: distances to the metre only where the sources support it; every OpenStreetMap layer is 50 m, Rob 8 Dec).
 // f: { distance_km, precision_m }. dist formats a distance in the reader's units.
 export const heldToPrecision = (f) => !!f?.precision_m && f.distance_km != null && f.distance_km * 1000 < f.precision_m;
+// The report's one line on why a near figure reads "within N m" (the consultant, 8 Dec; Rob, 14 Dec, R2): only when the
+// run holds a feature nearer than its layer's precision. dist formats a distance in km in the reader's units.
+export function precisionNote(features = [], dist = (km) => `${Math.round(km * 1000)} m`) {
+  const ms = [...new Set(features.map((f) => f?.properties || f).filter((p) => p?.distance_km > 0 && heldToPrecision(p)).map((p) => p.precision_m))].sort((a, b) => a - b);
+  if (!ms.length) return null;
+  const list = ms.map((m) => dist(m / 1000));
+  return `Distances are measured edge to edge. Where a layer's positions are only good to about ${list.length > 1 ? `${list.slice(0, -1).join(", ")} or ${list.at(-1)}` : list[0]} (OpenStreetMap, for one), anything nearer than that reads "within" that distance rather than a figure; the run keeps the measured distance.`;
+}
 export function distanceWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
   return heldToPrecision(f) ? `within ${dist(f.precision_m / 1000)}` : dist(f.distance_km);
 }

@@ -4,6 +4,29 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~08:40): "Nearest dwellings: not checked", the city caveat and the "within" line (H20, Rob's R2; F88)
+
+- **Rob (14 Dec, R2):** a "nearest dwellings: not checked" line now; address data (AddressBase, BAG, G-NAF) later,
+  licences first; the city-site caveat and the "within 50 m" report line go with it.
+- **The check:** `community.dwellings`, "Nearest dwellings", count by band, local 500 m / regional 2 km (as residential
+  land), never a must, on land. Its only line is one world gap (`world.json` `gaps`), so every land screen reads
+  "not checked: Tobler has no address data yet, so the residential land line is the closest it has. Address registers
+  (AddressBase, BAG, G-NAF) are to come, licences checked first". Words it answers to: "dwellings", "nearest
+  dwellings", "properties"; not "houses", which stays residential land's, so "houses within 1 km" means what it did.
+  A UK practice row equal to the default (as every UK check has).
+- **A world gap counts as a country's gap:** `scripts/draft-country-config.mjs` and `js/configview.js` now count a
+  world or European gap as the country's gap, as they already counted a wider layer. NL and AU re-drafted: only the
+  dwellings rows changed.
+- **The caveat** on residential land: "farmhouses, cottages and homes in mixed-use areas (flats over shops) often
+  aren't mapped as residential land. Nearest dwellings are not checked."
+- **The report's method** says once why near figures read "within" (`precisionNote` in `js/relation.js`): only when the
+  run holds a feature nearer than its layer's precision and above 0 km.
+- **Side effect, accepted:** after a run, the offer searches the atlas for not-checked checks by label, so "Nearest
+  dwellings" may be searched and an address layer offered; nothing comes in without a yes, with its licence.
+- **Shown:** goldens rewritten (the land screen gains the line; offshore, study and budget don't; elsewhere only the
+  screen config's hash and the caveat). Gate before (`f93-on-site`, main) and after (`h20-dwellings`).
+  `help/constraints-screen.html` and `help/concepts.html` say so; the classic-GIS figure counts 78 checks.
+- **Not tested:** the report's new line in a browser (unit-tested only); a live replay.
 ## 14 Dec 2026 (~11:45): the prototypes' dead code (Tidy, H17)
 
 - `js/ws/modes.js` is `js/ws/find.js` (`initFind`): it has been the Find button since 13 Dec. In
@@ -148,7 +171,7 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   `docs/decisions-archive.md` unchanged.
 - **Tested:** `npm test`; `browser-help` and `browser-checks-view`. Nothing here can change an answer.
 
-## 14 Dec 2026 (~09:30): invariant 13's "on the site", one owner and its tests (H4, F93)
+## 14 Dec 2026 (~08:00): invariant 13's "on the site", one owner and its tests (H4, F93)
 
 - **The fault (architect, 13 Dec night):** "on the site" was decided outside `js/relation.js` in about ten places,
   mostly as `distance_km === 0` or `!(distance_km > 0)`, plus two private copies of the on-site relations
@@ -178,7 +201,7 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   or touching"). `sameSpot`/`sameExtent` (raw-degree "same feature?") are identity's, not this. The property test
   reaches the statement every output reads, not each output's own page (report, pack, briefing, MCP).
 
-## 14 Dec 2026 (~08:30): golden records (H13), before the ntrrun.js split
+## 14 Dec 2026 (~07:25): golden records (H13), before the ntrrun.js split
 
 - **What:** `test/golden.test.mjs` runs five whole runs and compares each record, deep, with
   `test/fixtures/golden/<name>.json`: a screen (the Rosebank-like field, three layers brought in, one failing), the
@@ -202,7 +225,7 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
 - **Not covered:** re-assess, the offer, a run with the person's own reach overrides, the page's and MCP's copies of
   the record (share link, report); the split's later steps may want a re-assess golden.
 
-## 14 Dec 2026 (~07:45): F91, a document's UTM zone is read as UTM, and a named grid must fit the numbers
+## 14 Dec 2026 (~07:15): F91, a document's UTM zone is read as UTM, and a named grid must fit the numbers
 
 - **The fault (architect, 13 Dec night; reproduced 14 Dec):** `crsFor` in `js/docread.js` matched "wgs 84" before
   anything else, so "WGS84 UTM Zone 30N" came back as EPSG:4326 "named in the document" and `pointsFile` wrote it

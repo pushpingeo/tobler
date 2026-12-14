@@ -160,7 +160,7 @@ export function countryView(files, part, { regionNames } = {}) {
     if (isSea) { sea.push({ ...row, state: own.length || wideLines.length ? "layer" : "gap" }); continue; }
     const limited = appliesInRegions(c, cc);
     if (limited && !limited.some((r) => regions.includes(r))) { local.push({ ...row, applies_in: limited }); continue; }
-    const hasOwn = own.length > 0, hasWide = wideLines.length > 0, hasGap = ownGaps.length > 0;
+    const hasOwn = own.length > 0, hasWide = wideLines.length > 0, hasGap = ownGaps.length > 0 || wideGaps.length > 0; // a world gap counts here too (nearest dwellings, 14 Dec)
     if (!hasOwn && !hasWide && !hasGap) throw new Error(`configview: ${c.id} applies in ${cc.country} with no layer or gap`);
     row.state = hasOwn ? "layer" : hasWide ? "wider layer" : "gap";
     row.partly = hasOwn && hasGap;

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import * as turf from "../js/vendor/turf.js";
 import { fromLocal } from "../js/geometry.js";
-import { relationOf, zonesAtSite, ADJACENT_KM, RELATIONS, relationFields, relationFieldsAll, whereWords, isOnSite, entityRelation, isOnEdge, accuracyOf, siteAccuracy, combinedAccuracy, DEFAULT_ACCURACY_M, layerAccuracy, LAYER_DEFAULT_ACCURACY_M } from "../js/relation.js";
+import { relationOf, zonesAtSite, ADJACENT_KM, RELATIONS, relationFields, relationFieldsAll, whereWords, isOnSite, entityRelation, isOnEdge, accuracyOf, siteAccuracy, combinedAccuracy, DEFAULT_ACCURACY_M, layerAccuracy, LAYER_DEFAULT_ACCURACY_M, precisionNote } from "../js/relation.js";
 import { laea } from "../js/siterole.js";
 import { planarKm2 } from "../js/areabudget.js";
 import * as M from "../js/measure.js";
@@ -367,6 +367,14 @@ test("on the edge: a wider band from a grid-square site; a strip narrower than t
   assert.ok(pieces.on_edge, "every piece on the edge: the whole is");
   const one = relationFieldsAll(site, [line([-150, 198], [0, 198]), line([0, 198], [0, 100])], 0, { accuracy: acc });
   assert.equal(one.on_edge, undefined, "one piece runs onto the site");
+});
+
+test("the report's \"within\" line (R2, 14 Dec): only when something in the run is nearer than its layer's precision", () => {
+  const f = (d, p) => ({ type: "Feature", properties: { distance_km: d, ...(p ? { precision_m: p } : {}) } });
+  assert.equal(precisionNote([f(0.03), f(0.2, 50), f(0, 50)]), null, "0 km is on the site and 200 m is beyond 50 m: no line");
+  const one = precisionNote([f(0.03, 50), f(0.01, 50)]);
+  assert.match(one, /only good to about 50 m \(OpenStreetMap, for one\).*"within" that distance/);
+  assert.match(precisionNote([f(0.03, 50), f(0.05, 100)], (km) => `${km * 1000} metres`), /about 50 metres or 100 metres/);
 });
 
 console.log(`relation: ${passed} passed`);
