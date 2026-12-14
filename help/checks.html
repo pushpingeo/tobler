@@ -79,7 +79,7 @@ import { countryView, linesFor, VIEW_COUNTRIES } from "../js/configview.js";
 import { experimentalWords } from "../js/countryconfig.js";
 
 const PARTS = ["checks", "uk", "world", "eu", "us", "nl", "au"];
-const NAMES = { uk: "United Kingdom", nl: "Netherlands", au: "Australia" };
+const NAMES = { uk: "United Kingdom", nl: "Netherlands", au: "Australia", us: "United States" };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const q = new URLSearchParams(location.search);
 const part = VIEW_COUNTRIES[q.get("country")] ? q.get("country") : "uk";
@@ -152,7 +152,7 @@ function render(region, onlyGaps) {
   const v = view;
   const draft = v.status === "draft";
   const cov = region ? v.coverage.by_region[region] : v.coverage;
-  const where = region ? `for a site in ${region}` : `somewhere in ${part === "uk" ? "the UK" : part === "nl" ? "the Netherlands" : v.country}`;
+  const where = region ? `for a site in ${region}` : `somewhere in ${part === "uk" ? "the UK" : part === "nl" ? "the Netherlands" : part === "us" ? "the US" : v.country}`;
   const byTopic = new Map();
   for (const c of v.checks) {
     const s = region ? c.by_region[region] : c.partly ? "partly" : c.state;
@@ -163,7 +163,7 @@ function render(region, onlyGaps) {
   }
   document.getElementById("view").innerHTML = `
     ${draft
-      ? `<div class="draft"><strong>${esc(experimentalWords(part) || "Draft, not evaluated.")}</strong> Made by machine from the atlas's records for ${esc(part === "nl" ? "the Netherlands" : v.country)} (version ${esc(v.version)}, ${esc(v.drafted?.on || "")}). ${v.practice_rows ? `${v.practice_rows === 1 ? "One practice row comes" : `${v.practice_rows} practice rows come`} from real assessments there, shown with its source on the check; every other distance is Tobler's default.` : "Every distance is Tobler's default."} ${esc((v.regime_note || "").replace(/([^.])$/, "$1."))}</div>`
+      ? `<div class="draft"><strong>${esc(experimentalWords(part) || "Draft, not evaluated.")}</strong> ${part === "us" ? `Written by hand from the atlas's US records and real US assessments (version ${esc(v.version)}).` : `Made by machine from the atlas's records for ${esc(part === "nl" ? "the Netherlands" : v.country)} (version ${esc(v.version)}, ${esc(v.drafted?.on || "")}).`} ${v.practice_rows ? `${v.practice_rows === 1 ? "One practice row comes" : `${v.practice_rows} practice rows come`} from real assessments there, shown with its source on the check; every other distance is Tobler's default.` : "Every distance is Tobler's default."} ${esc((v.regime_note || "").replace(/([^.])$/, "$1."))}</div>`
       : `<div class="approved">Reviewed by hand and tested with a replay gate of real UK projects (version ${esc(v.version)}). Distances are UK practice.</div>`}
     <div class="summary">
       <div class="figure">${cov.with_layer} of ${cov.applies} checks have a layer ${esc(where)}</div>
@@ -180,7 +180,7 @@ function render(region, onlyGaps) {
     ${v.not_here.length ? `<h2>Not run here</h2><p class="quiet">UK checks with no twin in ${esc(v.country)}.</p><ul class="plain">${v.not_here.map((c) => `<li><strong>${esc(c.label)}</strong>: ${esc(c.why)}</li>`).join("")}</ul>` : ""}
     ${v.candidates.length ? `<h2>Candidates, not run yet</h2><p class="quiet">Checks that matter in ${esc(v.country)} but have no UK equivalent. Each needs designing before it runs.</p><ul class="plain">${v.candidates.map((k) => `<li><strong>${esc(k.label)}</strong>${k.why ? `: ${esc(k.why)}` : ""}${k.records?.length ? ` <span class="quiet">(${esc(k.records.map((r) => r.title).join("; "))})</span>` : ""}</li>`).join("")}</ul>` : ""}
     <h2>About this page</h2>
-    <p class="quiet">Worked out in your browser from Tobler's configuration files (${esc(part)}.json version ${esc(v.version)}, with the world and European layers). Check names are the UK's for now, so a Dutch or Australian layer may sit under a UK label: the layer's own title says what it is. ${v.practice_about && draft ? esc(v.practice_about.replace(/Both are Rob's to decide\.?/, "Both are still open.")) : ""}</p>`;
+    <p class="quiet">Worked out in your browser from Tobler's configuration files (${esc(part)}.json version ${esc(v.version)}, with the world and European layers). Check names are the UK's for now, so a Dutch, Australian or US layer may sit under a UK label: the layer's own title says what it is. ${v.practice_about && draft ? esc(v.practice_about.replace(/Both are Rob's to decide\.?/, "Both are still open.")) : ""}</p>`;
   document.getElementById("region").onchange = (e) => render(e.target.value || null, document.getElementById("gaps").checked);
   document.getElementById("gaps").onchange = (e) => render(document.getElementById("region").value || null, e.target.checked);
 }

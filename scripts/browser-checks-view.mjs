@@ -24,7 +24,7 @@ for (const [size, vp] of Object.entries(sizes)) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  for (const part of ["uk", "nl", "au"]) {
+  for (const part of ["uk", "nl", "au", "us"]) {
     const v = countryView(files, part);
     await page.goto(`http://localhost:8000/help/checks.html?country=${part}`);
     await page.waitForSelector(".figure", { timeout: 15000 });
@@ -36,7 +36,7 @@ for (const [size, vp] of Object.entries(sizes)) {
     await page.screenshot({ path: `${OUT}/${part}-${size}.png`, fullPage: false });
 
     // A region: the figure is that region's.
-    const region = part === "nl" ? "Zuid-Holland" : part === "au" ? "Victoria" : "Northern Ireland";
+    const region = part === "nl" ? "Zuid-Holland" : part === "au" ? "Victoria" : part === "us" ? "California" : "Northern Ireland";
     await page.selectOption("#region", region);
     const rf = await page.textContent(".figure");
     const r = v.coverage.by_region[region];

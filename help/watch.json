@@ -59,7 +59,7 @@
         "catalogue/config/au.json#regime_note": "324f27493be2",
         "catalogue/config/nl.json#how": "a4a3ec5d7b63",
         "catalogue/config/uk.json#how": "7ed9b1ff21d0",
-        "js/configview.js#VIEW_COUNTRIES": "e1719c86abb0",
+        "js/configview.js#VIEW_COUNTRIES": "dd08b519c7a1",
         "js/units.js#unitsFor": "d9ac70862f38",
         "catalogue/config/checks.json#about": "50e7bd020189",
         "catalogue/config/nl.json#practice": "4f53cda18c2b",
@@ -156,7 +156,7 @@
     "checks.html": {
       "generated": "worked out in the page from catalogue/config/ by js/configview.js",
       "sources": {
-        "js/configview.js#VIEW_COUNTRIES": "e1719c86abb0"
+        "js/configview.js#VIEW_COUNTRIES": "dd08b519c7a1"
       },
       "reviewed": "2026-12-14"
     },

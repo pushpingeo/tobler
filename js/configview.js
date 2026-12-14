@@ -25,6 +25,9 @@ export const VIEW_COUNTRIES = {
         regions: ["England", "Scotland", "Wales", "Northern Ireland"] },
   nl: { country: "Netherlands", box: [3, 50.7, 7.3, 53.7], regions_word: "province", regions_plural: "provinces" },
   au: { country: "Australia", box: [112, -44.5, 154.5, -9], regions_word: "state", regions_plural: "states and territories" },
+  // The US (H2, 14 Dec): us.json is edited by hand, so its coverage is this view's, written into the file and held
+  // equal by test/configview.test.mjs. Its box is the US checks' own (Alaska and Hawaii in; only narrows).
+  us: { country: "United States of America", box: [-180, 13, -60, 72], regions_word: "state", regions_plural: "states" },
 };
 
 const overlaps = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
@@ -215,6 +218,6 @@ export const linesFor = (lines, region) => (region ? lines.filter((l) => !l.regi
 // The figure as words, e.g. "29 of 39 checks have a layer somewhere in the Netherlands; 6 of 10 must-checks".
 export function coverageWords(v, region = null) {
   const x = region ? v.coverage.by_region[region] : v.coverage;
-  const where = region ? `for a site in ${region}` : `somewhere in ${v.part === "nl" ? "the Netherlands" : v.part === "uk" ? "the UK" : v.country}`;
+  const where = region ? `for a site in ${region}` : `somewhere in ${v.part === "nl" ? "the Netherlands" : v.part === "uk" ? "the UK" : v.part === "us" ? "the US" : v.country}`;
   return `${x.with_layer} of ${x.applies} checks have a layer ${where}; ${x.must_with_layer} of ${x.must} must-checks`;
 }

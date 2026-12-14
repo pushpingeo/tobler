@@ -51,6 +51,28 @@ for (const p of ["nl", "au"]) {
   });
 }
 
+// The US file is edited by hand (H2, 14 Dec): it has no checks_here, and its coverage is this view's, copied in. Held
+// equal here so a new US line, or a check widened to the US, can't leave the figure behind. Every check that applies
+// on land in the US has a layer or a gap line (the view throws otherwise): none is silent.
+test("us: the file's coverage is the view's, country-wide and per state", () => {
+  const v = countryView(files, "us");
+  const f = files.us.coverage;
+  for (const k of ["applies", "with_layer", "partly", "must", "must_with_layer"]) assert.equal(v.coverage[k], f[k], k);
+  assert.deepEqual(Object.keys(v.coverage.by_region), Object.keys(f.by_region));
+  assert.equal(v.regions.length, 51, "50 states and DC");
+  for (const [n, x] of Object.entries(f.by_region)) {
+    assert.equal(v.coverage.by_region[n].with_layer, x.with_layer, `${n} with_layer`);
+    assert.equal(v.coverage.by_region[n].must_with_layer, x.must_with_layer, `${n} must_with_layer`);
+  }
+  assert.ok(f.figure.startsWith(`${f.with_layer} of ${f.applies} checks have a layer; ${f.must_with_layer} of ${f.must} must-checks`));
+});
+
+test("us: critical habitat on land reads partly checked, not a clear none (F94)", () => {
+  const c = countryView(files, "us").checks.find((x) => x.id === "bio.us-critical-habitat");
+  assert.equal(c.state, "layer");
+  assert.ok(c.partly);
+});
+
 test("the UK: every check that applies has a layer or a gap line for each nation, and must-checks are counted", () => {
   const v = countryView(files, "uk");
   assert.ok(v.checks.length > 40);
@@ -65,7 +87,7 @@ test("the UK: every check that applies has a layer or a gap line for each nation
 });
 
 test("a layer says its publisher and licence class; a gap says its kind and reason; non-commercial says it's left out", () => {
-  for (const p of ["uk", "nl", "au"]) {
+  for (const p of ["uk", "nl", "au", "us"]) {
     const v = countryView(files, p);
     for (const c of [...v.checks, ...v.sea]) {
       for (const l of c.layers) {

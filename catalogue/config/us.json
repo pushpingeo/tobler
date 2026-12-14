@@ -6,6 +6,278 @@
  "version": "2",
  "status": "draft",
  "how": "never evaluated",
+ "regions": {
+  "about": "Which state's layers a site gets is decided on real outlines (invariant 2): data/ref/us-areas.json, US Census Bureau, cartographic boundary files (states, 1:500,000) (cb_2025_us_state_500k (2025)), to within 100 m (from the publisher's generalised outlines); islands under 5 km² left out, Public domain (US federal government work, 17 U.S.C. §105), built by scripts/build-region-areas.mjs. in: the states a line covers; it's used when the site's footprint, grown by the check's reach, touches one of them (js/ukareas.js). A site on land in the United States is always in one.",
+  "names": [
+   "Alabama",
+   "Alaska",
+   "Arizona",
+   "Arkansas",
+   "California",
+   "Colorado",
+   "Connecticut",
+   "Delaware",
+   "District of Columbia",
+   "Florida",
+   "Georgia",
+   "Hawaii",
+   "Idaho",
+   "Illinois",
+   "Indiana",
+   "Iowa",
+   "Kansas",
+   "Kentucky",
+   "Louisiana",
+   "Maine",
+   "Maryland",
+   "Massachusetts",
+   "Michigan",
+   "Minnesota",
+   "Mississippi",
+   "Missouri",
+   "Montana",
+   "Nebraska",
+   "Nevada",
+   "New Hampshire",
+   "New Jersey",
+   "New Mexico",
+   "New York",
+   "North Carolina",
+   "North Dakota",
+   "Ohio",
+   "Oklahoma",
+   "Oregon",
+   "Pennsylvania",
+   "Rhode Island",
+   "South Carolina",
+   "South Dakota",
+   "Tennessee",
+   "Texas",
+   "Utah",
+   "Vermont",
+   "Virginia",
+   "Washington",
+   "West Virginia",
+   "Wisconsin",
+   "Wyoming"
+  ],
+  "attribution": "Source: US Census Bureau, cartographic boundary file, states (1:500,000)"
+ },
+ "coverage": {
+  "about": "checks that apply to a site on land in the United States (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one) somewhere in the country; by_region counts them for a site in each state, since a state's layer answers only there. A layer can still leave part of a check not checked (partly). Worked out by js/configview.js from where each check applies, not from a run; test/configview.test.mjs holds this copy to it",
+  "applies": 42,
+  "with_layer": 24,
+  "partly": 1,
+  "must": 7,
+  "must_with_layer": 1,
+  "figure": "24 of 42 checks have a layer; 1 of 7 must-checks; for a site in any one state, 24 of 42 and 1 to 2 of 7 to 8",
+  "by_region": {
+   "Alabama": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Alaska": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Arizona": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Arkansas": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "California": {
+    "with_layer": 24,
+    "must_with_layer": 2
+   },
+   "Colorado": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Connecticut": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Delaware": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "District of Columbia": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Florida": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Georgia": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Hawaii": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Idaho": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Illinois": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Indiana": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Iowa": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Kansas": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Kentucky": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Louisiana": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Maine": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Maryland": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Massachusetts": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Michigan": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Minnesota": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Mississippi": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Missouri": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Montana": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Nebraska": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Nevada": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "New Hampshire": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "New Jersey": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "New Mexico": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "New York": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "North Carolina": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "North Dakota": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Ohio": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Oklahoma": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Oregon": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Pennsylvania": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Rhode Island": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "South Carolina": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "South Dakota": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Tennessee": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Texas": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Utah": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Vermont": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Virginia": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Washington": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "West Virginia": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Wisconsin": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   },
+   "Wyoming": {
+    "with_layer": 24,
+    "must_with_layer": 1
+   }
+  }
+ },
  "practice": [
   {
    "checks": [
@@ -559,5 +831,298 @@
    }
   ]
  },
- "gaps": {}
+ "gaps": {
+  "bio.ramsar": [
+   {
+    "id": "us.bio.ramsar.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for a source of the US's Ramsar sites yet",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "community.radon": [
+   {
+    "id": "us.community.radon.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for a US source yet (EPA's county radon zones are the obvious one)",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "material.aerodrome-safeguarding": [
+   {
+    "id": "us.material.aerodrome-safeguarding.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for a US source yet (FAA obstruction evaluation, 14 CFR Part 77, is notice-based, not a map)",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "heritage.scheduled-monuments": [
+   {
+    "id": "us.heritage.scheduled-monuments.no-layer-yet",
+    "region": "United States",
+    "pending": "the National Register of Historic Places isn't in Tobler yet (asked of the atlas, 13 Dec); state inventories and archaeological site files aren't open",
+    "ask": "the State Historic Preservation Office (SHPO)",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "no_layer_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "heritage.listed-buildings": [
+   {
+    "id": "us.heritage.listed-buildings.no-layer-yet",
+    "region": "United States",
+    "pending": "the National Register of Historic Places isn't in Tobler yet (asked of the atlas, 13 Dec)",
+    "ask": "the State Historic Preservation Office (SHPO)",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "no_layer_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "heritage.world-heritage": [
+   {
+    "id": "us.heritage.world-heritage.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for a US source yet",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "heritage.whs-buffer": [
+   {
+    "id": "us.heritage.whs-buffer.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for a US source yet",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "landscape.national-parks": [
+   {
+    "id": "us.landscape.national-parks.no-layer-yet",
+    "region": "United States",
+    "pending": "PAD-US (the protected areas database, National Park Service units among them) isn't in Tobler yet (asked of the atlas, 13 Dec)",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "no_layer_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "landscape.local-designations": [
+   {
+    "id": "us.landscape.local-designations.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for a US source yet",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "water.surface-water": [
+   {
+    "id": "us.water.surface-water.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for a US source yet",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "water.source-protection": [
+   {
+    "id": "us.water.source-protection.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for US sources yet: source water protection areas are each state's, and some states don't publish them",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "water.pollution-incidents": [
+   {
+    "id": "us.water.pollution-incidents.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for a US source yet",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "land.farmland-grade": [
+   {
+    "id": "us.land.farmland-grade.no-layer-yet",
+    "region": "United States",
+    "pending": "SSURGO's farmland classes (and California's FMMP) aren't in Tobler yet (asked of the atlas, 13 Dec)",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "no_layer_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "ground.peat": [
+   {
+    "id": "us.ground.peat.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for a US source yet",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "ground.landfill": [
+   {
+    "id": "us.ground.landfill.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for a US landfill source yet; Superfund and the cleanup check cover some closed sites, not all",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "ground.mining-waste": [
+   {
+    "id": "us.ground.mining-waste.not-looked-yet",
+    "region": "United States",
+    "pending": "Tobler hasn't looked for a US source yet",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "not_looked_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "bio.national-sites": [
+   {
+    "id": "us.bio.national-sites.no-layer-yet",
+    "region": "United States",
+    "pending": "PAD-US (the protected areas database: national wildlife refuges, wilderness areas and the like) isn't in Tobler yet (asked of the atlas, 13 Dec)",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "no_layer_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ],
+  "bio.us-critical-habitat": [
+   {
+    "id": "us.bio.us-critical-habitat.usfws",
+    "region": "United States",
+    "pending": "USFWS critical habitat (land and fresh water) isn't in Tobler yet (asked of the atlas, 13 Dec); only NOAA Fisheries' marine and coastal habitat is checked",
+    "ask": "USFWS (IPaC)",
+    "countries": [
+     "United States of America",
+     "United States"
+    ],
+    "gap": "no_layer_yet",
+    "drafted_from": {
+     "table": "h2-us-gaps-2026-12-14"
+    }
+   }
+  ]
+ },
+ "gap_kinds": {
+  "not_looked_yet": "Tobler hasn't looked for a source here yet",
+  "no_layer_yet": "a source is known but isn't in Tobler's data yet (an atlas ask)"
+ },
+ "not_here": {
+  "bio.ancient-woodland": "a UK inventory",
+  "bio.sssi-irz": "England's Impact Risk Zones",
+  "community.rights-of-way": "the UK's definitive maps",
+  "hazards.coal-mining": "the UK's Coal Authority",
+  "material.military-low-flying": "the UK Low Flying System",
+  "heritage.parks-gardens": "the UK's registers of parks and gardens",
+  "heritage.battlefields": "the UK's battlefield registers",
+  "landscape.national-landscapes": "no US equivalent of the UK's national landscapes",
+  "landscape.wild-land": "Scotland's wild land areas",
+  "water.private-water-supplies": "the UK councils' registers",
+  "ground.ni-land-use": "Northern Ireland only",
+  "ground.gb-land-use": "Great Britain only",
+  "air.permitted-sites": "answered in the US by its own check, EPA emission sources (air.us-emission-sources)"
+ }
 }
