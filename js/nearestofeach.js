@@ -5,7 +5,7 @@
 // Moved here from mcp/replies.mjs (the entity, step 4) so the engine can group by layer through js/joins.js: groupOf(e)
 // gives the layer an evidence item came from (getRun passes it). Without one (a detail from an older engine) each kind
 // is its title, as before. What the host reads is the kind's name, from the title, either way.
-import { distanceWords } from "./relation.js";
+import { distanceWords, meetsSite } from "./relation.js";
 export const kindOf = (ds) => String(ds || "").split(";")[0].replace(/^OpenStreetMap:\s*/, "").replace(/\s*\(.*$/, "").replace(/,.*$/, "").trim();
 const COUNT_LINE = /:\s*(\d+ within|on the site:|none )/;
 // A flag cites only some features, so a kind's nearest cited feature isn't always its nearest: a count line from one
@@ -37,6 +37,6 @@ export function nearestOfEach(flag, { groupOf = null } = {}) {
   const fmt = (d) => (d < 1 ? `${Math.round(d * 1000)} m` : `${Math.round(d * 100) / 100} km`);
   // A layer whose positions are only good to precision_m (old maps' labels, 150 m) reads "within 150 m" when nearer
   // than that, as its check line and the flag's own line do (F82, 14 Dec): the words are js/relation.js's.
-  const km = (e) => (e.distance_km === 0 ? "on or touching the site" : distanceWords(e, fmt));
+  const km = (e) => (meetsSite(e) ? "on or touching the site" : distanceWords(e, fmt));
   return [...best.values()].sort((a, b) => a.distance_km - b.distance_km).map((e) => `${e.name}, ${km(e)} (${kindOf(e.dataset)})`).join("; ");
 }
