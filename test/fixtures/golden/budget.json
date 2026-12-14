@@ -424,7 +424,7 @@
   "industry": "energy",
   "screen_config": {
    "id": "default",
-   "version": "13.?.2-f70e62bd"
+   "version": "13.?.2-94c16cde"
   },
   "decision": null,
   "started_at": "2026-12-14T06:00:00.000Z",
