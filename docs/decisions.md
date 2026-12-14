@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~08:05): the Commonwealth Heritage List's licence reads unknown (Tidy; Rob, R4)
+
+- The record (`aed8fd81aeede592`) says CC BY 3.0 on the catalogue and "All rights reserved" on the service. Rob: unknown
+  until the publisher settles it; NOAA's "public domain" stays (a US federal work). Done in the draft's input, not by
+  hand: `scripts/draft-config/map.json` gains `licence_overrides`, which `scripts/draft-country-config.mjs` reads; the
+  re-run changed only that layer in `au.json` (licence "unknown", class unknown, the atlas's text and Rob's ruling kept
+  in `drafted_from.licence_ruling`). The layer is still used (unknown isn't left out) and its line now says the licence
+  isn't stated. **Can it change an answer?** Not what's found; only the licence words on Australian heritage lines
+  and the analyst's note for that layer. Tested: `npm test`, the draft script's `--check` after the re-run.
+
 ## 14 Dec 2026 (~07:45): H12, the repo docs that drifted (Tidy; docs only, no answer changes)
 
 - **`CLAUDE.md`:** the consolidation's owners are built (merged 8 Dec), with what's left named (H7, F93); the severity

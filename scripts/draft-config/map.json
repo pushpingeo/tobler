@@ -1,6 +1,15 @@
 {
   "about": "Configuration step (b), 7 Dec 2026: the hand-made input to scripts/draft-country-config.mjs. Which atlas record answers which check in the Netherlands and Australia, and what is known about the checks with no record. Taken from the atlas chat's table (claude/au-nl-check-sources-2026-12-05.md in the claude.ai project) and its two pack replies of 30 Nov (claude/nl-data-pack-reply-2026-11-30.md, claude/au-data-pack-2026-11-30.md), adjusted where a live read (atlas-probe run 47762945251, 7 Dec) showed the fields or values. Records are named by their atlas slug; the script looks up id, title, publisher and licence in atlas-records.json. No distance is set here: every reach is Tobler's default (see practice_notes in the files the script writes).",
   "table": "au-nl-check-sources-2026-12-05",
+  "licence_overrides": {
+    "about": "A record whose licence Rob has ruled on, overriding the atlas's text for the drafts. licence is what a run reads (\"unknown\" stays unknown, invariant 4); stated is the atlas's text, kept in drafted_from; why and by say who decided.",
+    "au-commonwealth-heritage-list": {
+      "licence": "unknown",
+      "stated": "CC BY 3.0 on the catalogue record; the service's own text says \"All rights reserved\"",
+      "why": "the publisher's two statements disagree, so the licence isn't confirmed; unknown until the publisher settles it",
+      "by": "Rob, 14 Dec 2026 (loose-ends R4)"
+    }
+  },
   "countries": {
     "nl": {
       "country": "Netherlands",

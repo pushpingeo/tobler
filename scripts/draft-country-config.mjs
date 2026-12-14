@@ -45,7 +45,10 @@ const fail = (m) => { throw new Error(`draft-country-config: ${m}`); };
 function record(slugName) {
   const r = atlas.records[slugName];
   if (!r) fail(`map.json names ${slugName}, which isn't in atlas-records.json`);
-  return r;
+  // A licence Rob has ruled on (map.json licence_overrides; R4, 14 Dec: a CC BY record whose service says "All rights
+  // reserved" is unknown). The run reads the ruling; the atlas's text and the ruling's reason stay in drafted_from.
+  const o = map.licence_overrides?.[slugName];
+  return o ? { ...r, licence: o.licence, licence_ruling: { stated: o.stated, why: o.why, by: o.by } } : r;
 }
 // A licence as the atlas quotes it, cut to its first sentence where that keeps the licence's name.
 function licenceText(r) {
@@ -110,7 +113,7 @@ function layerLine(part, cc, checkId, L, n) {
     // Data traits, as the UK's layers carry them: dense (fetched only to the check's own reach), partial, coarse.
     ...Object.fromEntries(["dense", "partial", "coarse"].filter((k) => L[k]).map((k) => [k, true])),
     role: "primary",
-    drafted_from: from(r, L.record, { ...(L.note ? { note: L.note } : {}), ...(r.terms ? { atlas_terms: r.terms } : {}) }),
+    drafted_from: from(r, L.record, { ...(L.note ? { note: L.note } : {}), ...(r.terms ? { atlas_terms: r.terms } : {}), ...(r.licence_ruling ? { licence_ruling: r.licence_ruling } : {}) }),
     evidence: ev,
     approved: null,
   };

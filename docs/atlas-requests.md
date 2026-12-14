@@ -96,6 +96,9 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
   **Done (12 Dec, later):** the atlas built `native: true`; Tobler reads every fetched layer through it
   (`js/nativefeatures.js`, phase B; invariant 14). Item 2 of the 13 Dec ask above (`native_crs` for SEPA's coastal
   layers) and `native_tolerance_m` stay open (loose-ends A4).
+  **The two licences in item 4 (Rob, 14 Dec, R4):** Tobler reads the Commonwealth Heritage List (`aed8fd81aeede592`)
+  as licence unknown until the publisher's two statements agree (`scripts/draft-config/map.json` `licence_overrides`);
+  NOAA stays public domain (a US federal work). The atlas may want to record the same.
 
 - **12 Dec (~06:00): data for CAP judged for an activity: where emergency care is, and how fast it can come.** CAP
   (communication, access, proximity; asked of the atlas on 1 Dec, reply `claude/cap-data-reply-2026-12-02.md` in the
