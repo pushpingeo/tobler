@@ -24,7 +24,7 @@
         "js/relation.js#RELATIONS": "8fd4fb366e0b",
         "js/relation.js#ADJACENT_KM": "519129f7ea0c",
         "catalogue/config/checks.json#topics": "8a93590d2a05",
-        "docs/conceptual-model.md": "81dbd0ebc0a7",
+        "docs/conceptual-model.md": "cb903a709e5f",
         "js/relation.js#combinedAccuracy": "b973db3dd8bf",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
         "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49"
@@ -207,7 +207,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "f1fd087d84a2",
+        "CLAUDE.md": "58681eb9e894",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
