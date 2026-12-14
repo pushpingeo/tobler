@@ -91,6 +91,9 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   everything), because the skill's own step 5 still said "show it and ask"; hence the skill change. Stand-in manifest
   at place-finding 4.20; `places.html` read against it (still true: "you confirm it"). The replay after the skill
   change and the Worker deploy are noted below when done. Can change what the analyst writes, not what's found.
+- **Deployed 14 Dec ~09:06** (Rob's yes): `worker-deploy.yml` run 49250489076; `/skills` serves place-finding 4.20.
+  The run's own live check failed on its model call (409, "skill version stale") seconds after the deploy, an instance
+  still on 4.19; the same call from the build chat a few minutes later answered normally three times out of three.
 
 ## 14 Dec 2026 (~08:20): curation notes out of licence text (Rob; loose-ends H9, C19)
 
