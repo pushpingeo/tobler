@@ -4,6 +4,41 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~17:40): H14 finished (workflow hooks, re-exports dropped); F101 watch and the atlas ask
+
+- **The run object written down** (`docs/run-object.md`): every field, by the stage that adds it (about 70 with the
+  stages' own). A new field goes there.
+- **Workflow hooks** (`js/workflows/screen.js`, `study.js`, `budget.js`, described in `index.js`): `setup`,
+  `checksFor`, `reachFor`, `judge`, `settle`, `headline`, plus five traits (`byRelevance`, `interim`, `patient`,
+  `topicGaps`, `broughtIn`), each read by one stage. **Judgement call:** the architect's list had no traits; five
+  yes/no choices (relevance order, the early draw, Overpass's patient wait, "topics with no check", re-fetching
+  brought-in layers) read more plainly as named flags than as one-line functions. `openRun` sets `run.workflow` from
+  the entry (`workflowOf`). No stage branches on `study` or `budget` now; `gatherChecks` still passes the study's id to
+  `planChecks` and keeps `run.budget` (the budget plan, data). `getRun` still reads a stored record's `budget` to shape
+  its reply: that's a record, not a run. Study-only and budget-only code moved with its workflow: `studyPrompt`,
+  `studyMessage`, `settleStudy` to `study.js`, `budgetFrom` to `budget.js`; the session's three setups are the
+  workflows' `setup`. `studyTurn` is `oneTurn` (any workflow's one turn; the prompt is now always passed). The repair
+  of a cut-off reply stays shared in `judge`; each workflow gives its prompt and wording. `ntrrun.js` is 989 lines.
+- **Re-exports dropped:** `ntrrun.js` no longer re-exports `js/run/`; 15 importers repointed by a script that split
+  each import (page, scripts, tests). The invariant tests that name `js/ntrrun.js` still point at code that stayed
+  there (`presentationCrs`, `layerAnswers.set`, `complete_within_km`, the capture keys in `joins.test.mjs`), and each
+  asserts it found it, so none passes vacuously. `steering.test.mjs` scanned `ntrrun.js` alone, so since the moves it
+  had missed `js/run/`; it now scans `js/run/` and `js/workflows/` by folder.
+- **Done in one change, not one commit per stage:** the hooks went in across the stages together and the goldens were
+  run after, then again after `session.js` and after the re-exports. Identical each time.
+- **F101 watch (R25 (d)):** UK gate `f101-watch-2026-12-14` on main (49337900692): 65 of 65, no regressions. 279
+  checked entries carry `returned_by_service`; 113 read "none in dataset" with 0 sent, and none of those layers had
+  features at the same site in any earlier gate (all 484 entries matched an earlier one by site, dataset and check).
+  At Kirkton SEPA's authorisations layer sent 16; `air.permitted-sites` reads none with 16 sent (its filter), so the
+  field tells the two cases apart as meant. Not seen again. **R25 (b):** the atlas ask for a whole-layer count on an
+  empty ArcGIS answer is written (`docs/atlas-requests.md`, 14 Dec ~17:30).
+- **Tested:** `npm test` (101 of 101: 98 test files and 3 checks; the 102 in the ~16:40 entry was a miscount); goldens
+  identical after each step; every browser check, one at a time: 35 pass, `coords` and `nowebgl` fail only their known
+  phone checks (small items), `mcp-map` passes with the private skills; `voice` and `voice-speed` skipped (no voice
+  stand-in here) and `web` not run (needs `wrangler dev`), none touched by this. Replay gate on the branch
+  (`h14-workflows`, 49341407726): 65 of 65, no regressions against `f101-watch-2026-12-14`. The gate runs screens only:
+  the study and the budget are held by the goldens and `browser-study`, `browser-budget`.
+
 ## 14 Dec 2026 (~16:40): H14 steps 2–3 (ntrrun.js split, the moves), H4's reach half, H7's first part
 
 - **H14, the moves (main chat; the Tidy brief's 8b).** `js/ntrrun.js` (1,765 lines) loses four groups to `js/run/`:
