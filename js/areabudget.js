@@ -11,6 +11,7 @@ import * as turf from "./vendor/turf.js";
 import { laea } from "./siterole.js";
 import { netWords } from "./developable.js";
 import * as M from "./measure.js";
+import { percentWords } from "./units.js";
 
 // The inverse of siterole.js laea: projected km back to longitude and latitude (the measurer's ellipsoidal plane).
 export const laeaInverse = (centre) => M.plane(centre, "area").inv;
@@ -153,7 +154,7 @@ export function areaBudget(site, deductions = []) {
 }
 
 // The budget as short lines, for the conversation agent (names and numbers only, never coordinates) and the card.
-const pct = (v) => (v >= 0.995 ? "100%" : v > 0 && v < 0.005 ? "under 1%" : `${Math.round(v * 100)}%`);
+const pct = (v) => percentWords(v);
 export function budgetLines(b) {
   const out = [`Gross site area: ${b.gross_ha} ha`];
   for (const r of b.rows) {

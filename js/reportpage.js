@@ -618,7 +618,7 @@ function budgetSection(r, sec, searchArea) {
   const b = r.budget;
   sec.append(el("h2", "Area budget"));
   sec.append(el("p", `For a ${b.asset_label}${b.asset_assumed ? " (no asset type was given, so general rules)" : ""}, on the site's outline. Each row's reason and source are beside it.`));
-  const pct = (v) => (v >= 0.995 ? "100%" : v > 0 && v < 0.005 ? "<1%" : `${Math.round(v * 100)}%`);
+  const pct = (v) => U.percentWords(v, { short: true });
   const t = el("table", null, "budget");
   const hr = el("tr"); [["", ""], ["ha", "num"], ["% of gross", "num"], ["Why", "why"]].forEach(([h, c]) => hr.append(el("th", h, c)));
   t.append(el("thead"), el("tbody")); t.tHead.append(hr);

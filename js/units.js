@@ -64,6 +64,9 @@ export function dist(km, units = current) {
 export const kmMetric = (v) => (v < 1 ? `${Math.round(v * 1000)} m` : `${+(+v).toFixed(1)} km`);
 
 // A share as words, for every reader (the statement step: four formatters became one): "all", "18%", "under 1%".
+// A share of the site as a percentage, for the area budget's rows (H17, 14 Dec: one copy, from three): whole
+// percentages, "100%" from 99.5%, and under half a percent as "under 1%" in a sentence or "<1%" in a table's column.
+export const percentWords = (v, { short = false } = {}) => (v >= 0.995 ? "100%" : v > 0 && v < 0.005 ? (short ? "<1%" : "under 1%") : `${Math.round(v * 100)}%`);
 export const shareWords = (v) => (v >= 0.995 ? "all" : v >= 0.01 ? `${Math.round(v * 100)}%` : "under 1%");
 
 // The same distance in the person's units with the metric value after it, for anything the model reads: it can

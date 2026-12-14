@@ -572,7 +572,7 @@ function paintBudget(entry) {
   const r = record.tobler_run, b = r.budget;
   const box = card.querySelector(".budget");
   box.hidden = false;
-  const pct = (v) => (v >= 0.995 ? "100%" : v > 0 && v < 0.005 ? "<1%" : `${Math.round(v * 100)}%`);
+  const pct = (v) => U.percentWords(v, { short: true });
   const shapeOf = (id) => record.features.find((f) => f.properties.role === "budget" && f.properties.deduction === id);
   const line = (cls, label, ha, share, x = {}) => {
     const li = el("li", null, `brow ${cls}`);

@@ -1,5 +1,4 @@
-// Place suggestions in the chat box (13 Dec), only while Find is on (js/ws/modes.js: the tray's Find puts a chip in the
-// box). The setting that ran them on any short message is gone (the panel review, Rob's yes 10:58: it fired on
+// Place suggestions in the chat box (13 Dec), only while Find is on (js/ws/find.js: the magnifier in the box). The setting that ran them on any short message is gone (the panel review, Rob's yes 10:58: it fired on
 // questions). Up to five suggestions (three on a phone) appear as chips above the box and as faint rings on the map. Picking one makes the place in code, with no model call: the suggestion is looked
 // up in OpenStreetMap by its id (js/gazetteer.js lookupOsm), kept as a candidate like find_place's, and built by
 // make_place as "the place the person named". Pressing Enter without picking sends the message as usual.
@@ -10,14 +9,11 @@ import { showSuggestions, viewCentre, inView, flyToPoint } from "./map.js";
 import { host, tools } from "./host.js";
 import { send, activity, el } from "./chat.js";
 
-// A mode chip in the box (js/ws/modes.js, the ?modes=1 prototype, 13 Dec): while one is active, every keystroke from
-// two characters is a place search, whatever the setting or the length, and a pick hands the place to the mode
-// (onPlace) instead of ending there. lead: suggestions shown before anything's typed (the place already on the map).
-let mode = null; // { onPlace(placeName), lead: [suggestion] } or null
-export function setTypeaheadMode(m) {
-  mode = m; clear();
-  if (m?.lead?.length) { list = m.lead.slice(); active = 0; paint(); }
-}
+// Find's mode (js/ws/find.js): while it's on, every keystroke from two characters is a place search, and a pick hands
+// the place to it (onPlace); onEnd when the words went as a message instead. Its other uses (a skill's chip offering
+// the place already on the map, the ?modes=1 prototype's labels) went with the prototype (H17, 14 Dec).
+let mode = null; // { onPlace(placeName), onEnd() } or null
+export function setTypeaheadMode(m) { mode = m; clear(); }
 export const typeaheadMode = () => mode;
 const PAUSE_MS = 280;
 let box = null, list = [], active = -1, timer = null, asked = 0;
@@ -56,15 +52,15 @@ function mark() {
 async function ask(text) {
   const raw = String(text || "").trim();
   const q = mode && raw.length >= 2 ? raw : null;
-  if (!q || W.busy) { if (mode?.lead?.length && !raw) setTypeaheadMode(mode); else clear(); return; }
+  if (!q || W.busy) { clear(); return; }
   const n = ++asked;
   const v = viewCentre();
   try {
     const got = await suggestPlaces(q, { near: v?.lonlat, zoom: v?.zoom, fetchFn: host.fetchFn, limit: innerWidth <= 720 ? 3 : 5 });
     if (n !== asked) return; // something newer was typed
-    // In a mode, the last row hands the words to the analyst, so Enter never does that unseen (UX review, 13 Dec).
-    list = [...(mode?.lead || []), ...got, ...(mode ? [{ ask: q, name: mode.askLabel ? mode.askLabel(q) : `Ask Tobler to find “${q}”`, kind: "", where: "" }] : [])];
-    active = mode ? 0 : -1; paint();
+    // The last row sends the words as an ordinary message, so Enter never does that unseen (UX review, 13 Dec).
+    list = [...got, { ask: q, name: `Send “${q}” as a message`, kind: "", where: "" }];
+    active = 0; paint();
   } catch { if (n === asked) clear(); } // suggestions are a convenience: a failure just shows none
 }
 
@@ -77,15 +73,13 @@ async function pick(s) {
   mode = null;
   clear();
   // The hand-over row: the words go to the analyst as a message.
-  if (s.ask) { say.value = ""; say.dispatchEvent(new Event("input")); await send(m?.askText ? m.askText(s.ask) : `Find ${s.ask}`); m?.onEnd?.(); return; }
-  // The place already on the map, offered first by a skill's chip: nothing to look up or make.
-  if (s.place) { say.value = ""; say.dispatchEvent(new Event("input")); m?.onPlace?.(s.place); return; }
+  if (s.ask) { say.value = ""; say.dispatchEvent(new Event("input")); await send(s.ask); m?.onEnd?.(); return; }
   say.value = "";
   say.dispatchEvent(new Event("input"));
   activity(`Looking up “${s.name}” in OpenStreetMap…`, true, "search");
   let cand = null;
   try { cand = await lookupOsm(s.osm, { fetchFn: host.fetchFn, headers: host.headers }); } catch { /* falls back below */ }
-  if (!cand) { activity(""); await send(m ? `Find ${words}` : words); m?.onEnd?.(); return; }
+  if (!cand) { activity(""); await send(`Find ${words}`); m?.onEnd?.(); return; }
   const id = tools.keepCandidate(cand);
   const shape = cand.geometry.type === "Point" && !cand.outline ? "point" : "feature";
   const before = new Set(host.places().map((p) => p.name));

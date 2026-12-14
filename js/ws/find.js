@@ -5,7 +5,7 @@
 // pick makes the place in code, with no model call; the last row sends the words as an ordinary message. A pick, a
 // send, Escape, Backspace in an empty box or the button again ends it. Type-ahead never guesses at a sentence typed in
 // the ordinary chat box (the setting that did fired on questions). Before 13 Dec ~11:30 this file was the ?modes=1
-// prototype: a "+" menu of skills and ways to set the site.
+// prototype (a "+" menu of skills and ways to set the site), named modes.js until 14 Dec (H17).
 import { $ } from "./state.js";
 import { openTray } from "./places.js";
 import { setTypeaheadMode, typeaheadMode } from "./typeahead.js";
@@ -25,13 +25,7 @@ export function startFind() {
   setButton(true);
   box.placeholder = findPlaceholder();
   box.focus();
-  setTypeaheadMode({
-    lead: [],
-    askLabel: (q) => `Send “${q}” as a message`,
-    askText: (q) => q,
-    onPlace: () => endFind(),
-    onEnd: () => endFind(),
-  });
+  setTypeaheadMode({ onPlace: () => endFind(), onEnd: () => endFind() });
 }
 function setButton(on) {
   const b = $("findbtn");
@@ -44,7 +38,7 @@ export function endFind() {
   say().placeholder = placeholder;
 }
 
-export function initModes() {
+export function initFind() {
   const form = $("ask"), box = say();
   if (narrow()) { box.placeholder = "Where should we look?"; box.dispatchEvent(new Event("input")); }
   placeholder = box.placeholder;

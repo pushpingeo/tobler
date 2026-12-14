@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~11:45): the prototypes' dead code (Tidy, H17)
+
+- `js/ws/modes.js` is `js/ws/find.js` (`initFind`): it has been the Find button since 13 Dec. In
+  `js/ws/typeahead.js`, the mode's `lead`, `askLabel` and `askText` (and the pick branch for a place offered by a
+  skill's chip) served only the `?modes=1` prototype; Find always passed the same values, so they're gone and its
+  "Send “…” as a message" row is written in place. `browser-panel`'s `?modes=1` went with R12.
+- **One `pct`:** the area budget's share of the site had three copies (`js/ws/runcard.js`, `js/reportpage.js`,
+  `js/areabudget.js`); now `percentWords` in `js/units.js`, with a short form ("<1%") for the card's and report's
+  columns and "under 1%" for the budget's sentence. Same output at every edge (0, 0.1%, 0.5%, 99.4%, 99.5%, 100%).
+  `js/siterole.js`'s "all" and `shareWords` are a different reading (the site's share of a class) and stay.
+- **Left:** the document reader's own model call and reply parser beside `js/claude.js` and `parseResult` (it touches
+  the reading route; main chat).
+- Tested: `npm test`; `browser-typeahead`, `browser-placesearch`, `browser-panel`, `browser-budget`. No answer changes.
+
 ## 14 Dec 2026 (~11:15): invariant 3's wording agrees with invariant 7 (Rob's yes, 08:25)
 
 - Invariant 3 named `transform.points` as its only exception, but invariant 7 lets the document reader copy a

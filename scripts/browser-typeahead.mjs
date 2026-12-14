@@ -1,4 +1,4 @@
-// Headless browser check of Find a place by name (13 Dec; the magnifier in the box, js/ws/modes.js). The ordinary box
+// Headless browser check of Find a place by name (13 Dec; the magnifier in the box, js/ws/find.js). The ordinary box
 // asks Photon nothing, even with the old setting stored. Find: a chip in the box, then a place name brings suggestions
 // above the box and faint rings on the map; arrows move through them (the ring in focus is marked); Enter or a tap
 // makes the place in code, looked up in OpenStreetMap by its id, with no model call, and the chip goes. Photon, Nominatim and the model are faked. Desktop and phone.
