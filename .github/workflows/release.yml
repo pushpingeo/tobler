@@ -2,7 +2,8 @@ name: Release
 # A release of Tobler (H6 step 4, 14 Dec; claude/release-design-2026-12-12.md). By hand only. asktobler.com (tobler-web
 # and tobler-api) changes only here; every push to main goes to the preview, beta.asktobler.com.
 #   A release (v1, v2…): dispatched on main. A hotfix (v1.1…): the fix is made on main first, cherry-picked onto a
-#   release/v1 branch made from the v1 tag, gated there, and dispatched on that branch with skills_ref=v1.
+#   release/v1 branch made from the v1 tag, gated there, and dispatched on that branch with skills_ref set to v1's
+#   tobler-skills (its tag v1, or the commit named in tobler's v1 tag where the token couldn't tag tobler-skills).
 # What it does:
 #   1. Checks the version: vN only from main, vN.M only from release/vN; the tag is free in both repos.
 #   2. Tests: npm test, the private skills' tests, worker/ and web/ tests.
@@ -17,7 +18,7 @@ on:
     inputs:
       version: { description: "v1, v2… from main; v1.1… from release/v1", required: true }
       gate: { description: "The replay gate run that covers it (its label in tobler-skills eval/replay/runs/)", required: true }
-      skills_ref: { description: "tobler-skills to release: main for a release; the release's tag (e.g. v1) for a hotfix", default: "main" }
+      skills_ref: { description: "tobler-skills to release: main for a release; for a hotfix, the release's (its tag, or the commit in tobler's tag message)", default: "main" }
       explained: { description: "Rob's words on any regressions the gate found (empty if none)", default: "" }
       dry_run: { description: "yes: check everything, deploy and tag nothing", default: "yes" }
 permissions:
@@ -63,14 +64,21 @@ jobs:
         env:
           EXPLAINED: "${{ github.event.inputs.explained }}"
         run: node scripts/release-gate.mjs --run "gate-runs/eval/replay/runs/${{ github.event.inputs.gate }}" --tobler . --skills worker/private --explained "$EXPLAINED"
+      # tobler-skills' tag needs a token that may write there. TOBLER_SKILLS_TOKEN reads only (found by the first dry
+      # run, 14 Dec), so until Rob widens it the skills commit is named in tobler's tag instead, which is all a hotfix
+      # needs (skills_ref takes a commit).
       - name: Tag both repos (here only, until the deploys pass)
         run: |
+          SKILLS_SHA=$(git -C worker/private rev-parse HEAD)
           for R in . worker/private; do
             git -C "$R" config user.name "github-actions[bot]"
             git -C "$R" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git -C "$R" tag -a "$RELEASE_NAME" -m "Tobler $RELEASE_NAME (gate ${{ github.event.inputs.gate }})"
-            git -C "$R" push --dry-run origin "refs/tags/$RELEASE_NAME"
           done
+          git tag -a "$RELEASE_NAME" -m "Tobler $RELEASE_NAME (gate ${{ github.event.inputs.gate }}; tobler-skills $SKILLS_SHA)"
+          git push --dry-run origin "refs/tags/$RELEASE_NAME"
+          git -C worker/private tag -a "$RELEASE_NAME" -m "Tobler $RELEASE_NAME (gate ${{ github.event.inputs.gate }}; tobler $(git rev-parse HEAD))"
+          if git -C worker/private push --dry-run origin "refs/tags/$RELEASE_NAME" 2>/tmp/skills-push.txt; then echo "SKILLS_TAG=yes" >> "$GITHUB_ENV"
+          else echo "tobler-skills won't take a tag from this token ($(tail -1 /tmp/skills-push.txt)): its commit $SKILLS_SHA is named in tobler's tag instead."; echo "SKILLS_TAG=no" >> "$GITHUB_ENV"; fi
           echo "The pages will say: $(node scripts/release-of.mjs)"
           [ "$(node scripts/release-of.mjs)" = "$RELEASE_NAME" ] || { echo "The checkout doesn't read as $RELEASE_NAME"; exit 1; }
       - name: Stop here (dry run)
@@ -79,7 +87,7 @@ jobs:
           { echo "### Dry run: $RELEASE_NAME would be released"
             echo "- tobler $(git rev-parse --short HEAD), tobler-skills $(git -C worker/private rev-parse --short HEAD)"
             echo "- gate ${{ github.event.inputs.gate }}: covered"
-            echo "- both tags can be pushed"; } | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "- tobler's tag can be pushed; tobler-skills' tag: $([ "$SKILLS_TAG" = yes ] && echo "can be pushed" || echo "not with this token, so its commit is named in tobler's tag")"; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The secrets file
         if: github.event.inputs.dry_run == 'no'
         env:
@@ -133,9 +141,10 @@ jobs:
       - name: Push the tags
         if: github.event.inputs.dry_run == 'no'
         run: |
-          for R in . worker/private; do git -C "$R" push origin "refs/tags/$RELEASE_NAME"; done
+          git push origin "refs/tags/$RELEASE_NAME"
+          [ "$SKILLS_TAG" = yes ] && git -C worker/private push origin "refs/tags/$RELEASE_NAME"
           { echo "### Released $RELEASE_NAME"
-            echo "- asktobler.com and tobler-api: tobler $(git rev-parse --short HEAD), tobler-skills $(git -C worker/private rev-parse --short HEAD)"
+            echo "- asktobler.com and tobler-api: tobler $(git rev-parse --short HEAD), tobler-skills $(git -C worker/private rev-parse HEAD) ($([ "$SKILLS_TAG" = yes ] && echo "tagged $RELEASE_NAME" || echo "named in tobler's tag; a hotfix uses skills_ref=<that commit>"))"
             echo "- gate ${{ github.event.inputs.gate }}"
             echo "- tell the atlas chat: $RELEASE_NAME is live, so the atlas contract it reads must hold until the next release"; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Remove the secrets file
