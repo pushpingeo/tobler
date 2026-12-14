@@ -35,7 +35,9 @@ import { setSheet } from "./sheet.js";
 import * as M from "../measure.js";
 
 // ---- run cards: a screening run, flags first --------------------------------------------------
-const fmtKm = (km) => (km == null ? "" : km === 0 ? "on site" : U.dist(km));
+// A distance alone, for older runs and studies with no relation recorded (H4, 14 Dec): 0 km is on the site or only
+// touching its edge, and a number can't tell which (js/relation.js decides that where the relation is known).
+const fmtKm = (km) => (km == null ? "" : km > 0 ? U.dist(km) : "on or touching the site");
 
 // ---- sites and screens (js/sitetree.js): the places and the runs on each, like a GIS project's folders ----------
 // Under the header, closed until there's a place; it keeps itself open or closed as the person left it.

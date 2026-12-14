@@ -4,7 +4,7 @@
 // and the tests share it. The run (js/ntrrun.js) does the fetching with the existing tools and hands the outputs here.
 
 import { sampledAnswers, sampledOf, completeWithinKm, completenessOf, positionsOf } from "./query.js";
-import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
+import { LADDER, bandLabel, ladderFor, mustAt, withinReach } from "./reach.js";
 import { localise } from "./units.js";
 import { isOnSite, isOnEdge, relationPart as relOf, entityRelation, zonesAtSite, partDistancesKm, ADJACENT_KM, meetsSite } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
@@ -213,7 +213,7 @@ export function fromFeatures(plan, features, edges = LADDER, meta = {}) {
   // The tools fetch at most 50 km from the edge: a longer reach is cut to what was fetched, and says so.
   const capped = meta.fetched_km != null && meta.fetched_km < plan.reach_km;
   const reach = capped ? meta.fetched_km : plan.reach_km;
-  const within = features.filter((f) => f.distance_km != null && f.distance_km <= reach + 1e-9);
+  const within = features.filter((f) => withinReach(f.distance_km, reach));
   const out = { ...base(plan), reach_km: reach, source: srcOf(plan, meta) };
   if (meta.capped) out.capped = true;
   if (capped) out.reach_wanted_km = plan.reach_km;
@@ -392,7 +392,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
   r.sources = sources;
   r.source = sources.find((x) => x.state === "answered");
   // The features the check counted, nearest first, for the card's list (the run turns them into map ids).
-  r.members = kept.filter((x) => x.around_site || (x.distance_km != null && x.distance_km <= r.reach_km + 1e-9))
+  r.members = kept.filter((x) => x.around_site || withinReach(x.distance_km, r.reach_km))
     .sort((a, b) => (a.around_site ? 1e9 : a.distance_km) - (b.around_site ? 1e9 : b.distance_km) || nearer(a, b));
   // Each network layer in reach: present on the site (its share, the parts unioned: zonesAtSite, never summed) or not,
   // and its nearest part. One member per layer, every part a part of it, so the map, a flag and the evidence keep them.
@@ -449,7 +449,7 @@ export function noDataHoles(plan, ok, reachKm) {
   const what = String(plan?.check?.label || "these").toLowerCase();
   const out = [];
   for (const a of ok) {
-    const names = [...new Set((a.meta?.no_data || []).filter((x) => x.distance_km == null || x.distance_km <= (reachKm ?? 0) + 1e-9).map((x) => x.authority || "part of the area"))];
+    const names = [...new Set((a.meta?.no_data || []).filter((x) => x.distance_km == null || withinReach(x.distance_km, reachKm ?? 0)).map((x) => x.authority || "part of the area"))];
     const none = names.filter((n) => !filled.has(normCouncil(n)) && !part.has(normCouncil(n)));
     const partly = names.filter((n) => part.has(normCouncil(n)));
     if (none.length) out.push(`${whoOf(a)} has no data for ${listWords(none)}`);
@@ -469,7 +469,7 @@ function presenceOf(net, ok, reachKm, site, edges = LADDER) {
   for (const x of net) (byLayer.get(x.layer) || byLayer.set(x.layer, []).get(x.layer)).push(x);
   const out = [];
   for (const [layer, xs] of byLayer) {
-    const inReach = xs.filter((x) => x.around_site || (x.distance_km != null && x.distance_km <= reachKm + 1e-9)).sort(nearer);
+    const inReach = xs.filter((x) => x.around_site || withinReach(x.distance_km, reachKm)).sort(nearer);
     if (!inReach.length) continue;
     const a = ok[inReach[0].src];
     // A sample: only where the close-in re-ask didn't come back whole out to the reach (the query, 8 Dec).
@@ -494,7 +494,7 @@ function presenceOf(net, ok, reachKm, site, edges = LADDER) {
     const tops = bandsFor(edges, reachKm);
     const inBand = (d) => tops.findIndex((to, i) => (i === 0 || d > tops[i - 1]) && d <= to + 1e-9);
     const offKm = [], filled = new Set();
-    const add = (d) => { if (d > 0 && d <= reachKm + 1e-9) { offKm.push(d); filled.add(inBand(d)); } };
+    const add = (d) => { if (d > 0 && withinReach(d, reachKm)) { offKm.push(d); filled.add(inBand(d)); } };
     const shapes = inReach.filter((y) => !y.around_site).flatMap((x) => [{ geometry: x.own_geometry || x.geometry, distance_km: x.distance_km }, ...(x.pieces || [])]);
     for (const sh of shapes) add(sh.distance_km);
     let measured = 0;
@@ -579,7 +579,7 @@ function classesFrom(plan, ok, missing, sources, edges) {
   for (const a of ok) for (const x of a.features || []) {
     if (!passes(a.source, x)) continue;
     const label = classOf(a.source, x);
-    if (!label || x.distance_km == null || x.distance_km > reach + 1e-9) continue;
+    if (!label || !withinReach(x.distance_km, reach)) continue;
     members.push({ ...x, dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: label, ...(a.query ? { query: a.query } : {}) });
     // On the site by how the feature sits against it (js/relation.js: any overlap over 1 m²), the same as every other
     // check (Heswall, 26 Nov: flood zones crossing 2 ha of an 8 km² site read "none on the site" beside evidence that

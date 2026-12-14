@@ -246,4 +246,15 @@ await test("I13 one owner for \"on the site\": only js/relation.js decides it, f
   assert.deepEqual(hits, [], `"on the site" decided outside js/relation.js:\n  ${hits.join("\n  ")}`);
 });
 
+await test("I13 one owner for how far a check looks: only js/reach.js compares a feature's distance with a reach (H4, 14 Dec 2026)", () => {
+  // withinReach in js/reach.js is the one comparison, with one tolerance; a copy elsewhere can drift (a different
+  // epsilon, < for <=) and count a feature at the reach's edge in one output and not another.
+  const RE = /distance_km\s*[<>]=?\s*\(?[\w.?]*[rR]each/;
+  for (const bad of ["f.distance_km <= reach + 1e-9", "x.distance_km > r.reach_km", "p.distance_km <= (r.reach_km ?? 0)"]) assert.ok(RE.test(bad), `the checker missed: ${bad}`);
+  for (const ok of ["withinReach(f.distance_km, reach)", "c.nearest_km <= r.whole_within_km + 1e-9", "f.distance_km > 0"]) assert.ok(!RE.test(ok), `the checker flagged: ${ok}`);
+  const scope = files.filter((f) => /^(js|mcp)\/.*\.(m?js)$/.test(f) && !/\/test\//.test(f) && !/vendor/.test(f) && f !== "js/reach.js");
+  const hits = scope.filter((f) => RE.test(read(f).replace(/\/\/.*$/gm, "")));
+  assert.deepEqual(hits, [], `a distance compared with a reach outside js/reach.js: ${hits.join(", ")}`);
+});
+
 console.log(`${passed} invariant tests passed`);

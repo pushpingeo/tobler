@@ -199,3 +199,13 @@ test("plainWhy: a server's error text stays out of the reply", () => {
   assert.equal(plainWhy("the atlas isn't connected here"), "the atlas isn't connected here");
   assert.equal(plainWhy(""), "no reply");
 });
+
+// H4 (14 Dec): the reply's nearest words come from js/relation.js: touching the edge isn't "on the site".
+{
+  const a = { dataset: "Wells", publisher: "BGS", licence: "OGL", licence_class: "open", checked_at: "2026-12-14", count: 2, within_km: 1, scope: "within 1 km",
+    nearest: [{ name: "Well A", distance_km: 0, relation: "adjacent" }, { name: "Well B", distance_km: 0, relation: "within" }] };
+  const said = bringInReply({ run: "R1", added: [a] });
+  assert.match(said, /Well A, next to the site \(touching its edge\)/);
+  assert.match(said, /Well B, on the site/);
+  console.log("ok bring-in nearest words from relation.js");
+}

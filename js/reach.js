@@ -16,6 +16,9 @@ export const ASSET_TYPES = ["solar", "wind-onshore", "wind-offshore", "hydro", "
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 // "250 m", "1.5 km": a distance as the card and the replies write it (metric: package C does the person's units).
+// Whether a distance is within a reach (invariant 13's reach half, H4, 14 Dec 2026): the one comparison of a feature's
+// distance with how far a check looks, with one tolerance for the float sums that make both. A missing distance is not.
+export const withinReach = (km, reachKm) => km != null && reachKm != null && km <= reachKm + 1e-9;
 export const kmText = (km) => (km == null ? "" : km < 1 ? `${Math.round(km * 1000)} m` : `${+(+km).toFixed(1)} km`);
 
 // The ladder for a reader's units: the metric one, or in imperial the round one (300 ft, 1,000 ft, ¼ mi, …; Rob,

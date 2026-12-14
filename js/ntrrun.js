@@ -11,7 +11,7 @@ import { serviceOriginText } from "./servicesite.js";
 import * as U from "./units.js";
 import { buildScreenConfig, catalogueOf, assetTableOf, irzKeysFor, configRef } from "./screenconfig.js";
 import * as CC from "./countryconfig.js";
-import { LADDER, ASSET_TYPES, MAX_KM, chooseAsset, readDistances, distancesFromInputs, resolveReaches, practiceIndex, changeLines, reachRecord, reachLine, changesLine, runBand, runDistancesLine, runFurthest, isLegacy, ladderBand, kmText } from "./reach.js";
+import { withinReach, LADDER, ASSET_TYPES, MAX_KM, chooseAsset, readDistances, distancesFromInputs, resolveReaches, practiceIndex, changeLines, reachRecord, reachLine, changesLine, runBand, runDistancesLine, runFurthest, isLegacy, ladderBand, kmText } from "./reach.js";
 import { nearestBoundaries, BOUNDARY_SOURCES } from "./boundaries.js";
 import { DISCLAIMER } from "./disclaimer.js";
 // The caveat for a screen of something the profile isn't built for, when the profile doesn't give its own words.
@@ -540,7 +540,7 @@ export async function fetchBoundaries(run) {
         // Boundary rows as entities by the identity rules (a proper name with the shapes touching: one boundary in two
         // datasets is one), each part by its map id; the card, the map and the analyst read the check's members like any
         // count check's (the entity, step 6; featsOf and onceEach are gone). The count stays the tool's rows.
-        const bRows = evidence.filter((f) => boundaryFids.includes(f.properties.fid) && (f.properties.surrounds || f.properties.distance_km <= (r.reach_km ?? 0) + 1e-9));
+        const bRows = evidence.filter((f) => boundaryFids.includes(f.properties.fid) && (f.properties.surrounds || withinReach(f.properties.distance_km, r.reach_km ?? 0)));
         const box = (g) => { try { return turf.bbox({ type: "Feature", properties: {}, geometry: g }); } catch { return null; } };
         r.members = groupEntities(bRows.map((f) => ({ layer: f.properties.dataset, name: f.properties.name, geometry: f.geometry, bbox: f.geometry ? box(f.geometry) : null })))
           .map((g) => g.members.map((i) => bRows[i].properties).sort((a, b) => a.distance_km - b.distance_km))

@@ -6,7 +6,7 @@ import * as turf from "./vendor/turf.js";
 import { classifyLicence, licenceBlock } from "./licence.js";
 import { runBand, runFurthest } from "./reach.js";
 import { geometryDistanceKm } from "./datatools.js";
-import { relationFields, relationPart, isOnSite, combinedAccuracy, siteAccuracy } from "./relation.js";
+import { relationFields, relationPart, isOnSite, combinedAccuracy, siteAccuracy, whereWords, distanceWords } from "./relation.js";
 import { pickName, tidyName } from "./atlasfeatures.js";
 import * as M from "./measure.js";
 import { fetchLayer, seedOf } from "./nativefeatures.js";
@@ -260,7 +260,7 @@ export function offerLines(r, { brief = false } = {}) {
     const reach = r.extent === "inside" ? "inside the area" : `out to ${runFurthest(r)} km`;
     const holds = (x) => { const p = x.preview; if (!p) return ""; const n = p.nearest?.[0];
       // A feature with no name of its own is named after the layer: say "the nearest", not the layer's title again.
-      const nm = n && n.name !== x.dataset.title ? `nearest ${n.name}, ${where(n.distance_km)}` : n ? `nearest ${where(n.distance_km)}` : p.nearest_within_km ? `many within ${p.nearest_within_km} km` : "";
+      const nm = n && n.name !== x.dataset.title ? `nearest ${n.name}, ${where(n)}` : n ? `nearest ${where(n)}` : p.nearest_within_km ? `many within ${p.nearest_within_km} km` : "";
       return `: ${p.count}${p.capped ? "+" : ""} within ${p.within_km} km${nm ? `, ${nm}` : ""}`; };
     out.push([`The atlas has ${open.length === 1 ? "a layer" : "layers"} with something in reach for ${open.length === 1 ? "a gap" : "some of these gaps"}:`,
       ...open.map((x) => `- **${x.dataset.title}** (${x.dataset.publisher || "publisher not stated"}; ${licWords(x.dataset)}), for ${lower(x.label)}${holds(x)}`)].join("\n"));
@@ -345,7 +345,7 @@ export async function bringIn(record, ids, { get, keep, placeName, placeIsPoint 
         count: out.within_distance ?? 0, inside: out.on_site ?? out.inside_or_touching ?? 0,
         // A capped fetch is the service's first 500, not the nearest 500 (Heswall replay, 26 Nov: surface water flood
         // risk "nearest 11.9 km away"): the nearest then comes from the look before the offer, which looked close.
-        nearest: (capped(out) ? (x.preview?.nearest || []) : (out.nearest || []).filter((n) => !n.around_site)).slice(0, 3).map((n) => ({ name: n.name, distance_km: n.distance_km })),
+        nearest: (capped(out) ? (x.preview?.nearest || []) : (out.nearest || []).filter((n) => !n.around_site)).slice(0, 3).map((n) => ({ name: n.name, distance_km: n.distance_km, ...(n.relation ? { relation: n.relation } : {}), ...(n.on_edge ? { on_edge: n.on_edge } : {}), ...(n.precision_m ? { precision_m: n.precision_m } : {}) })),
         ...(capped(out) ? { capped: true } : {}), ...(out.time_note ? { time_note: out.time_note } : {}),
       }),
     };
@@ -355,7 +355,14 @@ export async function bringIn(record, ids, { get, keep, placeName, placeIsPoint 
   return { run: r.id, site: r.site.name, what: r.budget ? null : r.study ? r.study.label.toLowerCase() : "screen", added, ...(unknown.length ? { not_on_offer: unknown } : {}) };
 }
 
-const where = (km) => (km === 0 ? "on the site" : km < 1 ? `${Math.round(km * 1000)} m away` : `${Math.round(km * 10) / 10} km away`);
+// Where a nearest feature is, in words (H4, 14 Dec): on the site, along or touching its edge, or how far away, from
+// js/relation.js (a feature touching the edge at 0 km read "on the site" here).
+const metres = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${Math.round(km * 10) / 10} km`);
+const where = (n = {}) => {
+  if (isOnSite(n)) return "on the site";
+  const w = whereWords(n, metres);
+  return w || (n.distance_km == null ? "distance not given" : `${distanceWords(n, metres)} away`);
+};
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // The reply after layers come in, written in code from what came back.
@@ -368,7 +375,7 @@ export function bringInReply(out) {
     const scope = a.scope || (a.within_km === 0 ? "inside the area" : `within ${a.within_km} km`);
     if (!a.count) return `- ${head}: nothing ${scope} in this layer.`;
     // Features with no name of their own carry the layer's title: say the distance alone, once per distance.
-    const named = a.nearest.map((n) => (n.name && n.name !== a.dataset ? `${n.name}, ${where(n.distance_km)}` : where(n.distance_km)));
+    const named = a.nearest.map((n) => (n.name && n.name !== a.dataset ? `${n.name}, ${where(n)}` : where(n)));
     const near = named.length ? `; nearest ${[...new Set(named)].join("; ")}` : "";
     return `- ${head}: ${plural(a.count, "feature")} ${scope}${a.inside && a.within_km > 0 ? ` (${a.inside} on the site)` : ""}${near}${a.capped ? ". The service hit its limit, so there may be more" : ""}.`;
   });
