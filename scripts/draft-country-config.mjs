@@ -84,6 +84,13 @@ function evidenceFor(atlasId, used) {
 }
 
 function layerLine(part, cc, checkId, L, n) {
+  // A policy line (14 Dec, NL national sites): no layer, a stated rule with the document it rests on, answered as
+  // "none" with the rule's words, as the UK's Wales Green Belt line (js/checks.js reads policy).
+  if (L.policy) {
+    if (!L.policy_record?.title || !L.policy_record?.publisher || !L.policy_record?.licence) fail(`${checkId}: a policy line needs policy_record's title, publisher and licence`);
+    return { id: `${part}.${checkId}.${slug(cc.country)}-policy`, region: cc.country, policy: L.policy, record: { ...L.policy_record, as_of: ON },
+      countries: [cc.country], role: "primary", drafted_from: { table: map.table, ...(L.note ? { note: L.note } : {}) }, evidence: null, approved: null };
+  }
   const r = record(L.record);
   const used = [L.fields?.name, L.fields?.code, L.fields?.class, ...(L.fields?.keep || []), L.filter?.field].filter(Boolean);
   const ev = evidenceFor(r.atlas_id, [...new Set(used)]);

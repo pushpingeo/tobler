@@ -4,6 +4,23 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~09:00): the NNN gets its own line as provincial policy (H20, Rob's R3a)
+
+- **Rob (14 Dec, R3a, from the consultant's review):** the NNN is provincial policy, not "nationally designated".
+- **A new check, `bio.nature-network`:** "Natuurnetwerk Nederland (NNN, provincial policy)", Netherlands only (its box
+  for sea sites, so it never reaches an offshore screen elsewhere: the goldens caught that), a must, the national
+  sites' reach (2, 5, 20 km) until Dutch practice gives one, `kind: network`. The national NNN layer moved to it
+  unchanged (same record); `scripts/draft-config/map.json` edited and NL re-drafted.
+- **NL national sites now read from policy**, not "not checked": "none: the Netherlands has designated no national
+  nature sites beyond Natura 2000 since the Wet natuurbescherming (2017; now the Omgevingswet); its nature network
+  (NNN) is provincial policy, on its own line". Judgement call: a policy line (as Wales's Green Belt) rather than a gap,
+  because there is nothing to check. Rob to confirm the legal sentence.
+- **Supporting changes:** the draft script writes a policy line from map.json (`policy`, `policy_record`); a count
+  check's none from policy reads in the policy's words (`js/statement.js`; the share link already kept `policy`); the
+  NL gate's scorer maps "Natuurnetwerk Nederland" to the new check (`scripts/replay-score.mjs`, NL sheets only).
+- **Shown:** an offline NL run (Otterlo, an NNN parcel crossing): "Natuurnetwerk Nederland (NNN, provincial policy):
+  on the site (20% of it)…"; national sites read the policy. UK gate on the branch; live replays of one Dutch site on
+  main and the branch. Goldens: the config hash only.
 ## 14 Dec 2026 (~12:30): NL, AU and the US labelled experimental, from one line (Tidy, H1; Rob's yes 12 Dec)
 
 - **One place:** `experimentalLine(config)` in `js/countryconfig.js` reads the run record's `config` (the files it

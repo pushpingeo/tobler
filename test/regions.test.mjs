@@ -126,14 +126,14 @@ await test("a province's or state's layers answer only there; the rest of the co
   const zh = await plan(4.37, 51.79, ["Netherlands"]);
   // Since 9 Dec the national NNN (hosted by the atlas) answers in every province, alone: Zuid-Holland's own NNN layer
   // is no longer bound, because a site near the provincial border got both and stated the network twice.
-  const nnn = zh.find((p) => p.check.id === "bio.national-sites").sources;
+  const nnn = zh.find((p) => p.check.id === "bio.nature-network").sources;
   assert.deepEqual(nnn.map((s) => s.atlas_id), ["fc9f45c1e7d37e4e"], "one NNN layer in Zuid-Holland, the national one");
   // A province's own layer still answers only there: Zuid-Holland's quiet areas.
   const quiet = (plans) => plans.find((p) => p.check.id === "landscape.local-designations").sources;
   assert.ok(quiet(zh).some((s) => s.atlas_id && /Zuid-Holland/.test(s.record?.title)), "Zuid-Holland's quiet areas answer there");
   const gld = await plan(5.62, 52.15, ["Netherlands"]);
   assert.ok(!quiet(gld).some((s) => s.atlas_id && /Zuid-Holland/.test(s.record?.title || "")), "not in Gelderland");
-  const nnnG = gld.find((p) => p.check.id === "bio.national-sites").sources;
+  const nnnG = gld.find((p) => p.check.id === "bio.nature-network").sources;
   assert.deepEqual(nnnG.map((s) => s.atlas_id), ["fc9f45c1e7d37e4e"], "Gelderland gets the national NNN, and no gap line");
   // Peat anywhere in the Netherlands: the national soil map, its two peat classes only (7 Dec).
   const peat = gld.find((p) => p.check.id === "ground.peat")?.sources || [];

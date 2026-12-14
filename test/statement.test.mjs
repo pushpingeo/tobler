@@ -267,3 +267,11 @@ await t("Fable's finished-step review (8 Dec): one wording for a near patch ever
   const oc = { id: "y", state: "found", answer: "classes", reach_km: 0.5, classes: [{ label: "A", on_site: false, nearest_km: 0.2 }] };
   assert.ok(sameAnswer(oc, { ...oc, near_sampled: true, classes: [{ ...oc.classes[0], sampled: true }] }));
 });
+
+await t("a count check's none from policy says the policy, not a search (NL national sites, 14 Dec)", () => {
+  const c = { id: "bio.national-sites", label: "Nationally designated sites", answer: "count_by_band", state: "none", reach_km: 5, count: 0, bands: [],
+    policy: ["the Netherlands has designated no national nature sites beyond Natura 2000"] };
+  assert.equal(line(statementOf(c)), "none: the Netherlands has designated no national nature sites beyond Natura 2000");
+  const { policy, ...plain } = c;
+  assert.equal(line(statementOf(plain)), "none found within 5 km");
+});

@@ -41,9 +41,9 @@
 <line x1="990" y1="241.525" x2="990" y2="265.525" stroke="#52606d" stroke-width="1.6" marker-end="url(#a)"/>
 <rect x="30" y="267.525" width="1140" height="321.275" rx="8" fill="#f5f7fa" stroke="#cbd2d9" stroke-width="1.4"/>
 <text x="44" y="291.525" font-size="17" font-weight="bold" fill="#1f2933">Check: one spatial query against one layer</text>
-<text x="486" y="291.525" font-size="13" fill="#52606d">78 checks; not all apply everywhere</text>
+<text x="486" y="291.525" font-size="13" fill="#52606d">79 checks; not all apply everywhere</text>
 <rect x="45" y="307.525" width="262" height="210.825" rx="6" fill="#fff" stroke="#9aa5b1" stroke-width="1.4"/>
-<text x="57" y="330.5" font-size="15" fill="#1d5c63" font-weight="bold">Proximity · 59 checks</text>
+<text x="57" y="330.5" font-size="15" fill="#1d5c63" font-weight="bold">Proximity · 60 checks</text>
 <text x="57" y="352.8" font-size="13" fill="#1f2933" font-weight="normal">Select by location (within a</text>
 <text x="57" y="370.3" font-size="13" fill="#1f2933" font-weight="normal">distance), plus Near. Counted in</text>
 <text x="57" y="387.9" font-size="13" fill="#1f2933" font-weight="normal">multiple-ring bands out to the</text>
@@ -92,7 +92,7 @@
 <text x="44" y="636.8" font-size="17" font-weight="bold" fill="#1f2933">Topic: the fixed headings every check sits under</text>
 <text x="548" y="636.8" font-size="13" fill="#52606d">13 topics; each check has one</text>
 <rect x="45" y="652.8" width="146" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
-<text x="56" y="669.3" font-size="13" fill="#1f2933">Biodiversity · 10</text>
+<text x="56" y="669.3" font-size="13" fill="#1f2933">Biodiversity · 11</text>
 <rect x="198.76" y="652.8" width="88" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
 <text x="209.76" y="669.3" font-size="13" fill="#1f2933">Water · 12</text>
 <rect x="294.28" y="652.8" width="160" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>

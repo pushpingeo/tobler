@@ -58,7 +58,7 @@ await test("figures typed on the pages match the files that hold them", async ()
   const checks = json("catalogue/config/checks.json");
   assert.equal(checks.topics.length, 13, "concepts.html says thirteen topics");
   const must = checks.checks.filter((c) => c.default?.must).map((c) => c.id).sort();
-  assert.deepEqual(must, ["bio.marine-protected", "bio.national-sites", "bio.ramsar", "bio.sac", "bio.spa", "heritage.listed-buildings", "heritage.scheduled-monuments", "heritage.world-heritage",
+  assert.deepEqual(must, ["bio.marine-protected", "bio.national-sites", "bio.nature-network", "bio.ramsar", "bio.sac", "bio.spa", "heritage.listed-buildings", "heritage.scheduled-monuments", "heritage.world-heritage",
     "landscape.national-landscapes", "landscape.national-parks", "water.flood-zones"].sort(), "constraints-screen.html lists the must-checks by name");
   const kinds = [...new Set(checks.checks.map((c) => c.answer))].sort();
   assert.deepEqual(kinds, ["classes", "count_by_band", "inside", "value_at_site"], "constraints-screen.html describes four kinds of query");

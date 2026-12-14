@@ -73,23 +73,6 @@
             }
           ]
         },
-        "bio.national-sites": {
-          "touched_by": [
-            "regime"
-          ],
-          "layers": [
-            {
-              "record": "nl-nnn-national",
-              "fields": {
-                "code": "localId",
-                "class": "text"
-              },
-              "dense": true,
-              "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features; used in every province (9 Dec 2026): Zuid-Holland's own NNN layer (nl-zh-natuurnetwerk) is no longer bound, because a site near the provincial border got both and stated the network twice",
-              "kind": "network"
-            }
-          ]
-        },
         "community.radon": {
           "gaps": [
             {
@@ -440,6 +423,39 @@
               "kind": "no_source_found",
               "text": "municipal townscapes (gemeentelijke beschermde gezichten) aren't published nationally",
               "ask": "the municipality's omgevingsplan"
+            }
+          ]
+        },
+        "bio.nature-network": {
+          "touched_by": [
+            "regime"
+          ],
+          "layers": [
+            {
+              "record": "nl-nnn-national",
+              "fields": {
+                "code": "localId",
+                "class": "text"
+              },
+              "dense": true,
+              "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features; used in every province (9 Dec 2026): Zuid-Holland's own NNN layer (nl-zh-natuurnetwerk) is no longer bound, because a site near the provincial border got both and stated the network twice",
+              "kind": "network"
+            }
+          ]
+        },
+        "bio.national-sites": {
+          "touched_by": [
+            "regime"
+          ],
+          "layers": [
+            {
+              "policy": "the Netherlands has designated no national nature sites beyond Natura 2000 since the Wet natuurbescherming (2017; now the Omgevingswet); its nature network (NNN) is provincial policy, on its own line",
+              "policy_record": {
+                "title": "Wet natuurbescherming (2017), carried into the Omgevingswet (2024)",
+                "publisher": "Rijksoverheid (Government of the Netherlands)",
+                "licence": "Public domain (Dutch statute)"
+              },
+              "note": "Rob, 14 Dec 2026 (R3a): the NNN is provincial policy, not a national designation, so it moved to bio.nature-network"
             }
           ]
         }
