@@ -33,6 +33,18 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   reads until the next release) is an ask in `docs/atlas-requests.md` (A9). Cost: one 5-token Claude call a night.
 - **Not built:** a run opened in an older page than made it doesn't yet say so (design's "what's shared"); step 5's
   help-page line. Both in loose-ends H6.
+- **Found by the first dry run** (49402325298): `TOBLER_SKILLS_TOKEN` reads only, so tobler-skills can't be tagged
+  from here. Rather than a secret change (Rob's call), tobler's tag names tobler-skills' commit, and a hotfix passes
+  that commit as `skills_ref`; tobler-skills is tagged too once the token may write (release.yml tries each time).
+- **Tested:** `npm test` (106, with `release-gate`, `atlas-contract`, `staged-deploy`), tobler-skills' tests. Gate
+  `h6-release-candidate` on main (a8febe7, skills 527d2be): 65 of 65, no regressions. **Dry run of v1**
+  (49403301542, main f54c980): every test, the gate check covered (no answer path changed since a8febe7), tobler's tag
+  pushable, the checkout read as "v1"; nothing tagged (checked: no v1 tag on either remote). A push since this change
+  (0f2311a) deployed beta only: asktobler.com still says "preview 2026-12-14 a8febe7", beta "…0f2311a". **The watch,
+  run by hand** (49404179074): asktobler.com and tobler-api passed; the atlas contract found one real fault, the
+  NSTA UKCS blocks layer bound in `catalogue/anchors.json` (`b7511d28c5973e49`) is gone from the atlas (place-finding
+  reads that service directly, so no answer changes; provenance points at a missing record), and opened issue #1.
+  **Not tested:** a real release (v1 waits on Rob), a hotfix end to end, the nightly schedule firing.
 
 ## 14 Dec 2026 (~22:30): H6 step 3, staged deploys (nothing serves anyone until it's been checked)
 
@@ -76,6 +88,16 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   20 s apart.
 - **browser-web's cold first load** (small item): the first visit to the workspace and the report gets one more try
   if it misses its wait, and says so; every later wait is as strict as before.
+- **Tested live:** every push since (7d5cf14, 5dd0713, a8febe7, 0f2311a) went through the staged route on all four
+  Workers, each check passing at the new version before it served. **The failure path, on the preview**
+  (`fail_check=yes`): worker-deploy 49397228245 put tobler-api-beta's new version at 0%, its checks passed, the forced
+  failure put the old version back alone, and `/health` from here still named the old id; web-deploy 49397232706
+  checked tobler-web-beta's new version at its preview address (39 of 39), then refused to promote it, and the release
+  steps were skipped. **MCP's rollback, live** (49399721911, Rob's go 20:57): a8febe7 deployed and checked, failed on
+  purpose, 7d5cf14 deployed again image and all, and its client check passed; about 6 minutes on a container that
+  restarted. Local: `npm test`, `worker/` (30, with live-check against the local Worker), `web/`; browser-web against
+  `wrangler dev` (35 of 35), browser-welcome, browser-run-card. **Not tested:** a real Durable Object migration (it
+  should fail at the upload and leave the old version).
 
 ## 14 Dec 2026 (~21:00): H6 step 2, the preview's Workers (Rob's go, 20:24)
 

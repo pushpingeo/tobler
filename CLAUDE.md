@@ -274,7 +274,8 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 - **Live replays:** `try-requests.yml` with `-f 'inputs[requests]=<one conversation per line; " >> " between turns>'`.
   Every first run is held for its plan (1 Dec), so add `" >> Yes, go ahead"` or nothing runs. Read the log with
   `gh api repos/pushpingeo/tobler/actions/runs/<id>/logs` (a zip; unzip into a new empty folder).
-- **The workspace** reaches GitHub, package registries, `*.arcgis.com` and the EPSG registry (`apps.epsg.org/api/v1`) only (not data.asktobler.com). Check a
+- **The workspace** reaches GitHub, package registries, `*.arcgis.com`, the EPSG registry (`apps.epsg.org/api/v1`),
+  `*.workers.dev`, asktobler.com and beta.asktobler.com (14 Dec; `curl` a page's release tag or `/health`), not data.asktobler.com. Check a
   deploy on asktobler.com with the cloud browser. It may open an ArcGIS authorize address to check a redirect URI;
   never sign in there.
 - **New files are served only once git knows them:** `web/build.mjs` serves what `git ls-files` lists, so `git add` a
@@ -293,8 +294,9 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   `catalogue/`, `data/`, `skills/` or tobler-skills' `skills/`, `src/`; regressions only with Rob's words), tags both
   repos, deploys tobler-api then tobler-web from the tags, and pushes the tags. `dry_run=yes` (the default) does
   everything but deploy and tag. **A hotfix:** fix on main first; `git checkout -b release/v1 v1`, cherry-pick the fix,
-  push the branch; gate it (`replay-gate.yml` with `tobler_ref=release/v1`, `skills_ref=v1`); dispatch `release.yml` on
-  `release/v1` with `version=v1.1`, `skills_ref=v1`. Every run record says which version made it (`release`,
+  push the branch; gate it (`replay-gate.yml` with `tobler_ref=release/v1` and the same `skills_ref`); dispatch `release.yml` on
+  `release/v1` with `version=v1.1`, `skills_ref=` v1's tobler-skills commit (named in tobler's v1 tag message:
+  `TOBLER_SKILLS_TOKEN` reads only, so tobler-skills isn't tagged until Rob widens it). Every run record says which version made it (`release`,
   `js/release.js`). **Nightly** (`release-watch.yml`): the atlas contract (`scripts/atlas-contract.mjs`) for the
   release asktobler.com serves and for main, plus browser-web and the API check on asktobler.com; a failure opens an
   issue. **Deploys are staged** (step 3; `scripts/staged-deploy.sh`): a version is uploaded with no traffic and its
