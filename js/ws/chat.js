@@ -3,7 +3,7 @@ import { tableStart, readTable } from "../replytable.js";
 import * as R from "../reference.js";
 import { placeToolDefs, projectSummary } from "../placetools.js";
 import { conversationPrompt, buildMessages, runTurn, activityFor } from "../converse.js";
-import { finishTurn, planLines } from "../runreply.js";
+import { finishTurn, planLines, placeCardShown } from "../runreply.js";
 import { lower as lowerLabel } from "../bringin.js";
 import * as SV from "../servicesite.js";
 import { callClaude, LimitReached, STILL_WORKS } from "../claude.js";
@@ -193,6 +193,11 @@ export async function send(text, forModel = text, direct = null) {
       },
     });
     turnLog.reply = res.text;
+    // A place card that asks is the question (R10): the reply under it asks nothing more.
+    if (!direct && res.stopReason !== "finished_in_code" && res.shown == null) {
+      const card = placeCardShown(res.text, turnLog.events, (name) => { const p = host.findPlace(name); return !!p?.card && p.status === "proposed"; });
+      if (card != null && card !== res.text) { res.shown = card; turnLog.shown_by = "code"; }
+    }
     // The map is on the place the reply asks about before the reply shows (13 Dec; js/placetools.js settleView).
     if (!direct) { const v = await tools.settleView().catch(() => null); if (v?.map_moved) turnLog.events.push({ settle_view: v.showing }); }
     // Turn usage counts every model call the turn made: the conversation's rounds and, when it ran a screen, the

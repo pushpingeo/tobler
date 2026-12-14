@@ -4,6 +4,25 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~15:20): no second question under a place card (R10, code's line); the service's count in the record (F101, part)
+
+- **R10 (Rob's yes, ~10:08: code writes the line).** The place card asks "Is this the right place?" with Screen it,
+  Not quite and Adjust, but live replays still ended "What would you like to do with it?" after the prompt and
+  place-finding 4.20 said not to (lesson 2). `placeCardShown` in `js/runreply.js`: when a turn ends with the model's
+  own text and its last tool made a place whose card is asking, the page shows that text without its questions, or,
+  if nothing is left, "Here's **X**: <how it was made>." The full reply stays in the log and the analyst's memory
+  (`turnLog.shown_by: "code"`). A turn that goes on to a plan or a run is untouched. Page only; MCP has no card. Test
+  `test/placecard.test.mjs`. Words only; no answer changes.
+- **F101 (the SEPA "none" at Kirkton), what's done:** the cause can't be told from the gate's records: they kept the
+  check's count after its filter, not what the service sent. Each `checked` entry now carries `returned_by_service`,
+  so the next empty answer says whether the service sent nothing or Tobler's filter kept nothing. The atlas doesn't
+  cache feature queries (its `fetch_features` fetch has no `cf` cache; read 14 Dec), so the empty answer came from
+  SEPA's server or Tobler's own path, not A1's cache. The fix itself (re-asking an empty answer, or a whole-layer
+  count) waits on Rob: it adds requests to publishers' servers. Goldens: the new field only.
+- **Tested:** `npm test` (101 of 101); browser checks `choice`, `placesearch`, `search-area`, `run-card` pass;
+  `coords` fails one check ("phone: the input hint mentions coordinates") on main too, so not this change (small
+  items).
+
 ## 14 Dec 2026 (~14:30): "within 150 m" in a flag's nearest of each kind (F82)
 
 - A flag citing several kinds lists each kind's nearest (`js/nearestofeach.js`, fault 58). It wrote its own distances

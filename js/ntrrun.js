@@ -307,7 +307,10 @@ function checkedFrom(tool, input, out) {
     return { ...q, evidence: input.theme || "", dataset: out.dataset || input.dataset, publisher: out.publisher || "", licence: out.licence || "", checked_at: out.checked_at,
       // A sample with nothing in reach isn't "none in dataset" (the query, fault 77): js/query.js says which word.
       ...layerReadResult(out), count: out.within_distance || 0, ...(out.geodesy ? { positions: positionsOf({ geodesy: out.geodesy }) } : {}),
-      ...(out.outline_detail && !out.not_checked ? { outline_detail: out.outline_detail } : {}) };
+      ...(out.outline_detail && !out.not_checked ? { outline_detail: out.outline_detail } : {}),
+      // How many features the service sent for the box, before any filter or reach (F101, 14 Dec): without it a
+      // "none" can't be told apart afterwards from a service that sent nothing at all.
+      ...(!out.not_checked && out.returned_by_service != null ? { returned_by_service: out.returned_by_service } : {}) };
   }
   if (tool === "find_features_near") {
     if (!out) return null;

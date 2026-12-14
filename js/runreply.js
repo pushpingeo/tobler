@@ -227,3 +227,18 @@ export function finishTurn(screening, { cards = false } = {}) {
     return null;
   };
 }
+
+// The line under a place card (R10, Rob 14 Dec ~10:08: "code writes the line under the card"). The card asks "Is this
+// the right place?" with Screen it, Not quite and Adjust, so the reply asks nothing more. The prompt and place-finding
+// 4.20 said so in words and live replays still ended "What would you like to do with it?" (lesson 2). When a turn ends
+// with the model's own text and the last thing it did was make a place whose card is asking, the page shows that text
+// without its questions; if nothing is left, code's line. The full text stays in the log and the analyst's memory.
+// events: the turn's tool events, in order ({ tool, output }); asking(name): whether that place's card is asking.
+export function placeCardShown(text, events = [], asking = () => false) {
+  const last = [...events].reverse().find((e) => e.tool);
+  if (!last || last.tool !== "make_place" || last.error || !last.output?.place || !asking(last.output.place)) return null;
+  const kept = String(text || "").split(/\n{2,}/).map((para) => (para.match(/[^.!?]+(?:[.!?]+["”’)]*|$)\s*/g) || [])
+    .filter((s) => s.trim() && !/\?["”’)]*\s*$/.test(s.trim())).join("").trim()).filter(Boolean).join("\n\n");
+  const o = last.output;
+  return kept || `Here's **${o.place}**${o.how ? `: ${sentence(o.how)}` : "."}`;
+}

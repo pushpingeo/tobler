@@ -236,6 +236,7 @@
     "outline_detail": {
      "simplified_m": 1
     },
+    "returned_by_service": 0,
     "check": "hazards.coal-mining"
    },
    {
@@ -253,6 +254,7 @@
     "outline_detail": {
      "simplified_m": 1
     },
+    "returned_by_service": 0,
     "check": "community.radon"
    },
    {
@@ -270,6 +272,7 @@
     "outline_detail": {
      "simplified_m": 1
     },
+    "returned_by_service": 0,
     "check": "water.flood-zones"
    },
    {
@@ -287,6 +290,7 @@
     "outline_detail": {
      "simplified_m": 1
     },
+    "returned_by_service": 0,
     "check": "water.surface-water"
    },
    {
@@ -304,6 +308,7 @@
     "outline_detail": {
      "simplified_m": 1
     },
+    "returned_by_service": 1,
     "check": "water.source-protection"
    },
    {
@@ -321,6 +326,7 @@
     "outline_detail": {
      "simplified_m": 1
     },
+    "returned_by_service": 0,
     "check": "ground.peat"
    },
    {
@@ -338,6 +344,7 @@
     "outline_detail": {
      "simplified_m": 7
     },
+    "returned_by_service": 0,
     "check": "bio.sac"
    },
    {
@@ -355,6 +362,7 @@
     "outline_detail": {
      "simplified_m": 7
     },
+    "returned_by_service": 0,
     "check": "bio.spa"
    },
    {
@@ -372,6 +380,7 @@
     "outline_detail": {
      "simplified_m": 7
     },
+    "returned_by_service": 0,
     "check": "bio.ramsar"
    },
    {
@@ -389,6 +398,7 @@
     "outline_detail": {
      "simplified_m": 7
     },
+    "returned_by_service": 0,
     "check": "bio.national-sites"
    },
    {
@@ -406,6 +416,7 @@
     "outline_detail": {
      "simplified_m": 1
     },
+    "returned_by_service": 1,
     "check": "ground.landfill"
    },
    {
@@ -423,6 +434,7 @@
     "outline_detail": {
      "simplified_m": 1
     },
+    "returned_by_service": 0,
     "check": "ground.landfill"
    },
    {
@@ -440,6 +452,7 @@
     "outline_detail": {
      "simplified_m": 1
     },
+    "returned_by_service": 0,
     "check": "ground.mining-waste"
    },
    {
@@ -457,6 +470,7 @@
     "outline_detail": {
      "simplified_m": 2
     },
+    "returned_by_service": 0,
     "check": "air.permitted-sites"
    },
    {
@@ -474,6 +488,7 @@
     "outline_detail": {
      "simplified_m": 2
     },
+    "returned_by_service": 0,
     "check": "air.permitted-sites"
    },
    {
@@ -491,6 +506,7 @@
     "outline_detail": {
      "simplified_m": 2
     },
+    "returned_by_service": 0,
     "check": "water.pollution-incidents"
    },
    {
@@ -546,7 +562,8 @@
     },
     "outline_detail": {
      "simplified_m": 7
-    }
+    },
+    "returned_by_service": 0
    },
    {
     "query": "q:in:wreck",
@@ -562,7 +579,8 @@
     },
     "outline_detail": {
      "simplified_m": 7
-    }
+    },
+    "returned_by_service": 0
    },
    {
     "query": "q:in:broken",
@@ -578,7 +596,8 @@
     },
     "outline_detail": {
      "simplified_m": 7
-    }
+    },
+    "returned_by_service": 0
    }
   ],
   "data_gaps": [],

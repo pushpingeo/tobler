@@ -297,6 +297,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 0,
     "check": "bio.sac"
    },
    {
@@ -314,6 +315,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 0,
     "check": "bio.spa"
    },
    {
@@ -331,6 +333,7 @@
     "outline_detail": {
      "simplified_m": 103
     },
+    "returned_by_service": 0,
     "check": "bio.national-sites"
    },
    {
@@ -348,6 +351,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 1,
     "check": "bio.marine-protected"
    },
    {
@@ -365,6 +369,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 0,
     "check": "bio.marine-mammal-areas"
    },
    {
@@ -382,6 +387,7 @@
     "outline_detail": {
      "simplified_m": 21
     },
+    "returned_by_service": 1,
     "check": "material.marpol-special-areas"
    },
    {
@@ -399,6 +405,7 @@
     "outline_detail": {
      "simplified_m": 103
     },
+    "returned_by_service": 0,
     "check": "material.offshore-installations"
    },
    {
@@ -416,6 +423,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 0,
     "check": "material.offshore-wind-farms"
    },
    {
@@ -433,6 +441,7 @@
     "outline_detail": {
      "simplified_m": 62
     },
+    "returned_by_service": 0,
     "check": "material.cables"
    },
    {
@@ -450,6 +459,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 0,
     "check": "material.wind-leases"
    },
    {
@@ -467,6 +477,7 @@
     "outline_detail": {
      "simplified_m": 62
     },
+    "returned_by_service": 0,
     "check": "material.cables"
    },
    {
@@ -484,6 +495,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 1,
     "check": "bio.sac"
    },
    {
@@ -501,6 +513,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 0,
     "check": "bio.spa"
    },
    {
@@ -518,6 +531,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 0,
     "check": "bio.ramsar"
    },
    {
@@ -535,6 +549,7 @@
     "outline_detail": {
      "simplified_m": 103
     },
+    "returned_by_service": 0,
     "check": "bio.national-sites"
    },
    {
@@ -552,6 +567,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 0,
     "check": "bio.marine-protected"
    },
    {
@@ -569,6 +585,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 0,
     "check": "hazards.active-faults"
    },
    {
@@ -586,6 +603,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 0,
     "check": "material.wind-leases"
    },
    {
@@ -603,6 +621,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 0,
     "check": "material.wind-leases"
    },
    {
@@ -642,6 +661,7 @@
     "outline_detail": {
      "simplified_m": 227
     },
+    "returned_by_service": 2,
     "check": "bio.sac"
    },
    {
@@ -663,6 +683,7 @@
      "near_refetched": true,
      "near_features": 3
     },
+    "returned_by_service": 3,
     "check": "material.subsea-pipelines"
    },
    {
@@ -708,7 +729,8 @@
      "near_simplified_m": 29,
      "near_refetched": true,
      "near_features": 3
-    }
+    },
+    "returned_by_service": 3
    },
    {
     "query": "q:in:wreck",
@@ -728,7 +750,8 @@
      "near_simplified_m": 29,
      "near_refetched": true,
      "near_features": 2
-    }
+    },
+    "returned_by_service": 2
    }
   ],
   "data_gaps": [

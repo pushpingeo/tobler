@@ -253,6 +253,7 @@
     "outline_detail": {
      "simplified_m": 2
     },
+    "returned_by_service": 0,
     "check": "hazards.coal-mining"
    },
    {
@@ -270,6 +271,7 @@
     "outline_detail": {
      "simplified_m": 5
     },
+    "returned_by_service": 0,
     "check": "bio.ancient-woodland"
    },
    {
@@ -287,6 +289,7 @@
     "outline_detail": {
      "simplified_m": 2
     },
+    "returned_by_service": 0,
     "check": "bio.sssi-irz"
    },
    {
@@ -304,6 +307,7 @@
     "outline_detail": {
      "simplified_m": 2
     },
+    "returned_by_service": 0,
     "check": "community.radon"
    },
    {
@@ -321,6 +325,7 @@
     "outline_detail": {
      "simplified_m": 3
     },
+    "returned_by_service": 0,
     "check": "water.flood-zones"
    },
    {
@@ -338,6 +343,7 @@
     "outline_detail": {
      "simplified_m": 3
     },
+    "returned_by_service": 0,
     "check": "water.surface-water"
    },
    {
@@ -355,6 +361,7 @@
     "outline_detail": {
      "simplified_m": 2
     },
+    "returned_by_service": 0,
     "check": "water.source-protection"
    },
    {
@@ -372,6 +379,7 @@
     "outline_detail": {
      "simplified_m": 2
     },
+    "returned_by_service": 0,
     "check": "land.farmland-grade"
    },
    {
@@ -389,6 +397,7 @@
     "outline_detail": {
      "simplified_m": 2
     },
+    "returned_by_service": 0,
     "check": "ground.peat"
    },
    {
@@ -406,6 +415,7 @@
     "outline_detail": {
      "simplified_m": 36
     },
+    "returned_by_service": 0,
     "check": "bio.sac"
    },
    {
@@ -423,6 +433,7 @@
     "outline_detail": {
      "simplified_m": 36
     },
+    "returned_by_service": 0,
     "check": "bio.spa"
    },
    {
@@ -440,6 +451,7 @@
     "outline_detail": {
      "simplified_m": 36
     },
+    "returned_by_service": 0,
     "check": "bio.ramsar"
    },
    {
@@ -457,6 +469,7 @@
     "outline_detail": {
      "simplified_m": 19
     },
+    "returned_by_service": 0,
     "check": "bio.national-sites"
    },
    {
@@ -474,6 +487,7 @@
     "outline_detail": {
      "simplified_m": 36
     },
+    "returned_by_service": 0,
     "check": "hazards.active-faults"
    },
    {
@@ -491,6 +505,7 @@
     "outline_detail": {
      "simplified_m": 19
     },
+    "returned_by_service": 0,
     "check": "heritage.scheduled-monuments"
    },
    {
@@ -508,6 +523,7 @@
     "outline_detail": {
      "simplified_m": 36
     },
+    "returned_by_service": 0,
     "check": "heritage.world-heritage"
    },
    {
@@ -525,6 +541,7 @@
     "outline_detail": {
      "simplified_m": 19
     },
+    "returned_by_service": 0,
     "check": "heritage.battlefields"
    },
    {
@@ -542,6 +559,7 @@
     "outline_detail": {
      "simplified_m": 36
     },
+    "returned_by_service": 0,
     "check": "landscape.national-parks"
    },
    {
@@ -559,6 +577,7 @@
     "outline_detail": {
      "simplified_m": 36
     },
+    "returned_by_service": 0,
     "check": "landscape.national-landscapes"
    },
    {
@@ -576,6 +595,7 @@
     "outline_detail": {
      "simplified_m": 2
     },
+    "returned_by_service": 0,
     "check": "land.farmland-grade"
    },
    {
@@ -593,6 +613,7 @@
     "outline_detail": {
      "simplified_m": 5
     },
+    "returned_by_service": 0,
     "check": "ground.landfill"
    },
    {
@@ -610,6 +631,7 @@
     "outline_detail": {
      "simplified_m": 8
     },
+    "returned_by_service": 0,
     "check": "heritage.listed-buildings"
    },
    {
@@ -627,6 +649,7 @@
     "outline_detail": {
      "simplified_m": 19
     },
+    "returned_by_service": 0,
     "check": "heritage.parks-gardens"
    },
    {
@@ -644,6 +667,7 @@
     "outline_detail": {
      "simplified_m": 19
     },
+    "returned_by_service": 0,
     "check": "heritage.conservation-areas"
    },
    {
@@ -661,6 +685,7 @@
     "outline_detail": {
      "simplified_m": 5
     },
+    "returned_by_service": 0,
     "check": "ground.landfill"
    },
    {
@@ -678,6 +703,7 @@
     "outline_detail": {
      "simplified_m": 5
     },
+    "returned_by_service": 0,
     "check": "ground.mining-waste"
    },
    {
@@ -695,6 +721,7 @@
     "outline_detail": {
      "simplified_m": 5
     },
+    "returned_by_service": 0,
     "check": "air.permitted-sites"
    },
    {
@@ -712,6 +739,7 @@
     "outline_detail": {
      "simplified_m": 19
     },
+    "returned_by_service": 0,
     "check": "heritage.conservation-areas"
    },
    {
@@ -729,6 +757,7 @@
     "outline_detail": {
      "simplified_m": 2
     },
+    "returned_by_service": 0,
     "check": "land.green-belt"
    },
    {
@@ -746,6 +775,7 @@
     "outline_detail": {
      "simplified_m": 5
     },
+    "returned_by_service": 0,
     "check": "air.permitted-sites"
    },
    {
@@ -763,6 +793,7 @@
     "outline_detail": {
      "simplified_m": 5
     },
+    "returned_by_service": 0,
     "check": "water.pollution-incidents"
    },
    {
@@ -780,6 +811,7 @@
     "outline_detail": {
      "simplified_m": 5
     },
+    "returned_by_service": 0,
     "check": "water.abstractions"
    },
    {
@@ -972,7 +1004,8 @@
     },
     "outline_detail": {
      "simplified_m": 69
-    }
+    },
+    "returned_by_service": 3
    },
    {
     "query": "q:in:wreck",
@@ -988,7 +1021,8 @@
     },
     "outline_detail": {
      "simplified_m": 69
-    }
+    },
+    "returned_by_service": 2
    }
   ],
   "data_gaps": [],
