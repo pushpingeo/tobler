@@ -4,6 +4,14 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~14:30): "within 150 m" in a flag's nearest of each kind (F82)
+
+- A flag citing several kinds lists each kind's nearest (`js/nearestofeach.js`, fault 58). It wrote its own distances
+  and ignored the layer's precision, so an old map's label 40 m off read "40 m" where its check line reads "within
+  150 m". It now takes the words from `distanceWords` in `js/relation.js`, as the check line and the flag's own line
+  do. Read by MCP's reply and `get_run`'s `nearest_of_each`. Test in `mcp/test/desk.test.mjs`. Words only.
+- **Tested:** `npm test` (100 of 100).
+
 ## 14 Dec 2026 (~14:15): counts that read as disagreeing, and raw timeout text (F81)
 
 - **The counts measure different things:** the headline counts checks ("8 of 51 checks couldn't be answered"), the

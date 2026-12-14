@@ -241,6 +241,11 @@ console.log("feedback tests passed");
   ] };
   assert.equal(nearestOfEach(f), "A836, 1.09 km (main roads); Far North Line, 1.3 km (railways)");
   assert.equal(nearestOfEach({ evidence: [f.evidence[0]] }), "", "one kind needs no list");
+  // F82: an old map's label nearer than its precision reads "within 150 m", as its check line does.
+  assert.equal(nearestOfEach({ evidence: [
+    { name: "Old shaft", distance_km: 0.04, precision_m: 150, dataset: "Historic maps: mines and quarries", traced: true },
+    { name: "A71", distance_km: 0.6, dataset: "OpenStreetMap: main roads", traced: true },
+  ] }), "Old shaft, within 150 m (Historic maps: mines and quarries); A71, 600 m (main roads)");
   // A count line's nearest wins over a further cited feature of the same kind (6 Dec, R6's scheduled monuments).
   const hes = "Scheduled Monuments, Scotland (Historic Environment Scotland)";
   const g = { evidence: [
