@@ -1,0 +1,2243 @@
+{
+ "type": "FeatureCollection",
+ "tobler_run": {
+  "schema": "tobler-run/3",
+  "id": "R2",
+  "kind": "ntr-screen",
+  "skill": {
+   "name": "ntr-screening",
+   "version": "4.4-draft"
+  },
+  "model": "claude-haiku-5-5",
+  "industry": null,
+  "screen_config": {
+   "id": "default",
+   "version": "13.?.?-f01c961b"
+  },
+  "decision": null,
+  "order": "relevance",
+  "headline": {
+   "flags": 1,
+   "direct": 1,
+   "direct_names": [
+    "Subsea pipelines and pipeline agreements"
+   ],
+   "in_range": 0,
+   "beyond_range": 0,
+   "checks": 15,
+   "not_checked": 2,
+   "not_checked_must": 1,
+   "search_area": false
+  },
+  "flag_limit": 12,
+  "started_at": "2026-12-14T06:00:00.000Z",
+  "finished_at": "2026-12-14T06:00:00.000Z",
+  "site": {
+   "name": "Area 1",
+   "how_found": "from the words \"Rosebank\", anchored on Rosebank (North Sea Transition Authority), high confidence",
+   "confidence": "high",
+   "anchor_source": {
+    "title": "UKCS offshore hydrocarbon fields (WGS84)",
+    "publisher": "North Sea Transition Authority",
+    "licence": "not stated"
+   },
+   "footprint": "inside the area only (the surroundings weren't screened)",
+   "role": "footprint",
+   "role_why": "the published outline of Rosebank",
+   "area_km2": 100,
+   "setting": "offshore",
+   "summary": "100 km², offshore, 140 km from the coast, nearest town Vágur (Faeroe Is.), 163 km",
+   "nearest_town": {
+    "name": "Vágur",
+    "country": "Faeroe Is.",
+    "distance_km": 163.3,
+    "from": "centre",
+    "source": "GeoNames (geonames.org, CC BY 4.0), places of 1,000 people or more"
+   },
+   "asset_type": "oil-gas-field",
+   "asset_label": "offshore oil or gas field",
+   "asset_assumed": false,
+   "stage": "greenfield (assumed)",
+   "capacity_mw": null,
+   "tip_height_m": null
+  },
+  "extent": "inside",
+  "reach": {
+   "scale": "global",
+   "scale_why": "offshore oil or gas field offshore: subsea works and anchors near, discharges and shipping close, spill reach and protected sites wider",
+   "asset": {
+    "id": "oil-gas-field",
+    "label": "offshore oil or gas field",
+    "row": true
+   },
+   "footprint_km": 5,
+   "furthest_km": 0,
+   "ladder": [],
+   "range": "inside the area only",
+   "changes": [],
+   "set_by": "default"
+  },
+  "fetched_to_km": 0,
+  "assessed_within_km": 0,
+  "presentation_crs": {
+   "chosen_by": "js/presentation.js",
+   "grids_version": null,
+   "kind": "utm",
+   "code": 32630,
+   "epsg": "EPSG:32630",
+   "name": "WGS 84 / UTM zone 30N",
+   "zone": 30,
+   "hemisphere": "N",
+   "zone_share": 1,
+   "base": {
+    "code": 4326,
+    "name": "WGS 84"
+   },
+   "region": null,
+   "axis_units": "metre",
+   "operation": {
+    "kind": "conversion",
+    "name": "Universal Transverse Mercator",
+    "note": "A conversion on one datum (WGS 84): nothing to choose and no accuracy lost."
+   },
+   "accuracy_m": 0,
+   "registry_checked": true,
+   "frame": {
+    "wgs84": "WGS 84 (EPSG:4326) is a datum ensemble, good to about 2 m. Sources published in ETRS89 (about 0.9 m from WGS 84 today), GDA2020 (about 0.5 m), GDA94 (about 1.8 m) or NAD83 (1.5 to 2 m) are taken as WGS 84 at that level, and EPSG's stated accuracies for operations \"to WGS 84\" already include that assumption.",
+    "epochs": "Positions aren't tagged with an epoch.",
+    "dimensions": "2D: heights aren't transformed."
+   },
+   "why": "The grid table (catalogue/grids.json) wasn't loaded, so no national grid could be chosen; shown in WGS 84 / UTM."
+  },
+  "measure": {
+   "id": "wgs84-karney",
+   "ellipsoid": "WGS 84 (a = 6,378,137 m, 1/f = 298.257223563)",
+   "engine": "GeographicLib 2.2.0 (Karney's geodesic algorithms)",
+   "edges": "geodesic"
+  },
+  "relation_accuracy": {
+   "site_m": 2,
+   "site_basis": "not stated: Tobler's default",
+   "layer_default_m": 5,
+   "typical_within_m": 5.4,
+   "rule": "on the edge, not on the site, when a feature lies only within the two sources' combined accuracy (√(site² + layer²)) of the edge, either side"
+  },
+  "positions": {
+   "by_status": {
+    "publisher's server": 17
+   },
+   "operations": [],
+   "layers": 17
+  },
+  "method": "Inside the area only, at the person's request: features inside the area or touching its edge (distance 0), along geodesics on the WGS 84 ellipsoid from WGS84 coordinates; the surroundings weren't fetched. Coordinates WGS84 (EPSG:4326). A feature that lies only within about 6 m of the site's edge, either side, is reported as along the site boundary (not clear whether on the site), not as on it or next to it: the positional accuracy of the site (2 m, not stated: Tobler's default) and of each layer (5 m where it states none), combined as √(a² + b²) (5.4 m). Layer positions: 17 as the publisher's server converted them (not checked by Tobler).",
+  "flags": [
+   {
+    "id": "F-01",
+    "risk": "Subsea pipelines and pipeline agreements (Rosebank 9 inch Production flowline 1) on the site",
+    "theme": "community-health",
+    "why": "SIMOPS",
+    "next_step": "",
+    "evidence": [
+     {
+      "ref": "E2",
+      "name": "Rosebank 9 inch Production flowline 1",
+      "distance_km": 0,
+      "band": "on site",
+      "relation": "within",
+      "length_inside_km": 2,
+      "dataset": "Pipelines (Crown Estate Scotland)",
+      "publisher": "Crown Estate Scotland",
+      "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+      "checked": "2026-12-14T06:00:00.000Z",
+      "fid": "E2",
+      "traced": true
+     }
+    ],
+    "fids": [
+     "E2"
+    ],
+    "nearest_km": 0,
+    "traced": 1,
+    "untraced": 1,
+    "untraced_refs": [
+     "West of Shetland Pipeline (not cited by id)"
+    ],
+    "relevance": {
+     "ref": "E2",
+     "check": "material.subsea-pipelines",
+     "label": "Subsea pipelines and pipeline agreements",
+     "distance_km": 0,
+     "relation": "within",
+     "length_inside_km": 2,
+     "reach_km": 0,
+     "must": false,
+     "nearest_name": "Rosebank 9 inch Production flowline 1",
+     "class": "on_site"
+    },
+    "what": "Subsea pipelines and pipeline agreements (Rosebank 9 inch Production flowline 1)",
+    "analyst_words": "Existing pipelines on and near site (simultaneous operations)",
+    "overruled": [
+     {
+      "part": "what",
+      "said": "on and near"
+     }
+    ]
+   }
+  ],
+  "checked": [
+   {
+    "evidence": "biodiversity",
+    "dataset": "Ramsar sites (wetlands)",
+    "result": "not checked",
+    "why": "no source for this region",
+    "check": "bio.ramsar"
+   },
+   {
+    "evidence": "transboundary",
+    "dataset": "Natural Earth 1:10m countries (Tobler reference)",
+    "publisher": "Natural Earth",
+    "licence": "Public domain",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "check": "context.boundaries",
+    "query": "q:boundaries:natural-earth-10m-countries"
+   },
+   {
+    "evidence": "transboundary",
+    "dataset": "Maritime Boundaries (v12, world, 2023)",
+    "publisher": "Flanders Marine Institute (VLIZ) - Marine Regions",
+    "licence": "CC-BY 4.0 (marineregions.org)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "geodesy": {
+     "status": "publisher's server",
+     "native_crs": null,
+     "accuracy_m": null,
+     "why": "Tobler's coordinate tables or the EPSG registry aren't connected here, so the layer wasn't read in its own coordinates.",
+     "simplified": "as the atlas simplifies WGS 84 reads (a thousandth of the box's width)"
+    },
+    "check": "context.boundaries",
+    "query": "q:boundaries:9760b5061ea298eb"
+   },
+   {
+    "evidence": "water depth",
+    "dataset": "DEM Global Mosaic (bathymetry and topography)",
+    "publisher": "NOAA National Centers for Environmental Information (NCEI)",
+    "licence": "US federal government data (NOAA NCEI): public domain in the US (inferred; not stated on the service). Built from GEBCO and other sources, which keep their own attribution",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "why": "no values returned for this place",
+    "check": "topo.water-depth",
+    "query": "q:sea:depth"
+   },
+   {
+    "query": "q:2764f9d94e700980|",
+    "evidence": "biodiversity",
+    "dataset": "Natura 2000: Habitats Directive Sites (pSCI, SCI or SAC)",
+    "publisher": "European Environment Agency",
+    "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "bio.sac"
+   },
+   {
+    "query": "q:68cb5df76ffaecad|",
+    "evidence": "biodiversity",
+    "dataset": "Natura 2000: Birds Directive Sites (SPA)",
+    "publisher": "European Environment Agency",
+    "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "bio.spa"
+   },
+   {
+    "query": "q:26326b863be227ce|",
+    "evidence": "biodiversity",
+    "dataset": "Nationally designated areas (CDDA)",
+    "publisher": "European Environment Agency",
+    "licence": "© European Environment Agency (EEA reuse policy: attribution)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "bio.national-sites"
+   },
+   {
+    "query": "q:154dfce48e32f9ee|",
+    "evidence": "biodiversity",
+    "dataset": "World Database on Protected Areas (European seas and coasts, via EMODnet)",
+    "publisher": "EMODnet Human Activities (data: UNEP-WCMC and IUCN)",
+    "licence": "WDPA terms: no commercial use without a licence from UNEP-WCMC (data via EMODnet, CC-BY 4.0)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "bio.marine-protected"
+   },
+   {
+    "query": "q:f89a739e0de5befe|",
+    "evidence": "biodiversity",
+    "dataset": "IUCN Important Marine Mammal Areas",
+    "publisher": "UN Environment Programme World Conservation Monitoring Centre",
+    "licence": "IUCN Joint SSC/WCPA Marine Mammal Protected Areas Task Force: check terms before commercial use",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "bio.marine-mammal-areas"
+   },
+   {
+    "query": "q:751ddc65885f897d|",
+    "evidence": "material-assets",
+    "dataset": "Special Areas under MARPOL",
+    "publisher": "UN Environment Programme World Conservation Monitoring Centre (data: IMO)",
+    "licence": "International Maritime Organization: check terms before commercial use",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "features",
+    "count": 1,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "material.marpol-special-areas"
+   },
+   {
+    "query": "q:a38e968b2ce8d36a|",
+    "evidence": "material-assets",
+    "dataset": "Offshore Installations (EMODnet Human Activities)",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons Attribution 4.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "material.offshore-installations"
+   },
+   {
+    "query": "q:f70f5adfc354d387|",
+    "evidence": "material-assets",
+    "dataset": "Wind Farms (Polygons) (EMODnet Human Activities)",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons Attribution 4.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "material.offshore-wind-farms"
+   },
+   {
+    "query": "q:6f36ead7970b8386|",
+    "evidence": "material-assets",
+    "dataset": "Telecommunication Cables - UK (EMODnet Human Activities, from NSTA)",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons Attribution 4.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "material.cables"
+   },
+   {
+    "query": "q:4e485998501cde5f|Property_Description",
+    "evidence": "material-assets",
+    "dataset": "Offshore Wind (Crown Estate Scotland)",
+    "publisher": "Crown Estate Scotland",
+    "licence": "Open Government Licence",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "material.wind-leases"
+   },
+   {
+    "query": "q:16a401bb82d4d010|Lease_Description",
+    "evidence": "material-assets",
+    "dataset": "Cables (Crown Estate Scotland)",
+    "publisher": "Crown Estate Scotland",
+    "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "material.cables"
+   },
+   {
+    "query": "q:c026fa004eab396c|Lease_Description",
+    "evidence": "material-assets",
+    "dataset": "Pipelines (Crown Estate Scotland)",
+    "publisher": "Crown Estate Scotland",
+    "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "features",
+    "count": 1,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "material.subsea-pipelines"
+   },
+   {
+    "query": "q:f682edebaabd1b8b|NAME",
+    "evidence": "biodiversity",
+    "dataset": "Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland (NatureScot)",
+    "publisher": "NatureScot",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "bio.marine-protected"
+   },
+   {
+    "query": "q:0b6ff37a18b1aab2|name",
+    "evidence": "hazards",
+    "dataset": "Active Faults (GEM Global Active Faults Database)",
+    "publisher": "Global Earthquake Model Foundation",
+    "licence": "Creative Commons Attribution 4.0 International",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "hazards.active-faults"
+   },
+   {
+    "query": "q:d769096b70ee72bb|Lead_App",
+    "evidence": "material-assets",
+    "dataset": "ScotWind Offers (Crown Estate Scotland)",
+    "publisher": "Crown Estate Scotland",
+    "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "material.wind-leases"
+   },
+   {
+    "query": "q:2b0ba4d2646c0a50|Lead_App",
+    "evidence": "material-assets",
+    "dataset": "INTOG Application Areas (Crown Estate Scotland)",
+    "publisher": "Crown Estate Scotland",
+    "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "material.wind-leases"
+   },
+   {
+    "query": "q:1d6371b702df0abc|SITE_NAME",
+    "evidence": "biodiversity",
+    "dataset": "UK offshore Marine Protected Areas (JNCC)",
+    "publisher": "Joint Nature Conservation Committee (JNCC)",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "check": "bio.sac"
+   },
+   {
+    "evidence": "material-assets",
+    "dataset": "Subsea cables and cable agreements (UK power cables (interconnectors))",
+    "result": "not checked",
+    "why": "UK interconnectors outside Crown Estate agreements aren't in Tobler's data yet; asked of the atlas",
+    "check": "material.cables"
+   },
+   {
+    "evidence": "material-assets",
+    "dataset": "Subsea pipelines and pipeline agreements (UK oil and gas pipelines)",
+    "result": "not checked",
+    "why": "the North Sea Transition Authority's pipelines aren't in Tobler's data yet; asked of the atlas",
+    "check": "material.subsea-pipelines"
+   },
+   {
+    "query": "q:in:broken",
+    "evidence": "heritage",
+    "dataset": "Heritage Ship Wrecks",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons CC-BY 4.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "not checked",
+    "why": "The publisher's service didn't answer: atlas: fetch failed. Report it as not checked, not as nothing found.",
+    "count": 0
+   },
+   {
+    "query": "q:in:pipe",
+    "evidence": "community-health",
+    "dataset": "UKCS pipelines (WGS84)",
+    "publisher": "North Sea Transition Authority",
+    "licence": "NSTA Open User Licence",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "features",
+    "count": 1,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    }
+   },
+   {
+    "query": "q:in:wreck",
+    "evidence": "heritage",
+    "dataset": "Worldwide wreck locations (UK Hydrographic Office)",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons CC-BY 4.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    }
+   }
+  ],
+  "data_gaps": [
+   "Key Biodiversity Areas not checked",
+   "Heritage Ship Wrecks not checked (service failed)",
+   "Not raised as a flag, because its evidence didn't trace to anything this run found: Wreck close to the field could need a survey and avoidance zone",
+   "Not raised as a flag, because its evidence didn't trace to anything this run found: Seabird colonies on Shetland may be in spill reach"
+  ],
+  "not_raised": [
+   {
+    "risk": "Wreck close to the field could need a survey and avoidance zone",
+    "theme": "heritage",
+    "refs": [
+     "TROLDFOS (POSSIBLY) (not cited by id)"
+    ]
+   },
+   {
+    "risk": "Seabird colonies on Shetland may be in spill reach",
+    "theme": "biodiversity",
+    "refs": [
+     "Foula seabird colony (regional knowledge) (not cited by id)"
+    ]
+   }
+  ],
+  "brought_in": [
+   {
+    "atlas_id": "broken",
+    "dataset": "Heritage Ship Wrecks",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons CC-BY 4.0",
+    "topic": "heritage",
+    "for": "Shipwrecks",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "within_km": 0,
+    "not_checked": "The publisher's service didn't answer: atlas: fetch failed."
+   },
+   {
+    "atlas_id": "pipe",
+    "dataset": "UKCS pipelines (WGS84)",
+    "publisher": "North Sea Transition Authority",
+    "licence": "NSTA Open User Licence",
+    "topic": "community-health",
+    "for": "Pipelines",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "within_km": 0,
+    "count": 1
+   },
+   {
+    "atlas_id": "wreck",
+    "dataset": "Worldwide wreck locations (UK Hydrographic Office)",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons CC-BY 4.0",
+    "topic": "heritage",
+    "for": "Shipwrecks",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "within_km": 0,
+    "count": 0
+   }
+  ],
+  "model_checked": [],
+  "summary": "Rosebank screened as an offshore oil field (assumed greenfield).",
+  "checks": [
+   {
+    "id": "bio.sac",
+    "topic": "biodiversity",
+    "label": "Special Areas of Conservation",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "International sites: 10 km in UK practice (CIEEM preliminary ecological appraisal desk studies; wind and solar scoping reports)",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 50
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "UK offshore, beyond 12 nm",
+     "atlas_id": "1d6371b702df0abc",
+     "dataset": "UK offshore Marine Protected Areas (JNCC)",
+     "publisher": "Joint Nature Conservation Committee (JNCC)",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:1d6371b702df0abc|SITE_NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "UK offshore, beyond 12 nm",
+      "atlas_id": "1d6371b702df0abc",
+      "dataset": "UK offshore Marine Protected Areas (JNCC)",
+      "publisher": "Joint Nature Conservation Committee (JNCC)",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:1d6371b702df0abc|SITE_NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "EU (not UK since 2021)",
+      "atlas_id": "2764f9d94e700980",
+      "dataset": "Natura 2000: Habitats Directive Sites (pSCI, SCI or SAC)",
+      "publisher": "European Environment Agency",
+      "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:2764f9d94e700980|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "bio.spa",
+    "topic": "biodiversity",
+    "label": "Special Protection Areas (birds)",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "International sites: 10 km in UK practice; bird SPAs further for wind (functional linkage), set by the asset type later with a reason",
+    "reached_by": [
+     "flight",
+     "water"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 50
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "UK offshore, beyond 12 nm",
+     "atlas_id": "1d6371b702df0abc",
+     "dataset": "UK offshore Marine Protected Areas (JNCC)",
+     "publisher": "Joint Nature Conservation Committee (JNCC)",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:1d6371b702df0abc|SITE_NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "UK offshore, beyond 12 nm",
+      "atlas_id": "1d6371b702df0abc",
+      "dataset": "UK offshore Marine Protected Areas (JNCC)",
+      "publisher": "Joint Nature Conservation Committee (JNCC)",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:1d6371b702df0abc|SITE_NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "EU (not UK since 2021)",
+      "atlas_id": "68cb5df76ffaecad",
+      "dataset": "Natura 2000: Birds Directive Sites (SPA)",
+      "publisher": "European Environment Agency",
+      "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:68cb5df76ffaecad|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "bio.ramsar",
+    "topic": "biodiversity",
+    "label": "Ramsar sites (wetlands)",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "International sites: 10 km in UK practice (CIEEM desk studies)",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 50
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "state": "not_checked",
+    "reason": "no_source",
+    "why": "no source for this region"
+   },
+   {
+    "id": "bio.national-sites",
+    "topic": "biodiversity",
+    "label": "Nationally designated sites (SSSI and equivalents)",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "National sites (SSSI and equivalents): 2 to 5 km in UK practice",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 20
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "Europe outside the UK (CDDA)",
+     "atlas_id": "26326b863be227ce",
+     "dataset": "Nationally designated areas (CDDA)",
+     "publisher": "European Environment Agency",
+     "licence": "© European Environment Agency (EEA reuse policy: attribution)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:26326b863be227ce|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "Europe outside the UK (CDDA)",
+      "atlas_id": "26326b863be227ce",
+      "dataset": "Nationally designated areas (CDDA)",
+      "publisher": "European Environment Agency",
+      "licence": "© European Environment Agency (EEA reuse policy: attribution)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:26326b863be227ce|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "bio.marine-protected",
+    "topic": "biodiversity",
+    "label": "Marine and coastal protected areas",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "As for international sites. The UK's own marine layers (MCZ, NCMPA, NI MPAs, JNCC offshore) are open; WDPA adds sites outside the UK",
+    "reached_by": [
+     "water"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 50
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "Scotland",
+     "atlas_id": "f682edebaabd1b8b",
+     "dataset": "Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland (NatureScot)",
+     "publisher": "NatureScot",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:f682edebaabd1b8b|NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "Scotland",
+      "atlas_id": "f682edebaabd1b8b",
+      "dataset": "Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland (NatureScot)",
+      "publisher": "NatureScot",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:f682edebaabd1b8b|NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "UK offshore, beyond 12 nm",
+      "atlas_id": "1d6371b702df0abc",
+      "dataset": "UK offshore Marine Protected Areas (JNCC)",
+      "publisher": "Joint Nature Conservation Committee (JNCC)",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:1d6371b702df0abc|SITE_NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "European seas and coasts (WDPA via EMODnet)",
+      "atlas_id": "154dfce48e32f9ee",
+      "dataset": "World Database on Protected Areas (European seas and coasts, via EMODnet)",
+      "publisher": "EMODnet Human Activities (data: UNEP-WCMC and IUCN)",
+      "licence": "WDPA terms: no commercial use without a licence from UNEP-WCMC (data via EMODnet, CC-BY 4.0)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:154dfce48e32f9ee|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "supplementary": true,
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "bio.marine-mammal-areas",
+    "topic": "biodiversity",
+    "label": "Important Marine Mammal Areas",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "Wide-ranging species: underwater noise and vessel effects reach tens of kilometres",
+    "reached_by": [
+     "water"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 50
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "World",
+     "atlas_id": "f89a739e0de5befe",
+     "dataset": "IUCN Important Marine Mammal Areas",
+     "publisher": "UN Environment Programme World Conservation Monitoring Centre",
+     "licence": "IUCN Joint SSC/WCPA Marine Mammal Protected Areas Task Force: check terms before commercial use",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:f89a739e0de5befe|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "World",
+      "atlas_id": "f89a739e0de5befe",
+      "dataset": "IUCN Important Marine Mammal Areas",
+      "publisher": "UN Environment Programme World Conservation Monitoring Centre",
+      "licence": "IUCN Joint SSC/WCPA Marine Mammal Protected Areas Task Force: check terms before commercial use",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:f89a739e0de5befe|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "hazards.active-faults",
+    "topic": "hazards",
+    "label": "Active faults",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "Ground rupture on the fault itself, and shaking near it; a first look, not a seismic hazard assessment.",
+    "reached_by": [
+     "ground"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 50
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "World",
+     "atlas_id": "0b6ff37a18b1aab2",
+     "dataset": "Active Faults (GEM Global Active Faults Database)",
+     "publisher": "Global Earthquake Model Foundation",
+     "licence": "Creative Commons Attribution 4.0 International",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:0b6ff37a18b1aab2|name",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "World",
+      "atlas_id": "0b6ff37a18b1aab2",
+      "dataset": "Active Faults (GEM Global Active Faults Database)",
+      "publisher": "Global Earthquake Model Foundation",
+      "licence": "Creative Commons Attribution 4.0 International",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:0b6ff37a18b1aab2|name",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "material.marpol-special-areas",
+    "topic": "material-assets",
+    "label": "MARPOL special areas",
+    "must": false,
+    "answer": "inside",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "Rules for ships apply inside the area; distance doesn't matter",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "World",
+     "atlas_id": "751ddc65885f897d",
+     "dataset": "Special Areas under MARPOL",
+     "publisher": "UN Environment Programme World Conservation Monitoring Centre (data: IMO)",
+     "licence": "International Maritime Organization: check terms before commercial use",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:751ddc65885f897d|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "inside": true,
+    "state": "found",
+    "nearest": {
+     "name": "North West European waters",
+     "distance_km": 0,
+     "around": true
+    },
+    "sources": [
+     {
+      "region": "World",
+      "atlas_id": "751ddc65885f897d",
+      "dataset": "Special Areas under MARPOL",
+      "publisher": "UN Environment Programme World Conservation Monitoring Centre (data: IMO)",
+      "licence": "International Maritime Organization: check terms before commercial use",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:751ddc65885f897d|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "site_share": 1,
+    "features": [
+     {
+      "fid": "E1",
+      "entity": "row:material.marpol-special-areas#0",
+      "name": "North West European waters",
+      "distance_km": null,
+      "around": true,
+      "publisher": "UN Environment Programme World Conservation Monitoring Centre"
+     }
+    ]
+   },
+   {
+    "id": "material.offshore-installations",
+    "topic": "material-assets",
+    "label": "Offshore installations",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "Platforms and their 500 m safety zones, helicopter routes and decommissioning.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 20
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "European seas",
+     "atlas_id": "a38e968b2ce8d36a",
+     "dataset": "Offshore Installations (EMODnet Human Activities)",
+     "publisher": "EMODnet Human Activities",
+     "licence": "Creative Commons Attribution 4.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:a38e968b2ce8d36a|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "European seas",
+      "atlas_id": "a38e968b2ce8d36a",
+      "dataset": "Offshore Installations (EMODnet Human Activities)",
+      "publisher": "EMODnet Human Activities",
+      "licence": "Creative Commons Attribution 4.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:a38e968b2ce8d36a|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "material.offshore-wind-farms",
+    "topic": "material-assets",
+    "label": "Offshore wind farms",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "Cumulative effects and wake losses between neighbouring wind farms.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 50
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "European seas",
+     "atlas_id": "f70f5adfc354d387",
+     "dataset": "Wind Farms (Polygons) (EMODnet Human Activities)",
+     "publisher": "EMODnet Human Activities",
+     "licence": "Creative Commons Attribution 4.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:f70f5adfc354d387|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "European seas",
+      "atlas_id": "f70f5adfc354d387",
+      "dataset": "Wind Farms (Polygons) (EMODnet Human Activities)",
+      "publisher": "EMODnet Human Activities",
+      "licence": "Creative Commons Attribution 4.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:f70f5adfc354d387|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "material.wind-leases",
+    "topic": "material-assets",
+    "label": "Offshore wind leases and agreements",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "Seabed already let or agreed for wind, and its export cable routes.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 50
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "Scotland's seas",
+     "atlas_id": "4e485998501cde5f",
+     "dataset": "Offshore Wind (Crown Estate Scotland)",
+     "publisher": "Crown Estate Scotland",
+     "licence": "Open Government Licence",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:4e485998501cde5f|Property_Description",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "Scotland's seas",
+      "atlas_id": "4e485998501cde5f",
+      "dataset": "Offshore Wind (Crown Estate Scotland)",
+      "publisher": "Crown Estate Scotland",
+      "licence": "Open Government Licence",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:4e485998501cde5f|Property_Description",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "Scotland's seas",
+      "atlas_id": "d769096b70ee72bb",
+      "dataset": "ScotWind Offers (Crown Estate Scotland)",
+      "publisher": "Crown Estate Scotland",
+      "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:d769096b70ee72bb|Lead_App",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "Scotland's seas",
+      "atlas_id": "2b0ba4d2646c0a50",
+      "dataset": "INTOG Application Areas (Crown Estate Scotland)",
+      "publisher": "Crown Estate Scotland",
+      "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:2b0ba4d2646c0a50|Lead_App",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "material.cables",
+    "topic": "material-assets",
+    "label": "Subsea cables and cable agreements",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "Crossing agreements and separation distances for new cables, foundations and anchoring.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 10
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "UK waters",
+     "atlas_id": "6f36ead7970b8386",
+     "dataset": "Telecommunication Cables - UK (EMODnet Human Activities, from NSTA)",
+     "publisher": "EMODnet Human Activities",
+     "licence": "Creative Commons Attribution 4.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:6f36ead7970b8386|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "UK waters",
+      "atlas_id": "6f36ead7970b8386",
+      "dataset": "Telecommunication Cables - UK (EMODnet Human Activities, from NSTA)",
+      "publisher": "EMODnet Human Activities",
+      "licence": "Creative Commons Attribution 4.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:6f36ead7970b8386|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "Scotland's seas",
+      "atlas_id": "16a401bb82d4d010",
+      "dataset": "Cables (Crown Estate Scotland)",
+      "publisher": "Crown Estate Scotland",
+      "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:16a401bb82d4d010|Lease_Description",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "UK power cables (interconnectors)",
+      "dataset": null,
+      "publisher": null,
+      "licence": null,
+      "state": "not_checked",
+      "supplementary": true,
+      "why": "UK interconnectors outside Crown Estate agreements aren't in Tobler's data yet; asked of the atlas"
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "material.subsea-pipelines",
+    "topic": "material-assets",
+    "label": "Subsea pipelines and pipeline agreements",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "Crossing agreements and separation distances for new cables, foundations and anchoring.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 10
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "Scotland's seas",
+     "atlas_id": "c026fa004eab396c",
+     "dataset": "Pipelines (Crown Estate Scotland)",
+     "publisher": "Crown Estate Scotland",
+     "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:c026fa004eab396c|Lease_Description",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 1,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 1
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 1
+     }
+    ],
+    "on_names": {
+     "names": [
+      "Rosebank 9 inch Production flowline 1"
+     ],
+     "more": 0,
+     "unnamed": 0
+    },
+    "nearest": {
+     "name": "Rosebank 9 inch Production flowline 1",
+     "distance_km": 0,
+     "relation": "within",
+     "length_inside_km": 2
+    },
+    "state": "found",
+    "sources": [
+     {
+      "region": "Scotland's seas",
+      "atlas_id": "c026fa004eab396c",
+      "dataset": "Pipelines (Crown Estate Scotland)",
+      "publisher": "Crown Estate Scotland",
+      "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:c026fa004eab396c|Lease_Description",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "UK oil and gas pipelines",
+      "dataset": null,
+      "publisher": null,
+      "licence": null,
+      "state": "not_checked",
+      "why": "the North Sea Transition Authority's pipelines aren't in Tobler's data yet; asked of the atlas"
+     }
+    ],
+    "partly": "UK oil and gas pipelines isn't in Tobler's data yet",
+    "features": [
+     {
+      "fid": "E2",
+      "entity": "row:material.subsea-pipelines#0",
+      "name": "Rosebank 9 inch Production flowline 1",
+      "distance_km": 0,
+      "relation": "within",
+      "length_inside_km": 2,
+      "publisher": "Crown Estate Scotland"
+     }
+    ]
+   },
+   {
+    "id": "topo.water-depth",
+    "topic": "topography",
+    "label": "Water depth",
+    "must": false,
+    "answer": "value_at_site",
+    "scale": "global",
+    "state": "not_checked",
+    "reason": "failed",
+    "why": "no values returned for this place",
+    "source": {
+     "region": "World",
+     "tool": "depth",
+     "dataset": "DEM Global Mosaic (bathymetry and topography)",
+     "publisher": "NOAA National Centers for Environmental Information (NCEI)",
+     "licence": "US federal government data (NOAA NCEI): public domain in the US (inferred; not stated on the service). Built from GEBCO and other sources, which keep their own attribution",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:sea:depth"
+    }
+   },
+   {
+    "id": "context.boundaries",
+    "topic": "context",
+    "label": "National and maritime boundaries",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "global",
+    "reach_km": 0,
+    "why_reach": "Transboundary effects and permitting: another country within reach changes who must be consulted",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 100
+     },
+     {
+      "from": "inside",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "World",
+     "tool": "boundaries",
+     "dataset": "Natural Earth 1:10m countries (Tobler reference); Maritime Boundaries (v12, world, 2023)",
+     "publisher": "Natural Earth; Flanders Marine Institute (VLIZ) - Marine Regions",
+     "licence": "Public domain; CC-BY 4.0 (marineregions.org)",
+     "checked_at": "2026-12-14T06:00:00.000Z"
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": null,
+      "tool": "boundaries",
+      "dataset": "Natural Earth 1:10m countries (Tobler reference)",
+      "publisher": "Natural Earth",
+      "licence": "Public domain",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:boundaries:natural-earth-10m-countries",
+      "state": "answered"
+     },
+     {
+      "region": null,
+      "tool": "boundaries",
+      "dataset": "Maritime Boundaries (v12, world, 2023)",
+      "publisher": "Flanders Marine Institute (VLIZ) - Marine Regions",
+      "licence": "CC-BY 4.0 (marineregions.org)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:boundaries:9760b5061ea298eb",
+      "state": "answered"
+     }
+    ],
+    "features": []
+   }
+  ],
+  "checks_scale": "global",
+  "checks_merge_shapes": true,
+  "checks_version": "13",
+  "no_check_topics": [
+   "water",
+   "ground-soil",
+   "land-use",
+   "heritage",
+   "landscape-visual",
+   "community-health",
+   "air-climate",
+   "indigenous"
+  ],
+  "topic_labels": {
+   "biodiversity": "Biodiversity",
+   "water": "Water",
+   "ground-soil": "Ground and soil",
+   "land-use": "Land use",
+   "heritage": "Heritage",
+   "landscape-visual": "Landscape and visual",
+   "community-health": "Community and health",
+   "air-climate": "Air and climate",
+   "hazards": "Hazards",
+   "material-assets": "Material assets",
+   "topography": "Topography and bathymetry",
+   "context": "Context",
+   "indigenous": "Indigenous Peoples"
+  },
+  "baseline": {
+   "layers": [
+    "UK offshore Marine Protected Areas (JNCC)",
+    "Natura 2000: Habitats Directive Sites (pSCI, SCI or SAC)",
+    "Natura 2000: Birds Directive Sites (SPA)",
+    "Nationally designated areas (CDDA)",
+    "Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland (NatureScot)",
+    "World Database on Protected Areas (European seas and coasts, via EMODnet)",
+    "IUCN Important Marine Mammal Areas",
+    "Active Faults (GEM Global Active Faults Database)",
+    "Special Areas under MARPOL",
+    "Offshore Installations (EMODnet Human Activities)",
+    "Wind Farms (Polygons) (EMODnet Human Activities)",
+    "Offshore Wind (Crown Estate Scotland)",
+    "ScotWind Offers (Crown Estate Scotland)",
+    "INTOG Application Areas (Crown Estate Scotland)",
+    "Telecommunication Cables - UK (EMODnet Human Activities, from NSTA)",
+    "Cables (Crown Estate Scotland)",
+    "Pipelines (Crown Estate Scotland)"
+   ],
+   "calls": 20
+  },
+  "disclaimer": "Indicative desk screening from public data, to support early decisions. It is not legal advice, a boundary determination, an environmental or social impact assessment, or a survey, and it can miss things: \"not checked\" and \"nothing found\" are not evidence of absence. Check the sources and their licences before relying on or reusing any of it.",
+  "calls": [
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B2",
+     "place": "Area 1",
+     "theme": "biodiversity",
+     "within_km": 0,
+     "limit": 500,
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B3",
+     "place": "Area 1",
+     "theme": "biodiversity",
+     "within_km": 0,
+     "limit": 500,
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B4",
+     "place": "Area 1",
+     "theme": "biodiversity",
+     "within_km": 0,
+     "limit": 500,
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B6",
+     "place": "Area 1",
+     "theme": "biodiversity",
+     "within_km": 0,
+     "limit": 500,
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B7",
+     "place": "Area 1",
+     "theme": "biodiversity",
+     "within_km": 0,
+     "limit": 500,
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B9",
+     "place": "Area 1",
+     "theme": "material-assets",
+     "within_km": 0,
+     "limit": 500,
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B10",
+     "place": "Area 1",
+     "theme": "material-assets",
+     "within_km": 0,
+     "limit": 500,
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B11",
+     "place": "Area 1",
+     "theme": "material-assets",
+     "within_km": 0,
+     "limit": 500,
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B15",
+     "place": "Area 1",
+     "theme": "material-assets",
+     "within_km": 0,
+     "limit": 500,
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B12",
+     "place": "Area 1",
+     "theme": "material-assets",
+     "within_km": 0,
+     "limit": 500,
+     "name_field": "Property_Description",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B16",
+     "place": "Area 1",
+     "theme": "material-assets",
+     "within_km": 0,
+     "limit": 500,
+     "name_field": "Lease_Description",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B17",
+     "place": "Area 1",
+     "theme": "material-assets",
+     "within_km": 0,
+     "limit": 500,
+     "name_field": "Lease_Description",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B5",
+     "place": "Area 1",
+     "theme": "biodiversity",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "PA_CODE"
+     ],
+     "name_field": "NAME",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B8",
+     "place": "Area 1",
+     "theme": "hazards",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "slip_type"
+     ],
+     "name_field": "name",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B13",
+     "place": "Area 1",
+     "theme": "material-assets",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "Technology"
+     ],
+     "name_field": "Lead_App",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B14",
+     "place": "Area 1",
+     "theme": "material-assets",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "Technology"
+     ],
+     "name_field": "Lead_App",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B1",
+     "place": "Area 1",
+     "theme": "biodiversity",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "SITE_CODE",
+      "SITE_STATU"
+     ],
+     "name_field": "SITE_NAME",
+     "filter": {
+      "field": "SITE_STATU",
+      "values": [
+       "SAC",
+       "SPA",
+       "MCZ - Secretary of State",
+       "NCMPA",
+       "HPMA (MCZ)",
+       "MPA"
+      ]
+     },
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B20",
+     "place": "Area 1",
+     "theme": "heritage",
+     "within_km": 0,
+     "limit": 500
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B18",
+     "place": "Area 1",
+     "theme": "community-health",
+     "within_km": 0,
+     "limit": 500
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B19",
+     "place": "Area 1",
+     "theme": "heritage",
+     "within_km": 0,
+     "limit": 500
+    },
+    "ms": 0
+   }
+  ],
+  "usage": {
+   "input_tokens": 2000,
+   "output_tokens": 400
+  },
+  "assessments": []
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -4.042220586575583,
+       60.93509656393664
+      ],
+      [
+       -3.857779413424417,
+       60.93509656393664
+      ],
+      [
+       -3.8575190846468,
+       61.02483989019778
+      ],
+      [
+       -4.042480915353201,
+       61.02483989019778
+      ],
+      [
+       -4.042220586575583,
+       60.93509656393664
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "site",
+    "name": "Area 1",
+    "run": "R2"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -15,
+       48
+      ],
+      [
+       10,
+       48
+      ],
+      [
+       10,
+       64
+      ],
+      [
+       -15,
+       64
+      ],
+      [
+       -15,
+       48
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E1",
+    "run": "R2",
+    "name": "North West European waters",
+    "type": "Special Areas under MARPOL",
+    "theme": "material-assets",
+    "distance_km": 0,
+    "band": "around the site",
+    "area_km2": 2723682,
+    "surrounds": true,
+    "dataset": "Special Areas under MARPOL",
+    "publisher": "UN Environment Programme World Conservation Monitoring Centre (data: IMO)",
+    "licence": "International Maritime Organization: check terms before commercial use",
+    "queries": [
+     "q:751ddc65885f897d|"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "details": {
+     "name": "North West European waters"
+    },
+    "entities": [
+     "row:material.marpol-special-areas#0"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -3.95,
+      60.98
+     ],
+     [
+      -3.9499999999999935,
+      60.9979486607366
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E2",
+    "run": "R2",
+    "name": "Rosebank 9 inch Production flowline 1",
+    "type": "Pipelines (Crown Estate Scotland)",
+    "theme": "material-assets",
+    "distance_km": 0,
+    "band": "on site",
+    "relation": "within",
+    "length_inside_km": 2,
+    "area_km2": null,
+    "dataset": "Pipelines (Crown Estate Scotland)",
+    "publisher": "Crown Estate Scotland",
+    "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+    "queries": [
+     "q:c026fa004eab396c|Lease_Description"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "details": {
+     "PIPE_NAME": "Rosebank 9 inch Production flowline 1"
+    },
+    "entities": [
+     "row:material.subsea-pipelines#0"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -3.95,
+      60.98
+     ],
+     [
+      -3.9499999999999935,
+      60.9979486607366
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E3",
+    "run": "R2",
+    "name": "Rosebank 9 inch Production flowline 1",
+    "type": "UKCS pipelines (WGS84)",
+    "theme": "community-health",
+    "unnamed": true,
+    "distance_km": 0,
+    "band": "on site",
+    "relation": "within",
+    "length_inside_km": 2,
+    "area_km2": null,
+    "dataset": "UKCS pipelines (WGS84)",
+    "publisher": "North Sea Transition Authority",
+    "licence": "NSTA Open User Licence",
+    "queries": [
+     "q:in:pipe"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "details": {
+     "PIPE_NAME": "Rosebank 9 inch Production flowline 1"
+    }
+   }
+  }
+ ]
+}

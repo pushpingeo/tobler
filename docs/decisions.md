@@ -27,6 +27,27 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   `docs/decisions-archive.md` unchanged.
 - **Tested:** `npm test`; `browser-help` and `browser-checks-view`. Nothing here can change an answer.
 
+## 14 Dec 2026 (~08:30): golden records (H13), before the ntrrun.js split
+
+- **What:** `test/golden.test.mjs` runs five whole runs and compares each record, deep, with
+  `test/fixtures/golden/<name>.json`: a screen (the Rosebank-like field, three layers brought in, one failing), the
+  same inside the area only, a solar screen with the analyst off, the contamination desk study, and the developable
+  area (a budget, through `createScreening`). In `npm test` after `ntrrun.test.mjs`.
+- **Fixed inputs:** `test/runfakes.mjs`, the run tests' fake atlas, scripted model and sites, **copied and frozen**
+  (not shared with `ntrrun.test.mjs`), so a golden's inputs can't move when the run tests' fakes do. A fixed clock
+  for the whole process (`Date` replaced before anything loads): every stamp is 2026-12-14T06:00Z and every tool's
+  `ms` is 0. Nothing random reaches a record (checked).
+- **Comparison:** keys, strings and array order exact; numbers to 1e-9 relative, so another Node build's last float
+  bit can't fail it. A failure names the first path that differs, with both values. The comparer is proved on
+  broken input first; the screen is run twice in one process to catch cache-order effects; passes under other time
+  zones and locales.
+- **Proved to catch:** the adjacent distance moved 50 → 200 m (study, `$.features[2].properties.relation`) and a
+  one-word change to the analyst-off summary, each reverted.
+- **Rule:** `UPDATE_GOLDENS=1 node test/golden.test.mjs` only for a change meant to change records, with the diff
+  read and the reason in the commit. Never to make a refactor pass. About 520 KB of fixtures.
+- **Not covered:** re-assess, the offer, a run with the person's own reach overrides, the page's and MCP's copies of
+  the record (share link, report); the split's later steps may want a re-assess golden.
+
 ## 14 Dec 2026 (~07:45): F91, a document's UTM zone is read as UTM, and a named grid must fit the numbers
 
 - **The fault (architect, 13 Dec night; reproduced 14 Dec):** `crsFor` in `js/docread.js` matched "wgs 84" before

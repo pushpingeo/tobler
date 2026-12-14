@@ -1,0 +1,3860 @@
+{
+ "type": "FeatureCollection",
+ "tobler_run": {
+  "schema": "tobler-run/3",
+  "id": "R1",
+  "kind": "developable-area",
+  "skill": {
+   "name": "developable-area",
+   "version": "0.4-draft"
+  },
+  "model": "",
+  "study": {
+   "id": "developable-area",
+   "label": "Developable area",
+   "groups": [
+    {
+     "id": "hard",
+     "label": "Can't build",
+     "checks": [
+      "bio.sac",
+      "bio.spa",
+      "bio.ramsar",
+      "bio.national-sites",
+      "heritage.scheduled-monuments",
+      "heritage.world-heritage",
+      "bio.ancient-woodland",
+      "water.water-bodies",
+      "material.buildings",
+      "material.main-roads",
+      "material.railways"
+     ]
+    },
+    {
+     "id": "buffer",
+     "label": "Keep clear",
+     "checks": [
+      "water.watercourses",
+      "material.power-lines",
+      "material.pipelines",
+      "community.homes",
+      "heritage.listed-buildings"
+     ]
+    },
+    {
+     "id": "avoid",
+     "label": "Avoided by default",
+     "checks": [
+      "water.flood-zones"
+     ]
+    },
+    {
+     "id": "soft",
+     "label": "Soft constraints",
+     "checks": [
+      "water.flood-zones",
+      "water.surface-water",
+      "land.farmland-grade",
+      "ground.peat"
+     ]
+    }
+   ],
+   "full_study_adds": []
+  },
+  "budget": {
+   "asset_type": "solar",
+   "asset_label": "solar farm",
+   "asset_assumed": false,
+   "changes": [],
+   "gross_ha": 100,
+   "rows": [
+    {
+     "id": "nature-sites",
+     "label": "Statutory nature sites",
+     "kind": "hard",
+     "topic": "biodiversity",
+     "buffer_m": 0,
+     "reason": "Designated for nature (SAC, SPA, Ramsar, SSSI or ASSI): building inside is very unlikely to be consented.",
+     "state": "found",
+     "count": 1,
+     "ha": 20,
+     "share": 0.2,
+     "source": [
+      {
+       "dataset": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+       "publisher": "Natural England",
+       "licence": "Open Government Licence v3.0",
+       "checked_at": "2026-12-14T06:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "id": "monuments",
+     "label": "Scheduled monuments",
+     "kind": "hard",
+     "topic": "heritage",
+     "buffer_m": 0,
+     "reason": "Works on a scheduled monument need consent, rarely given.",
+     "state": "none",
+     "count": 0,
+     "ha": 0,
+     "share": 0,
+     "source": []
+    },
+    {
+     "id": "world-heritage",
+     "label": "World Heritage Sites",
+     "kind": "hard",
+     "topic": "heritage",
+     "buffer_m": 0,
+     "reason": "The inscribed property itself.",
+     "state": "none",
+     "count": 0,
+     "ha": 0,
+     "share": 0,
+     "source": []
+    },
+    {
+     "id": "ancient-woodland",
+     "label": "Ancient woodland",
+     "kind": "hard",
+     "topic": "biodiversity",
+     "buffer_m": 15,
+     "reason": "Irreplaceable habitat. Natural England and the Forestry Commission's standing advice is a buffer of at least 15 m, more where effects such as air pollution reach further.",
+     "state": "none",
+     "count": 0,
+     "ha": 0,
+     "share": 0,
+     "source": [],
+     "distance": {
+      "basis": "gov",
+      "as_published": "a buffer of at least 15 m, more where effects reach further",
+      "title": "Ancient woodland, ancient trees and veteran trees: advice for making planning decisions",
+      "publisher": "Natural England and Forestry Commission",
+      "url": "https://www.gov.uk/guidance/ancient-woodland-ancient-trees-and-veteran-trees-advice-for-making-planning-decisions",
+      "row": "england.ancient-woodland"
+     }
+    },
+    {
+     "id": "water-bodies",
+     "label": "Open water",
+     "kind": "hard",
+     "topic": "water",
+     "buffer_m": 0,
+     "reason": "Lakes, ponds and reservoirs on the site.",
+     "state": "found",
+     "count": 1,
+     "ha": 0,
+     "share": 0,
+     "source": [
+      {
+       "dataset": "OpenStreetMap: water bodies (completeness varies)",
+       "publisher": "OpenStreetMap contributors",
+       "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+       "checked_at": "2026-12-14T06:00:00.000Z"
+      }
+     ],
+     "centre_only": 1
+    },
+    {
+     "id": "buildings",
+     "label": "Existing buildings",
+     "kind": "hard",
+     "topic": "material-assets",
+     "buffer_m": 0,
+     "reason": "Already built on. Leave out if they're to be cleared.",
+     "state": "found",
+     "count": 1,
+     "ha": 1,
+     "share": 0.01,
+     "source": [
+      {
+       "dataset": "OpenStreetMap: buildings (completeness varies)",
+       "publisher": "OpenStreetMap contributors",
+       "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+       "checked_at": "2026-12-14T06:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "id": "roads-rail",
+     "label": "Main roads and railways",
+     "kind": "hard",
+     "topic": "material-assets",
+     "buffer_m": 15,
+     "reason": "The corridor and a margin, from the centre line. Minor roads aren't in the data.",
+     "state": "none",
+     "count": 0,
+     "ha": 0,
+     "share": 0,
+     "source": [],
+     "partly": "The B road layer isn't in Tobler's data yet",
+     "distance": {
+      "basis": "first cut"
+     }
+    },
+    {
+     "id": "watercourses",
+     "label": "Watercourses",
+     "kind": "buffer",
+     "topic": "water",
+     "buffer_m": 8,
+     "reason": "Work within 8 m of a main river (16 m if tidal) needs a flood risk activity permit. OpenStreetMap doesn't say which streams are main rivers or tidal, so every watercourse gets 8 m. A permit trigger, not a ban.",
+     "state": "none",
+     "count": 0,
+     "ha": 0,
+     "share": 0,
+     "source": [],
+     "distance": {
+      "basis": "reg",
+      "as_published": "8 m from a main river (16 m if tidal)",
+      "title": "Flood risk activities: environmental permits; Environmental Permitting Regulations 2016, Schedule 25",
+      "publisher": "Environment Agency; legislation.gov.uk",
+      "url": "https://www.gov.uk/guidance/flood-risk-activities-environmental-permits",
+      "row": "england-wales.watercourses"
+     }
+    },
+    {
+     "id": "power-lines",
+     "label": "Overhead power lines",
+     "kind": "buffer",
+     "topic": "material-assets",
+     "buffer_m": 30,
+     "reason": "A first-cut easement each side; the operator sets the real distance by voltage.",
+     "state": "found",
+     "count": 1,
+     "ha": 6,
+     "share": 0.06,
+     "source": [
+      {
+       "dataset": "OpenStreetMap: power lines (completeness varies)",
+       "publisher": "OpenStreetMap contributors",
+       "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+       "checked_at": "2026-12-14T06:00:00.000Z"
+      }
+     ],
+     "distance": {
+      "basis": "first cut"
+     }
+    },
+    {
+     "id": "pipelines",
+     "label": "Pipelines",
+     "kind": "buffer",
+     "topic": "material-assets",
+     "buffer_m": 10,
+     "reason": "A first-cut easement each side; the operator sets the real distance, and HSE's consultation zones round major pipelines aren't open data.",
+     "state": "none",
+     "count": 0,
+     "ha": 0,
+     "share": 0,
+     "source": [],
+     "distance": {
+      "basis": "first cut"
+     }
+    },
+    {
+     "id": "homes",
+     "label": "Residential land",
+     "kind": "buffer",
+     "topic": "community-health",
+     "buffer_m": 50,
+     "reason": "A rule of thumb for amenity (noise, glare, outlook, fire risk), not a policy distance. Residential land, gardens included.",
+     "state": "found",
+     "count": 1,
+     "ha": 1.4,
+     "share": 0.014,
+     "source": [
+      {
+       "dataset": "OpenStreetMap: residential land (completeness varies)",
+       "publisher": "OpenStreetMap contributors",
+       "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+       "checked_at": "2026-12-14T06:00:00.000Z"
+      }
+     ],
+     "distance": {
+      "basis": "first cut"
+     }
+    },
+    {
+     "id": "listed-buildings",
+     "label": "Listed buildings",
+     "kind": "buffer",
+     "topic": "heritage",
+     "buffer_m": 50,
+     "reason": "A rough allowance for setting; setting is a heritage specialist's judgement, not a distance.",
+     "state": "none",
+     "count": 0,
+     "ha": 0,
+     "share": 0,
+     "source": [],
+     "distance": {
+      "basis": "first cut"
+     }
+    },
+    {
+     "id": "flood-zone-3",
+     "label": "Flood Zone 3",
+     "kind": "avoid",
+     "topic": "water",
+     "buffer_m": 0,
+     "reason": "Highest flood probability: the sequential and exception tests apply. Solar can sometimes go here on raised panels.",
+     "state": "found",
+     "count": 1,
+     "ha": 14.77,
+     "share": 0.1477,
+     "source": [
+      {
+       "dataset": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+       "publisher": "Environment Agency",
+       "licence": "Open Government Licence v3.0",
+       "checked_at": "2026-12-14T06:00:00.000Z"
+      }
+     ]
+    }
+   ],
+   "net_ha": 56.83,
+   "net_share": 0.5683,
+   "soft": [
+    {
+     "id": "flood-zone-2",
+     "label": "Flood Zone 2",
+     "kind": "soft",
+     "topic": "water",
+     "buffer_m": 0,
+     "reason": "Medium flood probability: usable, with a flood risk assessment.",
+     "state": "found",
+     "count": 1,
+     "ha": 14.4,
+     "share": 0.144,
+     "source": [
+      {
+       "dataset": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+       "publisher": "Environment Agency",
+       "licence": "Open Government Licence v3.0",
+       "checked_at": "2026-12-14T06:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "id": "surface-water",
+     "label": "Surface water flooding",
+     "kind": "soft",
+     "topic": "water",
+     "buffer_m": 0,
+     "reason": "Ponding after heavy rain: drainage design, not usually a bar.",
+     "state": "none",
+     "count": 0,
+     "ha": 0,
+     "share": 0,
+     "source": []
+    },
+    {
+     "id": "bmv-farmland",
+     "label": "Best and most versatile farmland",
+     "kind": "soft",
+     "topic": "land-use",
+     "buffer_m": 0,
+     "reason": "Grades 1, 2 and 3a (Scotland 1 to 3.1): planning policy steers solar and other development away from it.",
+     "state": "found",
+     "count": 1,
+     "ha": 42.43,
+     "share": 0.4243,
+     "source": [
+      {
+       "dataset": "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+       "publisher": "Natural England",
+       "licence": "Open Government Licence v3.0",
+       "checked_at": "2026-12-14T06:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "id": "grade-3-unsplit",
+     "label": "Grade 3 farmland, not split into 3a and 3b",
+     "kind": "soft",
+     "topic": "land-use",
+     "buffer_m": 0,
+     "reason": "May be best and most versatile: only a field survey says whether it's 3a or 3b.",
+     "state": "none",
+     "count": 0,
+     "ha": 0,
+     "share": 0,
+     "source": []
+    },
+    {
+     "id": "peat",
+     "label": "Peat and carbon-rich soils",
+     "kind": "soft",
+     "topic": "ground-soil",
+     "buffer_m": 0,
+     "reason": "Disturbing peat releases carbon and needs a peat management plan.",
+     "state": "none",
+     "count": 0,
+     "ha": 0,
+     "share": 0,
+     "source": []
+    },
+    {
+     "id": "slope",
+     "label": "Steep ground",
+     "kind": "soft",
+     "topic": null,
+     "buffer_m": 0,
+     "reason": "",
+     "state": "not_checked",
+     "why": "Tobler can't read slope across an area yet",
+     "count": 0,
+     "ha": 0,
+     "share": 0
+    }
+   ],
+   "soft_ha": 56.83,
+   "clear_ha": 0,
+   "method": "Features buffered on the WGS 84 ellipsoid, then overlaid in a Lambert azimuthal equal-area projection on the ellipsoid, centred on the site. Deductions in order, each taking only what's still left, so overlaps count once against the first. Soft constraints measured on what's left, not taken off. Coordinates WGS84 (EPSG:4326).",
+   "net_bound": "at_most",
+   "net_open": [
+    {
+     "id": "roads-rail",
+     "label": "Main roads and railways",
+     "partly": true
+    }
+   ]
+  },
+  "industry": "energy",
+  "screen_config": {
+   "id": "default",
+   "version": "13.?.2-f70e62bd"
+  },
+  "decision": null,
+  "started_at": "2026-12-14T06:00:00.000Z",
+  "finished_at": "2026-12-14T06:00:00.000Z",
+  "site": {
+   "name": "Home Farm",
+   "how_found": "drawn on the map by the person",
+   "confidence": "drawn",
+   "anchor_source": null,
+   "footprint": "screened on the area itself",
+   "role": "footprint",
+   "role_why": "drawn on the map",
+   "area_km2": 1,
+   "setting": "onshore",
+   "summary": "1 km², in United Kingdom, 38.4 km from the coast, nearest town Bishopthorpe, 2.5 km",
+   "nearest_town": {
+    "name": "Bishopthorpe",
+    "country": "United Kingdom",
+    "distance_km": 2.5,
+    "from": "centre",
+    "source": "GeoNames (geonames.org, CC BY 4.0), places of 1,000 people or more"
+   },
+   "asset_type": "solar",
+   "asset_label": "solar farm",
+   "asset_assumed": false,
+   "stage": "",
+   "capacity_mw": null,
+   "tip_height_m": null
+  },
+  "extent": "around",
+  "reach": {
+   "scale": "local",
+   "scale_why": "each check looks only as far as its largest buffer for a solar farm: a feature further out can't touch the site",
+   "asset": {
+    "id": "solar",
+    "label": "solar farm",
+    "row": true
+   },
+   "footprint_km": 0.1,
+   "furthest_km": 0.05,
+   "ladder": [],
+   "range": "8 m to 50 m, by check",
+   "changes": [],
+   "set_by": "default"
+  },
+  "fetched_to_km": 0.05,
+  "assessed_within_km": 0.05,
+  "presentation_crs": {
+   "chosen_by": "js/presentation.js",
+   "grids_version": null,
+   "kind": "utm",
+   "code": 32630,
+   "epsg": "EPSG:32630",
+   "name": "WGS 84 / UTM zone 30N",
+   "zone": 30,
+   "hemisphere": "N",
+   "zone_share": 1,
+   "base": {
+    "code": 4326,
+    "name": "WGS 84"
+   },
+   "region": null,
+   "axis_units": "metre",
+   "operation": {
+    "kind": "conversion",
+    "name": "Universal Transverse Mercator",
+    "note": "A conversion on one datum (WGS 84): nothing to choose and no accuracy lost."
+   },
+   "accuracy_m": 0,
+   "registry_checked": true,
+   "frame": {
+    "wgs84": "WGS 84 (EPSG:4326) is a datum ensemble, good to about 2 m. Sources published in ETRS89 (about 0.9 m from WGS 84 today), GDA2020 (about 0.5 m), GDA94 (about 1.8 m) or NAD83 (1.5 to 2 m) are taken as WGS 84 at that level, and EPSG's stated accuracies for operations \"to WGS 84\" already include that assumption.",
+    "epochs": "Positions aren't tagged with an epoch.",
+    "dimensions": "2D: heights aren't transformed."
+   },
+   "why": "The grid table (catalogue/grids.json) wasn't loaded, so no national grid could be chosen; shown in WGS 84 / UTM."
+  },
+  "measure": {
+   "id": "wgs84-karney",
+   "ellipsoid": "WGS 84 (a = 6,378,137 m, 1/f = 298.257223563)",
+   "engine": "GeographicLib 2.2.0 (Karney's geodesic algorithms)",
+   "edges": "geodesic"
+  },
+  "relation_accuracy": {
+   "site_m": 2,
+   "site_basis": "not stated: Tobler's default",
+   "layer_default_m": 5,
+   "typical_within_m": 5.4,
+   "rule": "on the edge, not on the site, when a feature lies only within the two sources' combined accuracy (√(site² + layer²)) of the edge, either side"
+  },
+  "positions": {
+   "by_status": {
+    "publisher's server": 13,
+    "declared WGS 84": 8
+   },
+   "operations": [],
+   "layers": 21
+  },
+  "method": "Distances along geodesics on the WGS 84 ellipsoid from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326). A feature that lies only within about 6 m of the site's edge, either side, is reported as along the site boundary (not clear whether on the site), not as on it or next to it: the positional accuracy of the site (2 m, not stated: Tobler's default) and of each layer (5 m where it states none), combined as √(a² + b²) (5.4 m). Layer positions: 8 published in WGS 84 (not checked by Tobler); 13 as the publisher's server converted them (not checked by Tobler).",
+  "flags": [],
+  "checked": [
+   {
+    "query": "q:4d20427c9827e672|NAME",
+    "evidence": "biodiversity",
+    "dataset": "Ancient Woodland, England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "bio.ancient-woodland"
+   },
+   {
+    "query": "q:5ffe9c81924b8082|",
+    "evidence": "water",
+    "dataset": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "features",
+    "count": 2,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "water.flood-zones"
+   },
+   {
+    "query": "q:41de546bf15fc7fa|",
+    "evidence": "water",
+    "dataset": "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+    "publisher": "Environment Agency",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "water.surface-water"
+   },
+   {
+    "query": "q:13092572fa28c747|",
+    "evidence": "land-use",
+    "dataset": "Provisional Agricultural Land Classification, England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "land.farmland-grade"
+   },
+   {
+    "query": "q:9c44057149e34495|",
+    "evidence": "ground-soil",
+    "dataset": "Peaty soil extent, England (Natural England, England Peat Map)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "ground.peat"
+   },
+   {
+    "query": "q:a9cad137cd6e2466|SAC_NAME",
+    "evidence": "biodiversity",
+    "dataset": "Special Areas of Conservation (SAC), England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "bio.sac"
+   },
+   {
+    "query": "q:8b28077c10e3e057|SPA_NAME",
+    "evidence": "biodiversity",
+    "dataset": "Special Protection Areas (SPA), England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "bio.spa"
+   },
+   {
+    "query": "q:fc67624f3bd09663|NAME",
+    "evidence": "biodiversity",
+    "dataset": "Ramsar sites (wetlands of international importance), England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "bio.ramsar"
+   },
+   {
+    "query": "q:0c53cecc65701f0c|NAME",
+    "evidence": "biodiversity",
+    "dataset": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "features",
+    "count": 1,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "bio.national-sites"
+   },
+   {
+    "query": "q:3ab45d9b3f6c7b62|Name",
+    "evidence": "heritage",
+    "dataset": "Scheduled Monuments, England (Historic England)",
+    "publisher": "Historic England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "heritage.scheduled-monuments"
+   },
+   {
+    "query": "q:88dd85f584df67eb|Name",
+    "evidence": "heritage",
+    "dataset": "World Heritage Sites, England (Historic England)",
+    "publisher": "Historic England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "heritage.world-heritage"
+   },
+   {
+    "query": "q:5e7c583217c03078|",
+    "evidence": "land-use",
+    "dataset": "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "features",
+    "count": 1,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "land.farmland-grade"
+   },
+   {
+    "query": "q:983f6d4fe0ad19b7|Name",
+    "evidence": "heritage",
+    "dataset": "Listed Buildings, England (Historic England)",
+    "publisher": "Historic England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "heritage.listed-buildings"
+   },
+   {
+    "evidence": "homes",
+    "dataset": "OpenStreetMap: residential land (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "features",
+    "count": 1,
+    "within_km": 0.05,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "community.homes",
+    "query": "q:osm:homes"
+   },
+   {
+    "evidence": "power line",
+    "dataset": "OpenStreetMap: power lines (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "features",
+    "count": 1,
+    "within_km": 0.03,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "material.power-lines",
+    "query": "q:osm:power line"
+   },
+   {
+    "evidence": "pipeline",
+    "dataset": "OpenStreetMap: pipelines (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "none found",
+    "count": 0,
+    "within_km": 0.01,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "material.pipelines",
+    "query": "q:osm:pipeline"
+   },
+   {
+    "evidence": "main road",
+    "dataset": "OpenStreetMap: main roads (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "none found",
+    "count": 0,
+    "within_km": 0.015,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "material.main-roads",
+    "query": "q:osm:main road"
+   },
+   {
+    "evidence": "b road",
+    "dataset": "OpenStreetMap: b road",
+    "publisher": "OpenStreetMap contributors",
+    "result": "not checked",
+    "why": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+    "check": "material.main-roads",
+    "query": "q:osm:b road"
+   },
+   {
+    "evidence": "railway",
+    "dataset": "OpenStreetMap: railways (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "none found",
+    "count": 0,
+    "within_km": 0.015,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "material.railways",
+    "query": "q:osm:railway"
+   },
+   {
+    "evidence": "building",
+    "dataset": "OpenStreetMap: buildings (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "features",
+    "count": 1,
+    "within_km": 0,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "material.buildings",
+    "query": "q:osm:building"
+   },
+   {
+    "evidence": "water body",
+    "dataset": "OpenStreetMap: water bodies (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "features",
+    "count": 1,
+    "within_km": 0,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "water.water-bodies",
+    "query": "q:osm:water body"
+   },
+   {
+    "evidence": "watercourse",
+    "dataset": "OpenStreetMap: rivers, streams and ditches (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "none found",
+    "count": 0,
+    "within_km": 0.008,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "water.watercourses",
+    "query": "q:osm:watercourse"
+   }
+  ],
+  "data_gaps": [],
+  "model_checked": [],
+  "summary": "Net developable area for a solar farm: at most 56.8 ha of 100 ha gross. 1 of 13 deductions wasn't fully checked (main roads and railways, partly checked), so the real figure could be lower. The biggest deduction is statutory nature sites (20.0 ha). 56.8 ha of what's left is under soft constraints (flood zone 2, best and most versatile farmland). Also not checked: steep ground.",
+  "checks": [
+   {
+    "id": "bio.sac",
+    "topic": "biodiversity",
+    "label": "Special Areas of Conservation",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "International sites: 10 km in UK practice (CIEEM preliminary ecological appraisal desk studies; wind and solar scoping reports)",
+    "reach_from": "skill",
+    "reach_default_km": 2,
+    "reach_note": "International sites: 10 km in UK practice (CIEEM preliminary ecological appraisal desk studies; wind and solar scoping reports)",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 2
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "a9cad137cd6e2466",
+     "dataset": "Special Areas of Conservation (SAC), England (Natural England)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:a9cad137cd6e2466|SAC_NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "a9cad137cd6e2466",
+      "dataset": "Special Areas of Conservation (SAC), England (Natural England)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:a9cad137cd6e2466|SAC_NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "bio.spa",
+    "topic": "biodiversity",
+    "label": "Special Protection Areas (birds)",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "International sites: 10 km in UK practice; bird SPAs further for wind (functional linkage), set by the asset type later with a reason",
+    "reached_by": [
+     "flight",
+     "water"
+    ],
+    "reach_from": "skill",
+    "reach_default_km": 2,
+    "reach_note": "International sites: 10 km in UK practice; bird SPAs further for wind (functional linkage), set by the asset type later with a reason",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 2
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "8b28077c10e3e057",
+     "dataset": "Special Protection Areas (SPA), England (Natural England)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:8b28077c10e3e057|SPA_NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "8b28077c10e3e057",
+      "dataset": "Special Protection Areas (SPA), England (Natural England)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:8b28077c10e3e057|SPA_NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "bio.ramsar",
+    "topic": "biodiversity",
+    "label": "Ramsar sites (wetlands)",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "International sites: 10 km in UK practice (CIEEM desk studies)",
+    "reach_from": "skill",
+    "reach_default_km": 2,
+    "reach_note": "International sites: 10 km in UK practice (CIEEM desk studies)",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 2
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "fc67624f3bd09663",
+     "dataset": "Ramsar sites (wetlands of international importance), England (Natural England)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:fc67624f3bd09663|NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "fc67624f3bd09663",
+      "dataset": "Ramsar sites (wetlands of international importance), England (Natural England)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:fc67624f3bd09663|NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "bio.national-sites",
+    "topic": "biodiversity",
+    "label": "Nationally designated sites (SSSI and equivalents)",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "National sites (SSSI and equivalents): 2 to 5 km in UK practice",
+    "reach_from": "skill",
+    "reach_default_km": 2,
+    "reach_note": "National sites (SSSI and equivalents): 2 to 5 km in UK practice",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 2
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "0c53cecc65701f0c",
+     "dataset": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:0c53cecc65701f0c|NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 1,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 1
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 1
+     }
+    ],
+    "on_names": {
+     "names": [
+      "Ings Meadow SSSI"
+     ],
+     "more": 0,
+     "unnamed": 0
+    },
+    "nearest": {
+     "name": "Ings Meadow SSSI",
+     "distance_km": 0,
+     "relation": "crosses",
+     "site_share": 0.2
+    },
+    "state": "found",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "0c53cecc65701f0c",
+      "dataset": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:0c53cecc65701f0c|NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": [
+     {
+      "fid": "E2",
+      "entity": "row:bio.national-sites#0",
+      "name": "Ings Meadow SSSI",
+      "distance_km": 0,
+      "relation": "crosses",
+      "site_share": 0.2,
+      "publisher": "Natural England"
+     }
+    ]
+   },
+   {
+    "id": "bio.ancient-woodland",
+    "topic": "biodiversity",
+    "label": "Ancient woodland",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.015,
+    "why_reach": "Irreplaceable habitat: 1 km in CIEEM practice for ancient woodland and priority habitats",
+    "reach_from": "skill",
+    "reach_default_km": 0.5,
+    "reach_note": "Irreplaceable habitat: 1 km in CIEEM practice for ancient woodland and priority habitats",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     },
+     {
+      "from": "skill",
+      "km": 0.015
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "4d20427c9827e672",
+     "dataset": "Ancient Woodland, England (Natural England)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:4d20427c9827e672|NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.015,
+      "label": "0–15 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.015,
+      "label": "0–49 ft",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "4d20427c9827e672",
+      "dataset": "Ancient Woodland, England (Natural England)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:4d20427c9827e672|NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "community.homes",
+    "topic": "community-health",
+    "label": "Residential land (OpenStreetMap)",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.05,
+    "why_reach": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "caveat": "This isn't a check for homes: farmhouses and cottages often aren't mapped as residential land.",
+    "reached_by": [
+     "sight",
+     "road"
+    ],
+    "reach_from": "skill",
+    "reach_default_km": 0.5,
+    "reach_note": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     },
+     {
+      "from": "skill",
+      "km": 0.05
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: residential land (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:homes",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.05,
+      "label": "0–50 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.05,
+      "label": "0–160 ft",
+      "count": 0
+     }
+    ],
+    "state": "found",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: residential land (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:homes",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     }
+    ],
+    "presence": [
+     {
+      "name": "Residential land in OpenStreetMap",
+      "why": "is mapped as patches",
+      "dataset": "OpenStreetMap: residential land (completeness varies)",
+      "layer": "osm:homes",
+      "on_site": false,
+      "off_site": true,
+      "nearest_km": 0.02,
+      "bands": [
+       {
+        "from_km": 0,
+        "to_km": 0.05,
+        "label": "0–50 m"
+       }
+      ],
+      "bands_imperial": [
+       {
+        "from_km": 0,
+        "to_km": 0.05,
+        "label": "0–160 ft"
+       }
+      ],
+      "bands_of": 1,
+      "precision_m": 50
+     }
+    ],
+    "features": [
+     {
+      "fid": "E4",
+      "entity": "e:osm:homes|way/4",
+      "name": "Residential land in OpenStreetMap",
+      "distance_km": 0.02,
+      "relation": "adjacent",
+      "precision_m": 50,
+      "publisher": "World",
+      "network": true
+     }
+    ]
+   },
+   {
+    "id": "material.power-lines",
+    "topic": "material-assets",
+    "label": "Overhead power lines",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.03,
+    "why_reach": "Clearance and easements along the line, and the grid connection; most matter where they cross or skirt the site. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reach_from": "skill",
+    "reach_default_km": 0.5,
+    "reach_note": "Clearance and easements along the line, and the grid connection; most matter where they cross or skirt the site. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     },
+     {
+      "from": "skill",
+      "km": 0.03
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: power lines (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:power line",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 1,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 1
+     },
+     {
+      "from_km": 0,
+      "to_km": 0.03,
+      "label": "0–30 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 1
+     },
+     {
+      "from_km": 0,
+      "to_km": 0.03,
+      "label": "0–98 ft",
+      "count": 0
+     }
+    ],
+    "on_names": {
+     "names": [],
+     "more": 0,
+     "unnamed": 1
+    },
+    "nearest": {
+     "name": "Power line (132 kV)",
+     "distance_km": 0,
+     "relation": "crosses",
+     "length_inside_km": 1,
+     "precision_m": 50
+    },
+    "state": "found",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: power lines (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:power line",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     }
+    ],
+    "features": [
+     {
+      "fid": "E5",
+      "entity": "e:osm:power line|way/1",
+      "part_fids": [
+       "E6"
+      ],
+      "name": "Power line (132 kV)",
+      "distance_km": 0,
+      "relation": "crosses",
+      "length_inside_km": 1,
+      "precision_m": 50,
+      "publisher": "World"
+     }
+    ]
+   },
+   {
+    "id": "material.pipelines",
+    "topic": "material-assets",
+    "label": "Pipelines",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.01,
+    "why_reach": "Easements and the consultation zones round major hazard pipelines, typically a few hundred metres. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reach_from": "skill",
+    "reach_default_km": 0.5,
+    "reach_note": "Easements and the consultation zones round major hazard pipelines, typically a few hundred metres. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     },
+     {
+      "from": "skill",
+      "km": 0.01
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: pipelines (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:pipeline",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.01,
+      "label": "0–10 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.01,
+      "label": "0–33 ft",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: pipelines (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:pipeline",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "material.main-roads",
+    "topic": "material-assets",
+    "label": "Main roads",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.015,
+    "why_reach": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reached_by": [
+     "road"
+    ],
+    "reach_from": "skill",
+    "reach_default_km": 0.5,
+    "reach_note": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     },
+     {
+      "from": "skill",
+      "km": 0.015
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: main roads (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:main road",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.015,
+      "label": "0–15 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.015,
+      "label": "0–49 ft",
+      "count": 0
+     }
+    ],
+    "state": "not_checked",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: main roads (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:main road",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     },
+     {
+      "region": "United Kingdom",
+      "dataset": null,
+      "publisher": null,
+      "licence": null,
+      "query": "q:osm:b road",
+      "state": "not_checked",
+      "query_completeness": "failed",
+      "query_reason": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+      "why": "B roads aren't in Tobler's copy of OpenStreetMap yet"
+     }
+    ],
+    "partly": "The B road layer isn't in Tobler's data yet",
+    "reason": "partly",
+    "why": "The B road layer isn't in Tobler's data yet (none in the others)",
+    "features": []
+   },
+   {
+    "id": "material.railways",
+    "topic": "material-assets",
+    "label": "Railways",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.015,
+    "why_reach": "Crossings, glint and glare for solar beside the line, and the railway's own safeguarding. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reach_from": "skill",
+    "reach_default_km": 0.5,
+    "reach_note": "Crossings, glint and glare for solar beside the line, and the railway's own safeguarding. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     },
+     {
+      "from": "skill",
+      "km": 0.015
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: railways (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:railway",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.015,
+      "label": "0–15 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.015,
+      "label": "0–49 ft",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: railways (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:railway",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "material.buildings",
+    "topic": "material-assets",
+    "label": "Buildings on the site",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "What already stands on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reach_from": "skill",
+    "reach_default_km": 0,
+    "reach_note": "What already stands on the land the site takes. Used by the developable area only, not by screens. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: buildings (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:building",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 1,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 1
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 1
+     }
+    ],
+    "on_names": {
+     "names": [],
+     "more": 0,
+     "unnamed": 1
+    },
+    "nearest": {
+     "name": "Buildings",
+     "distance_km": 0,
+     "relation": "within",
+     "site_share": 0.01,
+     "precision_m": 50
+    },
+    "state": "found",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: buildings (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:building",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     }
+    ],
+    "features": [
+     {
+      "fid": "E7",
+      "entity": "e:osm:building|way/3",
+      "name": "Buildings",
+      "distance_km": 0,
+      "relation": "within",
+      "site_share": 0.01,
+      "precision_m": 50,
+      "publisher": "World"
+     }
+    ]
+   },
+   {
+    "id": "heritage.scheduled-monuments",
+    "topic": "heritage",
+    "label": "Scheduled monuments",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "Setting has no fixed distance (Historic England GPA3); wind scoping uses 10 km, solar 1 to 5 km for the most highly graded assets",
+    "reached_by": [
+     "sight"
+    ],
+    "reach_from": "skill",
+    "reach_default_km": 0.5,
+    "reach_note": "Setting has no fixed distance (Historic England GPA3); wind scoping uses 10 km, solar 1 to 5 km for the most highly graded assets",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "3ab45d9b3f6c7b62",
+     "dataset": "Scheduled Monuments, England (Historic England)",
+     "publisher": "Historic England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:3ab45d9b3f6c7b62|Name",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "3ab45d9b3f6c7b62",
+      "dataset": "Scheduled Monuments, England (Historic England)",
+      "publisher": "Historic England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:3ab45d9b3f6c7b62|Name",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "heritage.listed-buildings",
+    "topic": "heritage",
+    "label": "Listed buildings",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.05,
+    "why_reach": "Solar practice: 2 km for designated assets; kept short because towns have hundreds",
+    "reached_by": [
+     "sight"
+    ],
+    "reach_from": "skill",
+    "reach_default_km": 0.25,
+    "reach_note": "Solar practice: 2 km for designated assets; kept short because towns have hundreds",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.25
+     },
+     {
+      "from": "skill",
+      "km": 0.05
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "983f6d4fe0ad19b7",
+     "dataset": "Listed Buildings, England (Historic England)",
+     "publisher": "Historic England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:983f6d4fe0ad19b7|Name",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.05,
+      "label": "0–50 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.05,
+      "label": "0–160 ft",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "983f6d4fe0ad19b7",
+      "dataset": "Listed Buildings, England (Historic England)",
+      "publisher": "Historic England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:983f6d4fe0ad19b7|Name",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "heritage.world-heritage",
+    "topic": "heritage",
+    "label": "World Heritage Sites",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "The most highly graded assets: settings reach further",
+    "reached_by": [
+     "sight"
+    ],
+    "reach_from": "skill",
+    "reach_default_km": 2,
+    "reach_note": "The most highly graded assets: settings reach further",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 2
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "88dd85f584df67eb",
+     "dataset": "World Heritage Sites, England (Historic England)",
+     "publisher": "Historic England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:88dd85f584df67eb|Name",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "88dd85f584df67eb",
+      "dataset": "World Heritage Sites, England (Historic England)",
+      "publisher": "Historic England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:88dd85f584df67eb|Name",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "water.flood-zones",
+    "topic": "water",
+    "label": "Flood zones (rivers and sea)",
+    "must": true,
+    "answer": "classes",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "The site and its immediate surroundings (access routes, drainage)",
+    "reached_by": [
+     "water"
+    ],
+    "reach_from": "skill",
+    "reach_default_km": 0.25,
+    "reach_note": "The site and its immediate surroundings (access routes, drainage)",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.25
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "classes": [
+     {
+      "label": "Flood Zone 3",
+      "on_site": true,
+      "coverage": 0.2,
+      "nearest_km": null
+     },
+     {
+      "label": "Flood Zone 2",
+      "on_site": true,
+      "coverage": 0.2,
+      "nearest_km": null
+     }
+    ],
+    "count": 2,
+    "state": "found",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "5ffe9c81924b8082",
+      "dataset": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+      "publisher": "Environment Agency",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:5ffe9c81924b8082|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "5ffe9c81924b8082",
+     "dataset": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+     "publisher": "Environment Agency",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:5ffe9c81924b8082|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "features": [
+     {
+      "fid": "E1",
+      "entity": "row:water.flood-zones#0",
+      "name": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+      "distance_km": 0,
+      "relation": "crosses",
+      "site_share": 0.2,
+      "coverage": 0.2,
+      "detail": "Flood Zone 3",
+      "publisher": "Environment Agency"
+     },
+     {
+      "fid": "E1",
+      "entity": "row:water.flood-zones#1",
+      "name": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+      "distance_km": 0,
+      "relation": "crosses",
+      "site_share": 0.2,
+      "coverage": 0.2,
+      "detail": "Flood Zone 2",
+      "publisher": "Environment Agency"
+     }
+    ]
+   },
+   {
+    "id": "water.surface-water",
+    "topic": "water",
+    "label": "Surface water flooding",
+    "must": false,
+    "answer": "classes",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "As for flood zones",
+    "reached_by": [
+     "water"
+    ],
+    "reach_from": "skill",
+    "reach_default_km": 0.25,
+    "reach_note": "As for flood zones",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.25
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "classes": [],
+    "count": 0,
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "41de546bf15fc7fa",
+      "dataset": "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+      "publisher": "Environment Agency",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:41de546bf15fc7fa|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "41de546bf15fc7fa",
+     "dataset": "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+     "publisher": "Environment Agency",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:41de546bf15fc7fa|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "features": []
+   },
+   {
+    "id": "water.water-bodies",
+    "topic": "water",
+    "label": "Lakes, ponds and reservoirs",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "Open water on the site and round it, as for flood zones: the site's drainage and run-off can reach it (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place; large lakes mapped as relations are read only by their centre.",
+    "reached_by": [
+     "water"
+    ],
+    "reach_from": "skill",
+    "reach_default_km": 0.25,
+    "reach_note": "Open water on the site and round it, as for flood zones: the site's drainage and run-off can reach it (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place; large lakes mapped as relations are read only by their centre.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.25
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: water bodies (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:water body",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 1,
+    "bands": [
+     {
+      "label": "on site",
+      "count": 1
+     }
+    ],
+    "bands_imperial": [
+     {
+      "label": "on site",
+      "count": 1
+     }
+    ],
+    "on_names": {
+     "names": [],
+     "more": 0,
+     "unnamed": 1
+    },
+    "nearest": {
+     "name": "Water body",
+     "distance_km": 0,
+     "relation": "within",
+     "precision_m": 50
+    },
+    "state": "found",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: water bodies (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:water body",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     }
+    ],
+    "features": [
+     {
+      "fid": "E8",
+      "entity": "e:osm:water body|relation/5",
+      "name": "Water body",
+      "distance_km": 0,
+      "relation": "within",
+      "precision_m": 50,
+      "publisher": "World"
+     }
+    ]
+   },
+   {
+    "id": "water.watercourses",
+    "topic": "water",
+    "label": "Rivers, streams and ditches",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.008,
+    "why_reach": "Watercourses across the site or round it, as for flood zones: crossings, run-off and pollution pathways (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers.",
+    "reached_by": [
+     "water"
+    ],
+    "reach_from": "skill",
+    "reach_default_km": 0.25,
+    "reach_note": "Watercourses across the site or round it, as for flood zones: crossings, run-off and pollution pathways (Rob, 29 Nov: on for screens, at the flood zones' reach). The developable area uses its own buffer. OpenStreetMap's completeness varies by place, and it doesn't say which are main rivers.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.25
+     },
+     {
+      "from": "skill",
+      "km": 0.008
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: rivers, streams and ditches (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:watercourse",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.008,
+      "label": "0–8 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.008,
+      "label": "0–26 ft",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: rivers, streams and ditches (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:watercourse",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "land.farmland-grade",
+    "topic": "land-use",
+    "label": "Farmland grade",
+    "must": false,
+    "answer": "classes",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "The land the site takes; best and most versatile land is grades 1, 2 and 3a (England and Wales), classes 1 to 3.1 (Scotland)",
+    "reached_by": [
+     "ground"
+    ],
+    "map": "site",
+    "reach_from": "skill",
+    "reach_default_km": 0,
+    "reach_note": "The land the site takes; best and most versatile land is grades 1, 2 and 3a (England and Wales), classes 1 to 3.1 (Scotland)",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "classes": [
+     {
+      "label": "Grade 2",
+      "on_site": true,
+      "coverage": 1,
+      "nearest_km": null
+     }
+    ],
+    "count": 1,
+    "state": "found",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "5e7c583217c03078",
+      "dataset": "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:5e7c583217c03078|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "England",
+      "atlas_id": "13092572fa28c747",
+      "dataset": "Provisional Agricultural Land Classification, England (Natural England)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:13092572fa28c747|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "5e7c583217c03078",
+     "dataset": "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:5e7c583217c03078|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "features": [
+     {
+      "fid": "E3",
+      "entity": "row:land.farmland-grade#0",
+      "name": "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+      "distance_km": 0,
+      "relation": "covers",
+      "site_share": 1,
+      "coverage": 1,
+      "detail": "Grade 2",
+      "publisher": "Natural England"
+     }
+    ]
+   },
+   {
+    "id": "ground.peat",
+    "topic": "ground-soil",
+    "label": "Peat and carbon-rich soils",
+    "must": false,
+    "answer": "classes",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "The land the site takes",
+    "reached_by": [
+     "ground"
+    ],
+    "map": "site",
+    "reach_from": "skill",
+    "reach_default_km": 0,
+    "reach_note": "The land the site takes",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0
+     },
+     {
+      "from": "skill",
+      "km": 0
+     }
+    ],
+    "classes": [],
+    "count": 0,
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "9c44057149e34495",
+      "dataset": "Peaty soil extent, England (Natural England, England Peat Map)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:9c44057149e34495|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "9c44057149e34495",
+     "dataset": "Peaty soil extent, England (Natural England, England Peat Map)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:9c44057149e34495|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "features": []
+   }
+  ],
+  "checks_scale": "local",
+  "checks_merge_shapes": true,
+  "checks_version": "13",
+  "topic_labels": {
+   "biodiversity": "Biodiversity",
+   "water": "Water",
+   "ground-soil": "Ground and soil",
+   "land-use": "Land use",
+   "heritage": "Heritage",
+   "community-health": "Community and health",
+   "material-assets": "Material assets"
+  },
+  "baseline": {
+   "layers": [
+    "Special Areas of Conservation (SAC), England (Natural England)",
+    "Special Protection Areas (SPA), England (Natural England)",
+    "Ramsar sites (wetlands of international importance), England (Natural England)",
+    "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+    "Ancient Woodland, England (Natural England)",
+    "Scheduled Monuments, England (Historic England)",
+    "Listed Buildings, England (Historic England)",
+    "World Heritage Sites, England (Historic England)",
+    "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+    "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+    "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+    "Provisional Agricultural Land Classification, England (Natural England)",
+    "Peaty soil extent, England (Natural England, England Peat Map)"
+   ],
+   "calls": 13
+  },
+  "disclaimer": "Indicative desk screening from public data, to support early decisions. It is not legal advice, a boundary determination, an environmental or social impact assessment, or a survey, and it can miss things: \"not checked\" and \"nothing found\" are not evidence of absence. Check the sources and their licences before relying on or reusing any of it.",
+  "calls": [
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B5",
+     "place": "Home Farm",
+     "theme": "biodiversity",
+     "within_km": 0.015,
+     "limit": 500,
+     "name_field": "NAME",
+     "close_in": {
+      "below_km": 0.015,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B9",
+     "place": "Home Farm",
+     "theme": "water",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "flood_zone"
+     ],
+     "close_in": {
+      "below_km": 0,
+      "on_site": true
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B10",
+     "place": "Home Farm",
+     "theme": "water",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "risk_band"
+     ],
+     "close_in": {
+      "below_km": 0,
+      "on_site": true
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B12",
+     "place": "Home Farm",
+     "theme": "land-use",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "ALC_GRADE"
+     ],
+     "close_in": {
+      "below_km": 0,
+      "on_site": true
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B13",
+     "place": "Home Farm",
+     "theme": "ground-soil",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "DN"
+     ],
+     "close_in": {
+      "below_km": 0,
+      "on_site": true
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B1",
+     "place": "Home Farm",
+     "theme": "biodiversity",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "SAC_CODE"
+     ],
+     "name_field": "SAC_NAME",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B2",
+     "place": "Home Farm",
+     "theme": "biodiversity",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "SPA_CODE"
+     ],
+     "name_field": "SPA_NAME",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B3",
+     "place": "Home Farm",
+     "theme": "biodiversity",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "CODE"
+     ],
+     "name_field": "NAME",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B4",
+     "place": "Home Farm",
+     "theme": "biodiversity",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "REF_CODE"
+     ],
+     "name_field": "NAME",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B6",
+     "place": "Home Farm",
+     "theme": "heritage",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "ListEntry"
+     ],
+     "name_field": "Name",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B8",
+     "place": "Home Farm",
+     "theme": "heritage",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "ListEntry"
+     ],
+     "name_field": "Name",
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B11",
+     "place": "Home Farm",
+     "theme": "land-use",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "JOB_NUMBER",
+      "ALC_GRADE"
+     ],
+     "close_in": {
+      "below_km": 0,
+      "on_site": true
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B7",
+     "place": "Home Farm",
+     "theme": "heritage",
+     "within_km": 0.05,
+     "limit": 500,
+     "fields": [
+      "ListEntry",
+      "Grade"
+     ],
+     "name_field": "Name",
+     "close_in": {
+      "below_km": 0.05,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   }
+  ],
+  "usage": {
+   "input_tokens": 0,
+   "output_tokens": 0
+  },
+  "assessments": [],
+  "place_id": 7,
+  "place_geometry_at_run": "{\"type\":\"Polygon\",\"coordinates\":[[[-1.0876057332548315,53.8955075218452],[-1.0723942667451685,53.8955075218452],[-1.072392636136098,53.904491994399685],[-1.0876073638639019,53.904491994399685],[-1.0876057332548315,53.8955075218452]]]}",
+  "inputs": {
+   "study": "developable-area",
+   "asset_type": "solar"
+  }
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.0876057332548315,
+       53.8955075218452
+      ],
+      [
+       -1.0723942667451685,
+       53.8955075218452
+      ],
+      [
+       -1.072392636136098,
+       53.904491994399685
+      ],
+      [
+       -1.0876073638639019,
+       53.904491994399685
+      ],
+      [
+       -1.0876057332548315,
+       53.8955075218452
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "site",
+    "name": "Home Farm",
+    "run": "R1"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.1104242356102545,
+       53.89730081196583
+      ],
+      [
+       -1.0495757643897454,
+       53.89730081196583
+      ],
+      [
+       -1.0495744600371162,
+       53.8990977067832
+      ],
+      [
+       -1.1104255399628837,
+       53.8990977067832
+      ],
+      [
+       -1.1104242356102545,
+       53.89730081196583
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E1",
+    "run": "R1",
+    "name": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+    "type": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+    "theme": "water",
+    "unnamed": true,
+    "distance_km": 0,
+    "band": "on site",
+    "relation": "crosses",
+    "site_share": 0.2,
+    "area_km2": 0.8,
+    "dataset": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Open Government Licence v3.0",
+    "queries": [
+     "q:5ffe9c81924b8082|"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "details": {
+     "flood_zone": "FZ2"
+    },
+    "entities": [
+     "row:water.flood-zones#0",
+     "row:water.flood-zones#1"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.1104131540345252,
+       53.882027186521825
+      ],
+      [
+       -1.0845619733594012,
+       53.882030944158736
+      ],
+      [
+       -1.0845658868221482,
+       53.91796883466696
+      ],
+      [
+       -1.110439243780865,
+       53.91796507339411
+      ],
+      [
+       -1.1104131540345252,
+       53.882027186521825
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E2",
+    "run": "R1",
+    "name": "Ings Meadow SSSI",
+    "type": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+    "theme": "biodiversity",
+    "distance_km": 0,
+    "band": "on site",
+    "relation": "crosses",
+    "site_share": 0.2,
+    "area_km2": 6.8,
+    "dataset": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "queries": [
+     "q:0c53cecc65701f0c|NAME"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "details": {
+     "NAME": "Ings Meadow SSSI"
+    },
+    "entities": [
+     "row:bio.national-sites#0"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.1104131540345252,
+       53.882027186521825
+      ],
+      [
+       -1.049586845965475,
+       53.882027186521825
+      ],
+      [
+       -1.049560756219135,
+       53.91796507339411
+      ],
+      [
+       -1.110439243780865,
+       53.91796507339411
+      ],
+      [
+       -1.1104131540345252,
+       53.882027186521825
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E3",
+    "run": "R1",
+    "name": "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+    "type": "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+    "theme": "land-use",
+    "unnamed": true,
+    "distance_km": 0,
+    "band": "on site",
+    "relation": "covers",
+    "site_share": 1,
+    "area_km2": 16,
+    "dataset": "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "queries": [
+     "q:5e7c583217c03078|"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "details": {
+     "JOB_NUMBER": "1",
+     "ALC_GRADE": "Grade 2"
+    },
+    "entities": [
+     "row:land.farmland-grade#0"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.0720895287589451,
+       53.89820284526108
+      ],
+      [
+       -1.0678300443087037,
+       53.89820248990888
+      ],
+      [
+       -1.067829000718934,
+       53.90179627889364
+      ],
+      [
+       -1.0720888504255819,
+       53.90179663428021
+      ],
+      [
+       -1.0720895287589451,
+       53.89820284526108
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E4",
+    "run": "R1",
+    "name": "Residential land",
+    "type": "homes",
+    "theme": "community-health",
+    "unnamed": true,
+    "distance_km": 0.02,
+    "band": "0–50 m",
+    "relation": "adjacent",
+    "precision_m": 50,
+    "area_km2": null,
+    "dataset": "OpenStreetMap: residential land (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "queries": [
+     "q:osm:homes"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "entities": [
+     "e:osm:homes|way/4"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -1.0754370490305114,
+      53.89101543485339
+     ],
+     [
+      -1.075436070916943,
+      53.89999991346525
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E5",
+    "run": "R1",
+    "name": "Power line (132 kV)",
+    "type": "power line",
+    "theme": "material-assets",
+    "unnamed": true,
+    "distance_km": 0,
+    "band": "on site",
+    "relation": "crosses",
+    "length_inside_km": 1,
+    "precision_m": 50,
+    "area_km2": null,
+    "dataset": "OpenStreetMap: power lines (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "queries": [
+     "q:osm:power line"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "details": {
+     "voltage": "132000"
+    },
+    "entities": [
+     "e:osm:power line|way/1"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -1.075436070916943,
+      53.89999991346525
+     ],
+     [
+      -1.075435092299516,
+      53.908984380050896
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E6",
+    "run": "R1",
+    "name": "Power line (132 kV)",
+    "type": "power line",
+    "theme": "material-assets",
+    "unnamed": true,
+    "distance_km": 0,
+    "band": "on site",
+    "relation": "crosses",
+    "length_inside_km": 0.5,
+    "precision_m": 50,
+    "area_km2": null,
+    "dataset": "OpenStreetMap: power lines (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "queries": [
+     "q:osm:power line"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "details": {
+     "voltage": "132000"
+    },
+    "entities": [
+     "e:osm:power line|way/1"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.08,
+       53.90179689428155
+      ],
+      [
+       -1.0784786250761893,
+       53.901796884666155
+      ],
+      [
+       -1.0784785924598088,
+       53.90269533162644
+      ],
+      [
+       -1.08,
+       53.90269534124219
+      ],
+      [
+       -1.08,
+       53.90179689428155
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E7",
+    "run": "R1",
+    "name": "Buildings",
+    "type": "building",
+    "theme": "material-assets",
+    "unnamed": true,
+    "distance_km": 0,
+    "band": "on site",
+    "relation": "within",
+    "site_share": 0.01,
+    "precision_m": 50,
+    "area_km2": null,
+    "dataset": "OpenStreetMap: buildings (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "queries": [
+     "q:osm:building"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "entities": [
+     "e:osm:building|way/3"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -1.0815214401582516,
+     53.90359377846673
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E8",
+    "run": "R1",
+    "name": "Water body",
+    "type": "water body",
+    "theme": "water",
+    "unnamed": true,
+    "distance_km": 0,
+    "band": "on site",
+    "relation": "within",
+    "precision_m": 50,
+    "area_km2": null,
+    "dataset": "OpenStreetMap: water bodies (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "queries": [
+     "q:osm:water body"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "entities": [
+     "e:osm:water body|relation/5"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.0876074,
+       53.904492
+      ],
+      [
+       -1.0876057,
+       53.8955075
+      ],
+      [
+       -1.0845634,
+       53.8955077
+      ],
+      [
+       -1.0845644,
+       53.9044921
+      ],
+      [
+       -1.0876074,
+       53.904492
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "budget",
+    "part": "taken",
+    "deduction": "nature-sites",
+    "label": "Statutory nature sites",
+    "kind": "hard",
+    "theme": "biodiversity",
+    "ha": 20
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.08,
+       53.9017969
+      ],
+      [
+       -1.0784786,
+       53.9017969
+      ],
+      [
+       -1.0784786,
+       53.9026953
+      ],
+      [
+       -1.08,
+       53.9026953
+      ],
+      [
+       -1.08,
+       53.9017969
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "budget",
+    "part": "taken",
+    "deduction": "buildings",
+    "label": "Existing buildings",
+    "kind": "hard",
+    "theme": "material-assets",
+    "ha": 1
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.075892,
+       53.9044922
+      ],
+      [
+       -1.0758925,
+       53.8999999
+      ],
+      [
+       -1.0758925,
+       53.8999999
+      ],
+      [
+       -1.0758925,
+       53.8999999
+      ],
+      [
+       -1.0758929,
+       53.8955077
+      ],
+      [
+       -1.0749802,
+       53.8955077
+      ],
+      [
+       -1.0749797,
+       53.8999999
+      ],
+      [
+       -1.0749797,
+       53.8999999
+      ],
+      [
+       -1.0749791,
+       53.9044921
+      ],
+      [
+       -1.075892,
+       53.9044922
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "budget",
+    "part": "taken",
+    "deduction": "power-lines",
+    "label": "Overhead power lines",
+    "kind": "buffer",
+    "theme": "material-assets",
+    "ha": 6
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.0728495,
+       53.9017967
+      ],
+      [
+       -1.0728502,
+       53.8982029
+      ],
+      [
+       -1.0728356,
+       53.8981153
+      ],
+      [
+       -1.0727923,
+       53.898031
+      ],
+      [
+       -1.072722,
+       53.8979533
+      ],
+      [
+       -1.0726274,
+       53.8978852
+      ],
+      [
+       -1.0725122,
+       53.8978294
+      ],
+      [
+       -1.0723939,
+       53.897792
+      ],
+      [
+       -1.0723931,
+       53.9022075
+      ],
+      [
+       -1.0725114,
+       53.9021702
+      ],
+      [
+       -1.0726267,
+       53.9021143
+      ],
+      [
+       -1.0727213,
+       53.9020463
+      ],
+      [
+       -1.0727916,
+       53.9019686
+      ],
+      [
+       -1.0728349,
+       53.9018843
+      ],
+      [
+       -1.0728495,
+       53.9017967
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "budget",
+    "part": "taken",
+    "deduction": "homes",
+    "label": "Residential land",
+    "kind": "buffer",
+    "theme": "community-health",
+    "ha": 1.4
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        -1.0845636,
+        53.8973012
+       ],
+       [
+        -1.0845634,
+        53.8955077
+       ],
+       [
+        -1.0758929,
+        53.8955077
+       ],
+       [
+        -1.0758927,
+        53.8973012
+       ],
+       [
+        -1.0845636,
+        53.8973012
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        -1.0749802,
+        53.8955077
+       ],
+       [
+        -1.0723943,
+        53.8955075
+       ],
+       [
+        -1.0723939,
+        53.897301
+       ],
+       [
+        -1.07498,
+        53.8973012
+       ],
+       [
+        -1.0749802,
+        53.8955077
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "budget",
+    "part": "taken",
+    "deduction": "flood-zone-3",
+    "label": "Flood Zone 3",
+    "kind": "avoid",
+    "theme": "water",
+    "ha": 14.77
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        -1.0845638,
+        53.8990981
+       ],
+       [
+        -1.0845636,
+        53.8973012
+       ],
+       [
+        -1.0758927,
+        53.8973012
+       ],
+       [
+        -1.0758926,
+        53.8990981
+       ],
+       [
+        -1.0845638,
+        53.8990981
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        -1.07498,
+        53.8973012
+       ],
+       [
+        -1.0723939,
+        53.897301
+       ],
+       [
+        -1.0723939,
+        53.897792
+       ],
+       [
+        -1.0725122,
+        53.8978294
+       ],
+       [
+        -1.0726274,
+        53.8978852
+       ],
+       [
+        -1.072722,
+        53.8979533
+       ],
+       [
+        -1.0727923,
+        53.898031
+       ],
+       [
+        -1.0728356,
+        53.8981153
+       ],
+       [
+        -1.0728502,
+        53.8982029
+       ],
+       [
+        -1.07285,
+        53.899098
+       ],
+       [
+        -1.0749798,
+        53.8990981
+       ],
+       [
+        -1.07498,
+        53.8973012
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "budget",
+    "part": "soft",
+    "deduction": "flood-zone-2",
+    "label": "Flood Zone 2",
+    "kind": "soft",
+    "theme": "water",
+    "ha": 14.4
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        -1.0845644,
+        53.9044921
+       ],
+       [
+        -1.0845638,
+        53.8990981
+       ],
+       [
+        -1.0758926,
+        53.8990981
+       ],
+       [
+        -1.0758925,
+        53.8999999
+       ],
+       [
+        -1.0758925,
+        53.8999999
+       ],
+       [
+        -1.0758925,
+        53.8999999
+       ],
+       [
+        -1.075892,
+        53.9044922
+       ],
+       [
+        -1.0845644,
+        53.9044921
+       ]
+      ],
+      [
+       [
+        -1.08,
+        53.9017969
+       ],
+       [
+        -1.08,
+        53.9026953
+       ],
+       [
+        -1.0784786,
+        53.9026953
+       ],
+       [
+        -1.0784786,
+        53.9017969
+       ],
+       [
+        -1.08,
+        53.9017969
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        -1.0749798,
+        53.8990981
+       ],
+       [
+        -1.07285,
+        53.899098
+       ],
+       [
+        -1.0728495,
+        53.9017967
+       ],
+       [
+        -1.0728349,
+        53.9018843
+       ],
+       [
+        -1.0727916,
+        53.9019686
+       ],
+       [
+        -1.0727213,
+        53.9020463
+       ],
+       [
+        -1.0726267,
+        53.9021143
+       ],
+       [
+        -1.0725114,
+        53.9021702
+       ],
+       [
+        -1.0723931,
+        53.9022075
+       ],
+       [
+        -1.0723926,
+        53.904492
+       ],
+       [
+        -1.0749791,
+        53.9044921
+       ],
+       [
+        -1.0749797,
+        53.8999999
+       ],
+       [
+        -1.0749797,
+        53.8999999
+       ],
+       [
+        -1.0749798,
+        53.8990981
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "budget",
+    "part": "soft",
+    "deduction": "bmv-farmland",
+    "label": "Best and most versatile farmland",
+    "kind": "soft",
+    "theme": "land-use",
+    "ha": 42.43
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        -1.0845644,
+        53.9044921
+       ],
+       [
+        -1.0845636,
+        53.8973012
+       ],
+       [
+        -1.0758927,
+        53.8973012
+       ],
+       [
+        -1.0758925,
+        53.8999999
+       ],
+       [
+        -1.0758925,
+        53.8999999
+       ],
+       [
+        -1.0758925,
+        53.8999999
+       ],
+       [
+        -1.075892,
+        53.9044922
+       ],
+       [
+        -1.0845644,
+        53.9044921
+       ]
+      ],
+      [
+       [
+        -1.08,
+        53.9017969
+       ],
+       [
+        -1.08,
+        53.9026953
+       ],
+       [
+        -1.0784786,
+        53.9026953
+       ],
+       [
+        -1.0784786,
+        53.9017969
+       ],
+       [
+        -1.08,
+        53.9017969
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        -1.07498,
+        53.8973012
+       ],
+       [
+        -1.0723939,
+        53.897301
+       ],
+       [
+        -1.0723939,
+        53.897792
+       ],
+       [
+        -1.0725122,
+        53.8978294
+       ],
+       [
+        -1.0726274,
+        53.8978852
+       ],
+       [
+        -1.072722,
+        53.8979533
+       ],
+       [
+        -1.0727923,
+        53.898031
+       ],
+       [
+        -1.0728356,
+        53.8981153
+       ],
+       [
+        -1.0728502,
+        53.8982029
+       ],
+       [
+        -1.0728495,
+        53.9017967
+       ],
+       [
+        -1.0728349,
+        53.9018843
+       ],
+       [
+        -1.0727916,
+        53.9019686
+       ],
+       [
+        -1.0727213,
+        53.9020463
+       ],
+       [
+        -1.0726267,
+        53.9021143
+       ],
+       [
+        -1.0725114,
+        53.9021702
+       ],
+       [
+        -1.0723931,
+        53.9022075
+       ],
+       [
+        -1.0723926,
+        53.904492
+       ],
+       [
+        -1.0749791,
+        53.9044921
+       ],
+       [
+        -1.0749797,
+        53.8999999
+       ],
+       [
+        -1.0749797,
+        53.8999999
+       ],
+       [
+        -1.07498,
+        53.8973012
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "budget",
+    "part": "net",
+    "label": "Net developable area (at most)",
+    "ha": 56.83,
+    "net_bound": "at_most"
+   }
+  }
+ ]
+}

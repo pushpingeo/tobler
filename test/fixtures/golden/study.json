@@ -1,0 +1,3011 @@
+{
+ "type": "FeatureCollection",
+ "tobler_run": {
+  "schema": "tobler-run/3",
+  "id": "R4",
+  "kind": "contamination-desk-study",
+  "skill": {
+   "name": "contamination-desk-study",
+   "version": "0.3-draft"
+  },
+  "model": "",
+  "study": {
+   "id": "contamination-desk-study",
+   "label": "Contamination desk study",
+   "groups": [
+    {
+     "id": "sources",
+     "label": "Potential sources",
+     "checks": [
+      "ground.landfill",
+      "ground.mining-waste",
+      "ground.gb-land-use",
+      "air.permitted-sites",
+      "water.pollution-incidents",
+      "hazards.coal-mining"
+     ]
+    },
+    {
+     "id": "pathways",
+     "label": "Pathways",
+     "checks": [
+      "water.source-protection",
+      "water.flood-zones",
+      "water.surface-water",
+      "ground.peat"
+     ]
+    },
+    {
+     "id": "receptors",
+     "label": "Receptors",
+     "checks": [
+      "community.homes",
+      "community.schools",
+      "community.health-care",
+      "bio.national-sites",
+      "bio.sac",
+      "bio.spa",
+      "bio.ramsar",
+      "community.radon"
+     ]
+    }
+   ],
+   "full_study_adds": [
+    "historical maps and past land use (the core of a full desk study; open records only cover Northern Ireland and a few councils)",
+    "geology and aquifer designations",
+    "groundwater abstractions and private water supplies",
+    "unexploded ordnance",
+    "a site walkover"
+   ]
+  },
+  "industry": "energy",
+  "screen_config": {
+   "id": "default",
+   "version": "13.?.2-f70e62bd"
+  },
+  "decision": {
+   "value": "possible linkages: investigate",
+   "why": "A historic landfill 300 m north, and the site is in a source protection zone."
+  },
+  "started_at": "2026-12-14T06:00:00.000Z",
+  "finished_at": "2026-12-14T06:00:00.000Z",
+  "site": {
+   "name": "Old works",
+   "how_found": "drawn on the map by the person",
+   "confidence": "drawn",
+   "anchor_source": null,
+   "footprint": "screened on the area itself",
+   "role": "footprint",
+   "role_why": "drawn on the map",
+   "area_km2": 0.04,
+   "setting": "onshore",
+   "summary": "4 ha, in United Kingdom, 38.4 km from the coast, nearest town Bishopthorpe, 2.5 km",
+   "nearest_town": {
+    "name": "Bishopthorpe",
+    "country": "United Kingdom",
+    "distance_km": 2.5,
+    "from": "centre",
+    "source": "GeoNames (geonames.org, CC BY 4.0), places of 1,000 people or more"
+   },
+   "asset_type": "other",
+   "asset_label": "contamination desk study",
+   "asset_assumed": false,
+   "stage": "",
+   "capacity_mw": null,
+   "tip_height_m": null
+  },
+  "extent": "around",
+  "reach": {
+   "scale": "local",
+   "scale_why": "the study's own scale",
+   "asset": {
+    "id": null,
+    "label": "contamination desk study",
+    "row": false
+   },
+   "footprint_km": 0.1,
+   "furthest_km": 2,
+   "ladder": [
+    0.1,
+    0.25,
+    0.5,
+    1,
+    2
+   ],
+   "range": "250 m to 2 km, by check",
+   "changes": [],
+   "set_by": "default"
+  },
+  "fetched_to_km": 2,
+  "assessed_within_km": 2,
+  "presentation_crs": {
+   "chosen_by": "js/presentation.js",
+   "grids_version": null,
+   "kind": "utm",
+   "code": 32630,
+   "epsg": "EPSG:32630",
+   "name": "WGS 84 / UTM zone 30N",
+   "zone": 30,
+   "hemisphere": "N",
+   "zone_share": 1,
+   "base": {
+    "code": 4326,
+    "name": "WGS 84"
+   },
+   "region": null,
+   "axis_units": "metre",
+   "operation": {
+    "kind": "conversion",
+    "name": "Universal Transverse Mercator",
+    "note": "A conversion on one datum (WGS 84): nothing to choose and no accuracy lost."
+   },
+   "accuracy_m": 0,
+   "registry_checked": true,
+   "frame": {
+    "wgs84": "WGS 84 (EPSG:4326) is a datum ensemble, good to about 2 m. Sources published in ETRS89 (about 0.9 m from WGS 84 today), GDA2020 (about 0.5 m), GDA94 (about 1.8 m) or NAD83 (1.5 to 2 m) are taken as WGS 84 at that level, and EPSG's stated accuracies for operations \"to WGS 84\" already include that assumption.",
+    "epochs": "Positions aren't tagged with an epoch.",
+    "dimensions": "2D: heights aren't transformed."
+   },
+   "why": "The grid table (catalogue/grids.json) wasn't loaded, so no national grid could be chosen; shown in WGS 84 / UTM."
+  },
+  "measure": {
+   "id": "wgs84-karney",
+   "ellipsoid": "WGS 84 (a = 6,378,137 m, 1/f = 298.257223563)",
+   "engine": "GeographicLib 2.2.0 (Karney's geodesic algorithms)",
+   "edges": "geodesic"
+  },
+  "relation_accuracy": {
+   "site_m": 2,
+   "site_basis": "not stated: Tobler's default",
+   "layer_default_m": 5,
+   "typical_within_m": 5.4,
+   "rule": "on the edge, not on the site, when a feature lies only within the two sources' combined accuracy (√(site² + layer²)) of the edge, either side"
+  },
+  "positions": {
+   "by_status": {
+    "publisher's server": 16,
+    "declared WGS 84": 3
+   },
+   "operations": [],
+   "layers": 19
+  },
+  "method": "Distances along geodesics on the WGS 84 ellipsoid from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326). A feature that lies only within about 6 m of the site's edge, either side, is reported as along the site boundary (not clear whether on the site), not as on it or next to it: the positional accuracy of the site (2 m, not stated: Tobler's default) and of each layer (5 m where it states none), combined as √(a² + b²) (5.4 m). Layer positions: 3 published in WGS 84 (not checked by Tobler); 16 as the publisher's server converted them (not checked by Tobler).",
+  "flags": [
+   {
+    "id": "F-01",
+    "risk": "Historic landfill 300 m north could affect groundwater in the source protection zone",
+    "theme": "ground-soil",
+    "linkage": {
+     "source": "Station Road tip (historic landfill)",
+     "pathway": "groundwater (source protection zone)",
+     "receptor": "public water supply",
+     "rating": "possible"
+    },
+    "confidence": "medium",
+    "severity": "medium",
+    "why": "landfill leachate",
+    "next_step": "historical maps and a commercial environmental search",
+    "evidence": [
+     {
+      "ref": "E2",
+      "name": "Station Road tip",
+      "distance_km": 0.15,
+      "band": "100–250 m",
+      "relation": "outside",
+      "dataset": "Historic Landfill Sites, England (Environment Agency)",
+      "publisher": "Environment Agency",
+      "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by Nov 2027)",
+      "checked": "2026-12-14T06:00:00.000Z",
+      "fid": "E2",
+      "traced": true
+     }
+    ],
+    "fids": [
+     "E2"
+    ],
+    "nearest_km": 0.15,
+    "traced": 1,
+    "untraced": 0
+   }
+  ],
+  "checked": [
+   {
+    "query": "q:svc:historic-maps",
+    "evidence": "ground-soil",
+    "dataset": "Past land uses on old Ordnance Survey maps, Great Britain (asktobler.ai lab)",
+    "publisher": "asktobler.ai lab (Rob Dunfey), from GB1900 and the National Library of Scotland",
+    "licence": "CC0 1.0 (GB1900 map labels); maps CC BY, reproduced with the permission of the National Library of Scotland",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "not checked",
+    "why": "The historic maps service isn't connected here.",
+    "count": 0,
+    "check": "ground.gb-land-use"
+   },
+   {
+    "query": "q:ec38ddbef814026b|",
+    "evidence": "hazards",
+    "dataset": "Coal Development High Risk Area, Great Britain (Mining Remediation Authority)",
+    "publisher": "Mining Remediation Authority",
+    "licence": "Open Government Licence",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 1
+    },
+    "check": "hazards.coal-mining"
+   },
+   {
+    "query": "q:3f1f871836efd2da|",
+    "evidence": "community-health",
+    "dataset": "Maximum radon potential, 1 km grid, UK and Isle of Man (UK Health Security Agency)",
+    "publisher": "UK Health Security Agency",
+    "licence": "Open Government Licence (accepted, Rob, 24 Nov 2026)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 1
+    },
+    "check": "community.radon"
+   },
+   {
+    "query": "q:5ffe9c81924b8082|",
+    "evidence": "water",
+    "dataset": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 1
+    },
+    "check": "water.flood-zones"
+   },
+   {
+    "query": "q:41de546bf15fc7fa|",
+    "evidence": "water",
+    "dataset": "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+    "publisher": "Environment Agency",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 1
+    },
+    "check": "water.surface-water"
+   },
+   {
+    "query": "q:6c3e0babf56f294e|",
+    "evidence": "water",
+    "dataset": "Source Protection Zones, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Open Government Licence",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "features",
+    "count": 1,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 1
+    },
+    "check": "water.source-protection"
+   },
+   {
+    "query": "q:9c44057149e34495|",
+    "evidence": "ground-soil",
+    "dataset": "Peaty soil extent, England (Natural England, England Peat Map)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 1
+    },
+    "check": "ground.peat"
+   },
+   {
+    "query": "q:a9cad137cd6e2466|SAC_NAME",
+    "evidence": "biodiversity",
+    "dataset": "Special Areas of Conservation (SAC), England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 7
+    },
+    "check": "bio.sac"
+   },
+   {
+    "query": "q:8b28077c10e3e057|SPA_NAME",
+    "evidence": "biodiversity",
+    "dataset": "Special Protection Areas (SPA), England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 7
+    },
+    "check": "bio.spa"
+   },
+   {
+    "query": "q:fc67624f3bd09663|NAME",
+    "evidence": "biodiversity",
+    "dataset": "Ramsar sites (wetlands of international importance), England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 7
+    },
+    "check": "bio.ramsar"
+   },
+   {
+    "query": "q:0c53cecc65701f0c|NAME",
+    "evidence": "biodiversity",
+    "dataset": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+    "publisher": "Natural England",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 7
+    },
+    "check": "bio.national-sites"
+   },
+   {
+    "query": "q:3a4c49302d01deb3|site_name",
+    "evidence": "ground-soil",
+    "dataset": "Historic Landfill Sites, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by…",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "features",
+    "count": 1,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 1
+    },
+    "check": "ground.landfill"
+   },
+   {
+    "query": "q:7c9fa9e8c48a162a|site_name",
+    "evidence": "ground-soil",
+    "dataset": "Authorised Landfill Site Boundaries, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by…",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 1
+    },
+    "check": "ground.landfill"
+   },
+   {
+    "query": "q:7719defbb5b780ef|name",
+    "evidence": "ground-soil",
+    "dataset": "Inventory of Closed Mining Waste Facilities, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Licence not stated by the publisher",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 1
+    },
+    "check": "ground.mining-waste"
+   },
+   {
+    "query": "q:81ad43b046380b3d|LIC_NMBR",
+    "evidence": "air-climate",
+    "dataset": "Environmental permits for waste sites, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, …",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "air.permitted-sites"
+   },
+   {
+    "query": "q:e96296234c630eca|Permit_Number",
+    "evidence": "air-climate",
+    "dataset": "Environmental permits for industrial installations, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, …",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "air.permitted-sites"
+   },
+   {
+    "query": "q:d4e38afd394a1bf4|pollutants",
+    "evidence": "water",
+    "dataset": "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, …",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "check": "water.pollution-incidents"
+   },
+   {
+    "evidence": "homes",
+    "dataset": "OpenStreetMap: residential land (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "none found",
+    "count": 0,
+    "within_km": 0.5,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "community.homes",
+    "query": "q:osm:homes"
+   },
+   {
+    "evidence": "school",
+    "dataset": "OpenStreetMap: schools (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "none found",
+    "count": 0,
+    "within_km": 1,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "community.schools",
+    "query": "q:osm:school"
+   },
+   {
+    "evidence": "health care",
+    "dataset": "OpenStreetMap: hospitals, clinics and care homes (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "none found",
+    "count": 0,
+    "within_km": 1,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "community.health-care",
+    "query": "q:osm:health care"
+   },
+   {
+    "query": "q:in:pipe",
+    "evidence": "community-health",
+    "dataset": "UKCS pipelines (WGS84)",
+    "publisher": "North Sea Transition Authority",
+    "licence": "NSTA Open User Licence",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 7
+    }
+   },
+   {
+    "query": "q:in:wreck",
+    "evidence": "heritage",
+    "dataset": "Worldwide wreck locations (UK Hydrographic Office)",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons CC-BY 4.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 7
+    }
+   },
+   {
+    "query": "q:in:broken",
+    "evidence": "heritage",
+    "dataset": "Heritage Ship Wrecks",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons CC-BY 4.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 7
+    }
+   }
+  ],
+  "data_gaps": [],
+  "brought_in": [
+   {
+    "atlas_id": "pipe",
+    "dataset": "UKCS pipelines (WGS84)",
+    "publisher": "North Sea Transition Authority",
+    "licence": "NSTA Open User Licence",
+    "topic": "community-health",
+    "for": "Pipelines",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "within_km": 2,
+    "count": 0
+   },
+   {
+    "atlas_id": "wreck",
+    "dataset": "Worldwide wreck locations (UK Hydrographic Office)",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons CC-BY 4.0",
+    "topic": "heritage",
+    "for": "Shipwrecks",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "within_km": 2,
+    "count": 0
+   },
+   {
+    "atlas_id": "broken",
+    "dataset": "Heritage Ship Wrecks",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons CC-BY 4.0",
+    "topic": "heritage",
+    "for": "Shipwrecks",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "within_km": 2,
+    "count": 0
+   }
+  ],
+  "model_checked": [],
+  "summary": "A possible linkage from the old tip.",
+  "checks": [
+   {
+    "id": "bio.sac",
+    "topic": "biodiversity",
+    "label": "Special Areas of Conservation",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 2,
+    "why_reach": "International sites: 10 km in UK practice (CIEEM preliminary ecological appraisal desk studies; wind and solar scoping reports)",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 2
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "a9cad137cd6e2466",
+     "dataset": "Special Areas of Conservation (SAC), England (Natural England)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:a9cad137cd6e2466|SAC_NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.25,
+      "to_km": 0.5,
+      "label": "250–500 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.5,
+      "to_km": 1,
+      "label": "500 m–1 km",
+      "count": 0
+     },
+     {
+      "from_km": 1,
+      "to_km": 2,
+      "label": "1–2 km",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.3048,
+      "label": "300–1,000 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.3048,
+      "to_km": 0.402336,
+      "label": "1,000 ft–¼ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.402336,
+      "to_km": 0.804672,
+      "label": "¼–½ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.804672,
+      "to_km": 1.609344,
+      "label": "½–1 mi",
+      "count": 0
+     },
+     {
+      "from_km": 1.609344,
+      "to_km": 2,
+      "label": "1–1.24 mi",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "a9cad137cd6e2466",
+      "dataset": "Special Areas of Conservation (SAC), England (Natural England)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:a9cad137cd6e2466|SAC_NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "bio.spa",
+    "topic": "biodiversity",
+    "label": "Special Protection Areas (birds)",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 2,
+    "why_reach": "International sites: 10 km in UK practice; bird SPAs further for wind (functional linkage), set by the asset type later with a reason",
+    "reached_by": [
+     "flight",
+     "water"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 2
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "8b28077c10e3e057",
+     "dataset": "Special Protection Areas (SPA), England (Natural England)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:8b28077c10e3e057|SPA_NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.25,
+      "to_km": 0.5,
+      "label": "250–500 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.5,
+      "to_km": 1,
+      "label": "500 m–1 km",
+      "count": 0
+     },
+     {
+      "from_km": 1,
+      "to_km": 2,
+      "label": "1–2 km",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.3048,
+      "label": "300–1,000 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.3048,
+      "to_km": 0.402336,
+      "label": "1,000 ft–¼ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.402336,
+      "to_km": 0.804672,
+      "label": "¼–½ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.804672,
+      "to_km": 1.609344,
+      "label": "½–1 mi",
+      "count": 0
+     },
+     {
+      "from_km": 1.609344,
+      "to_km": 2,
+      "label": "1–1.24 mi",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "8b28077c10e3e057",
+      "dataset": "Special Protection Areas (SPA), England (Natural England)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:8b28077c10e3e057|SPA_NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "bio.ramsar",
+    "topic": "biodiversity",
+    "label": "Ramsar sites (wetlands)",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 2,
+    "why_reach": "International sites: 10 km in UK practice (CIEEM desk studies)",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 2
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "fc67624f3bd09663",
+     "dataset": "Ramsar sites (wetlands of international importance), England (Natural England)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:fc67624f3bd09663|NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.25,
+      "to_km": 0.5,
+      "label": "250–500 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.5,
+      "to_km": 1,
+      "label": "500 m–1 km",
+      "count": 0
+     },
+     {
+      "from_km": 1,
+      "to_km": 2,
+      "label": "1–2 km",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.3048,
+      "label": "300–1,000 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.3048,
+      "to_km": 0.402336,
+      "label": "1,000 ft–¼ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.402336,
+      "to_km": 0.804672,
+      "label": "¼–½ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.804672,
+      "to_km": 1.609344,
+      "label": "½–1 mi",
+      "count": 0
+     },
+     {
+      "from_km": 1.609344,
+      "to_km": 2,
+      "label": "1–1.24 mi",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "fc67624f3bd09663",
+      "dataset": "Ramsar sites (wetlands of international importance), England (Natural England)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:fc67624f3bd09663|NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "bio.national-sites",
+    "topic": "biodiversity",
+    "label": "Nationally designated sites (SSSI and equivalents)",
+    "must": true,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 2,
+    "why_reach": "National sites (SSSI and equivalents): 2 to 5 km in UK practice",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 2
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "0c53cecc65701f0c",
+     "dataset": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:0c53cecc65701f0c|NAME",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.25,
+      "to_km": 0.5,
+      "label": "250–500 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.5,
+      "to_km": 1,
+      "label": "500 m–1 km",
+      "count": 0
+     },
+     {
+      "from_km": 1,
+      "to_km": 2,
+      "label": "1–2 km",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.3048,
+      "label": "300–1,000 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.3048,
+      "to_km": 0.402336,
+      "label": "1,000 ft–¼ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.402336,
+      "to_km": 0.804672,
+      "label": "¼–½ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.804672,
+      "to_km": 1.609344,
+      "label": "½–1 mi",
+      "count": 0
+     },
+     {
+      "from_km": 1.609344,
+      "to_km": 2,
+      "label": "1–1.24 mi",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "0c53cecc65701f0c",
+      "dataset": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:0c53cecc65701f0c|NAME",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "community.homes",
+    "topic": "community-health",
+    "label": "Residential land (OpenStreetMap)",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.5,
+    "why_reach": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "caveat": "This isn't a check for homes: farmhouses and cottages often aren't mapped as residential land.",
+    "reached_by": [
+     "sight",
+     "road"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: residential land (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:homes",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.25,
+      "to_km": 0.5,
+      "label": "250–500 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.3048,
+      "label": "300–1,000 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.3048,
+      "to_km": 0.402336,
+      "label": "1,000 ft–¼ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.402336,
+      "to_km": 0.5,
+      "label": "¼–0.31 mi",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: residential land (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:homes",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "community.schools",
+    "topic": "community-health",
+    "label": "Schools and nurseries",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 1,
+    "why_reach": "Sensitive receptors for noise, air quality and construction traffic. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reached_by": [
+     "sight",
+     "road"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 1
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: schools (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:school",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.25,
+      "to_km": 0.5,
+      "label": "250–500 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.5,
+      "to_km": 1,
+      "label": "500 m–1 km",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.3048,
+      "label": "300–1,000 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.3048,
+      "to_km": 0.402336,
+      "label": "1,000 ft–¼ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.402336,
+      "to_km": 0.804672,
+      "label": "¼–½ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.804672,
+      "to_km": 1,
+      "label": "½–0.62 mi",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: schools (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:school",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "community.health-care",
+    "topic": "community-health",
+    "label": "Hospitals, clinics and care homes",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 1,
+    "why_reach": "Sensitive receptors for noise, air quality and emergency access. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reached_by": [
+     "road"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 1
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: hospitals, clinics and care homes (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:health care",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.25,
+      "to_km": 0.5,
+      "label": "250–500 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.5,
+      "to_km": 1,
+      "label": "500 m–1 km",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.3048,
+      "label": "300–1,000 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.3048,
+      "to_km": 0.402336,
+      "label": "1,000 ft–¼ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.402336,
+      "to_km": 0.804672,
+      "label": "¼–½ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.804672,
+      "to_km": 1,
+      "label": "½–0.62 mi",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: hospitals, clinics and care homes (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:health care",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "community.radon",
+    "topic": "community-health",
+    "label": "Radon potential",
+    "must": false,
+    "answer": "classes",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "The land the site takes: in higher classes, new homes and workplaces need radon protection; class 2 and above, measurement is advised.",
+    "reached_by": [
+     "ground"
+    ],
+    "map": "site",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0
+     }
+    ],
+    "classes": [],
+    "count": 0,
+    "state": "none",
+    "sources": [
+     {
+      "region": "UK",
+      "atlas_id": "3f1f871836efd2da",
+      "dataset": "Maximum radon potential, 1 km grid, UK and Isle of Man (UK Health Security Agency)",
+      "publisher": "UK Health Security Agency",
+      "licence": "Open Government Licence (accepted, Rob, 24 Nov 2026)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:3f1f871836efd2da|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "source": {
+     "region": "UK",
+     "atlas_id": "3f1f871836efd2da",
+     "dataset": "Maximum radon potential, 1 km grid, UK and Isle of Man (UK Health Security Agency)",
+     "publisher": "UK Health Security Agency",
+     "licence": "Open Government Licence (accepted, Rob, 24 Nov 2026)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:3f1f871836efd2da|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "features": []
+   },
+   {
+    "id": "air.permitted-sites",
+    "topic": "air-climate",
+    "label": "Permitted industrial and waste sites",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.5,
+    "why_reach": "Sources of emissions, odour and noise near the site, and of past contamination.",
+    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "e96296234c630eca",
+     "dataset": "Environmental permits for industrial installations, England (Environment Agency)",
+     "publisher": "Environment Agency",
+     "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, …",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:e96296234c630eca|Permit_Number",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.25,
+      "to_km": 0.5,
+      "label": "250–500 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.3048,
+      "label": "300–1,000 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.3048,
+      "to_km": 0.402336,
+      "label": "1,000 ft–¼ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.402336,
+      "to_km": 0.5,
+      "label": "¼–0.31 mi",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "e96296234c630eca",
+      "dataset": "Environmental permits for industrial installations, England (Environment Agency)",
+      "publisher": "Environment Agency",
+      "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, …",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:e96296234c630eca|Permit_Number",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "England",
+      "atlas_id": "81ad43b046380b3d",
+      "dataset": "Environmental permits for waste sites, England (Environment Agency)",
+      "publisher": "Environment Agency",
+      "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, …",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:81ad43b046380b3d|LIC_NMBR",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "hazards.coal-mining",
+    "topic": "hazards",
+    "label": "Coal mining: development high risk area",
+    "must": false,
+    "answer": "inside",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "The land the site takes: in a high risk area, a coal mining risk assessment goes with a planning application.",
+    "reached_by": [
+     "ground"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0
+     }
+    ],
+    "source": {
+     "region": "Great Britain",
+     "atlas_id": "ec38ddbef814026b",
+     "dataset": "Coal Development High Risk Area, Great Britain (Mining Remediation Authority)",
+     "publisher": "Mining Remediation Authority",
+     "licence": "Open Government Licence",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:ec38ddbef814026b|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "inside": false,
+    "state": "none",
+    "sources": [
+     {
+      "region": "Great Britain",
+      "atlas_id": "ec38ddbef814026b",
+      "dataset": "Coal Development High Risk Area, Great Britain (Mining Remediation Authority)",
+      "publisher": "Mining Remediation Authority",
+      "licence": "Open Government Licence",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:ec38ddbef814026b|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "water.flood-zones",
+    "topic": "water",
+    "label": "Flood zones (rivers and sea)",
+    "must": true,
+    "answer": "classes",
+    "scale": "local",
+    "reach_km": 0.25,
+    "why_reach": "The site and its immediate surroundings (access routes, drainage)",
+    "reached_by": [
+     "water"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.25
+     }
+    ],
+    "classes": [],
+    "count": 0,
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "5ffe9c81924b8082",
+      "dataset": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+      "publisher": "Environment Agency",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:5ffe9c81924b8082|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "5ffe9c81924b8082",
+     "dataset": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+     "publisher": "Environment Agency",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:5ffe9c81924b8082|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "features": []
+   },
+   {
+    "id": "water.surface-water",
+    "topic": "water",
+    "label": "Surface water flooding",
+    "must": false,
+    "answer": "classes",
+    "scale": "local",
+    "reach_km": 0.25,
+    "why_reach": "As for flood zones",
+    "reached_by": [
+     "water"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.25
+     }
+    ],
+    "classes": [],
+    "count": 0,
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "41de546bf15fc7fa",
+      "dataset": "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+      "publisher": "Environment Agency",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:41de546bf15fc7fa|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "41de546bf15fc7fa",
+     "dataset": "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+     "publisher": "Environment Agency",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:41de546bf15fc7fa|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "features": []
+   },
+   {
+    "id": "water.source-protection",
+    "topic": "water",
+    "label": "Groundwater source protection zones",
+    "must": false,
+    "answer": "classes",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "The land the site takes: works over a zone near a drinking water source need extra care with fuels, drainage and foundations.",
+    "reached_by": [
+     "water",
+     "ground"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0
+     }
+    ],
+    "classes": [
+     {
+      "label": "Zone 2 (outer)",
+      "on_site": true,
+      "coverage": 1,
+      "nearest_km": null
+     }
+    ],
+    "count": 1,
+    "state": "found",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "6c3e0babf56f294e",
+      "dataset": "Source Protection Zones, England (Environment Agency)",
+      "publisher": "Environment Agency",
+      "licence": "Open Government Licence",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:6c3e0babf56f294e|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "6c3e0babf56f294e",
+     "dataset": "Source Protection Zones, England (Environment Agency)",
+     "publisher": "Environment Agency",
+     "licence": "Open Government Licence",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:6c3e0babf56f294e|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "features": [
+     {
+      "fid": "E1",
+      "entity": "row:water.source-protection#0",
+      "name": "Source Protection Zones, England (Environment Agency)",
+      "distance_km": 0,
+      "relation": "covers",
+      "site_share": 1,
+      "coverage": 1,
+      "detail": "Zone 2 (outer)",
+      "publisher": "Environment Agency"
+     }
+    ]
+   },
+   {
+    "id": "water.pollution-incidents",
+    "topic": "water",
+    "label": "Water pollution incidents",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.5,
+    "why_reach": "Where pollution has reached water nearby: a pointer to sources and pathways.",
+    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+    "reached_by": [
+     "water"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "d4e38afd394a1bf4",
+     "dataset": "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
+     "publisher": "Environment Agency",
+     "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, …",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:d4e38afd394a1bf4|pollutants",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.25,
+      "to_km": 0.5,
+      "label": "250–500 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.3048,
+      "label": "300–1,000 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.3048,
+      "to_km": 0.402336,
+      "label": "1,000 ft–¼ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.402336,
+      "to_km": 0.5,
+      "label": "¼–0.31 mi",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "d4e38afd394a1bf4",
+      "dataset": "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
+      "publisher": "Environment Agency",
+      "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, …",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:d4e38afd394a1bf4|pollutants",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "partial": "the Environment Agency's serious incidents (Category 1 and 2 to water) since 2001; minor incidents aren't published",
+    "only_partial": true,
+    "features": []
+   },
+   {
+    "id": "ground.peat",
+    "topic": "ground-soil",
+    "label": "Peat and carbon-rich soils",
+    "must": false,
+    "answer": "classes",
+    "scale": "local",
+    "reach_km": 0,
+    "why_reach": "The land the site takes",
+    "reached_by": [
+     "ground"
+    ],
+    "map": "site",
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0
+     }
+    ],
+    "classes": [],
+    "count": 0,
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "9c44057149e34495",
+      "dataset": "Peaty soil extent, England (Natural England, England Peat Map)",
+      "publisher": "Natural England",
+      "licence": "Open Government Licence v3.0",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:9c44057149e34495|",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "9c44057149e34495",
+     "dataset": "Peaty soil extent, England (Natural England, England Peat Map)",
+     "publisher": "Natural England",
+     "licence": "Open Government Licence v3.0",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:9c44057149e34495|",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "features": []
+   },
+   {
+    "id": "ground.landfill",
+    "topic": "ground-soil",
+    "label": "Landfill (historic and authorised)",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.25,
+    "why_reach": "Landfill gas and leachate can travel a few hundred metres; established practice screens to 250 m, and to 1 km for larger sites.",
+    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+    "reached_by": [
+     "ground",
+     "water"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.25
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "3a4c49302d01deb3",
+     "dataset": "Historic Landfill Sites, England (Environment Agency)",
+     "publisher": "Environment Agency",
+     "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by…",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:3a4c49302d01deb3|site_name",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 1,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 1
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.25,
+      "label": "300–820 ft",
+      "count": 1
+     }
+    ],
+    "nearest": {
+     "name": "Station Road tip",
+     "distance_km": 0.15,
+     "relation": "outside"
+    },
+    "state": "found",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "3a4c49302d01deb3",
+      "dataset": "Historic Landfill Sites, England (Environment Agency)",
+      "publisher": "Environment Agency",
+      "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by…",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:3a4c49302d01deb3|site_name",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     },
+     {
+      "region": "England",
+      "atlas_id": "7c9fa9e8c48a162a",
+      "dataset": "Authorised Landfill Site Boundaries, England (Environment Agency)",
+      "publisher": "Environment Agency",
+      "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by…",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:7c9fa9e8c48a162a|site_name",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": [
+     {
+      "fid": "E2",
+      "entity": "row:ground.landfill#0",
+      "name": "Station Road tip",
+      "distance_km": 0.15,
+      "relation": "outside",
+      "publisher": "Environment Agency"
+     }
+    ]
+   },
+   {
+    "id": "ground.mining-waste",
+    "topic": "ground-soil",
+    "label": "Closed mining waste facilities",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.25,
+    "why_reach": "Spoil heaps and tailings: instability and contaminated run-off near the site.",
+    "caveat": "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search.",
+    "reached_by": [
+     "ground",
+     "water"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.25
+     }
+    ],
+    "source": {
+     "region": "England",
+     "atlas_id": "7719defbb5b780ef",
+     "dataset": "Inventory of Closed Mining Waste Facilities, England (Environment Agency)",
+     "publisher": "Environment Agency",
+     "licence": "Licence not stated by the publisher",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:7719defbb5b780ef|name",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "publisher's server"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.25,
+      "label": "300–820 ft",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "England",
+      "atlas_id": "7719defbb5b780ef",
+      "dataset": "Inventory of Closed Mining Waste Facilities, England (Environment Agency)",
+      "publisher": "Environment Agency",
+      "licence": "Licence not stated by the publisher",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:7719defbb5b780ef|name",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "publisher's server"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
+    "id": "ground.gb-land-use",
+    "topic": "ground-soil",
+    "label": "Past land use (old maps, Great Britain)",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "local",
+    "reach_km": 0.5,
+    "why_reach": "Past uses that can leave contamination (gas works, quarries, tanneries, tips, tanks), read from Ordnance Survey maps of about 1888 to 1914 and, in a few towns, later maps; a list of what the maps showed, not of contamination. Most positions are where the label was printed, a median of 80 m from the feature, so this looks 150 m further than the 0.25 km usual for past land use, rounded up to the ladder's next step (Rob, 9 Dec).",
+    "caveat": "An early screen of what old maps showed, not a contaminated land report: a record means a map showed that use there at that date, not that the ground is contaminated. Most records come from the six-inch maps of about 1888 to 1914 (each record gives its map and years), so anything built after the map was made, such as a twentieth-century works, isn't shown; larger-scale and later maps (to about 1973) have been read in only a few places. Works drawn without a label are missed unless a larger-scale map has been read for the area. If anything here matters, the next step is a full environmental search.",
+    "reached_by": [
+     "ground",
+     "water"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     }
+    ],
+    "state": "not_checked",
+    "reason": "failed",
+    "why": "The historic maps service isn't connected here.",
+    "sources": [
+     {
+      "region": "Great Britain",
+      "service": "historic-maps",
+      "dataset": "Past land uses on old Ordnance Survey maps, Great Britain (asktobler.ai lab)",
+      "publisher": "asktobler.ai lab (Rob Dunfey), from GB1900 and the National Library of Scotland",
+      "licence": "CC0 1.0 (GB1900 map labels); maps CC BY, reproduced with the permission of the National Library of Scotland",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:svc:historic-maps",
+      "state": "not_checked",
+      "query_completeness": "failed",
+      "query_reason": "The historic maps service isn't connected here.",
+      "why": "The historic maps service isn't connected here."
+     }
+    ],
+    "source": {
+     "region": "Great Britain",
+     "service": "historic-maps",
+     "dataset": "Past land uses on old Ordnance Survey maps, Great Britain (asktobler.ai lab)",
+     "publisher": "asktobler.ai lab (Rob Dunfey), from GB1900 and the National Library of Scotland",
+     "licence": "CC0 1.0 (GB1900 map labels); maps CC BY, reproduced with the permission of the National Library of Scotland",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:svc:historic-maps",
+     "state": "not_checked",
+     "query_completeness": "failed",
+     "query_reason": "The historic maps service isn't connected here.",
+     "why": "The historic maps service isn't connected here."
+    }
+   }
+  ],
+  "checks_scale": "local",
+  "checks_merge_shapes": true,
+  "checks_version": "13",
+  "topic_labels": {
+   "biodiversity": "Biodiversity",
+   "water": "Water",
+   "ground-soil": "Ground and soil",
+   "community-health": "Community and health",
+   "air-climate": "Air and climate",
+   "hazards": "Hazards"
+  },
+  "baseline": {
+   "layers": [
+    "Special Areas of Conservation (SAC), England (Natural England)",
+    "Special Protection Areas (SPA), England (Natural England)",
+    "Ramsar sites (wetlands of international importance), England (Natural England)",
+    "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+    "Maximum radon potential, 1 km grid, UK and Isle of Man (UK Health Security Agency)",
+    "Environmental permits for industrial installations, England (Environment Agency)",
+    "Environmental permits for waste sites, England (Environment Agency)",
+    "Coal Development High Risk Area, Great Britain (Mining Remediation Authority)",
+    "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+    "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+    "Source Protection Zones, England (Environment Agency)",
+    "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
+    "Peaty soil extent, England (Natural England, England Peat Map)",
+    "Historic Landfill Sites, England (Environment Agency)",
+    "Authorised Landfill Site Boundaries, England (Environment Agency)",
+    "Inventory of Closed Mining Waste Facilities, England (Environment Agency)",
+    "Past land uses on old Ordnance Survey maps, Great Britain (asktobler.ai lab)"
+   ],
+   "calls": 20
+  },
+  "disclaimer": "Indicative desk screening from public data, to support early decisions. It is not legal advice, a boundary determination, an environmental or social impact assessment, or a survey, and it can miss things: \"not checked\" and \"nothing found\" are not evidence of absence. Check the sources and their licences before relying on or reusing any of it.",
+  "calls": [
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B17",
+     "place": "Old works",
+     "theme": "ground-soil",
+     "within_km": 0.5,
+     "limit": 500,
+     "fields": [
+      "category"
+     ],
+     "name_field": "label",
+     "precision_m": 150,
+     "close_in": {
+      "below_km": 0.5,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B8",
+     "place": "Old works",
+     "theme": "hazards",
+     "within_km": 0,
+     "limit": 500,
+     "close_in": {
+      "below_km": 0,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B5",
+     "place": "Old works",
+     "theme": "community-health",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "CLASS_MAX"
+     ],
+     "close_in": {
+      "below_km": 0,
+      "on_site": true
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B9",
+     "place": "Old works",
+     "theme": "water",
+     "within_km": 0.25,
+     "limit": 500,
+     "fields": [
+      "flood_zone"
+     ],
+     "close_in": {
+      "below_km": 0.25,
+      "on_site": true
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B10",
+     "place": "Old works",
+     "theme": "water",
+     "within_km": 0.25,
+     "limit": 500,
+     "fields": [
+      "risk_band"
+     ],
+     "close_in": {
+      "below_km": 0.25,
+      "on_site": true
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B11",
+     "place": "Old works",
+     "theme": "water",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "number"
+     ],
+     "close_in": {
+      "below_km": 0,
+      "on_site": true
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B13",
+     "place": "Old works",
+     "theme": "ground-soil",
+     "within_km": 0,
+     "limit": 500,
+     "fields": [
+      "DN"
+     ],
+     "close_in": {
+      "below_km": 0,
+      "on_site": true
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B1",
+     "place": "Old works",
+     "theme": "biodiversity",
+     "within_km": 2,
+     "limit": 500,
+     "fields": [
+      "SAC_CODE"
+     ],
+     "name_field": "SAC_NAME",
+     "close_in": {
+      "below_km": 2,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B2",
+     "place": "Old works",
+     "theme": "biodiversity",
+     "within_km": 2,
+     "limit": 500,
+     "fields": [
+      "SPA_CODE"
+     ],
+     "name_field": "SPA_NAME",
+     "close_in": {
+      "below_km": 2,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B3",
+     "place": "Old works",
+     "theme": "biodiversity",
+     "within_km": 2,
+     "limit": 500,
+     "fields": [
+      "CODE"
+     ],
+     "name_field": "NAME",
+     "close_in": {
+      "below_km": 2,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B4",
+     "place": "Old works",
+     "theme": "biodiversity",
+     "within_km": 2,
+     "limit": 500,
+     "fields": [
+      "REF_CODE"
+     ],
+     "name_field": "NAME",
+     "close_in": {
+      "below_km": 2,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B14",
+     "place": "Old works",
+     "theme": "ground-soil",
+     "within_km": 0.25,
+     "limit": 500,
+     "fields": [
+      "hld_ref"
+     ],
+     "name_field": "site_name",
+     "close_in": {
+      "below_km": 0.25,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B15",
+     "place": "Old works",
+     "theme": "ground-soil",
+     "within_km": 0.25,
+     "limit": 500,
+     "fields": [
+      "lic_nmbr",
+      "status"
+     ],
+     "name_field": "site_name",
+     "close_in": {
+      "below_km": 0.25,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B16",
+     "place": "Old works",
+     "theme": "ground-soil",
+     "within_km": 0.25,
+     "limit": 500,
+     "fields": [
+      "urn",
+      "mine_type"
+     ],
+     "name_field": "name",
+     "close_in": {
+      "below_km": 0.25,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B7",
+     "place": "Old works",
+     "theme": "air-climate",
+     "within_km": 0.5,
+     "limit": 500,
+     "fields": [
+      "LIC_EPR",
+      "STAT_SDESC",
+      "licence_type"
+     ],
+     "name_field": "LIC_NMBR",
+     "close_in": {
+      "below_km": 0.5,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B6",
+     "place": "Old works",
+     "theme": "air-climate",
+     "within_km": 0.5,
+     "limit": 500,
+     "fields": [
+      "EPR_Ref",
+      "Status",
+      "primary_activity",
+      "Local_Authority"
+     ],
+     "name_field": "Permit_Number",
+     "close_in": {
+      "below_km": 0.5,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B12",
+     "place": "Old works",
+     "theme": "water",
+     "within_km": 0.5,
+     "limit": 500,
+     "fields": [
+      "NOT_ID",
+      "EIL_WATER",
+      "NOT_DATE",
+      "pollutant_types"
+     ],
+     "name_field": "pollutants",
+     "name_missing": "Pollution incident (pollutant not stated)",
+     "filter": {
+      "field": "EIL_WATER",
+      "values": [
+       "Category 1 (Major)",
+       "Category 2 (Significant)"
+      ]
+     },
+     "close_in": {
+      "below_km": 0.5,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B18",
+     "place": "Old works",
+     "theme": "community-health",
+     "within_km": 2,
+     "limit": 500
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B19",
+     "place": "Old works",
+     "theme": "heritage",
+     "within_km": 2,
+     "limit": 500
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
+     "dataset": "B20",
+     "place": "Old works",
+     "theme": "heritage",
+     "within_km": 2,
+     "limit": 500
+    },
+    "ms": 0
+   }
+  ],
+  "usage": {
+   "input_tokens": 2000,
+   "output_tokens": 400
+  },
+  "assessments": []
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.0815212770592748,
+       53.899101543034085
+      ],
+      [
+       -1.0784787229407253,
+       53.899101543034085
+      ],
+      [
+       -1.0784786576654706,
+       53.900898437555654
+      ],
+      [
+       -1.0815213423345296,
+       53.900898437555654
+      ],
+      [
+       -1.0815212770592748,
+       53.899101543034085
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "site",
+    "name": "Old works",
+    "run": "R4"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.1,
+       53.89
+      ],
+      [
+       -1.06,
+       53.89
+      ],
+      [
+       -1.06,
+       53.91
+      ],
+      [
+       -1.1,
+       53.91
+      ],
+      [
+       -1.1,
+       53.89
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E1",
+    "run": "R4",
+    "name": "Source Protection Zones, England (Environment Agency)",
+    "type": "Source Protection Zones, England (Environment Agency)",
+    "theme": "water",
+    "unnamed": true,
+    "distance_km": 0,
+    "band": "on site",
+    "relation": "covers",
+    "site_share": 1,
+    "area_km2": 5.853,
+    "dataset": "Source Protection Zones, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Open Government Licence",
+    "queries": [
+     "q:6c3e0babf56f294e|"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "details": {
+     "number": "2"
+    },
+    "entities": [
+     "row:water.source-protection#0"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -1.0799999999999943,
+       53.90314456458495
+      ],
+      [
+       -1.0800745628080124,
+       53.90314240142836
+      ],
+      [
+       -1.0801484075124799,
+       53.90313593279169
+      ],
+      [
+       -1.0802208229265178,
+       53.903125220973344
+      ],
+      [
+       -1.0802911116297684,
+       53.903110369137224
+      ],
+      [
+       -1.0803585966857945,
+       53.903091520318895
+      ],
+      [
+       -1.080422628161995,
+       53.903068856048
+      ],
+      [
+       -1.0804825893893897,
+       53.90304259459982
+      ],
+      [
+       -1.0805379029019122,
+       53.90301298889292
+      ],
+      [
+       -1.080588035997921,
+       53.90298032405315
+      ],
+      [
+       -1.0806325058705923,
+       53.90294491466753
+      ],
+      [
+       -1.0806708842573656,
+       53.902907101754224
+      ],
+      [
+       -1.0807028015642965,
+       53.90286724947823
+      ],
+      [
+       -1.080727950424894,
+       53.902825741643966
+      ],
+      [
+       -1.0807460886596758,
+       53.902782977998875
+      ],
+      [
+       -1.080757041607831,
+       53.902739370383394
+      ],
+      [
+       -1.0807607038085467,
+       53.902695338764666
+      ],
+      [
+       -1.0807570400157558,
+       53.902651307191924
+      ],
+      [
+       -1.0807460855366835,
+       53.9026076997126
+      ],
+      [
+       -1.0807279458910228,
+       53.9025649362886
+      ],
+      [
+       -1.080702795793772,
+       53.90252342875191
+      ],
+      [
+       -1.0806708774719773,
+       53.902483576838506
+      ],
+      [
+       -1.0806324983310378,
+       53.90244576433887
+      ],
+      [
+       -1.0805880279940163,
+       53.90241035540208
+      ],
+      [
+       -1.0805378947411994,
+       53.90237769102912
+      ],
+      [
+       -1.0804825813854528,
+       53.90234808578901
+      ],
+      [
+       -1.0804226206224437,
+       53.902321824789674
+      ],
+      [
+       -1.0803585899003987,
+       53.90229916093245
+      ],
+      [
+       -1.0802911058592606,
+       53.902280312476705
+      ],
+      [
+       -1.0802208183926385,
+       53.90226546093813
+      ],
+      [
+       -1.080148404389509,
+       53.90225474934092
+      ],
+      [
+       -1.0800745612159495,
+       53.902248280840375
+      ],
+      [
+       -1.0800000000000076,
+       53.90224611772978
+      ],
+      [
+       -1.0799254387840533,
+       53.902248280840375
+      ],
+      [
+       -1.0798515956104937,
+       53.90225474934092
+      ],
+      [
+       -1.0797791816073643,
+       53.90226546093813
+      ],
+      [
+       -1.0797088941407422,
+       53.902280312476705
+      ],
+      [
+       -1.0796414100996041,
+       53.90229916093245
+      ],
+      [
+       -1.0795773793775592,
+       53.902321824789674
+      ],
+      [
+       -1.07951741861455,
+       53.90234808578901
+      ],
+      [
+       -1.0794621052588034,
+       53.90237769102912
+      ],
+      [
+       -1.0794119720059865,
+       53.90241035540208
+      ],
+      [
+       -1.079367501668965,
+       53.90244576433887
+      ],
+      [
+       -1.0793291225280255,
+       53.902483576838506
+      ],
+      [
+       -1.0792972042062308,
+       53.90252342875191
+      ],
+      [
+       -1.07927205410898,
+       53.9025649362886
+      ],
+      [
+       -1.0792539144633193,
+       53.9026076997126
+      ],
+      [
+       -1.079242959984247,
+       53.902651307191924
+      ],
+      [
+       -1.079239296191456,
+       53.902695338764666
+      ],
+      [
+       -1.0792429583921719,
+       53.902739370383394
+      ],
+      [
+       -1.079253911340327,
+       53.902782977998875
+      ],
+      [
+       -1.079272049575109,
+       53.902825741643966
+      ],
+      [
+       -1.0792971984357063,
+       53.90286724947823
+      ],
+      [
+       -1.0793291157426372,
+       53.902907101754224
+      ],
+      [
+       -1.0793674941294105,
+       53.90294491466753
+      ],
+      [
+       -1.0794119640020818,
+       53.90298032405315
+      ],
+      [
+       -1.0794620970980906,
+       53.90301298889292
+      ],
+      [
+       -1.0795174106106131,
+       53.90304259459982
+      ],
+      [
+       -1.0795773718380077,
+       53.903068856048
+      ],
+      [
+       -1.0796414033142083,
+       53.903091520318895
+      ],
+      [
+       -1.0797088883702344,
+       53.903110369137224
+      ],
+      [
+       -1.079779177073485,
+       53.903125220973344
+      ],
+      [
+       -1.079851592487523,
+       53.90313593279169
+      ],
+      [
+       -1.0799254371919904,
+       53.90314240142836
+      ],
+      [
+       -1.0799999999999943,
+       53.90314456458495
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "evidence",
+    "fid": "E2",
+    "run": "R4",
+    "name": "Station Road tip",
+    "type": "Historic Landfill Sites, England (Environment Agency)",
+    "theme": "ground-soil",
+    "distance_km": 0.15,
+    "band": "100–250 m",
+    "relation": "outside",
+    "area_km2": 0.008,
+    "dataset": "Historic Landfill Sites, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by Nov 2027)",
+    "queries": [
+     "q:3a4c49302d01deb3|site_name"
+    ],
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "details": {
+     "site_name": "Station Road tip",
+     "hld_ref": "EAHLD1"
+    },
+    "entities": [
+     "row:ground.landfill#0"
+    ]
+   }
+  }
+ ]
+}
