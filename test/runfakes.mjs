@@ -15,7 +15,7 @@ const trusted = JSON.parse(read("../catalogue/trusted.json"));
 const checksCat = readCatalogue();
 const BASELINE_IDS = new Set(checksCat.checks.flatMap((c) => c.sources.map((s) => s.atlas_id)).filter(Boolean));
 // The screen's skill is private (B3): the page has its name and version from tobler-api's /skills (a stand-in here).
-const MANIFEST = JSON.parse(read("fixtures/skills-manifest.json")).skills;
+const MANIFEST = JSON.parse(read("fixtures/golden/skills-manifest.json")).skills;
 const privateSkill = (n) => ({ ...MANIFEST.find((x) => x.name === n), private: true });
 const skill = privateSkill("ntr-screening");
 const ref = R.createReference(async (n) => JSON.parse(read(`../data/ref/${n}.json`)));

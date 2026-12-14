@@ -36,7 +36,10 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
 - **Fixed inputs:** `test/runfakes.mjs`, the run tests' fake atlas, scripted model and sites, **copied and frozen**
   (not shared with `ntrrun.test.mjs`), so a golden's inputs can't move when the run tests' fakes do. A fixed clock
   for the whole process (`Date` replaced before anything loads): every stamp is 2026-12-14T06:00Z and every tool's
-  `ms` is 0. Nothing random reaches a record (checked).
+  `ms` is 0. Nothing random reaches a record (checked). The skills manifest stand-in is frozen too
+  (`test/fixtures/golden/skills-manifest.json`; the shared one moved under the first run, which is how this was found).
+  **The catalogue, assets table and `data/ref` are read live on purpose:** a change there changes records, so it
+  shows as a golden diff and is updated with its reason.
 - **Comparison:** keys, strings and array order exact; numbers to 1e-9 relative, so another Node build's last float
   bit can't fail it. A failure names the first path that differs, with both values. The comparer is proved on
   broken input first; the screen is run twice in one process to catch cache-order effects; passes under other time
