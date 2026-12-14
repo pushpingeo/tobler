@@ -124,8 +124,10 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    `boxSidesKm`, 10 km a side) measures on a sphere. It only refuses oversized requests before an upstream call; no
    answer reads it. I14 covers `js/` and `mcp/`, not `worker/`.
 3. **The model never does geometry** (*tested*: tool inputs and the summaries it reads). The analyst sees names,
-   sizes and at most a centre, never coordinate lists. All geometry is done by tools in code. The one exception is `transform.points`: numbers the
-   person typed, copied as given.
+   sizes and at most a centre, never coordinate lists. All geometry is done by tools in code. **The model may copy
+   coordinates, never work them out** (Rob, 14 Dec). Two exceptions, each a copy: `transform.points`, numbers the person
+   typed, copied as given; and a document's coordinates, copied from its text by the reading route (`js/docread.js`)
+   with their page, which code checks against the page before anything is built from them (invariant 7).
 4. **Honest about gaps.** A source that failed or wasn't checked is reported as "not checked", never "none found".
    A licence that isn't stated stays "unknown". *Tested in `data.test.mjs` and `ntrrun.test.mjs` (not checked,
    licence classes, non-commercial and Esri data left out by default).*

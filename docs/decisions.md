@@ -4,6 +4,12 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~11:15): invariant 3's wording agrees with invariant 7 (Rob's yes, 08:25)
+
+- Invariant 3 named `transform.points` as its only exception, but invariant 7 lets the document reader copy a
+  document's coordinates (checked against the page by code). Now one rule: the model may copy coordinates, never work
+  them out; the two copies are named. Wording only; no test or code changes.
+
 ## 14 Dec 2026 (~11:00): npm test runs every file and lists every failure (Tidy, H15)
 
 - `npm test` is now `scripts/run-tests.mjs`. It finds every `test/*.test.mjs` and `mcp/test/*.test.mjs` instead of a
