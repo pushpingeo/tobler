@@ -115,7 +115,7 @@ export function candidate({ name, type, geometry, source, extra = {} }) {
 // waiting on Nominatim's reverse lookup). A call that runs out is an error the search names (find_place's
 // not_answered), never an empty answer. The request is aborted where the fetch honours a signal; a fake that doesn't is
 // still cut off by the race.
-export const PLACE_CALL_MS = 10000, REVERSE_CALL_MS = 4000;
+export const PLACE_CALL_MS = 4000, REVERSE_CALL_MS = 4000; // 4 s (Rob, 14 Dec, R9): the place eval lost no pick to it
 export function timed(fetchFn, url, init = {}, ms = PLACE_CALL_MS, who = "The service") {
   const ctl = typeof AbortController === "function" ? new AbortController() : null;
   let timer;

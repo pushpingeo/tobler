@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~10:20): place calls time out at 4 s (R9)
+
+- **Rob (14 Dec, R9):** 4 s if the place eval holds (same picks); otherwise keep 10 s.
+- **The eval:** `place-eval.yml`, the described set (48 sites), once on main at 10 s (`eval/places/r9-10s`) and once on
+  a branch at 4 s (`eval/places/r9-4s`). Placed 48 of 48 both times; median error 1.33 km (10 s) and 0.95 km (4 s);
+  within 1 km 48% and 52%; within 10 km 77% and 81%. Median time 25 s and 23 s.
+- **Same picks?** 29 of 48 identical. Each of the other 19 was checked for a source cut off by the shorter limit:
+  there were two timeouts in each run, at the same two sites (Azura Edo, Mazar), so none of the differences came
+  from 4 s. They are the model reading the description differently between runs (lessons: "asked by name, the model
+  read a different proposal each time"), many the same place under another name. **Judgement call:** that holds;
+  merged, and easy to put back (`PLACE_CALL_MS` in `js/gazetteer.js`). A strict "identical picks" bar can't be met by
+  two runs at the same setting either; not measured here (a second 10 s run would show the noise floor).
+- **Tested:** `npm test`; `browser-placesearch` and `browser-typeahead`.
+
 ## 14 Dec 2026 (~09:20): the map stopped moving while the chat said it had (F96, Rob)
 
 - **Cause, reproduced in a browser:** `zoomTo` (a point place's zoom button) and `flyToPoint` (choice cards, the
