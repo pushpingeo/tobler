@@ -76,7 +76,8 @@ isn't built.
 - **One core.** `js/core.js` (`loadCore`, `createCore`) builds the screening for the page, the gate and
   `try-requests`; each brings only its own environment. The screen config (`js/screenconfig.js`) is the one versioned
   input that says what a screen checks; every record names it (`screen_config`).
-- **A run is six stages on one run object** (`js/ntrrun.js`): `openRun` → `gatherChecks` → `fetchChecks` →
+- **A run is six stages on one run object** (`js/ntrrun.js`; since 14 Dec, H14, its ids, flag tracing, re-assessing and
+  the page's `createScreening` are in `js/run/`, re-exported from `ntrrun.js` while the split goes on): `openRun` → `gatherChecks` → `fetchChecks` →
   `traceChecks` → `judge` → `settleRecord`. Each reads what it needs from the run and adds what it made, so a stage
   can be run and tested alone. `judge` is the only stage that calls the model. Change a stage; don't add a seventh
   path through `runScreening`.
@@ -172,8 +173,9 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    count is "at least N"; a nearest from a capped query only where a close-in query backs it; the report's method
    lists sampled layers. A capped or partial query never reads as "none found". Fetch near first, then widen, so
    capping is rare. Rob ties this to geodetic integrity: a query is expected to return what's there.
-13. **One owner each for "on the site", "how far it looks" and joins** (Rob, 7 Dec; *tested in part*: joins in
-   `test/joins.test.mjs`; "on the site" and reach still to test, loose-ends H4 and F93). How a feature sits against the site (on, crosses, adjacent, distance) is decided only by
+13. **One owner each for "on the site", "how far it looks" and joins** (Rob, 7 Dec; *tested*: joins in
+   `test/joins.test.mjs`; "on the site" and a distance against a reach in `invariants.test.mjs` I13, 14 Dec, with
+   `withinReach` in `js/reach.js` the one comparison). How a feature sits against the site (on, crosses, adjacent, distance) is decided only by
    `js/relation.js`, with distances rounded for display only; a check's reach only by `js/reach.js`; outputs join by
    entity or query id, never by dataset title.
 14. **One owner for fetched layers** (Rob, 14 Dec, R21; *tested*: I15). Every layer read from the atlas's

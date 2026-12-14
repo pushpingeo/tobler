@@ -33,7 +33,7 @@
     },
     "method.html": {
       "sources": {
-        "test/invariants.test.mjs": "4bd09fe1c4c9",
+        "test/invariants.test.mjs": "9e909c51b3a0",
         "js/run/trace.js#traceResult": "f67297a906a0",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
@@ -207,7 +207,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "96434436c99c",
+        "CLAUDE.md": "f1fd087d84a2",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",

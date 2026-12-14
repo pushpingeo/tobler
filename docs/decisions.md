@@ -4,6 +4,40 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~16:40): H14 steps 2–3 (ntrrun.js split, the moves), H4's reach half, H7's first part
+
+- **H14, the moves (main chat; the Tidy brief's 8b).** `js/ntrrun.js` (1,765 lines) loses four groups to `js/run/`:
+  `ids.js` (finding, evidence, OSM, query and entity ids, `keyOf`, `fetchFilter`), `trace.js` (reading the analyst's
+  JSON, tracing flags to evidence, `checkedFrom`), `reassess.js` (re-assessing at a new distance, headlines) and
+  `session.js` (`createScreening`, the page's service, with `ukAreasNear` and `furthestFor`). `ntrrun.js` re-exports
+  them, so no importer changed; it's 1,120 lines. Moved by a script that cut whole top-level statements, then imports
+  checked by loading each module and a scan for names used but not imported (it found two the first pass missed:
+  `layerReadResult` after a spread, `reachByCheck`; both failed the goldens before they were added). **No logic
+  changed:** the five golden records are identical. The invariant tests that read `js/ntrrun.js` by name still point at
+  code that stayed there (presentation CRS, `layerAnswers.set`, `complete_within_km`, the joins); `help/watch.json`
+  follows `traceResult` to `js/run/trace.js` (same hash). Next: the workflow hooks (`workflows/screen.js`, `study.js`,
+  `budget.js`) replacing the ~40 study/budget branches, a stage at a time; then drop the re-exports.
+- **H4, invariant 13's reach half.** `withinReach(km, reachKm)` in `js/reach.js` is the one comparison of a feature's
+  distance with a check's reach (one tolerance, 1e-9); `js/checks.js` (six places) and `js/ntrrun.js` (boundary rows)
+  call it. New I13 test: no file in `js/` or `mcp/` but `reach.js` compares a `distance_km` with a reach (proved on
+  broken input). Goldens identical. **Number-only "on the site" words:** the bring-in reply's nearest read "on the
+  site" for anything at 0 km, touching included; it now takes `isOnSite`, `whereWords` and `distanceWords` from
+  `js/relation.js` (the offer keeps each nearest's relation, edge and precision for it; test in `bringin.test.mjs`).
+  The run card's distance for older runs and studies with no relation reads "on or touching the site" at 0 km, not
+  "on site". `relevance.js` `kmText` is a reach ("the site itself" for a 0 km reach), not a feature's place: left.
+  Words only; no answer changes.
+- **H7, first part.** `layerReadResult`'s sentences move from `js/query.js` to `js/statement.js` (`readWhy`); the
+  query keeps deciding the word (`layerRead`: result, `because`, and the distance as `none_within_km`, the
+  statement's name for it, so I12's "complete_within_km read only by the query" holds). Words unchanged; goldens
+  identical. **Left in H7:** the analyst's baseline writes its own lines for brought-in layers ("none within N km")
+  and reads `checkLine`; moving those changes what the model reads, so it goes through the gate. The field-access test
+  still can't hold `capped` and `partial` (layer answers use the same names).
+- **Tested:** `npm test` (102 of 102); every browser check on the H14 commit (37, one at a time): all pass but
+  `nowebgl` and `coords`, which fail the same phone check on the commit before today's work (dfd5be2: "the message box
+  is off and says why", "the input hint mentions coordinates"); `mcp-map` with the private skills. After H4 and H7:
+  `run-card`, `sheet`, `budget`, `study`, `help` pass. `help/method.html` read and a line added (reach decided in one
+  place too).
+
 ## 14 Dec 2026 (~15:20): no second question under a place card (R10, code's line); the service's count in the record (F101, part)
 
 - **R10 (Rob's yes, ~10:08: code writes the line).** The place card asks "Is this the right place?" with Screen it,
