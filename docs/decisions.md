@@ -4,6 +4,14 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~08:50): a deleted shape's card folds to one line (Tidy; Rob, R18 / C22)
+
+- The grey card kept every part of the place (facts, history, source) at 55% opacity. Now `.shape.gone` is one line:
+  the name, then "Deleted." or "Removed by the analyst: why", cut with an ellipsis; the whole line is the card's title
+  (hover). CSS only, plus the title in `onDeleted` (`js/ws/places.js`). Nothing in the record changes.
+- Tested: `browser-choice` (new check: the card is one line, 36 px, header and summary only), with screenshots at
+  1280 × 820 and 390 × 844 read; `npm test`. Not tested on a real phone.
+
 ## 14 Dec 2026 (~08:30): the deletions Rob approved (Tidy; R12)
 
 - **`rawFound`** (`js/ntrrun.js`): a map of every feature by dataset title, filled in `capture` and handed through the

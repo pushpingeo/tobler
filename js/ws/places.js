@@ -261,6 +261,7 @@ export function onDeleted(id, by = null) {
   p.card.classList.add("gone");
   p.card.classList.remove("active");
   p.card.querySelector(".summary").textContent = by ? `Removed by the analyst${by.reason ? `: ${by.reason}` : ""}.` : "Deleted.";
+  p.card.title = `${p.name}: ${p.card.querySelector(".summary").textContent}`; // the folded line can cut the reason short
   places.delete(id);
   paintChips();
   if (by) logEdit(p, `removed by the analyst: ${by.reason || "no reason given"}`);

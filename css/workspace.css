@@ -178,8 +178,17 @@ a { color: var(--sea); }
 /* shape cards: what you put on the map, described back */
 .shape { border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px 10px; background: var(--panel); transition: border-color .2s, box-shadow .2s; }
 .shape.active { border-color: var(--pole); box-shadow: 0 0 0 3px var(--pole-wash); }
-.shape.gone { opacity: .55; }
+.shape.gone { opacity: .6; }
 .shape.gone .actions, .shape.gone .adjust { display: none; }
+/* A deleted shape's card folds to one line: its name, then "Deleted." or the analyst's reason (Rob, 14 Dec, R18). */
+.shape.gone { display: flex; align-items: baseline; gap: 8px; padding: 6px 14px; }
+.shape.gone > :not(header):not(.summary) { display: none; }
+.shape.gone header { margin: 0; flex: none; max-width: 55%; }
+.shape.gone header .badge, .shape.gone header .fold-btn { display: none; }
+.shape.gone h2 { font-size: 14px; font-weight: 600; min-width: 0; }
+.shape.gone h2 .swatch { display: none; }
+.shape.gone h2, .shape.gone .summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shape.gone .summary { margin: 0; flex: 1; min-width: 0; font-size: 13.5px; color: var(--ink-2); }
 .shape header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .shape h2 { margin: 0; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .shape h2 .swatch { width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--pole); background: repeating-linear-gradient(135deg, var(--pole-wash) 0 3px, #fff 3px 6px); }
