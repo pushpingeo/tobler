@@ -23,6 +23,14 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   four addresses; `browser-web` now also checks the page's release tag and that it talks to its own API.
 - **Session logs carry the page's release** (`js/sharelog.js`, in each entry's `log`), so the digest can tell the
   preview's sessions from the release's. The digest doesn't use it yet.
+- **Tested:** `npm test` (103 of 103, the new `wrangler-envs` test included), `worker/` and `web/` tests; dry runs of
+  both `--env beta` configs; `browser-welcome`, `browser-run-card`, `browser-ux`. **Live:** worker-deploy
+  (49386928442) uploaded both APIs and their secrets; both answered every check (atlas, skills, a 5-token Claude call,
+  FIRMS, a log written and read back), and the preview refused asktobler.com's origin (403). web-deploy (49386928334):
+  `browser-web` passed on all four addresses (each page carries "preview 2026-12-14 7ae5950" and talks to its own
+  API; stored runs through the shared bucket on beta) on a re-run; the first run's "draws its map" failed once on
+  tobler-web-beta's first cold load (as the report wait did once at ~20:10), so `browser-web` on a first load is
+  flaky (small item). beta.asktobler.com answered at once, certificate included. Not tested: a full screen on beta.
 
 ## 14 Dec 2026 (~20:30): H6 step 1 (which version made a run; the page's API by host), and the step 2 check
 
