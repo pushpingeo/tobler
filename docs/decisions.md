@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~10:00): the classic-GIS figure redrawn and shown; "we" on the MCP page kept (Tidy; Rob, R13)
+
+- **"We" on the Claude and ChatGPT page:** already so since 9 Dec (the "I" lines became "we", "us" or the passive);
+  Rob's answer keeps it. The remaining "I"s are example prompts a person types. Nothing changed.
+- **The figure** moved from `docs/img/` (not served) to `help/img/model-in-classic-gis.svg` and is now shown on
+  `help/gis.html` above the table (it links to itself full size; small on a phone). Its counts were 6 Dec's (62
+  checks); `scripts/classic-gis.mjs` now rewrites them from `catalogue/config/checks.json` (77 checks: 58 proximity, 6
+  class overlay, 10 inside a zone, 3 value at the site; the 13 topics' counts), and `--check` runs first in `npm test`,
+  failing if a count drifts or a box or topic it expects is gone. Three sentences corrected by hand: a drawn or
+  published shape beats a buffer (no longer "SSSI impact risk zones in England only"), the output grid is the country's
+  own where it has one (not only BNG), and datum shifts are chosen in one place for files and fetched layers alike.
+  Layout and other words unchanged.
+- Tested: `npm test`; `browser-help` (gis.html loads, no sideways scroll, desktop and phone); the figure and page read
+  at 1280 and 390 px. No answer changes.
+
 ## 14 Dec 2026 (~09:20): MCP's "other sites" explained and aged out (Tidy; Rob, R16, fault 52)
 
 - **Explained:** the draw map's "Show my other sites (n)" now has one line beside it: "Sites made with this key in any

@@ -41,9 +41,9 @@
 <line x1="990" y1="241.525" x2="990" y2="265.525" stroke="#52606d" stroke-width="1.6" marker-end="url(#a)"/>
 <rect x="30" y="267.525" width="1140" height="321.275" rx="8" fill="#f5f7fa" stroke="#cbd2d9" stroke-width="1.4"/>
 <text x="44" y="291.525" font-size="17" font-weight="bold" fill="#1f2933">Check: one spatial query against one layer</text>
-<text x="486" y="291.525" font-size="13" fill="#52606d">62 checks; not all apply everywhere</text>
+<text x="486" y="291.525" font-size="13" fill="#52606d">77 checks; not all apply everywhere</text>
 <rect x="45" y="307.525" width="262" height="210.825" rx="6" fill="#fff" stroke="#9aa5b1" stroke-width="1.4"/>
-<text x="57" y="330.5" font-size="15" fill="#1d5c63" font-weight="bold">Proximity · 49 checks</text>
+<text x="57" y="330.5" font-size="15" fill="#1d5c63" font-weight="bold">Proximity · 58 checks</text>
 <text x="57" y="352.8" font-size="13" fill="#1f2933" font-weight="normal">Select by location (within a</text>
 <text x="57" y="370.3" font-size="13" fill="#1f2933" font-weight="normal">distance), plus Near. Counted in</text>
 <text x="57" y="387.9" font-size="13" fill="#1f2933" font-weight="normal">multiple-ring bands out to the</text>
@@ -67,7 +67,7 @@
 <text x="357" y="448.3" font-size="12.5" fill="#9a5b00">equal-area plane centred on the</text>
 <text x="357" y="465.2" font-size="12.5" fill="#9a5b00">site.</text>
 <rect x="609" y="307.525" width="262" height="210.82499999999993" rx="6" fill="#fff" stroke="#9aa5b1" stroke-width="1.4"/>
-<text x="621" y="330.5" font-size="15" fill="#1d5c63" font-weight="bold">Inside a zone · 4 checks</text>
+<text x="621" y="330.5" font-size="15" fill="#1d5c63" font-weight="bold">Inside a zone · 10 checks</text>
 <text x="621" y="352.8" font-size="13" fill="#1f2933" font-weight="normal">Select by location (intersects)</text>
 <text x="621" y="370.3" font-size="13" fill="#1f2933" font-weight="normal">against published zones: is the</text>
 <text x="621" y="387.9" font-size="13" fill="#1f2933" font-weight="normal">site in one, and how much of it?</text>
@@ -94,29 +94,29 @@
 <rect x="45" y="652.8" width="146" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
 <text x="56" y="669.3" font-size="13" fill="#1f2933">Biodiversity · 10</text>
 <rect x="198.76" y="652.8" width="88" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
-<text x="209.76" y="669.3" font-size="13" fill="#1f2933">Water · 7</text>
+<text x="209.76" y="669.3" font-size="13" fill="#1f2933">Water · 12</text>
 <rect x="294.28" y="652.8" width="160" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
-<text x="305.28" y="669.3" font-size="13" fill="#1f2933">Ground and soil · 7</text>
+<text x="305.28" y="669.3" font-size="13" fill="#1f2933">Ground and soil · 8</text>
 <rect x="462.6" y="652.8" width="109" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
-<text x="473.6" y="669.3" font-size="13" fill="#1f2933">Land use · 1</text>
+<text x="473.6" y="669.3" font-size="13" fill="#1f2933">Land use · 2</text>
 <rect x="579.96" y="652.8" width="109" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
-<text x="590.96" y="669.3" font-size="13" fill="#1f2933">Heritage · 6</text>
+<text x="590.96" y="669.3" font-size="13" fill="#1f2933">Heritage · 7</text>
 <rect x="697.32" y="652.8" width="197" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
 <text x="708.32" y="669.3" font-size="13" fill="#1f2933">Landscape and visual · 4</text>
 <rect x="902.0400000000001" y="652.8" width="197" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
-<text x="913.0400000000001" y="669.3" font-size="13" fill="#1f2933">Community and health · 4</text>
+<text x="913.0400000000001" y="669.3" font-size="13" fill="#1f2933">Community and health · 5</text>
 <rect x="45" y="684.8" width="160" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
-<text x="56" y="701.3" font-size="13" fill="#1f2933">Air and climate · 2</text>
+<text x="56" y="701.3" font-size="13" fill="#1f2933">Air and climate · 3</text>
 <rect x="213.32000000000002" y="684.8" width="102" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
-<text x="224.32000000000002" y="701.3" font-size="13" fill="#1f2933">Hazards · 2</text>
+<text x="224.32000000000002" y="701.3" font-size="13" fill="#1f2933">Hazards · 3</text>
 <rect x="323.40000000000003" y="684.8" width="168" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
-<text x="334.40000000000003" y="701.3" font-size="13" fill="#1f2933">Material assets · 15</text>
+<text x="334.40000000000003" y="701.3" font-size="13" fill="#1f2933">Material assets · 17</text>
 <rect x="499.00000000000006" y="684.8" width="233" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
 <text x="510.00000000000006" y="701.3" font-size="13" fill="#1f2933">Topography and bathymetry · 2</text>
 <rect x="740.1200000000001" y="684.8" width="102" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
 <text x="751.1200000000001" y="701.3" font-size="13" fill="#1f2933">Context · 1</text>
 <rect x="850.2000000000002" y="684.8" width="182" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
-<text x="861.2000000000002" y="701.3" font-size="13" fill="#1f2933">Indigenous Peoples · 1</text>
+<text x="861.2000000000002" y="701.3" font-size="13" fill="#1f2933">Indigenous Peoples · 3</text>
 <text x="45" y="733.8" font-size="13" fill="#1f2933" font-weight="normal">Classic GIS: a theme field on every layer, or group layers in a map</text>
 <text x="45" y="751.3" font-size="13" fill="#1f2933" font-weight="normal">document. It groups results; it doesn't analyse them. Flags, the map and</text>
 <text x="45" y="768.9" font-size="13" fill="#1f2933" font-weight="normal">the report are grouped by topic, and the topic order is the flag list's</text>
@@ -168,8 +168,8 @@
 <text x="495" y="1218.9" font-size="12.5" fill="#9a5b00">how its receptor is reached (water,</text>
 <text x="495" y="1235.8" font-size="12.5" fill="#9a5b00">ground, flight), and the badge says</text>
 <text x="495" y="1252.7" font-size="12.5" fill="#9a5b00">"Pathway".</text>
-<text x="45" y="1292.5" font-size="12.5" fill="#52606d" font-weight="normal">A shape someone drew beats a computed buffer: a published zone, or your own. Built for SSSI impact risk</text>
-<text x="45" y="1309.4" font-size="12.5" fill="#52606d" font-weight="normal">zones in England only.</text>
+<text x="45" y="1292.5" font-size="12.5" fill="#52606d" font-weight="normal">A shape someone drew beats a computed buffer: a published zone (an SSSI impact risk zone, a World Heritage</text>
+<text x="45" y="1309.4" font-size="12.5" fill="#52606d" font-weight="normal">Site's buffer zone), or your own.</text>
 <rect x="810" y="876.75" width="360" height="449.0250000000001" rx="8" fill="#f5f7fa" stroke="#cbd2d9" stroke-width="1.4"/>
 <text x="824" y="900.75" font-size="17" font-weight="bold" fill="#1f2933">Relations</text>
 <text x="927" y="900.75" font-size="13" fill="#52606d">spatial predicates</text>
@@ -233,8 +233,8 @@
 <rect x="30" y="1613.7250000000001" width="1140" height="94.90000000000009" rx="8" fill="#eef6f7" stroke="#7fb2b8" stroke-width="1.4"/>
 <text x="44" y="1636.7" font-size="15" fill="#1d5c63" font-weight="bold">Coordinates, all the way through</text>
 <text x="44" y="1659.0" font-size="13" fill="#1f2933" font-weight="normal">Stored in WGS84. Distances geodesic (Near, geodesic method). Overlays and areas in a local equal-area plane centred on the site. Web Mercator only to</text>
-<text x="44" y="1676.5" font-size="13" fill="#1f2933" font-weight="normal">display. One output grid per run, from where the site is (British National Grid in Great Britain, else UTM). Datum shifts chosen from the EPSG registry,</text>
-<text x="44" y="1694.1" font-size="13" fill="#1f2933" font-weight="normal">in one place.</text>
+<text x="44" y="1676.5" font-size="13" fill="#1f2933" font-weight="normal">display. One output grid per run, from where the site is (the country's own grid where it has one, else UTM). Datum shifts chosen from the EPSG registry,</text>
+<text x="44" y="1694.1" font-size="13" fill="#1f2933" font-weight="normal">in one place, for files and fetched layers alike.</text>
 <rect x="30" y="1722.6250000000002" width="1140" height="39.549999999999955" rx="6" fill="#fff" stroke="#9aa5b1" stroke-width="1.4" stroke-dasharray="6 4"/>
 <text x="44" y="1745.6" font-size="13" fill="#52606d" font-weight="normal">Also not built yet: Project (one job, holding your overrides and what each replaced), and the pathway tools.</text>
 </svg>

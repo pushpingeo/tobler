@@ -7,7 +7,7 @@ goes. The plan's "Next" list (in the claude.ai project) says what gets built whe
 
 ## In classic GIS terms
 
-![Tobler's model in classic GIS terms](img/model-in-classic-gis.svg)
+![Tobler's model in classic GIS terms](../help/img/model-in-classic-gis.svg)
 
 Each part of the model as the GIS operation it amounts to: a check is mostly a select by location within a distance,
 the ladder is a multiple ring buffer, the developable area is buffer and erase, relations are spatial predicates,
@@ -15,8 +15,9 @@ and the 13 topics are a theme field that every result is grouped under (framewor
 amber notes mark where Tobler doesn't do the classic thing, on purpose: a search reach isn't a protection buffer,
 bands are for reporting and never risk, a failed service is "not checked" rather than an empty selection, and an
 impact pathway isn't a distance at all. Dashed boxes are target design, not built. Drawn 6 Dec 2026 from the code at
-`68527b5` (`catalogue/checks.json` answer types, `js/relation.js`, `js/relevance.js`, `js/reach.js`,
-`js/areabudget.js`); redraw it when a check's answer type or a relation changes. Source: `docs/img/model-in-classic-gis.svg`.
+`68527b5`, redrawn 14 Dec; its counts are held to `catalogue/config/checks.json` by `scripts/classic-gis.mjs` (in
+`npm test`). Redraw it by hand when a check's answer type, a topic or a relation changes. It's shown on
+`help/gis.html`; source `help/img/model-in-classic-gis.svg`.
 
 ## The nouns
 

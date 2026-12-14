@@ -8,8 +8,9 @@
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/help.css">
-<!-- For GIS specialists (8 Dec 2026). The table follows docs/conceptual-model.md "In classic GIS terms" (the figure
-     docs/img/model-in-classic-gis.svg isn't shown: it carries counts from 6 Dec and docs/ isn't served). Coordinates:
+<!-- For GIS specialists (8 Dec 2026). The table follows docs/conceptual-model.md "In classic GIS terms"; the figure
+     help/img/model-in-classic-gis.svg (redrawn 14 Dec) has its counts held to catalogue/config/checks.json by
+     scripts/classic-gis.mjs. Coordinates:
      CLAUDE.md invariants 1, 2, 10, 11 and "Geodetic integrity"; js/epsgtools.js (the choice and when it asks),
      js/areabudget.js (the equal-area overlay), js/datapack.js (what the pack holds and its licence rule). -->
 </head>
@@ -22,6 +23,8 @@
 <p class="lead">What Tobler does in terms you already use, how it handles coordinates and measurement, and how to take a result into your own GIS and check it.</p>
 
 <h2 id="classic">In classic GIS terms</h2>
+<figure><a href="img/model-in-classic-gis.svg"><img src="img/model-in-classic-gis.svg" alt="Tobler's model in classic GIS terms: place, data and asset feed checks; each check is one spatial query on one layer (proximity, class overlay, inside a zone or value at the site); results are grouped by topic; three kinds of distance are kept apart; relations are spatial predicates; flags are picked by the model and traced, badged and ordered by code." width="1200" height="1762" loading="lazy"></a></figure>
+<p class="quiet">The same, as a table:</p>
 <div class="scroll"><table class="wrap">
   <tr><th>Tobler</th><th>The operation</th><th>Where it differs, on purpose</th></tr>
   <tr><td>Site</td><td>The input feature. A point or line is buffered to a footprint.</td><td>If no outline is found, a search area stands in and every result says so.</td></tr>
