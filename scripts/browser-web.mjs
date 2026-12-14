@@ -1,6 +1,7 @@
 // The site as tobler-web serves it (B2, 5 Dec): run against `wrangler dev` (cd web && npm run dev) or the deployed
 // address. Not a route-local check: it needs the real headers, so it talks to a real server.
 //   node scripts/browser-web.mjs [base, default http://localhost:8787] [chrome path]
+// EXPECT_RELEASE ("v1") or EXPECT_COMMIT (a sha) in the environment: the page must carry that release (H6 step 3).
 // Checks: the workspace loads with no page errors; the report and briefing pages are cross-origin isolated by headers
 // (no service-worker reload needed); report.html keeps its query and hash through the redirect to /report; the hosted
 // files come through /hosted/ from inside an isolated page; the repo's own files aren't served; on a tobler-web host
@@ -65,6 +66,10 @@ check(errors.length === 0, `the workspace has no page errors (${errors.join(" | 
 // Which version it is, and which API it talks to (H6, 14 Dec): the build's tag, and the preview's pages to the preview's API.
 check(ws.cfg.proxyUrl === apiFor(new URL(BASE)), `the page talks to its own API (${ws.cfg.proxyUrl})`);
 check(/^(v\d+(\.\d+)?|preview \d{4}-\d{2}-\d{2} [0-9a-f]{7}|local)$/.test(ws.release || ""), `the page carries its release (${ws.release})`);
+// A deploy says which release it put up (H6 step 3): the old version can still answer for a few seconds after a
+// promotion, and a check that only looked at the tag's shape would pass on it.
+if (process.env.EXPECT_RELEASE) check(ws.release === process.env.EXPECT_RELEASE, `it's the release just deployed (${process.env.EXPECT_RELEASE})`);
+if (process.env.EXPECT_COMMIT) check((ws.release || "").endsWith(` ${process.env.EXPECT_COMMIT.slice(0, 7)}`), `it's the commit just deployed (${process.env.EXPECT_COMMIT.slice(0, 7)})`);
 
 // The report: isolated by headers on the first visit, with no reload.
 errors.length = 0;

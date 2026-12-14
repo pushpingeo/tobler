@@ -76,9 +76,8 @@ service = "historical-maps-pollution"
 # Vars aren't inherited by an environment, so they're repeated; keep them in step with the ones above.
 [env.beta]
 name = "tobler-api-beta"
-# It implements no Durable Object, so each uploaded version gets its own preview address (H6 step 3), which the deploy
-# checks before the version serves anyone.
-preview_urls = true
+# No preview address for its versions (H6 step 3, checked live 14 Dec: Cloudflare gave none, though it implements no
+# Durable Object; its bindings to tobler-api's are enough), so it's staged like tobler-api: 0% and a version override.
 
 [env.beta.version_metadata]
 binding = "VERSION"

@@ -41,12 +41,15 @@ jobs:
           ENV_NAME: beta
           NEED_PREVIEW: "yes"
           MESSAGE: "tobler ${{ github.sha }}"
+          EXPECT_COMMIT: "${{ github.sha }}"
           FORCE_FAIL: "${{ github.event.inputs.fail_check == 'yes' && 'yes' || 'no' }}"
           CHECK: 'node ../scripts/browser-web.mjs "$PREVIEW_URL" /usr/bin/google-chrome'
           AFTER: |
             # beta.asktobler.com is a Custom Domain: its certificate can take a few minutes after a first deploy.
             for i in $(seq 1 30); do [ "$(curl -s -o /dev/null -w '%{http_code}' https://beta.asktobler.com/)" = 200 ] && break; echo "beta.asktobler.com not answering yet ($i)"; sleep 20; done
-            for U in https://tobler-web-beta.robdunfey.workers.dev https://beta.asktobler.com; do node ../scripts/browser-web.mjs "$U" /usr/bin/google-chrome || exit 1; done
+            for U in https://tobler-web-beta.robdunfey.workers.dev https://beta.asktobler.com; do
+              for i in 1 2 3; do node ../scripts/browser-web.mjs "$U" /usr/bin/google-chrome && continue 2; sleep 20; done; exit 1
+            done
         run: bash ../scripts/staged-deploy.sh
       # The release (asktobler.com): from main on every push until release.yml (step 4), then only from tags.
       - name: The release, staged (tobler-web)
@@ -56,9 +59,12 @@ jobs:
           ENV_NAME: ""
           NEED_PREVIEW: "yes"
           MESSAGE: "tobler ${{ github.sha }}"
+          EXPECT_COMMIT: "${{ github.sha }}"
           CHECK: 'node ../scripts/browser-web.mjs "$PREVIEW_URL" /usr/bin/google-chrome'
           AFTER: |
-            for U in https://tobler-web.robdunfey.workers.dev https://asktobler.com; do node ../scripts/browser-web.mjs "$U" /usr/bin/google-chrome || exit 1; done
+            for U in https://tobler-web.robdunfey.workers.dev https://asktobler.com; do
+              for i in 1 2 3; do node ../scripts/browser-web.mjs "$U" /usr/bin/google-chrome && continue 2; sleep 20; done; exit 1
+            done
         run: bash ../scripts/staged-deploy.sh
       - name: Headers on the live addresses
         run: |

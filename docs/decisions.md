@@ -14,9 +14,9 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   old, the old goes back to 100% alone. A Durable Object migration can't go up as a version: that deploy fails at the
   upload and needs a plain `wrangler deploy` by hand.
 - **How each is reached:** tobler-web and tobler-web-beta at the version's preview address (`preview_urls = true`),
-  with `browser-web`; with no preview address they aren't promoted (`NEED_PREVIEW`). tobler-api-beta (no Durable
-  Object of its own) at its preview address, checked first (`preview_urls = true` in `[env.beta]`), with the override
-  route as the fallback. tobler-api (Counter, LogStore: no preview address) at 0% beside the old version, by
+  with `browser-web`; with no preview address they aren't promoted (`NEED_PREVIEW`). tobler-api-beta: **no preview address** (checked live
+  on the first run, 49394714335: with `preview_urls = true` Cloudflare still answered `has_preview: false`; it
+  implements no Durable Object, but binds to tobler-api's), so it's staged like tobler-api; the setting was taken out. tobler-api (Counter, LogStore: no preview address) at 0% beside the old version, by
   `Cloudflare-Workers-Version-Overrides`. The preview goes first in each workflow; if it fails, the release isn't
   touched.
 - **Proving which version answered:** a `version_metadata` binding (`VERSION`) on both APIs; `/health` returns
@@ -40,6 +40,10 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   this change can only roll the Worker back (and says so).
 - **Showing the failure path:** each deploy workflow takes `fail_check=yes` by hand (the preview only, for web and
   API; the live check for MCP).
+- **The live check after promoting knows which release it should see** (`EXPECT_COMMIT`, `EXPECT_RELEASE` in
+  `browser-web`): on the first run tobler-web's workers.dev address still served the old commit 15 s after
+  promotion and the check passed on the tag's shape alone. Now it must be the commit just deployed, tried three times
+  20 s apart.
 - **browser-web's cold first load** (small item): the first visit to the workspace and the report gets one more try
   if it misses its wait, and says so; every later wait is as strict as before.
 

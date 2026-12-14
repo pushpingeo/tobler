@@ -31,10 +31,9 @@ assert.ok(!/\[\[env\.beta\.migrations\]\]/.test(api));
 const web = toml("web/wrangler.toml");
 assert.match(web, /\[env\.beta\]\nname = "tobler-web-beta"\nroutes = \[\{ pattern = "beta\.asktobler\.com", custom_domain = true \}\]/);
 assert.match(web, /\[\[env\.beta\.r2_buckets\]\]\nbinding = "RUNS"\nbucket_name = "tobler-runs"/);
-// Staged deploys (H6 step 3): both APIs say which version answered (live-check.mjs reads it), and the Workers that can
-// have preview addresses ask for them (staged-deploy.sh checks tobler-web's there, and won't promote without one).
+// Staged deploys (H6 step 3): both APIs say which version answered (live-check.mjs reads it), and tobler-web asks for
+// preview addresses (staged-deploy.sh checks its versions there, and won't promote without one).
 assert.equal(table(api, "version_metadata").binding, "VERSION");
 assert.equal(table(api, "env.beta.version_metadata").binding, "VERSION");
-assert.match(api, /\[env\.beta\]\nname = "tobler-api-beta"\n(#[^\n]*\n)*preview_urls = true\n/);
 assert.match(web, /^preview_urls = true$/m);
 console.log("wrangler environment tests pass");
