@@ -11,6 +11,7 @@ import { distanceNote, netWords } from "../developable.js";
 import { groupGaps, gapSummary, GAP_GROUPS } from "../gaps.js";
 import { checksView, noCheckGap } from "../checks.js";
 import * as U from "../units.js";
+import { experimentalLine } from "../countryconfig.js";
 import { whereWords, meetsSite } from "../relation.js";
 import { CLASSES as REL, relevanceLine, sourceNote, headlineText, isRelevanceRun, riskLine } from "../relevance.js";
 import { runDistancesLine, sliderSteps, changesLine } from "../reach.js";
@@ -115,6 +116,8 @@ export function showRun(record, { interim = false } = {}) {
   card.dataset.run = r.id;
   paintAdded(entry);
   card.querySelector(".site").textContent = r.site.name;
+  // NL, AU and the US are experimental (H1): the one line, from js/countryconfig.js, as the report and MCP say it.
+  { const x = experimentalLine(r.config), p = card.querySelector(".experimental-note"); p.hidden = !x; p.textContent = x || ""; }
   if (r.study) card.querySelector(".kind").textContent = r.study.label;
   // Run id and time only: the method version and how long it took are in the report's Method section (Rob, 22 Nov).
   card.querySelector(".meta").textContent = `${r.id} · ${new Date(r.finished_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;

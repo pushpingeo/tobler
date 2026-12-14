@@ -44,7 +44,8 @@
         "catalogue/config/us.json#status": "6ae048f08fca",
         "catalogue/config/nl.json#practice": "4f53cda18c2b",
         "catalogue/config/au.json#practice": "85e00d4f0127",
-        "catalogue/config/us.json#practice": "493f3c39ec0e"
+        "catalogue/config/us.json#practice": "493f3c39ec0e",
+        "js/countryconfig.js#experimentalLine": "3111cf1eae18"
       },
       "reviewed": "2026-12-14"
     },
@@ -66,7 +67,8 @@
         "catalogue/config/us.json#practice": "493f3c39ec0e",
         "catalogue/config/nl.json#gap_kinds": "9fb394520406",
         "catalogue/config/au.json#gap_kinds": "9fb394520406",
-        "js/regionfiles.js#REGION_FILES": "8347ae0cdfda"
+        "js/regionfiles.js#REGION_FILES": "8347ae0cdfda",
+        "js/countryconfig.js#experimentalLine": "3111cf1eae18"
       },
       "reviewed": "2026-12-14"
     },

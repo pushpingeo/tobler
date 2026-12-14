@@ -4,6 +4,24 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~12:30): NL, AU and the US labelled experimental, from one line (Tidy, H1; Rob's yes 12 Dec)
+
+- **One place:** `experimentalLine(config)` in `js/countryconfig.js` reads the run record's `config` (the files it
+  used, with their status) and, when the Netherlands', Australia's or the United States' file is among them and not
+  evaluated, returns: "Experimental: Tobler's checks for … are a draft, not yet tested against real projects there,
+  and most of their distances are borrowed from UK practice. Treat the result as a first look." The UK, and world or
+  European layers alone, get nothing. `experimentalWords(part)` is the same sentence for one country.
+- **Read by:** the run card (first line under the title; hidden when folded), the report (its lead and page one),
+  the run's detail the analyst and MCP read (`experimental`, so `screen_place` and `get_run` replies say it second,
+  `mcp/replies.mjs`), and `/help/checks`'s draft banner for NL and AU (the US has no view yet, H2). The field
+  survives the share code (`config` was already kept). `countries.html` and `method.html` say so, and watch the
+  function.
+- **Not in:** the briefing and the data pack (not asked; the data pack's lineage already names each file's status).
+- Tested: `npm test` (new: the line's cases in `countryconfig.test.mjs`; MCP's reply in `desk.test.mjs`);
+  `browser-run-card` (a UK run has no line, desktop and phone), `browser-checks-view`, `browser-help`,
+  `browser-fixtures`; a Hackney fixture given a Dutch and an Australian configuration, its report and card looked at
+  at 1280 and 390 px. Not tested: a real NL, AU or US run live. Words people read change; no finding does.
+
 ## 14 Dec 2026 (~08:40): "Nearest dwellings: not checked", the city caveat and the "within" line (H20, Rob's R2; F88)
 
 - **Rob (14 Dec, R2):** a "nearest dwellings: not checked" line now; address data (AddressBase, BAG, G-NAF) later,

@@ -43,6 +43,7 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
   const L = [];
   const date = when ? new Date(when).toUTCString().slice(5, 16) : null;
   L.push(`Screened ${d.site}${place?.area_km2 != null && !place?.where ? ` (${place.area_km2} km²)` : ""} for ${d.asset || "a site of unknown type"}${date ? ` on ${date}` : ""}. Scope: ${d.scope}. Distances: ${d.distances}.`);
+  if (d.experimental) L.push(d.experimental); // NL, AU and the US (H1): js/countryconfig.js experimentalLine
   if (place?.where) L.push(`Where: ${place.where}.`);
   if (d.decision?.value) L.push(`Decision: ${d.decision.value}${d.decision.why ? ` (${d.decision.why})` : ""}.`);
   if (d.headline) L.push(`Headline: ${d.headline}`);

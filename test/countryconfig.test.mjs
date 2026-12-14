@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { assembleCatalogue, configParts, CONFIG_PARTS, CONFIG_CHECKS, configPath, FIELD_NAMES, ROLES, MAP_WAYS } from "../js/countryconfig.js";
+import { assembleCatalogue, configParts, CONFIG_PARTS, CONFIG_CHECKS, configPath, FIELD_NAMES, ROLES, MAP_WAYS, experimentalLine, experimentalWords, EXPERIMENTAL_PARTS } from "../js/countryconfig.js";
 import { convert, FROZEN } from "../scripts/switch-over-config.mjs";
 
 const json = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
@@ -198,6 +198,18 @@ t("widening a check to a draft's country keeps the UK's box first, so UK sites a
 t("the drafts are what the script makes from scripts/draft-config/ (edit map.json and rerun, not the files)", () => {
   const r = spawnSync(process.execPath, ["scripts/draft-country-config.mjs", "--check"], { cwd: new URL("..", import.meta.url), encoding: "utf8" });
   assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+t("NL, AU and the US are labelled experimental from one line; the UK, world and European files alone aren't (H1)", () => {
+  assert.equal(experimentalLine([{ country: "uk", status: "evaluated" }, { country: "world", status: "draft" }, { country: "eu", status: "draft" }]), null);
+  assert.equal(experimentalLine(undefined), null);
+  assert.match(experimentalLine([{ country: "uk", status: "evaluated" }, { country: "nl", status: "draft" }]), /^Experimental: Tobler's checks for the Netherlands are a draft, not yet tested against real projects there/);
+  assert.match(experimentalLine([{ country: "us", status: "draft" }, { country: "au", status: "draft" }]), /for Australia and the United States are drafts/);
+  assert.equal(experimentalWords("au"), experimentalLine([{ country: "au", status: "draft" }]));
+  assert.equal(experimentalWords("uk"), null);
+  // Each experimental part is a draft in its file, and the UK isn't one; a part evaluated later drops the label.
+  for (const p of EXPERIMENTAL_PARTS) assert.notEqual(JSON.parse(readFileSync(configPath(p), "utf8")).status, "evaluated", p);
+  assert.equal(experimentalLine([{ country: "nl", status: "evaluated" }]), null);
 });
 
 console.log(`countryconfig: ${n} passed`);

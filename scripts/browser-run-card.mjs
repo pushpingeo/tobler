@@ -214,6 +214,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.$eval(".progress", (e) => e.scrollIntoView({ block: "end" }));
   await page.screenshot({ path: `/tmp/ux-${label}-progress.png` });
   await page.waitForSelector(".run:not(.interim) .flag", { timeout: 30000 });
+  check(await page.evaluate(() => document.querySelector(".run:not(.interim) .experimental-note")?.hidden === true), `${label}: a UK run carries no experimental line (H1)`);
   check(await page.evaluate(() => window.__ws.interim() === null && window.__ws.runs.size === 1 && !document.querySelector(".run.interim") && document.querySelectorAll(".run").length === 1), `${label}: when the run lands it takes the interim one's place, on the map and in the conversation (one card)`);
   check(await page.evaluate(() => !document.querySelector(".progress") && /^R1 · \d/.test(document.querySelector(".run .meta").textContent) && !/method/.test(document.querySelector(".run .meta").textContent) && /took \d+ s/.test(document.querySelector(".run .meta").title)), `${label}: progress gone; the card shows the run and time, the method and timing on hover`);
   if (label === "phone") {

@@ -3,6 +3,7 @@
 import { whereWords, precisionNote } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import * as U from "./units.js";
+import { experimentalLine } from "./countryconfig.js";
 import { topicOf, topicInfo, colourExpression } from "./findings.js";
 import { decodeRun } from "./share.js";
 import { wireActions, paintRunBar } from "./runbar.js";
@@ -174,6 +175,9 @@ function render(record) {
   else decision.append(el("span", "No overall decision was recorded for this run.", "none"));
   const searchArea = s.role === "search_area";
   const searchNote = searchArea ? el("p", U.localise(searchHeadline(s)), "search-note") : null;
+  // NL, AU and the US are experimental (H1): the same line as the run card and MCP, from js/countryconfig.js.
+  const expLine = experimentalLine(r.config);
+  const expNote = expLine ? el("p", expLine, "experimental-note") : null;
   // Out of date (js/outofdate.js): the site was edited after this run, or a later run replaced it. Said first.
   const od = r.out_of_date;
   const oldNote = od ? el("p", U.localise(od.replaced_by
@@ -322,7 +326,7 @@ function render(record) {
   const foot = el("footer");
   foot.append(el("p", r.disclaimer || DISCLAIMER, "disclaimer"), el("p", `Made with Tobler (asktobler.com) from run ${r.id}, ${when(r.finished_at)}.`, "made"));
 
-  const lead = [...head, ...(oldNote ? [oldNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : [])];
+  const lead = [...head, ...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : [])];
   const site = record.features.find((f) => f.properties.role === "site");
   const evid = record.features.filter((f) => f.properties.role === "evidence");
   // An area budget, a run from before checks, or a run without findings to page keeps the single-page layout.
@@ -395,7 +399,7 @@ function render(record) {
   // Said plainly (Rob, 29 Nov): which parts are measured and which are written by the AI.
   if (said) said.append(el("p", "This summary, and the words describing each finding, are written by Tobler's AI analyst from Tobler's measurements. What was found, where and how far away is measured by Tobler from the published data, and the maps and tables show those measurements as they are. If the two ever disagree, go by the measured figures.", "made ai-note"));
   const pageOneSec = el("section", null, "page-one");
-  pageOneSec.append(rh, ...(oldNote ? [oldNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : []), p1Map.fig, ...(said ? [said] : []));
+  pageOneSec.append(rh, ...(oldNote ? [oldNote] : []), ...(expNote ? [expNote.cloneNode(true)] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : []), p1Map.fig, ...(said ? [said] : []));
   const listsSec = el("section", null, "page-one p1-lists");
   // A heading for the lists now they follow the summary (Rob, 4 Dec): what's on the site, around it by distance, and
   // what wasn't checked.

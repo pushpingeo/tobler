@@ -160,6 +160,22 @@ export function configUsed(cp, { countries = [], regions = [] } = {}) {
     version: cp.parts[p].version, hash: cp.parts[p].hash, status: cp.parts[p].status, for: ["practice", "layers"].filter((w) => use.get(p).has(w)) }));
 }
 
+// Experimental countries (H1; Rob, 12 Dec): a run that used the Netherlands', Australia's or the United States'
+// configuration says so, in the same words on the run card, the report, MCP's replies and /help/checks. These three
+// are drafts with no gate yet; the UK is evaluated, and world and European layers alone don't make a run experimental.
+export const EXPERIMENTAL_PARTS = ["nl", "au", "us"];
+const COUNTRY_WORDS = { nl: "the Netherlands", au: "Australia", us: "the United States" };
+const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+// One country's sentence, for a page about that country (/help/checks).
+export const experimentalWords = (part) => experimentalLine([{ country: part, status: "draft" }]);
+// A run's line: from the configuration files it used (the record's tobler_run.config), or null.
+export function experimentalLine(config) {
+  const parts = EXPERIMENTAL_PARTS.filter((p) => (config || []).some((c) => c.country === p && c.status !== "evaluated"));
+  if (!parts.length) return null;
+  const many = parts.length > 1;
+  return `Experimental: Tobler's checks for ${listOf(parts.map((p) => COUNTRY_WORDS[p]))} ${many ? "are drafts" : "are a draft"}, not yet tested against real projects there, and most of their distances are borrowed from UK practice. Treat the result as a first look.`;
+}
+
 // The same from a reader that returns parsed JSON at once (Node scripts and tests): read(path) → object.
 export function catalogueSync(read) {
   const files = Object.fromEntries(CONFIG_PARTS.map((p) => [p, read(configPath(p))]));

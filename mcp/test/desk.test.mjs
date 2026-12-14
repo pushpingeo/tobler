@@ -149,6 +149,9 @@ assert.match(r.content[0].text, /used its 1 calls for today/);
 
 // The screen reply never claims "none" for a source that wasn't checked.
 assert.doesNotMatch(screenText({ site: "S", checked: [{ dataset: "A", result: "not checked" }], flags: [] }), /none found/i);
+// An experimental country's line reaches the host (H1), second, after what was screened.
+assert.match(screenText({ site: "S", experimental: "Experimental: Tobler's checks for Australia are a draft.", flags: [] }).split("\n")[1], /^Experimental: Tobler's checks for Australia/);
+assert.doesNotMatch(screenText({ site: "S", flags: [] }), /Experimental/);
 // What a host's model reads is the text (9 Dec, a tester driving the server by hand): a flag's caveat and next step,
 // and the layers offered after the run, were in structuredContent only.
 {
