@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~11:00): npm test runs every file and lists every failure (Tidy, H15)
+
+- `npm test` is now `scripts/run-tests.mjs`. It finds every `test/*.test.mjs` and `mcp/test/*.test.mjs` instead of a
+  hand-kept `&&` chain, runs each in its own process (plus the three `--check` scripts), prints one line per file and,
+  at the end, every failure with the last 40 lines of its output; exit 1 if any failed. The chain stopped at the
+  first thrown assertion and hid the rest. Two files the chain never ran now run: `mcp/test/engine.test.mjs` (needs
+  the private skills: skipped and said so without them, never counted as a pass) and `mcp/test/image.test.mjs`.
+  99 steps, about 3.7 minutes here. A new test file needs no line anywhere, so `package.json`'s test line stops
+  conflicting between chats (`CLAUDE.md` updated).
+- Proved with two throwaway failing files (both listed, exit 1) and a wrong `TOBLER_SKILLS_DIR` (engine test skipped).
+- Not done (H15's last part): no workflow runs the Chromium browser checks on push; that's a CI and cost question for
+  Rob, left in loose-ends.
+
 ## 14 Dec 2026 (~10:40): the run card at half height on a phone; the analyst's replies under a place card and its lists (Tidy; Rob, R10, R19)
 
 - **Run card, phone (R10):** a finished run now leaves the sheet at half height, scrolled to the card's heading, with

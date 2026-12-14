@@ -248,8 +248,11 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 - **Tests:** `npm test`, `npm test` in `worker/` and in `web/`. In a fresh clone run `npm ci` first. `worker/` tests, the gate,
   try-requests and the place eval need the private repo at `worker/private` (clone `pushpingeo/tobler-skills` there,
   or set `TOBLER_SKILLS_DIR`); `npm test` doesn't. Changing a private skill or prompt: edit and test it there, bump the
-  skill's `version:`, gate it (the gate checks out the private repo's main), then dispatch `worker-deploy.yml` by hand. Read the exit code: the
-  tests are chained with `&&`, and a thrown assertion stops the chain without printing "fail".
+  skill's `version:`, gate it (the gate checks out the private repo's main), then dispatch `worker-deploy.yml` by hand. `npm test` is
+  `scripts/run-tests.mjs` (14 Dec, H15): it finds and runs every `test/*.test.mjs` and `mcp/test/*.test.mjs` (a new
+  test file needs no line anywhere) plus the `--check` scripts in its `CHECKS`, each in its own process, and lists
+  every failure at the end; `node scripts/run-tests.mjs <word>` runs only matching files. The MCP engine test needs the
+  private skills and is skipped, and said so, without them. A skip isn't a pass.
 - **Browser checks** (`scripts/browser-*.mjs`, 40): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
@@ -272,8 +275,8 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   `pageCode` in `js/runsource.js`); Copy link stores and copies the short link (`js/copylink.js`). A run with a
   secured service's data is never stored. `browser-web` checks it against `wrangler dev` and the live address.
 - **Pushing:** fetch and rebase first (several chats push to main); `git -c push.negotiate=true push origin
-  HEAD:main`. On a conflict in `index.html` or `report.html` take main's and re-run `node scripts/stamp.mjs`; in
-  `package.json`'s test line take main's and add your test back. Bring a clone up to date with `git merge --ff-only
+  HEAD:main`. On a conflict in `index.html` or `report.html` take main's and re-run `node scripts/stamp.mjs`. (Test files
+  aren't listed in `package.json` any more, so its test line no longer conflicts.) Bring a clone up to date with `git merge --ff-only
   origin/main`. If the session's safety check refuses a push to main, don't work round it: push a branch and tell
   Rob. Rerun tests and browser checks after every rebase.
 - **MCP (B6, 5 Dec):** `tobler-mcp` (`mcp/`, its README): a Worker, Durable Objects per key and per day, and a
