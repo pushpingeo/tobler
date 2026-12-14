@@ -60,7 +60,57 @@ function epsgDef(code) {
   if (code > 32700 && code <= 32760) return { def: `+proj=utm +zone=${z} +south +datum=WGS84 +units=m`, name: `WGS 84 / UTM zone ${z}S (EPSG:${code})` };
   if (code >= 25828 && code <= 25838) return { def: `+proj=utm +zone=${z} +ellps=GRS80 +units=m`, name: `ETRS89 / UTM zone ${z}N (EPSG:${code})` };
   if (code >= 23028 && code <= 23038) return { def: `+proj=utm +zone=${z} +ellps=intl +units=m`, name: `ED50 / UTM zone ${z}N (EPSG:${code})` };
+  // 14 Dec (F91): the two more a document's words can name (js/docread.js), so every code epsgFromWords gives is read.
+  if (code >= 26901 && code <= 26923) return { def: `+proj=utm +zone=${z} +ellps=GRS80 +units=m`, name: `NAD83 / UTM zone ${z}N (EPSG:${code})` };
+  if (code >= 28348 && code <= 28358) return { def: `+proj=utm +zone=${z} +south +ellps=GRS80 +units=m`, name: `GDA94 / MGA zone ${z} (EPSG:${code})` };
+  return null; // GDA2020 / MGA (78xx) and the other national grids come from the grid table (projectionFor)
+}
+
+// A UTM zone's EPSG code on a datum, or null where EPSG has none (ED50 and ETRS89: zones 28–38 north; NAD83: 1–23
+// north). Shared by the .prj reader and a document's words.
+export function utmCode(datum, zone, north) {
+  zone = +zone;
+  if (!(zone >= 1 && zone <= 60) || north == null) return null;
+  if (datum === "wgs84") return (north ? 32600 : 32700) + zone;
+  if (datum === "etrs89") return north && zone >= 28 && zone <= 38 ? 25800 + zone : null;
+  if (datum === "ed50") return north && zone >= 28 && zone <= 38 ? 23000 + zone : null;
+  if (datum === "nad83") return north && zone <= 23 ? 26900 + zone : null;
   return null;
+}
+
+// The EPSG code a document's words name ("WGS84 UTM Zone 30N", "ED50 / UTM 31N", "GDA2020 MGA zone 55",
+// "EPSG:32630"), or { code: null, why } where the words name a grid but leave its datum or hemisphere open, or null
+// where they name no UTM or MGA grid (14 Dec, F91: "WGS84 UTM" was read as plain WGS 84). A datum is never assumed:
+// WGS 84, ETRS89 and ED50 UTM differ by up to about 100 m.
+const DATUM_WORDS = [["wgs84", /wgs[\s_-]*(19)?84/], ["etrs89", /etrs[\s_-]*(19)?89/], ["ed50", /\bed[\s_-]*(19)?50\b|european datum 1950/],
+  ["nad83", /\bnad[\s_-]*(19)?83\b|north american datum (of )?1983/], ["gda2020", /\bgda[\s_-]*2020\b/], ["gda94", /\bgda[\s_-]*(19)?94\b/]];
+export function epsgFromWords(text) {
+  const t = String(text || "").toLowerCase();
+  let m;
+  if ((m = t.match(/\bepsg\s*[:#]?\s*(\d{4,5})\b/))) return { code: +m[1] };
+  const named = DATUM_WORDS.filter(([, re]) => re.test(t)).map(([d]) => d);
+  const datum = named.length === 1 ? named[0] : null;
+  const datumWhy = named.length > 1 ? `names more than one datum (${named.join(", ")})` : "doesn't say which datum";
+  if (/\bmga(?![a-z])|map grid of australia/.test(t)) {
+    // "MGA94" and "MGA2020" carry their datum (the usual shorthand); "MGA 55" is a zone.
+    const suffix = t.match(/\bmga(94|2020)\b/)?.[1];
+    const datum = named.length === 1 ? named[0] : !named.length && suffix ? (suffix === "94" ? "gda94" : "gda2020") : null;
+    const z = +(t.match(/zone\s*(\d{2})\b/)?.[1] || (!suffix && t.match(/\bmga\s*(\d{2})\b/)?.[1]) || 0);
+    if (!z) return { code: null, why: "names MGA without its zone" };
+    if (datum === "gda2020" && z >= 46 && z <= 59) return { code: 7800 + z };
+    if (datum === "gda94" && z >= 48 && z <= 58) return { code: 28300 + z };
+    return { code: null, why: `names MGA zone ${z} but ${datum ? `not a zone ${datum} has` : "not whether it's GDA94 or GDA2020"}` };
+  }
+  if (!/\butm|universal transverse mercator/.test(t)) return null;
+  m = t.match(/(?:zone|utm)\s*(\d{1,2})\s*(north|south|[ns])?\b/);
+  if (!m) return { code: null, why: "names UTM without its zone" };
+  const z = +m[1];
+  const hemi = m[2] || t.match(/\b(north|south)(ern)?\b/)?.[1] || null;
+  const north = hemi ? hemi[0] === "n" : ["etrs89", "ed50", "nad83"].includes(datum) ? true : null;
+  if (!datum) return { code: null, why: `names UTM zone ${z} but ${datumWhy}` };
+  if (north == null) return { code: null, why: `names ${datum} UTM zone ${z} but not whether it's north or south` };
+  const code = utmCode(datum, z, north);
+  return code ? { code } : { code: null, why: `names ${datum} UTM zone ${z}${north ? "N" : "S"}, which has no EPSG code` };
 }
 const crsCode = (gj) => String(gj?.crs?.properties?.name || "").match(/EPSG:{1,2}(?:[\d.]*:)?(\d{4,5})\b/i)?.[1] || (/CRS84$/i.test(gj?.crs?.properties?.name || "") ? "4326" : null);
 
@@ -113,9 +163,10 @@ export function epsgFromPrj(text) {
   const name = (t.match(/^\s*\w+\s*\[\s*"([^"]+)"/)?.[1] || "").toLowerCase().replace(/[^a-z0-9]+/g, "_");
   if (ESRI_NAMES[name]) return { code: ESRI_NAMES[name], how: "read from the .prj" };
   let m;
-  if ((m = name.match(/^wgs_1984_utm_zone_(\d{1,2})([ns])$/))) return { code: (m[2] === "n" ? 32600 : 32700) + +m[1], how: "read from the .prj" };
-  if ((m = name.match(/^etrs_1989_utm_zone_(\d{2})n$/)) && +m[1] >= 28 && +m[1] <= 38) return { code: 25800 + +m[1], how: "read from the .prj" };
-  if ((m = name.match(/^ed_1950_utm_zone_(\d{2})n$/)) && +m[1] >= 28 && +m[1] <= 38) return { code: 23000 + +m[1], how: "read from the .prj" };
+  if ((m = name.match(/^(wgs_1984|etrs_1989|ed_1950|nad_1983)_utm_zone_(\d{1,2})([ns])$/))) {
+    const code = utmCode({ wgs_1984: "wgs84", etrs_1989: "etrs89", ed_1950: "ed50", nad_1983: "nad83" }[m[1]], m[2], m[3] === "n");
+    if (code) return { code, how: "read from the .prj" };
+  }
   return null;
 }
 

@@ -4,6 +4,30 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 1 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~07:45): F91, a document's UTM zone is read as UTM, and a named grid must fit the numbers
+
+- **The fault (architect, 13 Dec night; reproduced 14 Dec):** `crsFor` in `js/docread.js` matched "wgs 84" before
+  anything else, so "WGS84 UTM Zone 30N" came back as EPSG:4326 "named in the document" and `pointsFile` wrote it
+  into the file: eastings and northings went in as degrees.
+- **Fix:** `epsgFromWords` in `js/fileimport.js`, beside `epsgFromPrj` and sharing its UTM table (`utmCode`), reads
+  a datum, zone and hemisphere (WGS 84, ETRS89, ED50, NAD83 UTM; GDA94 and GDA2020 MGA, including "MGA94"; a bare
+  "EPSG:nnnn"). `crsFor` asks it first. **A datum is never assumed** ("UTM zone 30N" alone gives no site, said why:
+  WGS 84, ETRS89 and ED50 UTM differ by up to about 100 m), nor a hemisphere for WGS 84 (ED50, ETRS89 and NAD83 UTM
+  are north only). **A named system is used only where the numbers fit it:** degrees for WGS 84, eastings and
+  northings in range for a grid; otherwise no site and the card says why. Judgement call: refuse rather than fall
+  back to the British National Grid guess, since a document that names a system and doesn't fit it is the case
+  where a guess is most likely wrong.
+- **The file reader's short table** (`epsgDef`) gains NAD83 / UTM 1–23N and GDA94 / MGA 48–58 (projection only;
+  the datum transformation still comes from the registry), so every code the words give can be read. GDA2020 / MGA
+  stays with the grid table. A code the reader can't read now gives the reader's own reason on the card, not a
+  generic failure.
+- **Tested:** `npm test` (five new docread tests: the fault case end to end against pyproj to 1 cm, northing first,
+  GDA94 MGA 55 and NAD83 UTM 11N through the registry within 3 m, a table of 20 phrasings, and the numbers-don't-fit
+  cases; `scripts/docread-utm-fixtures.py` makes the reference values); `browser-docread` and `browser-pdf` (desktop
+  and phone). `help/places.html` updated. Not tested: the card's new "why" line in a browser (only the unit tests
+  read it); a real UTM document read live. No gate: documents don't feed the replay sites, and `.prj` codes are
+  unchanged.
+
 ## 13 Dec 2026 (~23:55): country gates from the held-back EIAs, the scorer's side (Rob)
 
 - **Rob (23:13):** make gates for the US, Australia and the Netherlands from the held-back documents downloaded that

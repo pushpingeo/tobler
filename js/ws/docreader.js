@@ -66,7 +66,7 @@ function showReading(doc, sent, r) {
   row("Area", d.site?.area ? `${d.site.area}${pageWord(d.site.area_page)}` : null);
   row("Boundary", d.site?.boundary_shown_as || null);
   const pts = chk.points;
-  if (pts.length) row("Coordinates", `${pts.length} ${p.unit_word || "points"} from ${d.coordinates?.table || "a table"}${pageWord(pts[0].page)}, each checked on the page${chk.dropped.length ? `; ${chk.dropped.length} left out (${chk.dropped.slice(0, 3).map((x) => `${x.label}: ${x.why}`).join("; ")})` : ""}. ${crs.code ? (/^named/.test(crs.how) ? `Grid named in the document.` : "The document doesn't name its grid; British National Grid is assumed from the numbers.") : "The grid isn't named and couldn't be told from the numbers."}`);
+  if (pts.length) row("Coordinates", `${pts.length} ${p.unit_word || "points"} from ${d.coordinates?.table || "a table"}${pageWord(pts[0].page)}, each checked on the page${chk.dropped.length ? `; ${chk.dropped.length} left out (${chk.dropped.slice(0, 3).map((x) => `${x.label}: ${x.why}`).join("; ")})` : ""}. ${crs.code ? (/^named/.test(crs.how) ? `Grid named in the document.` : "The document doesn't name its grid; British National Grid is assumed from the numbers.") : crs.why ? `${crs.why}.` : "The grid isn't named and couldn't be told from the numbers."}`);
   else row("Coordinates", chk.dropped.length ? `none usable: ${chk.dropped.slice(0, 3).map((x) => `${x.label}: ${x.why}`).join("; ")}` : "none for the site in the text");
   card.append(dl);
   const list = (title, items, fmt) => { if (!items?.length) return; const det = el("details"); det.append(el("summary", `${title} (${items.length})`)); const ul = el("ul"); items.slice(0, 40).forEach((x) => ul.append(el("li", fmt(x)))); det.append(ul); card.append(det); };
@@ -91,6 +91,7 @@ async function buildSite(doc, d, pts, width, card, btns) {
   try {
     const pf = D.pointsFile(d, pts, doc.name);
     const file = await readFiles([pf], { geodesy: fileGeodesy, grids: host.grids || null });
+    if (!file.layers.length) throw new Error(file.skipped?.[0]?.replace(/^[^:]*: /, "") || "the coordinates couldn't be read");
     if (file.layers.some((l) => l.crs.pending)) throw new Error(`the coordinates need a decision first: ${file.layers[0].crs.pending.why}`);
     const name = `${d.site?.name || doc.name.replace(/\.pdf$/i, "")} ${d.proposal?.unit_word || "points"}`.replace(/\s+/g, " ").trim();
     const [built] = placesFromFile(file, { fids: "all", combine: "parts", buffer_m: width, name });

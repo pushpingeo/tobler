@@ -5,6 +5,7 @@
 // used (invariant 3: the model copies numbers, never computes them; Tobler converts and measures).
 // Invariant 7 (as reworded with Rob, 13 Dec 16:33): GIS files stay in the page; a document's text may go once to the
 // model, with the person told first, and isn't stored or logged.
+import { epsgFromWords } from "./fileimport.js";
 
 // About 2.9 characters a token for these documents (tables of numbers cost more than prose: Lairg III's 205,500
 // characters were 71,900 tokens, 13 Dec). 250,000 characters keeps a reading under Haiku 5.5's 100,000-token step.
@@ -76,23 +77,42 @@ export function checkCoordinates(data, pages) {
 }
 
 // The coordinate system, decided in code from the document's words and the numbers: an EPSG code Tobler's file reader
-// knows, or null (the file reader then guesses from the numbers and says so, or asks).
+// knows, or null with why (the person then finds or draws the site). A named system is used only where the numbers
+// fit it (14 Dec, F91: "WGS84 UTM Zone 30N" was read as plain WGS 84, and metres went in as degrees). UTM and MGA
+// zones are read by the file reader's own word reader (js/fileimport.js epsgFromWords), before any bare datum word.
+const DEGREES = [-180, 180, -90, 90];
+const UTM_LIKE = [0, 1_000_000, 0, 10_000_000]; // UTM and MGA eastings and northings, both hemispheres (false northing)
+const RANGES = { 4326: DEGREES, 27700: [0, 700_000, 0, 1_300_000], 2157: [0, 1_000_000, 0, 1_000_000], 29903: [0, 1_000_000, 0, 1_000_000] };
+const utmLike = (c) => (c > 32600 && c <= 32760) || (c >= 25828 && c <= 25838) || (c >= 23028 && c <= 23038) || (c >= 26901 && c <= 26923) || (c >= 28348 && c <= 28358) || (c >= 7846 && c <= 7859);
 export function crsFor(data, points) {
-  const w = `${data?.coordinates?.system_as_written || ""} ${(data?.coordinates?.axis_words || []).join(" ")}`.toLowerCase();
+  const written = String(data?.coordinates?.system_as_written || "");
+  const w = `${written} ${(data?.coordinates?.axis_words || []).join(" ")}`.toLowerCase();
   const nums = points.map((p) => [+p.a, +p.b]);
   const swapped = /^(northing|y|lat)/i.test(String(data?.coordinates?.axis_words?.[0] || ""));
   const xy = swapped ? nums.map(([a, b]) => [b, a]) : nums;
-  const inRange = (x0, x1, y0, y1) => xy.every(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
-  let code = null, how = null;
-  if (/irish transverse|\bitm\b|irenet95/.test(w)) code = 2157;
+  const inRange = ([x0, x1, y0, y1]) => xy.every(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+  const asWritten = written.trim() || w.trim();
+  let code = null, why = null;
+  const words = epsgFromWords(w);
+  if (words) ({ code = null, why = null } = words);
+  else if (/irish transverse|\bitm\b|irenet95/.test(w)) code = 2157;
   else if (/irish grid|tm65/.test(w)) code = 29903;
   else if (/british national grid|\bbng\b|osgb|ordnance survey|national grid reference/.test(w)) code = 27700;
   else if (/wgs ?84|latitude|longitude|decimal degrees/.test(w)) code = 4326;
-  if (code) how = `named in the document ("${data.coordinates.system_as_written || w.trim()}")`;
+  if (why) return { code: null, how: null, why: `The document ${why} ("${asWritten}"), so the coordinates can't be placed without guessing`, swapped };
+  if (code) {
+    const range = RANGES[code] || (utmLike(code) ? UTM_LIKE : null);
+    // A projected grid whose numbers all look like degrees is as wrong as degrees that are metres.
+    const looksDegrees = range && range !== DEGREES && xy.length && inRange(DEGREES);
+    if (range && (!inRange(range) || looksDegrees)) {
+      return { code: null, how: null, why: `The document names ${asWritten}, but the numbers aren't ${code === 4326 ? "longitudes and latitudes" : "eastings and northings in it"}, so they can't be placed without guessing`, swapped };
+    }
+    return { code, how: `named in the document ("${asWritten}")`, swapped };
+  }
   // Six-figure eastings and northings in Great Britain's range, from a document that names none: British National
   // Grid is the only grid that fits; said as a guess.
-  if (!code && /easting|northing/.test(w) && inRange(0, 700000, 0, 1300000) && xy.every(([x, y]) => x >= 1000 && y >= 1000)) { code = 27700; how = "not named in the document; British National Grid assumed from the six-figure eastings and northings"; }
-  return { code, how, swapped };
+  if (/easting|northing/.test(w) && inRange(RANGES[27700]) && xy.every(([x, y]) => x >= 1000 && y >= 1000)) return { code: 27700, how: "not named in the document; British National Grid assumed from the six-figure eastings and northings", swapped };
+  return { code: null, how: null, why: null, swapped };
 }
 
 // The points as a GeoJSON file the site-file reader takes, in the document's own coordinates (js/fileimport.js does
