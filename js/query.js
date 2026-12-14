@@ -14,6 +14,18 @@
 
 import { kmMetric as dist } from "./units.js";
 
+// Why a read failed, in words a person reads (F81, 14 Dec). A fetch stopped by its timer throws the runtime's own
+// sentence ("The operation was aborted due to timeout", "signal timed out"), which reached the not-checked list as is.
+// Every place that turns a caught error into a `why` passes it through here; the rest of the message is kept, cut short.
+const RAW_ERRORS = [
+  [/(?:TimeoutError:\s*)?(?:The operation was aborted due to timeout|signal timed out|The user aborted a request\.?|This operation was aborted|AbortError:?\s*)/gi, "timed out"],
+];
+export function failureWords(e, max = 160) {
+  const raw = e?.name === "TimeoutError" || e?.name === "AbortError" ? "timed out" : String(e?.message ?? e ?? "no answer");
+  const words = RAW_ERRORS.reduce((t, [re, to]) => t.replace(re, to), raw).replace(/\btimed out(?:\s*\(?timed out\)?)+/gi, "timed out").trim();
+  return (words || "no answer").slice(0, max);
+}
+
 export const COMPLETENESS = ["complete", "capped", "partial", "failed"];
 
 // What a fetcher said, as one word with its reason. answer: { not_checked } | { features, meta }, where meta may hold

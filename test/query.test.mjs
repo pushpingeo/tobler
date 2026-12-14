@@ -192,3 +192,17 @@ const site = { type: "Feature", properties: {}, geometry: { type: "Polygon", coo
   passed++; console.log("ok the offer doesn't look for another layer when the source answered with a sample");
 }
 console.log(`${passed} query tests passed`);
+
+// F81 (14 Dec): a fetch stopped by its timer reads "timed out", never the runtime's own sentence.
+{
+  const { failureWords } = await import("../js/query.js");
+  const err = (m, n) => Object.assign(new Error(m), n ? { name: n } : {});
+  const assert = (await import("node:assert/strict")).default;
+  assert.equal(failureWords(err("The operation was aborted due to timeout", "TimeoutError")), "timed out");
+  assert.equal(failureWords(err("fetch_features failed: The operation was aborted due to timeout")), "fetch_features failed: timed out");
+  assert.equal(failureWords(err("the atlas didn't answer (timed out)")), "the atlas didn't answer (timed out)");
+  assert.equal(failureWords(err("Overpass 504: gateway")), "Overpass 504: gateway");
+  assert.equal(failureWords(null), "no answer");
+  assert.equal(failureWords(err("x".repeat(300))).length, 160);
+  console.log("ok failureWords: a timeout reads 'timed out' (F81)");
+}

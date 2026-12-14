@@ -5,6 +5,7 @@
 import * as turf from "./vendor/turf.js";
 import { atlasCandidate, pickName, pickNameFrom, edgeDistanceKm, tidyName, featureKey } from "./atlasfeatures.js";
 import { candidate } from "./gazetteer.js";
+import { failureWords } from "./query.js";
 import { classifyLicence, LICENCE_NOTE, licenceBlock } from "./licence.js";
 import { themeFor, TOPIC_IDS } from "./findings.js";
 import { nearestKm } from "./nearness.js";
@@ -314,7 +315,7 @@ export function createDataTools(host) {
           // when it finds nothing, search the words alone (Rosebank, 18 Nov: "wreck" + concept found nothing).
           if (concept && !(r?.results || []).length) { r = await callWithRetry("find_datasets", { text: String(text).trim(), bbox: where.bbox, limit: 25 }); conceptDropped = true; }
         }
-        catch (e) { failure = String(e.message || e).slice(0, 160); }
+        catch (e) { failure = failureWords(e); }
       }
       // One entry per title and publisher (the same layer is often listed by several portals).
       const seen = new Set();
@@ -393,7 +394,7 @@ export function createDataTools(host) {
         try {
           g = await fetchAt(callWithRetry, { id: d.id, bbox: b.map((v) => round(v, 5)), limit: lim, ...(name ? { text: name } : {}) }, p, within <= NEAR_KM);
         } catch (e) {
-          const why = String(e.message || e).slice(0, 160);
+          const why = failureWords(e);
           // The wide question failed (a big box often times out): in a run, ask again close in (Rob, 10 Dec). What
           // comes back is partial: a none only as far as a close-in answer was whole, anything found "at least".
           const near = close_in ? await closeInAfterFailure({ d, p, within, lim, name }) : null;

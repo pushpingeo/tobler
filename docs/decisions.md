@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~14:15): counts that read as disagreeing, and raw timeout text (F81)
+
+- **The counts measure different things:** the headline counts checks ("8 of 51 checks couldn't be answered"), the
+  sources list counts sources, and a check can read several. Both now say so: MCP's reply reads "Sources read: 56 (a
+  check can read more than one, so this counts sources, not checks); 8 of them not checked…", and the run card's list
+  "Sources read: 56, 8 not checked (a check can read more than one)". No count changed.
+- **Raw timeout text:** a fetch stopped by its timer threw the runtime's sentence ("The operation was aborted due to
+  timeout"), copied into the not-checked reason. `failureWords` in `js/query.js` (the owner of "why didn't this answer")
+  turns it into "timed out", keeping the rest of the message; used where a caught error becomes a `why`:
+  `js/datatools.js` (the catalogue search and a layer's fetch), `js/elevation.js`, `js/seavalues.js`. Test in
+  `test/query.test.mjs`. Other raw texts (Safari's JSON-parse message, "Unexpected token '<'") stay with C25.
+- Words only; no answer changes. **Tested:** `npm test` (100 of 100), `browser-run-card` (246 passes, desktop and
+  phone), `browser-sheet`.
+
 ## 14 Dec 2026 (~13:45): the two wrong "who to ask" lines (F80)
 
 - **Where they came from:** the gate's scorer, not a screen. It matches an answer-sheet fact to a check by its kind

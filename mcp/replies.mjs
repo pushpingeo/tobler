@@ -60,7 +60,9 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
   }
   const checked = d.checked || [];
   const not = checked.filter((c) => c.result === "not checked");
-  L.push("", `Checked ${plural(checked.length, "source")}; ${not.length ? `${not.length} not checked, so nothing is known from them (not checked is not "none"):` : "every source answered."}`);
+  // Sources, not checks (F81, 14 Dec): a check can read several sources, so this count differs from the headline's "N of
+  // M checks"; said so, or "8 of 51 checks" beside "Checked 56 sources" reads as two counts of one thing that disagree.
+  L.push("", `Sources read: ${checked.length} (a check can read more than one, so this counts sources, not checks); ${not.length ? `${not.length} of them not checked, so nothing is known from them (not checked is not "none"):` : "every source answered."}`);
   for (const c of not) L.push(`- ${c.dataset}${c.publisher ? ` (${c.publisher})` : ""}: ${c.why || "no answer"}`);
   if (d.data_gaps?.length) L.push("", "Gaps:", ...d.data_gaps.map((g) => `- ${g}`));
   // Layers the atlas holds for a check that wasn't answered: found after the run, looked at, with something in reach.

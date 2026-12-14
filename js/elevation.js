@@ -11,6 +11,7 @@
 // and in open ocean, finer coastal and survey DEMs where NOAA holds them). One getSamples call for up to 25 points.
 // Later (with slope, for area discounting): Copernicus GLO-30 as a grid, read through the Worker.
 import * as turf from "./vendor/turf.js";
+import { failureWords } from "./query.js";
 import { M_PER } from "./units.js";
 import * as M from "./measure.js";
 
@@ -106,7 +107,7 @@ export async function elevationOver({ feature, source, fetchFn = globalThis.fetc
     };
     return { elevation, checked: { ...base, result: "features", count: vals.length } };
   } catch (e) {
-    return { elevation: null, checked: { ...base, result: "not checked", why: String(e.message || e).slice(0, 160) } };
+    return { elevation: null, checked: { ...base, result: "not checked", why: failureWords(e) } };
   }
 }
 

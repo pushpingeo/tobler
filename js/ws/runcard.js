@@ -484,7 +484,7 @@ export function paintRun(entry) {
   dists.classList.toggle("no-why", !why || r.extent === "inside" || (entry.area && r.assessed_within_km === 0));
   const checked = card.querySelector(".checked");
   const nc = r.checked.filter((c) => c.result === "not checked");
-  ncWords(checked.querySelector("summary"), `Sources read: ${r.checked.length}${nc.length ? `, ${nc.length} not checked` : ""}`);
+  ncWords(checked.querySelector("summary"), `Sources read: ${r.checked.length}${nc.length ? `, ${nc.length} not checked` : ""} (a check can read more than one)`);
   checked.querySelector("ul").replaceChildren(...r.checked.map((c) => {
     const li = el("li", `${c.dataset}${c.publisher ? ` (${c.publisher})` : ""}: ${c.result === "features" ? `${c.count} found` : c.result}${c.why ? ` (${c.why.slice(0, 120)})` : ""}`);
     if (c.result === "not checked") li.className = "nc";

@@ -7,6 +7,7 @@
 // Both services send CORS headers, so the page calls them directly. Sources, licences and URLs: catalogue/trusted.json
 // "values". A failed call is "not checked"; no data in coverage is "no data here", never zero.
 import * as turf from "./vendor/turf.js";
+import { failureWords } from "./query.js";
 import { geometryDistanceKm } from "./datatools.js";
 import { samplePoints, elevationFrom, depthFrom } from "./elevation.js";
 import * as M from "./measure.js";
@@ -73,7 +74,7 @@ export async function vesselTraffic({ site, closeKm = 10, source, fetchFn = glob
   for (const km of [closeKm / 2, closeKm]) for (let b = 0; b < 360; b += 30) ring.push(M.destination(centre, edge + km, b));
   const pts = [...sitePts, ...ring];
   const all = await pool(pts.map((p) => () => read(source.layers.all, p)));
-  if (all.failed === pts.length) return { traffic: null, evidence: [], checked: { ...base, result: "not checked", why: String(all.lastErr?.message || "no answer").slice(0, 160) } };
+  if (all.failed === pts.length) return { traffic: null, evidence: [], checked: { ...base, result: "not checked", why: failureWords(all.lastErr) } };
   const got = pts.map((p, k) => ({ p, v: all.out[k], site: k < sitePts.length })).filter((x) => x.v != null);
   if (!got.length) return { traffic: null, evidence: [], checked: { ...base, result: "none in dataset", why: `no data here: ${source.coverage_note}` } };
   const atSite = got.filter((x) => x.site);
