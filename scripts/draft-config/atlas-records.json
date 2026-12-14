@@ -1,5 +1,5 @@
 {
- "about": "The atlas's curated records named in map.json, as extract-atlas-records.py read them from the atlas repo's vocab/seeds (id by the atlas's own record_id rule), with the licences, attribution and terms the atlas records by hand (vocab/licence_overrides.yaml; the seed's own licence kept as licence_seed where one replaced it). Snapshot; regenerate rather than edit.",
+ "about": "The atlas's curated records named in map.json, as extract-atlas-records.py read them from the atlas repo's vocab/seeds (id by the atlas's own record_id rule), with the licences, attribution and terms the atlas records by hand (vocab/licence_overrides.yaml; the seed's own licence kept as licence_seed where one replaced it, and the atlas's curation note as licence_note). Snapshot; regenerate rather than edit.",
  "atlas_commit": "40512346f73da457e17e559c649f7aed73880a94",
  "records": {
   "au-capad-marine": {
@@ -8,7 +8,7 @@
    "country": "AU",
    "title": "Marine protected areas (CAPAD, marine), Australia",
    "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-   "licence": "CC BY: \"This dataset is available under the CC-BY data licencing model and users are required to acknowledge the Australian Government, Department of Climate Change, Energy, the Environment and Water as the source\" (catalogue record)",
+   "licence": "CC BY: \"This dataset is available under the CC-BY data licencing model and users are required to acknowledge the Australian Government, Department of Climate Change, Energy, the Environment and Water as the source\"",
    "bbox": [
     60.8793,
     -72.95,
@@ -25,7 +25,8 @@
     "completeness_note": "the whole country; the publisher's national dataset"
    },
    "licence_seed": "Australian Government Department of Climate Change, Energy, the Environment and Water 2025",
-   "attribution": "© Commonwealth of Australia (Department of Climate Change, Energy, the Environment and Water)"
+   "attribution": "© Commonwealth of Australia (Department of Climate Change, Energy, the Environment and Water)",
+   "licence_note": "Source: catalogue record."
   },
   "au-capad-terrestrial": {
    "atlas_id": "2eebaf74780b369a",
@@ -33,7 +34,7 @@
    "country": "AU",
    "title": "Protected areas (CAPAD, terrestrial), Australia",
    "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-   "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
+   "licence": "CC BY 4.0",
    "bbox": [
     60.8793,
     -72.95,
@@ -50,7 +51,8 @@
     "completeness_note": "the whole country; the publisher's national dataset"
    },
    "licence_seed": "Australian Government Department of Climate Change, Energy, the Environment and Water 2025",
-   "attribution": "© Commonwealth of Australia (Department of Climate Change, Energy, the Environment and Water)"
+   "attribution": "© Commonwealth of Australia (Department of Climate Change, Energy, the Environment and Water)",
+   "licence_note": "Stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)."
   },
   "au-commonwealth-heritage-list": {
    "atlas_id": "aed8fd81aeede592",
@@ -58,7 +60,7 @@
    "country": "AU",
    "title": "Commonwealth Heritage List places, Australia",
    "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-   "licence": "CC BY 3.0, stated on the catalogue record (creativecommons.org/licenses/by/3.0); the service's own text says \"All rights reserved\"",
+   "licence": "CC BY 3.0",
    "bbox": [
     -77.0632,
     -67.6046,
@@ -75,7 +77,8 @@
     "completeness_note": "the whole country; the publisher's national dataset"
    },
    "licence_seed": "Australia, Commonwealth Heritage List - Spatial Database is copyright (c) Commonwealth of Australia, Heritage Branch of the Australian Government Department of Climate Change, Energy, the Environment and Water, 2024. All rights reserved.",
-   "attribution": "© Commonwealth of Australia, Heritage Branch, Department of Climate Change, Energy, the Environment and Water"
+   "attribution": "© Commonwealth of Australia, Heritage Branch, Department of Climate Change, Energy, the Environment and Water",
+   "licence_note": "Stated on the catalogue record (creativecommons.org/licenses/by/3.0). The service's own copyright text says \"All rights reserved\". Recorded as CC BY 3.0 and treated as open since 30 Nov 2026; the atlas owner to confirm (12 Dec 2026)."
   },
   "au-epbc-referrals": {
    "atlas_id": "45338ab24233a8dd",
@@ -83,7 +86,7 @@
    "country": "AU",
    "title": "EPBC Act referrals (proposed developments), Australia",
    "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-   "licence": "CC BY: \"This dataset is available under the CC-BY data licencing model\" (catalogue record)",
+   "licence": "CC BY: \"This dataset is available under the CC-BY data licencing model\"",
    "bbox": [
     62.7491,
     -68.6681,
@@ -100,7 +103,8 @@
     "completeness_note": "the whole country; the publisher's national dataset"
    },
    "licence_seed": "Where a derivative is generated or redistributed under Creative Commons license, the licensor must credit the Department of Climate Change, Energy, the Environment and Water and provide a link to the source (this will usually be to where the data was originally downloaded from).",
-   "attribution": "Referrals Spatial Database © Australian Government Department of Climate Change, Energy, the Environment and Water"
+   "attribution": "Referrals Spatial Database © Australian Government Department of Climate Change, Energy, the Environment and Water",
+   "licence_note": "Source: catalogue record."
   },
   "au-ga-mine-waste": {
    "atlas_id": "7d565ad35e8e82b5",
@@ -160,7 +164,7 @@
    "country": "AU",
    "title": "Great Barrier Reef Marine Park zoning (GDA2020)",
    "publisher": "Great Barrier Reef Marine Park Authority",
-   "licence": "CC BY 4.0: \"This material is licensed under a Creative Commons - Attribution 4.0 International\" (GBRMPA's ArcGIS Online item)",
+   "licence": "CC BY 4.0: \"This material is licensed under a Creative Commons - Attribution 4.0 International\"",
    "bbox": [
     142.5315,
     -24.4985,
@@ -177,7 +181,8 @@
     "completeness_note": "the whole Marine Park; Queensland's own marine park zoning (state waters) is in CAPAD marine"
    },
    "licence_seed": "© Great Barrier Reef Marine Park Authority 2023",
-   "attribution": "© Great Barrier Reef Marine Park Authority"
+   "attribution": "© Great Barrier Reef Marine Park Authority",
+   "licence_note": "Source: GBRMPA's ArcGIS Online item."
   },
   "au-indigenous-protected-areas": {
    "atlas_id": "868a2b1a726ec1d0",
@@ -185,7 +190,7 @@
    "country": "AU",
    "title": "Indigenous Protected Areas (dedicated), Australia",
    "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW) and National Indigenous Australians Agency",
-   "licence": "CC BY 3.0, stated on the catalogue record (creativecommons.org/licenses/by/3.0)",
+   "licence": "CC BY 3.0",
    "bbox": [
     117.1633,
     -43.1134,
@@ -202,7 +207,8 @@
     "completeness_note": "the whole country; the publisher's national dataset"
    },
    "licence_seed": "When using this dataset for analysis or mapping you must always acknowledge the National Indigenous Australians Agency and the Department of Climate Change, Energy, the Environment and Water © Department of Climate Change, Energy, the Environment and Water and National Indigenous Australians Agency, 2025.",
-   "attribution": "© Department of Climate Change, Energy, the Environment and Water and National Indigenous Australians Agency"
+   "attribution": "© Department of Climate Change, Energy, the Environment and Water and National Indigenous Australians Agency",
+   "licence_note": "Stated on the catalogue record (creativecommons.org/licenses/by/3.0)."
   },
   "au-marine-parks": {
    "atlas_id": "f37a921726605439",
@@ -210,7 +216,7 @@
    "country": "AU",
    "title": "Australian Marine Parks (Commonwealth waters), with zones",
    "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW), Parks Australia",
-   "licence": "CC BY 4.0, stated on the department's catalogue record",
+   "licence": "CC BY 4.0",
    "bbox": [
     67.0541,
     -58.4495,
@@ -227,7 +233,8 @@
     "completeness_note": "the whole country; the publisher's national dataset"
    },
    "licence_seed": "Australian Marine Parks © Commonwealth of Australia, Australian Government Department of Climate Change, Energy, the Environment and Water, 2025",
-   "attribution": "© Commonwealth of Australia, Department of Climate Change, Energy, the Environment and Water"
+   "attribution": "© Commonwealth of Australia, Department of Climate Change, Energy, the Environment and Water",
+   "licence_note": "Stated on the department's catalogue record."
   },
   "au-national-heritage-list": {
    "atlas_id": "392cae6cd0f61949",
@@ -235,7 +242,7 @@
    "country": "AU",
    "title": "National Heritage List places, Australia",
    "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-   "licence": "CC BY 3.0, stated on the catalogue record (creativecommons.org/licenses/by/3.0)",
+   "licence": "CC BY 3.0",
    "bbox": [
     72.2462,
     -67.0131,
@@ -252,7 +259,8 @@
     "completeness_note": "the whole country; the publisher's national dataset"
    },
    "licence_seed": "Department of the Environment, 2016",
-   "attribution": "© Commonwealth of Australia, Department of Climate Change, Energy, the Environment and Water"
+   "attribution": "© Commonwealth of Australia, Department of Climate Change, Energy, the Environment and Water",
+   "licence_note": "Stated on the catalogue record (creativecommons.org/licenses/by/3.0)."
   },
   "au-nntt-applications-schedule": {
    "atlas_id": "a4ccc0c74f6aafd7",
@@ -416,7 +424,7 @@
    "country": "AU",
    "title": "National Pollutant Inventory reporting facilities, Australia (DCCEEW)",
    "publisher": "Department of Climate Change, Energy, the Environment and Water (National Pollutant Inventory)",
-   "licence": "Creative Commons Attribution 4.0 International (http://creativecommons.org/licenses/by/4.0), as stated on data.gov.au for the National Pollutant Inventory",
+   "licence": "Creative Commons Attribution 4.0 International (http://creativecommons.org/licenses/by/4.0)",
    "bbox": [
     96.8167,
     -43.1677,
@@ -437,7 +445,8 @@
    },
    "licence_seed": "Creative Commons Attribution 4.0 International (http://creativecommons.org/licenses/by/4.0), as stated on data.gov.au for the National Pollutant Inventory",
    "attribution": "National Pollutant Inventory, Australian Government Department of Climate Change, Energy, the Environment and Water",
-   "terms": "The business name, ABN, street address and website are left out of the atlas copy (some facilities are family businesses or farms)."
+   "terms": "The business name, ABN, street address and website are left out of the atlas copy (some facilities are family businesses or farms).",
+   "licence_note": "Stated on data.gov.au for the National Pollutant Inventory."
   },
   "au-nsw-bushfire-prone-land": {
    "atlas_id": "ea5f8d6f9aebcc29",
@@ -445,7 +454,7 @@
    "country": "AU",
    "title": "Bush fire prone land, New South Wales",
    "publisher": "NSW Rural Fire Service",
-   "licence": "Creative Commons Attribution, stated on Data.NSW (NSW Bush Fire Prone Land)",
+   "licence": "Creative Commons Attribution",
    "bbox": [
     140.999,
     -37.5029,
@@ -462,7 +471,8 @@
     "completeness_note": "the whole of New South Wales; the publisher's own dataset"
    },
    "licence_seed": "Data is a collaboration between NSW RFS and councils derived from a number of sources including, but not limited to, aerial imagery, vegetation type, vegetation formation and site observations.",
-   "attribution": "© State of New South Wales (NSW Rural Fire Service)"
+   "attribution": "© State of New South Wales (NSW Rural Fire Service)",
+   "licence_note": "Stated on Data.NSW (NSW Bush Fire Prone Land)."
   },
   "au-nsw-epa-clm-record-of-notices": {
    "atlas_id": "7c8ed69c4821d0ef",
@@ -470,7 +480,7 @@
    "country": "AU",
    "title": "Contaminated land record of notices, New South Wales (NSW EPA)",
    "publisher": "NSW Environment Protection Authority",
-   "licence": "Creative Commons Attribution (CC BY), stated on Data.NSW for \"Contaminated Land - Record of Notices\"; publisher NSW EPA",
+   "licence": "Creative Commons Attribution (CC BY)",
    "bbox": [
     140.99,
     -37.51,
@@ -489,7 +499,8 @@
    },
    "licence_seed": "Creative Commons Attribution (CC BY), stated on Data.NSW for \"Contaminated Land - Record of Notices\"; publisher NSW EPA",
    "attribution": "© State of New South Wales (NSW Environment Protection Authority)",
-   "terms": "Owner and Occupier can name private individuals: leave them out."
+   "terms": "Owner and Occupier can name private individuals: leave them out.",
+   "licence_note": "Stated on Data.NSW for \"Contaminated Land - Record of Notices\"; publisher NSW EPA."
   },
   "au-nsw-epa-contaminated-notified": {
    "atlas_id": "72bdef1614fc2fda",
@@ -497,7 +508,7 @@
    "country": "AU",
    "title": "Contaminated land notified to the EPA, New South Wales (NSW EPA)",
    "publisher": "NSW Environment Protection Authority",
-   "licence": "Creative Commons Attribution (CC BY), stated on Data.NSW for \"NSW Contaminated Sites notified to the EPA\"; publisher NSW EPA",
+   "licence": "Creative Commons Attribution (CC BY)",
    "bbox": [
     140.99,
     -37.51,
@@ -515,7 +526,8 @@
     "completeness_note": "every site notified to the NSW EPA under s60 of the CLM Act; land that was never notified (most of it) isn't in it, and councils hold their own records"
    },
    "licence_seed": "Creative Commons Attribution (CC BY), stated on Data.NSW for \"NSW Contaminated Sites notified to the EPA\"; publisher NSW EPA",
-   "attribution": "© State of New South Wales (NSW Environment Protection Authority)"
+   "attribution": "© State of New South Wales (NSW Environment Protection Authority)",
+   "licence_note": "Stated on Data.NSW for \"NSW Contaminated Sites notified to the EPA\"; publisher NSW EPA."
   },
   "au-nsw-epa-licensed-premises": {
    "atlas_id": "dda78b96ce8f48f7",
@@ -523,7 +535,7 @@
    "country": "AU",
    "title": "Environment protection licences, New South Wales (NSW EPA)",
    "publisher": "NSW Environment Protection Authority",
-   "licence": "Creative Commons Attribution 4.0, stated on Data.NSW (SEED) for the Public Register for the Protection of the Environment Operations Act, the register of environment protection licences this layer maps",
+   "licence": "Creative Commons Attribution 4.0",
    "bbox": [
     140.99,
     -37.51,
@@ -544,7 +556,8 @@
    },
    "licence_seed": "Not stated: the service gives none and this register wasn't found on Data.NSW (the EPA's contaminated land registers there carry an attribution licence)",
    "attribution": "© State Government of NSW and Environment Protection Authority (EPA) 2025",
-   "terms": "AcountablePartyName can name a private individual (sole traders, farms): leave it out. The EPA lets people on its public registers ask for their personal details to be suppressed."
+   "terms": "AcountablePartyName can name a private individual (sole traders, farms): leave it out. The EPA lets people on its public registers ask for their personal details to be suppressed.",
+   "licence_note": "Stated on Data.NSW (SEED) for the Public Register for the Protection of the Environment Operations Act, the register of environment protection licences this layer maps."
   },
   "au-nsw-state-heritage-register": {
    "atlas_id": "55e692cc1e2515d7",
@@ -552,7 +565,7 @@
    "country": "AU",
    "title": "State Heritage Register curtilages, New South Wales",
    "publisher": "NSW Department of Climate Change, Energy, the Environment and Water (Heritage NSW)",
-   "licence": "Creative Commons Attribution, stated on Data.NSW (State Heritage Register - Curtilages)",
+   "licence": "Creative Commons Attribution",
    "bbox": [
     141.3453,
     -37.265,
@@ -569,7 +582,8 @@
     "completeness_note": "the whole of New South Wales; the publisher's own dataset"
    },
    "licence_seed": "Creative Commons Attribution, stated on Data.NSW (State Heritage Register - Curtilages)",
-   "attribution": "© State of New South Wales through Heritage NSW"
+   "attribution": "© State of New South Wales through Heritage NSW",
+   "licence_note": "Stated on Data.NSW (State Heritage Register - Curtilages)."
   },
   "au-qld-environmental-authorities": {
    "atlas_id": "0ae1001313dcb65a",
@@ -577,7 +591,7 @@
    "country": "AU",
    "title": "Environmental authority locations, Queensland (Department of Environment)",
    "publisher": "Queensland Department of Environment, Tourism, Science and Innovation",
-   "licence": "CC BY 4.0, stated on the Queensland Government data portal: \"© State of Queensland (Department of Environment, Tourism, Science and Innovation), 2026\"",
+   "licence": "CC BY 4.0",
    "bbox": [
     137.99,
     -29.18,
@@ -598,7 +612,8 @@
    },
    "licence_seed": "CC BY 4.0, stated on the Queensland Government data portal: \"© State of Queensland (Department of Environment, Tourism, Science and Innovation), 2026\"",
    "attribution": "© State of Queensland (Department of Environment, Tourism, Science and Innovation)",
-   "terms": "primary_holder can name a private individual: leave it out."
+   "terms": "primary_holder can name a private individual: leave it out.",
+   "licence_note": "Stated on the Queensland Government data portal: \"© State of Queensland (Department of Environment, Tourism, Science and Innovation), 2026\"."
   },
   "au-qld-heritage-register": {
    "atlas_id": "b19cd3b661b2c825",
@@ -606,7 +621,7 @@
    "country": "AU",
    "title": "Queensland heritage register boundaries, Queensland",
    "publisher": "Queensland Government (Department of Environment, Tourism, Science and Innovation)",
-   "licence": "Creative Commons Attribution 4.0, stated on the Queensland Government data portal (The Queensland heritage register)",
+   "licence": "Creative Commons Attribution 4.0",
    "bbox": [
     137.9991,
     -28.9991,
@@ -623,7 +638,8 @@
     "completeness_note": "the whole of Queensland; the publisher's own dataset"
    },
    "licence_seed": "© State of Queensland (Department of Environment and Science) 2023",
-   "attribution": "© State of Queensland (Department of Environment, Tourism, Science and Innovation)"
+   "attribution": "© State of Queensland (Department of Environment, Tourism, Science and Innovation)",
+   "licence_note": "Stated on the Queensland Government data portal (The Queensland heritage register)."
   },
   "au-ramsar-wetlands": {
    "atlas_id": "19cf6887948dea7f",
@@ -631,7 +647,7 @@
    "country": "AU",
    "title": "Ramsar wetlands, Australia",
    "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-   "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
+   "licence": "CC BY 4.0",
    "bbox": [
     96.7999,
     -42.8288,
@@ -648,7 +664,8 @@
     "completeness_note": "the whole country; the publisher's national dataset"
    },
    "licence_seed": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
-   "attribution": "Australian Government Department of Climate Change, Energy, the Environment and Water, with the state and territory wetland agencies"
+   "attribution": "Australian Government Department of Climate Change, Energy, the Environment and Water, with the state and territory wetland agencies",
+   "licence_note": "Stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)."
   },
   "au-sa-heritage-places": {
    "atlas_id": "d2a9190e12581225",
@@ -656,7 +673,7 @@
    "country": "AU",
    "title": "Heritage places, South Australia (State, Local and Contributory)",
    "publisher": "Government of South Australia, Department for Housing and Urban Development",
-   "licence": "Creative Commons Attribution 4.0 (data.sa.gov.au \"SA Heritage Places\"; the download's License.txt says CC BY 3.0 AU)",
+   "licence": "Creative Commons Attribution 4.0",
    "bbox": [
     129.8265,
     -38.0565,
@@ -675,7 +692,8 @@
    },
    "licence_seed": "Creative Commons Attribution 4.0 (data.sa.gov.au \"SA Heritage Places\"; the download's License.txt says CC BY 3.0 AU)",
    "attribution": "SA Heritage Places, Government of South Australia (Department for Housing and Urban Development). CC BY 4.0.",
-   "terms": "Street addresses, parcel and valuation numbers are left out of the atlas copy (most places are private houses)."
+   "terms": "Street addresses, parcel and valuation numbers are left out of the atlas copy (most places are private houses).",
+   "licence_note": "data.sa.gov.au \"SA Heritage Places\"; the download's License.txt says CC BY 3.0 AU."
   },
   "au-snes-species": {
    "atlas_id": "b22a06982f5260d2",
@@ -683,7 +701,7 @@
    "country": "AU",
    "title": "Species of National Environmental Significance: modelled distributions, Australia",
    "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-   "licence": "CC BY 3.0 AU, stated on data.gov.au for the SNES Database (DCCEEW); the public grids are CC BY 4.0. The service states none: matched by title",
+   "licence": "CC BY 3.0 AU",
    "bbox": [
     39.686,
     -71.255,
@@ -700,7 +718,8 @@
     "completeness_note": "the whole country; the publisher's national dataset"
    },
    "licence_seed": "CC BY 3.0 AU, stated on data.gov.au for the SNES Database (DCCEEW); the public grids are CC BY 4.0. The service states none: matched by title",
-   "attribution": "© Commonwealth of Australia, Department of Climate Change, Energy, the Environment and Water"
+   "attribution": "© Commonwealth of Australia, Department of Climate Change, Energy, the Environment and Water",
+   "licence_note": "Stated on data.gov.au for the SNES Database (DCCEEW); the public grids are CC BY 4.0. The service states none: matched by title."
   },
   "au-tas-epa-regulated-sites": {
    "atlas_id": "36077cbc2b19b3af",
@@ -708,7 +727,7 @@
    "country": "AU",
    "title": "EPA regulated sites, Tasmania (EPA Tasmania, the LIST)",
    "publisher": "Environment Protection Authority Tasmania",
-   "licence": "Not specified (data.gov.au lists it as \"notspecified\"), so the LIST's Conditions of Use apply: Crown copyright; a Data Licence Agreement (Land Tasmania, Geodata Services) is needed to on-sell the data or prepare a product for commercial gain",
+   "licence": "unknown",
    "bbox": [
     143.8,
     -43.7,
@@ -726,7 +745,8 @@
    },
    "licence_seed": "Not specified (data.gov.au lists it as \"notspecified\"); the LIST's general terms apply",
    "attribution": "Environment Protection Authority Tasmania; the LIST, © State of Tasmania",
-   "terms": "CLIENT_NAME can name a private individual: leave it out. Not for commercial use without a Data Licence Agreement."
+   "terms": "CLIENT_NAME can name a private individual: leave it out. Not for commercial use without a Data Licence Agreement.",
+   "licence_note": "Not specified (data.gov.au lists it as \"notspecified\"), so the LIST's Conditions of Use apply: Crown copyright; a Data Licence Agreement (Land Tasmania, Geodata Services) is needed to on-sell the data or prepare a product for commercial gain"
   },
   "au-tas-heritage-register": {
    "atlas_id": "6683cee900a98c5d",
@@ -734,7 +754,7 @@
    "country": "AU",
    "title": "Tasmanian Heritage Register places, Tasmania",
    "publisher": "Tasmanian Government (Heritage Tasmania, through the LIST)",
-   "licence": "CC BY 3.0 AU, linked from the service's own copyright text (creativecommons.org/licenses/by/3.0/au/)",
+   "licence": "CC BY 3.0 AU",
    "bbox": [
     143.8392,
     -43.6585,
@@ -751,7 +771,8 @@
     "completeness_note": "the whole of Tasmania; the publisher's own dataset"
    },
    "licence_seed": "Heritage Tasmania - the LIST © State of Tasmania",
-   "attribution": "Heritage Tasmania - the LIST © State of Tasmania"
+   "attribution": "Heritage Tasmania - the LIST © State of Tasmania",
+   "licence_note": "Linked from the service's own copyright text (creativecommons.org/licenses/by/3.0/au/)."
   },
   "au-vic-aboriginal-heritage-sensitivity": {
    "atlas_id": "94fa3aef061c3fc8",
@@ -759,7 +780,7 @@
    "country": "AU",
    "title": "Areas of Aboriginal cultural heritage sensitivity, Victoria",
    "publisher": "Victorian Government (First Peoples - State Relations)",
-   "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+   "licence": "Creative Commons Attribution 4.0 International",
    "bbox": [
     140.6744,
     -39.3403,
@@ -776,7 +797,8 @@
     "completeness_note": "the whole of Victoria; the publisher's own dataset"
    },
    "licence_seed": "Creative Commons Attribution 4.0 International, stated on DataVic",
-   "attribution": "© State of Victoria"
+   "attribution": "© State of Victoria",
+   "licence_note": "Stated on DataVic."
   },
   "au-vic-bushfire-prone-areas": {
    "atlas_id": "57c249ab7014f1eb",
@@ -784,7 +806,7 @@
    "country": "AU",
    "title": "Designated bushfire prone areas, Victoria",
    "publisher": "Victorian Government (Department of Transport and Planning)",
-   "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+   "licence": "Creative Commons Attribution 4.0 International",
    "bbox": [
     140.6797,
     -39.2375,
@@ -801,7 +823,8 @@
     "completeness_note": "the whole of Victoria; the publisher's own dataset"
    },
    "licence_seed": "Creative Commons Attribution 4.0 International, stated on DataVic",
-   "attribution": "© State of Victoria"
+   "attribution": "© State of Victoria",
+   "licence_note": "Stated on DataVic."
   },
   "au-vic-epa-priority-sites": {
    "atlas_id": "ecfa7155cd9c6baf",
@@ -809,7 +832,7 @@
    "country": "AU",
    "title": "Priority Sites Register, Victoria (EPA Victoria)",
    "publisher": "Environment Protection Authority Victoria",
-   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on DataVic; publisher Environment Protection Authority Victoria",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
    "bbox": [
     140.96,
     -39.2,
@@ -827,7 +850,8 @@
     "completeness_note": "every site on EPA Victoria's Priority Sites Register (sites under a current clean-up or management notice); not every contaminated site in Victoria"
    },
    "licence_seed": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on DataVic; publisher Environment Protection Authority Victoria",
-   "attribution": "© State of Victoria (Environment Protection Authority Victoria)"
+   "attribution": "© State of Victoria (Environment Protection Authority Victoria)",
+   "licence_note": "Stated on DataVic; publisher Environment Protection Authority Victoria."
   },
   "au-vic-epa-priority-sites-areas": {
    "atlas_id": "ef7d25de438c6e16",
@@ -835,7 +859,7 @@
    "country": "AU",
    "title": "Priority Sites Register areas, Victoria (EPA Victoria)",
    "publisher": "Environment Protection Authority Victoria",
-   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on DataVic; publisher Environment Protection Authority Victoria",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
    "bbox": [
     140.96,
     -39.2,
@@ -853,7 +877,8 @@
     "completeness_note": "about half the register's sites have a mapped area; the points layer lists them all"
    },
    "licence_seed": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on DataVic; publisher Environment Protection Authority Victoria",
-   "attribution": "© State of Victoria (Environment Protection Authority Victoria)"
+   "attribution": "© State of Victoria (Environment Protection Authority Victoria)",
+   "licence_note": "Stated on DataVic; publisher Environment Protection Authority Victoria."
   },
   "au-vic-heritage-inventory": {
    "atlas_id": "5e29dc2787eb459d",
@@ -861,7 +886,7 @@
    "country": "AU",
    "title": "Victorian Heritage Inventory (historical archaeological sites), Victoria",
    "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
-   "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+   "licence": "Creative Commons Attribution 4.0 International",
    "bbox": [
     141.0034,
     -39.131,
@@ -878,7 +903,8 @@
     "completeness_note": "the whole of Victoria; the publisher's own dataset"
    },
    "licence_seed": "Creative Commons Attribution 4.0 International, stated on DataVic",
-   "attribution": "© State of Victoria"
+   "attribution": "© State of Victoria",
+   "licence_note": "Stated on DataVic."
   },
   "au-vic-heritage-register": {
    "atlas_id": "b4f5f4ab73f3734f",
@@ -886,7 +912,7 @@
    "country": "AU",
    "title": "Victorian Heritage Register places, Victoria",
    "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
-   "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+   "licence": "Creative Commons Attribution 4.0 International",
    "bbox": [
     140.9875,
     -39.131,
@@ -903,7 +929,8 @@
     "completeness_note": "the whole of Victoria; the publisher's own dataset"
    },
    "licence_seed": "Creative Commons Attribution 4.0 International, stated on DataVic",
-   "attribution": "© State of Victoria"
+   "attribution": "© State of Victoria",
+   "licence_note": "Stated on DataVic."
   },
   "au-vic-registered-aboriginal-parties": {
    "atlas_id": "db9039ba8a64b753",
@@ -937,7 +964,7 @@
    "country": "AU",
    "title": "Aboriginal Cultural Heritage Register (registered places), Western Australia",
    "publisher": "Government of Western Australia, Department of Planning, Lands and Heritage",
-   "licence": "DataWA lists DPLH custom terms (non-commercial; external use once notified to and approved by DPLH). No open licence is stated; ACHIS carries a copyright notice and disclaimer. Treated as open for Tobler on Rob Dunfey's decision, 5 Dec 2026, as public heritage information used to inform land decisions",
+   "licence": "DPLH custom terms: non-commercial; external use once notified to and approved by DPLH (as listed on DataWA)",
    "bbox": [
     112.8915,
     -35.086,
@@ -955,7 +982,8 @@
    },
    "licence_seed": "\"Custom (Active Acceptance)\", stated on DataWA (DPLH non-commercial agreement); treated as open on Rob Dunfey's decision, 5 Dec 2026",
    "attribution": "© Government of Western Australia, Department of Planning, Lands and Heritage",
-   "terms": "Open on Rob's decision (5 Dec 2026), not on a stated licence; revisit if DPLH says otherwise. Respect the restricted and culturally sensitive flags and boundary_reliable; information comes largely from third parties and users must make their own assessment; a listing is not clearance under the Aboriginal Heritage Act. Report errors via DPLH's Aboriginal Heritage Enquiry Form."
+   "terms": "Open on Rob's decision (5 Dec 2026), not on a stated licence; revisit if DPLH says otherwise. Respect the restricted and culturally sensitive flags and boundary_reliable; information comes largely from third parties and users must make their own assessment; a listing is not clearance under the Aboriginal Heritage Act. Report errors via DPLH's Aboriginal Heritage Enquiry Form.",
+   "licence_note": "No open licence is stated; ACHIS carries a copyright notice and disclaimer. Treated as open for Tobler on the atlas owner's decision, 5 Dec 2026, as public heritage information used to inform land decisions."
   },
   "au-wa-bushfire-prone-areas": {
    "atlas_id": "dff89fa939732600",
@@ -963,7 +991,7 @@
    "country": "AU",
    "title": "Bush fire prone areas (OBRM-026), Western Australia",
    "publisher": "Government of Western Australia, Department of Fire and Emergency Services",
-   "licence": "Creative Commons Attribution 4.0, stated on DataWA (Bushfire Prone Areas (OBRM-026))",
+   "licence": "Creative Commons Attribution 4.0",
    "bbox": [
     112.921,
     -35.1348,
@@ -980,7 +1008,8 @@
     "completeness_note": "the whole of Western Australia; the publisher's own dataset"
    },
    "licence_seed": "LANDGATE/OBRM",
-   "attribution": "© Government of Western Australia, Department of Fire and Emergency Services"
+   "attribution": "© Government of Western Australia, Department of Fire and Emergency Services",
+   "licence_note": "Stated on DataWA (Bushfire Prone Areas (OBRM-026))."
   },
   "au-wa-state-heritage-register": {
    "atlas_id": "3b3efd78f912f886",
@@ -988,7 +1017,7 @@
    "country": "AU",
    "title": "State Register of Heritage Places, Western Australia",
    "publisher": "Government of Western Australia, Department of Planning, Lands and Heritage",
-   "licence": "CC BY 3.0 AU as stated on the service (© Government of Western Australia 2014, State Heritage Office). DataWA lists the download under DPLH custom terms (internal use). Treated as open for Tobler on Rob Dunfey's decision, 5 Dec 2026, reading the service licence and WA's stated purpose (PlanWA: heritage information for any parcel, to inform decisions)",
+   "licence": "CC BY 3.0 AU",
    "bbox": [
     112.9589,
     -35.1861,
@@ -1006,7 +1035,8 @@
    },
    "licence_seed": "© Government of Western Australia 2014. State Heritage Office. Licensed under a Creative Commons Attribution 3.0 Australia License.",
    "attribution": "© Government of Western Australia, Department of Planning, Lands and Heritage",
-   "terms": "Attribute DPLH. Open on Rob's decision (5 Dec 2026); DataWA's download terms differ (internal use). Revisit if DPLH says otherwise."
+   "terms": "Attribute DPLH. Open on Rob's decision (5 Dec 2026); DataWA's download terms differ (internal use). Revisit if DPLH says otherwise.",
+   "licence_note": "As stated on the service (© Government of Western Australia 2014, State Heritage Office). DataWA lists the download under DPLH custom terms (internal use). Treated as open for Tobler on the atlas owner's decision, 5 Dec 2026, reading the service licence and WA's stated purpose (PlanWA: heritage information for any parcel, to inform decisions)."
   },
   "au-world-heritage-areas": {
    "atlas_id": "61907761b95f5793",
@@ -1014,7 +1044,7 @@
    "country": "AU",
    "title": "World Heritage areas and buffer zones, Australia",
    "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-   "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
+   "licence": "CC BY 4.0",
    "bbox": [
     72.2462,
     -55.3228,
@@ -1031,7 +1061,8 @@
     "completeness_note": "the whole country; the publisher's national dataset"
    },
    "licence_seed": "World Heritage Areas: Australia are copyright (c) Commonwealth of Australia, Australian Government Department of Climate Change, Energy, the Environment and Water 2024.",
-   "attribution": "© Commonwealth of Australia, Department of Climate Change, Energy, the Environment and Water"
+   "attribution": "© Commonwealth of Australia, Department of Climate Change, Energy, the Environment and Water",
+   "licence_note": "Stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)."
   },
   "australia-ga-dem-1-second": {
    "atlas_id": "ba5a7a94ce2dd648",
@@ -1087,7 +1118,7 @@
    "country": "NL",
    "title": "Total nitrogen deposition by hexagon, Netherlands (AERIUS, RIVM)",
    "publisher": "RIVM (AERIUS)",
-   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl (AERIUS totale stikstofdepositie, RIVM); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "Public domain (Publiek domein)",
    "bbox": [
     3.2,
     50.7,
@@ -1106,7 +1137,8 @@
    },
    "licence_seed": "Public domain (Publiek domein), as stated on data.overheid.nl (AERIUS totale stikstofdepositie, RIVM); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
    "attribution": "RIVM / AERIUS",
-   "terms": "Background deposition for screening only; a project assessment needs an AERIUS Calculator run."
+   "terms": "Background deposition for screening only; a project assessment needs an AERIUS Calculator run.",
+   "licence_note": "Stated on data.overheid.nl (AERIUS totale stikstofdepositie, RIVM); WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-bag-addressable-objects": {
    "atlas_id": "ff22b0891119a0ce",
@@ -1114,7 +1146,7 @@
    "country": "NL",
    "title": "Addressable units with their use (BAG verblijfsobjecten), Netherlands (Kadaster)",
    "publisher": "Kadaster (BAG; municipalities are the source holders)",
-   "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), as stated on the PDOK OGC API",
+   "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/)",
    "bbox": [
     3.2,
     50.7,
@@ -1130,7 +1162,8 @@
     "completeness_note": "every addressable unit in the national BAG, updated daily"
    },
    "licence_seed": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), as stated on the PDOK OGC API",
-   "attribution": "Kadaster"
+   "attribution": "Kadaster",
+   "licence_note": "Stated on the PDOK OGC API."
   },
   "nl-bro-soil-map": {
    "atlas_id": "1974a617115df3b0",
@@ -1138,7 +1171,7 @@
    "country": "NL",
    "title": "Soil map of the Netherlands 1:50,000 (BRO Bodemkaart), national (Wageningen Environmental Research, via PDOK)",
    "publisher": "Wageningen Environmental Research, for the Basisregistratie Ondergrond (BRO)",
-   "licence": "Creative Commons Attribution 4.0 (Nationaal Georegister dataset record; the PDOK atom feed says CC0)",
+   "licence": "Creative Commons Attribution 4.0",
    "bbox": [
     3.3586,
     50.7506,
@@ -1157,7 +1190,8 @@
    },
    "licence_seed": "Creative Commons Attribution 4.0 (Nationaal Georegister dataset record; the PDOK atom feed says CC0)",
    "attribution": "Wageningen Environmental Research (2025). Bodemkaart van Nederland. https://www.pdok.nl/",
-   "terms": "The publisher asks for this citation with the date consulted (\"geraadpleegd op\"); the record's data_date is that date."
+   "terms": "The publisher asks for this citation with the date consulted (\"geraadpleegd op\"); the record's data_date is that date.",
+   "licence_note": "Nationaal Georegister dataset record; the PDOK atom feed says CC0."
   },
   "nl-nnn-national": {
    "atlas_id": "fc9f45c1e7d37e4e",
@@ -1165,7 +1199,7 @@
    "country": "NL",
    "title": "Natuurnetwerk Nederland (NNN), national, from the provinces (Interprovinciaal Overleg, via PDOK)",
    "publisher": "Interprovinciaal Overleg (IPO), for the twelve provinces",
-   "licence": "Creative Commons Attribution 4.0 (PDOK atom feed; the Nationaal Georegister record also states Public Domain Mark)",
+   "licence": "Creative Commons Attribution 4.0",
    "bbox": [
     3.3079,
     50.7514,
@@ -1182,7 +1216,8 @@
     "completeness_note": "all twelve provinces' parts of the NNN in one national layer, as harmonised for INSPIRE. The class (text) is each province's own label, such as \"bestaande natuur\" or \"Gelders natuurnetwerk\"; about half the parcels have none. There is no name or province field: it is a network of parcels, not named sites. The provinces' own layers can be newer between PDOK updates."
    },
    "licence_seed": "Creative Commons Attribution 4.0 (PDOK atom feed; the Nationaal Georegister record also states Public Domain Mark)",
-   "attribution": "Natuurnetwerk Nederland, provincies (Interprovinciaal Overleg), via PDOK. CC BY 4.0."
+   "attribution": "Natuurnetwerk Nederland, provincies (Interprovinciaal Overleg), via PDOK. CC BY 4.0.",
+   "licence_note": "PDOK atom feed; the Nationaal Georegister record also states Public Domain Mark."
   },
   "nl-noord-holland-former-landfills": {
    "atlas_id": "56b77c065cb619e9",
@@ -1190,7 +1225,7 @@
    "country": "NL",
    "title": "Former landfills closed before 1996, Noord-Holland (NAVOS, Provincie Noord-Holland)",
    "publisher": "Provincie Noord-Holland",
-   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/)",
    "bbox": [
     4.49,
     52.16,
@@ -1206,7 +1241,8 @@
     "completeness_note": "Noord-Holland only, landfills closed before 1996 that met the NAVOS selection criteria"
    },
    "licence_seed": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
-   "attribution": "Provincie Noord-Holland"
+   "attribution": "Provincie Noord-Holland",
+   "licence_note": "Stated in the Nationaal Georegister record."
   },
   "nl-primary-flood-defences-norms": {
    "atlas_id": "eaa82aacf611ec76",
@@ -1214,7 +1250,7 @@
    "country": "NL",
    "title": "Primary flood defences by dike section, with their legal standards, Netherlands",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
-   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)",
    "bbox": [
     3.2,
     50.7,
@@ -1230,7 +1266,8 @@
     "completeness_note": "every primary defence section in the Waterwet / Omgevingswet annex"
    },
    "licence_seed": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
-   "attribution": "Rijkswaterstaat (LIWO)"
+   "attribution": "Rijkswaterstaat (LIWO)",
+   "licence_note": "Stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-provincial-landscape-policy": {
    "atlas_id": "69aaa1a9a875ff64",
@@ -1238,7 +1275,7 @@
    "country": "NL",
    "title": "Provinciaal Landschapsbeleid (formerly Nationale Landschappen), Netherlands (Interprovinciaal Overleg, via PDOK)",
    "publisher": "Interprovinciaal Overleg (IPO), for the provinces",
-   "licence": "Public Domain Mark 1.0 (PDOK atom feed and Nationaal Georegister record), which also names attribution (CC BY 4.0); recorded as CC BY 4.0",
+   "licence": "Public Domain Mark 1.0, which also names attribution",
    "bbox": [
     4.2133,
     50.7504,
@@ -1255,7 +1292,8 @@
     "completeness_note": "the provinces' landscape areas that carry on the former Nationale Landschappen (35 areas, such as Groene Hart, Hoeksche Waard, Nieuwe Hollandse Waterlinie, Veluwe). Since 2012 these are provincial policy, so the rules, and any newer provincial landscape designations, are in each province's omgevingsverordening, not here. Three areas have no name in the source."
    },
    "licence_seed": "Public Domain Mark 1.0 (PDOK atom feed and Nationaal Georegister record), which also names attribution (CC BY 4.0); recorded as CC BY 4.0",
-   "attribution": "Provinciaal Landschapsbeleid (voorheen Nationale Landschappen), provincies (Interprovinciaal Overleg), via PDOK."
+   "attribution": "Provinciaal Landschapsbeleid (voorheen Nationale Landschappen), provincies (Interprovinciaal Overleg), via PDOK.",
+   "licence_note": "PDOK atom feed and Nationaal Georegister record; the attribution it names is CC BY 4.0, which is how the atlas recorded it."
   },
   "nl-rce-protected-townscapes": {
    "atlas_id": "38e3c6f56443a76f",
@@ -1263,7 +1301,7 @@
    "country": "NL",
    "title": "Protected townscapes and villagescapes (rijksbeschermde stads- en dorpsgezichten), Netherlands (RCE)",
    "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
-   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
    "bbox": [
     3.2,
     50.7,
@@ -1281,7 +1319,8 @@
     "completeness_note": "every state-protected townscape; municipal protected townscapes are not in it"
    },
    "licence_seed": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
-   "attribution": "Rijksdienst voor het Cultureel Erfgoed"
+   "attribution": "Rijksdienst voor het Cultureel Erfgoed",
+   "licence_note": "Stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset."
   },
   "nl-rce-rijksmonumenten": {
    "atlas_id": "c01b690926120ca5",
@@ -1289,7 +1328,7 @@
    "country": "NL",
    "title": "Rijksmonumenten (national listed monuments), points, Netherlands (RCE)",
    "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
-   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
    "bbox": [
     3.2,
     50.7,
@@ -1306,7 +1345,8 @@
     "completeness_note": "every rijksmonument in the register (municipal and provincial monuments are not in it)"
    },
    "licence_seed": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
-   "attribution": "Rijksdienst voor het Cultureel Erfgoed"
+   "attribution": "Rijksdienst voor het Cultureel Erfgoed",
+   "licence_note": "Stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset."
   },
   "nl-rce-world-heritage": {
    "atlas_id": "8c37bb367155f3c3",
@@ -1314,7 +1354,7 @@
    "country": "NL",
    "title": "UNESCO World Heritage properties and buffer zones, Netherlands (RCE)",
    "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
-   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
    "bbox": [
     3.2,
     50.7,
@@ -1331,7 +1371,8 @@
     "completeness_note": "every Dutch World Heritage property and buffer zone as the RCE maps it"
    },
    "licence_seed": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
-   "attribution": "Rijksdienst voor het Cultureel Erfgoed"
+   "attribution": "Rijksdienst voor het Cultureel Erfgoed",
+   "licence_note": "Stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset."
   },
   "nl-regional-flood-defences": {
    "atlas_id": "4563cecca85eb8ee",
@@ -1339,7 +1380,7 @@
    "country": "NL",
    "title": "Regional flood defences, Netherlands (Floods Directive map)",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
-   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)",
    "bbox": [
     3.2,
     50.7,
@@ -1355,7 +1396,8 @@
     "completeness_note": "the regional defences reported for the Floods Directive; each water board's legger is the legal source"
    },
    "licence_seed": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
-   "attribution": "Rijkswaterstaat (LIWO)"
+   "attribution": "Rijkswaterstaat (LIWO)",
+   "licence_note": "Stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-rivm-bore-free-zones": {
    "atlas_id": "5f87eb3c3010bb00",
@@ -1363,7 +1405,7 @@
    "country": "NL",
    "title": "Bore-free zones for drinking water, Netherlands (RIVM)",
    "publisher": "RIVM (National Institute for Public Health and the Environment)",
-   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/)",
    "bbox": [
     3.31,
     50.75,
@@ -1379,7 +1421,8 @@
     "completeness_note": "every zone the provinces have designated, as compiled by RIVM (Atlas Natuurlijk Kapitaal)"
    },
    "licence_seed": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
-   "attribution": "RIVM"
+   "attribution": "RIVM",
+   "licence_note": "Stated in the Nationaal Georegister record."
   },
   "nl-rivm-drinking-water-abstraction-areas": {
    "atlas_id": "b668c500d2cd403f",
@@ -1387,7 +1430,7 @@
    "country": "NL",
    "title": "Drinking water abstraction areas (waterwingebieden), Netherlands (RIVM)",
    "publisher": "RIVM (National Institute for Public Health and the Environment)",
-   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/)",
    "bbox": [
     3.31,
     50.75,
@@ -1403,7 +1446,8 @@
     "completeness_note": "every zone the provinces have designated, as compiled by RIVM (Atlas Natuurlijk Kapitaal)"
    },
    "licence_seed": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
-   "attribution": "RIVM"
+   "attribution": "RIVM",
+   "licence_note": "Stated in the Nationaal Georegister record."
   },
   "nl-rivm-groundwater-protection-areas": {
    "atlas_id": "3405c2be84260997",
@@ -1411,7 +1455,7 @@
    "country": "NL",
    "title": "Groundwater protection areas around drinking water abstractions, Netherlands (RIVM)",
    "publisher": "RIVM (National Institute for Public Health and the Environment)",
-   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/)",
    "bbox": [
     3.31,
     50.75,
@@ -1427,7 +1471,8 @@
     "completeness_note": "every zone the provinces have designated, as compiled by RIVM (Atlas Natuurlijk Kapitaal)"
    },
    "licence_seed": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
-   "attribution": "RIVM"
+   "attribution": "RIVM",
+   "licence_note": "Stated in the Nationaal Georegister record."
   },
   "nl-rivm-industrial-releases": {
    "atlas_id": "73963d5137969e18",
@@ -1435,7 +1480,7 @@
    "country": "NL",
    "title": "Industrial pollutant releases to air and water, Netherlands (RIVM, E-PRTR)",
    "publisher": "RIVM (National Institute for Public Health and the Environment)",
-   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+   "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/)",
    "bbox": [
     3.31,
     50.75,
@@ -1454,7 +1499,8 @@
     "completeness_note": "every Dutch site above the E-PRTR reporting thresholds, latest reporting year; smaller installations aren't in it"
    },
    "licence_seed": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
-   "attribution": "RIVM"
+   "attribution": "RIVM",
+   "licence_note": "Stated in the Nationaal Georegister record."
   },
   "nl-rivm-overhead-power-lines": {
    "atlas_id": "b52247b4ddfd1745",
@@ -1462,7 +1508,7 @@
    "country": "NL",
    "title": "Overhead high-voltage lines with calculation distances (RIVM Netkaart), Netherlands",
    "publisher": "RIVM (National Institute for Public Health and the Environment), from TenneT's register",
-   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl (Bovengrondse hoogspanningslijnen met rekenafstanden, RIVM)",
+   "licence": "Public domain (Publiek domein)",
    "bbox": [
     3.2,
     50.7,
@@ -1479,7 +1525,8 @@
     "completeness_note": "every overhead high-voltage line; not underground cables"
    },
    "licence_seed": "Public domain (Publiek domein), as stated on data.overheid.nl (Bovengrondse hoogspanningslijnen met rekenafstanden, RIVM)",
-   "attribution": "RIVM"
+   "attribution": "RIVM",
+   "licence_note": "Stated on data.overheid.nl (Bovengrondse hoogspanningslijnen met rekenafstanden, RIVM)."
   },
   "nl-ror3-flood-depth-t10": {
    "atlas_id": "c9be2e5c9091c9cc",
@@ -1487,7 +1534,7 @@
    "country": "NL",
    "title": "Flood hazard map, maximum water depth, high probability (1 in 10 a year), Netherlands (Floods Directive, 3rd cycle)",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
-   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)",
    "bbox": [
     3.2,
     50.7,
@@ -1504,7 +1551,8 @@
    },
    "licence_seed": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
    "attribution": "Rijkswaterstaat (LIWO)",
-   "terms": "A Floods Directive hazard map: shows depth if this scenario happens, not a prediction for a site."
+   "terms": "A Floods Directive hazard map: shows depth if this scenario happens, not a prediction for a site.",
+   "licence_note": "Stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-ror3-flood-depth-t100": {
    "atlas_id": "edb54a87113dd2bb",
@@ -1512,7 +1560,7 @@
    "country": "NL",
    "title": "Flood hazard map, maximum water depth, medium probability (1 in 100 a year), Netherlands (Floods Directive, 3rd cycle)",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
-   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)",
    "bbox": [
     3.2,
     50.7,
@@ -1529,7 +1577,8 @@
    },
    "licence_seed": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
    "attribution": "Rijkswaterstaat (LIWO)",
-   "terms": "A Floods Directive hazard map: shows depth if this scenario happens, not a prediction for a site."
+   "terms": "A Floods Directive hazard map: shows depth if this scenario happens, not a prediction for a site.",
+   "licence_note": "Stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-ror3-flood-depth-t1000": {
    "atlas_id": "23f830af03a8b07d",
@@ -1537,7 +1586,7 @@
    "country": "NL",
    "title": "Flood hazard map, maximum water depth, low probability (1 in 1,000 a year), Netherlands (Floods Directive, 3rd cycle)",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
-   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)",
    "bbox": [
     3.2,
     50.7,
@@ -1554,7 +1603,8 @@
    },
    "licence_seed": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
    "attribution": "Rijkswaterstaat (LIWO)",
-   "terms": "A Floods Directive hazard map: shows depth if this scenario happens, not a prediction for a site."
+   "terms": "A Floods Directive hazard map: shows depth if this scenario happens, not a prediction for a site.",
+   "licence_note": "Stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-ror3-flood-depth-t10000": {
    "atlas_id": "b11dc75c1d2aaa4c",
@@ -1562,7 +1612,7 @@
    "country": "NL",
    "title": "Flood hazard map, maximum water depth, very low probability (1 in 10,000 a year), Netherlands (Floods Directive, 3rd cycle)",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
-   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)",
    "bbox": [
     3.2,
     50.7,
@@ -1579,7 +1629,8 @@
    },
    "licence_seed": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
    "attribution": "Rijkswaterstaat (LIWO)",
-   "terms": "A Floods Directive hazard map: shows depth if this scenario happens, not a prediction for a site."
+   "terms": "A Floods Directive hazard map: shows depth if this scenario happens, not a prediction for a site.",
+   "licence_note": "Stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-rvo-natura2000": {
    "atlas_id": "9727d665d1fefb83",
@@ -1587,7 +1638,7 @@
    "country": "NL",
    "title": "Natura 2000 sites, Netherlands (RVO)",
    "publisher": "Rijksdienst voor Ondernemend Nederland (RVO)",
-   "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), stated on the PDOK OGC API",
+   "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/)",
    "bbox": [
     2.5,
     50.7,
@@ -1604,7 +1655,8 @@
     "completeness_note": "every Dutch Natura 2000 site, on land and at sea. Most boundaries are the final designation; a few follow a draft decision or what was reported to the European Commission (the status field says which)"
    },
    "licence_seed": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), as stated on the PDOK OGC API",
-   "attribution": "RVO"
+   "attribution": "RVO",
+   "licence_note": "Stated on the PDOK OGC API."
   },
   "nl-rws-primary-defence-protection-zone": {
    "atlas_id": "3afdb03b529ce946",
@@ -1661,7 +1713,7 @@
    "country": "NL",
    "title": "Protection zones along water works, Netherlands (water boards, IMWA)",
    "publisher": "Het Waterschapshuis (all Dutch water boards)",
-   "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), as stated on the PDOK OGC API and data.overheid.nl",
+   "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
    "bbox": [
     3.2,
     50.7,
@@ -1678,7 +1730,8 @@
    },
    "licence_seed": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), as stated on the PDOK OGC API and data.overheid.nl",
    "attribution": "Het Waterschapshuis / Dutch water boards",
-   "terms": "Share-alike: a database built from this data and redistributed must carry the same licence."
+   "terms": "Share-alike: a database built from this data and redistributed must carry the same licence.",
+   "licence_note": "Stated on the PDOK OGC API and data.overheid.nl."
   },
   "nl-wkpb-wbb-serious-contamination": {
    "atlas_id": "231d99a8a7586e28",
@@ -1686,7 +1739,7 @@
    "country": "NL",
    "title": "Soil Protection Act decisions on serious contamination, Netherlands (Kadaster WKPB, Wbb)",
    "publisher": "Kadaster",
-   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on the PDOK OGC API and its Nationaal Georegister record",
+   "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
    "bbox": [
     3.31,
     50.75,
@@ -1705,7 +1758,8 @@
    },
    "licence_seed": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on the PDOK OGC API and its Nationaal Georegister record",
    "attribution": "Kadaster",
-   "terms": "A decision names the authority, not the owner. It records that serious contamination was found, not its state today (the site may since have been cleaned up)."
+   "terms": "A decision names the authority, not the owner. It records that serious contamination was found, not its state today (the site may since have been cleaned up).",
+   "licence_note": "Stated on the PDOK OGC API and its Nationaal Georegister record."
   },
   "nl-zeeland-former-landfills": {
    "atlas_id": "b822efc24a0a7512",
@@ -1713,7 +1767,7 @@
    "country": "NL",
    "title": "Former landfills, Zeeland (Provincie Zeeland)",
    "publisher": "Provincie Zeeland",
-   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated in the Nationaal Georegister record",
+   "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)",
    "bbox": [
     3.35,
     51.2,
@@ -1731,7 +1785,8 @@
     "completeness_note": "Zeeland only; most provinces don't publish a former landfill layer"
    },
    "licence_seed": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated in the Nationaal Georegister record",
-   "attribution": "Provincie Zeeland"
+   "attribution": "Provincie Zeeland",
+   "licence_note": "Stated in the Nationaal Georegister record."
   },
   "nl-zh-archaeology-high-value": {
    "atlas_id": "7f87520e311460a7",
@@ -1739,7 +1794,7 @@
    "country": "NL",
    "title": "Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland)",
    "publisher": "Provincie Zuid-Holland",
-   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "Public domain (Publiek domein)",
    "bbox": [
     3.8,
     51.65,
@@ -1755,7 +1810,8 @@
     "completeness_note": "the province's current map; municipalities' own archaeology maps (in their omgevingsplan) can be more detailed"
    },
    "licence_seed": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
-   "attribution": "Provincie Zuid-Holland"
+   "attribution": "Provincie Zuid-Holland",
+   "licence_note": "Stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-zh-gasunie-pipelines": {
    "atlas_id": "bea8e6b649189434",
@@ -1763,7 +1819,7 @@
    "country": "NL",
    "title": "Gasunie gas transmission pipelines, Zuid-Holland (Provincie Zuid-Holland, 2024)",
    "publisher": "Provincie Zuid-Holland (from Gasunie)",
-   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "Public domain (Publiek domein)",
    "bbox": [
     3.8,
     51.65,
@@ -1779,7 +1835,8 @@
     "completeness_note": "Gasunie's lines in Zuid-Holland only, as of 2024"
    },
    "licence_seed": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
-   "attribution": "Provincie Zuid-Holland"
+   "attribution": "Provincie Zuid-Holland",
+   "licence_note": "Stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-zh-goose-rest-areas": {
    "atlas_id": "9772d2ee6febccbe",
@@ -1787,7 +1844,7 @@
    "country": "NL",
    "title": "Goose rest areas (ganzenrustgebieden), Zuid-Holland (Provincie Zuid-Holland)",
    "publisher": "Provincie Zuid-Holland",
-   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "Public domain (Publiek domein)",
    "bbox": [
     3.8,
     51.65,
@@ -1801,7 +1858,8 @@
     "completeness_note": "every goose rest area the province designates; other provinces publish their own"
    },
    "licence_seed": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
-   "attribution": "Provincie Zuid-Holland"
+   "attribution": "Provincie Zuid-Holland",
+   "licence_note": "Stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-zh-meadow-bird-areas": {
    "atlas_id": "100577f938cfc1b0",
@@ -1809,7 +1867,7 @@
    "country": "NL",
    "title": "Important and promising meadow bird areas, Zuid-Holland (Provincie Zuid-Holland)",
    "publisher": "Provincie Zuid-Holland",
-   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "Public domain (Publiek domein)",
    "bbox": [
     3.8,
     51.65,
@@ -1825,7 +1883,8 @@
     "completeness_note": "every meadow bird area in the province's current rules; other provinces publish their own"
    },
    "licence_seed": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
-   "attribution": "Provincie Zuid-Holland"
+   "attribution": "Provincie Zuid-Holland",
+   "licence_note": "Stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-zh-natuurnetwerk": {
    "atlas_id": "4c505f40f1311973",
@@ -1856,7 +1915,7 @@
    "country": "NL",
    "title": "Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland)",
    "publisher": "Provincie Zuid-Holland",
-   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "Public domain (Publiek domein)",
    "bbox": [
     3.8,
     51.65,
@@ -1872,7 +1931,8 @@
     "completeness_note": "the province's peat meadow area"
    },
    "licence_seed": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
-   "attribution": "Provincie Zuid-Holland"
+   "attribution": "Provincie Zuid-Holland",
+   "licence_note": "Stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   },
   "nl-zh-quiet-areas": {
    "atlas_id": "b2675ae9e3899f3a",
@@ -1880,7 +1940,7 @@
    "country": "NL",
    "title": "Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland)",
    "publisher": "Provincie Zuid-Holland",
-   "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+   "licence": "Public domain (Publiek domein)",
    "bbox": [
     3.8,
     51.65,
@@ -1896,7 +1956,9 @@
     "completeness_note": "every quiet area in the province's current rules"
    },
    "licence_seed": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
-   "attribution": "Provincie Zuid-Holland"
+   "attribution": "Provincie Zuid-Holland",
+   "licence_note": "Stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
   }
- }
+ },
+ "licence_from_atlas_commit": "3bcec7c99229f6f9c9b388b5374309a4bd9d5d95"
 }

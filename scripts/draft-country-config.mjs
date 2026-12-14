@@ -113,7 +113,7 @@ function layerLine(part, cc, checkId, L, n) {
     // Data traits, as the UK's layers carry them: dense (fetched only to the check's own reach), partial, coarse.
     ...Object.fromEntries(["dense", "partial", "coarse"].filter((k) => L[k]).map((k) => [k, true])),
     role: "primary",
-    drafted_from: from(r, L.record, { ...(L.note ? { note: L.note } : {}), ...(r.terms ? { atlas_terms: r.terms } : {}), ...(r.licence_ruling ? { licence_ruling: r.licence_ruling } : {}) }),
+    drafted_from: from(r, L.record, { ...(L.note ? { note: L.note } : {}), ...(r.terms ? { atlas_terms: r.terms } : {}), ...(r.licence_note ? { atlas_licence_note: r.licence_note } : {}), ...(r.licence_ruling ? { licence_ruling: r.licence_ruling } : {}) }),
     evidence: ev,
     approved: null,
   };

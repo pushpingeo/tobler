@@ -415,7 +415,7 @@
     "record": {
      "title": "Ramsar wetlands, Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
+     "licence": "CC BY 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -430,7 +430,8 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-ramsar-wetlands",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -467,7 +468,7 @@
     "record": {
      "title": "Protected areas (CAPAD, terrestrial), Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
+     "licence": "CC BY 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -487,7 +488,8 @@
      "atlas_slug": "au-capad-terrestrial",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "CAPAD: every terrestrial protected area, national parks included; TYPE read live (Conservation Park, National Park, State Park, Nature Conservation Reserve…)"
+     "note": "CAPAD: every terrestrial protected area, national parks included; TYPE read live (Conservation Park, National Park, State Park, Nature Conservation Reserve…)",
+     "atlas_licence_note": "Stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -616,7 +618,7 @@
     "record": {
      "title": "Marine protected areas (CAPAD, marine), Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "CC BY: \"This dataset is available under the CC-BY data licencing model and users are required to acknowledge the Australian Government, Department of Climate Change, Energy, the Environment and Water as the source\" (catalogue record)",
+     "licence": "CC BY: \"This dataset is available under the CC-BY data licencing model and users are required to acknowledge the Australian Government, Department of Climate Change, Energy, the Environment and Water as the source\"",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -638,7 +640,8 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-capad-marine",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Source: catalogue record."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -694,7 +697,7 @@
     "record": {
      "title": "Australian Marine Parks (Commonwealth waters), with zones",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW), Parks Australia",
-     "licence": "CC BY 4.0, stated on the department's catalogue record",
+     "licence": "CC BY 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -716,7 +719,8 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-marine-parks",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on the department's catalogue record."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -754,7 +758,7 @@
     "record": {
      "title": "Great Barrier Reef Marine Park zoning (GDA2020)",
      "publisher": "Great Barrier Reef Marine Park Authority",
-     "licence": "CC BY 4.0: \"This material is licensed under a Creative Commons - Attribution 4.0 International\" (GBRMPA's ArcGIS Online item)",
+     "licence": "CC BY 4.0: \"This material is licensed under a Creative Commons - Attribution 4.0 International\"",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -777,7 +781,8 @@
      "atlas_slug": "au-gbrmp-zoning",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "zones of the Great Barrier Reef Marine Park; PART_DESC names the zone (PERMIT_DESC, the seed's name field, was empty for most zones read live)"
+     "note": "zones of the Great Barrier Reef Marine Park; PART_DESC names the zone (PERMIT_DESC, the seed's name field, was empty for most zones read live)",
+     "atlas_licence_note": "Source: GBRMPA's ArcGIS Online item."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -830,7 +835,7 @@
     "record": {
      "title": "National Pollutant Inventory reporting facilities, Australia (DCCEEW)",
      "publisher": "Department of Climate Change, Energy, the Environment and Water (National Pollutant Inventory)",
-     "licence": "Creative Commons Attribution 4.0 International (http://creativecommons.org/licenses/by/4.0), as stated on data.gov.au for the National Pollutant Inventory",
+     "licence": "Creative Commons Attribution 4.0 International (http://creativecommons.org/licenses/by/4.0)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -848,7 +853,8 @@
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
      "note": "the National Pollutant Inventory: facilities above its reporting thresholds, not every licensed site",
-     "atlas_terms": "The business name, ABN, street address and website are left out of the atlas copy (some facilities are family businesses or farms)."
+     "atlas_terms": "The business name, ABN, street address and website are left out of the atlas copy (some facilities are family businesses or farms).",
+     "atlas_licence_note": "Stated on data.gov.au for the National Pollutant Inventory."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -928,7 +934,7 @@
     "record": {
      "title": "Environment protection licences, New South Wales (NSW EPA)",
      "publisher": "NSW Environment Protection Authority",
-     "licence": "Creative Commons Attribution 4.0, stated on Data.NSW (SEED) for the Public Register for the Protection of the Environment Operations Act, the register of environment protection licences this layer maps",
+     "licence": "Creative Commons Attribution 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -952,7 +958,8 @@
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
      "note": "environment protection licences, current and surrendered; AcountablePartyName left out (can name a person: atlas terms)",
-     "atlas_terms": "AcountablePartyName can name a private individual (sole traders, farms): leave it out. The EPA lets people on its public registers ask for their personal details to be suppressed."
+     "atlas_terms": "AcountablePartyName can name a private individual (sole traders, farms): leave it out. The EPA lets people on its public registers ask for their personal details to be suppressed.",
+     "atlas_licence_note": "Stated on Data.NSW (SEED) for the Public Register for the Protection of the Environment Operations Act, the register of environment protection licences this layer maps."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1011,7 +1018,7 @@
     "record": {
      "title": "Environmental authority locations, Queensland (Department of Environment)",
      "publisher": "Queensland Department of Environment, Tourism, Science and Innovation",
-     "licence": "CC BY 4.0, stated on the Queensland Government data portal: \"© State of Queensland (Department of Environment, Tourism, Science and Innovation), 2026\"",
+     "licence": "CC BY 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1036,7 +1043,8 @@
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
      "note": "named by the activity (era): primary_holder can name a person (atlas terms)",
-     "atlas_terms": "primary_holder can name a private individual: leave it out."
+     "atlas_terms": "primary_holder can name a private individual: leave it out.",
+     "atlas_licence_note": "Stated on the Queensland Government data portal: \"© State of Queensland (Department of Environment, Tourism, Science and Innovation), 2026\"."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1095,7 +1103,7 @@
     "record": {
      "title": "Victorian Heritage Inventory (historical archaeological sites), Victoria",
      "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
-     "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+     "licence": "Creative Commons Attribution 4.0 International",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1115,7 +1123,8 @@
      "atlas_slug": "au-vic-heritage-inventory",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "historical archaeological sites"
+     "note": "historical archaeological sites",
+     "atlas_licence_note": "Stated on DataVic."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1162,7 +1171,7 @@
     "record": {
      "title": "National Heritage List places, Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "CC BY 3.0, stated on the catalogue record (creativecommons.org/licenses/by/3.0)",
+     "licence": "CC BY 3.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1179,7 +1188,8 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-national-heritage-list",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on the catalogue record (creativecommons.org/licenses/by/3.0)."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -1237,6 +1247,7 @@
      "atlas_slug": "au-commonwealth-heritage-list",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "unknown",
+     "atlas_licence_note": "Stated on the catalogue record (creativecommons.org/licenses/by/3.0). The service's own copyright text says \"All rights reserved\". Recorded as CC BY 3.0 and treated as open since 30 Nov 2026; the atlas owner to confirm (12 Dec 2026).",
      "licence_ruling": {
       "stated": "CC BY 3.0 on the catalogue record; the service's own text says \"All rights reserved\"",
       "why": "the publisher's two statements disagree, so the licence isn't confirmed; unknown until the publisher settles it",
@@ -1285,7 +1296,7 @@
     "record": {
      "title": "State Heritage Register curtilages, New South Wales",
      "publisher": "NSW Department of Climate Change, Energy, the Environment and Water (Heritage NSW)",
-     "licence": "Creative Commons Attribution, stated on Data.NSW (State Heritage Register - Curtilages)",
+     "licence": "Creative Commons Attribution",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1305,7 +1316,8 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-nsw-state-heritage-register",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on Data.NSW (State Heritage Register - Curtilages)."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1354,7 +1366,7 @@
     "record": {
      "title": "Victorian Heritage Register places, Victoria",
      "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
-     "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+     "licence": "Creative Commons Attribution 4.0 International",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1373,7 +1385,8 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-vic-heritage-register",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on DataVic."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1418,7 +1431,7 @@
     "record": {
      "title": "Queensland heritage register boundaries, Queensland",
      "publisher": "Queensland Government (Department of Environment, Tourism, Science and Innovation)",
-     "licence": "Creative Commons Attribution 4.0, stated on the Queensland Government data portal (The Queensland heritage register)",
+     "licence": "Creative Commons Attribution 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1438,7 +1451,8 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-qld-heritage-register",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on the Queensland Government data portal (The Queensland heritage register)."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1486,7 +1500,7 @@
     "record": {
      "title": "State Register of Heritage Places, Western Australia",
      "publisher": "Government of Western Australia, Department of Planning, Lands and Heritage",
-     "licence": "CC BY 3.0 AU as stated on the service (© Government of Western Australia 2014, State Heritage Office). DataWA lists the download under DPLH custom terms (internal use). Treated as open for Tobler on Rob Dunfey's decision, 5 Dec 2026, reading the service licence and WA's stated purpose (PlanWA: heritage information for any parcel, to inform decisions)",
+     "licence": "CC BY 3.0 AU",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1514,7 +1528,8 @@
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
      "note": "a place's parts (Child of State Register Place) are left out, so a place is counted once; open on Rob's decision of 5 Dec (atlas terms)",
-     "atlas_terms": "Attribute DPLH. Open on Rob's decision (5 Dec 2026); DataWA's download terms differ (internal use). Revisit if DPLH says otherwise."
+     "atlas_terms": "Attribute DPLH. Open on Rob's decision (5 Dec 2026); DataWA's download terms differ (internal use). Revisit if DPLH says otherwise.",
+     "atlas_licence_note": "As stated on the service (© Government of Western Australia 2014, State Heritage Office). DataWA lists the download under DPLH custom terms (internal use). Treated as open for Tobler on the atlas owner's decision, 5 Dec 2026, reading the service licence and WA's stated purpose (PlanWA: heritage information for any parcel, to inform decisions)."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1563,7 +1578,7 @@
     "record": {
      "title": "Tasmanian Heritage Register places, Tasmania",
      "publisher": "Tasmanian Government (Heritage Tasmania, through the LIST)",
-     "licence": "CC BY 3.0 AU, linked from the service's own copyright text (creativecommons.org/licenses/by/3.0/au/)",
+     "licence": "CC BY 3.0 AU",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1586,7 +1601,8 @@
      "atlas_slug": "au-tas-heritage-register",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "LOC_ADD (street addresses of homes) left out"
+     "note": "LOC_ADD (street addresses of homes) left out",
+     "atlas_licence_note": "Linked from the service's own copyright text (creativecommons.org/licenses/by/3.0/au/)."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1634,7 +1650,7 @@
     "record": {
      "title": "Heritage places, South Australia (State, Local and Contributory)",
      "publisher": "Government of South Australia, Department for Housing and Urban Development",
-     "licence": "Creative Commons Attribution 4.0 (data.sa.gov.au \"SA Heritage Places\"; the download's License.txt says CC BY 3.0 AU)",
+     "licence": "Creative Commons Attribution 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1663,7 +1679,8 @@
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
      "note": "State and Local heritage places; Contributory items (parts of historic areas, not listed one by one) are left out; street addresses left out; State Heritage Areas are a separate dataset; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features",
-     "atlas_terms": "Street addresses, parcel and valuation numbers are left out of the atlas copy (most places are private houses)."
+     "atlas_terms": "Street addresses, parcel and valuation numbers are left out of the atlas copy (most places are private houses).",
+     "atlas_licence_note": "data.sa.gov.au \"SA Heritage Places\"; the download's License.txt says CC BY 3.0 AU."
     },
     "evidence": null,
     "approved": null
@@ -1677,7 +1694,7 @@
     "record": {
      "title": "World Heritage areas and buffer zones, Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
+     "licence": "CC BY 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1699,7 +1716,8 @@
      "atlas_slug": "au-world-heritage-areas",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "STATUS read live: Declared property or Buffer zone"
+     "note": "STATUS read live: Declared property or Buffer zone",
+     "atlas_licence_note": "Stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -1770,7 +1788,7 @@
     "record": {
      "title": "World Heritage areas and buffer zones, Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
+     "licence": "CC BY 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1792,7 +1810,8 @@
      "atlas_slug": "au-world-heritage-areas",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "STATUS read live: Declared property or Buffer zone"
+     "note": "STATUS read live: Declared property or Buffer zone",
+     "atlas_licence_note": "Stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -1863,7 +1882,7 @@
     "record": {
      "title": "Protected areas (CAPAD, terrestrial), Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "CC BY 4.0, stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)",
+     "licence": "CC BY 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1885,7 +1904,8 @@
      "atlas_slug": "au-capad-terrestrial",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "CAPAD where TYPE is National Park (read live); state and Commonwealth national parks alike"
+     "note": "CAPAD where TYPE is National Park (read live); state and Commonwealth national parks alike",
+     "atlas_licence_note": "Stated on the Digital Atlas of Australia record (creativecommons.org/licenses/by/4.0)."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -2237,7 +2257,7 @@
     "record": {
      "title": "Contaminated land notified to the EPA, New South Wales (NSW EPA)",
      "publisher": "NSW Environment Protection Authority",
-     "licence": "Creative Commons Attribution (CC BY), stated on Data.NSW for \"NSW Contaminated Sites notified to the EPA\"; publisher NSW EPA",
+     "licence": "Creative Commons Attribution (CC BY)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -2255,7 +2275,8 @@
      "pack": "au-pollution.yaml",
      "atlas_slug": "au-nsw-epa-contaminated-notified",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on Data.NSW for \"NSW Contaminated Sites notified to the EPA\"; publisher NSW EPA."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -2298,7 +2319,7 @@
     "record": {
      "title": "Contaminated land record of notices, New South Wales (NSW EPA)",
      "publisher": "NSW Environment Protection Authority",
-     "licence": "Creative Commons Attribution (CC BY), stated on Data.NSW for \"Contaminated Land - Record of Notices\"; publisher NSW EPA",
+     "licence": "Creative Commons Attribution (CC BY)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -2319,7 +2340,8 @@
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
      "note": "Owner and Occupier left out (can name a person: atlas terms)",
-     "atlas_terms": "Owner and Occupier can name private individuals: leave them out."
+     "atlas_terms": "Owner and Occupier can name private individuals: leave them out.",
+     "atlas_licence_note": "Stated on Data.NSW for \"Contaminated Land - Record of Notices\"; publisher NSW EPA."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -2368,7 +2390,7 @@
     "record": {
      "title": "Priority Sites Register, Victoria (EPA Victoria)",
      "publisher": "Environment Protection Authority Victoria",
-     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on DataVic; publisher Environment Protection Authority Victoria",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -2390,7 +2412,8 @@
      "atlas_slug": "au-vic-epa-priority-sites",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "points; the areas layer holds some of the same notices, counted once by notice number"
+     "note": "points; the areas layer holds some of the same notices, counted once by notice number",
+     "atlas_licence_note": "Stated on DataVic; publisher Environment Protection Authority Victoria."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -2438,7 +2461,7 @@
     "record": {
      "title": "Priority Sites Register areas, Victoria (EPA Victoria)",
      "publisher": "Environment Protection Authority Victoria",
-     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on DataVic; publisher Environment Protection Authority Victoria",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -2459,7 +2482,8 @@
      "pack": "au-pollution.yaml",
      "atlas_slug": "au-vic-epa-priority-sites-areas",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on DataVic; publisher Environment Protection Authority Victoria."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -2624,7 +2648,7 @@
     "record": {
      "title": "Bush fire prone land, New South Wales",
      "publisher": "NSW Rural Fire Service",
-     "licence": "Creative Commons Attribution, stated on Data.NSW (NSW Bush Fire Prone Land)",
+     "licence": "Creative Commons Attribution",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -2645,7 +2669,8 @@
      "atlas_slug": "au-nsw-bushfire-prone-land",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "the map's categories include the vegetation buffer"
+     "note": "the map's categories include the vegetation buffer",
+     "atlas_licence_note": "Stated on Data.NSW (NSW Bush Fire Prone Land)."
     },
     "evidence": {
      "probe": "atlas-probe run 49159021519, 2026-12-07",
@@ -2668,7 +2693,7 @@
     "record": {
      "title": "Designated bushfire prone areas, Victoria",
      "publisher": "Victorian Government (Department of Transport and Planning)",
-     "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+     "licence": "Creative Commons Attribution 4.0 International",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -2687,7 +2712,8 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-vic-bushfire-prone-areas",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on DataVic."
     },
     "evidence": {
      "probe": "atlas-probe run 49159021519, 2026-12-07",
@@ -2710,7 +2736,7 @@
     "record": {
      "title": "Bush fire prone areas (OBRM-026), Western Australia",
      "publisher": "Government of Western Australia, Department of Fire and Emergency Services",
-     "licence": "Creative Commons Attribution 4.0, stated on DataWA (Bushfire Prone Areas (OBRM-026))",
+     "licence": "Creative Commons Attribution 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -2730,7 +2756,8 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-wa-bushfire-prone-areas",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on DataWA (Bushfire Prone Areas (OBRM-026))."
     },
     "evidence": {
      "probe": "atlas-probe run 49159021519, 2026-12-07",
@@ -2755,7 +2782,7 @@
     "record": {
      "title": "Areas of Aboriginal cultural heritage sensitivity, Victoria",
      "publisher": "Victorian Government (First Peoples - State Relations)",
-     "licence": "Creative Commons Attribution 4.0 International, stated on DataVic",
+     "licence": "Creative Commons Attribution 4.0 International",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -2775,7 +2802,8 @@
      "atlas_slug": "au-vic-aboriginal-heritage-sensitivity",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "areas of cultural heritage sensitivity: inside one, a Cultural Heritage Management Plan may be mandatory; Victoria's register of places (VAHR) itself is restricted"
+     "note": "areas of cultural heritage sensitivity: inside one, a Cultural Heritage Management Plan may be mandatory; Victoria's register of places (VAHR) itself is restricted",
+     "atlas_licence_note": "Stated on DataVic."
     },
     "evidence": null,
     "approved": null
@@ -2814,7 +2842,7 @@
       "atlas_slug": "au-tas-epa-regulated-sites",
       "atlas_id": "36077cbc2b19b3af",
       "title": "EPA regulated sites, Tasmania (EPA Tasmania, the LIST)",
-      "licence_class": "stated"
+      "licence_class": "unknown"
      }
     ],
     "drafted_from": {

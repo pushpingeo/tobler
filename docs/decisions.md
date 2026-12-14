@@ -18,6 +18,23 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   at place-finding 4.20; `places.html` read against it (still true: "you confirm it"). The replay after the skill
   change and the Worker deploy are noted below when done. Can change what the analyst writes, not what's found.
 
+## 14 Dec 2026 (~08:20): curation notes out of licence text (Rob; loose-ends H9, C19)
+
+- **What Rob saw:** licence lines such as "Open Government Licence (accepted, Rob, 24 Nov 2026)" in sources. They came
+  from Tobler's own binding records, copied from the atlas before its 12 Dec split of `licence` and `licence_note`.
+- **UK (`uk.json`, by hand):** the 11 records naming Rob now hold the licence alone in `record.licence` and the
+  curation note, without the name ("the atlas owner"), in `record.licence_note`. No output reads `licence_note`:
+  it stays in the configuration as provenance. Every licence class is unchanged (checked in the split script).
+- **NL and AU (generated):** `extract-atlas-records.py` now keeps the atlas's `licence_note`; `atlas-records.json` took
+  only the clean `licence` and the note from the atlas at its current commit (`licence_from_atlas_commit`), every
+  other field left as it was (a full re-extract drops seven records the atlas has moved out of its seeds: a separate
+  job). The draft script carries the note into each layer's `drafted_from.atlas_licence_note`. One class moves:
+  Tasmania's EPA regulated sites goes from "stated" to "unknown", as the atlas now says the publisher states none
+  (invariant 4: unknown stays unknown). It's still used and flagged; the analyst is told "licence not stated".
+- **Goldens:** only licence text and config versions changed.
+- **Not changed:** frozen fixtures of old runs (`test/fixtures/runs/`, `gate/`, `checks-before-switch-over.json`) keep
+  their old text; `licenceName` still cuts notes from any older record.
+
 ## 14 Dec 2026 (~10:00): the classic-GIS figure redrawn and shown; "we" on the MCP page kept (Tidy; Rob, R13)
 
 - **"We" on the Claude and ChatGPT page:** already so since 9 Dec (the "I" lines became "we", "us" or the passive);

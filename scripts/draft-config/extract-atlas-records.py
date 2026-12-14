@@ -50,6 +50,9 @@ for path in sorted(glob.glob(os.path.join(atlas, "vocab/seeds/*.yaml"))):
             rec = recs[s["id"]]
             if r.get("licence") and not (r.get("only_if_not_open") and OPEN.search(rec["licence"] or "")):
                 rec["licence_seed"], rec["licence"] = rec["licence"], r["licence"]
+                # The atlas's curation note (12 Dec split): who read the licence, where, caveats. Kept apart from the
+                # licence so it never reads as licence text, and never printed where a person reads the licence.
+                if r.get("licence_note"): rec["licence_note"] = " ".join(str(r["licence_note"]).split())
             for k in ("attribution", "terms"):
                 if r.get(k): rec[k] = " ".join(str(r[k]).split())
             break
@@ -60,6 +63,6 @@ named = set(json.dumps(json.load(open(os.path.join(os.path.dirname(os.path.abspa
 recs = {k: recs[k] for k in sorted(recs) if k in named}
 about = ("The atlas's curated records named in map.json, as extract-atlas-records.py read them from the atlas repo's vocab/seeds "
          "(id by the atlas's own record_id rule), with the licences, attribution and terms the atlas records by hand "
-         "(vocab/licence_overrides.yaml; the seed's own licence kept as licence_seed where one replaced it). Snapshot; regenerate rather than edit.")
+         "(vocab/licence_overrides.yaml; the seed's own licence kept as licence_seed where one replaced it, and the atlas's curation note as licence_note). Snapshot; regenerate rather than edit.")
 json.dump({"about": about, "atlas_commit": commit, "records": recs}, open(out, "w"), indent=1, ensure_ascii=False)
 print(len(recs))

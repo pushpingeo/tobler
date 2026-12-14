@@ -405,7 +405,7 @@
     "record": {
      "title": "Natura 2000 sites, Netherlands (RVO)",
      "publisher": "Rijksdienst voor Ondernemend Nederland (RVO)",
-     "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), stated on the PDOK OGC API",
+     "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -431,7 +431,8 @@
      "atlas_slug": "nl-rvo-natura2000",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "RVO's own Natura 2000 layer; beschermin read live as HR or VR (sitecode_h and sitecode_v carry each directive's code), so 'contains HR' keeps sites under the Habitats Directive, combined ones included"
+     "note": "RVO's own Natura 2000 layer; beschermin read live as HR or VR (sitecode_h and sitecode_v carry each directive's code), so 'contains HR' keeps sites under the Habitats Directive, combined ones included",
+     "atlas_licence_note": "Stated on the PDOK OGC API."
     },
     "evidence": {
      "probe": "atlas-probe runs 47762945251, 47767258308, 2026-12-07",
@@ -561,7 +562,7 @@
     "record": {
      "title": "Natura 2000 sites, Netherlands (RVO)",
      "publisher": "Rijksdienst voor Ondernemend Nederland (RVO)",
-     "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/), stated on the PDOK OGC API",
+     "licence": "Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -587,7 +588,8 @@
      "atlas_slug": "nl-rvo-natura2000",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "as bio.sac, for the Birds Directive"
+     "note": "as bio.sac, for the Birds Directive",
+     "atlas_licence_note": "Stated on the PDOK OGC API."
     },
     "evidence": {
      "probe": "atlas-probe runs 47762945251, 47767258308, 2026-12-07",
@@ -718,7 +720,7 @@
     "record": {
      "title": "Natuurnetwerk Nederland (NNN), national, from the provinces (Interprovinciaal Overleg, via PDOK)",
      "publisher": "Interprovinciaal Overleg (IPO), for the twelve provinces",
-     "licence": "Creative Commons Attribution 4.0 (PDOK atom feed; the Nationaal Georegister record also states Public Domain Mark)",
+     "licence": "Creative Commons Attribution 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -736,7 +738,8 @@
      "atlas_slug": "nl-nnn-national",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features; used in every province (9 Dec 2026): Zuid-Holland's own NNN layer (nl-zh-natuurnetwerk) is no longer bound, because a site near the provincial border got both and stated the network twice"
+     "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features; used in every province (9 Dec 2026): Zuid-Holland's own NNN layer (nl-zh-natuurnetwerk) is no longer bound, because a site near the provincial border got both and stated the network twice",
+     "atlas_licence_note": "PDOK atom feed; the Nationaal Georegister record also states Public Domain Mark."
     },
     "evidence": null,
     "approved": null
@@ -750,7 +753,7 @@
     "record": {
      "title": "Industrial pollutant releases to air and water, Netherlands (RIVM, E-PRTR)",
      "publisher": "RIVM (National Institute for Public Health and the Environment)",
-     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -766,7 +769,8 @@
      "atlas_slug": "nl-rivm-industrial-releases",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "E-PRTR releases: one row per pollutant and year, so a site repeats; the code field (nationalid) counts it once"
+     "note": "E-PRTR releases: one row per pollutant and year, so a site repeats; the code field (nationalid) counts it once",
+     "atlas_licence_note": "Stated in the Nationaal Georegister record."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -821,7 +825,7 @@
     "record": {
      "title": "Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland)",
      "publisher": "Provincie Zuid-Holland",
-     "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+     "licence": "Public domain (Publiek domein)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -840,7 +844,8 @@
      "atlas_slug": "nl-zh-archaeology-high-value",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "the province's areas of high or very high known archaeological value; municipal archaeology maps still not checked"
+     "note": "the province's areas of high or very high known archaeological value; municipal archaeology maps still not checked",
+     "atlas_licence_note": "Stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -874,7 +879,7 @@
     "record": {
      "title": "Rijksmonumenten (national listed monuments), points, Netherlands (RCE)",
      "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
-     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -895,7 +900,8 @@
      "atlas_slug": "nl-rce-rijksmonumenten",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "Rijksmonumenten, the national monuments, as points; no name field (the category stands in); municipal monuments not included"
+     "note": "Rijksmonumenten, the national monuments, as points; no name field (the category stands in); municipal monuments not included",
+     "atlas_licence_note": "Stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -961,7 +967,7 @@
     "record": {
      "title": "UNESCO World Heritage properties and buffer zones, Netherlands (RCE)",
      "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
-     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -983,7 +989,8 @@
      "atlas_slug": "nl-rce-world-heritage",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "WAARDE read live: property or bufferzone"
+     "note": "WAARDE read live: property or bufferzone",
+     "atlas_licence_note": "Stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -1046,7 +1053,7 @@
     "record": {
      "title": "UNESCO World Heritage properties and buffer zones, Netherlands (RCE)",
      "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
-     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1068,7 +1075,8 @@
      "atlas_slug": "nl-rce-world-heritage",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "WAARDE read live: property or bufferzone"
+     "note": "WAARDE read live: property or bufferzone",
+     "atlas_licence_note": "Stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -1131,7 +1139,7 @@
     "record": {
      "title": "Provinciaal Landschapsbeleid (formerly Nationale Landschappen), Netherlands (Interprovinciaal Overleg, via PDOK)",
      "publisher": "Interprovinciaal Overleg (IPO), for the provinces",
-     "licence": "Public Domain Mark 1.0 (PDOK atom feed and Nationaal Georegister record), which also names attribution (CC BY 4.0); recorded as CC BY 4.0",
+     "licence": "Public Domain Mark 1.0, which also names attribution",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1147,7 +1155,8 @@
      "atlas_slug": "nl-provincial-landscape-policy",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "the 35 former Nationale Landschappen; provincial policy since 2012, so the rules are in each province's omgevingsverordening, not this layer; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features"
+     "note": "the 35 former Nationale Landschappen; provincial policy since 2012, so the rules are in each province's omgevingsverordening, not this layer; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features",
+     "atlas_licence_note": "PDOK atom feed and Nationaal Georegister record; the attribution it names is CC BY 4.0, which is how the atlas recorded it."
     },
     "evidence": null,
     "approved": null
@@ -1161,7 +1170,7 @@
     "record": {
      "title": "Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland)",
      "publisher": "Provincie Zuid-Holland",
-     "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+     "licence": "Public domain (Publiek domein)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1179,7 +1188,8 @@
      "pack": "nl-pack.yaml",
      "atlas_slug": "nl-zh-quiet-areas",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1213,7 +1223,7 @@
     "record": {
      "title": "Groundwater protection areas around drinking water abstractions, Netherlands (RIVM)",
      "publisher": "RIVM (National Institute for Public Health and the Environment)",
-     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1229,7 +1239,8 @@
      "pack": "nl-pollution.yaml",
      "atlas_slug": "nl-rivm-groundwater-protection-areas",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated in the Nationaal Georegister record."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -1283,7 +1294,7 @@
     "record": {
      "title": "Drinking water abstraction areas (waterwingebieden), Netherlands (RIVM)",
      "publisher": "RIVM (National Institute for Public Health and the Environment)",
-     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1299,7 +1310,8 @@
      "pack": "nl-pollution.yaml",
      "atlas_slug": "nl-rivm-drinking-water-abstraction-areas",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated in the Nationaal Georegister record."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -1365,7 +1377,7 @@
     "record": {
      "title": "Bore-free zones for drinking water, Netherlands (RIVM)",
      "publisher": "RIVM (National Institute for Public Health and the Environment)",
-     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1381,7 +1393,8 @@
      "pack": "nl-pollution.yaml",
      "atlas_slug": "nl-rivm-bore-free-zones",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated in the Nationaal Georegister record."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -1435,7 +1448,7 @@
     "record": {
      "title": "Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland)",
      "publisher": "Provincie Zuid-Holland",
-     "licence": "Public domain (Publiek domein), as stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+     "licence": "Public domain (Publiek domein)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1453,7 +1466,8 @@
      "atlas_slug": "nl-zh-peat-meadows",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "peat meadow policy areas (veenweiden)"
+     "note": "peat meadow policy areas (veenweiden)",
+     "atlas_licence_note": "Stated on data.overheid.nl for the Provincie Zuid-Holland dataset; WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1485,7 +1499,7 @@
     "record": {
      "title": "Soil map of the Netherlands 1:50,000 (BRO Bodemkaart), national (Wageningen Environmental Research, via PDOK)",
      "publisher": "Wageningen Environmental Research, for the Basisregistratie Ondergrond (BRO)",
-     "licence": "Creative Commons Attribution 4.0 (Nationaal Georegister dataset record; the PDOK atom feed says CC0)",
+     "licence": "Creative Commons Attribution 4.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1514,7 +1528,8 @@
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
      "note": "mapped as peat, not peat today: peat has shrunk since the survey; only the two peat classes are kept; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features",
-     "atlas_terms": "The publisher asks for this citation with the date consulted (\"geraadpleegd op\"); the record's data_date is that date."
+     "atlas_terms": "The publisher asks for this citation with the date consulted (\"geraadpleegd op\"); the record's data_date is that date.",
+     "atlas_licence_note": "Nationaal Georegister dataset record; the PDOK atom feed says CC0."
     },
     "evidence": null,
     "approved": null
@@ -1528,7 +1543,7 @@
     "record": {
      "title": "Former landfills, Zeeland (Provincie Zeeland)",
      "publisher": "Provincie Zeeland",
-     "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated in the Nationaal Georegister record",
+     "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1550,7 +1565,8 @@
      "atlas_slug": "nl-zeeland-former-landfills",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "the record's nation says Netherlands, but it covers Zeeland only (atlas request, 7 Dec)"
+     "note": "the record's nation says Netherlands, but it covers Zeeland only (atlas request, 7 Dec)",
+     "atlas_licence_note": "Stated in the Nationaal Georegister record."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1603,7 +1619,7 @@
     "record": {
      "title": "Former landfills closed before 1996, Noord-Holland (NAVOS, Provincie Noord-Holland)",
      "publisher": "Provincie Noord-Holland",
-     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/), as stated in the Nationaal Georegister record",
+     "licence": "Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1625,7 +1641,8 @@
      "atlas_slug": "nl-noord-holland-former-landfills",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "closed before 1996; the record's nation says Netherlands, but it covers Noord-Holland only"
+     "note": "closed before 1996; the record's nation says Netherlands, but it covers Noord-Holland only",
+     "atlas_licence_note": "Stated in the Nationaal Georegister record."
     },
     "evidence": {
      "probe": "atlas-probe run 47773964897, 2026-12-07",
@@ -1680,7 +1697,7 @@
     "record": {
      "title": "Soil Protection Act decisions on serious contamination, Netherlands (Kadaster WKPB, Wbb)",
      "publisher": "Kadaster",
-     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), stated on the PDOK OGC API and its Nationaal Georegister record",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1699,7 +1716,8 @@
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
      "note": "Soil Act decisions on serious contamination registered with the Kadaster (WKPB); partial: Bodemloket's wider investigations have no open service",
-     "atlas_terms": "A decision names the authority, not the owner. It records that serious contamination was found, not its state today (the site may since have been cleaned up)."
+     "atlas_terms": "A decision names the authority, not the owner. It records that serious contamination was found, not its state today (the site may since have been cleaned up).",
+     "atlas_licence_note": "Stated on the PDOK OGC API and its Nationaal Georegister record."
     },
     "evidence": {
      "probe": "atlas-probe run 47762945251, 2026-12-07",
@@ -1733,7 +1751,7 @@
     "record": {
      "title": "Primary flood defences by dike section, with their legal standards, Netherlands",
      "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
-     "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+     "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1751,7 +1769,8 @@
      "atlas_slug": "nl-primary-flood-defences-norms",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "primary defences by dike section, with their legal standard"
+     "note": "primary defences by dike section, with their legal standard",
+     "atlas_licence_note": "Stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
     },
     "evidence": {
      "probe": "atlas-probe run 49159021519, 2026-12-07",
@@ -1774,7 +1793,7 @@
     "record": {
      "title": "Regional flood defences, Netherlands (Floods Directive map)",
      "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
-     "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/), as stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE",
+     "licence": "CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1791,7 +1810,8 @@
      "pack": "nl-pack.yaml",
      "atlas_slug": "nl-regional-flood-defences",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on data.overheid.nl (Overstromingsrisicokaarten); WFS GetCapabilities: Fees NONE, AccessConstraints NONE."
     },
     "evidence": {
      "probe": "atlas-probe run 49159021519, 2026-12-07",
@@ -1814,7 +1834,7 @@
     "record": {
      "title": "Protection zones along water works, Netherlands (water boards, IMWA)",
      "publisher": "Het Waterschapshuis (all Dutch water boards)",
-     "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), as stated on the PDOK OGC API and data.overheid.nl",
+     "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1831,7 +1851,8 @@
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "share-alike",
      "note": "the water boards' protection zones (keur): CC BY-SA 4.0, share-alike",
-     "atlas_terms": "Share-alike: a database built from this data and redistributed must carry the same licence."
+     "atlas_terms": "Share-alike: a database built from this data and redistributed must carry the same licence.",
+     "atlas_licence_note": "Stated on the PDOK OGC API and data.overheid.nl."
     },
     "evidence": {
      "probe": "atlas-probe run 49159021519, 2026-12-07",
@@ -1856,7 +1877,7 @@
     "record": {
      "title": "Protected townscapes and villagescapes (rijksbeschermde stads- en dorpsgezichten), Netherlands (RCE)",
      "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
-     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset",
+     "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1872,7 +1893,8 @@
      "pack": "nl-pack.yaml",
      "atlas_slug": "nl-rce-protected-townscapes",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open"
+     "licence_class": "open",
+     "atlas_licence_note": "Stated on data.overheid.nl for the Rijksdienst voor het Cultureel Erfgoed dataset."
     },
     "evidence": {
      "probe": "atlas-probe run 49159021519, 2026-12-07",

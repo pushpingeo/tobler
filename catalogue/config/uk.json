@@ -1642,7 +1642,8 @@
     "record": {
      "title": "Maximum radon potential, 1 km grid, UK and Isle of Man (UK Health Security Agency)",
      "publisher": "UK Health Security Agency",
-     "licence": "Open Government Licence (accepted, Rob, 24 Nov 2026)",
+     "licence": "Open Government Licence",
+     "licence_note": "Accepted for screening by the atlas owner, 24 Nov 2026.",
      "as_of": "2026-11-24"
     },
     "fields": {
@@ -1670,7 +1671,8 @@
     "record": {
      "title": "Environmental permits for industrial installations, England (Environment Agency)",
      "publisher": "Environment Agency",
-     "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, licence holder and contact names and street addresses; one-year term, re-read by Nov 2027)",
+     "licence": "Environment Agency Conditional Licence",
+     "licence_note": "Accepted for screening by the atlas owner, as for EA landfill, 24 Nov 2026. The atlas's copy leaves out operator, licence holder and contact names and street addresses. One-year term: re-read by Nov 2027.",
      "as_of": "2026-12-04"
     },
     "fields": {
@@ -1694,7 +1696,8 @@
     "record": {
      "title": "Environmental permits for waste sites, England (Environment Agency)",
      "publisher": "Environment Agency",
-     "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, licence holder and contact names and street addresses; one-year term, re-read by Nov 2027)",
+     "licence": "Environment Agency Conditional Licence",
+     "licence_note": "Accepted for screening by the atlas owner, as for EA landfill, 24 Nov 2026. The atlas's copy leaves out operator, licence holder and contact names and street addresses. One-year term: re-read by Nov 2027.",
      "as_of": "2026-12-04"
     },
     "fields": {
@@ -1943,7 +1946,8 @@
     "record": {
      "title": "Wind Site Agreements (England, Wales & NI), The Crown Estate",
      "publisher": "The Crown Estate",
-     "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
+     "licence": "The Crown Estate Open Data Licence (GIS) v1.1",
+     "licence_note": "Accepted for use by the atlas owner, 24 Nov 2026.",
      "as_of": "2026-11-24"
     },
     "fields": {
@@ -2014,7 +2018,8 @@
     "record": {
      "title": "Offshore Wind Leasing Round 5 - Project Development Areas (The Crown Estate)",
      "publisher": "The Crown Estate",
-     "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
+     "licence": "The Crown Estate Open Data Licence (GIS) v1.1",
+     "licence_note": "Accepted for use by the atlas owner, 24 Nov 2026.",
      "as_of": "2026-11-24"
     },
     "fields": {
@@ -2055,7 +2060,8 @@
     "record": {
      "title": "Wind Cable Agreements (England, Wales & NI), The Crown Estate",
      "publisher": "The Crown Estate",
-     "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
+     "licence": "The Crown Estate Open Data Licence (GIS) v1.1",
+     "licence_note": "Accepted for use by the atlas owner, 24 Nov 2026.",
      "as_of": "2026-11-24"
     },
     "fields": {
@@ -2123,7 +2129,8 @@
     "record": {
      "title": "Natural Gas Storage Pipeline Agreements (England, Wales & NI), The Crown Estate",
      "publisher": "The Crown Estate",
-     "licence": "The Crown Estate Open Data Licence (GIS) v1.1 (accepted for use, Rob, 24 Nov 2026)",
+     "licence": "The Crown Estate Open Data Licence (GIS) v1.1",
+     "licence_note": "Accepted for use by the atlas owner, 24 Nov 2026.",
      "as_of": "2026-11-24"
     },
     "fields": {
@@ -3399,7 +3406,8 @@
     "record": {
      "title": "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
      "publisher": "Environment Agency",
-     "licence": "Environment Agency Conditional Licence (accepted for screening as for EA landfill, Rob, 24 Nov 2026; the atlas's copy leaves out operator, licence holder and contact names and street addresses; one-year term, re-read by Nov 2027)",
+     "licence": "Environment Agency Conditional Licence",
+     "licence_note": "Accepted for screening by the atlas owner, as for EA landfill, 24 Nov 2026. The atlas's copy leaves out operator, licence holder and contact names and street addresses. One-year term: re-read by Nov 2027.",
      "as_of": "2026-12-04"
     },
     "fields": {
@@ -3575,7 +3583,8 @@
     "record": {
      "title": "Land Capability for Agriculture, national scale (1:250,000), Scotland (James Hutton Institute)",
      "publisher": "James Hutton Institute",
-     "licence": "The James Hutton Institute Open Data Licence (read by Rob, 24 Nov 2026: no limits on public use)",
+     "licence": "The James Hutton Institute Open Data Licence",
+     "licence_note": "Read by the atlas owner, 24 Nov 2026: no limits on public use.",
      "as_of": "2026-11-23"
     },
     "fields": {
@@ -3683,7 +3692,8 @@
     "record": {
      "title": "Historic Landfill Sites, England (Environment Agency)",
      "publisher": "Environment Agency",
-     "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by Nov 2027)",
+     "licence": "Environment Agency Conditional Licence",
+     "licence_note": "Accepted for screening by the atlas owner, 24 Nov 2026: site names and dates only, no personal fields. Re-read by Nov 2027.",
      "as_of": "2026-11-24"
     },
     "fields": {
@@ -3702,7 +3712,8 @@
     "record": {
      "title": "Authorised Landfill Site Boundaries, England (Environment Agency)",
      "publisher": "Environment Agency",
-     "licence": "Environment Agency Conditional Licence (accepted for screening, Rob, 24 Nov 2026: site names and dates only, no personal fields; re-read by Nov 2027)",
+     "licence": "Environment Agency Conditional Licence",
+     "licence_note": "Accepted for screening by the atlas owner, 24 Nov 2026: site names and dates only, no personal fields. Re-read by Nov 2027.",
      "as_of": "2026-11-24"
     },
     "fields": {
