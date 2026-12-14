@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~10:40): the run card at half height on a phone; the analyst's replies under a place card and its lists (Tidy; Rob, R10, R19)
+
+- **Run card, phone (R10):** a finished run now leaves the sheet at half height, scrolled to the card's heading, with
+  the findings on the map above (`js/ws/runcard.js`; replaces 30 Nov's tall sheet). The handle still takes it tall.
+  `browser-run-card` checks it (sheet not tall, the map 48% of a 390 × 844 screen, the card's heading in view);
+  screenshot read. `browser-ux`, `browser-study`, `browser-sitezoom`, `browser-panel` pass.
+- **No second question under a place card (R10), short lists pointing to the map key (R19):** `tobler-skills`
+  conversation prompt and place-finding 4.20 (the card that asks is the question; one line under it; a reply that
+  lists features gives five at most and points to the map key's row for the rest). A first try with the prompt alone
+  didn't hold (live replay 49238221487: "What would you like to do with it?" under the card; a heritage answer listing
+  everything), because the skill's own step 5 still said "show it and ask"; hence the skill change. Stand-in manifest
+  at place-finding 4.20; `places.html` read against it (still true: "you confirm it"). The replay after the skill
+  change and the Worker deploy are noted below when done. Can change what the analyst writes, not what's found.
+
 ## 14 Dec 2026 (~10:00): the classic-GIS figure redrawn and shown; "we" on the MCP page kept (Tidy; Rob, R13)
 
 - **"We" on the Claude and ChatGPT page:** already so since 9 Dec (the "I" lines became "we", "us" or the passive);

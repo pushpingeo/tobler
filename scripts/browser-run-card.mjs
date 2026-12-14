@@ -216,6 +216,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForSelector(".run:not(.interim) .flag", { timeout: 30000 });
   check(await page.evaluate(() => window.__ws.interim() === null && window.__ws.runs.size === 1 && !document.querySelector(".run.interim") && document.querySelectorAll(".run").length === 1), `${label}: when the run lands it takes the interim one's place, on the map and in the conversation (one card)`);
   check(await page.evaluate(() => !document.querySelector(".progress") && /^R1 · \d/.test(document.querySelector(".run .meta").textContent) && !/method/.test(document.querySelector(".run .meta").textContent) && /took \d+ s/.test(document.querySelector(".run .meta").title)), `${label}: progress gone; the card shows the run and time, the method and timing on hover`);
+  if (label === "phone") {
+    // The run card opens the sheet at half height, starting at its heading, with the map above (Rob, 14 Dec, R10).
+    await page.waitForTimeout(400);
+    const sh = await page.evaluate(() => { const p = document.getElementById("panel"), r = p.getBoundingClientRect(), h = document.querySelector(".run header")?.getBoundingClientRect();
+      return { tall: p.classList.contains("tall"), collapsed: p.classList.contains("collapsed"), mapShare: Math.round(r.top / innerHeight * 100), heading: !!h && h.top >= r.top && h.top < r.bottom }; });
+    check(!sh.tall && !sh.collapsed && sh.mapShare >= 40 && sh.heading, `phone: the run card opens the sheet at half height, map above, card from its heading (${JSON.stringify(sh)})`);
+    await page.screenshot({ path: `/tmp/ux-phone-runcard-half.png` });
+  }
   await page.waitForTimeout(300);
   const lg = logs.find((l) => /Screen/.test(l.body.log?.user || ""));
   check(!!lg && lg.body.seq >= 0 && /^[0-9a-f-]{36}$/.test(lg.body.session) && lg.body.log.events.some((e) => e.tool === "screen_site") && lg.raw.length < 120_000 && !/"coordinates"/.test(lg.raw),

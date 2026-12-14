@@ -23,7 +23,7 @@
     },
     {
       "name": "place-finding",
-      "version": "4.19",
+      "version": "4.20",
       "description": "Turn words into a place on the map. Use when someone names a place, an asset or a project (\"the Jackdaw platform\", \"solar farm 10 km north of Mocuba\"), or describes an area (\"a 3 km\u00b2 block around\u2026\", \"a 5 km corridor along\u2026\"), so the result is a pin, line or area with its evidence and a confidence rating."
     }
   ]

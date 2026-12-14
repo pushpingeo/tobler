@@ -54,8 +54,8 @@ function paintIndustryAbout() {
 export function initSheet() {
   panel = $("panel");
   handleBtn = $("handle");
-  // On a phone the sheet has three heights: lowered (the map), half, and tall (reading a run card). The handle steps
-  // through them: lowered → half → tall → lowered (Rob, 30 Nov).
+  // On a phone the sheet has three heights: lowered (the map), half (a run card, since 14 Dec), and tall (a plan card,
+  // or reading at length). The handle steps through them: lowered → half → tall → lowered (Rob, 30 Nov).
   handleBtn.addEventListener("click", () => {
     if (panel.classList.contains("collapsed")) setSheet(true);
     else if (innerWidth <= 720 && !panel.classList.contains("tall")) setSheet(true, { tall: true });

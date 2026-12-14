@@ -30,7 +30,7 @@ import { project, saveSoon, newProject, openProject } from "./projects.js";
 import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
 import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold } from "./chat.js";
-import { setSheet, expandSheet } from "./sheet.js";
+import { setSheet } from "./sheet.js";
 import * as M from "../measure.js";
 
 // ---- run cards: a screening run, flags first --------------------------------------------------
@@ -254,10 +254,10 @@ export function showRun(record, { interim = false } = {}) {
   // its own card fold to their header and one line. Nothing is removed, and a tap on the header opens one again.
   for (const e of runs.values()) if (e !== entry && e.record.tobler_run.place_id === r.place_id) setFold(e.card, true);
   { const pl = places.get(r.place_id); if (pl?.card?.isConnected && pl.status !== "proposed" && pl.status !== "revising") setFold(pl.card, true); }
-  // On a phone a run card opens the sheet tall and starts at its heading: at half height the card had about 190 px
-  // between the panel's headers and the chips (Rob, 30 Nov, Jubilee Gardens).
-  expandSheet({ tall: true });
-  if (innerWidth <= 720) requestAnimationFrame(() => card.scrollIntoView({ block: "start" }));
+  // On a phone a run card opens the sheet at half height and starts at its heading, so the findings on the map and
+  // the card are seen together (Rob, 14 Dec, R10, from the panel review: replaces 30 Nov's tall sheet). The handle
+  // still takes it tall for reading.
+  if (innerWidth <= 720) { setSheet(true); requestAnimationFrame(() => card.scrollIntoView({ block: "start" })); }
   card.querySelector('[data-op="rerun"]').addEventListener("click", () => rerun(entry));
   checkRuns();
 }

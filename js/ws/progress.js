@@ -52,7 +52,7 @@ function startProgress(ev) {
   const host = W.pendingReply?.isConnected ? W.pendingReply : $("conversation");
   host.append(box);
   // On a phone the plan card had the sheet tall; while the screen runs it drops to half, so what's found can be seen
-  // arriving on the map (13 Dec, the panel review: the map was a 200 px strip). The run card still opens it tall.
+  // arriving on the map (13 Dec, the panel review: the map was a 200 px strip). The run card keeps it at half (14 Dec).
   if (innerWidth <= 720) setSheet(true);
   showCard(box);
   W.progress = { box, kind, est: est.secs, t0: Date.now(), base: 0, baseDone: 0, round: 0, step: "Starting", writing: false };
