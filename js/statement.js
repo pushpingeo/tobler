@@ -54,7 +54,7 @@ export function statementOf(r = {}) {
     return { ...common, ...reach, kind: "inside", inside: !!r.inside, ...(r.on_edge ? { on_edge: r.on_edge } : {}), next_to: r.next_to || null, zones: r.zones || 0, name: r.nearest?.name || null,
       around: !!r.nearest?.around, share: r.site_share == null || r.nearest?.around ? null : r.site_share, ...(r.policy?.length ? { policy: r.policy } : {}) };
   }
-  return { ...common, ...reach, kind: "count", none: r.state === "none", only_partial: !!r.only_partial, partial: r.partial || null,
+  return { ...common, ...reach, kind: "count", none: r.state === "none", ...(r.policy?.length ? { policy: r.policy } : {}), only_partial: !!r.only_partial, partial: r.partial || null,
     count: r.count, at_least: !!r.capped, ...(r.on_names ? { on_names: r.on_names } : {}), bands: r.bands || [], bands_imperial: r.bands_imperial || null, adjacent: r.adjacent || 0, ...(r.on_edge ? { on_edge: r.on_edge } : {}),
     around: r.around || 0, nearest: r.nearest || null, presence: r.presence || [],
     // A found check whose counted layers sent only a sample (a network beside it is present): the counted part isn't
@@ -199,6 +199,9 @@ function lineOnly(st, { nearest: withNearest = true, units = "metric", both = fa
     return `${st.presence.map((p) => presenceWords(p, st, km, { units })).join(" ")}${rest}`;
   }
   const also = st.presence?.length ? `; also ${st.presence.map((p) => presenceWords(p, st, km, { short: true, units })).join("; also ")}` : "";
+  // A none from policy (14 Dec: national sites in the Netherlands): nothing of the kind is designated here, said in the
+  // policy's own words rather than as a search that came back empty.
+  if (st.none && st.policy?.length) return `none: ${st.policy.join("; ")}`;
   if (st.none) return st.only_partial ? `none found ${where} in the records read (${st.partial}); the records are partial, so this isn't a clear answer` : `none found ${where}${st.partial ? ` (partial records: ${st.partial})` : ""}`;
   const onSite = st.search_area ? "in the search area" : "on site";
   // Bands in the reader's units: the imperial ladder's own where the run counted it; an older run's metric bands

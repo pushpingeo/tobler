@@ -70,7 +70,7 @@ export const KIND_CHECKS = [
 export const COUNTRY_KIND_CHECKS = [
   [/^natura 2000( site)?$/i, ["bio.sac", "bio.spa"], "name"],
   [/^(protected area|nature reserve)$/i, ["bio.national-sites"], "name"],
-  [/^(natuurnetwerk nederland|nnn)$/i, ["bio.national-sites"], "class"],
+  [/^(natuurnetwerk nederland|nnn)$/i, ["bio.nature-network"], "class"],
   [/^critical habitat$/i, ["bio.us-critical-habitat"], "name"],
   [/^(national register property|heritage register place)$/i, ["heritage.listed-buildings"], "name"],
   [/^townscape$/i, ["heritage.conservation-areas"], "name"],

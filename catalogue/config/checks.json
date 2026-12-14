@@ -244,6 +244,47 @@
    ]
   },
   {
+   "id": "bio.nature-network",
+   "topic": "biodiversity",
+   "label": "Natuurnetwerk Nederland (NNN, provincial policy)",
+   "search": [
+    "natuurnetwerk",
+    "NNN",
+    "nature network"
+   ],
+   "said_as": [
+    "NNN",
+    "natuurnetwerk",
+    "nature network"
+   ],
+   "answer": "count_by_band",
+   "default": {
+    "reach_km": {
+     "local": 2,
+     "regional": 5,
+     "global": 20
+    },
+    "must": true,
+    "why": "The NNN is provincial policy, not a national designation (Rob, 14 Dec 2026, from the consultant's review): each province protects its essential features with a 'no, unless' test in its omgevingsverordening, and Dutch EIAs assess it beside Natura 2000. The reach is the nationally designated sites' until Dutch practice gives one.",
+    "kind": "network"
+   },
+   "applies": {
+    "setting": "any",
+    "where": [
+     3,
+     50.7,
+     7.3,
+     53.7
+    ],
+    "countries": [
+     "Netherlands"
+    ]
+   },
+   "bound_in": [
+    "nl"
+   ]
+  },
+  {
    "id": "bio.marine-protected",
    "topic": "biodiversity",
    "label": "Marine and coastal protected areas",

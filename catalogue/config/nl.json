@@ -37,60 +37,60 @@
  },
  "coverage": {
   "about": "checks that apply to a site on land in Netherlands (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one) somewhere in the country; by_region counts them for a site in each province, since a province's layer answers only there. A layer can still leave part of a check not checked (partly). Counted by the script from where each check applies, not from a run",
-  "applies": 42,
-  "with_layer": 32,
+  "applies": 43,
+  "with_layer": 33,
   "partly": 4,
-  "must": 10,
-  "must_with_layer": 7,
-  "figure": "32 of 42 checks have a layer; 7 of 10 must-checks; for a site in any one province, 29 to 31 of 42 and 6 to 7 of 10",
+  "must": 11,
+  "must_with_layer": 8,
+  "figure": "33 of 43 checks have a layer; 8 of 11 must-checks; for a site in any one province, 30 to 32 of 43 and 7 to 8 of 11",
   "by_region": {
    "Groningen": {
-    "with_layer": 29,
-    "must_with_layer": 6
+    "with_layer": 30,
+    "must_with_layer": 7
    },
    "Fryslân": {
-    "with_layer": 29,
-    "must_with_layer": 6
+    "with_layer": 30,
+    "must_with_layer": 7
    },
    "Drenthe": {
-    "with_layer": 29,
-    "must_with_layer": 6
+    "with_layer": 30,
+    "must_with_layer": 7
    },
    "Overijssel": {
-    "with_layer": 29,
-    "must_with_layer": 6
+    "with_layer": 30,
+    "must_with_layer": 7
    },
    "Flevoland": {
-    "with_layer": 29,
-    "must_with_layer": 6
+    "with_layer": 30,
+    "must_with_layer": 7
    },
    "Gelderland": {
-    "with_layer": 29,
-    "must_with_layer": 6
+    "with_layer": 30,
+    "must_with_layer": 7
    },
    "Utrecht": {
-    "with_layer": 29,
-    "must_with_layer": 6
+    "with_layer": 30,
+    "must_with_layer": 7
    },
    "Noord-Holland": {
-    "with_layer": 30,
-    "must_with_layer": 6
-   },
-   "Zuid-Holland": {
     "with_layer": 31,
     "must_with_layer": 7
    },
+   "Zuid-Holland": {
+    "with_layer": 32,
+    "must_with_layer": 8
+   },
    "Zeeland": {
-    "with_layer": 30,
-    "must_with_layer": 6
+    "with_layer": 31,
+    "must_with_layer": 7
    },
    "Noord-Brabant": {
-    "with_layer": 29,
-    "must_with_layer": 6
+    "with_layer": 30,
+    "must_with_layer": 7
    },
    "Limburg": {
-    "with_layer": 29,
-    "must_with_layer": 6
+    "with_layer": 30,
+    "must_with_layer": 7
    }
   }
  },
@@ -132,6 +132,16 @@
    "reach": "Tobler's default",
    "taken_from": "UK practice",
    "why": "National sites (SSSI and equivalents): 2 to 5 km in UK practice",
+   "dutch_source": "not looked yet",
+   "touched_by": [
+    "regime"
+   ]
+  },
+  {
+   "check": "bio.nature-network",
+   "reach": "Tobler's default",
+   "taken_from": "Tobler's default",
+   "why": "The NNN is provincial policy, not a national designation (Rob, 14 Dec 2026, from the consultant's review): each province protects its essential features with a 'no, unless' test in its omgevingsverordening, and Dutch EIAs assess it beside Natura 2000. The reach is the nationally designated sites' until Dutch practice gives one.",
    "dutch_source": "not looked yet",
    "touched_by": [
     "regime"
@@ -716,39 +726,6 @@
       }
      ]
     },
-    "approved": null
-   }
-  ],
-  "bio.national-sites": [
-   {
-    "id": "nl.bio.national-sites.netherlands",
-    "region": "Netherlands",
-    "atlas_id": "fc9f45c1e7d37e4e",
-    "record": {
-     "title": "Natuurnetwerk Nederland (NNN), national, from the provinces (Interprovinciaal Overleg, via PDOK)",
-     "publisher": "Interprovinciaal Overleg (IPO), for the twelve provinces",
-     "licence": "Creative Commons Attribution 4.0",
-     "as_of": "2026-12-07"
-    },
-    "fields": {
-     "code": "localId",
-     "class": "text"
-    },
-    "kind": "network",
-    "countries": [
-     "Netherlands"
-    ],
-    "dense": true,
-    "role": "primary",
-    "drafted_from": {
-     "pack": "files.yaml",
-     "atlas_slug": "nl-nnn-national",
-     "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "open",
-     "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features; used in every province (9 Dec 2026): Zuid-Holland's own NNN layer (nl-zh-natuurnetwerk) is no longer bound, because a site near the provincial border got both and stated the network twice",
-     "atlas_licence_note": "PDOK atom feed; the Nationaal Georegister record also states Public Domain Mark."
-    },
-    "evidence": null,
     "approved": null
    }
   ],
@@ -1926,6 +1903,62 @@
     },
     "approved": null
    }
+  ],
+  "bio.nature-network": [
+   {
+    "id": "nl.bio.nature-network.netherlands",
+    "region": "Netherlands",
+    "atlas_id": "fc9f45c1e7d37e4e",
+    "record": {
+     "title": "Natuurnetwerk Nederland (NNN), national, from the provinces (Interprovinciaal Overleg, via PDOK)",
+     "publisher": "Interprovinciaal Overleg (IPO), for the twelve provinces",
+     "licence": "Creative Commons Attribution 4.0",
+     "as_of": "2026-12-07"
+    },
+    "fields": {
+     "code": "localId",
+     "class": "text"
+    },
+    "kind": "network",
+    "countries": [
+     "Netherlands"
+    ],
+    "dense": true,
+    "role": "primary",
+    "drafted_from": {
+     "pack": "files.yaml",
+     "atlas_slug": "nl-nnn-national",
+     "table": "au-nl-check-sources-2026-12-05",
+     "licence_class": "open",
+     "note": "parcels with no names: a flag lists the layer's title; about half have no province label; hosted by the atlas from the publisher's download (7 Dec 2026): a sample of the nearby tiles, not the nearest features; used in every province (9 Dec 2026): Zuid-Holland's own NNN layer (nl-zh-natuurnetwerk) is no longer bound, because a site near the provincial border got both and stated the network twice",
+     "atlas_licence_note": "PDOK atom feed; the Nationaal Georegister record also states Public Domain Mark."
+    },
+    "evidence": null,
+    "approved": null
+   }
+  ],
+  "bio.national-sites": [
+   {
+    "id": "nl.bio.national-sites.netherlands-policy",
+    "region": "Netherlands",
+    "policy": "the Netherlands has designated no national nature sites beyond Natura 2000 since the Wet natuurbescherming (2017; now the Omgevingswet); its nature network (NNN) is provincial policy, on its own line",
+    "record": {
+     "title": "Wet natuurbescherming (2017), carried into the Omgevingswet (2024)",
+     "publisher": "Rijksoverheid (Government of the Netherlands)",
+     "licence": "Public domain (Dutch statute)",
+     "as_of": "2026-12-07"
+    },
+    "countries": [
+     "Netherlands"
+    ],
+    "role": "primary",
+    "drafted_from": {
+     "table": "au-nl-check-sources-2026-12-05",
+     "note": "Rob, 14 Dec 2026 (R3a): the NNN is provincial policy, not a national designation, so it moved to bio.nature-network"
+    },
+    "evidence": null,
+    "approved": null
+   }
   ]
  },
  "gaps": {
@@ -2313,6 +2346,11 @@
   },
   {
    "check": "bio.national-sites",
+   "must": true,
+   "state": "layer"
+  },
+  {
+   "check": "bio.nature-network",
    "must": true,
    "state": "layer"
   },

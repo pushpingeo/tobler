@@ -133,7 +133,9 @@ t("the NL and AU drafts exist, as drafts", () => assert.deepEqual(DRAFTS, ["nl",
 t("a drafted layer names its pack, table, atlas record and licence class, and what was read live", () => {
   for (const p of DRAFTS) for (const [id, list] of Object.entries(files[p].bindings)) for (const l of list) {
     const d = l.drafted_from;
-    assert.ok(d?.pack && d.atlas_slug && d.table && d.licence_class, `${l.id}: drafted_from`);
+    // A policy line (14 Dec: NL national sites) has no layer: it names its table, the rule and the document it rests on.
+    if (l.policy) assert.ok(d?.table && l.record?.title && l.record?.publisher && l.record?.licence, `${l.id}: a policy line's record`);
+    else assert.ok(d?.pack && d.atlas_slug && d.table && d.licence_class, `${l.id}: drafted_from`);
     assert.ok("evidence" in l && "approved" in l, `${l.id}: evidence and approved are there, even when null`);
     assert.deepEqual(l.countries, [files[p].country], `${l.id}: keyed by where the data is`);
     assert.ok(l.id.startsWith(`${p}.${id}.`), l.id);
