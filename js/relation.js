@@ -336,6 +336,10 @@ export const relationPart = (f = {}) => Object.fromEntries(["relation", ...KEEP]
 // A feature on the edge within positional accuracy isn't on the site (nor cleared: isOnEdge).
 export const isOnSite = (f) => (f?.on_edge ? false : f?.relation ? ON_SITE.has(f.relation) : f?.distance_km != null && !(f.distance_km > 0));
 export const isOnEdge = (f) => !!f?.on_edge;
+// On the site, along its edge or touching it (14 Dec, F93): for what must take in anything that meets the site (a
+// topic's map, the pieces whose overlap makes a share, a search area's banding, a risk zone the site may be in), never
+// for a count or the words "on the site" (isOnSite). A feature with no relation (a point site) meets it at 0 km.
+export const meetsSite = (f) => ON_SITE.has(f?.relation) || (f?.distance_km != null && !(f.distance_km > 0));
 
 // The fields a measured feature carries: relation, and the overlap that goes with it. distKm is the distance the
 // caller has already measured, so a feature off the site costs nothing more. {} when the site has no outline (a point:

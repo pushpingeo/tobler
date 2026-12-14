@@ -6,7 +6,7 @@
 import { osmRows } from "./identity.js";
 import * as turf from "./vendor/turf.js";
 import { geometryDistanceKm } from "./datatools.js";
-import { relationFields, relationFieldsAll, combinedAccuracy } from "./relation.js";
+import { relationFields, relationFieldsAll, combinedAccuracy, isOnSite } from "./relation.js";
 import * as M from "./measure.js";
 
 // The kinds a check can ask for (catalogue/config/checks.json "osm"). sel: Overpass selectors (the bbox is added);
@@ -193,7 +193,8 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
     // for homes and buildings (network layers) they stay shapes for the area budget. Not "parts": that's the count of a
     // multi-part shape's parts, from js/relation.js.
     if (def.line || def.byName) {
-      for (const f of features) f.on_site = f.distance_km === 0;
+      // On the site by js/relation.js (F93, 14 Dec): a line that only touches the edge, or runs within accuracy of it, isn't.
+      for (const f of features) f.on_site = isOnSite({ distance_km: f.distance_km, ...(f.distance_km > 0 ? {} : relationFields(site.geometry, f.geometry, f.distance_km, { accuracy })) });
       const rows = osmRows(features, { unnamed: allUnnamed, named: allNamed }, { line: !!def.line, apart: !!def.apart });
       for (const f of features) delete f.on_site;
       // A piece keeps its own name (its tags', or its kind's stock name): R1's headwater streams are streams, though

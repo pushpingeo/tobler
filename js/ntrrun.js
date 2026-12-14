@@ -17,7 +17,7 @@ import { DISCLAIMER } from "./disclaimer.js";
 // The caveat for a screen of something the profile isn't built for, when the profile doesn't give its own words.
 export const OUTSIDE_PROFILE = "A general screen: the method wasn't built for this kind of development, so treat it as a first look.";
 import { aroundSiteKm2 } from "./datatools.js";
-import { relationPart, zonesAtSite, isOnSite, combinedAccuracy, siteAccuracy, LAYER_DEFAULT_ACCURACY_M } from "./relation.js";
+import { relationPart, zonesAtSite, isOnSite, combinedAccuracy, siteAccuracy, LAYER_DEFAULT_ACCURACY_M, meetsSite } from "./relation.js";
 import { siteChange } from "./outofdate.js";
 import { runDiff } from "./rundiff.js";
 import { waterDepth, vesselTraffic, seaLines } from "./seavalues.js";
@@ -50,7 +50,7 @@ import * as M from "./measure.js";
 export const AROUND = "around the site";
 // Inside a search area (a stand-in for an outline nobody found), distance 0 is "in the search area", not "on site".
 // run: the run record's tobler_run (or anything with its reach, or an old run's distances).
-const bandOf = (p, run) => (p.surrounds ? AROUND : p.in_search_area && !(p.distance_km > 0) ? SEARCH_BAND : runBand(p.distance_km, run));
+const bandOf = (p, run) => (p.surrounds ? AROUND : p.in_search_area && meetsSite(p) ? SEARCH_BAND : runBand(p.distance_km, run));
 
 // tobler-run/2 (23 Nov): adds the checks. Old share links (tobler-run/1, no checks) still open.
 // tobler-run/3 (8 Dec, the entity, step 4): query ids on answers, check sources, checked rows and evidence rows (queries),
@@ -565,7 +565,7 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
   const row = (c, meta, fid, around, dataset) => {
     // Inside a search area: how much of it the feature covers, and where (equal-area, js/siterole.js).
     let where = null;
-    if (searchArea && !around && c.geometry && !(c.distance_km > 0)) {
+    if (searchArea && !around && c.geometry && meetsSite(c)) {
       try { where = coverageIn(fp.feature, c.geometry); } catch { where = null; }
       if (!where) where = { coverage: null, side: null };
     }
@@ -937,7 +937,7 @@ export function answerLayerChecks(run) {
     // The SSSI Impact Risk Zones: the zones the site is in, read for this kind of development (the profile's
     // categories for the asset type; "all consultations" always).
     if (p.check.decode === "irz" && r.state !== "not_checked") {
-      const codes = answers.flatMap((a) => (a.features || []).filter((f) => !(f.distance_km > 0)).map((f) => K.irzCodeOf(f.extra?.[a.source.code_field]))).filter(Boolean);
+      const codes = answers.flatMap((a) => (a.features || []).filter(meetsSite).map((f) => K.irzCodeOf(f.extra?.[a.source.code_field]))).filter(Boolean);
       const keys = irzKeysFor(config, inputs.asset_type);
       r.irz = K.decodeIrz(codes, host.irz, keys);
       r.irz_codes = [...new Set(codes)].slice(0, 12);

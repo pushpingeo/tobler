@@ -6,7 +6,7 @@
 import { sampledAnswers, sampledOf, completeWithinKm, completenessOf, positionsOf } from "./query.js";
 import { LADDER, bandLabel, ladderFor, mustAt } from "./reach.js";
 import { localise } from "./units.js";
-import { isOnSite, isOnEdge, relationPart as relOf, entityRelation, zonesAtSite, partDistancesKm, ADJACENT_KM } from "./relation.js";
+import { isOnSite, isOnEdge, relationPart as relOf, entityRelation, zonesAtSite, partDistancesKm, ADJACENT_KM, meetsSite } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
 import { REASONS, statementOf, line as statementLine, sampledWords, sameAnswer } from "./statement.js";
 import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
@@ -479,7 +479,7 @@ function presenceOf(net, ok, reachKm, site, edges = LADDER) {
     const siteClear = !sampled || closeKm != null;
     const on = inReach.filter((x) => !x.around_site && isOnSite(x));
     const edge = on.length ? null : edgeOf(inReach);
-    const geoms = on.flatMap((x) => [x.geometry, ...(x.pieces || []).filter((pc) => !(pc.distance_km > 0)).map((pc) => pc.geometry)]).filter((g) => /Polygon/.test(g?.type || ""));
+    const geoms = on.flatMap((x) => [x.geometry, ...(x.pieces || []).filter(meetsSite).map((pc) => pc.geometry)]).filter((g) => /Polygon/.test(g?.type || ""));
     let share = null;
     // The parcels on the site, unioned. Many parcels (a big site in a dense network) would freeze a phone (Fable: 3,000
     // took 23 s), so past UNION_MAX the parcels' own shares are summed (they don't overlap within one layer), capped at 1.
@@ -586,8 +586,8 @@ function classesFrom(plan, ok, missing, sources, edges) {
     // said they crossed it). Only a coarse source ("coarse": a 1 km grid, a 1:250,000 map) keeps the share cut-off,
     // where a sliver at the edge may just be the map's resolution.
     const onSite = a.source.coarse
-      ? !(x.distance_km > 0) && (x.coverage == null || x.coverage >= ON_SITE_MIN)
-      : x.relation ? isOnSite(x) : !(x.distance_km > 0) && (x.coverage == null || x.coverage > 0);
+      ? meetsSite(x) && (x.coverage == null || x.coverage >= ON_SITE_MIN)
+      : x.relation ? isOnSite(x) : meetsSite(x) && (x.coverage == null || x.coverage > 0);
     const c = by.get(label) || { label, on_site: false, coverage: 0, nearest_km: null };
     if (!a.source.coarse && isOnEdge(x)) { c.on_edge = true; edgeFeats.push(x); }
     if (onSite) { c.on_site = true; if (x.coverage != null) c.coverage = Math.min(1, c.coverage + x.coverage); }

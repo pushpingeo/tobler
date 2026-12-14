@@ -10,7 +10,7 @@ import { TOPICS, TOPIC_IDS, topicOf, topicInfo, colourExpression, themeFor, band
 import { chooseLabels, labelFacts, labelPoints } from "../maplabels.js";
 import { evidenceOf, isArea } from "../ntrrun.js";
 import * as U from "../units.js";
-import { relationPart, whereWords } from "../relation.js";
+import { relationPart, whereWords, meetsSite, isOnSite } from "../relation.js";
 import { runRings, runFurthest, isLegacy, sliderSteps } from "../reach.js";
 import { placeRole, whereText, SEARCH_BAND } from "../siterole.js";
 import { W, $, C, store, ref, places, runs } from "./state.js";
@@ -737,7 +737,7 @@ function openPopup(props, lngLat) {
 function popupBody(p) {
   const name = document.createElement("b"); name.textContent = p.label || "Unnamed feature";
   const what = document.createElement("span");
-  const km = p.surrounds ? "around the site (a wide area it lies within) · " : p.in_search_area ? `${whereText(p)} · ` : p.distance_km == null || p.distance_km === "null" ? "" : whereWords({ ...p, distance_km: +p.distance_km }, U.dist) ? `${whereWords({ ...p, distance_km: +p.distance_km }, U.dist)} · ` : +p.distance_km === 0 ? "on site · " : `${U.dist(+p.distance_km)} from the site · `;
+  const km = p.surrounds ? "around the site (a wide area it lies within) · " : p.in_search_area ? `${whereText(p)} · ` : p.distance_km == null || p.distance_km === "null" ? "" : whereWords({ ...p, distance_km: +p.distance_km }, U.dist) ? `${whereWords({ ...p, distance_km: +p.distance_km }, U.dist)} · ` : isOnSite({ distance_km: +p.distance_km }) ? "on site · " : `${U.dist(+p.distance_km)} from the site · `;
   // The publisher only when the layer's title doesn't already name it ("... (JNCC)").
   const pub = p.publisher && !/\([^)]*\)\s*$/.test(p.dataset || "") && !String(p.dataset || "").includes(p.publisher) ? ` (${p.publisher})` : "";
   what.textContent = `${topicInfo(p.theme).label} · ${km}${p.dataset}${pub}`;
@@ -783,7 +783,7 @@ export function featureList(rawItems, { record = null, label = "" } = {}) {
     const b = el("button", null, "feat");
     b.type = "button";
     // Short words for a narrow list (Rob, 27 Nov: the key was too wordy); the card's check lines keep the long form.
-    const where = (f.around ? "around the site" : f.coverage ? `${U.shareWords(f.coverage)} of the site` : f.distance_km == null ? "" : whereWords(f, U.dist) || (f.distance_km === 0 ? "on site" : U.dist(f.distance_km)))
+    const where = (f.around ? "around the site" : f.coverage ? `${U.shareWords(f.coverage)} of the site` : f.distance_km == null ? "" : whereWords(f, U.dist) || (isOnSite(f) ? "on site" : U.dist(f.distance_km)))
       .replace("next to the site (touching its edge)", "touching the site");
     const layer = layerTitle(f);
     // A feature named only by its layer (unnamed flood areas carry the layer's title) when the list already says
@@ -903,7 +903,7 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
   for (const f of [...evidenceOf(record), ...record.features.filter((x) => x.properties?.role === "added")]) {
     const p = f.properties;
     // Emphasis on the map by distance (strong near the site, fainter further out): display only, never risk.
-    const band = p.band === "on site" || p.band === SEARCH_BAND || !(p.distance_km > 0) ? "near" : bandOf(p.distance_km);
+    const band = p.band === "on site" || p.band === SEARCH_BAND || meetsSite(p) ? "near" : bandOf(p.distance_km);
     findings.set(`${r.id}:${p.fid}`, { type: "Feature", geometry: f.geometry, properties: {
       id: `${r.id}:${p.fid}`, run: r.id, label: p.name, theme: topicOf(p.theme), named: !!facts.get(p.fid)?.named, flag_rank: facts.get(p.fid)?.flag_rank ?? null, entity: facts.get(p.fid)?.entity || null, band: p.surrounds ? "wider" : band, ...(p.surrounds ? { surrounds: true } : {}),
       ...(p.in_search_area ? { in_search_area: true, ...(p.coverage != null ? { coverage: p.coverage } : {}), ...(p.side ? { side: p.side } : {}) } : {}), distance_km: p.distance_km, area_km2: p.area_km2 ?? null, dataset: p.dataset, publisher: p.publisher, licence: p.licence || "",

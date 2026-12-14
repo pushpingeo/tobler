@@ -8,7 +8,7 @@ import { candidate } from "./gazetteer.js";
 import { classifyLicence, LICENCE_NOTE, licenceBlock } from "./licence.js";
 import { themeFor, TOPIC_IDS } from "./findings.js";
 import { nearestKm } from "./nearness.js";
-import { relationFields, isOnSite, siteAccuracy, fetchedAccuracy, combinedAccuracy } from "./relation.js";
+import { relationFields, isOnSite, siteAccuracy, fetchedAccuracy, combinedAccuracy, meetsSite } from "./relation.js";
 import { minOf } from "./arrays.js";
 import { filterKeeps } from "./layerfilter.js";
 import { isProperFrom } from "./identity.js";
@@ -490,7 +490,7 @@ export function createDataTools(host) {
       const q = query ? { query } : {};
       if (kept.length) host.onCandidates?.(kept, { theme: themeFor({ theme: theme || d.service?.theme, concepts: d.concepts }), dataset: d.title, publisher: d.publisher, licence: d.licence || "", place: p.feature, ...q });
       if (typeof collect === "function") collect(kept, { dataset: d.title, publisher: d.publisher, licence: lic.short, checked_at: checkedAt, ...q });
-      const inside = kept.filter((c) => c.distance_km === 0 && !c.around_site).length;
+      const inside = kept.filter((c) => meetsSite(c) && !c.around_site).length;
       const onSite = kept.filter((c) => !c.around_site && c.relation && isOnSite(c)).length;
       const nextTo = kept.filter((c) => c.relation === "adjacent").length;
       const around = kept.filter((c) => c.around_site).length;
