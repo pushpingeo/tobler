@@ -4,6 +4,40 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~20:30): H6 step 1 (which version made a run; the page's API by host), and the step 2 check
+
+- **`release` on every run record** (step 1 of `claude/release-design-2026-12-12.md`; R1 answered 14 Dec): "v1" or
+  "v1.1" from a release tag at the commit, "preview <commit date, UTC> <short commit>" from main, or "local" where no
+  build stamped one (a checkout, a test, a browser check, github.io). One module says the names (`js/release.js`); a
+  host brings its own (`host.release`), and `settleRecord` writes it, checked, so a stray value reads "local", never a
+  release. Where each host's comes from: tobler-web's build puts `<meta name="tobler-release">` in every served page
+  (`web/build.mjs`, from git); the MCP image carries `mcp/release.json`, written by `mcp-deploy.yml` before the image is
+  built (a new step there; the Dockerfile copies it if present); the gate and try-requests read git
+  (`scripts/release-of.mjs`, which `TOBLER_RELEASE` overrides for step 4's `release.yml`). **Judgement call:** a
+  checkout with changed tracked files reads "local", not its commit, since the commit wouldn't say what ran; a
+  preview is dated by its commit, not the build, so one commit always has one name.
+- **Where it shows:** the report's method line ("run by … in Tobler preview 2026-12-14 a1b2c3d"), its footer ("Made
+  with Tobler preview …") and printed footer, the data pack's about table, MCP's screen reply ("Made by Tobler …")
+  and `get_run` JSON, and settings' About on the page ("This is Tobler preview …"). It travels in the share link
+  (`slimRun`'s allow-list, lesson 8). Runs from before today have none and every output says nothing for them. For
+  MCP it's added beside `getRun`'s result in `mcp/engine.mjs`, not inside `getRun`, which Tobler's own analyst reads.
+- **The API by host** (`js/config.js` `apiFor`): beta.asktobler.com and tobler-web-beta's workers.dev address go to
+  tobler-api-beta; everything else to tobler-api as before. `BETA_HOSTS` joined `WEB_HOSTS` (hosted files and stored
+  runs through the site). Neither beta Worker exists yet (step 2, waiting on Rob's look at the config).
+- **Goldens:** all five change by one line, `"release": "local"`, and nothing else.
+- **Step 2's check (`wrangler versions upload`):** written up in the project's `claude/lessons.md` ("Hosting,
+  Cloudflare and deploys"). In short: routes are untouched by versions; tobler-web stages cleanly with a preview
+  address; tobler-api gets no preview address (it implements Durable Objects) but can be checked through a version
+  override at 0%; tobler-mcp's container isn't staged by versions at all.
+- **Tested:** `npm test` (102 of 102, the new `test/release.test.mjs` included), `worker/`, `web/` and `mcp/` tests;
+  `browser-sheet` (new check: the release in the method line, footer, printed footer and data pack, from a share
+  link) and `browser-run-card` (new check: the page's run says "local" and settings' About says so); every other
+  browser check, one at a time: all pass but `coords` and `nowebgl`'s known phone checks; `voice`, `voice-speed` and
+  `web` not run (no voice stand-in; `web` needs `wrangler dev`). `node web/build.mjs` puts the tag in all 22 pages.
+  `wrangler versions upload --dry-run` for all three Workers. Replay gate on the branch (`h6-release-field`,
+  49375283398): 65 of 65, no regressions against `h14-workflows`; its records carry "preview 2026-12-14 be260e4".
+  Not tested: a live deploy's tag (it shows after the next web deploy and MCP deploy).
+
 ## 14 Dec 2026 (~17:40): H14 finished (workflow hooks, re-exports dropped); F101 watch and the atlas ask
 
 - **The run object written down** (`docs/run-object.md`): every field, by the stage that adds it (about 70 with the
