@@ -487,7 +487,6 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
     : placeRole(site.origin, site.feature.geometry);
   const searchArea = role.role === "search_area" && isArea(fp.feature);
   const searchNote = searchArea ? SEARCH_NOTE(siteKm2, role.why) : null;
-  const rawFound = new Map(); // dataset title → every feature a tool returned, before de-duplication (for the checks)
   // Candidate id (C1, C2…, from get_data's keep) → the evidence id it became (E1…): the join between a check's own
   // features and the map, the analyst and flags, by id, never by dataset title (the entity, step 2; invariant 13).
   // Also an OSM row's kind and id (osm:<kind>|way/1) → its evidence id (step 3).
@@ -506,9 +505,6 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
   const capture = (list, meta = {}) => {
     const q = meta.query || null;
     for (const c of list) {
-      const ds = c.source?.title || meta.dataset || "";
-      if (!rawFound.has(ds)) rawFound.set(ds, []);
-      rawFound.get(ds).push(c);
       const around = c.around_site ? c.area_km2 : aroundSiteKm2(siteKm2, c.geometry, c.distance_km);
       const dataset = c.source?.title || meta.dataset || "";
       // A point's position is part of it: SEPA's water records are named by activity, so two septic tanks on one site
@@ -627,7 +623,7 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
     }
   };
   return Object.assign(run, { host, site, inputs, asset, said, skill, study, callClaude, model, runId, onEvent, now, broughtIn,
-    started, fp, inside, screenPlace, siteKm2, role, searchArea, searchNote, evidence, rawFound, capture, idFid, idsSetAside: untrusted, tools, exec, checked, calls, lastOut });
+    started, fp, inside, screenPlace, siteKm2, role, searchArea, searchNote, evidence, capture, idFid, idsSetAside: untrusted, tools, exec, checked, calls, lastOut });
 }
 
 // Stage 1, gather the checks: where the site is, the screen config, every check that applies here with its reach
@@ -755,7 +751,7 @@ export async function fetchBoundaries(run) {
 // Atlas layers and OpenStreetMap, awaited here; the raster values start here and are awaited in settleValues, after
 // the brought-in layers, as before the split.
 export async function fetchLayers(run) {
-  const { host, site, fp, study, plans, results, scale, offshore, describe, inside, checked, capture, rawFound, lastOut, tools, exec, now, onEvent } = run;
+  const { host, site, fp, study, plans, results, scale, offshore, describe, inside, checked, capture, lastOut, tools, exec, now, onEvent } = run;
   const toolPlan = (tool) => planFor(plans, results, tool);
   // Atlas layers, each fetched once however many checks use it (JNCC's offshore set serves the SAC, SPA and marine
   // checks), out to the furthest reach any of them needs.

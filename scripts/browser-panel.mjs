@@ -44,8 +44,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   });
   await page.route(/tobler-api.*\/(atlas|logs|epsg)/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
   await page.route(/^https:\/\/.*nominatim/, async (r) => { const u = decodeURIComponent(r.request().url()); await sleep(150); r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: /lookup/.test(u) ? JSON.stringify(LOOKUP) : /reverse/.test(u) ? "{}" : /Kimberley/.test(u) ? JSON.stringify(KIMBERLEY) : "[]" }); });
-  // The old prototype's flag does nothing now.
-  await page.goto("http://localhost:8000/?modes=1");
+  await page.goto("http://localhost:8000/");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
   check(!(await page.$("#modeplus")) && await page.isVisible("#drawbtn") && await page.isVisible("#findbtn"), `${label}: no "+"; Find and draw are both in the box`);

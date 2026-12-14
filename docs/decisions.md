@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~08:30): the deletions Rob approved (Tidy; R12)
+
+- **`rawFound`** (`js/ntrrun.js`): a map of every feature by dataset title, filled in `capture` and handed through the
+  run, never read. Gone, with its one `ds` line. No answer can change (nothing read it).
+- **`coi-sw.js`**, the stub that unregistered the old isolation service worker (retired 5 Dec): deleted. Its test now
+  checks the file is gone and no page registers a worker; `web/test.mjs`'s served-files fixture uses `oauth.html`
+  instead. A browser still holding the 5-Dec-or-older worker now gets a 404 when it checks for an update; the old
+  worker only added isolation headers, so the worst case is a stale isolated page until the browser drops it.
+- **`?modes=1` and `?searchfx=`:** confirmed dead before deleting: no file in `js/` reads either (only `?prefetchAfter`
+  and `?open` are read in `js/ws/`). The only use left, `browser-panel`'s `?modes=1`, now opens the plain page.
+- **Tested:** `npm test`, `npm test` in `web/`, `browser-panel` 28/28. Not run: `browser-web` (needs `wrangler dev`),
+  `browser-voice-speed`.
+
 ## 14 Dec 2026 (~08:05): the Commonwealth Heritage List's licence reads unknown (Tidy; Rob, R4)
 
 - The record (`aed8fd81aeede592`) says CC BY 3.0 on the catalogue and "All rights reserved" on the service. Rob: unknown

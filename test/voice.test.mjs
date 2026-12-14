@@ -3,7 +3,7 @@
 // The model itself isn't run here (it lives on data.asktobler.com, which tests can't reach); the samples Action
 // (scripts/voice-samples.mjs) runs it on every fixture and listens back.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { createG2P, applyStress, letterRules } from "../js/g2p.js";
 import * as K from "../js/kokoro.js";
 import { buildBriefing, briefingLines, timeline, canBrief, MAX_SECONDS } from "../js/briefing.js";
@@ -149,11 +149,8 @@ test("isolation is tobler-web's headers: the report and briefing pages and the v
   assert.match(read("js/voiceworker.js"), /self\.crossOriginIsolated \? Math\.max\(1, Math\.min\(4, m\.threads/);
 });
 
-test("coi-sw.js is retired: it answers nothing and removes itself, and no page registers it", () => {
-  const sw = read("coi-sw.js").split("\n").filter((l) => !l.startsWith("//")).join("\n"); // the code, not its note
-  assert.doesNotMatch(sw, /addEventListener\("fetch"/); // answers no request
-  assert.match(sw, /registration\.unregister\(\)/);
-  assert.doesNotMatch(sw, /reload|navigate\(/); // and never reloads a visitor's page
+test("coi-sw.js is gone (retired 5 Dec, deleted 14 Dec on Rob's go, R12), and no page registers a service worker", () => {
+  assert.equal(existsSync(`${ROOT}coi-sw.js`), false);
   for (const f of ["report.html", "video.html", "index.html", "js/reportpage.js", "js/videopage.js", "js/workspace.js"]) assert.doesNotMatch(read(f), /isolate\.js|serviceWorker\.register|coi-sw/, f);
 });
 
