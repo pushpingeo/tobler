@@ -6,7 +6,7 @@ import { showRunOnMap, clearFindings } from "./map.js";
 import { showRun } from "./runcard.js";
 import { setSheet } from "./sheet.js";
 import { statementOf } from "../statement.js";
-import { evidenceWithin } from "../ntrrun.js";
+import { evidenceWithin } from "../run/reassess.js";
 import { lineKeys } from "../lines.js";
 import * as U from "../units.js";
 

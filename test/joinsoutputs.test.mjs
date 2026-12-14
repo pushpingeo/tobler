@@ -109,7 +109,7 @@ await test("Fable's review: two of the analyst's layers with one title keep two 
 });
 
 await test("Fable's review: no query or entity id in re-assess's message or the MCP reply", async () => {
-  const { reassess } = await import("../js/ntrrun.js");
+  const { reassess } = await import("../js/run/reassess.js");
   const { screenText } = await import("../mcp/replies.mjs");
   const rec = JSON.parse(JSON.stringify({ ...sameTitleRecord(), tobler_run: { ...sameTitleRecord().tobler_run, checks: sameTitleRecord().tobler_run.checks.map((c) => ({ ...c, features: c.features.map((f) => ({ ...f, entity: `e:atlas:${c.id}|ID=1` })) })),
     site: { name: "Culham", summary: "s", footprint: "f", setting: "land", asset_label: "x", stage: "early" }, reach: { ladder: [0.5, 1, 2] }, data_gaps: [], assessments: [] } }));

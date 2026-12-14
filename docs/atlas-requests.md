@@ -4,6 +4,25 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (14 Dec, ~17:30, **a whole-layer count beside an empty answer**; Tobler's main chat; F101, Rob's answer R25 (b))
+  1. **Why.** At Kirkton (gate `h20-dwellings`, 14 Dec) SEPA's granted authorisations layer sent 6 features at 07:44,
+     nothing at 08:17 and 6 again at 08:27. Tobler read the empty answer as a complete "none in dataset" and three
+     water checks said "none". An empty answer from a live ArcGIS layer reads the same whether the layer has nothing
+     near the site or the server sent nothing at all for a while. Tobler now records how many features the service sent
+     (`returned_by_service`), so the two can be told apart afterwards, but not while the run is deciding its words.
+  2. **The ask.** On `fetch_features` against an ArcGIS REST layer, when the spatial query comes back with no features
+     (and no error), also ask the layer for its whole count, with no geometry filter (`where=1=1&returnCountOnly=true`),
+     and return it, e.g. `layer_count: 0` or `layer_count: 1834`, with `layer_count_error` if that request failed. One
+     extra request, and only for empty answers. **What Tobler will do with it:** a layer whose whole count is 0 reads
+     "the service sent nothing for this layer" (not checked), never "none"; a count above 0 keeps today's "none in
+     dataset"; no count (older atlas, OGC, the count failed) keeps today's words. If the layer has a `where` Tobler sends,
+     count without it: the question is whether the layer is empty, not whether the filter matched.
+  3. **Watch so far (Tobler, 14 Dec ~16:50, gate `f101-watch-2026-12-14`):** 279 checked entries carry
+     `returned_by_service`; 113 read "none in dataset" with 0 sent, and none of those layers had features at the same site
+     in any earlier gate. Kirkton's SEPA layer sent 16. So not seen again yet; the ask still stands (Rob's call).
+  4. **Contract:** please add `layer_count` to `docs/mcp-tools.md` before it ships; Tobler reads it through
+     `js/nativefeatures.js` only (invariant 14).
+  **Status:** asked.
 - (13 Dec, ~20:15, **urgent: a third of the catalogue files are empty**; Tobler's chat, from Rob's Barachander run)
   1. **What's wrong.** 1,385 of the 4,096 `data/dz/<xxx>.json.gz` files on Pages come back `200` with 0 bytes (all
      last-modified 13 Dec 17:57, `pages` run #303, which reported success). `details()` → `readShard` parses the empty

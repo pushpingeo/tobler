@@ -636,7 +636,7 @@ await test("a layer's filter: exact values, or contains (design D, 7 Dec: RVO's 
   assert.ok(!K.passes({ filter: { field: "t", contains: "LANDFILL" } }, { extra: { t: "TRANSFER STATION" } }));
   // The fetch for a layer several checks share keeps what any of them wants (7 Dec: a union of values alone kept nothing
   // for RVO's layer, so the first live NL run said no Natura 2000 site within 10 km of the Haringvliet).
-  const { fetchFilter } = await import("../js/ntrrun.js");
+  const { fetchFilter } = await import("../js/run/ids.js");
   const rvo = cat.checks.filter((c) => ["bio.sac", "bio.spa"].includes(c.id)).flatMap((c) => c.sources.filter((x) => x.atlas_id === "9727d665d1fefb83"));
   assert.equal(rvo.length, 2);
   const both = fetchFilter(rvo);

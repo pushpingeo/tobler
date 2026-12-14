@@ -183,7 +183,7 @@ for (const [site, order] of Object.entries(approved)) {
 const { screenReply } = await import("../js/runreply.js");
 const { findingRows, decisionText } = await import("../js/report.js");
 const { slimRun } = await import("../js/share.js");
-const { findingId } = await import("../js/ntrrun.js");
+const { findingId } = await import("../js/run/ids.js");
 const rec19 = JSON.parse(fs.readFileSync(new URL("size-keeps-R19.json", dir))).record;
 {
   const r = rec19.tobler_run; const maps = checkMaps(r.checks);

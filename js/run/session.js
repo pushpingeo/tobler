@@ -7,8 +7,8 @@ import * as R from "../reference.js";
 import * as U from "../units.js";
 import { areasNear } from "../ukareas.js";
 import { assetTableOf, catalogueOf } from "../screenconfig.js";
-import { budgetHeadline, evidenceOf, headline } from "./reassess.js";
-import { budgetRules, reachByCheck, resolveDeductions } from "../developable.js";
+import { evidenceOf } from "./reassess.js";
+import { WORKFLOWS, workflowOf } from "../workflows/index.js";
 import { elevationLine } from "../elevation.js";
 import { gapWords } from "../gaps.js";
 import { headlineText, isRelevanceRun, relevanceLine, riskLine, sourceNote } from "../relevance.js";
@@ -99,40 +99,17 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
   };
   // What a screen is for and how far the person said to look, from what was asked: used by the run and by its
   // preview, so the plan shown before a run is the plan the run follows.
+  // What a run of each kind is for (js/workflows/: its asset, the person's distances read for it, its entry), used by
+  // the run and by its preview, so the plan shown before a run is the plan the run follows.
+  const ctx = (table = tableNow()) => ({ host, catalogue: catalogue(), table, ukAreasNear });
   const screenSetup = async (i, place, tb) => {
     const d0 = await R.describe(host.ref, place.feature);
-    const assetId = ASSET_TYPES.includes(i.asset_type) && i.asset_type !== "other" ? i.asset_type : null;
-    // Something the profile isn't built for (housing, a warehouse): screened at once as a general screen, and the
-    // caveat travels with the run so the card and report say it, not only the chat (Rob, 22 Nov).
-    const planned = !assetId && typeof i.planned === "string" && i.planned.trim() ? i.planned.replace(/\s+/g, " ").trim().slice(0, 60) : null;
-    const num = (v) => (Number.isFinite(+v) && +v > 0 ? +v : null);
-    const site = { asset_type: assetId, offshore: !!d0.offshore, capacity_mw: num(i.capacity_mw), tip_height_m: num(i.tip_height_m), area_km2: d0.area_km2 ?? null };
-    const asset = chooseAsset(tb, { ...site, planned, countries: d0.countries || [] });
-    const said = readDistances(distancesFromInputs(i), { catalogue: catalogue() });
-    return { d0, assetId, planned, site, asset, said };
+    return { d0, ...WORKFLOWS.screen.setup(ctx(tb), { i, d0 }) };
   };
-  const studySetup = (entry, i) => ({
-    asset: { id: null, label: entry.label.toLowerCase(), row: false, setting: "onshore", scale: entry.scale || "local", footprint_km: 0.1, extends: [],
-      scale_why: `the ${entry.label.toLowerCase()} looks at records on and close to the site, so each check uses its site-scale reach` },
-    said: readDistances(distancesFromInputs(i), { catalogue: catalogue() }),
-  });
+  const studySetup = (entry, i) => WORKFLOWS.study.setup(ctx(), { entry, i });
   const budgetSetup = async (entry, sk, place, i, d0) => {
-    const rules = budgetRules(sk);
-    // The person's distances here are protection distances: a deduction's buffer, never how far anything looks.
-    const said = readDistances(distancesFromInputs(i), { catalogue: catalogue(), deductions: rules.deductions, budget: true });
-    // Protection distances from the asset table where a source gives one for this place (package D), by country
-    // and, in the UK, nation on real outlines; otherwise the skill's first cuts. The person's own beat both.
-    const tb = tableNow();
-    const where = { countries: d0.countries || [], areas: (d0.countries || []).includes("United Kingdom") ? await ukAreasNear(host.ref, place.feature, d0, 0) : {} };
-    const plan = resolveDeductions(rules, { ...i, buffers: said.protection.map((p) => ({ id: p.id, buffer_m: p.buffer_m })) }, { protection: tb?.protection, where });
-    for (const p of said.protection) { const d = plan.deductions.find((x) => x.id === p.id); p.line = d?.changed ? `${p.label}: ${d.changed}` : `${p.label}: ${p.buffer_m} m (doesn't apply to a ${plan.asset_label})`; }
-    const reachKm = Math.max(0.05, ...[...reachByCheck(plan.deductions).values()]);
-    const asset = { id: plan.asset_type, label: plan.asset_label, row: true, setting: "onshore", scale: "local", footprint_km: 0.1, extends: [],
-      scale_why: `each check looks only as far as its largest buffer for ${/^general/.test(plan.asset_label) ? "a general site" : `a ${plan.asset_label}`}: a feature further out can't touch the site` };
-    const KIND_LABEL = { hard: "Can't build", buffer: "Keep clear", avoid: "Avoided by default", soft: "Soft constraints" };
-    const groups = Object.entries(KIND_LABEL).map(([k, l]) => ({ id: k, label: l, checks: [...new Set(plan.deductions.filter((d) => d.kind === k).flatMap((d) => d.checks))] })).filter((g) => g.checks.length);
-    const studyEntry = { ...entry, groups, budget: plan, full_study_adds: [] };
-    return { said, plan, reachKm, asset, studyEntry };
+    const b = await WORKFLOWS.budget.setup(ctx(), { entry, sk, place, i, d0 });
+    return { said: b.said, plan: b.plan, reachKm: b.reachKm, asset: b.asset, studyEntry: b.entry };
   };
   return {
     runs,
@@ -230,7 +207,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       await offer(record, atlas || host.atlas);
       runs.set(id, record);
       onRun(record, place);
-      return headline(record);
+      return WORKFLOWS.screen.headline(record);
     },
     // A study (the profile's skills_offered entry: the contamination desk study) on a place on land: only its checks,
     // at its own distances, then one judgement. It shares the run numbering, card, report and share link.
@@ -259,7 +236,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       await offer(record);
       runs.set(id, record);
       onRun(record, place);
-      return headline(record);
+      return WORKFLOWS.study.headline(record);
     },
     // The developable area (25 Nov): an area budget on an outline, from the skill's rules for the asset type and the
     // person's own changes. Its checks run as a study's do; then the area_budget tool, and no model call.
@@ -284,7 +261,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       linkPrevious(record, place, i, entry.id);
       runs.set(id, record);
       onRun(record, place);
-      return budgetHeadline(record);
+      return WORKFLOWS.budget.headline(record);
     },
     getRun(id) {
       const rec = runs.get(String(id || "").trim().toUpperCase()) || [...runs.values()].at(-1);
@@ -301,7 +278,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         const read = (byId.get(e.check)?.sources || []).filter((x) => x.state !== "not_checked");
         return read.length === 1 ? J.layerKey(read[0]) : null;
       };
-      if (r.budget) return { ...budgetHeadline(rec), rows: [...r.budget.rows, ...r.budget.soft].map((x) => ({ label: x.label, kind: x.kind, state: x.state, ha: x.ha, buffer_m: x.buffer_m, reason: x.reason, ...(x.why ? { why: x.why } : {}) })),
+      if (r.budget) return { ...WORKFLOWS.budget.headline(rec), rows: [...r.budget.rows, ...r.budget.soft].map((x) => ({ label: x.label, kind: x.kind, state: x.state, ha: x.ha, buffer_m: x.buffer_m, reason: x.reason, ...(x.why ? { why: x.why } : {}) })),
         ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this run is out of date: the site was edited after it)` } : {}) };
       return {
         run: r.id, site: r.site.name, ...(CC.experimentalLine(r.config) ? { experimental: CC.experimentalLine(r.config) } : {}), scope: r.extent === "inside" ? "inside the area only" : "the site and its surroundings", asset: r.site.asset_label, stage: r.site.stage, distances: runDistancesLine(r), ...(r.reach?.changes?.length ? { your_changes: r.reach.changes.map((c) => c.line) } : {}), assessed_within_km: r.assessed_within_km,
@@ -348,7 +325,7 @@ export async function ukAreasNear(ref, feature, describe, reachMax) {
 
 // The furthest any check could look in a run, before it's planned: for the page's progress line.
 export function furthestFor(catalogue, asset, said, study = null, { practice = null, countries = [] } = {}) {
-  const only = study ? new Set(study.groups.flatMap((g) => g.checks)) : null;
+  const only = workflowOf(study).checksFor(study);
   const m = resolveReaches(catalogue || {}, { scale: asset.scale, asset, search: said?.search || [], practice, countries });
   return Math.min(MAX_KM, Math.max(0, ...[...m].filter(([id]) => !only || only.has(id)).map(([, r]) => r.km)));
 }

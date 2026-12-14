@@ -8,7 +8,8 @@
 // its environment in `host`; the core adds its fields to it.
 import { parseSkill } from "./converse.js";
 import { chooseIndustry } from "./industry.js";
-import { createScreening, SCREEN_RULES } from "./ntrrun.js";
+import { SCREEN_RULES } from "./ntrrun.js";
+import { createScreening } from "./run/session.js";
 import { screenConfigSource } from "./screenconfig.js";
 import { PUBLIC_SKILLS, SKILLS_MANIFEST, skillMethod } from "./skillref.js";
 import { loadCatalogue } from "./countryconfig.js";

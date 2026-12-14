@@ -24,7 +24,8 @@ globalThis.Date = FixedDate;
 const NOW = () => new Date().toISOString();
 
 const F = await import("./runfakes.mjs");
-const { runScreening, createScreening } = await import("../js/ntrrun.js");
+const { runScreening } = await import("../js/ntrrun.js");
+const { createScreening } = await import("../js/run/session.js");
 const { chooseAsset } = await import("../js/reach.js");
 const { parseSkill } = await import("../js/converse.js");
 const { laeaInverse } = await import("../js/areabudget.js");

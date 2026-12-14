@@ -39,19 +39,13 @@ import { classifyLicence } from "./licence.js";
 // How long a run waits for Tobler's copy of OpenStreetMap (7 Dec; was the 20 s default of js/osmsnapshot.js).
 export const RUN_COPY_WAIT_MS = 45000;
 import { offerFor } from "./bringin.js";
-import { areaBudget, budgetLines } from "./areabudget.js";
-import { budgetRules, resolveDeductions, reachByCheck, classMatches, budgetSummary, netWords } from "./developable.js";
+import { workflowOf } from "./workflows/index.js";
 import { placeRole, coverageIn, whereText, applySearchArea, reword, sameShape, SEARCH_BAND, SEARCH_NOTE } from "./siterole.js";
 import { presentationCrs, presentationLine } from "./presentation.js";
 import { skillReady } from "./skillref.js";
 import * as M from "./measure.js";
 import { boxOf, entityOf, evidenceKey, fetchFilter, keyOf, osmIdOf, partFid, queryOf, sameSpot } from "./run/ids.js";
 import { checkedFrom, notRaisedGap, parseResult, readLookFor, summaryFromResult, traceResult } from "./run/trace.js";
-// Moved to js/run/ (H14, 14 Dec): re-exported so importers are unchanged while the split goes on.
-export { findingId, evidenceKey, osmIdOf, queryOf, entityOf, fetchFilter } from "./run/ids.js";
-export { summaryFromResult, parseResult, readLookFor, traceResult, traceFlags, notRaisedGap } from "./run/trace.js";
-export { evidenceOf, evidenceWithin, nearestByTheme, flagBeyond, sameLines, reassess, headline, budgetHeadline } from "./run/reassess.js";
-export { createScreening } from "./run/session.js";
 
 // The band for a piece of evidence: a wide area the site lies within is "around the site", not "on site".
 export const AROUND = "around the site";
@@ -146,7 +140,7 @@ export function screenPrompt(skill, flagLimit = FLAG_LIMIT) {
 export const isArea = (feature) => /Polygon/.test(feature?.geometry?.type || "");
 
 // The search distances in the analyst's words: each check's reach is on its line; this says where they came from.
-function reachLines(reach) {
+export function reachLines(reach) {
   return [
     `Search distances: ${reachLine(reach)}. The furthest any check looked is ${kmText(reach.furthest_km)}. Each check's line gives its own reach.`,
     reach.asset?.note || null,
@@ -183,46 +177,16 @@ export function firstMessage({ siteName, describe, inputs, reach: rr, footprintN
 // tools, with a host whose only place is the site footprint and whose findings go into the run, not the map.
 export const SCREEN_MAX_TOKENS = 16000;
 
-// A study's prompt, by name: one sealed judgement from the checks, no tools (text in pushpingeo/tobler-skills).
-export function studyPrompt(skill) {
-  return { kind: "study", skill: { name: skill.name, version: skill.version } };
-}
-
-export function studyMessage({ siteName, describe, origin, reach, baseline, searchArea = null, study }) {
-  return [
-    `${study.label} for ${siteName}.`,
-    `Site: ${R.summaryLine(describe)}.`,
-    origin ? `How the site was found: ${origin}.` : null,
-    searchArea ? `This is a search area, not the site's outline: ${searchArea}. Nothing is "on site": a record at distance 0 is "in the search area". Put one line in data_gaps saying the outline wasn't found.` : null,
-    reachLines(reach),
-    `The checks, by topic (found, none found, or not checked with the reason). The card groups them as ${study.groups.map((g) => g.label.toLowerCase()).join(", ")}:\n${baseline}`,
-    study.full_study_adds?.length ? `Not in open records here (the card already lists these as what a full desk study would add, so don't repeat them in data_gaps): ${study.full_study_adds.join("; ")}.` : null,
-  ].filter(Boolean).join("\n");
-}
-
-async function studyTurn({ skill, callClaude, message, onEvent, prompt = null }) {
+// One model turn with no tools, for any workflow's judgement (js/workflows/): its own prompt and message.
+export async function oneTurn({ callClaude, message, onEvent, prompt }) {
   const t0 = Date.now();
   const messages = [{ role: "user", content: message }];
-  const resp = await callClaude({ prompt: prompt || studyPrompt(skill), messages });
+  const resp = await callClaude({ prompt, messages });
   onEvent({ type: "round", round: 0, ms: Date.now() - t0, input_tokens: resp.usage?.input_tokens || 0, output_tokens: resp.usage?.output_tokens || 0, tools: 0 });
   const text = (resp.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
   return { text, usage: { input_tokens: resp.usage?.input_tokens || 0, output_tokens: resp.usage?.output_tokens || 0 }, history: [...messages, { role: "assistant", content: resp.content || [] }], stopReason: resp.stop_reason };
 }
 
-// A study's decision, settled in code: when every source check came back not checked, nothing can be said about
-// linkages, so the decision is insufficient evidence whatever was written.
-export function settleStudy(decision, { study, checks = [] } = {}) {
-  if (!decision) return decision;
-  const sources = new Set(study.groups.find((g) => g.id === "sources")?.checks || []);
-  const ran = checks.filter((c) => sources.has(c.id));
-  if (decision.value !== "insufficient evidence" && ran.length && ran.every((c) => c.state === "not_checked")) {
-    return { ...decision, value: "insufficient evidence", changed: `from ${decision.value}: none of the source records could be checked` };
-  }
-  if (decision.value !== "insufficient evidence" && !ran.length) {
-    return { ...decision, value: "insufficient evidence", changed: `from ${decision.value}: no source records cover this place` };
-  }
-  return decision;
-}
 // Every model call in a screening run asks for the larger reply limit (the conversation keeps the smaller one).
 export const roomy = (callClaude) => (args) => callClaude({ ...args, maxTokens: SCREEN_MAX_TOKENS });
 
@@ -266,7 +230,7 @@ export async function interimRecord(run) {
   return record;
 }
 function announceChecks(run) {
-  if (run.study || run.budget) return;
+  if (!run.workflow.interim) return;
   const held = { ...run };
   let made = null; // made once, however many listeners ask (the page's map, the early gap search)
   try { run.onEvent({ type: "checks_done", record: () => (made ||= interimRecord(held)) }); } catch { /* a preview never stops a run */ }
@@ -430,7 +394,7 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
       throw e;
     }
   };
-  return Object.assign(run, { host, site, inputs, asset, said, skill, study, callClaude, model, runId, onEvent, now, broughtIn,
+  return Object.assign(run, { host, site, inputs, asset, said, skill, study, workflow: workflowOf(study), callClaude, model, runId, onEvent, now, broughtIn,
     started, fp, inside, screenPlace, siteKm2, role, searchArea, searchNote, evidence, capture, idFid, idsSetAside: untrusted, tools, exec, checked, calls, lastOut });
 }
 
@@ -455,13 +419,15 @@ export async function gatherChecks(run, { preview = false } = {}) {
   const scale = asset.scale || "local";
   const edges = LADDER; // every check reports on the one ladder (js/reach.js)
   const sb = turf.bbox(fp.feature);
-  const studyChecks = study ? new Set(study.groups.flatMap((g) => g.checks)) : null;
-  const budgetReach = budget ? reachByCheck(budget.deductions) : null;
+  // Which checks this kind of run keeps (a study its own; a screen every one), and a reach that wins over every other
+  // (a budget's buffers): the run's workflow says (js/workflows/).
+  const studyChecks = run.workflow.checksFor(study);
+  const reachFor = run.workflow.reachFor(run);
   // Each check's reach (package A, 26 Nov): its own default, extended by the asset, overridden by the person; the
   // developable area's buffers win in a budget. The only search distance.
   // The site's country practice comes second, after Tobler's default (step 1b, 6 Dec): keyed by where the site is.
   const countries = describe.countries || [];
-  const reachOpts = { scale, asset, inside, override: budgetReach ? (id) => budgetReach.get(id) : null, practice: config.practice || null, countries };
+  const reachOpts = { scale, asset, inside, override: reachFor, practice: config.practice || null, countries };
   const reaches = resolveReaches(catalogue, { ...reachOpts, search: said.search || [] });
   const defaults = resolveReaches(catalogue, reachOpts);
   const inScope = (id) => !studyChecks || studyChecks.has(id);
@@ -473,7 +439,7 @@ export async function gatherChecks(run, { preview = false } = {}) {
   const plans = K.planChecks(catalogue, { bbox: sb, countries: describe.countries || [], offshore, sea, coast_km: describe.coast_km ?? null, areas }, scale,
     { inside, skill: study?.id || "screen", reaches, practice: practiceIndex(config.practice, countries) })
     .filter((p) => inScope(p.check.id));
-  const reachRec = reachRecord({ asset, scale, plans, reaches, changes: changeLines(said.search || [], plans, defaults), protection: said.protection || [], notUsed: said.not_used || [], inside, budget: !!budget });
+  const reachRec = reachRecord({ asset, scale, plans, reaches, changes: changeLines(said.search || [], plans, defaults), protection: said.protection || [], notUsed: said.not_used || [], inside, budget: run.workflow.kind === "budget" });
   // The furthest any check in this run looks: what's fetched for brought-in layers, the rings and the slider.
   const reach = inside ? 0 : reachRec.furthest_km;
   const runLike = { reach: reachRec };
@@ -559,7 +525,7 @@ export async function fetchBoundaries(run) {
 // Atlas layers and OpenStreetMap, awaited here; the raster values start here and are awaited in settleValues, after
 // the brought-in layers, as before the split.
 export async function fetchLayers(run) {
-  const { host, site, fp, study, plans, results, scale, offshore, describe, inside, checked, capture, lastOut, tools, exec, now, onEvent } = run;
+  const { host, site, fp, plans, results, scale, offshore, describe, inside, checked, capture, lastOut, tools, exec, now, onEvent } = run;
   const toolPlan = (tool) => planFor(plans, results, tool);
   // Atlas layers, each fetched once however many checks use it (JNCC's offshore set serves the SAC, SPA and marine
   // checks), out to the furthest reach any of them needs.
@@ -644,7 +610,7 @@ export async function fetchLayers(run) {
     // constraints screen keeps the quick one (js/gazetteer.js OVERPASS_SPEEDS). After the copy has failed (it has
     // already had its 45 s), Overpass gets the quick wait only: the public servers are a fallback, not a dependable
     // second source (30 Nov to 5 Dec they were down whenever the copy failed), and a study shouldn't wait 100 s.
-    const patient = !!study;
+    const patient = !!run.workflow.patient;
     const got = await osmAnswers({ wants: osmWants, site: fp.feature, accuracy: combinedAccuracy(siteAccuracy(site.origin)), snapshot, timeoutS: patient ? 50 : 25,
       onOverpass: () => onEvent({ type: "tool_start", name: "openstreetmap", input: { kinds, overpass: true, patient } }),
       query: (q, { copyFailed = false } = {}) => overpassQuery(q, host.fetchFn || globalThis.fetch, host.headers || {}, { patient: patient && !copyFailed }), now });
@@ -769,10 +735,10 @@ export function answerLayerChecks(run) {
 
 // Layers the person brought in after an earlier run: fetched again, each to the run's reach. Never in a budget.
 export async function fetchBroughtIn(run) {
-  const { site, budget, broughtIn, reach, tools, exec, lastOut, now, onEvent } = run;
+  const { site, broughtIn, reach, tools, exec, lastOut, now, onEvent } = run;
   // Layers the person brought in after an earlier run: fetched again here, each to the run's reach.
   const brought = [];
-  await Promise.all((budget ? [] : broughtIn).map(async (b) => {
+  await Promise.all((run.workflow.broughtIn ? broughtIn : []).map(async (b) => {
     const id = tools.useDataset({ id: b.atlas_id, title: b.dataset, publisher: b.publisher || "", licence: b.licence_full || b.licence || "", capabilities: ["query"], concepts: [] }, "B");
     const input = { dataset: id, place: site.name, theme: topicOf(b.topic || "context"), within_km: reach, limit: 500 };
     const t0 = Date.now();
@@ -807,7 +773,7 @@ const nameOf = (f) => `${f.fid ? `${f.fid} ` : ""}${plainName(f)}`;
 // Stage 3, trace: the checks' answers in plan order, each tied to its evidence on the map by id, and the lines the
 // analyst will read. No network and no model.
 export function traceChecks(run) {
-  const { site, study, plans, results, evidence, calls, catalogue, scale, searchArea, seaRes, brought, reach, inside } = run;
+  const { site, plans, results, evidence, calls, catalogue, scale, searchArea, seaRes, brought, reach, inside } = run;
   // In plan order (the catalogue's order), only checks that ran or were found wanting: a value check that didn't
   // apply here (no sea within reach, inside only) is left out, as checks that don't apply are.
   const checkResults = plans.map((p) => results.get(p.check.id)).filter(Boolean);
@@ -846,7 +812,7 @@ export function traceChecks(run) {
     }
   }
   // A study's report is by its own groups, not topics, so "topics with no check" is a screen's line only.
-  const noCheck = study ? [] : K.uncheckedTopics(catalogue, checkResults, scale);
+  const noCheck = run.workflow.topicGaps ? K.uncheckedTopics(catalogue, checkResults, scale) : [];
   // The analyst's lines, by topic: each check's answer, with the nearest few by name, and the values' full lines.
   const baselineLines = [`Scale of this screen: ${scale}. Each check looks out to its own reach and reports on one ladder of bands (within the site, 0–100 m, 100–250 m, 250–500 m, 500 m–1 km, 1–2, 2–5, 5–10, 10–20, 20–30, 30–50 km); bands are for reporting, not risk.`];
   for (const g of K.byTopic(catalogue, checkResults)) {
@@ -892,38 +858,18 @@ export function traceChecks(run) {
   return Object.assign(run, { checkResults, noCheck, baselineLines, baselineCalls, summarise, origin });
 }
 
-// Stage 4, judge: the one model call, behind one seam. A budget asks no model; a study and a screen ask once, with
-// no tools, and again for the JSON alone if the write-up was cut off (two tries: from a summary, then the history).
+// Stage 4, judge: the one model call, behind one seam. What a judgement is belongs to the run's workflow
+// (js/workflows/): a budget asks no model; a study and a screen ask once, with no tools. Here, for any of them: if the
+// write-up was cut off, ask again for the JSON alone (two tries: from a summary, then the history).
+const NO_TURN = { text: "", usage: { input_tokens: 0, output_tokens: 0 }, history: [], stopReason: null };
 export async function judge(run) {
   // From here, a feature that arrives again (the analyst's own calls) leaves its evidence row as the checks made it.
   run.checksSettled = true;
-  const { site, inputs, skill, study, budget, callClaude, onEvent, plans, results, layerAnswers, catalogue, fp, describe, reachRec, baselineLines, inside, searchNote, flagLimit, checked, summarise, origin } = run;
-  // An area budget asks no model: the rules are the skill's, the geometry is the area_budget tool's.
-  const budgetOut = budget ? budgetFrom({ budget, plans, results, layerAnswers, keyOf, catalogue, site: fp.feature }) : null;
-  const screenMessage = () => firstMessage({ siteName: site.name, describe, inputs, reach: reachRec, footprintNote: fp.note, origin, baseline: baselineLines.join("\n") || null, inside, searchArea: searchNote });
-  // The analyst switched off in Settings (Rob, 9 Dec): a screen is the checks alone, with no model call. A study and a
-  // budget are unchanged (a study is the analyst's write-up; a budget asks no model anyway).
-  run.analystOff = !study && !budget && typeof run.host?.analyst === "function" && run.host.analyst() === "off";
-  const none = { text: "", usage: { input_tokens: 0, output_tokens: 0 }, history: [], stopReason: null };
-  let res;
-  if (budget || run.analystOff) res = none;
-  else if (study) res = await studyTurn({ skill, study, callClaude, message: studyMessage({ siteName: site.name, describe, origin, reach: reachRec, baseline: baselineLines.join("\n"), searchArea: searchNote, study }), onEvent });
-  else {
-    // A cap reached as the analyst is asked (the visitor's or the day's allowance, or the spending limit; robustness
-    // pass, 9 Dec): the checks are measured already, so the screen ends as checks only and says why, rather than
-    // losing them. Any other failure is thrown as before. A study has no checks-only form: it's thrown too.
-    try { res = await studyTurn({ skill, callClaude, message: screenMessage(), onEvent, prompt: screenPrompt(skill, flagLimit) }); }
-    catch (e) {
-      if (!CAP_CODES.has(e?.code)) throw e;
-      run.analystOff = true;
-      run.analystWhy = String(e.message || "").trim();
-      run.analystCode = e.code;
-      onEvent({ type: "analyst_capped", code: e.code, message: run.analystWhy });
-      res = none;
-    }
-  }
-  let parsed = budgetOut ? { json: { flags: [], data_gaps: [], checked: [] }, summary: budgetSummary(budgetOut.budget) }
-    : run.analystOff ? { json: { flags: [], data_gaps: [], checked: [] }, summary: run.analystWhy ? analystCappedSummary(run.analystWhy) : ANALYST_OFF_SUMMARY } : parseResult(res.text);
+  const { site, inputs, callClaude, fp, describe, reachRec, inside, searchNote, checked, summarise, origin } = run;
+  const j = await run.workflow.judge(run);
+  const res = j.res || NO_TURN;
+  const budgetOut = j.budgetOut || null;
+  let parsed = j.parsed || parseResult(res.text);
   const usage = { ...res.usage };
   let repaired = false;
   const lastMsg = res.history.at(-1);
@@ -940,9 +886,7 @@ export async function judge(run) {
       return { ...m, content: keep.length ? keep : [{ type: "text", text: "…" }] };
     });
     if (history.at(-1)?.role === "user") history.pop();
-    const ASK = study
-      ? "Reply now with only the JSON block, compact: the decision and its reason in one line; at most 6 flags, each with severity and a short next_step, and at most 3 evidence ids each (E-numbers or check ids, as the lines above give them); data_gaps at most 10 short lines; checked as []. Keep any thinking brief."
-      : "Reply now with only the JSON block, compact: at most 6 flags, each with a short next_step and at most 3 evidence ids (E-numbers or check ids, as the lines above give them); data_gaps at most 10 short lines; checked as []. Keep any thinking brief.";
+    const ASK = j.repair.ask;
     // First from a compact summary of what the tools found, not the whole history (Rob's housing screen, 20 Nov: the
     // full history was ~34k tokens and the write-up hit the cap); then, if that fails, from the full history as before.
     const found = checked.filter((c) => c.result === "features" || c.result === "not checked").map(summarise).join("\n");
@@ -954,7 +898,7 @@ export async function judge(run) {
     debug.repairs = [];
     for (const a of attempts) {
       try {
-        const resp = await callClaude({ prompt: study ? studyPrompt(skill) : screenPrompt(skill, flagLimit), messages: a.messages });
+        const resp = await callClaude({ prompt: j.repair.prompt, messages: a.messages });
         usage.input_tokens += resp.usage?.input_tokens || 0; usage.output_tokens += resp.usage?.output_tokens || 0;
         const t2 = (resp.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
         const again = parseResult(t2);
@@ -973,11 +917,12 @@ export async function judge(run) {
 // Stage 5, settle the record: the flags traced to evidence, ordered and worded in code, and the run record every
 // output reads.
 export async function settleRecord(run) {
-  const { host, site, inputs, skill, study, budget, model, runId, now, started, fp, inside, siteKm2, role, searchArea, searchNote, evidence, checked, calls,
+  const { host, site, inputs, skill, model, runId, now, started, fp, inside, siteKm2, role, searchArea, searchNote, evidence, checked, calls,
     describe, offshore, presentationP, config, configUsed, catalogue, flagLimit, scale, reachRec, reach, runLike, layers, mergeShapes, seaVals, elevation, elevSig, brought,
     checkResults, noCheck, baselineCalls, origin, budgetOut, parsed, usage, repaired, debug } = run;
   // A screen is ordered and badged by relevance, set in code (package E, Rob 27 Nov); a study keeps its own order.
-  const byRelevance = !study && !budget;
+  const wf = run.workflow;
+  const byRelevance = !!wf.byRelevance;
   const traced = traceResult(parsed.json?.flags, evidence, runLike, { checks: checkResults, sea: seaVals, relevance: byRelevance ? (catalogue?.topics || []).map((t) => t.id) : null });
   let flags = traced.flags;
   // A summary put together from a repaired result is rebuilt from the traced flags, so its lines carry the place words
@@ -988,22 +933,18 @@ export async function settleRecord(run) {
     parsed.summary = reword(parsed.summary);
   }
   const siteFeature = { type: "Feature", geometry: fp.feature.geometry, properties: { role: "site", name: site.name, run: runId } };
+  // The record's kind-specific fields (its kind, a study's groups, a budget, the decision, the order): the workflow's.
+  const own = wf.settle(run, { checkResults, parsed, flags, budgetOut });
   const presentation_crs = await presentationP;
   return {
     type: "FeatureCollection",
     tobler_run: {
-      schema: RUN_SCHEMA, id: runId, kind: study ? study.id : "ntr-screen", skill: { name: skill.name, version: skill.version }, model,
-      // A study travels with its own groups and labels, so the card, report and share link need no profile.
-      ...(study ? { study: { id: study.id, label: study.label, groups: study.groups.map((g) => ({ id: g.id, label: g.label, checks: g.checks.filter((c) => checkResults.some((r) => r.id === c)) })), full_study_adds: study.full_study_adds || [] } } : {}),
-      ...(budgetOut ? { budget: budgetOut.budget } : {}),
+      schema: RUN_SCHEMA, id: runId, kind: own.kind, skill: { name: skill.name, version: skill.version }, model,
+      ...own.parts,
       industry: host.profile?.()?.id || null,
       screen_config: configRef(config), ...(configUsed?.length ? { config: configUsed } : {}),
-      decision: budget ? null : study
-        ? settleStudy(readDecision(parsed.json?.decision, searchArea ? reword(parsed.json?.decision_why) : parsed.json?.decision_why, study.decisions), { study, checks: checkResults })
-        // A screen has no decision word (Rob, 27 Nov): only "insufficient evidence", set in code, when a topic's
-        // must-checks all came back not checked. Its headline is built from the flags' classes.
-        : settleScreen({ checks: checkResults, topicLabel: (t) => K.topicLabel(catalogue, t) }),
-      ...(byRelevance ? { order: "relevance", headline: { ...headlineOf(flags, checkResults), ...(run.analystOff ? { analyst_off: true, ...(run.analystWhy ? { analyst_capped: run.analystCode === "analyst_timeout" ? "timeout" : true } : {}) } : {}) }, flag_limit: flagLimit } : {}),
+      decision: own.decision,
+      ...own.order,
       ...(run.analystOff ? { analyst: "off", ...(run.analystWhy ? { analyst_why: run.analystWhy } : {}) } : {}),
       started_at: started, finished_at: now(),
       site: {
@@ -1017,7 +958,7 @@ export async function settleRecord(run) {
         ...(describe.towns_source && describe.nearest_places?.[0] ? { nearest_town: { name: describe.nearest_places[0].name, country: describe.nearest_places[0].country, distance_km: describe.nearest_places[0].km, from: "centre", source: describe.towns_source } } : {}),
         asset_type: inputs.asset_type, asset_label: inputs.asset_label, asset_assumed: !!inputs.asset_assumed, ...(inputs.outside_profile ? { outside_profile: inputs.outside_profile } : {}),
         ...(inputs.asset_from ? { asset_from: inputs.asset_from } : {}),
-        stage: study ? (inputs.stage || "") : inputs.stage || "greenfield (assumed)", capacity_mw: inputs.capacity_mw ?? null, tip_height_m: inputs.tip_height_m ?? null,
+        stage: own.stage, capacity_mw: inputs.capacity_mw ?? null, tip_height_m: inputs.tip_height_m ?? null,
       },
       ...(Object.keys(seaVals).length ? { sea: seaVals } : {}),
       ...(elevation ? { elevation: { ...elevation, ...(elevSig ? { significance: elevSig } : {}) } } : {}),
@@ -1032,7 +973,7 @@ export async function settleRecord(run) {
       ...(traced.not_raised.length ? { not_raised: traced.not_raised } : {}),
       ...(brought.length ? { brought_in: brought } : {}),
       model_checked: Array.isArray(parsed.json?.checked) ? parsed.json.checked : [],
-      ...(!study && readLookFor(parsed.json?.look_for).length ? { look_for: readLookFor(parsed.json.look_for) } : {}),
+      ...(own.lookFor && readLookFor(parsed.json?.look_for).length ? { look_for: readLookFor(parsed.json.look_for) } : {}),
       summary: parsed.summary, ...(parsed.json ? {} : { parse_error: "The analyst's result had no readable JSON block, so there are no structured flags. The summary is kept as written." }),
       checks: checkResults, checks_scale: scale, checks_merge_shapes: mergeShapes, checks_version: catalogue.version || null, ...(noCheck.length ? { no_check_topics: noCheck } : {}),
       // Topic names travel with the run, so a share link can show them without the catalogue.
@@ -1041,77 +982,6 @@ export async function settleRecord(run) {
       calls, usage, ...(parsed.json && !repaired ? {} : { debug }), ...(repaired ? { note: "The first result was cut off; the structured result was asked for again from the same evidence." } : {}), assessments: [],
     },
     features: [siteFeature, ...evidence, ...(budgetOut?.features || [])],
-  };
-}
-
-// The area budget from a run's checks: each deduction's features (every piece, after each source's filter and the
-// deduction's classes, within its buffer), then the area_budget tool. A deduction whose checks weren't checked is
-// "not checked", never zero; one with no data here says so. OpenStreetMap relations come only as a centre point, so
-// they're counted apart and left out of the area. Returns the budget for the record and its shapes for the map.
-export function budgetFrom({ budget, plans, results, layerAnswers, keyOf, catalogue, site }) {
-  const topicOfCheck = (id) => catalogue.checks?.find((c) => c.id === id)?.topic || null;
-  const ded = budget.deductions.map((d) => {
-    const base = { id: d.id, label: d.label, kind: d.kind, buffer_m: d.buffer_m, reason: d.reason, topic: topicOfCheck(d.checks[0]), ...(d.distance ? { distance: d.distance } : {}), ...(d.changed ? { changed: d.changed } : {}) };
-    const ps = plans.filter((p) => d.checks.includes(p.check.id));
-    if (!ps.length) return { ...base, state: "not_checked", why: "no data for this place in Tobler yet" };
-    const rs = ps.map((p) => results.get(p.check.id)).filter(Boolean);
-    const answered = rs.filter((r) => r.state !== "not_checked");
-    if (!answered.length) return { ...base, state: "not_checked", why: rs.map((r) => r.why).find(Boolean) || "not checked" };
-    const geometries = [];
-    const sources = [];
-    let count = 0, centreOnly = 0;
-    const km = (d.buffer_m || 0) / 1000;
-    for (const p of ps) {
-      if (results.get(p.check.id)?.state === "not_checked") continue;
-      for (const s of p.sources) {
-        const a = layerAnswers.get(keyOf(s));
-        if (!a || a.not_checked || !a.features) continue;
-        let used = 0;
-        for (const f of a.features) {
-          if (!K.passes(s, f)) continue;
-          if (d.classes && !classMatches(K.classOf(s, f), d.classes)) continue;
-          if (!f.around_site && !(f.distance_km != null && f.distance_km <= km + 1e-6)) continue;
-          for (const piece of [f, ...(Array.isArray(f.pieces) ? f.pieces : [])]) {
-            if (!piece.geometry) continue;
-            // Overpass gives a relation only its centre; Tobler's copy has its whole shape (30 Nov: copy relations
-            // were skipped too, so a loch mapped as a multipolygon took nothing off).
-            if (String(piece.osm || "").startsWith("relation/") && piece.geometry.type === "Point") { centreOnly++; continue; }
-            geometries.push(piece.geometry);
-          }
-          count++; used++;
-        }
-        if (used && a.meta) sources.push({ dataset: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, checked_at: a.meta.checked_at });
-      }
-    }
-    const partly = rs.map((r) => r.partly).filter(Boolean).join("; ");
-    return { ...base, state: count ? "found" : "none", geometries, count, ...(centreOnly ? { centre_only: centreOnly } : {}), ...(partly ? { partly } : {}), source: sources };
-  });
-  for (const n of budget.not_checked || []) ded.push({ id: n.id, label: n.label, kind: n.kind || "soft", state: "not_checked", why: n.why, reason: "" });
-  const b = areaBudget(site, ded);
-  // Carry the extras the tool doesn't know about onto its rows.
-  const extra = new Map(ded.map((d) => [d.id, d]));
-  for (const row of [...b.rows, ...b.soft]) {
-    const d = extra.get(row.id);
-    if (d?.centre_only) row.centre_only = d.centre_only;
-    if (d?.partly) row.partly = d.partly;
-    if (d?.distance) row.distance = d.distance;
-  }
-  const feats = [];
-  const rowOf = new Map([...b.rows, ...b.soft].map((r) => [r.id, r]));
-  for (const [id, g] of Object.entries(b.shapes.taken)) {
-    const r = rowOf.get(id);
-    if (g) feats.push({ type: "Feature", geometry: g, properties: { role: "budget", part: r.kind === "soft" ? "soft" : "taken", deduction: id, label: r.label, kind: r.kind, theme: topicOf(r.topic), ha: r.ha } });
-  }
-  // The net figure's bound (exact, at_most, unknown) is settled here, once, and kept on the record beside net_ha.
-  // When it's unknown nothing is drawn as "net": the shape would be the whole site dressed as an answer.
-  const nw = netWords(b);
-  if (b.shapes.net && nw.map_label) feats.push({ type: "Feature", geometry: b.shapes.net, properties: { role: "budget", part: "net", label: nw.map_label, ha: b.net_ha, net_bound: nw.bound } });
-  const { shapes, ...rest } = b;
-  rest.net_bound = nw.bound;
-  if (nw.open.length) rest.net_open = nw.open;
-  return {
-    budget: { asset_type: budget.asset_type, asset_label: budget.asset_label, asset_assumed: !!budget.asset_assumed, changes: budget.changes || [], ...(budget.notes?.length ? { notes: budget.notes } : {}), ...(budget.unknown?.length ? { unknown: budget.unknown } : {}), ...rest },
-    features: feats,
   };
 }
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { runReply, screenReply, studyReply, budgetReply, finishTurn, heldReply, planLines } from "../js/runreply.js";
 import { runTurn } from "../js/converse.js";
 import * as F from "./fixtures/runreply-records.mjs";
-import { headline, budgetHeadline } from "../js/ntrrun.js";
+import { headline, budgetHeadline } from "../js/run/reassess.js";
 import { runDiff } from "../js/rundiff.js";
 
 let passed = 0;

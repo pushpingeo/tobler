@@ -76,11 +76,16 @@ isn't built.
 - **One core.** `js/core.js` (`loadCore`, `createCore`) builds the screening for the page, the gate and
   `try-requests`; each brings only its own environment. The screen config (`js/screenconfig.js`) is the one versioned
   input that says what a screen checks; every record names it (`screen_config`).
-- **A run is six stages on one run object** (`js/ntrrun.js`; since 14 Dec, H14, its ids, flag tracing, re-assessing and
-  the page's `createScreening` are in `js/run/`, re-exported from `ntrrun.js` while the split goes on): `openRun` → `gatherChecks` → `fetchChecks` →
+- **A run is six stages on one run object** (`js/ntrrun.js`): `openRun` → `gatherChecks` → `fetchChecks` →
   `traceChecks` → `judge` → `settleRecord`. Each reads what it needs from the run and adds what it made, so a stage
   can be run and tested alone. `judge` is the only stage that calls the model. Change a stage; don't add a seventh
-  path through `runScreening`.
+  path through `runScreening`. The run object's fields are listed in `docs/run-object.md`; a new field goes there.
+  Since 14 Dec (H14) its ids, flag tracing, re-assessing and the page's `createScreening` are in `js/run/` (import them
+  from there; `ntrrun.js` no longer re-exports them).
+- **What differs between a screen, a study and a budget is the run's workflow** (`js/workflows/screen.js`, `study.js`,
+  `budget.js`; hooks `setup`, `checksFor`, `reachFor`, `judge`, `settle`, `headline` and a few traits, described in
+  `js/workflows/index.js`). A stage asks `run.workflow`; it never branches on `study` or `budget`. A new kind of run is
+  a new workflow file, not a branch in a stage.
 - **The page is `js/ws/`,** started by `js/workspace.js`. Code that runs on load lives in a file's `init…` function,
   called from `workspace.js` in a fixed order; never at a module's top level (import loops between the parts are
   normal, and a top-level statement would run before its neighbours exist). State that is reassigned and shared is a

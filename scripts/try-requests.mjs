@@ -13,7 +13,7 @@ import { offerSummary } from "../js/bringin.js";
 import { coordinateNote } from "../js/coords.js";
 import { industryNote } from "../js/industry.js";
 import { atlasCall } from "./atlas-client.mjs";
-import { evidenceOf } from "../js/ntrrun.js";
+import { evidenceOf } from "../js/run/reassess.js";
 import { loadCore, createCore, conversationSkillNames } from "../js/core.js";
 import { siteChange, runLines } from "../js/outofdate.js";
 import { firmsCall } from "./firms-client.mjs";

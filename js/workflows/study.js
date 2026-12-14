@@ -1,0 +1,86 @@
+// A study (the profile's skills_offered entry: the contamination desk study, 24 Nov): only its own checks, at its own
+// scale, judged once with no tools; its record keeps its own groups, order and decision.
+// The hooks are described in js/workflows/index.js.
+import { distancesFromInputs, readDistances } from "../reach.js";
+import { oneTurn, reachLines } from "../ntrrun.js";
+import { readDecision } from "../industry.js";
+import { reword } from "../siterole.js";
+import { headline } from "../run/reassess.js";
+import * as R from "../reference.js";
+
+// A study's prompt, by name: one sealed judgement from the checks, no tools (text in pushpingeo/tobler-skills).
+export function studyPrompt(skill) {
+  return { kind: "study", skill: { name: skill.name, version: skill.version } };
+}
+
+export function studyMessage({ siteName, describe, origin, reach, baseline, searchArea = null, study }) {
+  return [
+    `${study.label} for ${siteName}.`,
+    `Site: ${R.summaryLine(describe)}.`,
+    origin ? `How the site was found: ${origin}.` : null,
+    searchArea ? `This is a search area, not the site's outline: ${searchArea}. Nothing is "on site": a record at distance 0 is "in the search area". Put one line in data_gaps saying the outline wasn't found.` : null,
+    reachLines(reach),
+    `The checks, by topic (found, none found, or not checked with the reason). The card groups them as ${study.groups.map((g) => g.label.toLowerCase()).join(", ")}:\n${baseline}`,
+    study.full_study_adds?.length ? `Not in open records here (the card already lists these as what a full desk study would add, so don't repeat them in data_gaps): ${study.full_study_adds.join("; ")}.` : null,
+  ].filter(Boolean).join("\n");
+}
+
+// A study's decision, settled in code: when every source check came back not checked, nothing can be said about
+// linkages, so the decision is insufficient evidence whatever was written.
+export function settleStudy(decision, { study, checks = [] } = {}) {
+  if (!decision) return decision;
+  const sources = new Set(study.groups.find((g) => g.id === "sources")?.checks || []);
+  const ran = checks.filter((c) => sources.has(c.id));
+  if (decision.value !== "insufficient evidence" && ran.length && ran.every((c) => c.state === "not_checked")) {
+    return { ...decision, value: "insufficient evidence", changed: `from ${decision.value}: none of the source records could be checked` };
+  }
+  if (decision.value !== "insufficient evidence" && !ran.length) {
+    return { ...decision, value: "insufficient evidence", changed: `from ${decision.value}: no source records cover this place` };
+  }
+  return decision;
+}
+
+// The check ids a study (or a budget, whose groups are made the same way) runs.
+export const groupChecks = (entry) => new Set(entry.groups.flatMap((g) => g.checks));
+
+// A study travels with its own groups and labels, so the card, report and share link need no profile.
+export const studyPart = (study, checkResults) => ({ study: { id: study.id, label: study.label, groups: study.groups.map((g) => ({ id: g.id, label: g.label, checks: g.checks.filter((c) => checkResults.some((r) => r.id === c)) })), full_study_adds: study.full_study_adds || [] } });
+
+const ASK = "Reply now with only the JSON block, compact: the decision and its reason in one line; at most 6 flags, each with severity and a short next_step, and at most 3 evidence ids each (E-numbers or check ids, as the lines above give them); data_gaps at most 10 short lines; checked as []. Keep any thinking brief.";
+
+export default {
+  kind: "study",
+  byRelevance: false, interim: false, patient: true, topicGaps: false, broughtIn: true,
+
+  // A study has no asset: it runs at its own scale (site scale for the desk study: records on and close to the site
+  // matter most), each check to its own reach, with the person's distances if they gave any.
+  setup({ catalogue }, { entry, i }) {
+    return {
+      entry,
+      asset: { id: null, label: entry.label.toLowerCase(), row: false, setting: "onshore", scale: entry.scale || "local", footprint_km: 0.1, extends: [],
+        scale_why: `the ${entry.label.toLowerCase()} looks at records on and close to the site, so each check uses its site-scale reach` },
+      said: readDistances(distancesFromInputs(i), { catalogue }),
+    };
+  },
+
+  checksFor: groupChecks,
+  reachFor: () => null,
+
+  // One turn with no tools. A study has no checks-only form: a failure is thrown.
+  async judge(run) {
+    const { site, skill, study, callClaude, onEvent, describe, reachRec, baselineLines, searchNote, origin } = run;
+    const message = studyMessage({ siteName: site.name, describe, origin, reach: reachRec, baseline: baselineLines.join("\n"), searchArea: searchNote, study });
+    return { res: await oneTurn({ callClaude, message, onEvent, prompt: studyPrompt(skill) }), repair: { prompt: studyPrompt(skill), ask: ASK } };
+  },
+
+  settle(run, { checkResults, parsed }) {
+    const { study, inputs, searchArea } = run;
+    return {
+      kind: study.id, parts: studyPart(study, checkResults),
+      decision: settleStudy(readDecision(parsed.json?.decision, searchArea ? reword(parsed.json?.decision_why) : parsed.json?.decision_why, study.decisions), { study, checks: checkResults }),
+      order: {}, stage: inputs.stage || "", lookFor: false,
+    };
+  },
+
+  headline,
+};

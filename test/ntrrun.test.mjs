@@ -8,7 +8,11 @@ import * as R from "../js/reference.js";
 import { createPlaceTools } from "../js/placetools.js";
 import { parseSkill } from "../js/converse.js";
 import { chooseAsset, readDistances, runBand, runDistancesLine, ladderBand, runRings } from "../js/reach.js";
-import { answerLayerChecks, evidenceKey, sameLines, runScreening, openRun, gatherChecks, fetchChecks, traceChecks, judge, settleRecord, createScreening, evidenceWithin, nearestByTheme, flagBeyond, reassess, parseResult, traceFlags, traceResult, notRaisedGap, footprintOf, headline, RUN_SCHEMA } from "../js/ntrrun.js";
+import { answerLayerChecks, runScreening, openRun, gatherChecks, fetchChecks, traceChecks, judge, settleRecord, footprintOf, RUN_SCHEMA } from "../js/ntrrun.js";
+import { evidenceKey } from "../js/run/ids.js";
+import { sameLines, evidenceWithin, nearestByTheme, flagBeyond, reassess, headline } from "../js/run/reassess.js";
+import { createScreening } from "../js/run/session.js";
+import { parseResult, traceFlags, traceResult, notRaisedGap } from "../js/run/trace.js";
 import * as G from "../js/geometry.js";
 import { siteChange, rerunInput, runLines, outOfDateText } from "../js/outofdate.js";
 import * as K from "../js/checks.js";
@@ -2000,7 +2004,7 @@ await test("the entity, step 5: one site in three parcels: one count, three pins
 });
 
 await test("the entity, step 4: fromSources keeps the parts a feature absorbs, whichever copy it keeps", async () => {
-  const { entityOf } = await import("../js/ntrrun.js");
+  const { entityOf } = await import("../js/run/ids.js");
   const plan = { check: { id: "t.k", topic: "biodiversity", label: "t.k", answer: "count_by_band", must: false }, reach_km: 5, sources: [] };
   // One id scheme on both layers: a code joins two layers only then (identity rule 2, step 5).
   const a = (id, features, scheme = "s") => ({ source: { atlas_id: id, region: id, code_field: "CODE", ...(scheme ? { id_scheme: scheme } : {}) }, features, meta: { dataset: id, completeness: "complete" }, query: `q:${id}|` });
@@ -2022,7 +2026,7 @@ await test("the entity, step 4: fromSources keeps the parts a feature absorbs, w
 });
 
 await test("the entity, step 4: an entity id is its lowest part, without a layer whose ids were set aside; none from nothing", async () => {
-  const { entityOf } = await import("../js/ntrrun.js");
+  const { entityOf } = await import("../js/run/ids.js");
   assert.equal(entityOf(["osm:water|way/2", "atlas:B|ID=9", "atlas:A|ID=1"]), "e:atlas:A|ID=1");
   assert.equal(entityOf(["atlas:A|ID=1", "atlas:B|ID=9"], new Set(["A"])), "e:atlas:B|ID=9");
   assert.equal(entityOf(["atlas:A|ID=1"], new Set(["A"])), null);

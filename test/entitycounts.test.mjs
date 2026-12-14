@@ -8,7 +8,7 @@ import * as K from "../js/checks.js";
 import * as I from "../js/identity.js";
 import { pickNameFrom } from "../js/atlasfeatures.js";
 import { osmAnswers } from "../js/osmchecks.js";
-import { traceResult } from "../js/ntrrun.js";
+import { traceResult } from "../js/run/trace.js";
 import { LADDER } from "../js/reach.js";
 import { readCatalogue } from "./catalogue.mjs";
 
@@ -200,7 +200,7 @@ await test("Fable's finished-step review: refs, heads, flags, lines and speed", 
   const { flags } = traceResult([{ risk: "x", theme: "biodiversity", evidence: ["E3"] }], ev, { bands: LADDER }, { checks: [check] });
   assert.deepEqual(flags[0].evidence.map((e) => e.fid), ["E1"]);
   assert.deepEqual([...flags[0].fids].sort(), ["E1", "E2", "E3"]);
-  const { sameLines } = await import("../js/ntrrun.js");
+  const { sameLines } = await import("../js/run/reassess.js");
   assert.equal(sameLines(ev.map((f) => ({ ...f.properties, ref: f.properties.fid }))).length, 1);
   // Speed: 1,500 same-named features with boxes, scattered, group in well under a second.
   const many = Array.from({ length: 1500 }, (_, i) => ({ layer: "osm:x", name: "Wind turbine", geometry: pt(i * 0.3), bbox: [i * 0.3 * KM, 52, i * 0.3 * KM, 52] }));

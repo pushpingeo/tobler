@@ -7,7 +7,7 @@ import * as K from "../js/checks.js";
 import * as Imod from "../js/identity.js";
 import { pickNameFrom } from "../js/atlasfeatures.js";
 import { osmAnswers } from "../js/osmchecks.js";
-import { traceResult } from "../js/ntrrun.js";
+import { traceResult } from "../js/run/trace.js";
 import { LADDER } from "../js/reach.js";
 import { readCatalogue } from "./catalogue.mjs";
 const I = { ...Imod };

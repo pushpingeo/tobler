@@ -3,7 +3,7 @@
 import * as F from "../test/fixtures/runreply-records.mjs";
 import { runReply, heldReply, finishTurn } from "../js/runreply.js";
 import { runDiff } from "../js/rundiff.js";
-import { notRaisedGap } from "../js/ntrrun.js";
+import { notRaisedGap } from "../js/run/trace.js";
 import { bringInReply } from "../js/bringin.js";
 
 const withDiff = (rec, old, why = "run again on the same site", siteChanged = null) => {
