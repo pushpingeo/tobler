@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~11:15): the US reads Tobler's OpenStreetMap copy (H2, second half)
+
+- `"us"` joins `osmSnapshotMarkets`. The atlas's US copy (manifest built 13 Dec) holds Texas, northern and southern
+  California, New York, Washington and Maine; Colorado failed that build (`missing`). Its outline decides: a site
+  outside it reads the four manifests and goes to Overpass, as before (`browser-osmcopy`'s outside case: 4 of 4
+  manifests, no range reads).
+- **Changes answers (US only):** live replays, main against the branch (runs 49268658460, 49268662253), Overpass down
+  in both. North-west Houston, inside the copy: 14 of 24 checks unanswered on main, 2 of 24 on the branch, with homes,
+  watercourses and the rest from the copy (data as of 12 Dec). Greeley, Colorado, outside it: the same on both (14 of
+  24, Overpass failed). The UK gate can't see this.
+- **Tested:** `npm test` (100 of 100); `browser-osmcopy` (desktop and phone inside, desktop outside).
+
 ## 14 Dec 2026 (~10:20): place calls time out at 4 s (R9)
 
 - **Rob (14 Dec, R9):** 4 s if the place eval holds (same picks); otherwise keep 10 s.
