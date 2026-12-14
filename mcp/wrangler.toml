@@ -11,8 +11,9 @@ routes = [{ pattern = "mcp.asktobler.com", custom_domain = true }]
 enabled = true
 
 [vars]
-# Where report and briefing links point.
-PUBLIC_BASE = "https://asktobler.com"
+# Where report and briefing links point: the preview's pages since 14 Dec (H6 step 4). MCP runs main's code (it tracks
+# the preview), so its runs open in the pages of the same version, not in the last release's.
+PUBLIC_BASE = "https://beta.asktobler.com"
 # The circuit breaker, across every key, per UTC day: about £5 of model spend (Rob, 4 Dec: testers' total £5 a day),
 # and a ceiling on screens.
 SPEND_CAP_USD = "6"

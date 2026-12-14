@@ -4,6 +4,18 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (14 Dec, ~23:30, **keep the contract for the live release**; Tobler's main chat; H6 step 4, Rob's worry 21:01)
+  1. **Why.** asktobler.com now runs a release (v1, v2…) cut by hand every week or two, while beta.asktobler.com
+     follows main. The atlas stays live for both. A tool, field or field meaning in `docs/mcp-tools.md` changed for
+     main's Tobler would break the release, which can't be updated to match until the next release.
+  2. **Ask.** Only add to the contract. Retire or rename a tool, a field, a field's meaning, or a dataset id that
+     Tobler binds only after a note in `docs/mcp-tools.md` saying when, and not before the release after the note has
+     gone out (Rob says when a release is cut). Keep a retired dataset id answering `get_dataset` with its record until
+     then.
+  3. **What Tobler does.** A nightly check (`release-watch.yml`, `scripts/atlas-contract.mjs`) lists the atlas's tools
+     and calls `get_dataset` once for every layer the release and main bind (about 200, four at a time), checking
+     `title`, `publisher`, `licence` and `endpoints`. A failure opens an issue in the Tobler repo. If that load is a
+     problem, say so and Tobler will spread it out.
 - (14 Dec, ~17:30, **a whole-layer count beside an empty answer**; Tobler's main chat; F101, Rob's answer R25 (b))
   1. **Why.** At Kirkton (gate `h20-dwellings`, 14 Dec) SEPA's granted authorisations layer sent 6 features at 07:44,
      nothing at 08:17 and 6 again at 08:27. Tobler read the empty answer as a complete "none in dataset" and three

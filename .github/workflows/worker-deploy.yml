@@ -1,12 +1,13 @@
 name: Worker deploy
-# Tests and deploys tobler-api (worker/) and its preview, tobler-api-beta (14 Dec, H6), with its secrets from the repo's.
+# Tests and deploys the preview's API, tobler-api-beta (worker/, [env.beta]; 14 Dec, H6), with its secrets from the
+# repo's. tobler-api (asktobler.com's) changes only in a release (release.yml, H6 step 4, 14 Dec), from the release's
+# tags, so a release's page never talks to main's prompts; before that it deployed here too.
 # Staged since 14 Dec (H6 step 3, scripts/staged-deploy.sh): a new version is uploaded with its secrets and takes no
-# traffic; worker/live-check.mjs runs against it (tobler-api-beta by its version's preview address; tobler-api, which
-# implements Durable Objects and has none, at 0% beside the old version, by a version override), and every reply must
-# name the new version. Only then does it serve. A failed check leaves the old version serving; a failed live check
-# after promoting rolls back. The preview goes first; if it fails, the release isn't touched.
+# traffic; worker/live-check.mjs runs against it at 0% beside the old version, by a version override (it has no preview
+# address), and every reply must name the new version. Only then does it serve. A failed check leaves the old version
+# serving; a failed live check after promoting rolls back.
 # Runs when worker/ changes on main, or by hand (run it by hand after a change to pushpingeo/tobler-skills: that's what
-# puts a new skill or prompt live). The private repo is checked out into worker/private and bundled into the Worker.
+# puts a new skill or prompt on the preview; a release puts it on asktobler.com). The private repo is checked out into worker/private and bundled into the Worker.
 on:
   workflow_dispatch:
     inputs:
@@ -35,8 +36,6 @@ jobs:
         run: cd private && npm test
       - name: Local tests (fake upstreams)
         run: npm test
-      # The release and the preview (H6 step 2, 14 Dec; Rob's go): both from main until release.yml (step 4), then the
-      # release only from tags. The preview shares the release's counters and logs (worker/wrangler.toml [env.beta]).
       - name: The secrets file (uploaded with each version)
         env:
           ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
@@ -62,19 +61,6 @@ jobs:
             for i in 1 2 3; do node live-check.mjs --url "${PREVIEW_URL:-https://tobler-api-beta.robdunfey.workers.dev}" --origin https://beta.asktobler.com --version "$VERSION" --override "$OVERRIDE" && exit 0; sleep 20; done; exit 1
           AFTER: |
             for i in 1 2 3; do node live-check.mjs --url https://tobler-api-beta.robdunfey.workers.dev --origin https://beta.asktobler.com --version "$VERSION" --refuses https://asktobler.com && exit 0; sleep 20; done; exit 1
-        run: bash ../scripts/staged-deploy.sh
-      # The release (tobler-api, asktobler.com's pages): from main until release.yml (step 4), then only from tags.
-      - name: The release, staged (tobler-api)
-        env:
-          WORKER: tobler-api
-          ENV_NAME: ""
-          SECRETS: /tmp/secrets.json
-          MESSAGE: "tobler ${{ github.sha }} skills ${{ env.SKILLS_SHA }}"
-          ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
-          CHECK: |
-            for i in 1 2 3; do node live-check.mjs --url https://tobler-api.robdunfey.workers.dev --origin https://asktobler.com --version "$VERSION" --override "$OVERRIDE" && exit 0; sleep 20; done; exit 1
-          AFTER: |
-            for i in 1 2 3; do node live-check.mjs --url https://tobler-api.robdunfey.workers.dev --origin https://asktobler.com --version "$VERSION" && exit 0; sleep 20; done; exit 1
         run: bash ../scripts/staged-deploy.sh
       - name: Remove the secrets file
         if: always()

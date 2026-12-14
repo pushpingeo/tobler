@@ -1,11 +1,10 @@
 name: Web deploy
-# Builds and deploys tobler-web (web/): the site served from Cloudflare (B2, 5 Dec). Runs on every push to main that
-# can change a served file, or by hand. Routed on asktobler.com since 4 Dec 23:27 (Rob's go); the preview,
-# tobler-web-beta on beta.asktobler.com, since 14 Dec (H6).
+# Builds and deploys the preview, tobler-web-beta on beta.asktobler.com (H6, 14 Dec), on every push to main that can
+# change a served file, or by hand. asktobler.com (tobler-web) changes only in a release (release.yml, H6 step 4,
+# 14 Dec); before that it deployed here too.
 # Staged since 14 Dec (H6 step 3, scripts/staged-deploy.sh): each site's new version is uploaded without traffic,
 # scripts/browser-web.mjs runs against the version's own preview address, and only then does it serve; a failed check
 # leaves the old version serving. Then browser-web runs on the live addresses (a failure there rolls back).
-# The preview goes first; if it fails, the release isn't touched.
 on:
   workflow_dispatch:
     inputs:
@@ -51,24 +50,9 @@ jobs:
               for i in 1 2 3; do node ../scripts/browser-web.mjs "$U" /usr/bin/google-chrome && continue 2; sleep 20; done; exit 1
             done
         run: bash ../scripts/staged-deploy.sh
-      # The release (asktobler.com): from main on every push until release.yml (step 4), then only from tags.
-      - name: The release, staged (tobler-web)
-        working-directory: web
-        env:
-          WORKER: tobler-web
-          ENV_NAME: ""
-          NEED_PREVIEW: "yes"
-          MESSAGE: "tobler ${{ github.sha }}"
-          EXPECT_COMMIT: "${{ github.sha }}"
-          CHECK: 'node ../scripts/browser-web.mjs "$PREVIEW_URL" /usr/bin/google-chrome'
-          AFTER: |
-            for U in https://tobler-web.robdunfey.workers.dev https://asktobler.com; do
-              for i in 1 2 3; do node ../scripts/browser-web.mjs "$U" /usr/bin/google-chrome && continue 2; sleep 20; done; exit 1
-            done
-        run: bash ../scripts/staged-deploy.sh
       - name: Headers on the live addresses
         run: |
-          for U in https://tobler-web.robdunfey.workers.dev https://asktobler.com https://tobler-web-beta.robdunfey.workers.dev https://beta.asktobler.com; do
+          for U in https://tobler-web-beta.robdunfey.workers.dev https://beta.asktobler.com; do
             for p in / /report /video /js/voiceworker.js /hosted/osm/uk.json; do
               echo "--- $U$p"; curl -s -o /dev/null -D - "$U$p" | grep -i '^HTTP\|cross-origin\|x-robots' || true
             done

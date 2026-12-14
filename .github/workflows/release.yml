@@ -1,0 +1,143 @@
+name: Release
+# A release of Tobler (H6 step 4, 14 Dec; claude/release-design-2026-12-12.md). By hand only. asktobler.com (tobler-web
+# and tobler-api) changes only here; every push to main goes to the preview, beta.asktobler.com.
+#   A release (v1, v2…): dispatched on main. A hotfix (v1.1…): the fix is made on main first, cherry-picked onto a
+#   release/v1 branch made from the v1 tag, gated there, and dispatched on that branch with skills_ref=v1.
+# What it does:
+#   1. Checks the version: vN only from main, vN.M only from release/vN; the tag is free in both repos.
+#   2. Tests: npm test, the private skills' tests, worker/ and web/ tests.
+#   3. The gate check (scripts/release-gate.mjs): a full replay gate run on these commits, or on earlier ones with nothing
+#      that can change an answer between, with the threshold met and every regression explained in Rob's words.
+#   4. Tags both repos locally (the build reads the tag: every page and run says "vN") and proves it may push them.
+#   5. With dry_run=no: deploys tobler-api from these commits and its skills, then tobler-web, each staged
+#      (scripts/staged-deploy.sh); if the web deploy fails, tobler-api goes back to what it was. Then pushes the tags.
+# Nothing is deployed or tagged with dry_run=yes (the default).
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "v1, v2… from main; v1.1… from release/v1", required: true }
+      gate: { description: "The replay gate run that covers it (its label in tobler-skills eval/replay/runs/)", required: true }
+      skills_ref: { description: "tobler-skills to release: main for a release; the release's tag (e.g. v1) for a hotfix", default: "main" }
+      explained: { description: "Rob's words on any regressions the gate found (empty if none)", default: "" }
+      dry_run: { description: "yes: check everything, deploy and tag nothing", default: "yes" }
+permissions:
+  contents: write
+concurrency: { group: release, cancel-in-progress: false }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
+      CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+      RELEASE_NAME: "${{ github.event.inputs.version }}"
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: tobler-skills at skills_ref (worker/private)
+        uses: actions/checkout@v4
+        with: { repository: pushpingeo/tobler-skills, token: "${{ secrets.TOBLER_SKILLS_TOKEN }}", path: worker/private, ref: "${{ github.event.inputs.skills_ref }}", fetch-depth: 0 }
+      - name: The gate runs (tobler-skills main)
+        uses: actions/checkout@v4
+        with: { repository: pushpingeo/tobler-skills, token: "${{ secrets.TOBLER_SKILLS_TOKEN }}", path: gate-runs, sparse-checkout: eval }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: The version
+        run: |
+          echo "Releasing $RELEASE_NAME from ${GITHUB_REF#refs/heads/} at $(git rev-parse --short HEAD), tobler-skills ${{ github.event.inputs.skills_ref }} at $(git -C worker/private rev-parse --short HEAD)"
+          if [[ "$RELEASE_NAME" =~ ^v([0-9]+)$ ]]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo "A release ($RELEASE_NAME) is cut from main."; exit 1; }
+          elif [[ "$RELEASE_NAME" =~ ^v([0-9]+)\.[0-9]+$ ]]; then
+            [ "$GITHUB_REF" = "refs/heads/release/v${BASH_REMATCH[1]}" ] || { echo "A hotfix ($RELEASE_NAME) is cut from release/v${BASH_REMATCH[1]}."; exit 1; }
+          else echo "\"$RELEASE_NAME\" isn't vN or vN.M"; exit 1; fi
+          for R in . worker/private; do
+            if git -C "$R" ls-remote --exit-code --tags origin "refs/tags/$RELEASE_NAME" >/dev/null; then echo "$RELEASE_NAME is already a tag in $(git -C "$R" remote get-url origin)"; exit 1; fi
+          done
+      - name: Tests
+        run: |
+          npm ci && npm test
+          (cd worker/private && npm test)
+          (cd worker && npm ci && npm test)
+          (cd web && npm ci && npm test)
+      - name: The gate check
+        env:
+          EXPLAINED: "${{ github.event.inputs.explained }}"
+        run: node scripts/release-gate.mjs --run "gate-runs/eval/replay/runs/${{ github.event.inputs.gate }}" --tobler . --skills worker/private --explained "$EXPLAINED"
+      - name: Tag both repos (here only, until the deploys pass)
+        run: |
+          for R in . worker/private; do
+            git -C "$R" config user.name "github-actions[bot]"
+            git -C "$R" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$R" tag -a "$RELEASE_NAME" -m "Tobler $RELEASE_NAME (gate ${{ github.event.inputs.gate }})"
+            git -C "$R" push --dry-run origin "refs/tags/$RELEASE_NAME"
+          done
+          echo "The pages will say: $(node scripts/release-of.mjs)"
+          [ "$(node scripts/release-of.mjs)" = "$RELEASE_NAME" ] || { echo "The checkout doesn't read as $RELEASE_NAME"; exit 1; }
+      - name: Stop here (dry run)
+        if: github.event.inputs.dry_run != 'no'
+        run: |
+          { echo "### Dry run: $RELEASE_NAME would be released"
+            echo "- tobler $(git rev-parse --short HEAD), tobler-skills $(git -C worker/private rev-parse --short HEAD)"
+            echo "- gate ${{ github.event.inputs.gate }}: covered"
+            echo "- both tags can be pushed"; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The secrets file
+        if: github.event.inputs.dry_run == 'no'
+        env:
+          ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
+          ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
+          FIRMS_MAP_KEY: "${{ secrets.FIRMS_MAP_KEY }}"
+          HISTORICAL_MAPS_API_KEY: "${{ secrets.HISTORICAL_MAPS_API_KEY }}"
+        run: |
+          umask 077
+          jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, ATLAS_MCP_KEY: env.ATLAS_MCP_KEY, FIRMS_MAP_KEY: env.FIRMS_MAP_KEY, HISTORICAL_MAPS_API_KEY: env.HISTORICAL_MAPS_API_KEY} | with_entries(select(.value != ""))' > /tmp/secrets.json
+          cd worker && echo "API_BEFORE=$(npx wrangler deployments status --json | jq -r '[.versions[] | select(.percentage == 100) | .version_id][0] // empty')" >> "$GITHUB_ENV"
+      - name: tobler-api, staged
+        id: api
+        if: github.event.inputs.dry_run == 'no'
+        working-directory: worker
+        env:
+          WORKER: tobler-api
+          ENV_NAME: ""
+          SECRETS: /tmp/secrets.json
+          MESSAGE: "Tobler ${{ github.event.inputs.version }}: tobler ${{ github.sha }}"
+          ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
+          CHECK: |
+            for i in 1 2 3; do node live-check.mjs --url https://tobler-api.robdunfey.workers.dev --origin https://asktobler.com --version "$VERSION" --override "$OVERRIDE" && exit 0; sleep 20; done; exit 1
+          AFTER: |
+            for i in 1 2 3; do node live-check.mjs --url https://tobler-api.robdunfey.workers.dev --origin https://asktobler.com --version "$VERSION" && exit 0; sleep 20; done; exit 1
+        run: bash ../scripts/staged-deploy.sh
+      - name: tobler-web, staged
+        id: web
+        if: github.event.inputs.dry_run == 'no'
+        working-directory: web
+        env:
+          WORKER: tobler-web
+          ENV_NAME: ""
+          NEED_PREVIEW: "yes"
+          MESSAGE: "Tobler ${{ github.event.inputs.version }}: tobler ${{ github.sha }}"
+          EXPECT_RELEASE: "${{ github.event.inputs.version }}"
+          CHECK: 'node ../scripts/browser-web.mjs "$PREVIEW_URL" /usr/bin/google-chrome'
+          AFTER: |
+            for U in https://tobler-web.robdunfey.workers.dev https://asktobler.com; do
+              for i in 1 2 3; do node ../scripts/browser-web.mjs "$U" /usr/bin/google-chrome && continue 2; sleep 20; done; exit 1
+            done
+        run: |
+          node build.mjs
+          bash ../scripts/staged-deploy.sh
+      # The page and the API go together: a release page never talks to another release's prompts.
+      - name: tobler-api back to what it was (the web deploy failed)
+        if: failure() && steps.api.outcome == 'success' && env.API_BEFORE != ''
+        working-directory: worker
+        run: |
+          npx wrangler rollback "$API_BEFORE" --yes --message "release $RELEASE_NAME, tobler-web failed its check"
+      - name: Push the tags
+        if: github.event.inputs.dry_run == 'no'
+        run: |
+          for R in . worker/private; do git -C "$R" push origin "refs/tags/$RELEASE_NAME"; done
+          { echo "### Released $RELEASE_NAME"
+            echo "- asktobler.com and tobler-api: tobler $(git rev-parse --short HEAD), tobler-skills $(git -C worker/private rev-parse --short HEAD)"
+            echo "- gate ${{ github.event.inputs.gate }}"
+            echo "- tell the atlas chat: $RELEASE_NAME is live, so the atlas contract it reads must hold until the next release"; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Remove the secrets file
+        if: always()
+        run: rm -f /tmp/secrets.json

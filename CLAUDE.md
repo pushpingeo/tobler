@@ -286,18 +286,28 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 - **Release and preview (H6, 14 Dec):** asktobler.com is `tobler-web` and `tobler-api`; beta.asktobler.com is
   `tobler-web-beta` and `tobler-api-beta` (`[env.beta]` in `web/wrangler.toml` and `worker/wrangler.toml`; the
   preview shares the release's counters, session logs and stored runs; `js/config.js` `apiFor` picks the API by host).
-  Both deploy on every push until `release.yml` exists (step 4 of `claude/release-design-2026-12-12.md`). MCP tracks
-  the preview. Every run record says which version made it (`release`, `js/release.js`). **Deploys are staged** (step 3,
-  14 Dec; `scripts/staged-deploy.sh`): a version is uploaded with no traffic and its secrets, checked, then promoted;
-  a failed check leaves the old version serving, a failed live check after promoting rolls back. tobler-web and
-  tobler-web-beta are checked by `browser-web` at the version's preview address (`isWebHost` in `js/config.js` knows
-  those); tobler-api-beta by `worker/live-check.mjs` at its preview address; tobler-api (Durable Objects, no preview
-  address) at 0% beside the old version, by a version override; every API reply names its version (`x-tobler-version`).
-  A new Durable Object class can't go up as a version: that deploy fails and needs a plain `wrangler deploy` by hand.
-  MCP deploys then checks, and a failed check redeploys the commit that served before (`mcp-deploy.yml`). Each deploy
-  workflow takes `fail_check=yes` by hand to show the failure path.
+  **A push to main reaches the preview only** (web-deploy, worker-deploy; MCP tracks the preview and links to its
+  pages). **asktobler.com changes only through `release.yml`** (by hand, Rob's yes): it checks the version (vN from
+  main, vN.M from `release/vN`), runs every test, refuses a commit without a covering replay gate run
+  (`scripts/release-gate.mjs`: a full gate on these commits, or earlier ones with no change since in `js/`,
+  `catalogue/`, `data/`, `skills/` or tobler-skills' `skills/`, `src/`; regressions only with Rob's words), tags both
+  repos, deploys tobler-api then tobler-web from the tags, and pushes the tags. `dry_run=yes` (the default) does
+  everything but deploy and tag. **A hotfix:** fix on main first; `git checkout -b release/v1 v1`, cherry-pick the fix,
+  push the branch; gate it (`replay-gate.yml` with `tobler_ref=release/v1`, `skills_ref=v1`); dispatch `release.yml` on
+  `release/v1` with `version=v1.1`, `skills_ref=v1`. Every run record says which version made it (`release`,
+  `js/release.js`). **Nightly** (`release-watch.yml`): the atlas contract (`scripts/atlas-contract.mjs`) for the
+  release asktobler.com serves and for main, plus browser-web and the API check on asktobler.com; a failure opens an
+  issue. **Deploys are staged** (step 3; `scripts/staged-deploy.sh`): a version is uploaded with no traffic and its
+  secrets, checked, then promoted; a failed check leaves the old version serving, a failed live check after promoting
+  rolls back. tobler-web and tobler-web-beta are checked by `browser-web` at the version's preview address
+  (`isWebHost` in `js/config.js` knows those). Both APIs have no preview address (Durable Objects; tobler-api-beta by its
+  bindings to tobler-api's) and are checked at 0% beside the old version, by a version override, with
+  `worker/live-check.mjs`; every API reply names its version (`x-tobler-version`). A new Durable Object class can't go
+  up as a version: that deploy fails and needs a plain `wrangler deploy` by hand. MCP deploys then checks, and a failed
+  check redeploys the commit that served before (`mcp-deploy.yml`). Each deploy workflow takes `fail_check=yes` by
+  hand to show the failure path.
 - **Pushing:** fetch and rebase first (several chats push to main); `git -c push.negotiate=true push origin
-  HEAD:main`. On a conflict in `index.html` or `report.html` take main's and re-run `node scripts/stamp.mjs`. (Test files
+  HEAD:main`. A push lands on beta.asktobler.com, not asktobler.com (above); say "on the preview" when reporting it. On a conflict in `index.html` or `report.html` take main's and re-run `node scripts/stamp.mjs`. (Test files
   aren't listed in `package.json` any more, so its test line no longer conflicts.) Bring a clone up to date with `git merge --ff-only
   origin/main`. If the session's safety check refuses a push to main, don't work round it: push a branch and tell
   Rob. Rerun tests and browser checks after every rebase.

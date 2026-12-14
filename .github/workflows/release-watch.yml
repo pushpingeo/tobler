@@ -1,0 +1,74 @@
+name: Release watch
+# Every night (H6 step 4, 14 Dec; Rob's worry: an atlas change that breaks the release): the release asktobler.com
+# serves, read from its own pages, is checked against the live world it depends on.
+#   - The atlas contract (scripts/atlas-contract.mjs) for the release's checkout and for main: the tools Tobler calls
+#     are listed, and every layer each one binds still resolves with the fields Tobler reads.
+#   - asktobler.com: browser-web, which must find the release it expects; tobler-api: worker/live-check.mjs (one
+#     5-token Claude call).
+# A failure opens an issue here (or comments on the open one), so it reaches Rob by email the next morning.
+on:
+  schedule:
+    - cron: '41 3 * * *'   # 03:41 UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: { group: release-watch, cancel-in-progress: false }
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Which release asktobler.com serves
+        run: |
+          R=$(curl -s https://asktobler.com/ | grep -oE '<meta name="tobler-release" content="[^"]*"' | sed 's/.*content="//; s/"$//')
+          echo "asktobler.com serves: ${R:-(no release tag)}"
+          echo "SERVED=$R" >> "$GITHUB_ENV"
+          case "$R" in
+            v[0-9]*) REF="$R";;
+            "preview "*) REF="${R##* }";;
+            *) REF="";;
+          esac
+          [ -n "$REF" ] && git worktree add /tmp/release "$REF" && echo "RELEASE_ROOT=/tmp/release" >> "$GITHUB_ENV" || echo "Couldn't check out what it serves ($R)."
+      - name: The atlas contract, for the release
+        id: release_contract
+        continue-on-error: true
+        env: { ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}" }
+        run: |
+          [ -n "$RELEASE_ROOT" ] || { echo "No checkout of the release"; exit 1; }
+          node scripts/atlas-contract.mjs --root "$RELEASE_ROOT"
+      - name: The atlas contract, for main (the preview)
+        id: main_contract
+        continue-on-error: true
+        env: { ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}" }
+        run: node scripts/atlas-contract.mjs
+      - name: asktobler.com
+        id: site
+        continue-on-error: true
+        env: { EXPECT_RELEASE: "${{ env.SERVED }}" }
+        run: |
+          for i in 1 2; do node scripts/browser-web.mjs https://asktobler.com /usr/bin/google-chrome && exit 0; sleep 30; done; exit 1
+      - name: tobler-api
+        id: api
+        continue-on-error: true
+        env: { ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}" }
+        run: |
+          V=$(curl -s https://tobler-api.robdunfey.workers.dev/health | jq -r '.version.id // empty')
+          node worker/live-check.mjs --url https://tobler-api.robdunfey.workers.dev --origin https://asktobler.com --version "${V:-unknown}"
+      - name: Tell Rob (an issue)
+        if: steps.release_contract.outcome == 'failure' || steps.main_contract.outcome == 'failure' || steps.site.outcome == 'failure' || steps.api.outcome == 'failure'
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          FAILED: "${{ steps.release_contract.outcome == 'failure' && 'the atlas contract for the release; ' || '' }}${{ steps.main_contract.outcome == 'failure' && 'the atlas contract for main; ' || '' }}${{ steps.site.outcome == 'failure' && 'asktobler.com; ' || '' }}${{ steps.api.outcome == 'failure' && 'tobler-api; ' || '' }}"
+        run: |
+          RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          BODY="$(date -u +%F): the release watch failed for ${SERVED:-asktobler.com}: ${FAILED%; }. Log: $RUN"
+          N=$(gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" --jq '[.[] | select(.title | startswith("Release watch:"))][0].number // empty')
+          if [ -n "$N" ]; then gh api "repos/${{ github.repository }}/issues/$N/comments" -f body="$BODY" >/dev/null; echo "Commented on #$N"
+          else gh api "repos/${{ github.repository }}/issues" -f title="Release watch: ${SERVED:-asktobler.com} failed a nightly check" -f body="$BODY" --jq '"Opened #\(.number)"'; fi
+          exit 1

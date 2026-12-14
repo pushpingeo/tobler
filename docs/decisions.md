@@ -4,6 +4,36 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~23:30): H6 step 4, releases (Rob's go 21:02: "proceed"; v1 not cut, that's his yes)
+
+- **A push reaches the preview only.** web-deploy and worker-deploy deploy tobler-web-beta and tobler-api-beta;
+  asktobler.com (tobler-web, tobler-api) changes only through `release.yml`. Until v1 is cut, asktobler.com stays on
+  the last commit deployed before this change. MCP tracks the preview (Rob, 12 Dec) and now links to its pages
+  (`PUBLIC_BASE` = beta.asktobler.com), so a run made by main's code opens in main's pages.
+- **`release.yml`** (by hand; `dry_run=yes` by default): vN only from main, vN.M only from `release/vN`; the tag free
+  in both repos; every test (root, tobler-skills, worker/, web/); the gate check; both repos tagged here first (so
+  the build reads "vN") and a `git push --dry-run` of each tag proves the tokens may push; then tobler-api and
+  tobler-web from these commits, each staged; if tobler-web fails, tobler-api is rolled back to what it was (a
+  release's page never talks to another release's prompts); then the tags are pushed. **Judgement call:** tags are
+  pushed last, so a release whose deploy failed leaves no tag to clash with a retry.
+- **The gate check** (`scripts/release-gate.mjs`, `test/release-gate.test.mjs` on throwaway repos): a full, live gate
+  run (not report-only, all sites, clean checkouts), threshold met, no site that didn't run, regressions only with
+  Rob's words (`explained`, which go in the tag's run log); its gated commits (`commits.json`, written by
+  `scripts/replay-gate.mjs` since today) must be the ones tagged or earlier on their line, with nothing between them in
+  tobler's `js/`, `catalogue/`, `data/`, `skills/` or tobler-skills' `skills/`, `src/`. **Judgement call:** those
+  paths are the ones CLAUDE.md says need the gate; a change to `worker/` (limits, routes) or a workflow doesn't.
+- **Hotfix lane:** fix on main, cherry-pick onto `release/v1` (from the tag), gate that branch with the release's own
+  skills (`replay-gate.yml` gained `skills_ref`, tobler-skills `6de8bc2`: it reads the skills from that tag and copies
+  only the run's folder back, so main's baseline isn't moved), then `release.yml` on the branch with `skills_ref=v1`.
+- **The nightly watch** (`release-watch.yml`, 03:41 UTC; Rob's worry about the atlas breaking a release): the atlas
+  contract (`scripts/atlas-contract.mjs`: the four tools tobler-api lets a page call are listed, and every layer the
+  checkout binds, about 200, resolves with title, publisher, licence and endpoints) for what asktobler.com serves
+  (read from its own pages) and for main; browser-web on asktobler.com, expecting that release; the API check. A
+  failure opens an issue here, or comments on the open one. The atlas side (only add; retire nothing a live release
+  reads until the next release) is an ask in `docs/atlas-requests.md` (A9). Cost: one 5-token Claude call a night.
+- **Not built:** a run opened in an older page than made it doesn't yet say so (design's "what's shared"); step 5's
+  help-page line. Both in loose-ends H6.
+
 ## 14 Dec 2026 (~22:30): H6 step 3, staged deploys (nothing serves anyone until it's been checked)
 
 - **One script for every Worker** (`scripts/staged-deploy.sh`, its order held by `test/staged-deploy.test.mjs` against
