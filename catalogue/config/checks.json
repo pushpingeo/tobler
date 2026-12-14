@@ -454,7 +454,37 @@
    "applies": {
     "setting": "land"
    },
-   "caveat": "This isn't a check for homes: farmhouses and cottages often aren't mapped as residential land.",
+   "caveat": "This isn't a check for homes: farmhouses, cottages and homes in mixed-use areas (flats over shops) often aren't mapped as residential land. Nearest dwellings are not checked.",
+   "bound_in": [
+    "world"
+   ]
+  },
+  {
+   "id": "community.dwellings",
+   "topic": "community-health",
+   "label": "Nearest dwellings",
+   "said_as": [
+    "dwellings",
+    "nearest dwellings",
+    "properties"
+   ],
+   "answer": "count_by_band",
+   "reached_by": [
+    "sight",
+    "road"
+   ],
+   "default": {
+    "reach_km": {
+     "local": 0.5,
+     "regional": 2,
+     "global": null
+    },
+    "must": false,
+    "why": "Noise, dust, visual and residential amenity are judged at the nearest dwellings. Tobler has no address or building data yet, so this line says so rather than leave dwellings unmentioned (Rob, 14 Dec 2026)."
+   },
+   "applies": {
+    "setting": "land"
+   },
    "bound_in": [
     "world"
    ]

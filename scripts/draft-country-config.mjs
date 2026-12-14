@@ -239,7 +239,8 @@ for (const [part, cc] of Object.entries(map.countries)) {
     if (["sea", "offshore"].includes(c.applies?.setting)) { rows.push({ check: c.id, ...(cc.checks[c.id] ? { must: !!c.default?.must, state: "sea" } : { state: "sea_not_drafted" }) }); continue; }
     const own = bindings[c.id]?.length ? "layer" : null;
     const wide = [world, eu].some((f) => (f.bindings[c.id] || []).some((l) => wideLineFits(l, cc))) ? "wider layer" : null;
-    const gap = gaps[c.id]?.length ? "gap" : null;
+    // A world or European gap (no layer anywhere yet: nearest dwellings, 14 Dec) is this country's gap too.
+    const gap = gaps[c.id]?.length || [world, eu].some((f) => (f.gaps?.[c.id] || []).some((l) => wideLineFits(l, cc))) ? "gap" : null;
     if (!own && !wide && !gap) fail(`${c.id} applies in ${cc.country} with nothing in map.json, world.json or eu.json: give it a gap or say it's not here`);
     rows.push({ check: c.id, must: !!c.default?.must, state: own ? "layer" : wide ? "wider layer" : "gap", ...(own && gap ? { partly: true } : {}) });
   }

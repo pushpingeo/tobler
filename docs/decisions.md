@@ -4,6 +4,30 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~10:30): "Nearest dwellings: not checked", the city caveat and the "within" line (H20, Rob's R2; F88)
+
+- **Rob (14 Dec, R2):** a "nearest dwellings: not checked" line now; address data (AddressBase, BAG, G-NAF) later,
+  licences first; the city-site caveat and the "within 50 m" report line go with it.
+- **The check:** `community.dwellings`, "Nearest dwellings", count by band, local 500 m / regional 2 km (as residential
+  land), never a must, on land. Its only line is one world gap (`world.json` `gaps`), so every land screen reads
+  "not checked: Tobler has no address data yet, so the residential land line is the closest it has. Address registers
+  (AddressBase, BAG, G-NAF) are to come, licences checked first". Words it answers to: "dwellings", "nearest
+  dwellings", "properties"; not "houses", which stays residential land's, so "houses within 1 km" means what it did.
+  A UK practice row equal to the default (as every UK check has).
+- **A world gap counts as a country's gap:** `scripts/draft-country-config.mjs` and `js/configview.js` now count a
+  world or European gap as the country's gap, as they already counted a wider layer. NL and AU re-drafted: only the
+  dwellings rows changed.
+- **The caveat** on residential land: "farmhouses, cottages and homes in mixed-use areas (flats over shops) often
+  aren't mapped as residential land. Nearest dwellings are not checked."
+- **The report's method** says once why near figures read "within" (`precisionNote` in `js/relation.js`): only when the
+  run holds a feature nearer than its layer's precision and above 0 km.
+- **Side effect, accepted:** after a run, the offer searches the atlas for not-checked checks by label, so "Nearest
+  dwellings" may be searched and an address layer offered; nothing comes in without a yes, with its licence.
+- **Shown:** goldens rewritten (the land screen gains the line; offshore, study and budget don't; elsewhere only the
+  screen config's hash and the caveat). Gate before (`f93-on-site`, main) and after (`h20-dwellings`).
+  `help/constraints-screen.html` and `help/concepts.html` say so; the classic-GIS figure counts 78 checks.
+- **Not tested:** the report's new line in a browser (unit-tested only); a live replay.
+
 ## 14 Dec 2026 (~10:00): the classic-GIS figure redrawn and shown; "we" on the MCP page kept (Tidy; Rob, R13)
 
 - **"We" on the Claude and ChatGPT page:** already so since 9 Dec (the "I" lines became "we", "us" or the passive);

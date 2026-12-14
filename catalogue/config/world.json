@@ -354,5 +354,19 @@
    }
   ]
  },
- "gaps": {}
+ "gaps": {
+  "community.dwellings": [
+   {
+    "id": "world.community.dwellings.world",
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "pending": "Tobler has no address data yet, so the residential land line is the closest it has. Address registers (AddressBase, BAG, G-NAF) are to come, licences checked first"
+   }
+  ]
+ }
 }

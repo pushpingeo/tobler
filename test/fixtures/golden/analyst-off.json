@@ -12,7 +12,7 @@
   "industry": null,
   "screen_config": {
    "id": "default",
-   "version": "13.?.?-74a2658c"
+   "version": "13.?.?-3235c5d8"
   },
   "decision": null,
   "order": "relevance",
@@ -22,8 +22,8 @@
    "direct_names": [],
    "in_range": 0,
    "beyond_range": 0,
-   "checks": 51,
-   "not_checked": 10,
+   "checks": 52,
+   "not_checked": 11,
    "not_checked_must": 0,
    "search_area": false,
    "analyst_off": true
@@ -138,6 +138,13 @@
   "method": "Distances along geodesics on the WGS 84 ellipsoid from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326). A feature that lies only within about 6 m of the site's edge, either side, is reported as along the site boundary (not clear whether on the site), not as on it or next to it: the positional accuracy of the site (2 m, not stated: Tobler's default) and of each layer (5 m where it states none), combined as √(a² + b²) (5.4 m). Layer positions: 12 published in WGS 84 (not checked by Tobler); 32 as the publisher's server converted them (not checked by Tobler).",
   "flags": [],
   "checked": [
+   {
+    "evidence": "community-health",
+    "dataset": "Nearest dwellings (World)",
+    "result": "not checked",
+    "why": "Tobler has no address data yet, so the residential land line is the closest it has. Address registers (AddressBase, BAG, G-NAF) are to come, licences checked first",
+    "check": "community.dwellings"
+   },
    {
     "evidence": "community-health",
     "dataset": "Public rights of way (England and Wales)",
@@ -1754,7 +1761,7 @@
     "scale": "regional",
     "reach_km": 2,
     "why_reach": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
-    "caveat": "This isn't a check for homes: farmhouses and cottages often aren't mapped as residential land.",
+    "caveat": "This isn't a check for homes: farmhouses, cottages and homes in mixed-use areas (flats over shops) often aren't mapped as residential land. Nearest dwellings are not checked.",
     "reached_by": [
      "sight",
      "road"
@@ -1866,6 +1873,35 @@
      }
     ],
     "features": []
+   },
+   {
+    "id": "community.dwellings",
+    "topic": "community-health",
+    "label": "Nearest dwellings",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "regional",
+    "reach_km": 2,
+    "why_reach": "Noise, dust, visual and residential amenity are judged at the nearest dwellings. Tobler has no address or building data yet, so this line says so rather than leave dwellings unmentioned (Rob, 14 Dec 2026).",
+    "reached_by": [
+     "sight",
+     "road"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 2
+     }
+    ],
+    "state": "not_checked",
+    "reason": "pending",
+    "why": "Tobler has no address data yet, so the residential land line is the closest it has. Address registers (AddressBase, BAG, G-NAF) are to come, licences checked first",
+    "source": {
+     "region": "World",
+     "dataset": null,
+     "publisher": null,
+     "licence": null
+    }
    },
    {
     "id": "community.schools",

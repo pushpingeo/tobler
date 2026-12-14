@@ -166,6 +166,20 @@
   },
   {
    "checks": [
+    "community.dwellings"
+   ],
+   "reach_km": {
+    "local": 0.5,
+    "regional": 2,
+    "global": null
+   },
+   "must": false,
+   "why": "Noise, dust, visual and residential amenity are judged at the nearest dwellings. Tobler has no address or building data yet, so this line says so rather than leave dwellings unmentioned (Rob, 14 Dec 2026).",
+   "basis": null,
+   "source": "as written in why (the check's default why); basis not yet classified"
+  },
+  {
+   "checks": [
     "community.schools"
    ],
    "reach_km": {
