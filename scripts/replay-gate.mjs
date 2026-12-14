@@ -10,6 +10,7 @@
 // node scripts/replay-gate.mjs --offline --label=offline                    (plumbing check: every fetch fails and the
 //   model returns an empty result, so every fact should score not_checked or no_check, never missed or found)
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import * as R from "../js/reference.js";
 import { loadCore, createCore } from "../js/core.js";
 import { releaseFromGit } from "./release-of.mjs";
@@ -39,6 +40,15 @@ const reportOnly = !!arg("report-only");
 const scoreOnly = !!arg("score-only");
 const offline = !!arg("offline");
 mkdirSync(OUT, { recursive: true });
+// Which commits were gated (H6 step 4, 14 Dec): release.yml refuses a release unless a gate ran on the commits it tags,
+// or on earlier ones with nothing that can change an answer between (scripts/release-gate.mjs).
+if (!scoreOnly) {
+  const head = (cwd) => { try { return execFileSync("git", ["rev-parse", "HEAD"], { cwd, stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { return null; } };
+  const clean = (cwd) => { try { return !execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd, stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { return false; } };
+  const root = new URL("..", import.meta.url).pathname;
+  writeFileSync(`${OUT}/commits.json`, JSON.stringify({ tobler: head(root), tobler_clean: clean(root), skills: head(PRIVATE_DIR), skills_clean: clean(PRIVATE_DIR),
+    sites: pick || "all", offline, report_only: reportOnly }, null, 1) + "\n");
+}
 
 const UA = { "User-Agent": "tobler-replay-gate/1.0 (+https://github.com/pushpingeo/tobler)" };
 // The checkout's release, written into every run record (H6, 14 Dec).
