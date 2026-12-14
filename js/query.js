@@ -12,7 +12,6 @@
 //   partial   some tiles, pages or regions weren't read;
 //   failed    it didn't answer: the answer's not_checked says why.
 
-import { kmMetric as dist } from "./units.js";
 
 // Why a read failed, in words a person reads (F81, 14 Dec). A fetch stopped by its timer throws the runtime's own
 // sentence ("The operation was aborted due to timeout", "signal timed out"), which reached the not-checked list as is.
@@ -81,19 +80,20 @@ export function completeWithinKm(sampled = []) {
   return ks.every((k) => k != null) ? Math.min(...ks) : null;
 }
 
-// The sources list's word for one get_data reply (js/ntrrun.js checkedFrom): a sample with nothing in reach is "not
+// The sources list's word for one get_data reply (js/run/trace.js checkedFrom): a sample with nothing in reach is "not
 // checked", even when it was whole close in (that distance goes beside it); only a whole answer with nothing is "none".
-export function layerReadResult(out = {}) {
+// The word and why, in code's terms; the sentence a person reads is js/statement.js's (readWhy; H7, 14 Dec 2026).
+export function layerRead(out = {}) {
   if (out.not_checked) return { result: "not checked", why: out.not_checked };
   if (out.within_distance) return { result: "features" };
   // A placeholder for "no data here" in reach (js/datatools.js no_data): what the layer holds elsewhere isn't a none.
-  if (out.no_data_areas?.length) return { result: "not checked", why: `No data from ${[...new Set(out.no_data_areas.map((x) => x.authority || "part of the area"))].join(", ")} in this layer.` };
+  if (out.no_data_areas?.length) return { result: "not checked", because: "no_data", authorities: [...new Set(out.no_data_areas.map((x) => x.authority || "part of the area"))] };
   const k = out.complete_within_km;
-  if (out.wide_failed) return { result: "not checked", ...(k != null ? { complete_within_km: k } : {}),
-    why: k != null ? `None within ${dist(k)} (complete data); beyond that the service didn't answer.` : "The service didn't answer for the full reach, and asked closer in it sent only part, so this isn't a clear none." };
+  // The record keeps complete_within_km; the words get it as none_within_km, the statement's name for it (js/checks.js).
+  const close = k != null ? { complete_within_km: k, none_within_km: k } : {};
+  if (out.wide_failed) return { result: "not checked", because: "wide_failed", ...close };
   if (!out.capped) return { result: "none in dataset" };
-  return { result: "not checked", ...(k != null ? { complete_within_km: k } : {}),
-    why: k != null ? `None within ${dist(k)} (complete data); beyond that only a sample came back.` : `${out.capped} None of what came back is within reach, so this isn't a clear none.` };
+  return { result: "not checked", because: "capped", ...close, ...(k == null ? { capped: String(out.capped) } : {}) };
 }
 
 // A check's completeness from its sources (the data pack's columns, 8 Dec): the worst of the primary queries that

@@ -7,7 +7,8 @@ import * as U from "../units.js";
 import { checkMaps, compareFlags, flagWords, relevanceOf, riskLine } from "../relevance.js";
 import { findingId } from "./ids.js";
 import { nearestOf } from "../statement.js";
-import { layerReadResult, positionsOf } from "../query.js";
+import { positionsOf } from "../query.js";
+import { layerReadResult } from "../statement.js";
 import { relationPart } from "../relation.js";
 import { runBand } from "../reach.js";
 

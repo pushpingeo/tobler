@@ -1,7 +1,8 @@
 // The query: whether an answer was everything, and what a check may say from a sample (the consolidation, 8 Dec;
 // CLAUDE.md invariant 12; fault 77). Run with: npm test
 import assert from "node:assert/strict";
-import { completenessOf, withCompleteness, sampledAnswers, completeWithinKm, layerReadResult } from "../js/query.js";
+import { completenessOf, withCompleteness, sampledAnswers, completeWithinKm } from "../js/query.js";
+import { layerReadResult } from "../js/statement.js";
 import { slimRun } from "../js/share.js";
 import { fromSources, checkLine } from "../js/checks.js";
 

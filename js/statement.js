@@ -9,7 +9,7 @@
 import { bandLabel } from "./reach.js";
 import { dist as uDist, distBoth, localise, shareWords, kmMetric } from "./units.js";
 import { whereWords, distanceWords, isOnSite } from "./relation.js";
-import { checkCompleteness } from "./query.js";
+import { checkCompleteness, layerRead } from "./query.js";
 
 // Why a check wasn't checked, when the check itself doesn't say. "no_check" is for a topic, not a check.
 export const REASONS = {
@@ -352,4 +352,19 @@ export function sameAnswer(a, b) {
   const keys = Object.keys(x).filter((k) => k in y && (x[k] != null) === (y[k] != null));
   if (keys.some((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]))) return line(statementOf(a)) === line(statementOf(b));
   return true;
+}
+
+// The sources list's line for one layer read: the query's word (js/query.js layerRead) with the sentence a person reads
+// (H7, 14 Dec 2026: these words were written in js/query.js). Words unchanged by the move.
+export function readWhy(r = {}) {
+  const k = r.none_within_km;
+  if (r.because === "no_data") return `No data from ${r.authorities.join(", ")} in this layer.`;
+  if (r.because === "wide_failed") return k != null ? `None within ${kmMetric(k)} (complete data); beyond that the service didn't answer.` : "The service didn't answer for the full reach, and asked closer in it sent only part, so this isn't a clear none.";
+  if (r.because === "capped") return k != null ? `None within ${kmMetric(k)} (complete data); beyond that only a sample came back.` : `${r.capped} None of what came back is within reach, so this isn't a clear none.`;
+  return r.why;
+}
+export function layerReadResult(out = {}) {
+  const { because, authorities, capped, none_within_km, ...r } = layerRead(out);
+  const why = readWhy({ because, authorities, capped, none_within_km, ...r });
+  return { ...r, ...(why ? { why } : {}) };
 }

@@ -2,7 +2,7 @@
 // structured result), never inside the conversation. The result is a run record: GeoJSON with provenance, the one
 // source for the card, the map and later exports. No DOM, so the page, the scripts and the tests share it.
 import { nearestOf } from "./statement.js";
-import { withCompleteness, layerReadResult, positionsOf } from "./query.js";
+import { withCompleteness, positionsOf } from "./query.js";
 import * as turf from "./vendor/turf.js";
 import * as R from "./reference.js";
 import { createPlaceTools } from "./placetools.js";
