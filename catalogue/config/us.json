@@ -1092,7 +1092,7 @@
   "bio.us-critical-habitat": [
    {
     "id": "us.bio.us-critical-habitat.usfws",
-    "region": "United States",
+    "region": "USFWS critical habitat on land",
     "pending": "USFWS critical habitat (land and fresh water) isn't in Tobler yet (asked of the atlas, 13 Dec); only NOAA Fisheries' marine and coastal habitat is checked",
     "ask": "USFWS (IPaC)",
     "countries": [
