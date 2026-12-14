@@ -11,7 +11,7 @@ import { distanceNote, netWords } from "../developable.js";
 import { groupGaps, gapSummary, GAP_GROUPS } from "../gaps.js";
 import { checksView, noCheckGap } from "../checks.js";
 import * as U from "../units.js";
-import { whereWords } from "../relation.js";
+import { whereWords, meetsSite } from "../relation.js";
 import { CLASSES as REL, relevanceLine, sourceNote, headlineText, isRelevanceRun, riskLine } from "../relevance.js";
 import { runDistancesLine, sliderSteps, changesLine } from "../reach.js";
 import { DISCLAIMER, DISCLAIMER_SHORT } from "../disclaimer.js";
@@ -674,7 +674,7 @@ function paintReach(entry) {
   // Rows sharing any entity are one line, as the link and re-assess count them (js/lines.js lineKeys).
   const lines = (fs) => ((keys) => new Set(fs.map((f) => keys.get(f.properties))).size)(lineKeys(fs.map((f) => f.properties)));
   const n = lines(found);
-  const on = lines(found.filter((f) => !(f.properties.distance_km > 0)));
+  const on = lines(found.filter((f) => meetsSite(f.properties)));
   const where = km === 0 ? (r.extent === "inside" && entry.area ? (r.site.role === "search_area" ? "inside the search area or touching its edge" : "inside the area or touching its edge") : here) : U.dist(km);
   const line = card.querySelector(".reach-line");
   line.querySelector(".count").textContent = n ? `${n} finding${n === 1 ? "" : "s"}` : "Nothing found";

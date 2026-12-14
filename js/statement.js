@@ -8,7 +8,7 @@
 
 import { bandLabel } from "./reach.js";
 import { dist as uDist, distBoth, localise, shareWords, kmMetric } from "./units.js";
-import { whereWords, distanceWords } from "./relation.js";
+import { whereWords, distanceWords, isOnSite } from "./relation.js";
 import { checkCompleteness } from "./query.js";
 
 // Why a check wasn't checked, when the check itself doesn't say. "no_check" is for a topic, not a check.
@@ -274,7 +274,7 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
     let tail = st.partial ? ` (partial records: ${st.partial})` : "";
     const take = () => { const t = tail; tail = ""; return t; };
     const onBand = st.bands.find((b) => b.from_km == null);
-    if (onBand?.count) onSite.push({ ...base, line: `${floor}${onBand.count} on or crossing the site${onNames(st) || (n && !(n.distance_km > 0) && !n.around ? `, among them ${n.name}` : "")}${take()}` });
+    if (onBand?.count) onSite.push({ ...base, line: `${floor}${onBand.count} on or crossing the site${onNames(st) || (n && isOnSite(n) && !n.around ? `, among them ${n.name}` : "")}${take()}` });
     for (const b of st.bands.filter((x) => x.from_km != null && x.count)) {
       const has = n && n.distance_km > 0 && n.distance_km > b.from_km - 1e-9 && n.distance_km <= b.to_km + 1e-9;
       into(b.from_km, b.to_km, { ...base, line: `${floor}${b.count}${has ? `, nearest ${n.name} ${n.precision_m && n.distance_km * 1000 < n.precision_m ? distanceWords(n, km) : `at ${km(n.distance_km)}`}` : ""}${b.from_km === 0 && st.adjacent ? ` (${st.adjacent} next to the site)` : ""}${take()}`, nearest_km: has ? n.distance_km : b.to_km });

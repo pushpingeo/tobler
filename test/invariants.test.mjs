@@ -225,4 +225,25 @@ await test("I15 one owner for fetched layers: no fetch_features call outside js/
   assert.deepEqual(hits, [], `fetch_features outside js/nativefeatures.js: ${hits.join(", ")}`);
 });
 
+await test("I13 one owner for \"on the site\": only js/relation.js decides it, from a distance or a relation (F93, 14 Dec 2026)", () => {
+  // How a feature sits against the site is js/relation.js's (isOnSite: on it; meetsSite: on it, along its edge or
+  // touching it). Anywhere else, "distance 0" or a copy of the on-site relations answers the question again, and a
+  // feature only touching the edge, or within positional accuracy of it, reads "on site" there and "adjacent" here.
+  // Distances still compared for words or bands ("> 0 ? … away") are display, not this question.
+  const RULES = [
+    [/distance_km\s*(===|==|<=)\s*0(?![\d.])/, "a distance of 0 read as on the site"],
+    [/!\(\s*[\w.?]*distance_km\s*>\s*0\s*\)/, "\"not more than 0 km\" read as on the site"],
+    [/\[\s*["']within["']\s*,\s*["']crosses["']\s*,\s*["']covers["']\s*\]/, "a copy of the on-site relations"],
+    [/relation\s*===?\s*["'](within|crosses|covers)["']/, "an on-site relation tested by name"],
+  ];
+  const breaches = (text) => RULES.filter(([re]) => re.test(text)).map(([, why]) => why);
+  // The checker, proved on broken input first.
+  for (const bad of ["if (f.distance_km === 0) on++;", "x.filter((c) => !(c.distance_km > 0))", "const ON = new Set([\"within\", \"crosses\", \"covers\"]);", "f.relation === \"crosses\""]) assert.ok(breaches(bad).length, `the checker missed: ${bad}`);
+  for (const ok of ["f.distance_km > 0 ? `${km} away` : here", "isOnSite(f)", "c.distance_km <= reach + 1e-9", "x.distance_km === 0.5"]) assert.deepEqual(breaches(ok), [], `the checker flagged: ${ok}`);
+  const code = (f) => read(f).replace(/\/\/.*$/gm, "");
+  const scope = files.filter((f) => /^(js|mcp)\/.*\.(m?js)$/.test(f) && !/\/test\//.test(f) && f !== "js/relation.js");
+  const hits = scope.flatMap((f) => breaches(code(f)).map((why) => `${f}: ${why}`));
+  assert.deepEqual(hits, [], `"on the site" decided outside js/relation.js:\n  ${hits.join("\n  ")}`);
+});
+
 console.log(`${passed} invariant tests passed`);

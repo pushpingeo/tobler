@@ -84,6 +84,36 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   `docs/decisions-archive.md` unchanged.
 - **Tested:** `npm test`; `browser-help` and `browser-checks-view`. Nothing here can change an answer.
 
+## 14 Dec 2026 (~09:30): invariant 13's "on the site", one owner and its tests (H4, F93)
+
+- **The fault (architect, 13 Dec night):** "on the site" was decided outside `js/relation.js` in about ten places,
+  mostly as `distance_km === 0` or `!(distance_km > 0)`, plus two private copies of the on-site relations
+  (`relevance.js`, `joins.js`). The owner says a feature that only touches the edge (adjacent at 0 m), or lies within
+  the two sources' positional accuracy of it (`on_edge`), isn't on the site; those places said it was.
+- **One owner, two answers:** `isOnSite` (counts, "on the site" words) and a new `meetsSite` (on it, along its edge or
+  touching it: the old "distance 0" meaning, kept where taking in anything that meets the site is right).
+- **Moved, same answer (`meetsSite`):** a topic's land-itself map (joins), the pieces whose overlap makes a class
+  share and the coarse and no-relation fallbacks (checks), search-area banding and coverage (ntrrun, map), the place
+  finder's `inside_or_touching` count (datatools), the run card's reach line (which already says "or touching its
+  edge"), and **SSSI Impact Risk Zone membership** (judgement call: a zone the site may be in still applies, the
+  cautious reading). The map's no-relation fallback words use `isOnSite` (same answer there).
+- **Fixed, answer can change (`isOnSite`):** OpenStreetMap rows (a line only touching the edge, or within accuracy
+  of it, no longer counts as on the site when deciding which lines are kept apart); a flag citing a whole check whose
+  nearest feature only touches the edge is "at the edge", not "on the site" (a check with no nearest feature at 0 km,
+  a zone answer, is still on it); a statement's "among them X" no longer names a touching or edge feature among the
+  on-site ones.
+- **Tests:** `invariants.test.mjs` I13 (no `distance_km` 0 test, no copy of the on-site relations, no on-site relation
+  tested by name outside `js/relation.js`, in `js/` and `mcp/`; the checker proved on four broken and four fine
+  lines first). `test/onsite.test.mjs`: six SSSI polygons (deep inside, 0.4 m inside the edge, touching, 2 m, 49 m and
+  51 m out) through `relation.js`, a real run (analyst off), the check's statement ("1 on site … 3 along the site
+  boundary"), and each one's flag class; the check-cited case fails on the old classifier. Goldens unchanged.
+  `help/method.html` gains the rule.
+- **Not done:** the reach half of invariant 13 ("only `js/reach.js` compares with a reach": `distance_km <= reach +
+  1e-9` is in `checks.js` and elsewhere) and number-only words that say "on the site" for 0 km without the relation
+  (`bringin.js` `where`, `ws/runcard.js` `fmtKm`, `relevance.js` `kmText`, `nearestofeach.js`, which already says "on
+  or touching"). `sameSpot`/`sameExtent` (raw-degree "same feature?") are identity's, not this. The property test
+  reaches the statement every output reads, not each output's own page (report, pack, briefing, MCP).
+
 ## 14 Dec 2026 (~08:30): golden records (H13), before the ntrrun.js split
 
 - **What:** `test/golden.test.mjs` runs five whole runs and compares each record, deep, with

@@ -37,6 +37,7 @@ export function hasQueryIds(record) {
 //   layerKey(src)  the key a source is one layer by: its atlas id, else tool and title (tools with no layer of their own);
 //                  in a record without ids, its title, everywhere, as before;
 //   legacy         true when the record has no query ids and these are title joins.
+import { meetsSite } from "./relation.js";
 export function runJoins(record) {
   if (!hasQueryIds(record)) return legacyTitleJoin(record);
   const r = record?.tobler_run || {};
@@ -230,7 +231,6 @@ export function siteOnlyFids(record) {
 // The topics with something of the land itself on the site (Rob, 9 Dec 20:13): a land-itself row (siteOnlyFids) that
 // is within, crosses, covers or touches the site. Such a topic gets its report map and series sheet even with no flag,
 // so the farmland grade is on a map when nothing in land use was flagged. In the order of the run's checks (the card's).
-const ON_SITE = new Set(["within", "crosses", "covers"]);
 export function landItselfTopics(record, topicOf) {
   const only = siteOnlyFids(record);
   const out = [];
@@ -238,7 +238,7 @@ export function landItselfTopics(record, topicOf) {
   for (const f of record.features || []) {
     const p = f.properties || {};
     if (!only.has(p.fid)) continue;
-    if (!(ON_SITE.has(p.relation) || p.distance_km === 0)) continue;
+    if (!meetsSite(p)) continue;
     const t = topicOf(p.theme);
     if (t && !out.includes(t)) out.push(t);
   }

@@ -4,7 +4,7 @@
 // looks out to, and whether its effect needs a pathway (water, the ground, flight) that distance alone doesn't settle.
 // The record keeps values; the words are built at display time, so a units switch is a redraw (lesson 9).
 import { statementOf, line as statementLine, nearestOf } from "./statement.js";
-import { whereWords, distanceWords, heldToPrecision } from "./relation.js";
+import { whereWords, distanceWords, heldToPrecision, isOnSite } from "./relation.js";
 import { placePhraseIn } from "./placewords.js";
 import { dist as unitDist, shareWords } from "./units.js";
 import { runJoins } from "./joins.js";
@@ -28,7 +28,6 @@ export const isDirect = (cls) => DIRECT.has(cls);
 // Receptors reached only this way need a pathway to the site; sight and road don't (distance mostly settles them).
 const PATHWAYS = new Set(["water", "ground", "flight"]);
 const PATHWAY_WORDS = { water: "by water", ground: "through the ground", flight: "by flight" };
-const ON = new Set(["within", "crosses", "covers"]);
 // The fields whereWords reads, so the card can say "crosses the site's edge, 2% of the site" from the record.
 const pickRel = (o = {}) => Object.fromEntries(["site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "on_edge"].filter((k) => o[k] != null).map((k) => [k, o[k]]));
 const cut = (t, n = 80) => (t.length > n ? `${t.slice(0, n - 1).replace(/[\s,;]+\S*$/, "")}…` : t);
@@ -74,8 +73,12 @@ function classifyFor(e, cid, { byCheck = new Map() } = {}) {
   if (e.in_search_area || e.band === SEARCH_BAND) return { ...out, class: "in_search_area" };
   // On the edge within positional accuracy (Rob, 12 Dec 2026): at the edge, never on the site.
   if (e.on_edge || out.on_edge) return { ...out, class: "at_edge" };
-  if (ON.has(e.relation) || (d === 0 && (!e.relation || e.check))) return { ...out, class: "on_site" };
-  if (e.relation === "adjacent") return { ...out, class: "at_edge" };
+  // On the site only as js/relation.js says (F93, 14 Dec). A check cited whole at 0 km is placed by its nearest
+  // feature's relation, so a feature only touching the edge is at the edge, as when it's cited itself; a check with no
+  // nearest feature (a class or zone answer) at 0 km is on the site.
+  const rel = { relation: e.relation || (e.check && d === 0 ? near?.relation : null) || null, distance_km: d };
+  if (isOnSite(rel)) return { ...out, class: "on_site" };
+  if (rel.relation === "adjacent") return { ...out, class: "at_edge" };
   if (d == null || e.band === "around the site") return { ...out, class: "in_range" };
   if (c?.reach_km != null && d > c.reach_km + 1e-9) return { ...out, class: "beyond_range" };
   if (c?.reach_from === "person" && c.reach_default_km != null && d > c.reach_default_km + 1e-9) return { ...out, class: "extended", reach_default_km: c.reach_default_km };
@@ -231,8 +234,7 @@ export const isRelevanceRun = (r) => r?.order === "relevance";
 // evidence, at display time so a units switch is a redraw (lesson 9). Before this the analyst wrote the whole line and
 // said "at the site's edge" for things 80 m to 690 m away (the judgement score, 29 Nov). A flag from before, or from a
 // study, has only "risk", which is shown as it was.
-const ONISH = new Set(["within", "crosses", "covers"]);
-const onish = (e) => ONISH.has(e.relation) || (e.distance_km === 0 && e.relation !== "adjacent"); // touching the edge is not on it
+const onish = isOnSite; // touching the edge, or along it within accuracy, is not on it (js/relation.js)
 // Does the flag cite things in more than one place, or a count? Then the words say "nearest" or "at least one".
 function several(flag) {
   const rel = flag.relevance || {};
