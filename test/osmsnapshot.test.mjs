@@ -209,7 +209,7 @@ await test("several markets: one that can't be read doesn't stop another that co
   assert.equal(got.get("railway").meta.via, "copy");
   // And the configured list names every market the atlas publishes that Tobler reads.
   const { CONFIG } = await import("../js/config.js");
-  assert.deepEqual(CONFIG.osmSnapshotMarkets, ["uk", "nl", "au"]); // au: Rob, 7 Dec
+  assert.deepEqual(CONFIG.osmSnapshotMarkets, ["uk", "nl", "au", "us"]); // au: Rob, 7 Dec; us: H2, 14 Dec
 });
 
 await test("switched off (no base URL): no request, straight to Overpass", async () => {
