@@ -72,14 +72,16 @@ export function newSessionId() {
   try { return crypto.randomUUID(); } catch { return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`; }
 }
 
-// Sends one entry. `enabled` is read at send time, so the switch applies at once.
-export function createLogSharer({ url, enabled, session = newSessionId(), fetchFn = (...a) => fetch(...a) }) {
+// Sends one entry. `enabled` is read at send time, so the switch applies at once. `release` (H6, 14 Dec): the page's
+// version (js/release.js), stored in each entry, so the digest can tell the preview's sessions from the release's
+// (both write to one log store).
+export function createLogSharer({ url, enabled, session = newSessionId(), fetchFn = (...a) => fetch(...a), release = null }) {
   let seq = 0;
   return {
     session,
     share(entry) {
       if (!url || !enabled()) return null;
-      const body = JSON.stringify({ session, seq: seq++, page: globalThis.location?.pathname || "/", log: trimLog(entry) });
+      const body = JSON.stringify({ session, seq: seq++, page: globalThis.location?.pathname || "/", log: release ? { release, ...trimLog(entry) } : trimLog(entry) });
       // keepalive lets a send finish if the tab closes, but only for bodies under 64 KB.
       return fetchFn(url, { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: body.length < 60_000 })
         .then((r) => r.ok).catch(() => false);

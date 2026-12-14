@@ -63,3 +63,55 @@ service = "atlas-mcp"
 [[services]]
 binding = "HISTORIC_MAPS"
 service = "historical-maps-pollution"
+
+# The preview's API (H6 step 2, 14 Dec; Rob's go 20:24): `wrangler deploy --env beta` makes tobler-api-beta, which
+# beta.asktobler.com's pages talk to (js/config.js apiFor). Every push to worker/ deploys it, with tobler-skills' main.
+# It shares tobler-api's counters and session logs (Rob: one daily cap, one log store the digest reads; a visitor's
+# limit counts across both), so it implements no Durable Object of its own: no migrations here.
+# Vars aren't inherited by an environment, so they're repeated; keep them in step with the ones above.
+[env.beta]
+name = "tobler-api-beta"
+
+[env.beta.vars]
+MODEL = "claude-haiku-5-5"
+MAX_TOKENS = "16000"
+# The preview's pages only (beta.asktobler.com, tobler-web-beta), no trailing slash. localhost is for local tests.
+ALLOWED_ORIGINS = "https://beta.asktobler.com,https://tobler-web-beta.robdunfey.workers.dev,http://localhost:8000"
+# B3 (5 Dec): "yes" lets a page that still sends raw system text through while the new page rolls out. "no" since the
+# new page went live: an old page is told to reload; nobody else's prompt is sent with Tobler's key.
+LEGACY_SYSTEM = "no"
+# Claude calls: a conversation turn is a few calls.
+PER_VISITOR_DAILY = "200"
+TOTAL_DAILY = "5000"
+# Atlas calls (no Anthropic cost; one map search can be ~20 calls).
+ATLAS_PER_VISITOR_DAILY = "2000"
+# NASA FIRMS calls (open data; FIRMS allows 5,000 transactions per 10 minutes per key).
+FIRMS_PER_VISITOR_DAILY = "300"
+# Historic map searches (the lab's historical-maps-pollution API; a large site is a few calls).
+HISTORIC_MAPS_PER_VISITOR_DAILY = "500"
+# EPSG registry lookups (open, read-only, cached a week; one transformation search is ~10 calls).
+EPSG_PER_VISITOR_DAILY = "1000"
+# Public ArcGIS REST services read for the page when they block browsers (GET /arcgis; a panel's tiles and clicks).
+ARCGIS_PER_VISITOR_DAILY = "3000"
+# Session logs (POST /logs): "no" stops storing at once; the page keeps working either way.
+LOGS_ENABLED = "yes"
+LOGS_PER_VISITOR_DAILY = "300"
+LOG_RETENTION_DAYS = "90"
+
+[[env.beta.durable_objects.bindings]]
+name = "COUNTER"
+class_name = "Counter"
+script_name = "tobler-api"
+
+[[env.beta.durable_objects.bindings]]
+name = "LOGS"
+class_name = "LogStore"
+script_name = "tobler-api"
+
+[[env.beta.services]]
+binding = "ATLAS"
+service = "atlas-mcp"
+
+[[env.beta.services]]
+binding = "HISTORIC_MAPS"
+service = "historical-maps-pollution"

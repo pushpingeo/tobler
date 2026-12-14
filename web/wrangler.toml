@@ -33,3 +33,23 @@ namespace_id = "5001"
   [ratelimits.simple]
   limit = 20
   period = 60
+
+# The preview (H6 step 2, 14 Dec; Rob's go 20:24): `wrangler deploy --env beta` makes tobler-web-beta on
+# beta.asktobler.com, a Custom Domain (Cloudflare makes its DNS record and certificate). Every push to main deploys it.
+# Until release.yml (step 4) the top level (asktobler.com) still deploys on every push too; then only from tags.
+# Stored runs share the release's bucket. Undoing it: remove this block and the route in the Cloudflare dashboard.
+[env.beta]
+name = "tobler-web-beta"
+routes = [{ pattern = "beta.asktobler.com", custom_domain = true }]
+
+[[env.beta.r2_buckets]]
+binding = "RUNS"
+bucket_name = "tobler-runs"
+
+[[env.beta.ratelimits]]
+name = "RUN_WRITES"
+namespace_id = "5002"
+
+  [env.beta.ratelimits.simple]
+  limit = 20
+  period = 60

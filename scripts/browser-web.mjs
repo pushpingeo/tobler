@@ -9,7 +9,7 @@
 import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 import { encodeRun, slimRun } from "../js/share.js";
-import { WEB_HOSTS } from "../js/config.js";
+import { WEB_HOSTS, apiFor } from "../js/config.js";
 import { runIdOf } from "../js/storedruns.js";
 
 const BASE = (process.argv[2] && !process.argv[2].startsWith("/") ? process.argv[2] : "http://localhost:8787").replace(/\/$/, "");
@@ -39,7 +39,8 @@ for (const p of ["/CLAUDE.md", "/eval/replay/README.md", "/worker/worker.js", "/
 await page.goto(BASE + "/", { waitUntil: "load" });
 await page.waitForSelector("#map canvas, .maplibregl-canvas", { timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(3000);
-const ws = await page.evaluate(async () => ({ isolated: crossOriginIsolated, cfg: (await import("./js/config.js")).CONFIG, canvas: !!document.querySelector(".maplibregl-canvas") }));
+const ws = await page.evaluate(async () => ({ isolated: crossOriginIsolated, cfg: (await import("./js/config.js")).CONFIG, canvas: !!document.querySelector(".maplibregl-canvas"),
+  release: document.querySelector('meta[name="tobler-release"]')?.getAttribute("content") || null }));
 check(ws.canvas, "the workspace draws its map");
 check(!ws.isolated, "the workspace itself isn't isolated (it doesn't need to be)");
 if (onWebHost) {
@@ -47,6 +48,9 @@ if (onWebHost) {
   check(ws.cfg.voiceBase.startsWith(`${BASE}/hosted/voice/`), `the voice comes through /hosted/ (${ws.cfg.voiceBase})`);
 }
 check(errors.length === 0, `the workspace has no page errors (${errors.join(" | ") || "none"})`);
+// Which version it is, and which API it talks to (H6, 14 Dec): the build's tag, and the preview's pages to the preview's API.
+check(ws.cfg.proxyUrl === apiFor(new URL(BASE)), `the page talks to its own API (${ws.cfg.proxyUrl})`);
+check(/^(v\d+(\.\d+)?|preview \d{4}-\d{2}-\d{2} [0-9a-f]{7}|local)$/.test(ws.release || ""), `the page carries its release (${ws.release})`);
 
 // The report: isolated by headers on the first visit, with no reload.
 errors.length = 0;

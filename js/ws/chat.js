@@ -8,6 +8,7 @@ import { lower as lowerLabel } from "../bringin.js";
 import * as SV from "../servicesite.js";
 import { callClaude, LimitReached, STILL_WORKS } from "../claude.js";
 import { CONFIG } from "../config.js";
+import { pageRelease } from "../release.js";
 import * as U from "../units.js";
 import { pickStarts } from "../examples.js";
 import { industryNote } from "../industry.js";
@@ -626,7 +627,7 @@ export function initChat() {
     else if (how === "file") $("site-file").click();
   }));
   window.toblerLog = sessionLog;
-  sharer = createLogSharer({ url: CONFIG.proxyUrl && `${CONFIG.proxyUrl}/logs`, enabled: () => store.get("shareSessions") !== "no" });
+  sharer = createLogSharer({ url: CONFIG.proxyUrl && `${CONFIG.proxyUrl}/logs`, enabled: () => store.get("shareSessions") !== "no", release: pageRelease() });
   window.toblerSharer = sharer; // for tests
   // When what's planned there isn't known yet, the chip asks with quick picks first (no model call); once a place
   // has been screened, it fills the input as before.

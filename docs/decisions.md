@@ -4,6 +4,26 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~21:00): H6 step 2, the preview's Workers (Rob's go, 20:24)
+
+- **beta.asktobler.com:** `tobler-web-beta` (`[env.beta]` in `web/wrangler.toml`, a Custom Domain, the shared
+  `tobler-runs` bucket, its own rate-limit namespace 5002) and `tobler-api-beta` (`[env.beta]` in
+  `worker/wrangler.toml`, the same vars but `ALLOWED_ORIGINS`: the preview's pages only, held in step by
+  `test/wrangler-envs.test.mjs`).
+- **Rob's three choices:** (a) asktobler.com keeps deploying on every push until `release.yml` exists (step 4), so
+  `web-deploy.yml` and `worker-deploy.yml` deploy both; (b) the preview shares tobler-api's counters and session logs
+  (Durable Object bindings to tobler-api's `Counter` and `LogStore`, so one daily cap, one log store, and a visitor's
+  limit counts across both); because tobler-api-beta implements no Durable Object, a version of it can have a preview
+  address in step 3; (c) MCP stays deploy, then check, with a rollback.
+- **Secrets:** `worker-deploy.yml` loads the same four GitHub secrets into tobler-api-beta (`secret bulk --env beta`).
+  No new secret. **Cost:** none on Workers Paid.
+- **Live checks:** `worker-deploy.yml` runs its checks against both APIs, each with its own pages' origin (the log
+  written through the preview is read back through it, from the shared store), and shows the preview refusing
+  asktobler.com's origin. `web-deploy.yml` waits for beta.asktobler.com's certificate, then runs `browser-web` on all
+  four addresses; `browser-web` now also checks the page's release tag and that it talks to its own API.
+- **Session logs carry the page's release** (`js/sharelog.js`, in each entry's `log`), so the digest can tell the
+  preview's sessions from the release's. The digest doesn't use it yet.
+
 ## 14 Dec 2026 (~20:30): H6 step 1 (which version made a run; the page's API by host), and the step 2 check
 
 - **`release` on every run record** (step 1 of `claude/release-design-2026-12-12.md`; R1 answered 14 Dec): "v1" or

@@ -283,6 +283,11 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   `r2-runs-setup.yml`) holds a run's share code under its hash; pages read `?run=<id>` (`js/storedruns.js`,
   `pageCode` in `js/runsource.js`); Copy link stores and copies the short link (`js/copylink.js`). A run with a
   secured service's data is never stored. `browser-web` checks it against `wrangler dev` and the live address.
+- **Release and preview (H6, 14 Dec):** asktobler.com is `tobler-web` and `tobler-api`; beta.asktobler.com is
+  `tobler-web-beta` and `tobler-api-beta` (`[env.beta]` in `web/wrangler.toml` and `worker/wrangler.toml`; the
+  preview shares the release's counters, session logs and stored runs; `js/config.js` `apiFor` picks the API by host).
+  Both deploy on every push until `release.yml` exists (step 4 of `claude/release-design-2026-12-12.md`). MCP tracks
+  the preview. Every run record says which version made it (`release`, `js/release.js`).
 - **Pushing:** fetch and rebase first (several chats push to main); `git -c push.negotiate=true push origin
   HEAD:main`. On a conflict in `index.html` or `report.html` take main's and re-run `node scripts/stamp.mjs`. (Test files
   aren't listed in `package.json` any more, so its test line no longer conflicts.) Bring a clone up to date with `git merge --ff-only

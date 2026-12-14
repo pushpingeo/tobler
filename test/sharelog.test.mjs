@@ -49,6 +49,11 @@ assert.deepEqual(sent.map((s) => [s.body.seq, s.body.log.user]), [[0, "one"], [1
 assert.equal(sent[0].url, "https://w/logs");
 assert.equal(sent[0].body.session, sharer.session);
 assert.equal(sent[0].keepalive, true);
+// Each entry carries the page's release (H6), so the digest can tell the preview's sessions from the release's.
+const tagged = [];
+await createLogSharer({ url: "https://w/logs", enabled: () => true, release: "v1", fetchFn: async (u, o) => { tagged.push(JSON.parse(o.body)); return { ok: true }; } }).share({ user: "x" });
+assert.deepEqual([tagged[0].log.release, tagged[0].log.user], ["v1", "x"]);
+assert.ok(!("release" in sent[0].body.log), "no release given, none sent");
 const failing = createLogSharer({ url: "https://w/logs", enabled: () => true, fetchFn: async () => { throw new Error("offline"); } });
 assert.equal(await failing.share({ user: "x" }), false);
 assert.equal(createLogSharer({ url: "", enabled: () => true }).share({}), null);

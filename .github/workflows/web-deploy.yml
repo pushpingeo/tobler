@@ -1,7 +1,8 @@
 name: Web deploy
 # Builds and deploys tobler-web (web/): the site served from Cloudflare (B2, 5 Dec). Runs on every push to main that
 # can change a served file, or by hand. Then checks the live address with scripts/browser-web.mjs in Chrome.
-# Routed on asktobler.com since 4 Dec 23:27 (Rob's go); both addresses are checked.
+# Routed on asktobler.com since 4 Dec 23:27 (Rob's go); the preview, tobler-web-beta on beta.asktobler.com, since 14 Dec
+# (H6). All four addresses are checked.
 on:
   workflow_dispatch:
   push:
@@ -26,13 +27,18 @@ jobs:
           cd web && npm ci && npm test
       - name: Build and deploy
         working-directory: web
+        # The release (asktobler.com) and the preview (beta.asktobler.com; H6 step 2, 14 Dec, Rob's go): both from main
+        # until release.yml (step 4), then the release only from tags.
         run: |
           node build.mjs
           npx wrangler deploy
+          npx wrangler deploy --env beta
       - name: Check it live
         run: |
           sleep 15
-          for U in https://tobler-web.robdunfey.workers.dev https://asktobler.com; do
+          # beta.asktobler.com is a Custom Domain: its certificate can take a few minutes after the first deploy.
+          for i in $(seq 1 30); do [ "$(curl -s -o /dev/null -w '%{http_code}' https://beta.asktobler.com/)" = 200 ] && break; echo "beta.asktobler.com not answering yet ($i)"; sleep 20; done
+          for U in https://tobler-web.robdunfey.workers.dev https://asktobler.com https://tobler-web-beta.robdunfey.workers.dev https://beta.asktobler.com; do
             for p in / /report /video /js/voiceworker.js /hosted/osm/uk.json; do
               echo "--- $U$p"; curl -s -o /dev/null -D - "$U$p" | grep -i '^HTTP\|cross-origin\|x-robots' || true
             done

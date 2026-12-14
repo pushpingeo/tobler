@@ -1,5 +1,5 @@
 name: Worker deploy
-# Tests and deploys tobler-api (worker/), loads its secrets from the repo's secrets, then checks it live.
+# Tests and deploys tobler-api (worker/) and its preview, tobler-api-beta (14 Dec, H6), loads its secrets from the repo's secrets, then checks it live.
 # Runs when worker/ changes on main, or by hand (run it by hand after a change to pushpingeo/tobler-skills: that's what
 # puts a new skill or prompt live). The private repo is checked out into worker/private and bundled into the Worker.
 on:
@@ -28,8 +28,12 @@ jobs:
         run: cd private && npm test
       - name: Local tests (fake upstreams)
         run: npm test
+      # The release and the preview (H6 step 2, 14 Dec; Rob's go): both from main until release.yml (step 4), then the
+      # release only from tags. The preview shares the release's counters and logs (worker/wrangler.toml [env.beta]).
       - name: Deploy
-        run: npx wrangler deploy
+        run: |
+          npx wrangler deploy
+          npx wrangler deploy --env beta
       - name: Load secrets into the Worker
         env:
           ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
@@ -41,14 +45,17 @@ jobs:
           jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, ATLAS_MCP_KEY: env.ATLAS_MCP_KEY, FIRMS_MAP_KEY: env.FIRMS_MAP_KEY, HISTORICAL_MAPS_API_KEY: env.HISTORICAL_MAPS_API_KEY} | with_entries(select(.value != ""))' > /tmp/secrets.json
           echo "Loading: $(jq -r 'keys | join(", ")' /tmp/secrets.json)"
           npx wrangler secret bulk /tmp/secrets.json
+          npx wrangler secret bulk /tmp/secrets.json --env beta
           rm /tmp/secrets.json
       - name: Check it live
         env:
           ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
         run: |
           sleep 10
-          U=https://tobler-api.robdunfey.workers.dev
-          O="Origin: https://asktobler.com"
+          # The release (tobler-api, asktobler.com's pages) and the preview (tobler-api-beta, beta.asktobler.com's; H6, 14 Dec).
+          for PAIR in "https://tobler-api.robdunfey.workers.dev https://asktobler.com" "https://tobler-api-beta.robdunfey.workers.dev https://beta.asktobler.com"; do
+          set -- $PAIR; U=$1; O="Origin: $2"
+          echo "=== $U (as $2)"
           echo "--- health"; curl -s $U/health; echo
           echo "--- refused origin"; curl -s -o /dev/null -w '%{http_code}\n' -X POST $U/v1/messages -H 'Origin: https://example.com' -d '{}'
           echo "--- atlas (vocabulary)"
@@ -70,5 +77,6 @@ jobs:
           K=$(printf 'tobler-logs:%s' "$ATLAS_MCP_KEY" | sha256sum | cut -d' ' -f1)
           g=$(curl -s -w '\n%{http_code}' "$U/logs?day=$D&limit=500" -H "authorization: Bearer $K")
           echo "$g" | tail -1; echo "$g" | head -1 | jq -c '{day, n: (.entries|length), checks: ([.entries[] | select(.page=="deploy-check")] | length)}'
-          [ "$(echo "$l" | tail -1)" = 200 ] && [ "$(echo "$g" | tail -1)" = 200 ] && \
-          [ "$(echo "$a" | tail -1)" = 200 ] && [ "$(echo "$c" | tail -1)" = 200 ] && [ "$(echo "$f" | tail -1)" = 200 ]
+          if ! { [ "$(echo "$l" | tail -1)" = 200 ] && [ "$(echo "$g" | tail -1)" = 200 ] && [ "$(echo "$a" | tail -1)" = 200 ] && [ "$(echo "$c" | tail -1)" = 200 ] && [ "$(echo "$f" | tail -1)" = 200 ]; }; then echo "FAIL: $U"; exit 1; fi
+          done
+          echo "--- the preview refuses the release's pages"; curl -s -o /dev/null -w '%{http_code}\n' -X POST https://tobler-api-beta.robdunfey.workers.dev/v1/messages -H 'Origin: https://asktobler.com' -d '{}'
