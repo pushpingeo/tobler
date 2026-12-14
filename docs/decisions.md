@@ -4,6 +4,45 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 14 Dec 2026 (~22:30): H6 step 3, staged deploys (nothing serves anyone until it's been checked)
+
+- **One script for every Worker** (`scripts/staged-deploy.sh`, its order held by `test/staged-deploy.test.mjs` against
+  a stand-in for wrangler): what serves now → `wrangler triggers deploy` (routes and the workers.dev and preview
+  settings, as a plain deploy applied them; not staged) → `wrangler versions upload` with the secrets
+  (`--secrets-file`) → reach the new version before anyone else → the check → promote at 100% → the live check, which
+  rolls back to the old version if it fails. A failed check never promotes; where the new version was at 0% beside the
+  old, the old goes back to 100% alone. A Durable Object migration can't go up as a version: that deploy fails at the
+  upload and needs a plain `wrangler deploy` by hand.
+- **How each is reached:** tobler-web and tobler-web-beta at the version's preview address (`preview_urls = true`),
+  with `browser-web`; with no preview address they aren't promoted (`NEED_PREVIEW`). tobler-api-beta (no Durable
+  Object of its own) at its preview address, checked first (`preview_urls = true` in `[env.beta]`), with the override
+  route as the fallback. tobler-api (Counter, LogStore: no preview address) at 0% beside the old version, by
+  `Cloudflare-Workers-Version-Overrides`. The preview goes first in each workflow; if it fails, the release isn't
+  touched.
+- **Proving which version answered:** a `version_metadata` binding (`VERSION`) on both APIs; `/health` returns
+  `{ id, tag }` and every reply carries `x-tobler-version`. `worker/live-check.mjs` replaces the workflow's curl
+  checks (the same ones: health, a refused origin, atlas, skills, a 5-token Claude call, FIRMS, a log written and read
+  back, and the preview refusing asktobler.com) and fails any reply from another version. An override can be ignored
+  while a deployment spreads, so the check waits 20 s and is tried three times. **Not covered:** the Durable Objects
+  (Counter, LogStore) stay on the old version's code until promotion, so a change to their class code is checked only
+  after it serves.
+- **Secrets:** loaded into the version as it's uploaded, added to the ones it inherits; never changed while traffic is
+  split. MCP's go in with its deploy (`--secrets-file`), so one MCP deploy is now one version, not two.
+- **The page at a version's address** (`js/config.js` `isWebHost`, `isBetaHost`): `<8 hex>-tobler-web(-beta)` on
+  robdunfey.workers.dev is a tobler-web page, so `/hosted/` and `/runs` are that version's own code, and a preview
+  version talks to tobler-api-beta. It still can't hold a conversation there (the APIs' origins don't list it).
+  **Judgement call:** without this, `browser-web` on a version's address would have tested the old code's `/hosted/`
+  through data.asktobler.com and skipped Copy link's stored run.
+- **MCP:** deploy, then check (Rob's call); each deploy's message names its commit (`tobler <sha> skills <sha>`).
+  If the check fails, the commit that served before is deployed again, image and all, then checked. A Worker rollback
+  alone would leave the new engine in the container (`wrangler versions` never changes the image). It rebuilds with
+  tobler-skills' main as it is now, not as it was. Before this, deploys recorded no commit, so the first failure after
+  this change can only roll the Worker back (and says so).
+- **Showing the failure path:** each deploy workflow takes `fail_check=yes` by hand (the preview only, for web and
+  API; the live check for MCP).
+- **browser-web's cold first load** (small item): the first visit to the workspace and the report gets one more try
+  if it misses its wait, and says so; every later wait is as strict as before.
+
 ## 14 Dec 2026 (~21:00): H6 step 2, the preview's Workers (Rob's go, 20:24)
 
 - **beta.asktobler.com:** `tobler-web-beta` (`[env.beta]` in `web/wrangler.toml`, a Custom Domain, the shared

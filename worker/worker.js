@@ -22,7 +22,8 @@
 //   GET  /logs?day=    Reads a day's logs back, for the weekly digest (scripts/log-digest.mjs). Needs the read key:
 //                      sha256("tobler-logs:" + ATLAS_MCP_KEY) in hex, so no new secret is needed in the repo.
 //   GET  /skills       The skills' names, versions and descriptions (never their text), for the page and the gate.
-//   GET  /health       Liveness check, no counters.
+//   GET  /health       Liveness check, no counters, with the version that answered ({ id, tag }; every reply also
+//                      carries it as x-tobler-version, H6 step 3).
 //
 // Only allowed origins are served. Counters live in a Durable Object (one per visitor per day, one for
 // the daily total), not KV: KV refuses more than one write a second to a key, and the page sends ten
@@ -169,8 +170,12 @@ function counter(env, name) {
   return env.COUNTER.get(env.COUNTER.idFromName(name));
 }
 
-export default {
-  async fetch(request, env) {
+// Which version of this Worker answered (H6 step 3, 14 Dec): the version_metadata binding's id, on /health and on every
+// reply as x-tobler-version, so a staged deploy's checks can prove the new version answered them (a version override
+// can be ignored while a deployment spreads, and a request that ignored it still answers, from the old version).
+export const versionOf = (env) => ({ id: env.VERSION?.id || null, tag: env.VERSION?.tag || null });
+
+async function handle(request, env) {
     const origin = request.headers.get("Origin") || "";
     const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
     const okOrigin = allowed.includes(origin);
@@ -186,7 +191,7 @@ export default {
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const url = new URL(request.url);
-    if (request.method === "GET" && url.pathname === "/health") return reply(200, { ok: true, service: "tobler-api" });
+    if (request.method === "GET" && url.pathname === "/health") return reply(200, { ok: true, service: "tobler-api", version: versionOf(env) });
     // The skills' names and versions: harmless, but only for Tobler's pages (and the gate, which sends no Origin).
     if (request.method === "GET" && url.pathname === "/skills") {
       if (origin && !okOrigin) return reply(403, { message: "This endpoint only serves Tobler." });
@@ -408,5 +413,13 @@ export default {
     const limit = modelLimit(upstream.status, parsed, { ownKey: !!ownKey });
     if (limit) return reply(limit.retry ? 503 : 429, { code: limit.code, message: limit.message, ...(limit.until ? { until: limit.until } : {}) });
     return new Response(text, { status: upstream.status, headers: { ...cors, "content-type": "application/json" } });
+}
+
+export default {
+  async fetch(request, env) {
+    const res = await handle(request, env);
+    const out = new Response(res.body, res);
+    out.headers.set("x-tobler-version", versionOf(env).id || "unknown");
+    return out;
   },
 };

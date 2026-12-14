@@ -4,14 +4,14 @@
 // stored is exactly what the long link already holds: nothing more leaves the browser. A run that holds anything from
 // a secured service is never stored (it keeps the long link). No DOM here: tobler-web's Worker uses the same rules.
 import { SHARE_PREFIX, MAX_LINK, decodeRun } from "./share.js";
-import { WEB_HOSTS } from "./config.js";
+import { isWebHost } from "./config.js";
 
 export const RUN_ID = /^[A-Za-z0-9_-]{22}$/; // 128 bits, base64url
 export const MAX_CODE = MAX_LINK; // the longest code a link may carry is the longest that's stored
 export const KEPT_DAYS = 90;
 
 // Same origin only: on github.io (or a file) a run keeps its long link.
-export const storesRuns = (loc = globalThis.location) => !!loc && WEB_HOSTS.includes(loc.hostname);
+export const storesRuns = (loc = globalThis.location) => !!loc && isWebHost(loc.hostname);
 
 // A run that holds anything from a secured service (a person's or their organisation's own layer) is never stored
 // (Rob, 4 Dec: secured data stays in the browser). Any `secured: true` anywhere in the record counts.

@@ -287,7 +287,15 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   `tobler-web-beta` and `tobler-api-beta` (`[env.beta]` in `web/wrangler.toml` and `worker/wrangler.toml`; the
   preview shares the release's counters, session logs and stored runs; `js/config.js` `apiFor` picks the API by host).
   Both deploy on every push until `release.yml` exists (step 4 of `claude/release-design-2026-12-12.md`). MCP tracks
-  the preview. Every run record says which version made it (`release`, `js/release.js`).
+  the preview. Every run record says which version made it (`release`, `js/release.js`). **Deploys are staged** (step 3,
+  14 Dec; `scripts/staged-deploy.sh`): a version is uploaded with no traffic and its secrets, checked, then promoted;
+  a failed check leaves the old version serving, a failed live check after promoting rolls back. tobler-web and
+  tobler-web-beta are checked by `browser-web` at the version's preview address (`isWebHost` in `js/config.js` knows
+  those); tobler-api-beta by `worker/live-check.mjs` at its preview address; tobler-api (Durable Objects, no preview
+  address) at 0% beside the old version, by a version override; every API reply names its version (`x-tobler-version`).
+  A new Durable Object class can't go up as a version: that deploy fails and needs a plain `wrangler deploy` by hand.
+  MCP deploys then checks, and a failed check redeploys the commit that served before (`mcp-deploy.yml`). Each deploy
+  workflow takes `fail_check=yes` by hand to show the failure path.
 - **Pushing:** fetch and rebase first (several chats push to main); `git -c push.negotiate=true push origin
   HEAD:main`. On a conflict in `index.html` or `report.html` take main's and re-run `node scripts/stamp.mjs`. (Test files
   aren't listed in `package.json` any more, so its test line no longer conflicts.) Bring a clone up to date with `git merge --ff-only

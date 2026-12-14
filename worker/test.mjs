@@ -26,6 +26,8 @@ const OPTIONS = {
     PER_VISITOR_DAILY: "5", TOTAL_DAILY: "8", ATLAS_PER_VISITOR_DAILY: "25",
     ANTHROPIC_API_KEY: "sk-test", ATLAS_MCP_KEY: "atlas-test", FIRMS_MAP_KEY: "firmskey123", FIRMS_PER_VISITOR_DAILY: "3", HISTORICAL_MAPS_API_KEY: "hmkey456", HISTORIC_MAPS_PER_VISITOR_DAILY: "3", EPSG_PER_VISITOR_DAILY: "6", ARCGIS_PER_VISITOR_DAILY: "6",
     LOGS_ENABLED: "yes", LOGS_PER_VISITOR_DAILY: "4", LOG_RETENTION_DAYS: "90",
+    // The version_metadata binding (H6 step 3), as Cloudflare gives it.
+    VERSION: { id: "11111111-2222-3333-4444-555555555555", tag: "abc1234", timestamp: "2026-12-14T21:00:00Z" },
   },
   // Fake atlas, behind the service binding.
   serviceBindings: {
@@ -98,7 +100,19 @@ try {
   await t("health", async () => {
     const r = await mf.dispatchFetch("https://tobler-api.example/health");
     assert.equal(r.status, 200);
-    assert.equal((await r.json()).service, "tobler-api");
+    const h = await r.json();
+    assert.equal(h.service, "tobler-api");
+    assert.deepEqual(h.version, { id: "11111111-2222-3333-4444-555555555555", tag: "abc1234" }, "health says which version answered");
+    assert.equal(r.headers.get("x-tobler-version"), "11111111-2222-3333-4444-555555555555");
+  });
+
+  await t("every reply says which version answered, refusals too", async () => {
+    const r = await post("/atlas", atlas(), { origin: "https://example.com" });
+    assert.equal(r.status, 403);
+    assert.equal(r.headers.get("x-tobler-version"), "11111111-2222-3333-4444-555555555555");
+    const o = await mf.dispatchFetch("https://tobler-api.example/v1/messages", { method: "OPTIONS", headers: { Origin: "https://asktobler.com" } });
+    assert.equal(o.headers.get("x-tobler-version"), "11111111-2222-3333-4444-555555555555");
+    assert.equal(o.headers.get("access-control-allow-origin"), "https://asktobler.com", "CORS headers survive the stamp");
   });
 
   await t("CORS preflight echoes an allowed origin", async () => {
@@ -425,6 +439,24 @@ try {
     const big = { skill: READ, document: { name: "x", pages: [{ page: 1, text: "y".repeat(300_000) }] } };
     assert.equal((await post("/v1/read", big, { ip: "8.8.4.4" })).status, 200, "a document is allowed more than a conversation");
     assert.equal((await post("/v1/messages", { ...msg(), pad: "y".repeat(300_000) }, { ip: "8.8.4.4" })).status, 413, "but a conversation isn't");
+  });
+
+  // The deploy's live check (H6 step 3), against this Worker on a real local address: it passes when every reply comes
+  // from the version asked for, fails when the version differs (an override ignored), and fails on purpose with --fail.
+  await t("live-check.mjs: proves which version answered", async () => {
+    const { execFile } = await import("node:child_process");
+    const base = String(await mf.ready).replace(/\/$/, "");
+    const run = (...a) => new Promise((res) => execFile(process.execPath, [new URL("./live-check.mjs", import.meta.url).pathname, "--url", base, "--origin", ORIGIN, ...a],
+      { env: { ...process.env, ATLAS_MCP_KEY: "atlas-test" } }, (err, out) => res({ code: err ? err.code : 0, out })));
+    const ok = await run("--version", "11111111-2222-3333-4444-555555555555");
+    assert.equal(ok.code, 0, ok.out);
+    assert.match(ok.out, /FAIL firms|PASS firms/);
+    const wrong = await run("--version", "99999999-2222-3333-4444-555555555555");
+    assert.equal(wrong.code, 1, "another version answering fails the check");
+    assert.match(wrong.out, /health: answered by 11111111-2222-3333-4444-555555555555, not 99999999/);
+    const forced = await run("--version", "11111111-2222-3333-4444-555555555555", "--fail");
+    assert.equal(forced.code, 1);
+    assert.match(forced.out, /FAIL on purpose/);
   });
 
   console.log(`\n${passed} passed`);

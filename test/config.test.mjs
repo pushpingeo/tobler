@@ -1,6 +1,6 @@
 // Where the atlas's hosted files come from (5 Dec): same origin on tobler-web, data.asktobler.com everywhere else.
 import assert from "node:assert/strict";
-import { hostedBase, WEB_HOSTS, CONFIG, apiFor, API, BETA_API } from "../js/config.js";
+import { hostedBase, WEB_HOSTS, CONFIG, apiFor, API, BETA_API, isWebHost } from "../js/config.js";
 
 assert.equal(hostedBase(undefined), "https://data.asktobler.com/", "Node (the gate) goes straight to the atlas");
 assert.equal(hostedBase({ hostname: "pushpingeo.github.io", origin: "https://pushpingeo.github.io" }), "https://data.asktobler.com/");
@@ -22,4 +22,12 @@ assert.equal(apiFor(undefined), API, "Node (the gate)");
 assert.equal(CONFIG.proxyUrl, API, "in Node, tobler-api");
 assert.equal(BETA_API, "https://tobler-api-beta.robdunfey.workers.dev");
 assert.equal(hostedBase({ hostname: "beta.asktobler.com", origin: "https://beta.asktobler.com" }), "https://beta.asktobler.com/hosted/");
+// A version's preview address (H6 step 3, 14 Dec) is a tobler-web page: hosted files through it, and the preview's
+// versions talk to the preview's API. Nothing that only looks like one counts.
+assert.equal(hostedBase({ hostname: "3f2a9c1b-tobler-web.robdunfey.workers.dev", origin: "https://3f2a9c1b-tobler-web.robdunfey.workers.dev" }), "https://3f2a9c1b-tobler-web.robdunfey.workers.dev/hosted/");
+assert.equal(apiFor({ hostname: "3f2a9c1b-tobler-web.robdunfey.workers.dev" }), API);
+assert.equal(apiFor({ hostname: "3f2a9c1b-tobler-web-beta.robdunfey.workers.dev" }), BETA_API);
+assert.ok(isWebHost("3f2a9c1b-tobler-web-beta.robdunfey.workers.dev"));
+for (const h of ["3f2a9c1b-tobler-api.robdunfey.workers.dev", "evil-tobler-web.robdunfey.workers.dev", "3f2a9c1b-tobler-web.evil.workers.dev", "3f2a9c1b-tobler-web.robdunfey.workers.dev.evil.com"])
+  assert.ok(!isWebHost(h), `${h} isn't a tobler-web page`);
 console.log("config tests pass");

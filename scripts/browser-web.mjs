@@ -9,7 +9,7 @@
 import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 import { encodeRun, slimRun } from "../js/share.js";
-import { WEB_HOSTS, apiFor } from "../js/config.js";
+import { isWebHost, apiFor } from "../js/config.js";
 import { runIdOf } from "../js/storedruns.js";
 
 const BASE = (process.argv[2] && !process.argv[2].startsWith("/") ? process.argv[2] : "http://localhost:8787").replace(/\/$/, "");
@@ -17,7 +17,7 @@ const CHROME = process.argv.find((a, i) => i >= 2 && a.startsWith("/")) || "/usr
 const ROOT = new URL("..", import.meta.url).pathname;
 const results = [];
 const check = (ok, what) => { results.push(`${ok ? "PASS" : "FAIL"} ${what}`); console.log(results.at(-1)); };
-const onWebHost = WEB_HOSTS.includes(new URL(BASE).hostname);
+const onWebHost = isWebHost(new URL(BASE).hostname);
 
 const fixture = JSON.parse(readFileSync(ROOT + "test/fixtures/runs/index.json", "utf8")).find((r) => r.kind === "ntr-screen");
 const record = JSON.parse(readFileSync(ROOT + `test/fixtures/runs/${fixture.slug}.json`, "utf8"));
@@ -35,9 +35,23 @@ for (const p of ["/CLAUDE.md", "/eval/replay/README.md", "/worker/worker.js", "/
   check(r.status() === 404, `${p} isn't served (${r.status()})`);
 }
 
+// A first, cold load on a live address now and then misses its wait (14 Dec: once the report on asktobler.com, once the
+// map on tobler-web-beta; a re-run passed). The first visit to each page gets one more try: a second load that also
+// fails is a real failure. Every later wait is as strict as before.
+const firstTries = [];
+async function firstLoad(what, go, ready) {
+  await go();
+  if (await ready().then(() => true, () => false)) return;
+  firstTries.push(what);
+  console.log(`(the first load of ${what} missed its wait; trying once more)`);
+  errors.length = 0;
+  await go();
+  await ready().catch(() => {});
+}
+
 // The workspace.
-await page.goto(BASE + "/", { waitUntil: "load" });
-await page.waitForSelector("#map canvas, .maplibregl-canvas", { timeout: 60000 }).catch(() => {});
+await firstLoad("the workspace", () => page.goto(BASE + "/", { waitUntil: "load" }),
+  () => page.waitForSelector("#map canvas, .maplibregl-canvas", { timeout: 60000 }));
 await page.waitForTimeout(3000);
 const ws = await page.evaluate(async () => ({ isolated: crossOriginIsolated, cfg: (await import("./js/config.js")).CONFIG, canvas: !!document.querySelector(".maplibregl-canvas"),
   release: document.querySelector('meta[name="tobler-release"]')?.getAttribute("content") || null }));
@@ -55,8 +69,8 @@ check(/^(v\d+(\.\d+)?|preview \d{4}-\d{2}-\d{2} [0-9a-f]{7}|local)$/.test(ws.rel
 // The report: isolated by headers on the first visit, with no reload.
 errors.length = 0;
 let loads = 0; page.on("load", () => loads++);
-await page.goto(`${BASE}/report.html?u=metric#${code}`);
-await page.waitForFunction(() => window.__report?.ready, null, { timeout: 120000 });
+await firstLoad("the report", async () => { loads = 0; await page.goto(`${BASE}/report.html?u=metric#${code}`); },
+  () => page.waitForFunction(() => window.__report?.ready, null, { timeout: 90000 }));
 const rep = await page.evaluate(() => ({ isolated: crossOriginIsolated, path: location.pathname, search: location.search, hash: location.hash.length, h1: document.querySelector("h1")?.textContent || "" }));
 check(rep.isolated, "the report is cross-origin isolated");
 check(loads === 1, `the report loaded once, with no isolation reload (${loads})`);
@@ -134,6 +148,7 @@ const gone = await page.evaluate(() => document.body.innerText);
 check(/expired or never existed/.test(gone) && /90 days/.test(gone), `a gone link says so plainly (${(gone.match(/[^\n]*expired[^\n]*/) || [""])[0].slice(0, 100)})`);
 
 await browser.close();
+if (firstTries.length) console.log(`(a second try was needed for: ${firstTries.join(", ")})`);
 const failed = results.filter((r) => r.startsWith("FAIL")).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
 process.exit(failed ? 1 : 0);

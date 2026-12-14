@@ -7,6 +7,11 @@ workers_dev = true
 [observability]
 enabled = true
 
+# This version's id and tag (H6 step 3, 14 Dec), echoed on /health and every reply (x-tobler-version), so a staged
+# deploy's checks can prove which version answered them.
+[version_metadata]
+binding = "VERSION"
+
 [vars]
 MODEL = "claude-haiku-5-5"
 MAX_TOKENS = "16000"
@@ -71,6 +76,12 @@ service = "historical-maps-pollution"
 # Vars aren't inherited by an environment, so they're repeated; keep them in step with the ones above.
 [env.beta]
 name = "tobler-api-beta"
+# It implements no Durable Object, so each uploaded version gets its own preview address (H6 step 3), which the deploy
+# checks before the version serves anyone.
+preview_urls = true
+
+[env.beta.version_metadata]
+binding = "VERSION"
 
 [env.beta.vars]
 MODEL = "claude-haiku-5-5"

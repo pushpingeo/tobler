@@ -1,10 +1,15 @@
 name: Web deploy
 # Builds and deploys tobler-web (web/): the site served from Cloudflare (B2, 5 Dec). Runs on every push to main that
-# can change a served file, or by hand. Then checks the live address with scripts/browser-web.mjs in Chrome.
-# Routed on asktobler.com since 4 Dec 23:27 (Rob's go); the preview, tobler-web-beta on beta.asktobler.com, since 14 Dec
-# (H6). All four addresses are checked.
+# can change a served file, or by hand. Routed on asktobler.com since 4 Dec 23:27 (Rob's go); the preview,
+# tobler-web-beta on beta.asktobler.com, since 14 Dec (H6).
+# Staged since 14 Dec (H6 step 3, scripts/staged-deploy.sh): each site's new version is uploaded without traffic,
+# scripts/browser-web.mjs runs against the version's own preview address, and only then does it serve; a failed check
+# leaves the old version serving. Then browser-web runs on the live addresses (a failure there rolls back).
+# The preview goes first; if it fails, the release isn't touched.
 on:
   workflow_dispatch:
+    inputs:
+      fail_check: { description: "Fail the preview's check on purpose, to show the old version stays (yes/no)", default: "no" }
   push:
     branches: [main]
     paths-ignore: ['eval/**', 'docs/**', 'test/**', 'worker/**', 'CLAUDE.md', 'README.md', '.github/*-request']
@@ -12,7 +17,7 @@ concurrency: { group: web-deploy, cancel-in-progress: false }
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     env:
       CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
       CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
@@ -25,22 +30,40 @@ jobs:
           npm ci
           npm test
           cd web && npm ci && npm test
-      - name: Build and deploy
+      - name: Build
         working-directory: web
-        # The release (asktobler.com) and the preview (beta.asktobler.com; H6 step 2, 14 Dec, Rob's go): both from main
-        # until release.yml (step 4), then the release only from tags.
+        run: node build.mjs
+      # The preview (beta.asktobler.com; H6 step 2, 14 Dec, Rob's go).
+      - name: The preview, staged (tobler-web-beta)
+        working-directory: web
+        env:
+          WORKER: tobler-web-beta
+          ENV_NAME: beta
+          NEED_PREVIEW: "yes"
+          MESSAGE: "tobler ${{ github.sha }}"
+          FORCE_FAIL: "${{ github.event.inputs.fail_check == 'yes' && 'yes' || 'no' }}"
+          CHECK: 'node ../scripts/browser-web.mjs "$PREVIEW_URL" /usr/bin/google-chrome'
+          AFTER: |
+            # beta.asktobler.com is a Custom Domain: its certificate can take a few minutes after a first deploy.
+            for i in $(seq 1 30); do [ "$(curl -s -o /dev/null -w '%{http_code}' https://beta.asktobler.com/)" = 200 ] && break; echo "beta.asktobler.com not answering yet ($i)"; sleep 20; done
+            for U in https://tobler-web-beta.robdunfey.workers.dev https://beta.asktobler.com; do node ../scripts/browser-web.mjs "$U" /usr/bin/google-chrome || exit 1; done
+        run: bash ../scripts/staged-deploy.sh
+      # The release (asktobler.com): from main on every push until release.yml (step 4), then only from tags.
+      - name: The release, staged (tobler-web)
+        working-directory: web
+        env:
+          WORKER: tobler-web
+          ENV_NAME: ""
+          NEED_PREVIEW: "yes"
+          MESSAGE: "tobler ${{ github.sha }}"
+          CHECK: 'node ../scripts/browser-web.mjs "$PREVIEW_URL" /usr/bin/google-chrome'
+          AFTER: |
+            for U in https://tobler-web.robdunfey.workers.dev https://asktobler.com; do node ../scripts/browser-web.mjs "$U" /usr/bin/google-chrome || exit 1; done
+        run: bash ../scripts/staged-deploy.sh
+      - name: Headers on the live addresses
         run: |
-          node build.mjs
-          npx wrangler deploy
-          npx wrangler deploy --env beta
-      - name: Check it live
-        run: |
-          sleep 15
-          # beta.asktobler.com is a Custom Domain: its certificate can take a few minutes after the first deploy.
-          for i in $(seq 1 30); do [ "$(curl -s -o /dev/null -w '%{http_code}' https://beta.asktobler.com/)" = 200 ] && break; echo "beta.asktobler.com not answering yet ($i)"; sleep 20; done
           for U in https://tobler-web.robdunfey.workers.dev https://asktobler.com https://tobler-web-beta.robdunfey.workers.dev https://beta.asktobler.com; do
             for p in / /report /video /js/voiceworker.js /hosted/osm/uk.json; do
               echo "--- $U$p"; curl -s -o /dev/null -D - "$U$p" | grep -i '^HTTP\|cross-origin\|x-robots' || true
             done
-            node scripts/browser-web.mjs "$U" /usr/bin/google-chrome
           done

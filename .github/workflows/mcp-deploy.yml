@@ -3,12 +3,17 @@ name: MCP deploy
 # skills, so it's rebuilt whenever the core changes. Loads the Worker's secrets from the repo's existing ones, then runs
 # the scripted MCP client against the live Worker with the deploy check's key (worked out from ATLAS_MCP_KEY, so no
 # new secret). By hand with screen=yes it also runs one real screen (one model call, about a cent).
+# Deploy, then check, with a rollback (H6 step 3, 14 Dec; Rob's call): a container can't be staged as a version (its
+# image only changes on a plain deploy), so it deploys first and the check runs live. If the check fails, the commit that
+# was serving before is deployed again, image and all (a Worker rollback alone would leave the new engine in the
+# container), with tobler-skills' main as it is now; then the check runs again. Each deploy's message names its commit.
 on:
   workflow_dispatch:
     inputs:
       screen: { description: "Run one real screen in the live check (yes/no)", default: "no" }
       deploy: { description: "Deploy first (no: only run the live check)", default: "yes" }
       reset_check_desk: { description: "Delete the deploy check key's own stored sites first (yes/no; its test squares only)", default: "no" }
+      fail_check: { description: "Fail the live check on purpose, to try the rollback (yes/no)", default: "no" }
   push:
     branches: [main]
     paths: ['mcp/**', 'js/**', 'catalogue/**', 'data/ref/**', 'skills/**', 'scripts/private-skills.mjs', 'scripts/atlas-client.mjs', 'scripts/firms-client.mjs', '.dockerignore', '.github/workflows/mcp-deploy.yml']
@@ -31,12 +36,18 @@ jobs:
         run: cd worker/private && npm test
       - name: Tests (offline engine, desk rules, the tool list)
         run: cd mcp && npm ci && npm test
-      - name: Deploy (builds the container image with Docker)
+      # What serves now, and the commit it was deployed from (its message, since 14 Dec), for a rollback.
+      - name: What serves now
         if: github.event.inputs.deploy != 'no'
         run: |
-          node scripts/release-of.mjs --json mcp/release.json
-          cd mcp && npx wrangler deploy
-      - name: Load secrets into the Worker
+          cd mcp
+          PREV=$(npx wrangler deployments status --json | jq -r '[.versions[] | select(.percentage == 100) | .version_id][0] // empty')
+          PREV_SHA=""
+          [ -n "$PREV" ] && PREV_SHA=$(npx wrangler versions view "$PREV" --json | jq -r '.annotations["workers/message"] // ""' | grep -oE 'tobler [0-9a-f]{40}' | cut -d' ' -f2 || true)
+          echo "Serving: ${PREV:-(unknown)}, from commit ${PREV_SHA:-(not recorded)}"
+          echo "PREV_VERSION=$PREV" >> "$GITHUB_ENV"
+          echo "PREV_SHA=$PREV_SHA" >> "$GITHUB_ENV"
+      - name: The secrets file
         if: github.event.inputs.deploy != 'no'
         env:
           ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
@@ -44,11 +55,16 @@ jobs:
           FIRMS_MAP_KEY: "${{ secrets.FIRMS_MAP_KEY }}"
           HISTORICAL_MAPS_API_KEY: "${{ secrets.HISTORICAL_MAPS_API_KEY }}"
         run: |
-          cd mcp
+          umask 077
           jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, ATLAS_MCP_KEY: env.ATLAS_MCP_KEY, FIRMS_MAP_KEY: env.FIRMS_MAP_KEY, HISTORICAL_MAPS_API_KEY: env.HISTORICAL_MAPS_API_KEY} | with_entries(select(.value != ""))' > /tmp/secrets.json
           echo "Loading: $(jq -r 'keys | join(", ")' /tmp/secrets.json)"
-          npx wrangler secret bulk /tmp/secrets.json
-          rm /tmp/secrets.json
+      # Secrets go in with the deploy (--secrets-file, 14 Dec), so one deploy is one version.
+      - name: Deploy (builds the container image with Docker)
+        id: deploy
+        if: github.event.inputs.deploy != 'no'
+        run: |
+          node scripts/release-of.mjs --json mcp/release.json
+          cd mcp && npx wrangler deploy --secrets-file /tmp/secrets.json --message "tobler ${{ github.sha }} skills $(git -C ../worker/private rev-parse --short HEAD)"
       # The version now live (10 Dec), read after the secrets, which publish a version of their own; the live check
       # waits until the Worker and its engine both report it.
       - name: The version now live
@@ -70,6 +86,7 @@ jobs:
           H=$(printf '%s' "$KEY" | sha256sum | cut -d' ' -f1)
           cd mcp && npx wrangler r2 object delete "tobler-runs/mcp/desk/$H.json" --remote
       - name: Check it live (scripted MCP client)
+        id: check
         env:
           ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
           SCREEN: "${{ github.event.inputs.screen || 'no' }}"
@@ -79,6 +96,38 @@ jobs:
           MCP_URL=https://tobler-mcp.robdunfey.workers.dev/mcp node mcp/client-check.mjs
           # The custom domain (5 Dec): it answers once its certificate is issued (minutes after the first deploy).
           echo "--- mcp.asktobler.com"; curl -s --max-time 20 https://mcp.asktobler.com/ || echo "(not answering yet)"; echo
+          if [ "${{ github.event.inputs.fail_check }}" = yes ]; then echo "FAIL on purpose (fail_check=yes): trying the rollback"; exit 1; fi
+      # The rollback (H6 step 3): the commit that served before, deployed again (image and all) and checked.
+      - name: Roll back to the commit that served before
+        if: failure() && steps.deploy.outcome == 'success'
+        env:
+          ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
+        run: |
+          if [ -n "$PREV_SHA" ]; then
+            echo "Deploying $PREV_SHA again (it served before this deploy)"
+            git fetch --depth=1 origin "$PREV_SHA"
+            git worktree add /tmp/prev "$PREV_SHA"
+            cp -r worker/private /tmp/prev/worker/private
+            cd /tmp/prev
+            node scripts/release-of.mjs --json mcp/release.json
+            cd mcp && npm ci
+            npx wrangler deploy --secrets-file /tmp/secrets.json --message "tobler $PREV_SHA rollback after ${{ github.sha }} failed its check"
+          elif [ -n "$PREV_VERSION" ]; then
+            echo "The version before ($PREV_VERSION) has no commit recorded: rolling back the Worker only. The container keeps the new image."
+            cd mcp && npx wrangler rollback "$PREV_VERSION" --yes --message "check failed for ${{ github.sha }}"
+          else
+            echo "Nothing recorded to roll back to."; exit 1
+          fi
+          cd "$GITHUB_WORKSPACE/mcp"
+          V=$(npx wrangler deployments status --json | jq -r '[.versions[] | select(.percentage == 100) | .version_id][0] // empty')
+          echo "Serving now: $V"
+          sleep 20
+          EXPECT_VERSION="$V" MCP_KEY=$(printf 'tobler-mcp-check:%s' "$ATLAS_MCP_KEY" | sha256sum | cut -d' ' -f1) \
+          MCP_URL=https://tobler-mcp.robdunfey.workers.dev/mcp node client-check.mjs
+          echo "ROLLED BACK: the check failed for ${{ github.sha }}; ${PREV_SHA:-$PREV_VERSION} is serving and answers its check."
+      - name: Remove the secrets file
+        if: always()
+        run: rm -f /tmp/secrets.json
       # 10 Dec: the check key's desk began refusing every save (R2 10001) while reads worked. When the check fails,
       # say how big that desk object is and how many places it holds. Read only.
       - name: The deploy check's desk (on failure)

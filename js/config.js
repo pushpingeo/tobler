@@ -4,21 +4,27 @@
 // come through the site's own /hosted/ path: no CORS rule to keep in step, and it opens where data.asktobler.com is
 // blocked (fault 19). Everywhere else (github.io, the gate in Node) they come straight from data.asktobler.com.
 // asktobler.com moved onto tobler-web on 4 Dec, 23:27 (Rob's go).
-// The preview (H6, release design 12 Dec): beta.asktobler.com, served by tobler-web-beta (step 2, not deployed yet).
+// The preview (H6, release design 12 Dec): beta.asktobler.com, served by tobler-web-beta (live since 14 Dec).
 export const BETA_HOSTS = ["beta.asktobler.com", "tobler-web-beta.robdunfey.workers.dev"];
 export const WEB_HOSTS = ["tobler-web.robdunfey.workers.dev", "asktobler.com", "www.asktobler.com", ...BETA_HOSTS];
+// A version's preview address (H6 step 3, 14 Dec): `wrangler versions upload` gives each new version of tobler-web and
+// tobler-web-beta its own address (<first 8 of the version id>-tobler-web….workers.dev), checked before it serves
+// anyone. The page there is a tobler-web page, so its hosted files and stored runs go through that version's own code.
+const VERSION_HOST = /^[0-9a-f]{8}-tobler-web(-beta)?\.robdunfey\.workers\.dev$/;
+export const isWebHost = (host) => WEB_HOSTS.includes(host) || VERSION_HOST.test(host);
+export const isBetaHost = (host) => BETA_HOSTS.includes(host) || (VERSION_HOST.test(host) && host.includes("-tobler-web-beta."));
 export function hostedBase(loc = globalThis.location) {
-  return loc && WEB_HOSTS.includes(loc.hostname) ? `${loc.origin}/hosted/` : "https://data.asktobler.com/";
+  return loc && isWebHost(loc.hostname) ? `${loc.origin}/hosted/` : "https://data.asktobler.com/";
 }
 const HOSTED = hostedBase();
 
 // Which Worker a page talks to, by the host it's served from (H6): the preview's page talks to the preview's API, so
 // it gets main's prompts and skills; everything else (asktobler.com, the gate, a local check, github.io) to tobler-api,
-// as before. tobler-api-beta doesn't exist until step 2.
+// as before.
 export const API = "https://tobler-api.robdunfey.workers.dev";
 export const BETA_API = "https://tobler-api-beta.robdunfey.workers.dev";
 export function apiFor(loc = globalThis.location) {
-  return loc && BETA_HOSTS.includes(loc.hostname) ? BETA_API : API;
+  return loc && isBetaHost(loc.hostname) ? BETA_API : API;
 }
 
 export const CONFIG = {

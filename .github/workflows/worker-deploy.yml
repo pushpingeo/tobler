@@ -1,9 +1,16 @@
 name: Worker deploy
-# Tests and deploys tobler-api (worker/) and its preview, tobler-api-beta (14 Dec, H6), loads its secrets from the repo's secrets, then checks it live.
+# Tests and deploys tobler-api (worker/) and its preview, tobler-api-beta (14 Dec, H6), with its secrets from the repo's.
+# Staged since 14 Dec (H6 step 3, scripts/staged-deploy.sh): a new version is uploaded with its secrets and takes no
+# traffic; worker/live-check.mjs runs against it (tobler-api-beta by its version's preview address; tobler-api, which
+# implements Durable Objects and has none, at 0% beside the old version, by a version override), and every reply must
+# name the new version. Only then does it serve. A failed check leaves the old version serving; a failed live check
+# after promoting rolls back. The preview goes first; if it fails, the release isn't touched.
 # Runs when worker/ changes on main, or by hand (run it by hand after a change to pushpingeo/tobler-skills: that's what
 # puts a new skill or prompt live). The private repo is checked out into worker/private and bundled into the Worker.
 on:
   workflow_dispatch:
+    inputs:
+      fail_check: { description: "Fail the preview's check on purpose, to show the old version stays (yes/no)", default: "no" }
   push:
     branches: [main]
     paths: ['worker/**', '.github/workflows/worker-deploy.yml']
@@ -11,7 +18,7 @@ concurrency: { group: worker-deploy, cancel-in-progress: false }
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults: { run: { working-directory: worker } }
     env:
       CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
@@ -30,11 +37,7 @@ jobs:
         run: npm test
       # The release and the preview (H6 step 2, 14 Dec; Rob's go): both from main until release.yml (step 4), then the
       # release only from tags. The preview shares the release's counters and logs (worker/wrangler.toml [env.beta]).
-      - name: Deploy
-        run: |
-          npx wrangler deploy
-          npx wrangler deploy --env beta
-      - name: Load secrets into the Worker
+      - name: The secrets file (uploaded with each version)
         env:
           ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
           ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
@@ -42,41 +45,37 @@ jobs:
           HISTORICAL_MAPS_API_KEY: "${{ secrets.HISTORICAL_MAPS_API_KEY }}"
         run: |
           # Only secrets that are set in the repo: an empty one would overwrite a key set some other way.
+          umask 077
           jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, ATLAS_MCP_KEY: env.ATLAS_MCP_KEY, FIRMS_MAP_KEY: env.FIRMS_MAP_KEY, HISTORICAL_MAPS_API_KEY: env.HISTORICAL_MAPS_API_KEY} | with_entries(select(.value != ""))' > /tmp/secrets.json
           echo "Loading: $(jq -r 'keys | join(", ")' /tmp/secrets.json)"
-          npx wrangler secret bulk /tmp/secrets.json
-          npx wrangler secret bulk /tmp/secrets.json --env beta
-          rm /tmp/secrets.json
-      - name: Check it live
+          echo "SKILLS_SHA=$(git -C private rev-parse --short HEAD)" >> "$GITHUB_ENV"
+      # The preview (tobler-api-beta; H6 step 2, 14 Dec). It shares the release's counters and logs.
+      - name: The preview, staged (tobler-api-beta)
         env:
+          WORKER: tobler-api-beta
+          ENV_NAME: beta
+          SECRETS: /tmp/secrets.json
+          MESSAGE: "tobler ${{ github.sha }} skills ${{ env.SKILLS_SHA }}"
+          FORCE_FAIL: "${{ github.event.inputs.fail_check == 'yes' && 'yes' || 'no' }}"
           ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
-        run: |
-          sleep 10
-          # The release (tobler-api, asktobler.com's pages) and the preview (tobler-api-beta, beta.asktobler.com's; H6, 14 Dec).
-          for PAIR in "https://tobler-api.robdunfey.workers.dev https://asktobler.com" "https://tobler-api-beta.robdunfey.workers.dev https://beta.asktobler.com"; do
-          set -- $PAIR; U=$1; O="Origin: $2"
-          echo "=== $U (as $2)"
-          echo "--- health"; curl -s $U/health; echo
-          echo "--- refused origin"; curl -s -o /dev/null -w '%{http_code}\n' -X POST $U/v1/messages -H 'Origin: https://example.com' -d '{}'
-          echo "--- atlas (vocabulary)"
-          a=$(curl -s -w '\n%{http_code}' -X POST $U/atlas -H "$O" -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vocabulary","arguments":{}}}')
-          echo "$a" | tail -1; echo "$a" | head -1 | cut -c1-200
-          echo "--- skills (names and versions only)"
-          k=$(curl -s -H "$O" $U/skills); echo "$k" | jq -c '[.skills[] | "\(.name)@\(.version)"]'
-          echo "--- claude (5 tokens, a named prompt)"
-          P=$(echo "$k" | jq -c '{kind: "conversation", skills: [.skills[] | select(.name == "place-finding") | {name, version}], industry: "energy"}')
-          c=$(curl -s -w '\n%{http_code}' -X POST $U/v1/messages -H "$O" -H 'content-type: application/json' -d "{\"max_tokens\":5,\"prompt\":$P,\"messages\":[{\"role\":\"user\",\"content\":\"Say ok\"}]}")
-          echo "$c" | tail -1; echo "$c" | head -1 | jq -c '{model, content, error}'
-          echo "--- firms (VIIRS NOAA-20, 1 day, a box over the Niger Delta)"
-          f=$(curl -s -w '\n%{http_code}' -X POST $U/firms -H "$O" -H 'content-type: application/json' -d '{"source":"VIIRS_NOAA20_NRT","bbox":[5,4,8,6],"days":1}')
-          echo "$f" | tail -1; echo "$f" | head -1 | jq -c '{n: (.features|length), first: .features[0].properties, message}'
-          echo "--- logs (one marked test entry in, then read back with the read key)"
-          D=$(date -u +%F)
-          l=$(curl -s -w '\n%{http_code}' -X POST $U/logs -H "$O" -H 'content-type: application/json' -d '{"session":"deploy-check-0000","seq":0,"page":"deploy-check","log":{"user":"deploy check"}}')
-          echo "$l" | tail -1; echo "$l" | head -1
-          K=$(printf 'tobler-logs:%s' "$ATLAS_MCP_KEY" | sha256sum | cut -d' ' -f1)
-          g=$(curl -s -w '\n%{http_code}' "$U/logs?day=$D&limit=500" -H "authorization: Bearer $K")
-          echo "$g" | tail -1; echo "$g" | head -1 | jq -c '{day, n: (.entries|length), checks: ([.entries[] | select(.page=="deploy-check")] | length)}'
-          if ! { [ "$(echo "$l" | tail -1)" = 200 ] && [ "$(echo "$g" | tail -1)" = 200 ] && [ "$(echo "$a" | tail -1)" = 200 ] && [ "$(echo "$c" | tail -1)" = 200 ] && [ "$(echo "$f" | tail -1)" = 200 ]; }; then echo "FAIL: $U"; exit 1; fi
-          done
-          echo "--- the preview refuses the release's pages"; curl -s -o /dev/null -w '%{http_code}\n' -X POST https://tobler-api-beta.robdunfey.workers.dev/v1/messages -H 'Origin: https://asktobler.com' -d '{}'
+          CHECK: |
+            for i in 1 2 3; do node live-check.mjs --url "${PREVIEW_URL:-https://tobler-api-beta.robdunfey.workers.dev}" --origin https://beta.asktobler.com --version "$VERSION" --override "$OVERRIDE" && exit 0; sleep 20; done; exit 1
+          AFTER: |
+            for i in 1 2 3; do node live-check.mjs --url https://tobler-api-beta.robdunfey.workers.dev --origin https://beta.asktobler.com --version "$VERSION" --refuses https://asktobler.com && exit 0; sleep 20; done; exit 1
+        run: bash ../scripts/staged-deploy.sh
+      # The release (tobler-api, asktobler.com's pages): from main until release.yml (step 4), then only from tags.
+      - name: The release, staged (tobler-api)
+        env:
+          WORKER: tobler-api
+          ENV_NAME: ""
+          SECRETS: /tmp/secrets.json
+          MESSAGE: "tobler ${{ github.sha }} skills ${{ env.SKILLS_SHA }}"
+          ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
+          CHECK: |
+            for i in 1 2 3; do node live-check.mjs --url https://tobler-api.robdunfey.workers.dev --origin https://asktobler.com --version "$VERSION" --override "$OVERRIDE" && exit 0; sleep 20; done; exit 1
+          AFTER: |
+            for i in 1 2 3; do node live-check.mjs --url https://tobler-api.robdunfey.workers.dev --origin https://asktobler.com --version "$VERSION" && exit 0; sleep 20; done; exit 1
+        run: bash ../scripts/staged-deploy.sh
+      - name: Remove the secrets file
+        if: always()
+        run: rm -f /tmp/secrets.json

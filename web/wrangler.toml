@@ -2,6 +2,9 @@ name = "tobler-web"
 main = "worker.js"
 compatibility_date = "2026-08-01"
 workers_dev = true
+# Each uploaded version gets its own preview address (<first 8 of the version id>-tobler-web.robdunfey.workers.dev; H6
+# step 3, 14 Dec), where the deploy runs browser-web before the version serves anyone. The preview (env.beta) inherits it.
+preview_urls = true
 # asktobler.com (Rob's go, 4 Dec 23:27): a route on the proxied apex, so the DNS records are untouched and undoing it
 # is removing this route and deploying. www redirects to the apex at Cloudflare; data.asktobler.com (the atlas's R2)
 # doesn't match this pattern.
