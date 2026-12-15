@@ -21,7 +21,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     // The findings' box a screen fits to: the site grown by 5 km.
     const box = turf.bbox(turf.buffer(site, km > 5 ? 2 : 5, { units: "kilometers" })); // a big site's findings close round it
     const r = await page.evaluate(async ({ site, box }) => {
-      const m = await import("./js/ws/map.js");
+      const m = window.__ws.fns; // the page's own map module, bundled or not
       const map = window.__ws.map;
       m.fitAroundSite(box, site, { maxZoom: 13, instant: true });
       await new Promise((ok) => setTimeout(ok, 100));

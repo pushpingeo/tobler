@@ -4,6 +4,32 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~07:30): H16 part A, the pages' code bundled (Rob's yes 05:54; plan: `claude/bundling-design-2026-12-15.md`)
+
+- **Before** (beta, `ded48a3`, a cold phone, `scripts/measure-load.mjs`): on Lighthouse's slow 4G the page's code ran
+  at 8.6 s and the map was drawn at 27.6 s; 122 module requests, 830 KB on the wire; the map is only created once every
+  module has run, so the basemap started at 7.5 s. On this workspace's own link: 1.7 s and 3.6 s.
+- **The built copy only.** `web/build.mjs` bundles the five pages' entry modules with esbuild (ESM, code splitting,
+  minified, names kept, linked source maps, target `esnext`: the same syntax the source already ships) into
+  `js/app-*.js`, content-hashed. The repo's own pages stay unbundled, so local work, the route-local browser checks and
+  the MCP image are unchanged, and `scripts/stamp.mjs` still stamps them (its page list is now `scripts/pages.mjs`,
+  shared with the build). **Judgement call:** the bundles sit in `js/`, not a subfolder, because three modules find
+  data by `new URL("../…", import.meta.url)`; a subfolder would have moved those addresses.
+- **The built page:** the module script points at the bundle; each static chunk gets a `modulepreload` so a phone
+  asks for them together; the import map keeps only what's still loaded unbundled (the voice worker and Kokoro, by
+  `import.meta.resolve`); MapLibre is `defer` (deferred and module scripts run in document order, so it's there
+  first); a `preconnect` to the basemap's host. `/js/app-*` is cached for a year, `immutable` (`web/_headers`).
+- **Invariant 6:** only repo files go in. The two vendored aliases (`@turf/turf`, `osmtogeojson`) resolve to
+  `js/vendor/` as the import map does; any other bare import fails the build (tested in `web/test.mjs`), and the build
+  refuses a page that loads a script from another host. Vendored files are still served as they were (MapLibre is
+  not bundled: four pages use its global).
+- **Browser checks:** `TOBLER_DIST=1` makes route-local serve `web/dist`. Three checks reached into the page's modules
+  from outside (`import("./js/ws/map.js")`), which a bundled page doesn't share; `window.__ws.fns` now hands them the
+  page's own functions (mapmoves, sitezoom), and `browser-pdf` accepts pdf.js and pdf-lib as bundled chunks with the
+  worker from `js/vendor/`. All route-local checks were run against the bundle: every one passes but the two phone
+  checks that fail the same way on main's source (`browser-coords`, `browser-nowebgl`, in loose-ends); `browser-voice`
+  skips here (no voice stand-in), `browser-web` runs at the preview address on deploy.
+
 ## 14 Dec 2026 (~23:30): H6 step 4, releases (Rob's go 21:02: "proceed"; v1 not cut, that's his yes)
 
 - **A push reaches the preview only.** web-deploy and worker-deploy deploy tobler-web-beta and tobler-api-beta;

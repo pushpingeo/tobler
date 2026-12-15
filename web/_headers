@@ -26,3 +26,8 @@
 /js/vendor/:ort/ort-wasm-simd-threaded.mjs
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: same-origin
+
+# The pages' bundles (H16, 15 Dec; web/build.mjs): each name carries a hash of its contents, so a new build has new
+# names and a browser can keep these for a year without asking again.
+/js/app-*
+  Cache-Control: public, max-age=31536000, immutable

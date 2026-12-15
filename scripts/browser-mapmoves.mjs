@@ -32,7 +32,7 @@ const sq = (lng, lat, d) => ({ type: "Feature", properties: {}, geometry: { type
 // Where the map looks, in the part not under the panel, and whether a point or box's middle is in it.
 const seen = async (page, target, minZoom = null) => {
   await page.waitForFunction(() => !window.__ws.map.isMoving(), null, { timeout: 15000 });
-  return page.evaluate(async ({ t, minZoom }) => { const m = await import("./js/ws/map.js"); return m.readView(t, { minZoom }); }, { t: target, minZoom });
+  return page.evaluate(async ({ t, minZoom }) => { return window.__ws.fns.readView(t, { minZoom }); }, { t: target, minZoom });
 };
 const send = async (page, words) => {
   await page.fill("#say", words);

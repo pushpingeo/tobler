@@ -12,7 +12,10 @@ for (const [label, vp] of [["desktop", { width: 1280, height: 800 }], ["phone", 
   const page = await browser.newPage({ viewport: vp });
   const errors = [], loaded = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("request", (r) => { if (/vendor\/pdf/.test(r.url())) loaded.push(r.url().split("/").pop().split("?")[0]); });
+  // On the built copy (TOBLER_DIST=1, H16) pdf.js and pdf-lib are bundled chunks (js/app-*.js) loaded on demand, and
+  // only pdf.worker.js still comes from js/vendor/ by name; the source page loads all three from js/vendor/.
+  let bundled = false;
+  page.on("request", (r) => { if (/vendor\/pdf/.test(r.url())) loaded.push(r.url().split("/").pop().split("?")[0]); if (/\/js\/app-/.test(r.url())) bundled = true; });
   await page.route(/^https:\/\/.*(openfreemap|overpass|wikidata|nominatim|photon|tobler-api|epsg)/, (r) => r.abort());
   await page.goto("http://localhost:8000/");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
@@ -23,7 +26,7 @@ for (const [label, vp] of [["desktop", { width: 1280, height: 800 }], ["phone", 
   const card = await page.evaluate(() => ({ q: document.querySelector(".filecard .question")?.textContent || "", notes: document.querySelector(".filecard .notes")?.textContent || "", layer: document.querySelector("#filepick .fp-name")?.textContent || "", layers: document.querySelectorAll("#filepick .fp-jump option").length }));
   check(/adobe_style_geospatial\.pdf/.test(card.q) && card.layer && card.layers >= 1, `${label}: the file card names the file and the picker shows the map's layers (${card.q.slice(0, 80)}; ${card.layers} layers, showing ${card.layer}; one outline is the site at once)`);
   check(/not official boundaries/.test(card.notes), `${label}: the card says shapes from a plan aren't official boundaries`);
-  check(loaded.includes("pdf.js") && loaded.includes("pdf-lib.js"), `${label}: the libraries came from the vendored files (${loaded.join(", ")})`);
+  check(bundled ? loaded.includes("pdf.worker.js") : loaded.includes("pdf.js") && loaded.includes("pdf-lib.js"), `${label}: the libraries came from the vendored files${bundled ? " (bundled; the worker from js/vendor/)" : ""} (${loaded.join(", ")})`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await page.screenshot({ path: `/tmp/browser-pdf-${label}.png` });
   await page.close();

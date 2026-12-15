@@ -106,3 +106,29 @@ assert.equal(await (await runs(new Request(`https://asktobler.com/runs/${mcpId}`
 assert.equal(await (await worker.fetch(new Request("https://asktobler.com/report"), env)).text(), "asset");
 
 console.log("tobler-web tests pass");
+
+// The bundles (H16, 15 Dec): a page points at its bundle, preloads its chunks, defers MapLibre, keeps in its import
+// map only what's still loaded unbundled, and loads nothing from another host; a bare import that isn't vendored
+// fails the build (invariant 6).
+{
+  const { bundledPage, bundle } = await import("./build.mjs");
+  const page = `<head>\n<script src="js/vendor/maplibre-gl.js"></script>\n<script type="importmap">\n${JSON.stringify({ imports: { "./js/a.js": "./js/a.js?v=1", "./js/voiceworker.js": "./js/voiceworker.js?v=2", "@turf/turf": "./js/vendor/turf.js?v=3" } })}\n</script>\n</head><body>\n<script type="module" src="js/workspace.js?v=9"></script>\n</body>`;
+  const out = bundledPage(page, { entry: "js/app-workspace-X.js", preload: ["js/app-A.js"] }, new Set(["js/a.js", "js/vendor/turf.js"]));
+  assert.match(out, /<script type="module" src="js\/app-workspace-X\.js"><\/script>/);
+  assert.match(out, /<script defer src="js\/vendor\/maplibre-gl\.js"><\/script>\n<link rel="preconnect"[^>]*>\n<link rel="modulepreload" href="js\/app-workspace-X\.js">\n<link rel="modulepreload" href="js\/app-A\.js">/);
+  const map = JSON.parse(out.match(/<script type="importmap">\n([\s\S]*?)<\/script>/)[1]).imports;
+  assert.deepEqual(Object.keys(map), ["./js/voiceworker.js"], "only unbundled modules stay in the import map");
+  assert.throws(() => bundledPage(page.replace("js/vendor/maplibre-gl.js", "https://elsewhere.example/maplibre-gl.js"), { entry: "js/app-w.js", preload: [] }, new Set()), /another host/);
+
+  const { mkdtempSync, writeFileSync: write, mkdirSync: mk, rmSync: rm } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const tmp = mkdtempSync(join(tmpdir(), "bundle-"));
+  try {
+    mk(join(tmp, "js"), { recursive: true });
+    const { PAGES } = await import("../scripts/pages.mjs");
+    for (const p of PAGES) write(join(tmp, p.entry), `import { x } from "left-pad"; console.log(x);`);
+    await assert.rejects(() => bundle(tmp, join(tmp, "out")), /left-pad isn't vendored/);
+  } finally { rm(tmp, { recursive: true, force: true }); }
+}
+console.log("bundles: ok");

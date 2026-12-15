@@ -317,7 +317,8 @@ function start() {
   W.draw.on("select", onSelect);
   W.draw.on("deselect", () => onSelect(null));
   setMode("select");
-  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, building: () => !!build, project: () => project, clickPlace: (id) => onSelect(id), setFocus, showHighlight }; // for testing in the browser console
+  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, building: () => !!build, project: () => project, clickPlace: (id) => onSelect(id), setFocus, showHighlight,
+    fns: { readView, fitAroundSite, siteFloorZoom, fitPadding } }; // for testing in the browser console; fns for checks, which can't import this module from a bundled page (H16)
   restoreProject();
 }
 

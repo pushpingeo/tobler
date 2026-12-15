@@ -6,12 +6,16 @@ import { fileURLToPath } from "node:url";
 import { extname } from "node:path";
 import { headersFor } from "./web-headers.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
+// TOBLER_DIST=1 serves the built copy (web/dist, from node web/build.mjs) instead of the repo, so the same checks run
+// against the bundled pages tobler-web serves (H16, 15 Dec). Fixtures and the skills stand-in still come from the repo.
+const SERVED = process.env.TOBLER_DIST ? `${ROOT}/web/dist` : ROOT;
+if (process.env.TOBLER_DIST) console.log(`(route-local: serving ${SERVED})`);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm", ".md": "text/markdown", ".geojson": "application/json", ".pbf": "application/x-protobuf", ".parquet": "application/octet-stream", ".fgb": "application/octet-stream", ".csv": "text/csv", ".txt": "text/plain" };
 const serve = async (route) => {
   const u = new URL(route.request().url());
   let p = decodeURIComponent(u.pathname); if (p.endsWith("/")) p += "index.html";
   // tobler-web's own headers (web/_headers): the report and briefing pages are cross-origin isolated, as live (5 Dec).
-  try { const body = await readFile(ROOT + p); await route.fulfill({ status: 200, body, contentType: TYPES[extname(p)] || "application/octet-stream", headers: headersFor(p) }); }
+  try { const body = await readFile((/^\/test\//.test(p) ? ROOT : SERVED) + p); await route.fulfill({ status: 200, body, contentType: TYPES[extname(p)] || "application/octet-stream", headers: headersFor(p) }); }
   catch { await route.fulfill({ status: 404, body: "not found" }); }
 };
 // tobler-api's /skills (B3): the stand-in manifest, so no check reaches the live Worker for it.

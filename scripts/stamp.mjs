@@ -13,20 +13,15 @@ import { join, dirname, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-// Each page with its entry module and stylesheets (the report page since 20 Nov; base.css shared by two, 4 Dec).
-const PAGES = [
-  { page: "index.html", entry: "js/workspace.js", css: "css/workspace.css" },
-  { page: "report.html", entry: "js/reportpage.js", css: ["css/base.css", "css/report.css"] },
-  { page: "sheet.html", entry: "js/sheetpage.js", css: "css/sheet.css" },
-  { page: "series.html", entry: "js/seriespage.js", css: ["css/base.css", "css/sheet.css"] }, // the run bar (4 Dec)
-  { page: "video.html", entry: "js/videopage.js", css: ["css/base.css", "css/video.css"] },
-];
+import { PAGES } from "./pages.mjs"; // each page with its entry module and stylesheets
 const FETCHED_DIRS = ["skills", "catalogue", "data/ref", "data/voice"];
 // The towns layer's 800 cells (scripts/build-towns.mjs) aren't listed: each holds its own country names, so a cell
 // cached for a few minutes past a rebuild still reads right, and listing them would add ~50 KB to every page.
 // The pinned EPSG copy's outlines (data/ref/epsg/extent-*.json) likewise: js/epsgsnapshot.js fetches them with the
 // copy's own registry version, so a rebuilt copy's outlines are never read from a stale cache.
-const UNSTAMPED = /^data\/ref\/towns\/(?!index\.json)|^data\/ref\/epsg\/extent-/;
+// The reference packs (data/ref/packs/<layer>/p-<hash>.json, H16): named by their contents, so only each layer's
+// index is stamped.
+const UNSTAMPED = /^data\/ref\/towns\/(?!index\.json)|^data\/ref\/epsg\/extent-|^data\/ref\/packs\/[^/]+\/(?!index\.json)/;
 const FETCHED_EXT = /\.(json|md)$/;
 
 const hash = (rel) => createHash("sha1").update(readFileSync(join(root, rel))).digest("hex").slice(0, 8);
