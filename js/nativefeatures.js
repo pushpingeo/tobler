@@ -16,6 +16,7 @@ import { createEpsgTools } from "./epsgtools.js";
 import { coordsOf, mapCoords, applyGeographic, readableDefinition, readableCodes, densify } from "./nativeread.js";
 import { uniqueVertices, boxOfPoints } from "./epsgtools.js";
 import * as M from "./measure.js";
+import { keepOf } from "./kept.js";
 
 export const STATUS = Object.freeze({
   tobler: "transformed by Tobler",
@@ -110,11 +111,30 @@ export function toleranceFor(def, metres, at) {
 const boxWidthM = (bbox) => Math.max(1, Math.round(M.boxSidesKm(bbox).width));
 const bboxOfArgs = (a) => (Array.isArray(a.bbox) ? a.bbox : a.lon != null ? M.boxKm([a.lon, a.lat, a.lon, a.lat], a.radius_km || 1) : null);
 
-async function storedDefinition(reader, call, id) {
+// ---- the kept record (invariant 15, phase 1: "the atlas finds; Tobler keeps") ---------------------------------------
+// A layer Tobler has chosen is read from what Tobler kept: catalogue/kept.json (host.keptLayers, loaded by js/core.js),
+// or a record taken this session (a layer brought in, kept on its run's brought_in entry). Only a layer Tobler hasn't
+// kept (one being found: a place search, an offer's look, the conversation's get_data) is looked up in the atlas, and
+// what came back is taken here, so the layer brought in after it keeps the record it was found with.
+const takenByHost = new WeakMap();
+const takenOf = (host) => { if (!takenByHost.has(host)) takenByHost.set(host, new Map()); return takenByHost.get(host); };
+export function takeKept(host, id, rec) { if (host && typeof host === "object" && id && rec) takenOf(host).set(id, rec); }
+export async function keptRecordFor(host, id) {
+  if (!host || typeof host !== "object" || !id) return null;
+  const file = typeof host.keptLayers === "function" ? await Promise.resolve(host.keptLayers()).catch(() => null) : null;
+  return file?.[id] || takenOf(host).get(id) || null;
+}
+const today = () => new Date().toISOString().slice(0, 10);
+
+async function storedDefinition(host, reader, call, id) {
   if (!reader.storedCrs.has(id)) {
-    reader.storedCrs.set(id, Promise.resolve().then(() => call("get_dataset", { id })).then((d) => {
+    reader.storedCrs.set(id, (async () => {
+      const k = await keptRecordFor(host, id);
+      if (k) return k.stored_crs || null;
+      const d = await call("get_dataset", { id });
+      takeKept(host, id, keepOf(d, today()));
       return serviceOf(d)?.native_crs || null;
-    }).catch(() => null));
+    })().catch(() => null));
   }
   const code = await reader.storedCrs.get(id);
   return code ? reader.definition(code) : null;
@@ -137,7 +157,7 @@ export async function fetchLayer(host, call, args, { site = null, seed = null, n
   // The stored CRS is read first (get_dataset), so the tolerance can be sent in its units. Not known: the layer is read
   // in WGS 84 as before, simplified by the atlas, and says so (gate, 12 Dec: two SEPA coastal flood layers asked
   // natively with no tolerance sent everything unsimplified and timed out). Atlas request: a tolerance in metres.
-  const def = metres ? await storedDefinition(reader, call, args.id) : null;
+  const def = metres ? await storedDefinition(host, reader, call, args.id) : null;
   if (!def) return asServer(await call("fetch_features", args), "The layer's stored coordinate system isn't listed in the catalogue, so it was read in WGS 84 as the publisher's server converted it (not checked by Tobler).");
   const tol = toleranceFor(def, metres, centre);
   const ask = { ...args, native: true, accept_crs: reader.accept, ...(tol ? { native_tolerance: tol.native } : {}) };

@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { atlasCall } from "./atlas-client.mjs";
 import { boundIds, refreshKept, diffKept } from "../js/kept.js";
+import { BOUNDARY_SOURCES } from "../js/boundaries.js";
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const taken = arg("--date") || new Date().toISOString().slice(0, 10);
@@ -13,7 +14,8 @@ const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 const KEPT = "catalogue/kept.json", LOG = "catalogue/kept-log.md";
 
 const files = [...readdirSync("catalogue/config").filter((f) => f.endsWith(".json")).map((f) => json(`catalogue/config/${f}`)), json("catalogue/anchors.json")];
-const ids = boundIds(files);
+// Layers bound in code, not the catalogue (the boundaries tool's maritime boundaries).
+const ids = [...new Set([...boundIds(files), ...BOUNDARY_SOURCES.map((x) => x.id).filter((x) => /^[0-9a-f]{16}$/.test(x))])].sort();
 const before = existsSync(KEPT) ? json(KEPT).layers || {} : {};
 const ask = only ? ids.filter((id) => only.has(id)) : ids;
 

@@ -304,7 +304,7 @@ export function offerSummary(r) {
 // puts the features on the map as findings with their source, licence and date. Returns what came in, for the record
 // (run.added) and for the reply. ids: offer item ids (L1), or ["all"]; an empty list declines the offer.
 const capped = (out) => !!out.capped || (out.returned_by_service ?? 0) >= 500;
-export async function bringIn(record, ids, { get, keep, placeName, placeIsPoint = false, now = () => new Date().toISOString() }) {
+export async function bringIn(record, ids, { get, keep, keptOf = async () => null, placeName, placeIsPoint = false, now = () => new Date().toISOString() }) {
   const r = record.tobler_run;
   const o = r.offer;
   if (!o?.items?.length) return { run: r.id, not_available: `Nothing was offered after ${r.id}.` };
@@ -337,9 +337,11 @@ export async function bringIn(record, ids, { get, keep, placeName, placeIsPoint 
     try { out = await get({ dataset: id, place: placeName, within_km: within, theme: x.topic, limit: 500, collect }); }
     catch (e) { out = { not_checked: String(e.message || e).slice(0, 160) }; }
     x.state = out.not_checked ? "failed" : "brought_in";
+    // What Tobler keeps to read it again without the atlas (invariant 15), taken when it was found and fetched.
+    const kept = await keptOf(x.dataset.atlas_id).catch(() => null);
     return {
       offer: x.id, for: x.label, topic: x.topic, dataset: x.dataset.title, publisher: x.dataset.publisher, licence: x.dataset.licence_short, licence_full: x.dataset.licence, licence_class: x.dataset.licence_class,
-      atlas_id: x.dataset.atlas_id, checked_at: out.checked_at || now(), within_km: within, scope: r.extent === "inside" ? "inside the area" : within === 0 ? "on the site" : `within ${within} km`,
+      atlas_id: x.dataset.atlas_id, ...(kept ? { kept } : {}), checked_at: out.checked_at || now(), within_km: within, scope: r.extent === "inside" ? "inside the area" : within === 0 ? "on the site" : `within ${within} km`,
       measured_from: placeIsPoint ? "the point" : r.extent === "inside" ? "inside the area" : "the site's edge",
       ...(out.not_checked ? { not_checked: String(out.not_checked).split(/(?<=\.)\s/)[0].slice(0, 160) } : {
         count: out.within_distance ?? 0, inside: out.on_site ?? out.inside_or_touching ?? 0,
