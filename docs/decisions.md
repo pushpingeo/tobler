@@ -4,6 +4,11 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~20:55): Settings' empty "Finding places" heading removed (Tidy, loose-ends small items)
+
+`index.html` had a `<fieldset>` with only its legend, left when the type-ahead setting went (13 Dec). Removed; nothing
+read it. `browser-sheet`, `browser-units`, `npm test` pass; Settings looked at on a phone viewport. Changes no answer.
+
 ## 15 Dec 2026 (~20:45): the two phone browser checks (Tidy, loose-ends small items)
 
 `browser-nowebgl` was a real page fault: `initFind` (`js/ws/find.js`) runs after `initMap` and put the short phone
