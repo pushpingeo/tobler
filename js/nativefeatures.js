@@ -132,7 +132,7 @@ async function storedDefinition(host, reader, call, id) {
       const k = await keptRecordFor(host, id);
       if (k) return k.stored_crs || null;
       const d = await call("get_dataset", { id });
-      takeKept(host, id, keepOf(d, today()));
+      takeKept(host, id, keepOf({ id, ...d }, today()));
       return serviceOf(d)?.native_crs || null;
     })().catch(() => null));
   }

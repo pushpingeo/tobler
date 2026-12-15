@@ -70,7 +70,7 @@ export function wireActions({ asset, page = {}, current }) {
       const r = record.tobler_run;
       const [{ initSqlJs, zipSync, strToU8 }, D, grids] = await Promise.all([import("./vendor/datapack.js"), import("./datapack.js"), asset("catalogue/grids.json")]);
       status("Looking up the publishers' services…");
-      const services = await D.lookUpServices(D.sourcesOfRun(record), atlasViaWorker);
+      const services = await D.lookUpServices(D.sourcesOfRun(record), atlasViaWorker, { layers: r.layers || null });
       let projector = null, why = "";
       if (r.presentation_crs?.code) {
         const late = new Promise((_, no) => setTimeout(() => no(new Error("the coordinate registry didn't answer in time")), 15000));
