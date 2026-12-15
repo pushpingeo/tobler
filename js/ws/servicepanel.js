@@ -1,5 +1,6 @@
 // A site from a map or feature service: the panel, its own small map, sign-in, and using what was picked.
 // The panel's small map is MapLibre, called directly here (listed in docs/decisions.md, "Step 5" under work package R).
+import { latinLabels } from "../basemaplabels.js";
 import * as turf from "../vendor/turf.js";
 import * as SV from "../servicesite.js";
 import { createSignIn } from "../arcgisauth.js";
@@ -41,11 +42,12 @@ export async function openServicePanel(svc) {
   const view = mapView();
   // The same background as the main map; a plain one if that can't be reached (as the main map falls back).
   const plain = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#eef2f1" } }] };
-  S.map = new maplibregl.Map({ container: "svc-map", style: W.fellBack ? plain : BASEMAP, center: [view.center.lng, view.center.lat], zoom: Math.max(view.zoom, 2), attributionControl: false,
+  S.map = new maplibregl.Map({ container: "svc-map", style: W.fellBack ? plain : undefined, center: [view.center.lng, view.center.lat], zoom: Math.max(view.zoom, 2), attributionControl: false,
     // The browser's own login, or the token, on the service's tiles; nothing for anyone else's.
     transformRequest: (url) => (!url.startsWith(svc.base) ? undefined
       : state.proxy ? { url: SV.proxied(state.proxy, url), credentials: "omit" }
       : { url: state.token && !/[?&]token=/.test(url) ? `${url}&token=${encodeURIComponent(state.token)}` : url, credentials: state.credentialed ? "include" : "omit" }) });
+  if (!W.fellBack) S.map.setStyle(BASEMAP, latinLabels); // the main map's labels, Latin only (js/basemaplabels.js)
   S.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
   let styled = false;
   const ready = new Promise((ok) => S.map.once("style.load", () => { styled = true; ok(); }));

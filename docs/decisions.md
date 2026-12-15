@@ -4,6 +4,26 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~19:40): the workspace basemap's labels in Latin script only (Rob, 19:23: "Latin only")
+
+- **Why:** the font files left on a slow phone (H16's "after"). Positron writes a name in two lines where the feature
+  has a non-Latin name (Latin, then the local script), and each script is its own set of font files: the UK start view
+  pulled Cyrillic, Hebrew, Arabic, Georgian and Tifinagh ranges for labels at its edges. Rob chose from a comparison
+  (three styles at the UK start view and Athens, with font counts) between this and Latin only in one font.
+- **The change** (`js/basemaplabels.js`): wherever a label joins `name:latin` to `name:nonlatin`, it keeps
+  `name:latin`; nothing else in the style changes (fonts, sizes, colours). Applied with MapLibre's `transformStyle`:
+  the workspace map is made with no style and `setStyle(BASEMAP, latinLabels)` straight after, and the service
+  panel's small map the same. **Judgement calls:** all screen sizes, not phones only (the UK, NL, AU and US look the
+  same either way, and one look is simpler); the report's, map series', sheet's and video's basemaps are unchanged
+  (a printed map abroad may want the local name; not asked).
+- **Measured** (the workspace on a 390-pixel phone, Europe/London, the real basemap, the opening view): font files
+  fetched 30 before, 5 after (Noto Sans Regular, Italic and Bold Latin ranges). Elsewhere the local script goes and the
+  transliteration stays (Αθήνα → Athens).
+- **Tested:** `npm test` (109 of 109, `test/basemaplabels.test.mjs` new); browser checks welcome, ux, draw, mapmoves,
+  sitezoom, service, cluster, startview, loading (they block the basemap, so they prove the fallback and the page);
+  the real basemap by hand as above, with a screenshot. No answer path changes, but it's under `js/`, so the next
+  release needs a gate run after this commit.
+
 ## 15 Dec 2026 (~08:10): H16 measured after, on beta (`cfbb2ff`, the same script, place and profiles as before)
 
 | | Before, fast link | After, fast link | Before, slow 4G | After, slow 4G |

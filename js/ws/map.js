@@ -2,6 +2,7 @@
 // map, and what the rest of the page may ask of it (fitTo, flyToPoint, showHighlight… near the end). MapLibre and
 // Terra Draw are called here and in the drawing functions of ws/places.js; nowhere else, bar the list in
 // docs/decisions.md ("Step 5", under work package R).
+import { latinLabels } from "../basemaplabels.js";
 import { sameFeatureInParts, siteOnlyFids } from "../joins.js";
 import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
 import * as turf from "../vendor/turf.js";
@@ -116,9 +117,11 @@ export function initMap() {
     map = new maplibregl.Map({
       // Opens on the country the browser's time zone points to (the UK when it points elsewhere), clear of the chat
       // panel (Rob, 8 Dec). A restored project fits to its places after this.
-      container: "map", style: BASEMAP, bounds: (startView = startViewFor(browserTimeZone())).bounds, fitBoundsOptions: { padding: fitPadding() }, attributionControl: false,
+      // No style here: it's set just below with Latin-only labels (js/basemaplabels.js; Rob, 15 Dec).
+      container: "map", bounds: (startView = startViewFor(browserTimeZone())).bounds, fitBoundsOptions: { padding: fitPadding() }, attributionControl: false,
       boxZoom: false, // Shift-drag rotates a selected shape instead
     });
+    map.setStyle(BASEMAP, latinLabels);
   } catch (e) { map = null; return noMap(`couldn't start here (${String(e?.message || e).slice(0, 80)})`); }
   scaleCtl = new maplibregl.ScaleControl({ unit: U.UNIT_SETS[U.getUnits()].scale });
   placeControls();

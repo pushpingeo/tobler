@@ -1,0 +1,31 @@
+// Latin-only labels on the workspace basemap (js/basemaplabels.js; Rob, 15 Dec).
+import assert from "node:assert/strict";
+import { latinOnly, latinLabels } from "../js/basemaplabels.js";
+
+// Positron's two label shapes (15 Dec), and its road shields.
+const two = (sep) => ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], sep, ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]];
+const style = {
+  version: 8, glyphs: "https://example/fonts/{fontstack}/{range}.pbf", sources: {},
+  layers: [
+    { id: "bg", type: "background" },
+    { id: "place", type: "symbol", layout: { "text-field": two("\n"), "text-font": ["Noto Sans Bold"] }, paint: { "text-color": "#333" } },
+    { id: "river", type: "symbol", layout: { "text-field": two(" "), "text-font": ["Noto Sans Italic"] } },
+    { id: "shield", type: "symbol", layout: { "text-field": ["to-string", ["get", "ref"]], "text-font": ["Noto Sans Regular"] } },
+  ],
+};
+const out = latinOnly(style);
+
+assert.ok(!JSON.stringify(out).includes("name:nonlatin\"]]"), "no label joins the local script any more");
+assert.ok(!JSON.stringify(out.layers.map((l) => l.layout?.["text-field"])).includes("concat"), "no two-line labels");
+const latinCase = ["case", ["has", "name:nonlatin"], ["get", "name:latin"], ["coalesce", ["get", "name_en"], ["get", "name"]]];
+assert.deepEqual(out.layers[1].layout["text-field"], latinCase, "a two-line label keeps its Latin line");
+assert.deepEqual(out.layers[2].layout["text-field"], latinCase, "the one-line form too");
+assert.deepEqual(out.layers[1].layout["text-font"], ["Noto Sans Bold"], "fonts kept");
+assert.equal(out.layers[3], style.layers[3], "a label with no name is the same object");
+assert.equal(out.layers[0], style.layers[0], "a layer with no text is the same object");
+assert.equal(out.glyphs, style.glyphs);
+assert.equal(JSON.stringify(style.layers[1].layout["text-field"]), JSON.stringify(two("\n")), "the style passed in is untouched");
+assert.deepEqual(latinLabels.transformStyle(undefined, style), out, "MapLibre's transformStyle gets the same");
+assert.equal(latinOnly(undefined), undefined);
+
+console.log("basemaplabels: ok");
