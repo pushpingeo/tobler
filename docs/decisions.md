@@ -4,6 +4,27 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~20:20): the proxy probe (H23, for R30 "the atlas finds; Tobler keeps")
+
+Rob's worry: if Tobler reads publishers itself instead of through the atlas's server-side `fetch_features`, how many
+services stop answering? `scripts/probe-direct.mjs` (`direct-probe.yml`, run 49635989928; results in
+`eval/direct-probe/2026-12-15/`) asked all 207 layers bound by `atlas_id` both ways, for the same 1 km box round a
+feature the publisher gave, with `Origin: https://asktobler.com`.
+- **197 answer both ways and allow a browser (CORS)**; 181 of those give the same count (direct capped at the
+  atlas's 100). Every publisher server that answers the atlas answered directly; one (Derby, WFS) sends no CORS header.
+  So a page could read nearly every bound layer itself: **no default proxy needed**, and "a proxy is a door" can stand.
+- **4 fail both ways** (EEA's Natura 2000 and CDDA MapServer, 503; FEMA NFHL, slow): down, not a regression.
+- **4 have no feature endpoint** (protocol `api`: England's surface water flooding, AHN and both GA DEMs): read by the
+  atlas's own GetFeatureInfo and sampling paths. Tobler would need its own readers for these (phase 2).
+- **14 are the atlas's hosted copies** on `pushpingeo.github.io` (GeoJSON tiles; CORS fine): phase 3.
+- **2 WFS servers ignore the requested CRS** (Derby, Clackmannanshire): the atlas refuses them, the direct count read 0.
+  Tobler's native reader may handle them; neither path does now.
+- **2 counts disagree:** NL Soil Protection Act decisions (`231d99a8a7586e28`, OGC API): 100 direct, 0 from the atlas,
+  a possible silent empty (F102); AU SNES (`b22a06982f5260d2`): 0 direct, 100 atlas, likely the probe's count query.
+- Speed: median 0.19 s direct, 0.56 s through the atlas (runner times, one request each).
+Not shown: the runner is GitHub's, not Cloudflare's; a count, not features, native coordinates or paging, so
+answers aren't compared feature by feature (that's phase 2's shadow test, through the gate).
+
 ## 15 Dec 2026 (~20:00): closed loose ends, moved out of `claude/loose-ends.md` (Tidy; Rob asked)
 
 Everything struck through in the loose-ends list, moved here so the list holds only what's open. One line each: the

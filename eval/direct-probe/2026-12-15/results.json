@@ -1,0 +1,8811 @@
+[
+ {
+  "id": "02cc6d750c3c890b",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Peatlands of Wales, peat thickness (Welsh Government and Natural Resources Wales, 2022)",
+  "publisher": "Welsh Government (Peatlands of Wales maps, with Natural Resources Wales)",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   -8.7,
+   49.8,
+   1.8,
+   60.9
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/wales-peatlands-thickness/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 47,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 648
+  }
+ },
+ {
+  "id": "02f871844d7c6748",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Environment Agency: Water Abstraction Licences",
+  "publisher": "Environment Agency",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.27808,
+   51.50199,
+   -2.2492,
+   51.51997
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services1.arcgis.com/JZM7qJpmv7vJ0Hzx/arcgis/rest/services/Abstraction_licences/FeatureServer/0",
+   "host": "services1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 88,
+   "point": [
+    -2.263643703277629,
+    51.51097934022409
+   ],
+   "box": [
+    -2.27808,
+    51.50199,
+    -2.2492,
+    51.51997
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 156
+  }
+ },
+ {
+  "id": "043582eb571bb87f",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Flood hazard zones, National Flood Hazard Layer (FEMA)",
+  "publisher": "Federal Emergency Management Agency (FEMA)",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "both fail",
+  "agree": null,
+  "box": [
+   -125,
+   24,
+   -66,
+   50
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28",
+   "host": "hazards.fema.gov",
+   "ok": false,
+   "error": "ECONNRESET"
+  },
+  "atlas": {
+   "ok": false,
+   "error": "atlas: Couldn't fetch features: arcgis-mapserver: timed out after 25 s (the publisher's server is slow for this request; a smaller area may answer)",
+   "ms": 25123
+  }
+ },
+ {
+  "id": "05ca97cc51458e33",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "SSSI Impact Risk Zones, England (Natural England)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -6.30897,
+   49.78789,
+   -6.28118,
+   49.80587
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/SSSI_Impact_Risk_Zones_England/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 74,
+   "point": [
+    -6.29507426471746,
+    49.7968811351542
+   ],
+   "box": [
+    -6.30897,
+    49.78789,
+    -6.28118,
+    49.80587
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 172
+  }
+ },
+ {
+  "id": "06ab03dddac3cdd2",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "ESA critical habitat designated by NOAA Fisheries (NMFS), areas",
+  "publisher": "NOAA Fisheries (National Marine Fisheries Service)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -64.92406,
+   18.17292,
+   -64.90514,
+   18.19099
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NMFS_ESA_Critical_Habitat_gdb/FeatureServer/1",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 5,
+   "ms": 340,
+   "point": [
+    -64.914602383,
+    18.181955397
+   ],
+   "box": [
+    -64.92406,
+    18.17292,
+    -64.90514,
+    18.19099
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 5,
+   "ms": 1291
+  }
+ },
+ {
+  "id": "0761e0de1e55f269",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Sites of Special Scientific Interest (SSSI), Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.86773,
+   51.6922,
+   -2.83873,
+   51.71018
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Sites_of_Special_Scientific_Interest/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 298,
+   "point": [
+    -2.85323042252275,
+    51.7011928170429
+   ],
+   "box": [
+    -2.86773,
+    51.6922,
+    -2.83873,
+    51.71018
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 146
+  }
+ },
+ {
+  "id": "07c5b1364a229296",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Hazardous waste treatment, storage and disposal facilities (EPA, RCRA TSD)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -87.89616,
+   41.72856,
+   -87.87208,
+   41.74656
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/FRS_INTERESTS_RCRA_TSD/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 88,
+   "point": [
+    -87.88411857222745,
+    41.73756116077284
+   ],
+   "box": [
+    -87.89616,
+    41.72856,
+    -87.87208,
+    41.74656
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 514
+  }
+ },
+ {
+  "id": "0943b3dd7ccc1f53",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Total nitrogen deposition by hexagon, Netherlands (AERIUS, RIVM)",
+  "publisher": "RIVM (AERIUS)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   5.9701,
+   50.74395,
+   5.99848,
+   50.76193
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://connect.aerius.nl/opendata/wfs",
+   "host": "connect.aerius.nl",
+   "ok": true,
+   "cors": true,
+   "count": 141,
+   "ms": 112,
+   "point": [
+    5.98428901,
+    50.75293732
+   ],
+   "box": [
+    5.9701,
+    50.74395,
+    5.99848,
+    50.76193
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 820
+  }
+ },
+ {
+  "id": "0ae1001313dcb65a",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Environmental authority locations, Queensland (Department of Environment)",
+  "publisher": "Queensland Department of Environment, Tourism, Science and Innovation",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   149.14606,
+   -21.21732,
+   149.16534,
+   -21.19926
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/Boundaries/AdminBoundariesFramework/FeatureServer/140",
+   "host": "spatial-gis.information.qld.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 17,
+   "ms": 261,
+   "point": [
+    149.15569735500003,
+    -21.208289307362957
+   ],
+   "box": [
+    149.14606,
+    -21.21732,
+    149.16534,
+    -21.19926
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 17,
+   "ms": 1006
+  }
+ },
+ {
+  "id": "0b6ff37a18b1aab2",
+  "files": [
+   "catalogue/config/world.json"
+  ],
+  "title": "Active Faults",
+  "publisher": "Global Earthquake Model Foundation",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -121.83426,
+   37.72109,
+   -121.81154,
+   37.73911
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/jIL9msH9OI208GCb/arcgis/rest/services/Active_Faults/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 83,
+   "point": [
+    -121.822900000435,
+    37.7300999998152
+   ],
+   "box": [
+    -121.83426,
+    37.72109,
+    -121.81154,
+    37.73911
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 646
+  }
+ },
+ {
+  "id": "0c53cecc65701f0c",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Sites of Special Scientific Interest (SSSI), England (Natural England)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   0.81009,
+   51.8107,
+   0.83917,
+   51.82867
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/SSSI_England/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 107,
+   "point": [
+    0.82462969714575,
+    51.8196865237631
+   ],
+   "box": [
+    0.81009,
+    51.8107,
+    0.83917,
+    51.82867
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 789
+  }
+ },
+ {
+  "id": "0d622d81aa3431a4",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "World Heritage Sites, Scotland (Historic Environment Scotland)",
+  "publisher": "Historic Environment Scotland",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.24556,
+   55.9457,
+   -3.21348,
+   55.96366
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://inspire.hes.scot/arcgis/rest/services/HES/HES_Designations/MapServer/6",
+   "host": "inspire.hes.scot",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 114,
+   "point": [
+    -3.2295204705647564,
+    55.95467943160975
+   ],
+   "box": [
+    -3.24556,
+    55.9457,
+    -3.21348,
+    55.96366
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1591
+  }
+ },
+ {
+  "id": "0db236263e88622b",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Wind Cable Agreements (England, Wales & NI), The Crown Estate",
+  "publisher": "The Crown Estate - Mapping Portal",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.93775,
+   54.03585,
+   -2.90716,
+   54.05382
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/PZklK9Q45mfMFuZs/arcgis/rest/services/WindCable_EngWalNI_TheCrownEstate/FeatureServer/0",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 2659,
+   "point": [
+    -2.92245422599996,
+    54.0448375870001
+   ],
+   "box": [
+    -2.93775,
+    54.03585,
+    -2.90716,
+    54.05382
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 185
+  }
+ },
+ {
+  "id": "0f71127c51a2172c",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Special Protection Areas (SPA), Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.30078,
+   51.61258,
+   -4.27184,
+   51.63055
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Special_Protection_Areas/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 94,
+   "point": [
+    -4.28631260215645,
+    51.6215641709696
+   ],
+   "box": [
+    -4.30078,
+    51.61258,
+    -4.27184,
+    51.63055
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 194
+  }
+ },
+ {
+  "id": "100577f938cfc1b0",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Important and promising meadow bird areas, Zuid-Holland (Provincie Zuid-Holland)",
+  "publisher": "Provincie Zuid-Holland",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.29436,
+   51.81541,
+   4.32344,
+   51.83339
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs",
+   "host": "geodata.zuid-holland.nl",
+   "ok": true,
+   "cors": true,
+   "count": 4,
+   "ms": 140,
+   "point": [
+    4.3089,
+    51.8244
+   ],
+   "box": [
+    4.29436,
+    51.81541,
+    4.32344,
+    51.83339
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 4,
+   "ms": 459
+  }
+ },
+ {
+  "id": "10f54cd67c434aa8",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Marine Conservation Zones (MCZ), Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -5.23223,
+   51.73311,
+   -5.20323,
+   51.75108
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Marine_Conservation_Zones/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 263,
+   "point": [
+    -5.21773141250331,
+    51.7420945648371
+   ],
+   "box": [
+    -5.23223,
+    51.73311,
+    -5.20323,
+    51.75108
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 296
+  }
+ },
+ {
+  "id": "11286ed717adf1b6",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Listed Buildings, Scotland (Historic Environment Scotland)",
+  "publisher": "Historic Environment Scotland",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.13666,
+   55.83061,
+   -2.10467,
+   55.84858
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://inspire.hes.scot/arcgis/rest/services/HES/HES_Designations/MapServer/0",
+   "host": "inspire.hes.scot",
+   "ok": true,
+   "cors": true,
+   "count": 43,
+   "ms": 114,
+   "point": [
+    -2.1206623557285593,
+    55.83959413186612
+   ],
+   "box": [
+    -2.13666,
+    55.83061,
+    -2.10467,
+    55.84858
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 43,
+   "ms": 1093
+  }
+ },
+ {
+  "id": "13092572fa28c747",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Provisional Agricultural Land Classification, England (Natural England)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   0.89316,
+   51.92296,
+   0.9223,
+   51.94093
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Provisional%20Agricultural%20Land%20Classification%20(ALC)%20(England)/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 83,
+   "point": [
+    0.907731911711151,
+    51.9319456921703
+   ],
+   "box": [
+    0.89316,
+    51.92296,
+    0.9223,
+    51.94093
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 519
+  }
+ },
+ {
+  "id": "154dfce48e32f9ee",
+  "files": [
+   "catalogue/config/eu.json"
+  ],
+  "title": "World Database on Protected Areas",
+  "publisher": "EMODnet Human Activities",
+  "protocols": [
+   "wfs",
+   "wms",
+   "wms"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -61.83434,
+   17.17594,
+   -61.81553,
+   17.19401
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://ows.emodnet-humanactivities.eu/wfs",
+   "host": "ows.emodnet-humanactivities.eu",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 1486,
+   "point": [
+    -61.82493782,
+    17.1849727
+   ],
+   "box": [
+    -61.83434,
+    17.17594,
+    -61.81553,
+    17.19401
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 2822
+  }
+ },
+ {
+  "id": "164c454dced356b7",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Contaminated Land (Possible), Lambeth (London Borough of Lambeth)",
+  "publisher": "London Borough of Lambeth",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -0.11734,
+   51.48201,
+   -0.08852,
+   51.49998
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://gis.lambeth.gov.uk/arcgis/rest/services/LambethContaminatedLandPossible/MapServer/0",
+   "host": "gis.lambeth.gov.uk",
+   "ok": true,
+   "cors": true,
+   "count": 162,
+   "ms": 4946,
+   "point": [
+    -0.1029317915825547,
+    51.49099429744399
+   ],
+   "box": [
+    -0.11734,
+    51.48201,
+    -0.08852,
+    51.49998
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 4635
+  }
+ },
+ {
+  "id": "16a401bb82d4d010",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Cables (Crown Estate Scotland)",
+  "publisher": "Crown Estate Scotland",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.87753,
+   55.2191,
+   -4.84603,
+   55.23707
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services3.arcgis.com/nGV4jiurzcahJ9LV/arcgis/rest/services/Cables/FeatureServer/0",
+   "host": "services3.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 550,
+   "point": [
+    -4.86178041499994,
+    55.2280844750001
+   ],
+   "box": [
+    -4.87753,
+    55.2191,
+    -4.84603,
+    55.23707
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 213
+  }
+ },
+ {
+  "id": "1974a617115df3b0",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Soil map of the Netherlands 1:50,000 (BRO Bodemkaart), national (Wageningen Environmental Research, via PDOK)",
+  "publisher": "Wageningen Environmental Research, for the Basisregistratie Ondergrond (BRO)",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   3.3,
+   50.7,
+   7.3,
+   53.6
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/nl-bro-soil-map/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 59,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 731
+  }
+ },
+ {
+  "id": "19cf6887948dea7f",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Ramsar wetlands, Australia",
+  "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+  "protocols": [
+   "arcgis-featureserver",
+   "wfs",
+   "arcgis-mapserver",
+   "wms",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   147.44194,
+   -42.75787,
+   147.4664,
+   -42.73987
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/Ramsar_Wetlands/FeatureServer/0",
+   "host": "gis.environment.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 333,
+   "point": [
+    147.45416566899996,
+    -42.74886992405956
+   ],
+   "box": [
+    147.44194,
+    -42.75787,
+    147.4664,
+    -42.73987
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 2556
+  }
+ },
+ {
+  "id": "1ca59aff62d63b99",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland)",
+  "publisher": "Provincie Zuid-Holland",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.53603,
+   51.97941,
+   4.56517,
+   51.99739
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs",
+   "host": "geodata.zuid-holland.nl",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 143,
+   "point": [
+    4.5506,
+    51.9884
+   ],
+   "box": [
+    4.53603,
+    51.97941,
+    4.56517,
+    51.99739
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 3705
+  }
+ },
+ {
+  "id": "1d6371b702df0abc",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "UK offshore Marine Protected Areas (JNCC)",
+  "publisher": "Joint Nature Conservation Committee (JNCC)",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   -8.7,
+   49.8,
+   1.8,
+   60.9
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/jncc-offshore-mpas/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 40,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 64,
+   "ms": 499
+  }
+ },
+ {
+  "id": "22b2d6f7fc349934",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "National Pollutant Inventory reporting facilities, Australia (DCCEEW)",
+  "publisher": "Department of Climate Change, Energy, the Environment and Water (National Pollutant Inventory)",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   112,
+   -44,
+   154,
+   -10
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/au-npi-facilities/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 105,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 751
+  }
+ },
+ {
+  "id": "231d99a8a7586e28",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Soil Protection Act decisions on serious contamination, Netherlands (Kadaster WKPB, Wbb)",
+  "publisher": "Kadaster",
+  "protocols": [
+   "ogc-api-features",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "atlas empty",
+  "box": [
+   5.22979,
+   52.08879,
+   5.25899,
+   52.10677
+  ],
+  "direct": {
+   "protocol": "ogc-api-features",
+   "url": "https://api.pdok.nl/kadaster/brk-publiekrechtelijke-beperkingen-wkpb/ogc/v1/collections/pb_multipolygon",
+   "host": "api.pdok.nl",
+   "ok": true,
+   "cors": true,
+   "count": 100,
+   "ms": 257,
+   "point": [
+    5.244391396649873,
+    52.09777802556027
+   ],
+   "box": [
+    5.22979,
+    52.08879,
+    5.25899,
+    52.10677
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 0,
+   "ms": 612
+  }
+ },
+ {
+  "id": "23e9f9f5e575b7f3",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Local Landscape Areas, Scotland (councils' local landscape designations, via the Spatial Hub)",
+  "publisher": "Improvement Service (Spatial Hub Scotland), from Scotland's local authorities",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   -8.7,
+   49.8,
+   1.8,
+   60.9
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/scot-local-landscape-areas/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 46,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 842
+  }
+ },
+ {
+  "id": "23f830af03a8b07d",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Flood hazard map, maximum water depth, low probability (1 in 1,000 a year), Netherlands (Floods Directive, 3rd cycle)",
+  "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.83681,
+   52.17235,
+   4.86608,
+   52.19032
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
+   "host": "ldo-geoserver.lizard.net",
+   "ok": true,
+   "cors": true,
+   "count": 7631,
+   "ms": 345,
+   "point": [
+    4.851447,
+    52.18133434
+   ],
+   "box": [
+    4.83681,
+    52.17235,
+    4.86608,
+    52.19032
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 242
+  }
+ },
+ {
+  "id": "2470b667af95db9c",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Marine Conservation Zones (MCZ), England (Natural England)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.9681,
+   50.29993,
+   -3.93996,
+   50.31791
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Marine_Conservation_Zones_England/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 182,
+   "point": [
+    -3.95402945374431,
+    50.308915083909
+   ],
+   "box": [
+    -3.9681,
+    50.29993,
+    -3.93996,
+    50.31791
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 318
+  }
+ },
+ {
+  "id": "26326b863be227ce",
+  "files": [
+   "catalogue/config/eu.json"
+  ],
+  "title": "Nationally designated areas (CDDA) -polygons small scale viewing",
+  "publisher": "European Environment Agency",
+  "protocols": [
+   "arcgis-mapserver",
+   "arcgis-mapserver"
+  ],
+  "verdict": "both fail",
+  "agree": null,
+  "box": [
+   -10,
+   35,
+   30,
+   70
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://bio.discomap.eea.europa.eu/arcgis/rest/services/ProtectedSites/CDDAv21_Dyna_LAEA/MapServer/1",
+   "host": "bio.discomap.eea.europa.eu",
+   "ok": false,
+   "cors": false,
+   "error": "HTTP 503",
+   "ms": 562
+  },
+  "atlas": {
+   "ok": false,
+   "error": "atlas: Couldn't fetch features: arcgis-mapserver: HTTP 503; arcgis-mapserver: HTTP 503",
+   "ms": 25562
+  }
+ },
+ {
+  "id": "26712d28f51a6645",
+  "files": [
+   "catalogue/config/world.json"
+  ],
+  "title": "Global Distribution of Coral Reefs - 1 Km Data (2003)",
+  "publisher": "UN Environment Programme World Conservation Monitoring Centre",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -64.81898,
+   32.39932,
+   -64.79769,
+   32.41735
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://data-gis.unep-wcmc.org/server/rest/services/Hosted/Global_Distribution_of_Coral_Reefs___1_Km_Data__2003_/FeatureServer/0",
+   "host": "data-gis.unep-wcmc.org",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 105,
+   "point": [
+    -64.80833379399996,
+    32.40833284400003
+   ],
+   "box": [
+    -64.81898,
+    32.39932,
+    -64.79769,
+    32.41735
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 609
+  }
+ },
+ {
+  "id": "2764f9d94e700980",
+  "files": [
+   "catalogue/config/eu.json"
+  ],
+  "title": "Habitats Directive Sites (pSCI, SCI or SAC)",
+  "publisher": "European Environment Agency",
+  "protocols": [
+   "arcgis-mapserver",
+   "arcgis-mapserver"
+  ],
+  "verdict": "both fail",
+  "agree": null,
+  "box": [
+   -10,
+   35,
+   30,
+   70
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://bio.discomap.eea.europa.eu/arcgis/rest/services/ProtectedSites/Natura2000Sites/MapServer/0",
+   "host": "bio.discomap.eea.europa.eu",
+   "ok": false,
+   "cors": false,
+   "error": "HTTP 503",
+   "ms": 1057
+  },
+  "atlas": {
+   "ok": false,
+   "error": "atlas: Couldn't fetch features: arcgis-mapserver: HTTP 503; arcgis-mapserver: HTTP 503",
+   "ms": 15565
+  }
+ },
+ {
+  "id": "287038202610ca08",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Toxics Release Inventory reporting facilities (EPA)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -111.99482,
+   41.20159,
+   -111.97093,
+   41.2196
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/FRS_INTERESTS_TRI/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 4,
+   "ms": 89,
+   "point": [
+    -111.9828761339711,
+    41.21059177967063
+   ],
+   "box": [
+    -111.99482,
+    41.20159,
+    -111.97093,
+    41.2196
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 4,
+   "ms": 170
+  }
+ },
+ {
+  "id": "28bb28f4c35862b3",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Conservation Areas, Scotland (councils' conservation areas, via the Spatial Hub)",
+  "publisher": "Improvement Service (Spatial Hub Scotland), from Scotland's local authorities",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   -8.7,
+   49.8,
+   1.8,
+   60.9
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/scot-conservation-areas/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 79,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 695
+  }
+ },
+ {
+  "id": "2a620f0931d8f136",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Scheduled Monuments, Wales (Cadw)",
+  "publisher": "Cadw (Welsh Government)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.55374,
+   52.88973,
+   -4.52401,
+   52.9077
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://datamap.gov.wales/geoserver/ows",
+   "host": "datamap.gov.wales",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 320,
+   "point": [
+    -4.53887521,
+    52.89871482
+   ],
+   "box": [
+    -4.55374,
+    52.88973,
+    -4.52401,
+    52.9077
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 1306
+  }
+ },
+ {
+  "id": "2b0ba4d2646c0a50",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "INTOG Application Areas (Crown Estate Scotland)",
+  "publisher": "Crown Estate Scotland",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.79479,
+   58.27815,
+   -1.76066,
+   58.29611
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services3.arcgis.com/nGV4jiurzcahJ9LV/arcgis/rest/services/INTOG_Application_Areas/FeatureServer/0",
+   "host": "services3.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 167,
+   "point": [
+    -1.77772510099993,
+    58.2871273550001
+   ],
+   "box": [
+    -1.79479,
+    58.27815,
+    -1.76066,
+    58.29611
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 302
+  }
+ },
+ {
+  "id": "2c64c45082dde4d4",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Cairngorms National Park, Scotland (Scottish Government)",
+  "publisher": "Scottish Government",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.4503,
+   57.33884,
+   -3.41702,
+   57.3568
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://maps.gov.scot/server/rest/services/ScotGov/ProtectedSites/MapServer/0",
+   "host": "maps.gov.scot",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 129,
+   "point": [
+    -3.433659763576112,
+    57.3478211583436
+   ],
+   "box": [
+    -3.4503,
+    57.33884,
+    -3.41702,
+    57.3568
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1123
+  }
+ },
+ {
+  "id": "2eebaf74780b369a",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Protected areas (CAPAD, terrestrial), Australia",
+  "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+  "protocols": [
+   "arcgis-featureserver",
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   141.0948,
+   -37.9406,
+   141.11758,
+   -37.92258
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/CAPAD/FeatureServer/0",
+   "host": "gis.environment.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 305,
+   "point": [
+    141.10619258328512,
+    -37.93159334724483
+   ],
+   "box": [
+    141.0948,
+    -37.9406,
+    141.11758,
+    -37.92258
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 2248
+  }
+ },
+ {
+  "id": "31c64df372cb3cc8",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Loch Lomond and The Trossachs National Park, Scotland (Scottish Government)",
+  "publisher": "Scottish Government",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.34267,
+   56.46772,
+   -4.31018,
+   56.48568
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://maps.gov.scot/server/rest/services/ScotGov/ProtectedSites/MapServer/1",
+   "host": "maps.gov.scot",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 126,
+   "point": [
+    -4.326428808390615,
+    56.47669772095149
+   ],
+   "box": [
+    -4.34267,
+    56.46772,
+    -4.31018,
+    56.48568
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1544
+  }
+ },
+ {
+  "id": "33493d9c2306128a",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Major water discharge permits (EPA, NPDES major)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -82.05942,
+   27.82534,
+   -82.0391,
+   27.84339
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/FRS_INTERESTS_NPDES_MAJOR/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 98,
+   "point": [
+    -82.0492588485428,
+    27.83436792056664
+   ],
+   "box": [
+    -82.05942,
+    27.82534,
+    -82.0391,
+    27.84339
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 486
+  }
+ },
+ {
+  "id": "33835b94806a7d64",
+  "files": [
+   "catalogue/config/world.json"
+  ],
+  "title": "Indigenous Territories (Native Land Digital)",
+  "publisher": "Native Land Digital",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -141.02948,
+   65.72337,
+   -140.98576,
+   65.74131
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services6.arcgis.com/SC70xY1nSLm15pYn/arcgis/rest/services/Native_Land_Digital_territories/FeatureServer/0",
+   "host": "services6.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 4,
+   "ms": 361,
+   "point": [
+    -141.007620162821,
+    65.7323385697723
+   ],
+   "box": [
+    -141.02948,
+    65.72337,
+    -140.98576,
+    65.74131
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 4,
+   "ms": 300
+  }
+ },
+ {
+  "id": "339b7b656d0df917",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Land Capability for Agriculture, national scale (1:250,000), Scotland (James Hutton Institute)",
+  "publisher": "James Hutton Institute",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -0.89283,
+   60.8508,
+   -0.85596,
+   60.86874
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "http://druid.hutton.ac.uk/arcgis/rest/services/Hutton_LCA250K_UKSO/MapServer/0",
+   "host": "druid.hutton.ac.uk",
+   "ok": true,
+   "cors": true,
+   "count": 6,
+   "ms": 270,
+   "point": [
+    -0.8743969363547653,
+    60.8597704462839
+   ],
+   "box": [
+    -0.89283,
+    60.8508,
+    -0.85596,
+    60.86874
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 6,
+   "ms": 1826
+  }
+ },
+ {
+  "id": "3405c2be84260997",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Groundwater protection areas around drinking water abstractions, Netherlands (RIVM)",
+  "publisher": "RIVM (National Institute for Public Health and the Environment)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   6.17057,
+   52.77121,
+   6.20023,
+   52.78919
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://data.rivm.nl/geo/ank/wfs",
+   "host": "data.rivm.nl",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 113,
+   "point": [
+    6.1854,
+    52.7802
+   ],
+   "box": [
+    6.17057,
+    52.77121,
+    6.20023,
+    52.78919
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 896
+  }
+ },
+ {
+  "id": "34e3e976f1938536",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Inventory of Gardens and Designed Landscapes, Scotland (Historic Environment Scotland)",
+  "publisher": "Historic Environment Scotland",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.89685,
+   55.90326,
+   -4.86478,
+   55.92122
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://inspire.hes.scot/arcgis/rest/services/HES/HES_Designations/MapServer/4",
+   "host": "inspire.hes.scot",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 114,
+   "point": [
+    -4.880813124056382,
+    55.91223970289306
+   ],
+   "box": [
+    -4.89685,
+    55.90326,
+    -4.86478,
+    55.92122
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1317
+  }
+ },
+ {
+  "id": "3564abcf6e20b945",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Green Belt, England (MHCLG, from local planning authorities, year to 31 March 2026)",
+  "publisher": "Ministry of Housing, Communities and Local Government",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.51184,
+   52.95472,
+   -1.48203,
+   52.97269
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://maps.communities.gov.uk/geoserver/dclg_inspire/ows",
+   "host": "maps.communities.gov.uk",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 272,
+   "point": [
+    -1.49693426,
+    52.96370783
+   ],
+   "box": [
+    -1.51184,
+    52.95472,
+    -1.48203,
+    52.97269
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 1205
+  }
+ },
+ {
+  "id": "36077cbc2b19b3af",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "EPA regulated sites, Tasmania (EPA Tasmania, the LIST)",
+  "publisher": "Environment Protection Authority Tasmania",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   147.36595,
+   -41.30964,
+   147.38987,
+   -41.29163
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://services.thelist.tas.gov.au/arcgis/rest/services/Public/NaturalEnvironment/MapServer/74",
+   "host": "services.thelist.tas.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 242,
+   "point": [
+    147.37791014842952,
+    -41.30063376276478
+   ],
+   "box": [
+    147.36595,
+    -41.30964,
+    147.38987,
+    -41.29163
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1393
+  }
+ },
+ {
+  "id": "38e3c6f56443a76f",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Protected townscapes and villagescapes (rijksbeschermde stads- en dorpsgezichten), Netherlands (RCE)",
+  "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   6.70037,
+   52.77821,
+   6.73003,
+   52.79619
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://services.rce.geovoorziening.nl/rce/wfs",
+   "host": "services.rce.geovoorziening.nl",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 398,
+   "point": [
+    6.7152,
+    52.7872
+   ],
+   "box": [
+    6.70037,
+    52.77821,
+    6.73003,
+    52.79619
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 712
+  }
+ },
+ {
+  "id": "392cae6cd0f61949",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "National Heritage List places, Australia",
+  "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+  "protocols": [
+   "arcgis-featureserver",
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   140.98942,
+   -27.67669,
+   141.0097,
+   -27.65864
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/National_Heritage_List/FeatureServer/0",
+   "host": "gis.environment.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 224,
+   "point": [
+    140.99956060500006,
+    -27.667661212223425
+   ],
+   "box": [
+    140.98942,
+    -27.67669,
+    141.0097,
+    -27.65864
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 3103
+  }
+ },
+ {
+  "id": "3a4c49302d01deb3",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Historic Landfill Sites, England (Environment Agency)",
+  "publisher": "Environment Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.04078,
+   51.09299,
+   -1.01215,
+   51.11097
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/KB6uNVj5ZcJr7jUP/arcgis/rest/services/HistoricLandfill/FeatureServer/0",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 211,
+   "point": [
+    -1.02646811795403,
+    51.1019798419592
+   ],
+   "box": [
+    -1.04078,
+    51.09299,
+    -1.01215,
+    51.11097
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 351
+  }
+ },
+ {
+  "id": "3ab45d9b3f6c7b62",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Scheduled Monuments, England (Historic England)",
+  "publisher": "Historic England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.03315,
+   52.17475,
+   -3.00388,
+   52.19272
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/6",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 408,
+   "point": [
+    -3.01851244217754,
+    52.1837323210303
+   ],
+   "box": [
+    -3.03315,
+    52.17475,
+    -3.00388,
+    52.19272
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 441
+  }
+ },
+ {
+  "id": "3b3efd78f912f886",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "State Register of Heritage Places, Western Australia",
+  "publisher": "Government of Western Australia, Department of Planning, Lands and Heritage",
+  "protocols": [
+   "arcgis-mapserver",
+   "wms",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   117.87407,
+   -35.02985,
+   117.89602,
+   -35.01182
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/People_and_Society/MapServer/7",
+   "host": "public-services.slip.wa.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 69,
+   "ms": 455,
+   "point": [
+    117.8850460530139,
+    -35.020834295839556
+   ],
+   "box": [
+    117.87407,
+    -35.02985,
+    117.89602,
+    -35.01182
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 69,
+   "ms": 741
+  }
+ },
+ {
+  "id": "3e2cf0ee7b684466",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Waste management facilities, Australia (Geoscience Australia)",
+  "publisher": "Geoscience Australia",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   153.23501,
+   -27.77235,
+   153.25531,
+   -27.7543
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://services.ga.gov.au/gis/rest/services/Waste_Management_Facilities/MapServer/0",
+   "host": "services.ga.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 1271,
+   "point": [
+    153.245159273,
+    -27.763328608999927
+   ],
+   "box": [
+    153.23501,
+    -27.77235,
+    153.25531,
+    -27.7543
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 2215
+  }
+ },
+ {
+  "id": "3eaf87babe29452a",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Conservation Areas, England: councils missing from Historic England's layer (via planning.data.gov.uk)",
+  "publisher": "Local planning authorities (via planning.data.gov.uk, MHCLG)",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   -8.7,
+   49.8,
+   1.8,
+   60.9
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/eng-conservation-areas-gaps/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 41,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 196
+  }
+ },
+ {
+  "id": "3f1f871836efd2da",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Maximum radon potential, 1 km grid, UK and Isle of Man (UK Health Security Agency)",
+  "publisher": "UK Health Security Agency (UKHSA)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.35285,
+   56.68278,
+   -4.32018,
+   56.70074
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services1.arcgis.com/0IrmI40n5ZYxTUrV/arcgis/rest/services/Maximum_radon_potential_UK_and_IoM/FeatureServer/0",
+   "host": "services1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 12,
+   "ms": 319,
+   "point": [
+    -4.3365160855954,
+    56.6917622243975
+   ],
+   "box": [
+    -4.35285,
+    56.68278,
+    -4.32018,
+    56.70074
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 12,
+   "ms": 404
+  }
+ },
+ {
+  "id": "41198ffb356b4b40",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Air emission sources in EPA's compliance system (EPA, ICIS-Air)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -102.58752,
+   47.62411,
+   -102.56086,
+   47.6421
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/FRS_INTERESTS_AIR/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 5,
+   "ms": 104,
+   "point": [
+    -102.57419028049512,
+    47.63310798652744
+   ],
+   "box": [
+    -102.58752,
+    47.62411,
+    -102.56086,
+    47.6421
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 5,
+   "ms": 156
+  }
+ },
+ {
+  "id": "41de546bf15fc7fa",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+  "publisher": "Environment Agency",
+  "protocols": [
+   "api",
+   "landing"
+  ],
+  "verdict": "no readable endpoint"
+ },
+ {
+  "id": "45338ab24233a8dd",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "EPBC Act referrals (proposed developments), Australia",
+  "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+  "protocols": [
+   "arcgis-mapserver",
+   "wms",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   115.92654,
+   -21.17294,
+   115.94581,
+   -21.15488
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/EPBC_Referrals/MapServer/0",
+   "host": "gis.environment.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 6,
+   "ms": 523,
+   "point": [
+    115.93617337800003,
+    -21.16391034636408
+   ],
+   "box": [
+    115.92654,
+    -21.17294,
+    115.94581,
+    -21.15488
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 6,
+   "ms": 3251
+  }
+ },
+ {
+  "id": "4563cecca85eb8ee",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Regional flood defences, Netherlands (Floods Directive map)",
+  "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.83672,
+   52.23543,
+   4.86605,
+   52.25341
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
+   "host": "ldo-geoserver.lizard.net",
+   "ok": true,
+   "cors": true,
+   "count": 9,
+   "ms": 2650,
+   "point": [
+    4.85138446,
+    52.24442102
+   ],
+   "box": [
+    4.83672,
+    52.23543,
+    4.86605,
+    52.25341
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 9,
+   "ms": 5228
+  }
+ },
+ {
+  "id": "490f2f8b171bcb28",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Netherlands: AHN 50 cm terrain model (DTM) heights at a point",
+  "publisher": "Rijkswaterstaat / Het Waterschapshuis (AHN), served by PDOK",
+  "protocols": [
+   "api"
+  ],
+  "verdict": "no readable endpoint"
+ },
+ {
+  "id": "4af8b44459c04866",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "World Heritage Sites, Wales (Cadw)",
+  "publisher": "Cadw (Welsh Government)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.10409,
+   53.25519,
+   -4.07408,
+   53.27317
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://datamap.gov.wales/geoserver/ows",
+   "host": "datamap.gov.wales",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 387,
+   "point": [
+    -4.0890816,
+    53.26418034
+   ],
+   "box": [
+    -4.10409,
+    53.25519,
+    -4.07408,
+    53.27317
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1398
+  }
+ },
+ {
+  "id": "4d20427c9827e672",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Ancient Woodland, England (Natural England)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -0.10012,
+   51.23279,
+   -0.07143,
+   51.25077
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Ancient_Woodland_England/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 13,
+   "ms": 140,
+   "point": [
+    -0.085771823507851,
+    51.2417785005218
+   ],
+   "box": [
+    -0.10012,
+    51.23279,
+    -0.07143,
+    51.25077
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 13,
+   "ms": 350
+  }
+ },
+ {
+  "id": "4d4f3f1290943689",
+  "files": [
+   "catalogue/config/uk.json",
+   "catalogue/anchors.json"
+  ],
+  "title": "Wind Site Agreements (England, Wales & NI), The Crown Estate",
+  "publisher": "The Crown Estate - Mapping Portal",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.55124,
+   54.06532,
+   -3.52065,
+   54.08329
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/PZklK9Q45mfMFuZs/arcgis/rest/services/WindSite_EngWalNI_TheCrownEstate/FeatureServer/0",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 627,
+   "point": [
+    -3.53594317099993,
+    54.07430622
+   ],
+   "box": [
+    -3.55124,
+    54.06532,
+    -3.52065,
+    54.08329
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 651
+  }
+ },
+ {
+  "id": "4e485998501cde5f",
+  "files": [
+   "catalogue/config/uk.json",
+   "catalogue/anchors.json"
+  ],
+  "title": "Offshore Wind (Crown Estate Scotland)",
+  "publisher": "Crown Estate Scotland",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.69311,
+   54.74322,
+   -3.662,
+   54.76119
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services3.arcgis.com/nGV4jiurzcahJ9LV/arcgis/rest/services/Offshore_Wind_Crown_Estate_Scotland/FeatureServer/0",
+   "host": "services3.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 321,
+   "point": [
+    -3.67755298699996,
+    54.7522049990001
+   ],
+   "box": [
+    -3.69311,
+    54.74322,
+    -3.662,
+    54.76119
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 375
+  }
+ },
+ {
+  "id": "4f4d8e01d0678a76",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Inventory of Closed Mining Waste Facilities, Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.99667,
+   52.58756,
+   -2.96714,
+   52.60554
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/NRW_Inventory_of_Closed_Mining_Waste_Facilities/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 100,
+   "point": [
+    -2.9819072161984668,
+    52.59654883642076
+   ],
+   "box": [
+    -2.99667,
+    52.58756,
+    -2.96714,
+    52.60554
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 211
+  }
+ },
+ {
+  "id": "516acf7fb62329d4",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "National Landscapes (Areas of Outstanding Natural Beauty), England (Natural England)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.37553,
+   50.59799,
+   -3.34721,
+   50.61597
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Areas_of_Outstanding_Natural_Beauty_England/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 187,
+   "point": [
+    -3.36136717387195,
+    50.6069809110939
+   ],
+   "box": [
+    -3.37553,
+    50.59799,
+    -3.34721,
+    50.61597
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 489
+  }
+ },
+ {
+  "id": "53dde745af4ecbd8",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Coastal flooding, low likelihood (1 in 1,000 years and 1 in 200 plus climate change), Scotland (SEPA)",
+  "publisher": "Scottish Environment Protection Agency (SEPA)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -6.34516,
+   55.58014,
+   -6.31342,
+   55.5981
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Coastal_Flooding_Low_Likelihood/FeatureServer/8",
+   "host": "map.sepa.org.uk",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 191,
+   "point": [
+    -6.329288858391847,
+    55.58911958493279
+   ],
+   "box": [
+    -6.34516,
+    55.58014,
+    -6.31342,
+    55.5981
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 4461
+  }
+ },
+ {
+  "id": "541ead1d03884da2",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Great Barrier Reef Marine Park zoning (GDA2020)",
+  "publisher": "Great Barrier Reef Marine Park Authority",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   150.87868,
+   -23.09229,
+   150.89821,
+   -23.07423
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-ap1.arcgis.com/8gXWSCxaJlFIfiTr/arcgis/rest/services/Great_Barrier_Reef_Marine_Park_Zoning/FeatureServer/1",
+   "host": "services-ap1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 724,
+   "point": [
+    150.88844268,
+    -23.0832575403188
+   ],
+   "box": [
+    150.87868,
+    -23.09229,
+    150.89821,
+    -23.07423
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 937
+  }
+ },
+ {
+  "id": "55e692cc1e2515d7",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "State Heritage Register curtilages, New South Wales",
+  "publisher": "NSW Department of Climate Change, Energy, the Environment and Water (Heritage NSW)",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   151.10056,
+   -29.78197,
+   151.12125,
+   -29.76393
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "http://mapprod3.environment.nsw.gov.au/arcgis/rest/services/EDP/SHR_Curtilage/MapServer/0",
+   "host": "mapprod3.environment.nsw.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 384,
+   "point": [
+    151.11090446448512,
+    -29.772949723665704
+   ],
+   "box": [
+    151.10056,
+    -29.78197,
+    151.12125,
+    -29.76393
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 962
+  }
+ },
+ {
+  "id": "56805a5239c6052a",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Flood Map for Planning: sea, Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.51547,
+   52.82899,
+   -4.48573,
+   52.84697
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://datamap.gov.wales/geoserver/ows",
+   "host": "datamap.gov.wales",
+   "ok": true,
+   "cors": true,
+   "count": 25,
+   "ms": 529,
+   "point": [
+    -4.5005983,
+    52.8379804
+   ],
+   "box": [
+    -4.51547,
+    52.82899,
+    -4.48573,
+    52.84697
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 25,
+   "ms": 515
+  }
+ },
+ {
+  "id": "56b77c065cb619e9",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Former landfills closed before 1996, Noord-Holland (NAVOS, Provincie Noord-Holland)",
+  "publisher": "Provincie Noord-Holland",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.95093,
+   52.49053,
+   4.98039,
+   52.5085
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://geoservices.noord-holland.nl/ags/rest/services/thematische_services/pnh_thema_natuur_milieu/MapServer/54",
+   "host": "geoservices.noord-holland.nl",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 565,
+   "point": [
+    4.96566072988266,
+    52.49951343203656
+   ],
+   "box": [
+    4.95093,
+    52.49053,
+    4.98039,
+    52.5085
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 746
+  }
+ },
+ {
+  "id": "57c249ab7014f1eb",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Designated bushfire prone areas, Victoria",
+  "publisher": "Victorian Government (Department of Transport and Planning)",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   145.09028,
+   -38.17481,
+   145.11313,
+   -38.15679
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://core-gis.mapshare.vic.gov.au/arcgis/rest/services/Mapshare/BushfireProneArea/MapServer/0",
+   "host": "core-gis.mapshare.vic.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 2760,
+   "point": [
+    145.10170587400012,
+    -38.165803848083044
+   ],
+   "box": [
+    145.09028,
+    -38.17481,
+    145.11313,
+    -38.15679
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 3076
+  }
+ },
+ {
+  "id": "59dcdad44dc244ad",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Special Landscape Areas, Wales (local plan designations, collated by Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.19313,
+   51.79924,
+   -3.16405,
+   51.81722
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Special_Landscape_Areas_Wales/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 4815,
+   "point": [
+    -3.17858962016547,
+    51.8082321836647
+   ],
+   "box": [
+    -3.19313,
+    51.79924,
+    -3.16405,
+    51.81722
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 473
+  }
+ },
+ {
+  "id": "5d4037034edc4d37",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Source Protection Zones, Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.6805,
+   51.77347,
+   -2.65149,
+   51.79145
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/NRW_SPZ_Source_Protection_Zones/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 445,
+   "point": [
+    -2.66599572658688,
+    51.7824598905902
+   ],
+   "box": [
+    -2.6805,
+    51.77347,
+    -2.65149,
+    51.79145
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 173
+  }
+ },
+ {
+  "id": "5e29dc2787eb459d",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Victorian Heritage Inventory (historical archaeological sites), Victoria",
+  "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
+  "protocols": [
+   "arcgis-mapserver",
+   "wms",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   143.81327,
+   -36.74286,
+   143.83569,
+   -36.72484
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://plan-gis.mapshare.vic.gov.au/arcgis/rest/services/Planning/VicPlan_Heritage/MapServer/1",
+   "host": "plan-gis.mapshare.vic.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 192,
+   "point": [
+    143.82447948000004,
+    -36.73384892909529
+   ],
+   "box": [
+    143.81327,
+    -36.74286,
+    143.83569,
+    -36.72484
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 1119
+  }
+ },
+ {
+  "id": "5e7c583217c03078",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Agricultural Land Classification, post-1988 surveys, England (Natural England)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -0.14975,
+   53.70027,
+   -0.11938,
+   53.71824
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Agricultural_Land_Classification_Post_1988/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 4,
+   "ms": 71,
+   "point": [
+    -0.134566746108594,
+    53.7092571402124
+   ],
+   "box": [
+    -0.14975,
+    53.70027,
+    -0.11938,
+    53.71824
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 4,
+   "ms": 190
+  }
+ },
+ {
+  "id": "5ef41092de2010de",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Potentially Contaminated Sites, Derby (Derby City Council)",
+  "publisher": "Derby City Council",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "direct only (server)",
+  "agree": null,
+  "box": [
+   -1.50495,
+   52.94433,
+   -1.47514,
+   52.9623
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://maps.derby.gov.uk/wfs/wfs.exe",
+   "host": "maps.derby.gov.uk",
+   "ok": true,
+   "cors": false,
+   "count": 0,
+   "ms": 795,
+   "point": [
+    -1.49004651235265,
+    52.9533134721792
+   ],
+   "box": [
+    -1.50495,
+    52.94433,
+    -1.47514,
+    52.9623
+   ]
+  },
+  "atlas": {
+   "ok": false,
+   "error": "atlas: Couldn't fetch features: wfs: the server answered in a projected CRS, not lon/lat degrees (it ignored the requested CRS)",
+   "ms": 956
+  }
+ },
+ {
+  "id": "5f87eb3c3010bb00",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Bore-free zones for drinking water, Netherlands (RIVM)",
+  "publisher": "RIVM (National Institute for Public Health and the Environment)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   6.04347,
+   52.48041,
+   6.07293,
+   52.49839
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://data.rivm.nl/geo/ank/wfs",
+   "host": "data.rivm.nl",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 231,
+   "point": [
+    6.0582,
+    52.4894
+   ],
+   "box": [
+    6.04347,
+    52.48041,
+    6.07293,
+    52.49839
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 385
+  }
+ },
+ {
+  "id": "5ffe9c81924b8082",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
+  "publisher": "Environment Agency",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -0.25352,
+   53.71875,
+   -0.22315,
+   53.73672
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wfs",
+   "host": "environment.data.gov.uk",
+   "ok": true,
+   "cors": true,
+   "count": 94,
+   "ms": 529,
+   "point": [
+    -0.238336,
+    53.727733
+   ],
+   "box": [
+    -0.25352,
+    53.71875,
+    -0.22315,
+    53.73672
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 94,
+   "ms": 1295
+  }
+ },
+ {
+  "id": "61907761b95f5793",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "World Heritage areas and buffer zones, Australia",
+  "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+  "protocols": [
+   "arcgis-featureserver",
+   "wfs",
+   "arcgis-mapserver",
+   "wms",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   147.12469,
+   -41.62274,
+   147.14873,
+   -41.60474
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/World_Heritage_Areas/FeatureServer/0",
+   "host": "gis.environment.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 230,
+   "point": [
+    147.13671414199996,
+    -41.61373925506312
+   ],
+   "box": [
+    147.12469,
+    -41.62274,
+    147.14873,
+    -41.60474
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 332
+  }
+ },
+ {
+  "id": "630e5b048e552af7",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Marine protected areas (CAPAD, marine), Australia",
+  "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+  "protocols": [
+   "arcgis-featureserver",
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   131.87667,
+   -31.81138,
+   131.89782,
+   -31.79335
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/CAPAD/FeatureServer/1",
+   "host": "gis.environment.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 5,
+   "ms": 446,
+   "point": [
+    131.88724839260055,
+    -31.80236542843655
+   ],
+   "box": [
+    131.87667,
+    -31.81138,
+    131.89782,
+    -31.79335
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 5,
+   "ms": 2799
+  }
+ },
+ {
+  "id": "651b240144413f48",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Protection zones along water works, Netherlands (water boards, IMWA)",
+  "publisher": "Het Waterschapshuis (all Dutch water boards)",
+  "protocols": [
+   "ogc-api-features",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   6.10934,
+   52.36751,
+   6.13874,
+   52.38549
+  ],
+  "direct": {
+   "protocol": "ogc-api-features",
+   "url": "https://api.pdok.nl/hwh/waterschappen-zoneringen-imwa/ogc/v1/collections/beschermingszone",
+   "host": "api.pdok.nl",
+   "ok": true,
+   "cors": true,
+   "count": 6,
+   "ms": 994,
+   "point": [
+    6.124038181579966,
+    52.37650044726947
+   ],
+   "box": [
+    6.10934,
+    52.36751,
+    6.13874,
+    52.38549
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 6,
+   "ms": 1251
+  }
+ },
+ {
+  "id": "6683cee900a98c5d",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Tasmanian Heritage Register places, Tasmania",
+  "publisher": "Tasmanian Government (Heritage Tasmania, through the LIST)",
+  "protocols": [
+   "arcgis-mapserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   147.54305,
+   -42.06762,
+   147.56724,
+   -42.04962
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "http://services.thelist.tas.gov.au/arcgis/rest/services/HT/HT_Public/MapServer/0",
+   "host": "services.thelist.tas.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 438,
+   "point": [
+    147.5551496117023,
+    -42.05861917253801
+   ],
+   "box": [
+    147.54305,
+    -42.06762,
+    147.56724,
+    -42.04962
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 3133
+  }
+ },
+ {
+  "id": "68cb5df76ffaecad",
+  "files": [
+   "catalogue/config/eu.json"
+  ],
+  "title": "Birds Directive Sites (SPA)",
+  "publisher": "European Environment Agency",
+  "protocols": [
+   "arcgis-mapserver",
+   "arcgis-mapserver"
+  ],
+  "verdict": "both fail",
+  "agree": null,
+  "box": [
+   -10,
+   35,
+   30,
+   70
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://bio.discomap.eea.europa.eu/arcgis/rest/services/ProtectedSites/Natura2000Sites/MapServer/1",
+   "host": "bio.discomap.eea.europa.eu",
+   "ok": false,
+   "cors": false,
+   "error": "HTTP 503",
+   "ms": 466
+  },
+  "atlas": {
+   "ok": false,
+   "error": "atlas: Couldn't fetch features: arcgis-mapserver: HTTP 503; arcgis-mapserver: HTTP 503",
+   "ms": 14843
+  }
+ },
+ {
+  "id": "69aaa1a9a875ff64",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Provinciaal Landschapsbeleid (formerly Nationale Landschappen), Netherlands (Interprovinciaal Overleg, via PDOK)",
+  "publisher": "Interprovinciaal Overleg (IPO), for the provinces",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   3.3,
+   50.7,
+   7.3,
+   53.6
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/nl-provincial-landscape-policy/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 62,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 35,
+   "ms": 706
+  }
+ },
+ {
+  "id": "6c3e0babf56f294e",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Source Protection Zones, England (Environment Agency)",
+  "publisher": "Environment Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   0.15043,
+   51.29198,
+   0.17918,
+   51.30996
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/KB6uNVj5ZcJr7jUP/arcgis/rest/services/SourceProtectionZonesMerged/FeatureServer/0",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 6,
+   "ms": 443,
+   "point": [
+    0.16480703972017,
+    51.3009673007509
+   ],
+   "box": [
+    0.15043,
+    51.29198,
+    0.17918,
+    51.30996
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 6,
+   "ms": 464
+  }
+ },
+ {
+  "id": "6f36ead7970b8386",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Telecommunication Cables - UK OGA",
+  "publisher": "EMODnet Human Activities",
+  "protocols": [
+   "wfs",
+   "wms",
+   "wms"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   1.14118,
+   61.34744,
+   1.17863,
+   61.36538
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://ows.emodnet-humanactivities.eu/wfs",
+   "host": "ows.emodnet-humanactivities.eu",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 162,
+   "point": [
+    1.15990669,
+    61.35640985
+   ],
+   "box": [
+    1.14118,
+    61.34744,
+    1.17863,
+    61.36538
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 486
+  }
+ },
+ {
+  "id": "6f8ffc3a4d831d53",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Marine Protected Areas (SAC, SPA, MCZ, ASSI with marine parts), Northern Ireland (DAERA)",
+  "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -5.66243,
+   54.40274,
+   -5.63155,
+   54.42071
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/All_MPAs_NI_Marine_Plan_Extent/FeatureServer/0",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 5,
+   "ms": 3471,
+   "point": [
+    -5.64698945499993,
+    54.4117278580001
+   ],
+   "box": [
+    -5.66243,
+    54.40274,
+    -5.63155,
+    54.42071
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 5,
+   "ms": 1402
+  }
+ },
+ {
+  "id": "72b425ef6d5c8d27",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Registered Historic Parks and Gardens, Wales (Cadw)",
+  "publisher": "Cadw (Welsh Government)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.29547,
+   51.60296,
+   -3.26653,
+   51.62094
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://datamap.gov.wales/geoserver/ows",
+   "host": "datamap.gov.wales",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 258,
+   "point": [
+    -3.28100002,
+    51.61195153
+   ],
+   "box": [
+    -3.29547,
+    51.60296,
+    -3.26653,
+    51.62094
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 3343
+  }
+ },
+ {
+  "id": "72bdef1614fc2fda",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Contaminated land notified to the EPA, New South Wales (NSW EPA)",
+  "publisher": "NSW Environment Protection Authority",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   151.19811,
+   -33.8642,
+   151.21975,
+   -33.84616
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://mapprod2.environment.nsw.gov.au/arcgis/rest/services/EPA/Contaminated_land_notified_sites/FeatureServer/0",
+   "host": "mapprod2.environment.nsw.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 6,
+   "ms": 1423,
+   "point": [
+    151.20893194300004,
+    -33.855180525126684
+   ],
+   "box": [
+    151.19811,
+    -33.8642,
+    151.21975,
+    -33.84616
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 6,
+   "ms": 1857
+  }
+ },
+ {
+  "id": "73963d5137969e18",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Industrial pollutant releases to air and water, Netherlands (RIVM, E-PRTR)",
+  "publisher": "RIVM (National Institute for Public Health and the Environment)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   3.90033,
+   51.63471,
+   3.92927,
+   51.65269
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://data.rivm.nl/geo/inspire/wfs",
+   "host": "data.rivm.nl",
+   "ok": true,
+   "cors": true,
+   "count": 5,
+   "ms": 151,
+   "point": [
+    3.9148,
+    51.6437
+   ],
+   "box": [
+    3.90033,
+    51.63471,
+    3.92927,
+    51.65269
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 5,
+   "ms": 1376
+  }
+ },
+ {
+  "id": "751ddc65885f897d",
+  "files": [
+   "catalogue/config/world.json"
+  ],
+  "title": "Global Distribution of Special Areas under MARPOL",
+  "publisher": "UN Environment Programme World Conservation Monitoring Centre",
+  "protocols": [
+   "arcgis-featureserver",
+   "arcgis-mapserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -179.91793,
+   -60.00898,
+   -179.88207,
+   -59.99102
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://data-gis.unep-wcmc.org/server/rest/services/Oceanplus/Global_Distribution_of_Special_Areas_under_MARPOL_2020/FeatureServer/0",
+   "host": "data-gis.unep-wcmc.org",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 107,
+   "point": [
+    -179.90000000009985,
+    -59.99999999960016
+   ],
+   "box": [
+    -179.91793,
+    -60.00898,
+    -179.88207,
+    -59.99102
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 188
+  }
+ },
+ {
+  "id": "7571a1f57be683da",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Special Protection Areas (SPA), Northern Ireland (DAERA)",
+  "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -5.9158,
+   54.65073,
+   -5.88476,
+   54.6687
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/SPA/FeatureServer/0",
+   "host": "gis.daera-ni.gov.uk",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 126,
+   "point": [
+    -5.900282099799337,
+    54.65971447232906
+   ],
+   "box": [
+    -5.9158,
+    54.65073,
+    -5.88476,
+    54.6687
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 913
+  }
+ },
+ {
+  "id": "75b9c6058f651588",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Flood Map for Planning: surface water and small watercourses, Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.08057,
+   51.74822,
+   -3.05157,
+   51.76619
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://datamap.gov.wales/geoserver/ows",
+   "host": "datamap.gov.wales",
+   "ok": true,
+   "cors": true,
+   "count": 880,
+   "ms": 667,
+   "point": [
+    -3.06606997,
+    51.7572066
+   ],
+   "box": [
+    -3.08057,
+    51.74822,
+    -3.05157,
+    51.76619
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 444
+  }
+ },
+ {
+  "id": "7719defbb5b780ef",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Inventory of Closed Mining Waste Facilities, England (Environment Agency)",
+  "publisher": "Environment Agency",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.32294,
+   54.80815,
+   -2.29174,
+   54.82611
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://environment.data.gov.uk/spatialdata/inventory-of-closed-mining-waste-facilities/wfs",
+   "host": "environment.data.gov.uk",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 278,
+   "point": [
+    -2.30734,
+    54.81713
+   ],
+   "box": [
+    -2.32294,
+    54.80815,
+    -2.29174,
+    54.82611
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 731
+  }
+ },
+ {
+  "id": "77e43826a4a096cb",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Air quality nonattainment and maintenance areas: PM2.5 24-hour, 2006 standard (EPA Green Book)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -75.34612,
+   40.5277,
+   -75.32248,
+   40.54571
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Nonattainment_Areas_and_Designations/FeatureServer/5",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 91,
+   "point": [
+    -75.3343017155966,
+    40.5367081596604
+   ],
+   "box": [
+    -75.34612,
+    40.5277,
+    -75.32248,
+    40.54571
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 219
+  }
+ },
+ {
+  "id": "7c8ed69c4821d0ef",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Contaminated land record of notices, New South Wales (NSW EPA)",
+  "publisher": "NSW Environment Protection Authority",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   151.07676,
+   -33.83201,
+   151.09839,
+   -33.81398
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://mapprod1.environment.nsw.gov.au/arcgis/rest/services/PropertyNSW/ContamintedLandMgmt_PublicRegister/MapServer/0",
+   "host": "mapprod1.environment.nsw.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 5,
+   "ms": 234,
+   "point": [
+    151.08757511500005,
+    -33.822996869127046
+   ],
+   "box": [
+    151.07676,
+    -33.83201,
+    151.09839,
+    -33.81398
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 5,
+   "ms": 3139
+  }
+ },
+ {
+  "id": "7c9fa9e8c48a162a",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Authorised Landfill Site Boundaries, England (Environment Agency)",
+  "publisher": "Environment Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   0.67256,
+   51.22652,
+   0.70125,
+   51.24449
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/KB6uNVj5ZcJr7jUP/arcgis/rest/services/PermittedWasteSitesAuthorisedLandfillSiteBoundaries/FeatureServer/0",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 425,
+   "point": [
+    0.686901716208058,
+    51.2355045970162
+   ],
+   "box": [
+    0.67256,
+    51.22652,
+    0.70125,
+    51.24449
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 488
+  }
+ },
+ {
+  "id": "7d382e1686a08bff",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Special Areas of Conservation (SAC), Scotland (NatureScot)",
+  "publisher": "NatureScot",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.90467,
+   57.28995,
+   -4.87148,
+   57.30791
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Special_Areas_of_Conservation/FeatureServer/0",
+   "host": "services1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 158,
+   "point": [
+    -4.88807408415911,
+    57.2989262958239
+   ],
+   "box": [
+    -4.90467,
+    57.28995,
+    -4.87148,
+    57.30791
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 466
+  }
+ },
+ {
+  "id": "7d565ad35e8e82b5",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Mine waste (tailings, waste rock), Australia (Geoscience Australia)",
+  "publisher": "Geoscience Australia",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   151.87367,
+   -30.58562,
+   151.89453,
+   -30.56758
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://services.ga.gov.au/gis/earthresource/wfs",
+   "host": "services.ga.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 276,
+   "point": [
+    151.8841,
+    -30.5766
+   ],
+   "box": [
+    151.87367,
+    -30.58562,
+    151.89453,
+    -30.56758
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1474
+  }
+ },
+ {
+  "id": "7f87520e311460a7",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland)",
+  "publisher": "Provincie Zuid-Holland",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.64777,
+   52.11801,
+   4.67703,
+   52.13599
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs",
+   "host": "geodata.zuid-holland.nl",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 150,
+   "point": [
+    4.6624,
+    52.127
+   ],
+   "box": [
+    4.64777,
+    52.11801,
+    4.67703,
+    52.13599
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 2723
+  }
+ },
+ {
+  "id": "80195c0f4b64266b",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Listed Buildings, Wales (Cadw)",
+  "publisher": "Cadw (Welsh Government)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.09747,
+   53.21956,
+   -3.06746,
+   53.23753
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://datamap.gov.wales/geoserver/ows",
+   "host": "datamap.gov.wales",
+   "ok": true,
+   "cors": true,
+   "count": 6,
+   "ms": 353,
+   "point": [
+    -3.08246439,
+    53.22854379
+   ],
+   "box": [
+    -3.09747,
+    53.21956,
+    -3.06746,
+    53.23753
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 6,
+   "ms": 6254
+  }
+ },
+ {
+  "id": "80e7b5e449003b93",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Conservation Areas, England (Historic England, from local planning authorities)",
+  "publisher": "Historic England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -0.32222,
+   51.71598,
+   -0.29322,
+   51.73395
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/Conservation_Areas/FeatureServer/0",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 204,
+   "point": [
+    -0.307720355983768,
+    51.7249641812011
+   ],
+   "box": [
+    -0.32222,
+    51.71598,
+    -0.29322,
+    51.73395
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 413
+  }
+ },
+ {
+  "id": "81ad43b046380b3d",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Environmental permits for waste sites, England (Environment Agency)",
+  "publisher": "Environment Agency",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   -8.7,
+   49.8,
+   1.8,
+   60.9
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/ea-epr-waste-sites/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 54,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 459
+  }
+ },
+ {
+  "id": "83edcb984cbc578d",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Ancient Woodland Inventory, Scotland (NatureScot)",
+  "publisher": "NatureScot",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.91669,
+   57.03067,
+   -2.88368,
+   57.04863
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Ancient_Woodland_Inventory/FeatureServer/0",
+   "host": "services1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 5,
+   "ms": 147,
+   "point": [
+    -2.90018669876957,
+    57.0396479088099
+   ],
+   "box": [
+    -2.91669,
+    57.03067,
+    -2.88368,
+    57.04863
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 5,
+   "ms": 239
+  }
+ },
+ {
+  "id": "8427fb0a7235a865",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "RCRA corrective action site boundaries (EPA)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -75.56368,
+   39.17452,
+   -75.54052,
+   39.19253
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/NationalRCRABoundaries/FeatureServer/1",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 84,
+   "point": [
+    -75.552098615,
+    39.1835240460001
+   ],
+   "box": [
+    -75.56368,
+    39.17452,
+    -75.54052,
+    39.19253
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 267
+  }
+ },
+ {
+  "id": "85b4bdc7c49e5055",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Brownfield properties with EPA grant funding (EPA, ACRES)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -82.73941,
+   36.51342,
+   -82.71705,
+   36.53144
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/FRS_INTERESTS_ACRES/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 89,
+   "point": [
+    -82.72822870500227,
+    36.52242965146897
+   ],
+   "box": [
+    -82.73941,
+    36.51342,
+    -82.71705,
+    36.53144
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 163
+  }
+ },
+ {
+  "id": "868a2b1a726ec1d0",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Indigenous Protected Areas (dedicated), Australia",
+  "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW) and National Indigenous Australians Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   143.51622,
+   -13.32915,
+   143.53469,
+   -13.31107
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/Indigenous_Protected_Areas/FeatureServer/0",
+   "host": "gis.environment.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 239,
+   "point": [
+    143.525453525,
+    -13.32011334057646
+   ],
+   "box": [
+    143.51622,
+    -13.32915,
+    143.53469,
+    -13.31107
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 276
+  }
+ },
+ {
+  "id": "874a454456a0df96",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Surface water and small watercourses flooding, medium likelihood (1 in 200 years), Scotland (SEPA)",
+  "publisher": "Scottish Environment Protection Agency (SEPA)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.12286,
+   58.61008,
+   -3.08835,
+   58.62804
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Surface_Water_and_Small_Watercourses_Flooding_Medium_Likelihood/FeatureServer/4",
+   "host": "map.sepa.org.uk",
+   "ok": true,
+   "cors": true,
+   "count": 384,
+   "ms": 147,
+   "point": [
+    -3.1056068776167365,
+    58.61905861969962
+   ],
+   "box": [
+    -3.12286,
+    58.61008,
+    -3.08835,
+    58.62804
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 188
+  }
+ },
+ {
+  "id": "88dd85f584df67eb",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "World Heritage Sites, England (Historic England)",
+  "publisher": "Historic England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.59227,
+   54.76711,
+   -1.56116,
+   54.78507
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/10",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 434,
+   "point": [
+    -1.57671663642622,
+    54.7760906705132
+   ],
+   "box": [
+    -1.59227,
+    54.76711,
+    -1.56116,
+    54.78507
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 433
+  }
+ },
+ {
+  "id": "8b28077c10e3e057",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Special Protection Areas (SPA), England (Natural England)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   0.86684,
+   51.83369,
+   0.89592,
+   51.85167
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Special_Protection_Areas_England/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 113,
+   "point": [
+    0.881380403477277,
+    51.842682251952
+   ],
+   "box": [
+    0.86684,
+    51.83369,
+    0.89592,
+    51.85167
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 332
+  }
+ },
+ {
+  "id": "8c37bb367155f3c3",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "UNESCO World Heritage properties and buffer zones, Netherlands (RCE)",
+  "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   5.7737,
+   52.65871,
+   5.8033,
+   52.67669
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://services.rce.geovoorziening.nl/rce/wfs",
+   "host": "services.rce.geovoorziening.nl",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 303,
+   "point": [
+    5.7885,
+    52.6677
+   ],
+   "box": [
+    5.7737,
+    52.65871,
+    5.8033,
+    52.67669
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1692
+  }
+ },
+ {
+  "id": "8c6257abf59b7e80",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Indigenous Land Use Agreements, Australia",
+  "publisher": "National Native Title Tribunal",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   151.11307,
+   -23.6387,
+   151.13269,
+   -23.62064
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/rzk7fNEt0xoEp3cX/arcgis/rest/services/NNTT_Custodial_AGOL/FeatureServer/4",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 104,
+   "point": [
+    151.122884056668,
+    -23.6296684888174
+   ],
+   "box": [
+    151.11307,
+    -23.6387,
+    151.13269,
+    -23.62064
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 2258
+  }
+ },
+ {
+  "id": "8d25d1f7b39def53",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Contaminated Land register, Sheffield (Sheffield City Council)",
+  "publisher": "Sheffield City Council",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.5399,
+   53.30977,
+   -1.50982,
+   53.32774
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://utility.arcgis.com/usrsvcs/servers/602d312d41514bcb9b6758d0812746af/rest/services/AGOL/INSPIRE/MapServer/6",
+   "host": "utility.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 478,
+   "point": [
+    -1.5248572096730009,
+    53.31875920124965
+   ],
+   "box": [
+    -1.5399,
+    53.30977,
+    -1.50982,
+    53.32774
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 587
+  }
+ },
+ {
+  "id": "8e8b8467f00e0865",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Register of Native Title Claims, Australia",
+  "publisher": "National Native Title Tribunal",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   131.61685,
+   -13.63799,
+   131.63535,
+   -13.61992
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/rzk7fNEt0xoEp3cX/arcgis/rest/services/NNTT_Custodial_AGOL/FeatureServer/7",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 118,
+   "point": [
+    131.626099289897,
+    -13.6289537497084
+   ],
+   "box": [
+    131.61685,
+    -13.63799,
+    131.63535,
+    -13.61992
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 217
+  }
+ },
+ {
+  "id": "8fa7060f008aa060",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Native title determinations (National Native Title Register), Australia",
+  "publisher": "National Native Title Tribunal",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   133.16236,
+   -10.87749,
+   133.18067,
+   -10.85941
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/rzk7fNEt0xoEp3cX/arcgis/rest/services/NNTT_Custodial_AGOL/FeatureServer/6",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 130,
+   "point": [
+    133.171514000404,
+    -10.8684456696638
+   ],
+   "box": [
+    133.16236,
+    -10.87749,
+    133.18067,
+    -10.85941
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 319
+  }
+ },
+ {
+  "id": "916bd027a2130550",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "World Heritage Site (Giant's Causeway), Northern Ireland (DAERA)",
+  "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -6.52952,
+   55.22721,
+   -6.49802,
+   55.24518
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/World_Heritage_Site/FeatureServer/0",
+   "host": "gis.daera-ni.gov.uk",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 117,
+   "point": [
+    -6.513767748121707,
+    55.236196077428566
+   ],
+   "box": [
+    -6.52952,
+    55.22721,
+    -6.49802,
+    55.24518
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 158
+  }
+ },
+ {
+  "id": "9189980baa488a83",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Air quality nonattainment and maintenance areas: PM10, 1987 standard (EPA Green Book)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -116.36368,
+   34.02357,
+   -116.342,
+   34.0416
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Nonattainment_Areas_and_Designations/FeatureServer/8",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 108,
+   "point": [
+    -116.352840992579,
+    34.0325893067719
+   ],
+   "box": [
+    -116.36368,
+    34.02357,
+    -116.342,
+    34.0416
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 211
+  }
+ },
+ {
+  "id": "9474dd68603a995c",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Flood Map for Planning: rivers, Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.72643,
+   52.80022,
+   -4.69669,
+   52.81819
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://datamap.gov.wales/geoserver/ows",
+   "host": "datamap.gov.wales",
+   "ok": true,
+   "cors": true,
+   "count": 186,
+   "ms": 546,
+   "point": [
+    -4.7115616,
+    52.80920201
+   ],
+   "box": [
+    -4.72643,
+    52.80022,
+    -4.69669,
+    52.81819
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 586
+  }
+ },
+ {
+  "id": "94d72c520a2f4a38",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Battlesites, Northern Ireland (DfC Historic Environment Division)",
+  "publisher": "Department for Communities (DfC), Historic Environment Division",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -8.11316,
+   54.47588,
+   -8.08228,
+   54.49384
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/8",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 4,
+   "ms": 153,
+   "point": [
+    -8.09772094047297,
+    54.4848588835455
+   ],
+   "box": [
+    -8.11316,
+    54.47588,
+    -8.08228,
+    54.49384
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 4,
+   "ms": 158
+  }
+ },
+ {
+  "id": "94fa3aef061c3fc8",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Areas of Aboriginal cultural heritage sensitivity, Victoria",
+  "publisher": "Victorian Government (First Peoples - State Relations)",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   145.20257,
+   -37.75861,
+   145.22529,
+   -37.74059
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://corp-gis.mapshare.vic.gov.au/arcgis/rest/services/Mapshare/TraditionalOwner/MapServer/2",
+   "host": "corp-gis.mapshare.vic.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 7,
+   "ms": 1569,
+   "point": [
+    145.21393361800006,
+    -37.74960336508641
+   ],
+   "box": [
+    145.20257,
+    -37.75861,
+    145.22529,
+    -37.74059
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 7,
+   "ms": 2812
+  }
+ },
+ {
+  "id": "950ab4ea78ffb5d6",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Historic Parks, Gardens and Demesnes, Northern Ireland (DfC Historic Environment Division)",
+  "publisher": "Department for Communities (DfC), Historic Environment Division",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -6.16967,
+   54.06015,
+   -6.13908,
+   54.07812
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/9",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 500,
+   "point": [
+    -6.15437845769526,
+    54.0691356700668
+   ],
+   "box": [
+    -6.16967,
+    54.06015,
+    -6.13908,
+    54.07812
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 179
+  }
+ },
+ {
+  "id": "9727d665d1fefb83",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Natura 2000 sites, Netherlands (RVO)",
+  "publisher": "Rijksdienst voor Ondernemend Nederland (RVO)",
+  "protocols": [
+   "ogc-api-features",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   5.90178,
+   51.07456,
+   5.93035,
+   51.09254
+  ],
+  "direct": {
+   "protocol": "ogc-api-features",
+   "url": "https://api.pdok.nl/rvo/natura2000/ogc/v1/collections/natura2000",
+   "host": "api.pdok.nl",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 109,
+   "point": [
+    5.91606450513424,
+    51.08355087105909
+   ],
+   "box": [
+    5.90178,
+    51.07456,
+    5.93035,
+    51.09254
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 542
+  }
+ },
+ {
+  "id": "9772d2ee6febccbe",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Goose rest areas (ganzenrustgebieden), Zuid-Holland (Provincie Zuid-Holland)",
+  "publisher": "Provincie Zuid-Holland",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.73516,
+   51.86431,
+   4.76424,
+   51.88229
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://geodata.zuid-holland.nl/geoserver/landelijk_gebied/wfs",
+   "host": "geodata.zuid-holland.nl",
+   "ok": true,
+   "cors": true,
+   "count": 18,
+   "ms": 153,
+   "point": [
+    4.7497,
+    51.8733
+   ],
+   "box": [
+    4.73516,
+    51.86431,
+    4.76424,
+    51.88229
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 18,
+   "ms": 264
+  }
+ },
+ {
+  "id": "983f6d4fe0ad19b7",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Listed Buildings, England (Historic England)",
+  "publisher": "Historic England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.25343,
+   51.18984,
+   -2.2248,
+   51.20782
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 8,
+   "ms": 625,
+   "point": [
+    -2.23911708088334,
+    51.19883105846
+   ],
+   "box": [
+    -2.25343,
+    51.18984,
+    -2.2248,
+    51.20782
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 8,
+   "ms": 536
+  }
+ },
+ {
+  "id": "9c44057149e34495",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Peaty soil extent, England (Natural England, England Peat Map)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.78996,
+   52.85822,
+   -2.76022,
+   52.8762
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/peaty_soil_extent_v1/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 19,
+   "ms": 83,
+   "point": [
+    -2.77508735542515,
+    52.867210491039
+   ],
+   "box": [
+    -2.78996,
+    52.85822,
+    -2.76022,
+    52.8762
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 19,
+   "ms": 283
+  }
+ },
+ {
+  "id": "a13d205bd42efeb8",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Ramsar sites (wetlands of international importance), Northern Ireland (DAERA)",
+  "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -6.55813,
+   55.09927,
+   -6.52671,
+   55.11723
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/Ramsar/FeatureServer/0",
+   "host": "gis.daera-ni.gov.uk",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 118,
+   "point": [
+    -6.542422374292064,
+    55.108251849387116
+   ],
+   "box": [
+    -6.55813,
+    55.09927,
+    -6.52671,
+    55.11723
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 255
+  }
+ },
+ {
+  "id": "a1a721163c4fb225",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Superfund sites, NPL and non-NPL (EPA, SEMS)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -84.92193,
+   33.16917,
+   -84.90047,
+   33.1872
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/FRS_INTERESTS_SEMS/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 98,
+   "point": [
+    -84.91120391579268,
+    33.178186521326836
+   ],
+   "box": [
+    -84.92193,
+    33.16917,
+    -84.90047,
+    33.1872
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 157
+  }
+ },
+ {
+  "id": "a38e968b2ce8d36a",
+  "files": [
+   "catalogue/config/eu.json"
+  ],
+  "title": "Offshore Installations",
+  "publisher": "Cogea Srl; FAO; STECF",
+  "protocols": [
+   "wfs",
+   "wms",
+   "wms"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.73287,
+   55.70648,
+   4.76478,
+   55.72444
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://ows.emodnet-humanactivities.eu/wfs",
+   "host": "ows.emodnet-humanactivities.eu",
+   "ok": true,
+   "cors": true,
+   "count": 5,
+   "ms": 165,
+   "point": [
+    4.74882821,
+    55.71545852
+   ],
+   "box": [
+    4.73287,
+    55.70648,
+    4.76478,
+    55.72444
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 5,
+   "ms": 784
+  }
+ },
+ {
+  "id": "a6136b469d7f05be",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Scheduled Monuments, Scotland (Historic Environment Scotland)",
+  "publisher": "Historic Environment Scotland",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.90563,
+   55.84965,
+   -2.87364,
+   55.86761
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://inspire.hes.scot/arcgis/rest/services/HES/HES_Designations/MapServer/5",
+   "host": "inspire.hes.scot",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 115,
+   "point": [
+    -2.8896344170411252,
+    55.85862982765252
+   ],
+   "box": [
+    -2.90563,
+    55.84965,
+    -2.87364,
+    55.86761
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 1023
+  }
+ },
+ {
+  "id": "a6fa6c34e1ffe4c1",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Ramsar sites (wetlands of international importance), Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.07113,
+   51.64406,
+   -4.04219,
+   51.66204
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Ramsar/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 706,
+   "point": [
+    -4.05666159515248,
+    51.6530512611368
+   ],
+   "box": [
+    -4.07113,
+    51.64406,
+    -4.04219,
+    51.66204
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 225
+  }
+ },
+ {
+  "id": "a79dc68d784ed6b8",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Aboriginal Cultural Heritage Register (registered places), Western Australia",
+  "publisher": "Government of Western Australia, Department of Planning, Lands and Heritage",
+  "protocols": [
+   "arcgis-mapserver",
+   "wms",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   115.95873,
+   -32.29309,
+   115.97997,
+   -32.27506
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/People_and_Society/MapServer/18",
+   "host": "public-services.slip.wa.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 584,
+   "point": [
+    115.96934927989597,
+    -32.284075260831045
+   ],
+   "box": [
+    115.95873,
+    -32.29309,
+    115.97997,
+    -32.27506
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 791
+  }
+ },
+ {
+  "id": "a83dc70f27dfe083",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Air quality nonattainment and maintenance areas: 8-hour ozone, 2015 standard (EPA Green Book)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -122.1045,
+   40.25255,
+   -122.08097,
+   40.27056
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Nonattainment_Areas_and_Designations/FeatureServer/2",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 103,
+   "point": [
+    -122.092736199627,
+    40.2615587592135
+   ],
+   "box": [
+    -122.1045,
+    40.25255,
+    -122.08097,
+    40.27056
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 165
+  }
+ },
+ {
+  "id": "a9cad137cd6e2466",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Special Areas of Conservation (SAC), England (Natural England)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   1.55067,
+   52.15822,
+   1.57993,
+   52.1762
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Special_Areas_of_Conservation_England/FeatureServer/1",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 118,
+   "point": [
+    1.56530134950991,
+    52.1672106725023
+   ],
+   "box": [
+    1.55067,
+    52.15822,
+    1.57993,
+    52.1762
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 503
+  }
+ },
+ {
+  "id": "aa58c8923bb7c7ef",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Air quality nonattainment and maintenance areas: SO2 1-hour, 2010 standard (EPA Green Book)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -90.14013,
+   38.86287,
+   -90.11706,
+   38.88089
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Nonattainment_Areas_and_Designations/FeatureServer/4",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 101,
+   "point": [
+    -90.1285979999998,
+    38.8718790000001
+   ],
+   "box": [
+    -90.14013,
+    38.86287,
+    -90.11706,
+    38.88089
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 161
+  }
+ },
+ {
+  "id": "ac1475ee668c32b4",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Historic Landfill Sites, Lambeth (London Borough of Lambeth)",
+  "publisher": "London Borough of Lambeth",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -0.06567,
+   51.4999,
+   -0.03679,
+   51.51787
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://gis.lambeth.gov.uk/arcgis/rest/Services/LambethHistoricLandfillSites/MapServer/0",
+   "host": "gis.lambeth.gov.uk",
+   "ok": true,
+   "cors": true,
+   "count": 9,
+   "ms": 6659,
+   "point": [
+    -0.05122956444874706,
+    51.508884935439646
+   ],
+   "box": [
+    -0.06567,
+    51.4999,
+    -0.03679,
+    51.51787
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 9,
+   "ms": 6481
+  }
+ },
+ {
+  "id": "ad19381cfa5083b1",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Predictive Agricultural Land Classification Map 2, Wales (Welsh Government)",
+  "publisher": "Welsh Government",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.45143,
+   53.42601,
+   -4.42128,
+   53.44398
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://datamap.gov.wales/geoserver/ows",
+   "host": "datamap.gov.wales",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 250,
+   "point": [
+    -4.43635674,
+    53.43499506
+   ],
+   "box": [
+    -4.45143,
+    53.42601,
+    -4.42128,
+    53.44398
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 397
+  }
+ },
+ {
+  "id": "aed8fd81aeede592",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Commonwealth Heritage List places, Australia",
+  "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+  "protocols": [
+   "arcgis-featureserver",
+   "arcgis-mapserver",
+   "wms",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   152.97476,
+   -27.43365,
+   152.99501,
+   -27.4156
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/Commonwealth_Heritage_List/FeatureServer/0",
+   "host": "gis.environment.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 4,
+   "ms": 214,
+   "point": [
+    152.984880825,
+    -27.424627083228035
+   ],
+   "box": [
+    152.97476,
+    -27.43365,
+    152.99501,
+    -27.4156
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 4,
+   "ms": 1791
+  }
+ },
+ {
+  "id": "b0894c21ad432656",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Air quality nonattainment and maintenance areas: PM2.5 annual, 2012 standard (EPA Green Book)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -76.26303,
+   40.36925,
+   -76.23946,
+   40.38727
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Nonattainment_Areas_and_Designations/FeatureServer/7",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 82,
+   "point": [
+    -76.2512462343307,
+    40.3782595653872
+   ],
+   "box": [
+    -76.26303,
+    40.36925,
+    -76.23946,
+    40.38727
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 153
+  }
+ },
+ {
+  "id": "b10cb9d7a2892f7f",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Special Protection Areas (SPA), Scotland (NatureScot)",
+  "publisher": "NatureScot",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -7.44471,
+   57.25269,
+   -7.41152,
+   57.27065
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Special_Protection_Areas/FeatureServer/0",
+   "host": "services1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 46,
+   "ms": 587,
+   "point": [
+    -7.42811734286054,
+    57.2616656516834
+   ],
+   "box": [
+    -7.44471,
+    57.25269,
+    -7.41152,
+    57.27065
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 46,
+   "ms": 2112
+  }
+ },
+ {
+  "id": "b11dc75c1d2aaa4c",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Flood hazard map, maximum water depth, very low probability (1 in 10,000 a year), Netherlands (Floods Directive, 3rd cycle)",
+  "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   6.20397,
+   52.68628,
+   6.23357,
+   52.70425
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
+   "host": "ldo-geoserver.lizard.net",
+   "ok": true,
+   "cors": true,
+   "count": 5335,
+   "ms": 6740,
+   "point": [
+    6.21877431,
+    52.69526292
+   ],
+   "box": [
+    6.20397,
+    52.68628,
+    6.23357,
+    52.70425
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 994
+  }
+ },
+ {
+  "id": "b19662f3493ef9a3",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Offshore Wind Leasing Round 5 - Project Development Areas",
+  "publisher": "The Crown Estate - Mapping Portal",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -5.35626,
+   50.85879,
+   -5.32781,
+   50.87676
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/PZklK9Q45mfMFuZs/arcgis/rest/services/OffshoreWindLeasingRound5_PDAs_EngWal_TheCrownEstate/FeatureServer/0",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 144,
+   "point": [
+    -5.34203509306924,
+    50.8677755394697
+   ],
+   "box": [
+    -5.35626,
+    50.85879,
+    -5.32781,
+    50.87676
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 584
+  }
+ },
+ {
+  "id": "b19cd3b661b2c825",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Queensland heritage register boundaries, Queensland",
+  "publisher": "Queensland Government (Department of Environment, Tourism, Science and Innovation)",
+  "protocols": [
+   "arcgis-featureserver",
+   "arcgis-mapserver",
+   "wms"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   145.47835,
+   -24.40564,
+   145.49808,
+   -24.38758
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/Boundaries/AdminBoundariesFramework/FeatureServer/78",
+   "host": "spatial-gis.information.qld.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 249,
+   "point": [
+    145.48821190024097,
+    -24.396608511408072
+   ],
+   "box": [
+    145.47835,
+    -24.40564,
+    145.49808,
+    -24.38758
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 917
+  }
+ },
+ {
+  "id": "b22a06982f5260d2",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Species of National Environmental Significance: modelled distributions, Australia",
+  "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+  "protocols": [
+   "arcgis-mapserver",
+   "arcgis-mapserver",
+   "arcgis-mapserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "direct empty",
+  "box": [
+   112,
+   -44,
+   154,
+   -10
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://gis.environment.gov.au/gispub/rest/services/species/species_discovery_minimap/MapServer/1",
+   "host": "gis.environment.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 0,
+   "error": "answered, but gave no feature with a position",
+   "ms": 1633
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 6196
+  }
+ },
+ {
+  "id": "b2675ae9e3899f3a",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland)",
+  "publisher": "Provincie Zuid-Holland",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.28077,
+   52.11341,
+   4.31003,
+   52.13139
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs",
+   "host": "geodata.zuid-holland.nl",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 140,
+   "point": [
+    4.2954,
+    52.1224
+   ],
+   "box": [
+    4.28077,
+    52.11341,
+    4.31003,
+    52.13139
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 401
+  }
+ },
+ {
+  "id": "b2f1c178d39c0d0e",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Ramsar sites (wetlands of international importance), Scotland (NatureScot)",
+  "publisher": "NatureScot",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -6.36708,
+   55.87514,
+   -6.33509,
+   55.89311
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/RAMSAR_Wetlands_of_International_Importance/FeatureServer/0",
+   "host": "services1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 107,
+   "ms": 237,
+   "point": [
+    -6.35108554893107,
+    55.884123618439
+   ],
+   "box": [
+    -6.36708,
+    55.87514,
+    -6.33509,
+    55.89311
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 427
+  }
+ },
+ {
+  "id": "b32daeca2c368112",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Granted authorisations, Scotland (SEPA)",
+  "publisher": "Scottish Environment Protection Agency (SEPA)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.46735,
+   58.0718,
+   -4.43341,
+   58.08976
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/jj6fR2HO7enbrICO/arcgis/rest/services/Authorised_Sites/FeatureServer/443",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 27,
+   "ms": 467,
+   "point": [
+    -4.450381107158358,
+    58.0807814325485
+   ],
+   "box": [
+    -4.46735,
+    58.0718,
+    -4.43341,
+    58.08976
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 27,
+   "ms": 246
+  }
+ },
+ {
+  "id": "b4f5f4ab73f3734f",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Victorian Heritage Register places, Victoria",
+  "publisher": "Victorian Government (Department of Transport and Planning, Heritage Victoria)",
+  "protocols": [
+   "arcgis-mapserver",
+   "wms",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   145.61401,
+   -37.59867,
+   145.63667,
+   -37.58065
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://plan-gis.mapshare.vic.gov.au/arcgis/rest/services/Planning/VicPlan_Heritage/MapServer/2",
+   "host": "plan-gis.mapshare.vic.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 194,
+   "point": [
+    145.625336284,
+    -37.589663824087715
+   ],
+   "box": [
+    145.61401,
+    -37.59867,
+    145.63667,
+    -37.58065
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 2421
+  }
+ },
+ {
+  "id": "b52247b4ddfd1745",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Overhead high-voltage lines with calculation distances (RIVM Netkaart), Netherlands",
+  "publisher": "RIVM (National Institute for Public Health and the Environment), from TenneT's register",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   6.84282,
+   53.44241,
+   6.87298,
+   53.46039
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://data.rivm.nl/geo/nl/wfs",
+   "host": "data.rivm.nl",
+   "ok": true,
+   "cors": true,
+   "count": 5,
+   "ms": 116,
+   "point": [
+    6.8579,
+    53.4514
+   ],
+   "box": [
+    6.84282,
+    53.44241,
+    6.87298,
+    53.46039
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 5,
+   "ms": 228
+  }
+ },
+ {
+  "id": "b668c500d2cd403f",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Drinking water abstraction areas (waterwingebieden), Netherlands (RIVM)",
+  "publisher": "RIVM (National Institute for Public Health and the Environment)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   6.18663,
+   52.51051,
+   6.21617,
+   52.52849
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://data.rivm.nl/geo/ank/wfs",
+   "host": "data.rivm.nl",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 111,
+   "point": [
+    6.2014,
+    52.5195
+   ],
+   "box": [
+    6.18663,
+    52.51051,
+    6.21617,
+    52.52849
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1323
+  }
+ },
+ {
+  "id": "b7511d28c5973e49",
+  "files": [
+   "catalogue/anchors.json"
+  ],
+  "title": "UKCS blocks (WGS84)",
+  "publisher": "North Sea Transition Authority",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -0.61991,
+   60.32379,
+   -0.58361,
+   60.34175
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/OZMfUznmLTnWccBc/arcgis/rest/services/UKCS_blocks_(WGS84)/FeatureServer/0",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 4,
+   "ms": 163,
+   "point": [
+    -0.60175828399997,
+    60.3327700300001
+   ],
+   "box": [
+    -0.61991,
+    60.32379,
+    -0.58361,
+    60.34175
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 4,
+   "ms": 307
+  }
+ },
+ {
+  "id": "b822efc24a0a7512",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Former landfills, Zeeland (Provincie Zeeland)",
+  "publisher": "Provincie Zeeland",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.05832,
+   51.40356,
+   4.08713,
+   51.42154
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://opengeodata.zeeland.nl/geoserver/bodem/wfs",
+   "host": "opengeodata.zeeland.nl",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 112,
+   "point": [
+    4.07272375,
+    51.41254944
+   ],
+   "box": [
+    4.05832,
+    51.40356,
+    4.08713,
+    51.42154
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 1126
+  }
+ },
+ {
+  "id": "b92f5c5c3588e51d",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "National Parks, Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.73493,
+   51.63386,
+   -4.70599,
+   51.65183
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/National_Parks/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 886,
+   "point": [
+    -4.72045970699997,
+    51.6428438390001
+   ],
+   "box": [
+    -4.73493,
+    51.63386,
+    -4.70599,
+    51.65183
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1117
+  }
+ },
+ {
+  "id": "b998a526249919d6",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Coastal flooding, medium likelihood (1 in 200 years), Scotland (SEPA)",
+  "publisher": "Scottish Environment Protection Agency (SEPA)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.8971,
+   54.65191,
+   -4.86607,
+   54.66987
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/Coastal_Flooding_Medium_Likelihood/FeatureServer/7",
+   "host": "map.sepa.org.uk",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 172,
+   "point": [
+    -4.8815853542499275,
+    54.66089035541668
+   ],
+   "box": [
+    -4.8971,
+    54.65191,
+    -4.86607,
+    54.66987
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 4593
+  }
+ },
+ {
+  "id": "ba5a7a94ce2dd648",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Australia: Geoscience Australia 1 second (30 m) national DEM",
+  "publisher": "Geoscience Australia",
+  "protocols": [
+   "api"
+  ],
+  "verdict": "no readable endpoint"
+ },
+ {
+  "id": "bd19212dd9c5657b",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Scheduled Monument Zones, Northern Ireland (DfC Historic Environment Division)",
+  "publisher": "Department for Communities (DfC), Historic Environment Division",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -6.42894,
+   55.09368,
+   -6.39751,
+   55.11165
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/10",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 102,
+   "point": [
+    -6.4132256603916,
+    55.1026637195924
+   ],
+   "box": [
+    -6.42894,
+    55.09368,
+    -6.39751,
+    55.11165
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 163
+  }
+ },
+ {
+  "id": "bea8e6b649189434",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Gasunie gas transmission pipelines, Zuid-Holland (Provincie Zuid-Holland, 2024)",
+  "publisher": "Provincie Zuid-Holland (from Gasunie)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.31826,
+   51.86431,
+   4.34734,
+   51.88229
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://geodata.zuid-holland.nl/geoserver/energie/wfs",
+   "host": "geodata.zuid-holland.nl",
+   "ok": true,
+   "cors": true,
+   "count": 624,
+   "ms": 163,
+   "point": [
+    4.3328,
+    51.8733
+   ],
+   "box": [
+    4.31826,
+    51.86431,
+    4.34734,
+    51.88229
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 362
+  }
+ },
+ {
+  "id": "c01b690926120ca5",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Rijksmonumenten (national listed monuments), points, Netherlands (RCE)",
+  "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.72013,
+   52.50151,
+   4.74967,
+   52.51949
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://services.rce.geovoorziening.nl/rce/wfs",
+   "host": "services.rce.geovoorziening.nl",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 345,
+   "point": [
+    4.7349,
+    52.5105
+   ],
+   "box": [
+    4.72013,
+    52.50151,
+    4.74967,
+    52.51949
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1882
+  }
+ },
+ {
+  "id": "c026fa004eab396c",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Pipelines (Crown Estate Scotland)",
+  "publisher": "Crown Estate Scotland",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.26549,
+   60.73337,
+   -1.22874,
+   60.75132
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services3.arcgis.com/nGV4jiurzcahJ9LV/arcgis/rest/services/Pipelines/FeatureServer/0",
+   "host": "services3.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 289,
+   "point": [
+    -1.24711107799993,
+    60.742344965
+   ],
+   "box": [
+    -1.26549,
+    60.73337,
+    -1.22874,
+    60.75132
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 305
+  }
+ },
+ {
+  "id": "c083949b58058a10",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Carbon and Peatland 2016 map, Scotland (NatureScot)",
+  "publisher": "NatureScot",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.58474,
+   57.71886,
+   -4.55109,
+   57.73682
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Carbon_And_Peatland_2016_map/FeatureServer/0",
+   "host": "services1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 47,
+   "ms": 266,
+   "point": [
+    -4.5679120168174,
+    57.7278379277995
+   ],
+   "box": [
+    -4.58474,
+    57.71886,
+    -4.55109,
+    57.73682
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 47,
+   "ms": 378
+  }
+ },
+ {
+  "id": "c36dc458130de6ad",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "National Landscapes (Areas of Outstanding Natural Beauty), Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.47724,
+   52.85875,
+   -4.4475,
+   52.87672
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Area_of_Outstanding_Natural_Beauty/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 816,
+   "point": [
+    -4.46236925142328,
+    52.8677323244056
+   ],
+   "box": [
+    -4.47724,
+    52.85875,
+    -4.4475,
+    52.87672
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 545
+  }
+ },
+ {
+  "id": "c6e90f0435ff9097",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Sites of Special Scientific Interest (SSSI), Scotland (NatureScot)",
+  "publisher": "NatureScot",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.38317,
+   58.56636,
+   -3.34876,
+   58.58431
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Sites_of_Special_Scientific_Interest/FeatureServer/0",
+   "host": "services1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 121,
+   "point": [
+    -3.36596568632858,
+    58.5753349770726
+   ],
+   "box": [
+    -3.38317,
+    58.56636,
+    -3.34876,
+    58.58431
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 299
+  }
+ },
+ {
+  "id": "c9be2e5c9091c9cc",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Flood hazard map, maximum water depth, high probability (1 in 10 a year), Netherlands (Floods Directive, 3rd cycle)",
+  "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.69269,
+   51.94348,
+   4.72183,
+   51.96145
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
+   "host": "ldo-geoserver.lizard.net",
+   "ok": true,
+   "cors": true,
+   "count": 5043,
+   "ms": 246,
+   "point": [
+    4.70726116,
+    51.95246676
+   ],
+   "box": [
+    4.69269,
+    51.94348,
+    4.72183,
+    51.96145
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 702
+  }
+ },
+ {
+  "id": "ca262452381e06c6",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Confirmed water pollution incidents per 1 km square, 2011-2024, Northern Ireland (DAERA)",
+  "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -8.13944,
+   54.41652,
+   -8.10856,
+   54.43449
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/Pollution_Incidents_2011_to_2024/FeatureServer/0",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 192,
+   "point": [
+    -8.12399890365255,
+    54.4255061002545
+   ],
+   "box": [
+    -8.13944,
+    54.41652,
+    -8.10856,
+    54.43449
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 294
+  }
+ },
+ {
+  "id": "cab9ecdbc9a0d348",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "National Scenic Areas, Scotland (Scottish Government)",
+  "publisher": "Scottish Government",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.35201,
+   60.21674,
+   -1.31583,
+   60.23469
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://maps.gov.scot/server/rest/services/ScotGov/ProtectedSites/MapServer/3",
+   "host": "maps.gov.scot",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 145,
+   "point": [
+    -1.333919775479547,
+    60.22571198301559
+   ],
+   "box": [
+    -1.35201,
+    60.21674,
+    -1.31583,
+    60.23469
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 874
+  }
+ },
+ {
+  "id": "cb837def8797354a",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Registered Parks and Gardens, England (Historic England)",
+  "publisher": "Historic England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.3137,
+   51.92162,
+   -1.28457,
+   51.93959
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/7",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 464,
+   "point": [
+    -1.29913519619344,
+    51.9306048320095
+   ],
+   "box": [
+    -1.3137,
+    51.92162,
+    -1.28457,
+    51.93959
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 558
+  }
+ },
+ {
+  "id": "cc91e7a6f623140a",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Australia: Geoscience Australia 5 m lidar DEM (bare earth, populated and coastal areas)",
+  "publisher": "Geoscience Australia",
+  "protocols": [
+   "api"
+  ],
+  "verdict": "no readable endpoint"
+ },
+ {
+  "id": "ccf3d4481f921797",
+  "files": [
+   "catalogue/anchors.json"
+  ],
+  "title": "UKCS offshore infrastructure surface points (WGS84)",
+  "publisher": "North Sea Transition Authority",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   0.79164,
+   57.24755,
+   0.82483,
+   57.26551
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/OZMfUznmLTnWccBc/arcgis/rest/services/UKCS%20offshore%20infrastructure%20surface%20points%20WGS84/FeatureServer/1",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 225,
+   "point": [
+    0.808234943000059,
+    57.25653303100006
+   ],
+   "box": [
+    0.79164,
+    57.24755,
+    0.82483,
+    57.26551
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 227
+  }
+ },
+ {
+  "id": "d2a9190e12581225",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Heritage places, South Australia (State, Local and Contributory)",
+  "publisher": "Government of South Australia, Department for Housing and Urban Development",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   112,
+   -44,
+   154,
+   -10
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/au-sa-heritage-places/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 73,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 88,
+   "ms": 1084
+  }
+ },
+ {
+  "id": "d4e38afd394a1bf4",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
+  "publisher": "Environment Agency",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   -8.7,
+   49.8,
+   1.8,
+   60.9
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/ea-pollution-incidents/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 61,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 272
+  }
+ },
+ {
+  "id": "d562171a3698a42b",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Natural Gas Storage Pipeline Agreements (England, Wales & NI), The Crown Estate",
+  "publisher": "The Crown Estate - Mapping Portal",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -5.7592,
+   54.84405,
+   -5.72801,
+   54.86201
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/PZklK9Q45mfMFuZs/arcgis/rest/services/NGSPipeline_EngWalNI_TheCrownEstate/FeatureServer/0",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 210,
+   "point": [
+    -5.74360214099994,
+    54.8530295050001
+   ],
+   "box": [
+    -5.7592,
+    54.84405,
+    -5.72801,
+    54.86201
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 240
+  }
+ },
+ {
+  "id": "d769096b70ee72bb",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "ScotWind Offers (Crown Estate Scotland)",
+  "publisher": "Crown Estate Scotland",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.23587,
+   56.76776,
+   -1.20312,
+   56.78572
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services3.arcgis.com/nGV4jiurzcahJ9LV/arcgis/rest/services/ScotWind_Offers_Crown_Estate_Scotland/FeatureServer/0",
+   "host": "services3.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 542,
+   "point": [
+    -1.21949228574033,
+    56.7767372068566
+   ],
+   "box": [
+    -1.23587,
+    56.76776,
+    -1.20312,
+    56.78572
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 600
+  }
+ },
+ {
+  "id": "da17adda6e50b6da",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Special Areas of Conservation (SAC), Northern Ireland (DAERA)",
+  "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -6.22498,
+   55.26931,
+   -6.19347,
+   55.28727
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/SAC/FeatureServer/0",
+   "host": "gis.daera-ni.gov.uk",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 119,
+   "point": [
+    -6.209225017777912,
+    55.278291218995214
+   ],
+   "box": [
+    -6.22498,
+    55.26931,
+    -6.19347,
+    55.28727
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1140
+  }
+ },
+ {
+  "id": "da21bdced2a4095c",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Air quality nonattainment and maintenance areas: 8-hour ozone, 2008 standard (EPA Green Book)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -75.13233,
+   40.9593,
+   -75.10854,
+   40.97731
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Nonattainment_Areas_and_Designations/FeatureServer/1",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 102,
+   "point": [
+    -75.120435061029,
+    40.9683029798988
+   ],
+   "box": [
+    -75.13233,
+    40.9593,
+    -75.10854,
+    40.97731
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 515
+  }
+ },
+ {
+  "id": "dae5eef189e09f22",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Ancient Woodland Inventory 2021, Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.95032,
+   51.59775,
+   -4.92138,
+   51.61573
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/NRW_ANCIENT_WOODLAND_INVENTORY_2021/FeatureServer/2",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 4,
+   "ms": 145,
+   "point": [
+    -4.93585201519168,
+    51.606740869333
+   ],
+   "box": [
+    -4.95032,
+    51.59775,
+    -4.92138,
+    51.61573
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 4,
+   "ms": 164
+  }
+ },
+ {
+  "id": "dc8913dbf8ce35ba",
+  "files": [
+   "catalogue/config/us.json"
+  ],
+  "title": "Air quality nonattainment and maintenance areas: lead, 2008 standard (EPA Green Book)",
+  "publisher": "U.S. Environmental Protection Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -83.78504,
+   40.35446,
+   -83.76147,
+   40.37247
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Nonattainment_Areas_and_Designations/FeatureServer/3",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 85,
+   "point": [
+    -83.7732543302523,
+    40.3634647828081
+   ],
+   "box": [
+    -83.78504,
+    40.35446,
+    -83.76147,
+    40.37247
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 146
+  }
+ },
+ {
+  "id": "dda78b96ce8f48f7",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Environment protection licences, New South Wales (NSW EPA)",
+  "publisher": "NSW Environment Protection Authority",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   146.30511,
+   -31.56165,
+   146.32619,
+   -31.54361
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://mapprod.environment.nsw.gov.au/arcgis/rest/services/EPA/Environment_Protection_Licences_Pub/FeatureServer/3",
+   "host": "mapprod.environment.nsw.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 207,
+   "point": [
+    146.31565068500004,
+    -31.552626811158124
+   ],
+   "box": [
+    146.30511,
+    -31.56165,
+    146.32619,
+    -31.54361
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 1488
+  }
+ },
+ {
+  "id": "dff89fa939732600",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Bush fire prone areas (OBRM-026), Western Australia",
+  "publisher": "Government of Western Australia, Department of Fire and Emergency Services",
+  "protocols": [
+   "wfs",
+   "arcgis-mapserver",
+   "arcgis-mapserver",
+   "wms",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   117.89091,
+   -35.02332,
+   117.91286,
+   -35.00529
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Bush_Fire_Prone_Areas/MapServer/23",
+   "host": "public-services.slip.wa.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 234,
+   "point": [
+    117.90188699390372,
+    -35.014307925408396
+   ],
+   "box": [
+    117.89091,
+    -35.02332,
+    117.91286,
+    -35.00529
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 2196
+  }
+ },
+ {
+  "id": "e310e4158da08197",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Potentially Contaminated Land, Clackmannanshire (Clackmannanshire Council)",
+  "publisher": "Clackmannanshire Council",
+  "protocols": [
+   "wfs",
+   "wfs",
+   "wfs",
+   "landing"
+  ],
+  "verdict": "direct only (browser ok)",
+  "agree": null,
+  "box": [
+   -8.7,
+   49.8,
+   1.8,
+   60.9
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://clacks.cloud.cadcorp.com/WFS91/wfs.exe",
+   "host": "clacks.cloud.cadcorp.com",
+   "ok": true,
+   "cors": true,
+   "count": 0,
+   "error": "answered, but gave no feature with a position",
+   "ms": 20654
+  },
+  "atlas": {
+   "ok": false,
+   "error": "atlas: Couldn't fetch features: wfs: the server answered in a projected CRS, not lon/lat degrees (it ignored the requested CRS); wfs: the server answered in a p",
+   "ms": 3976
+  }
+ },
+ {
+  "id": "e3aaad523213b9e5",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Wild Land Areas 2014, Scotland (NatureScot)",
+  "publisher": "NatureScot",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -6.00924,
+   56.46433,
+   -5.97675,
+   56.48229
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Wild_Land_Areas_2014/FeatureServer/0",
+   "host": "services1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 91,
+   "point": [
+    -5.99299400578495,
+    56.4733108524727
+   ],
+   "box": [
+    -6.00924,
+    56.46433,
+    -5.97675,
+    56.48229
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 226
+  }
+ },
+ {
+  "id": "e4d3902ce86a9334",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Areas of Special Scientific Interest (ASSI), Northern Ireland (DAERA)",
+  "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA), Northern Ireland Environment Agency",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -6.24844,
+   55.3005,
+   -6.21685,
+   55.31846
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/ASSI/FeatureServer/0",
+   "host": "gis.daera-ni.gov.uk",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 119,
+   "point": [
+    -6.232645177277321,
+    55.309481382225385
+   ],
+   "box": [
+    -6.24844,
+    55.3005,
+    -6.21685,
+    55.31846
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 589
+  }
+ },
+ {
+  "id": "e592ebe2d66ea421",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Areas of Outstanding Natural Beauty, Northern Ireland (DAERA)",
+  "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -5.89018,
+   54.14554,
+   -5.85951,
+   54.16351
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.daera-ni.gov.uk/server/rest/services/Hosted/AONB/FeatureServer/0",
+   "host": "gis.daera-ni.gov.uk",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 122,
+   "point": [
+    -5.8748444231800425,
+    54.15452482799154
+   ],
+   "box": [
+    -5.89018,
+    54.14554,
+    -5.85951,
+    54.16351
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 339
+  }
+ },
+ {
+  "id": "e65fa9c5834c9d96",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "River flooding, low likelihood (1 in 1,000 years and 1 in 200 plus climate change), Scotland (SEPA)",
+  "publisher": "Scottish Environment Protection Agency (SEPA)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.11684,
+   58.58969,
+   -3.08242,
+   58.60764
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/River_Flooding_Low_Likelihood/FeatureServer/2",
+   "host": "map.sepa.org.uk",
+   "ok": true,
+   "cors": true,
+   "count": 3,
+   "ms": 105,
+   "point": [
+    -3.09962885441279,
+    58.59866728216767
+   ],
+   "box": [
+    -3.11684,
+    58.58969,
+    -3.08242,
+    58.60764
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 3,
+   "ms": 671
+  }
+ },
+ {
+  "id": "e6b26569ae936cbc",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "National Parks, England (Natural England)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.60428,
+   50.75466,
+   -1.5759,
+   50.77264
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/National_Parks_England/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 95,
+   "point": [
+    -1.59009097640604,
+    50.7636457929021
+   ],
+   "box": [
+    -1.60428,
+    50.75466,
+    -1.5759,
+    50.77264
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 279
+  }
+ },
+ {
+  "id": "e96296234c630eca",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Environmental permits for industrial installations, England (Environment Agency)",
+  "publisher": "Environment Agency",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   -8.7,
+   49.8,
+   1.8,
+   60.9
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/ea-epr-industrial-sites/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 80,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 385
+  }
+ },
+ {
+  "id": "ea5f8d6f9aebcc29",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Bush fire prone land, New South Wales",
+  "publisher": "NSW Rural Fire Service",
+  "protocols": [
+   "arcgis-mapserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   148.38708,
+   -32.29592,
+   148.40833,
+   -32.27788
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://portal.data.nsw.gov.au/arcgis/rest/services/Bush_Fire_Prone_Land_MIL1/MapServer/0",
+   "host": "portal.data.nsw.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 87,
+   "ms": 646,
+   "point": [
+    148.3977050216456,
+    -32.28690105826864
+   ],
+   "box": [
+    148.38708,
+    -32.29592,
+    148.40833,
+    -32.27788
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 87,
+   "ms": 3658
+  }
+ },
+ {
+  "id": "eaa82aacf611ec76",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Primary flood defences by dike section, with their legal standards, Netherlands",
+  "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   6.14452,
+   53.46348,
+   6.17467,
+   53.48145
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
+   "host": "ldo-geoserver.lizard.net",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 181,
+   "point": [
+    6.15959699,
+    53.47246907
+   ],
+   "box": [
+    6.14452,
+    53.46348,
+    6.17467,
+    53.48145
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 1252
+  }
+ },
+ {
+  "id": "ec38ddbef814026b",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Coal Development High Risk Area, Great Britain (Mining Remediation Authority)",
+  "publisher": "Mining Remediation Authority",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.29025,
+   53.22604,
+   -1.26023,
+   53.24401
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/Qn4lKcPDVHNivEyr/arcgis/rest/services/DevelopmentHighRiskArea/FeatureServer/0",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 12,
+   "ms": 279,
+   "point": [
+    -1.27523846344213,
+    53.2350222041396
+   ],
+   "box": [
+    -1.29025,
+    53.22604,
+    -1.26023,
+    53.24401
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 12,
+   "ms": 305
+  }
+ },
+ {
+  "id": "ec6cbc6727d51fb9",
+  "files": [
+   "catalogue/anchors.json"
+  ],
+  "title": "UKCS offshore hydrocarbon fields (WGS84)",
+  "publisher": "North Sea Transition Authority",
+  "protocols": [
+   "arcgis-featureserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   2.70454,
+   56.39266,
+   2.73704,
+   56.41062
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/OZMfUznmLTnWccBc/arcgis/rest/services/Offshore_hydrocarbon_fields_(WGS84)/FeatureServer/0",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 228,
+   "point": [
+    2.72078947056795,
+    56.4016381534356
+   ],
+   "box": [
+    2.70454,
+    56.39266,
+    2.73704,
+    56.41062
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 270
+  }
+ },
+ {
+  "id": "ecea8189ad7c042f",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Historical Land Use Database, Northern Ireland (NIEA)",
+  "publisher": "Department of Agriculture, Environment and Rural Affairs (DAERA)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -5.95111,
+   54.58773,
+   -5.92015,
+   54.6057
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/HistoricalLanduseDataset/FeatureServer/0",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 236,
+   "ms": 699,
+   "point": [
+    -5.935628108813567,
+    54.59671558234856
+   ],
+   "box": [
+    -5.95111,
+    54.58773,
+    -5.92015,
+    54.6057
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 427
+  }
+ },
+ {
+  "id": "ecfa7155cd9c6baf",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Priority Sites Register, Victoria (EPA Victoria)",
+  "publisher": "Environment Protection Authority Victoria",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   145.10427,
+   -37.83274,
+   145.12702,
+   -37.81472
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://opendata.maps.vic.gov.au/geoserver/wfs",
+   "host": "opendata.maps.vic.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 193,
+   "point": [
+    145.115646,
+    -37.823727
+   ],
+   "box": [
+    145.10427,
+    -37.83274,
+    145.12702,
+    -37.81472
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 1115
+  }
+ },
+ {
+  "id": "edb54a87113dd2bb",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Flood hazard map, maximum water depth, medium probability (1 in 100 a year), Netherlands (Floods Directive, 3rd cycle)",
+  "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   4.19671,
+   51.72072,
+   4.22571,
+   51.73869
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
+   "host": "ldo-geoserver.lizard.net",
+   "ok": true,
+   "cors": true,
+   "count": 1637,
+   "ms": 188,
+   "point": [
+    4.21121133,
+    51.72970695
+   ],
+   "box": [
+    4.19671,
+    51.72072,
+    4.22571,
+    51.73869
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 261
+  }
+ },
+ {
+  "id": "eeddb3a335fe89ac",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Registered Battlefields, England (Historic England)",
+  "publisher": "Historic England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -1.69302,
+   53.75322,
+   -1.66265,
+   53.77119
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/8",
+   "host": "services-eu1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 243,
+   "point": [
+    -1.67783739857461,
+    53.7622063431784
+   ],
+   "box": [
+    -1.69302,
+    53.75322,
+    -1.66265,
+    53.77119
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 681
+  }
+ },
+ {
+  "id": "ef7d25de438c6e16",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Priority Sites Register areas, Victoria (EPA Victoria)",
+  "publisher": "Environment Protection Authority Victoria",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   144.93426,
+   -37.74166,
+   144.95699,
+   -37.72364
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://opendata.maps.vic.gov.au/geoserver/wfs",
+   "host": "opendata.maps.vic.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 196,
+   "point": [
+    144.945625,
+    -37.732651
+   ],
+   "box": [
+    144.93426,
+    -37.74166,
+    144.95699,
+    -37.72364
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 1106
+  }
+ },
+ {
+  "id": "f1f2acb0cb971df9",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Special Areas of Conservation (SAC), Wales (Natural Resources Wales)",
+  "publisher": "Natural Resources Wales",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -4.43443,
+   53.15517,
+   -4.40448,
+   53.17314
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/hQoYDJEEJMaPw8Sy/arcgis/rest/services/Special_Areas_of_Conservation/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 849,
+   "point": [
+    -4.41945362485157,
+    53.1641569486858
+   ],
+   "box": [
+    -4.43443,
+    53.15517,
+    -4.40448,
+    53.17314
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 370
+  }
+ },
+ {
+  "id": "f267f1d11983d686",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "River flooding, medium likelihood (1 in 200 years), Scotland (SEPA)",
+  "publisher": "Scottish Environment Protection Agency (SEPA)",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.11631,
+   58.58925,
+   -3.08189,
+   58.6072
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://map.sepa.org.uk/server/rest/services/Open/River_Flooding_Medium_Likelihood/FeatureServer/1",
+   "host": "map.sepa.org.uk",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 103,
+   "point": [
+    -3.099098696659493,
+    58.59822272551994
+   ],
+   "box": [
+    -3.11631,
+    58.58925,
+    -3.08189,
+    58.6072
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 782
+  }
+ },
+ {
+  "id": "f37a921726605439",
+  "files": [
+   "catalogue/config/au.json"
+  ],
+  "title": "Australian Marine Parks (Commonwealth waters), with zones",
+  "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW), Parks Australia",
+  "protocols": [
+   "arcgis-featureserver",
+   "arcgis-mapserver",
+   "wms",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   114.92013,
+   -34.059,
+   114.94182,
+   -34.04097
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/Australian_Marine_Parks/FeatureServer/0",
+   "host": "gis.environment.gov.au",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 251,
+   "point": [
+    114.93097443523517,
+    -34.049986667724795
+   ],
+   "box": [
+    114.92013,
+    -34.059,
+    114.94182,
+    -34.04097
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 1843
+  }
+ },
+ {
+  "id": "f4a9ac905085b8bb",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Registered Historic Landscapes, Wales (Cadw)",
+  "publisher": "Cadw (Welsh Government)",
+  "protocols": [
+   "wfs",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -3.36528,
+   53.23909,
+   -3.33527,
+   53.25706
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://datamap.gov.wales/geoserver/ows",
+   "host": "datamap.gov.wales",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 438,
+   "point": [
+    -3.3502745,
+    53.24807163
+   ],
+   "box": [
+    -3.36528,
+    53.23909,
+    -3.33527,
+    53.25706
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 399
+  }
+ },
+ {
+  "id": "f4cbbfd5efdb9163",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Inventory of Historic Battlefields, Scotland (Historic Environment Scotland)",
+  "publisher": "Historic Environment Scotland",
+  "protocols": [
+   "arcgis-mapserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.75809,
+   57.22036,
+   -2.72489,
+   57.23832
+  ],
+  "direct": {
+   "protocol": "arcgis-mapserver",
+   "url": "https://inspire.hes.scot/arcgis/rest/services/HES/HES_Designations/MapServer/3",
+   "host": "inspire.hes.scot",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 114,
+   "point": [
+    -2.741491823056171,
+    57.229343215665665
+   ],
+   "box": [
+    -2.75809,
+    57.22036,
+    -2.72489,
+    57.23832
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 334
+  }
+ },
+ {
+  "id": "f682edebaabd1b8b",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland (NatureScot)",
+  "publisher": "NatureScot",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -6.24242,
+   56.70183,
+   -6.20967,
+   56.71979
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Marine_Protected_Areas/FeatureServer/0",
+   "host": "services1.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 2,
+   "ms": 139,
+   "point": [
+    -6.22604653357001,
+    56.7108075450652
+   ],
+   "box": [
+    -6.24242,
+    56.70183,
+    -6.20967,
+    56.71979
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 2,
+   "ms": 3190
+  }
+ },
+ {
+  "id": "f70f5adfc354d387",
+  "files": [
+   "catalogue/config/eu.json"
+  ],
+  "title": "Wind Farms (Polygons)",
+  "publisher": "EMODnet Human Activities",
+  "protocols": [
+   "wfs",
+   "wms",
+   "wms"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -2.67323,
+   47.20084,
+   -2.64677,
+   47.21883
+  ],
+  "direct": {
+   "protocol": "wfs",
+   "url": "https://ows.emodnet-humanactivities.eu/wfs",
+   "host": "ows.emodnet-humanactivities.eu",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 213,
+   "point": [
+    -2.66,
+    47.20983333
+   ],
+   "box": [
+    -2.67323,
+    47.20084,
+    -2.64677,
+    47.21883
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 194
+  }
+ },
+ {
+  "id": "f7e8eea9a381b07e",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Green Belt, Scotland (councils' green belts, via the Spatial Hub)",
+  "publisher": "Improvement Service (Spatial Hub Scotland), from Scotland's local authorities",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   -8.7,
+   49.8,
+   1.8,
+   60.9
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/scot-green-belt/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 69,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 365
+  }
+ },
+ {
+  "id": "f88428f3ab779e89",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Historic Buildings Record incl. Listed Buildings, Northern Ireland (DfC Historic Environment Division)",
+  "publisher": "Department for Communities (DfC), Historic Environment Division",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   -7.18944,
+   55.01815,
+   -7.15809,
+   55.03612
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/1",
+   "host": "services2.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 12,
+   "ms": 130,
+   "point": [
+    -7.173766476664255,
+    55.027136074148224
+   ],
+   "box": [
+    -7.18944,
+    55.01815,
+    -7.15809,
+    55.03612
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 12,
+   "ms": 353
+  }
+ },
+ {
+  "id": "f89a739e0de5befe",
+  "files": [
+   "catalogue/config/world.json"
+  ],
+  "title": "IUCN Important Marine Mammal Areas",
+  "publisher": "UN Environment Programme World Conservation Monitoring Centre",
+  "protocols": [
+   "arcgis-featureserver",
+   "arcgis-mapserver"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   24.58031,
+   38.14714,
+   24.60316,
+   38.16516
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://data-gis.unep-wcmc.org/server/rest/services/Oceanplus/Important_Marine_Mammal_Areas_IMMAs_2021/FeatureServer/0",
+   "host": "data-gis.unep-wcmc.org",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 135,
+   "point": [
+    24.591735478109968,
+    38.15615158522763
+   ],
+   "box": [
+    24.58031,
+    38.14714,
+    24.60316,
+    38.16516
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 620
+  }
+ },
+ {
+  "id": "fc67624f3bd09663",
+  "files": [
+   "catalogue/config/uk.json"
+  ],
+  "title": "Ramsar sites (wetlands of international importance), England (Natural England)",
+  "publisher": "Natural England",
+  "protocols": [
+   "arcgis-featureserver",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   0.86684,
+   51.83369,
+   0.89592,
+   51.85167
+  ],
+  "direct": {
+   "protocol": "arcgis-featureserver",
+   "url": "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/Ramsar_England/FeatureServer/0",
+   "host": "services.arcgis.com",
+   "ok": true,
+   "cors": true,
+   "count": 1,
+   "ms": 105,
+   "point": [
+    0.881380403477277,
+    51.842682251952
+   ],
+   "box": [
+    0.86684,
+    51.83369,
+    0.89592,
+    51.85167
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 1,
+   "ms": 830
+  }
+ },
+ {
+  "id": "fc9f45c1e7d37e4e",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Natuurnetwerk Nederland (NNN), national, from the provinces (Interprovinciaal Overleg, via PDOK)",
+  "publisher": "Interprovinciaal Overleg (IPO), for the twelve provinces",
+  "protocols": [
+   "geojson",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": null,
+  "box": [
+   3.3,
+   50.7,
+   7.3,
+   53.6
+  ],
+  "direct": {
+   "protocol": "geojson",
+   "url": "https://pushpingeo.github.io/ai-living-world-atlas/data/f/nl-nnn-national/index.json",
+   "host": "pushpingeo.github.io",
+   "ok": true,
+   "cors": true,
+   "error": null,
+   "ms": 72,
+   "count": null
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 571
+  }
+ },
+ {
+  "id": "ff22b0891119a0ce",
+  "files": [
+   "catalogue/config/nl.json"
+  ],
+  "title": "Addressable units with their use (BAG verblijfsobjecten), Netherlands (Kadaster)",
+  "publisher": "Kadaster (BAG; municipalities are the source holders)",
+  "protocols": [
+   "ogc-api-features",
+   "landing"
+  ],
+  "verdict": "browser ok",
+  "agree": "same",
+  "box": [
+   5.84863,
+   50.99096,
+   5.87713,
+   51.00894
+  ],
+  "direct": {
+   "protocol": "ogc-api-features",
+   "url": "https://api.pdok.nl/kadaster/bag/ogc/v2/collections/verblijfsobject",
+   "host": "api.pdok.nl",
+   "ok": true,
+   "cors": true,
+   "count": 100,
+   "ms": 916,
+   "point": [
+    5.862878870591695,
+    50.99994879976323
+   ],
+   "box": [
+    5.84863,
+    50.99096,
+    5.87713,
+    51.00894
+   ]
+  },
+  "atlas": {
+   "ok": true,
+   "returned": 100,
+   "ms": 1432
+  }
+ }
+]
