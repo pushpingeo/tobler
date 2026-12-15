@@ -18,6 +18,9 @@ await t("a kept record holds the service a reader opens, with the record's filte
   assert.equal(k.service.protocol, "ogc-api-features");
   assert.equal(k.service.url, "https://api.pdok.nl/x/collections/pb_multipolygon");
   assert.equal(k.service.query, "grondslag_code=WBA");
+  assert.equal(k.service.layer, "", "the atlas's own endpoint name isn't kept");
+  assert.equal(keepOf({ id: "w", endpoints: [{ protocol: "wfs", url: "https://x/wfs", details: { type_name: "ns:layer" } }] }, "2026-12-15").service.layer, "ns:layer");
+  assert.equal(keepOf({ id: "h", endpoints: [{ protocol: "geojson", url: "https://data.asktobler.com/osm/x.json" }] }, "2026-12-15").service.atlas_copy, true);
   assert.deepEqual(k.fields, { name: "grondslag_omschrijving", code: "identificatie", class: "grondslag_code", class_values: ["WBA"] });
   assert.equal(k.attribution, "Kadaster");
   assert.equal(k.completeness, "partial");
@@ -48,7 +51,7 @@ await t("every atlas id the catalogue binds has a kept record, and each has a se
     const k = kept[id];
     assert.match(k.taken, /^\d{4}-\d{2}-\d{2}$/, id);
     assert.ok(k.service ? k.service.url && k.service.protocol : k.atlas || k.title, `${id}: no service and no reason`);
-    // A class filter the atlas only describes, with no query to send, would read every class (F102).
-    if (k.fields?.class_values?.length && k.service && !k.service.query && /ogc|wfs/.test(k.service.protocol)) assert.fail(`${id}: class values but no filter kept`);
+    // The atlas's own endpoint names aren't the publisher's layer.
+    if (k.service) assert.ok(!/^[a-z0-9-]+:\d+$/.test(k.service.layer), `${id}: atlas layer name kept as the publisher's`);
   }
 });

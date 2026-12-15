@@ -7,6 +7,9 @@
 
 import { serviceOf } from "./nativefeatures.js";
 
+// A copy the atlas hosts itself (OpenStreetMap extracts, converted files), not the publisher's own service: phase 3.
+const ATLAS_HOSTS = /^https:\/\/([^/]*\.)?(pushpingeo\.github\.io\/ai-living-world-atlas|data\.asktobler\.com|robdunfey\.workers\.dev)\b/i;
+
 // What to keep from a get_dataset answer. taken: the date (YYYY-MM-DD) the record was read.
 export function keepOf(d, taken) {
   if (!d || !d.id) return null;
@@ -17,8 +20,11 @@ export function keepOf(d, taken) {
   const fields = Object.fromEntries([["name", det.name_field], ["code", det.code_field], ["class", det.class_field], ["date", det.date_field]].filter(([, v]) => v));
   if (Array.isArray(det.class_values) && det.class_values.length) fields.class_values = det.class_values;
   const opt = (k, v) => (v == null || v === "" ? {} : { [k]: v });
+  // The publisher's layer: a WFS type name, or an ArcGIS layer number where the address doesn't end in one. The
+  // atlas's own endpoint names ("slug:0") aren't the publisher's and aren't kept.
+  const layer = svc ? (svc.protocol === "wfs" ? svc.layer || "" : /^\d+$/.test(String(svc.layer ?? "")) ? String(svc.layer) : "") : "";
   return {
-    ...(svc ? { service: { protocol: svc.protocol, url: svc.url, layer: svc.layer ?? "", ...opt("query", det.query) } } : { service: null }),
+    ...(svc ? { service: { protocol: svc.protocol, url: svc.url, layer, ...opt("query", det.query), ...(ATLAS_HOSTS.test(svc.url) ? { atlas_copy: true } : {}) } } : { service: null }),
     title: d.title || "",
     publisher: d.publisher || "",
     licence: d.licence ?? null,
