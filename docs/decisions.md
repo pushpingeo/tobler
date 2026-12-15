@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~21:15): F102 closed, not a fault; SNES 503 asked of the atlas (main chat)
+- **NL Soil Protection Act (`231d99a8a7586e28`).** The atlas record reads PDOK's WKPB layer filtered to
+  `grondslag_code=WBA` (serious contamination decisions). The proxy probe (`scripts/probe-direct.mjs`) asked the
+  unfiltered layer, which holds every public-law restriction, so its 100 was a count of other things. Asked with the
+  filter, PDOK has no WBA in the probe's box nor in a 10 km box round Utrecht, and has WBA elsewhere; the atlas agrees
+  (0, and 1 in the Rotterdam box of 7 Dec). The probe ignores records' filters, so a count gap on a filtered record
+  isn't evidence of a fault; its finding that 197 of 207 read directly stands. For invariant 15: **the kept record
+  must hold the record's filter**, or Tobler's own reader would count every restriction as contamination.
+- Utrecht's box does hold WBB (an unusual incident) and WBI decisions, which the binding doesn't read. Whether the
+  contaminated-land check should is a question of the check's meaning, put to Rob, not changed.
+- **AU SNES (`b22a06982f5260d2`).** The probe's "0 direct" was its own query (SNES polygons are read without
+  geometry; asked that way the publisher answers). But the atlas's `fetch_features` returned 503 on four calls today.
+  No answer changes (SNES is a gap, `runs: false`); written up in `docs/atlas-requests.md`.
+
 ## 15 Dec 2026 (~21:15): H7, the statement's debt paid (main chat)
 - **The analyst's lines go through `js/statement.js`.** The check line (`analystLine`) moved out of `js/ntrrun.js`
   without a word changed (a test pins it against `checkLine`); `partly` now travels on every statement kind, as the

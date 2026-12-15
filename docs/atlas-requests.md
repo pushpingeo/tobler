@@ -4,6 +4,21 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (15 Dec, ~21:10, **SNES `b22a06982f5260d2`: `fetch_features` answers 503**; Tobler's main chat; F102. Small: no
+  Tobler answer changes, since the AU binding keeps SNES as a gap, `runs: false`)
+  1. **Seen.** Four `fetch_features` calls on 15 Dec (atlas-probe runs 49643224049, 49643669442, 49644048101):
+     the record's own checked box in the Latrobe Valley (146.3–146.7 E, 38.10–38.35 S) and a box at 150.5–150.8 E,
+     33.7–34.0 S, `limit` 20, all `ERROR atlas 503`. Earlier the same day (proxy probe) one call over all of Australia
+     returned 100. The publisher's MapServer layer 1, asked straight with `returnGeometry=false`, answers the second box
+     at once; `returnCountOnly` there timed out after 25 s.
+  2. **Ask.** Read this record without geometry, as its description says ("Polygons are very large: ask without
+     geometry"), or say in the error that the layer timed out, so a 503 isn't the only answer. Before Tobler binds SNES
+     as a running check it will need species names per box, not shapes.
+  3. **Not an atlas fault (closed):** the NL Soil Protection Act layer `231d99a8a7586e28` returning 0 where the
+     publisher gave 100 was Tobler's probe counting the unfiltered WKPB layer. The record reads `grondslag_code=WBA`;
+     PDOK asked with that filter in the same box, and in a 10 km box round Utrecht, also has none, and has WBA records
+     elsewhere. Kept here because invariant 15's own reader must carry that filter.
+
 - (14 Dec, ~23:30, **keep the contract for the live release**; Tobler's main chat; H6 step 4, Rob's worry 21:01)
   1. **Why.** asktobler.com now runs a release (v1, v2…) cut by hand every week or two, while beta.asktobler.com
      follows main. The atlas stays live for both. A tool, field or field meaning in `docs/mcp-tools.md` changed for
