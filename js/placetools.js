@@ -23,6 +23,8 @@ import { parseCoordinates, formatLatLon } from "./coords.js";
 import { shapeMeasure, between, lineText } from "./measures.js";
 import { maxOf } from "./arrays.js";
 import * as M from "./measure.js";
+import { keptRecordFor } from "./nativefeatures.js";
+import { keepOf } from "./kept.js";
 
 // What didn't answer in a find_place search (fault 28), as short lines: the name searches that failed, the catalogue's
 // layer search, and catalogue layers that failed or were too slow. Code decides; the analyst only reports it.
@@ -1258,7 +1260,7 @@ export function createPlaceTools(host) {
     const p = (r.place_id != null && host.places().find((x) => x.id === r.place_id)) || host.findPlace(r.site.name);
     if (!p) return { run: r.id, not_available: `${r.site.name}, the site ${r.id} ran on, isn't on the map any more, so there's nothing to bring layers in for.` };
     const out = await bringIn(rec, Array.isArray(layers) ? layers : [layers].filter(Boolean), {
-      get: (i) => data.get_data(i), keep: (d) => data.keepDataset(d), placeName: p.name, placeIsPoint: p.feature.geometry.type === "Point", now: host.now,
+      get: (i) => data.get_data(i), keep: (d) => data.keepDataset(d), keptOf: async (aid) => (await keptRecordFor(host, aid)) || (host.atlas ? keepOf(await host.atlas("get_dataset", { id: aid }), new Date().toISOString().slice(0, 10)) : null), placeName: p.name, placeIsPoint: p.feature.geometry.type === "Point", now: host.now,
     });
     host.onRunChanged?.(rec);
     return out;

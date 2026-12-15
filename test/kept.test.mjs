@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { keepOf, diffKept, refreshKept, boundIds } from "../js/kept.js";
+import { BOUNDARY_SOURCES } from "../js/boundaries.js";
 
 const t = async (name, fn) => { try { await fn(); console.log(`ok ${name}`); } catch (e) { console.log(`not ok ${name}`); throw e; } };
 
@@ -41,7 +42,7 @@ await t("a refresh never drops a layer the atlas lost, and logs what changed", (
 
 await t("every atlas id the catalogue binds has a kept record, and each has a service or says why not", () => {
   const files = [...readdirSync("catalogue/config").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`catalogue/config/${f}`, "utf8"))), JSON.parse(readFileSync("catalogue/anchors.json", "utf8"))];
-  const ids = boundIds(files);
+  const ids = [...new Set([...boundIds(files), ...BOUNDARY_SOURCES.map((x) => x.id).filter((x) => /^[0-9a-f]{16}$/.test(x))])];
   assert.ok(ids.length > 150, `${ids.length} bound`);
   if (!existsSync("catalogue/kept.json")) { console.log("  (catalogue/kept.json not made yet: run keep-records.yml)"); return; }
   const kept = JSON.parse(readFileSync("catalogue/kept.json", "utf8")).layers;

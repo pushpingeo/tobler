@@ -43,7 +43,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     if (!old) return [];
     const r = old.tobler_run, seen = new Set();
     return [...(r.brought_in || []), ...(r.added || []).filter((a) => !a.not_checked)].filter((a) => a.atlas_id && !seen.has(a.atlas_id) && seen.add(a.atlas_id))
-      .map((a) => ({ atlas_id: a.atlas_id, dataset: a.dataset, publisher: a.publisher, licence: a.licence, licence_full: a.licence_full, topic: a.topic, for: a.for }));
+      .map((a) => ({ atlas_id: a.atlas_id, dataset: a.dataset, publisher: a.publisher, licence: a.licence, licence_full: a.licence_full, topic: a.topic, for: a.for, ...(a.kept ? { kept: a.kept } : {}) }));
   };
   const linkPrevious = (record, place, i, kind) => {
     const old = (i.replaces ? runs.get(String(i.replaces).trim().toUpperCase()) : null)

@@ -26,6 +26,9 @@ export const CORE_FILES = {
   assets: "catalogue/assets.json",
   industries: "catalogue/industries/index.json",
 };
+// What Tobler keeps for each layer it binds (invariant 15, phase 1): loaded when a run first reads a layer, not at
+// start-up (about 200 KB; the page is light on a phone since H16).
+export const KEPT_FILE = "catalogue/kept.json";
 // The conversation's own skills; the profile adds its screen and its studies (which run sealed).
 export const CONVERSATION_SKILLS = ["place-finding", "coordinate-reference"];
 // Skills only code reads stay public files (js/skillref.js); the rest are named by tobler-api's /skills (B3).
@@ -75,6 +78,8 @@ export async function loadProfile(read, data, stored) {
 // withProfile false: the files only (the page loads the profile itself, so it can paint as soon as that's in).
 export async function loadCore(read, { industry = null, data = {}, withProfile = true } = {}) {
   data.skills = data.skills || {};
+  // A missing or broken file reads as nothing kept: each layer is then looked up as before, never guessed.
+  data.keptLoad = data.keptLoad || (() => (data.keptP ||= Promise.resolve().then(() => read(KEPT_FILE, "json")).then((j) => j?.layers || null).catch(() => null)));
   await Promise.all([
     ...Object.entries(CORE_FILES).filter(([k]) => k !== "industries").map(async ([k, path]) => { data[k] = await read(path, "json"); }),
     loadCatalogue(read).then(({ catalogue, files }) => { data.checks = catalogue; data.config = files; }),
@@ -96,6 +101,7 @@ export function createCore({ data, host, callClaude, model = "", onRun, onEvent,
     irz: { get: () => data.irz || null, configurable: true, enumerable: true },
   });
   host.profile = () => data.profile || null;
+  host.keptLayers = host.keptLayers || (() => (data.keptLoad ? data.keptLoad() : Promise.resolve(null)));
   host.config = screenConfigSource(() => ({ checks: data.checks, assets: data.assets, profile: data.profile, files: data.config || null }), SCREEN_RULES);
   host.skillText = host.skillText || ((name) => skillMethod(data.skills?.[name]));
   host.screening = createScreening({

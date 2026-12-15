@@ -3,6 +3,7 @@
 // source for the card, the map and later exports. No DOM, so the page, the scripts and the tests share it.
 import { nearestOf, analystLine, broughtLine, broughtRead } from "./statement.js";
 import { withCompleteness, positionsOf } from "./query.js";
+import { takeKept, keptRecordFor } from "./nativefeatures.js";
 import * as turf from "./vendor/turf.js";
 import * as R from "./reference.js";
 import { createPlaceTools } from "./placetools.js";
@@ -482,6 +483,7 @@ export async function fetchBoundaries(run) {
     try {
       const tb = Date.now();
       const nb = await nearestBoundaries({ ref: host.ref, site: fp.feature, withinKm: fetchKm(bp), atlas: host.atlas || null, host, sea, now });
+      run.atlasIdsRead = [...(run.atlasIdsRead || []), ...BOUNDARY_SOURCES.map((x) => x.id).filter((x) => /^[0-9a-f]{16}$/.test(x))];
       onEvent({ type: "tool", name: "nearest_boundaries", input: { within_km: fetchKm(bp), sea }, ms: Date.now() - tb, baseline: true,
         output: { found: nb.evidence.map((e) => `${e.name} (${e.type}) ${e.distance_km} km`), checked: nb.checked.map((c) => `${c.dataset}: ${c.result}${c.why ? ` (${c.why})` : ""}`) } });
       const e0 = evidence.length;
@@ -741,6 +743,8 @@ export async function fetchBroughtIn(run) {
   const brought = [];
   // What an earlier run read (count, at_least, unread, not_checked) is that run's answer, not this one's.
   await Promise.all((run.workflow.broughtIn ? broughtIn : []).map(async ({ count, at_least, whole_within_km, unread, not_checked, ...b }) => {
+    // Read from the record kept when it was brought in (invariant 15), not looked up in the atlas again.
+    if (b.kept) takeKept(run.host, b.atlas_id, b.kept);
     const id = tools.useDataset({ id: b.atlas_id, title: b.dataset, publisher: b.publisher || "", licence: b.licence_full || b.licence || "", capabilities: ["query"], concepts: [] }, "B");
     const input = { dataset: id, place: site.name, theme: topicOf(b.topic || "context"), within_km: reach, limit: 500 };
     const t0 = Date.now();
@@ -911,6 +915,18 @@ export async function judge(run) {
   return Object.assign(run, { budgetOut, parsed, usage, repaired, debug });
 }
 
+// The run's layers table (invariant 15, phase 1): for each atlas id the run read, the parts of its kept record an
+// output needs to reach the layer again. A layer with no kept record is left out, and the outputs say so.
+const LAYER_KEYS = ["service", "stored_crs", "attribution", "catalogue_page", "taken"];
+export async function layersTable(host, ids) {
+  const out = {};
+  for (const id of [...new Set(ids.filter(Boolean))].sort()) {
+    const k = await keptRecordFor(host, id);
+    if (k) out[id] = Object.fromEntries(LAYER_KEYS.filter((x) => k[x] != null).map((x) => [x, k[x]]));
+  }
+  return out;
+}
+
 // Stage 5, settle the record: the flags traced to evidence, ordered and worded in code, and the run record every
 // output reads.
 export async function settleRecord(run) {
@@ -930,6 +946,7 @@ export async function settleRecord(run) {
     parsed.summary = reword(parsed.summary);
   }
   const siteFeature = { type: "Feature", geometry: fp.feature.geometry, properties: { role: "site", name: site.name, run: runId } };
+  const layersRead = await layersTable(host, [...checkResults.flatMap((c) => [c.source, ...(c.sources || [])]).map((x) => x?.atlas_id), ...brought.map((b) => b.atlas_id), ...(run.atlasIdsRead || [])]);
   // The record's kind-specific fields (its kind, a study's groups, a budget, the decision, the order): the workflow's.
   const own = wf.settle(run, { checkResults, parsed, flags, budgetOut });
   const presentation_crs = await presentationP;
@@ -971,6 +988,9 @@ export async function settleRecord(run) {
       flags, checked, data_gaps: [...(Array.isArray(parsed.json?.data_gaps) ? parsed.json.data_gaps.map(String) : []), ...traced.not_raised.map(notRaisedGap)],
       ...(traced.not_raised.length ? { not_raised: traced.not_raised } : {}),
       ...(brought.length ? { brought_in: brought } : {}),
+      // What Tobler kept for each layer it read (invariant 15): the service, stored CRS and attribution as they stood,
+      // so the report and data pack read them from the run, not from the atlas today.
+      ...(Object.keys(layersRead).length ? { layers: layersRead } : {}),
       model_checked: Array.isArray(parsed.json?.checked) ? parsed.json.checked : [],
       ...(own.lookFor && readLookFor(parsed.json?.look_for).length ? { look_for: readLookFor(parsed.json.look_for) } : {}),
       summary: parsed.summary, ...(parsed.json ? {} : { parse_error: "The analyst's result had no readable JSON block, so there are no structured flags. The summary is kept as written." }),
