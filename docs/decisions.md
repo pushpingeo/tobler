@@ -4,6 +4,13 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~05:30): ⚠ "themes", not "topics", in the no-check line (Tidy, loose-ends found lines; Rob's yes)
+
+`noCheckLine` (`js/checks.js`) said "N topics have no standard check yet"; words people read say "theme". The same
+line goes into the analyst's baseline, so it went through the gate on a branch (`tidy/nocheck-themes`): gate
+`gate-nocheck-themes`, 65 of 65 must facts surfaced, no regressions against `gate-h7-2026-12-15`. Merged on Rob's yes
+(16 Dec). `npm test` and `browser-run-card` (desktop and phone) pass after the merge. The ids stay topics in code.
+
 ## 15 Dec 2026 (~22:35): re-assess logs its tokens (Tidy, loose-ends found lines)
 
 A re-assessment added its model call to the run's `usage` but its session-log line (`js/ws/runcard.js`) had no tokens,

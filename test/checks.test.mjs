@@ -478,7 +478,7 @@ await test("topics with no check, the summary lines, and grouping by topic", () 
   const left = K.uncheckedTopics(cat, rs, "regional");
   assert.ok(!left.includes("biodiversity") && !left.includes("topography") && !left.includes("indigenous"));
   assert.ok(K.uncheckedTopics(cat, rs, "global").includes("indigenous"), "Indigenous Peoples for global work");
-  assert.match(K.noCheckLine(cat, left), /^10 topics have no standard check yet: water, ground and soil/);
+  assert.match(K.noCheckLine(cat, left), /^10 themes have no standard check yet: water, ground and soil/);
   assert.equal(K.noCheckLine(cat, []), null);
   assert.deepEqual(K.byTopic(cat, [rs[1], rs[0]]).map((g) => g.label), ["Biodiversity", "Topography and bathymetry"]);
   assert.equal(K.checksSummary([...rs, K.notChecked(plan("bio.spa"), "down")]), "Checks: 3 (1 found, 1 none found, 1 not checked)");

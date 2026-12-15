@@ -126,7 +126,7 @@ export function planChecks(catalogue, site, scale, { inside = false, skill = "sc
   return out;
 }
 
-// Topics with nothing checking them on this run: shown as one summary line ("7 topics have no standard check yet"),
+// Topics with nothing checking them on this run: shown as one summary line ("7 themes have no standard check yet"),
 // opening into the list (Rob, 23 Nov). A topic for one scale only (Indigenous Peoples: global) counts only there.
 export function uncheckedTopics(catalogue, results, scale) {
   const have = new Set(results.map((r) => r.topic));
@@ -703,7 +703,8 @@ export function checksSummary(results = []) {
 export function noCheckLine(catalogue, topics = []) {
   if (!topics.length) return null;
   const names = topics.map((t) => topicLabel(catalogue, t).toLowerCase());
-  return `${topics.length} topic${topics.length === 1 ? " has" : "s have"} no standard check yet: ${names.join(", ")}`;
+  // "theme" is the word people read (Rob); the ids stay topics in code.
+  return `${topics.length} theme${topics.length === 1 ? " has" : "s have"} no standard check yet: ${names.join(", ")}`;
 }
 
 // What the card and the report show, from a run record alone (a share link has no catalogue): the checks by topic,
