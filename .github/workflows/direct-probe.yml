@@ -1,0 +1,21 @@
+name: Direct probe
+# The proxy probe (loose-ends H23, for R30, Rob 15 Dec): every layer bound by atlas_id, asked directly from the runner
+# (with Origin https://asktobler.com, so CORS shows) and through the atlas's fetch_features, side by side. Read-only;
+# about 400 atlas calls and 400-600 publisher requests. No Anthropic cost.
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'Comma-separated atlas ids (empty: all)', required: false, default: '' }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node scripts/probe-direct.mjs --out probe-out ${{ inputs.only != '' && format('--only {0}', inputs.only) || '' }}
+        env: { ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: direct-probe, path: probe-out }
