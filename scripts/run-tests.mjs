@@ -14,6 +14,7 @@ const CHECKS = [
   "scripts/stamp.mjs --check",
   "scripts/classic-gis.mjs --check",
   "mcp/build-tools.mjs --check",
+  "scripts/build-ref-packs.mjs --check",
 ];
 const NEEDS_PRIVATE = new Set(["mcp/test/engine.test.mjs"]);
 // TOBLER_SKILLS_DIR, when set, is the only place looked (a wrong one skips, not a silent fallback).

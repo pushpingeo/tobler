@@ -111,7 +111,7 @@
         "js/fileimport.js#MAX_VERTICES": "eb431f9b68de",
         "js/servicesite.js#BUFFERS_M": "574ba43ddc67",
         "private:skills/place-finding/SKILL.md#version": "a767288f7354",
-        "js/reference.js#landFromRegions": "aa459e9917b7",
+        "js/reference.js#landFromRegions": "9598e357247a",
         "js/nativeread.js#projectionFor": "cc5f061b1b94",
         "js/nativeread.js#toWgs84": "7508b2208679",
         "js/ws/docreader.js#WIDTHS_M": "403926f1da25",
@@ -120,7 +120,7 @@
         "js/filepick.js#siteLayers": "c60b31562de8",
         "js/filepick.js#firstPick": "86b5cb632f4d"
       },
-      "reviewed": "2026-12-14"
+      "reviewed": "2026-12-15"
     },
     "constraints-screen.html": {
       "sources": {

@@ -9,14 +9,34 @@ import * as M from "./measure.js";
 export const REF_LAYERS = ["countries", "coastline", "places", "rivers", "lakes"]; // and towns/, loaded by cell
 
 // Loads layers on first use. fetchJson(name) returns the parsed file; the page passes a fetch-based one.
+// get(layer): the whole file. near(layer, box): for a packed layer (scripts/build-ref-packs.mjs: countries, coastline
+// and the region files; H16, 15 Dec), the features whose box meets `box`, in the whole file's order, with the file's
+// own top-level fields: what every box-narrowed question here reads, loading only the packs that could hold them
+// (a phone's first place loaded the whole world's countries and coastline). packs(layer) and pack(layer, p) are for
+// a search that widens pack by pack (coastDistance).
 export function createReference(fetchJson) {
   const cache = {};
   const get = (name) => (cache[name] ||= fetchJson(name).then((j) => prepare(name, j)));
-  return { get, loaded: () => Object.keys(cache) };
+  const packs = (layer) => get(`packs/${layer}/index`);
+  const pack = (layer, p) => get(`packs/${layer}/${p.f}`);
+  const near = async (layer, box) => {
+    const ix = await packs(layer);
+    const parts = await Promise.all(ix.packs.filter((p) => boxesMeet(p.bbox, box)).map((p) => pack(layer, p)));
+    return gather(ix, parts, (f) => boxesMeet(f.bbox, box));
+  };
+  return { get, near, packs, pack, loaded: () => Object.keys(cache) };
+}
+// Features from packs, back in the whole file's order (a question that stops at its first match, like countryAt,
+// then answers as it did on the whole file).
+function gather(ix, parts, keep = () => true) {
+  const rows = [];
+  for (const part of parts) part.features.forEach((f, k) => { if (keep(f)) rows.push([part.i[k], f]); });
+  rows.sort((a, b) => a[0] - b[0]);
+  return { ...ix.head, features: rows.map(([, f]) => f) };
 }
 
 function prepare(name, j) {
-  if (name === "towns/index") return j;
+  if (name === "towns/index" || /^packs\/[^/]+\/index$/.test(name)) return j;
   if (name === "places" || name.startsWith("towns/")) {
     const ix = Object.fromEntries(j.fields.map((f, i) => [f, i]));
     const country = j.countries ? (r) => j.countries[r[ix.country]] : (r) => r[ix.country];
@@ -139,14 +159,30 @@ export function countrySplit(countries, feature, { minShare = 0.02, grid = 30 } 
 
 // Distance in km from a point to the nearest coastline. Searches lines whose boxes are close enough first.
 export function coastDistanceKm(coastline, lonlat) {
-  const k = M.degreeKm(lonlat[1]);
-  const scored = coastline.features.map((f) => {
-    const [w, s, e, n] = f.bbox;
-    const dx = Math.max(w - lonlat[0], 0, lonlat[0] - e) * k.lon;
-    const dy = Math.max(s - lonlat[1], 0, lonlat[1] - n) * M.degreeKm(0).lat;
-    return { f, lower: Math.hypot(dx, dy) * 0.95 };
-  }).sort((a, b) => a.lower - b.lower);
+  return round(nearestCoastKm(coastline.features, lonlat), 1);
+}
+// The same, reading the coastline's packs nearest first: a pack whose box is further than the best found so far
+// can't hold a closer line (each line's box lies inside its pack's, so the line's lower bound is at least the pack's,
+// and the whole-file search would have stopped before it). Same answer as coastDistanceKm on the whole file.
+export async function coastDistance(ref, lonlat) {
+  const ix = await ref.packs("coastline");
+  const order = ix.packs.map((p) => ({ p, lower: lowerKm(p.bbox, lonlat) })).sort((a, b) => a.lower - b.lower);
   let best = Infinity;
+  for (const { p, lower } of order) {
+    if (lower > best) break;
+    best = Math.min(best, nearestCoastKm((await ref.pack("coastline", p)).features, lonlat, best));
+  }
+  return round(best, 1);
+}
+// A lower bound on the distance from a point to anything inside a box (5% under, for the flattening).
+function lowerKm([w, s, e, n], lonlat) {
+  const k = M.degreeKm(lonlat[1]);
+  const dx = Math.max(w - lonlat[0], 0, lonlat[0] - e) * k.lon;
+  const dy = Math.max(s - lonlat[1], 0, lonlat[1] - n) * M.degreeKm(0).lat;
+  return Math.hypot(dx, dy) * 0.95;
+}
+function nearestCoastKm(features, lonlat, best = Infinity) {
+  const scored = features.map((f) => ({ f, lower: lowerKm(f.bbox, lonlat) })).sort((a, b) => a.lower - b.lower);
   for (const { f, lower } of scored) {
     if (lower > best) break;
     const lines = f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates;
@@ -156,7 +192,7 @@ export function coastDistanceKm(coastline, lonlat) {
       if (d < best) best = d;
     }
   }
-  return round(best, 1);
+  return best;
 }
 
 // Nearest towns and cities. minPop filters out small places for wide views.
@@ -229,8 +265,10 @@ export function placesInside(places, feature, n = 3) {
 export async function describe(ref, feature) {
   const m = measure(feature);
   const scale = deduceScale(feature);
-  const [countries, coastline, places] = await Promise.all(["countries", "coastline", "places"].map((n) => ref.get(n)));
   const anchor = feature.geometry.type === "Point" ? feature.geometry.coordinates : m.centroid;
+  // Only the countries whose box meets the shape's (and its anchor's): all that countryAt and countrySplit test.
+  const [w, s, e, n] = turf.bbox(feature);
+  const countries = await ref.near("countries", [Math.min(w, anchor[0]), Math.min(s, anchor[1]), Math.max(e, anchor[0]), Math.max(n, anchor[1])]);
   const split = countrySplit(countries, feature);
   const at = countryAt(countries, anchor);
   // For a wide area, distances from its middle mean little: list the biggest places inside it instead.
@@ -242,6 +280,8 @@ export async function describe(ref, feature) {
   // where one of their top-level areas contains or touches the site.
   const land = !at && split.main.length === 0 ? await landFromRegions(ref, feature) : null;
   const towns = wide ? null : await nearestTowns(ref, anchor, { n: 3, minPop });
+  // The world's places only when they're read: a wide area's biggest places, or when the towns cells failed.
+  const places = wide || !towns ? await ref.get("places") : null;
   const near = wide ? [] : towns || nearestPlaces(places, anchor, { n: 3, minPop });
   return {
     ...m,
@@ -250,7 +290,7 @@ export async function describe(ref, feature) {
     ...(split.edge.length ? { touches_at_edge: split.edge } : {}),
     offshore: !land && !at && split.main.length === 0,
     ...(land ? { land_from: land.label } : {}),
-    coast_km: wide ? null : coastDistanceKm(coastline, anchor),
+    coast_km: wide ? null : await coastDistance(ref, anchor),
     nearest_places: near,
     places_inside: wide ? placesInside(places, feature, 3) : undefined,
     ...(partsOf(feature) ? { parts: partsOf(feature) } : {}),
@@ -271,7 +311,7 @@ export async function landFromRegions(ref, feature) {
     const w = r.window;
     if (sb[2] < w[0] || sb[0] > w[2] || sb[3] < w[1] || sb[1] > w[3]) continue;
     let fc;
-    try { fc = await ref.get(r.layer); } catch { continue; }
+    try { fc = await ref.near(r.layer, sb); } catch { continue; } // the areas whose box meets the site's: all the loop tests
     const top = fc?.about?.kind || "nation";
     for (const f of fc?.features || []) {
       if (f.properties?.kind !== top || !f.geometry) continue;

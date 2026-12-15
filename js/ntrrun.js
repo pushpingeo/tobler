@@ -436,7 +436,7 @@ export async function gatherChecks(run, { preview = false } = {}) {
   const sea = offshore || (describe.coast_km != null && describe.coast_km <= reachMax);
   // UK nations and councils, Dutch provinces and Australian states, on their real outlines (invariant 2), out to the
   // furthest reach any check could use.
-  const areas = await regionsNear((n) => host.ref.get(n), fp.feature, reachMax, { countries: describe.countries || [], offshore: !!describe.offshore });
+  const areas = await regionsNear((n, box) => (box ? host.ref.near(n, box) : host.ref.get(n)), fp.feature, reachMax, { countries: describe.countries || [], offshore: !!describe.offshore });
   const plans = K.planChecks(catalogue, { bbox: sb, countries: describe.countries || [], offshore, sea, coast_km: describe.coast_km ?? null, areas }, scale,
     { inside, skill: study?.id || "screen", reaches, practice: practiceIndex(config.practice, countries) })
     .filter((p) => inScope(p.check.id));

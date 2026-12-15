@@ -17,9 +17,14 @@ export { REGION_FILES };
 // or a coastal sliver the simplified outlines lost falls in no top-level area (a UK nation, a province, a state): it
 // gets its nearest one, at 0, and says so. Within 5 km in the UK; in a file whose `about.nearest_on_land` says every
 // site on land there is in one of its areas (the Netherlands, Australia), however far.
-export function areasNear(fc, footprint, maxKm, { onLand = false } = {}) {
+// partial: fc holds only the outlines whose box meets the site grown by maxKm + 2 km (a pack read, js/reference.js
+// `near`). Then when the island rule above needs the outlines further out, it returns { needsAll: true } instead of an
+// answer, and the caller asks again with the whole file: the same answer either way.
+export function areasNear(fc, footprint, maxKm, { onLand = false, partial = false } = {}) {
   const geom = footprint?.geometry || footprint;
-  if (!fc?.features?.length || !geom?.coordinates) return null;
+  if (!geom?.coordinates) return null;
+  // Nothing near (a pack read can be empty): the island rule may still need the outlines further out.
+  if (!fc?.features?.length) return partial && onLand ? { needsAll: true } : null;
   const top = fc.about?.kind || "nation";
   const nearestWithin = fc.about?.nearest_on_land ? Infinity : 5;
   const sb = turf.bbox(geom);
@@ -43,23 +48,34 @@ export function areasNear(fc, footprint, maxKm, { onLand = false } = {}) {
   }
   // On land but in no top-level area near by: an island or sliver the simplification lost. Only then are the far ones
   // measured, for the nearest (the answer is the same as measuring them all first).
-  if (onLand && !(nearestTop && nearestTop.km <= SLACK_KM)) for (const f of far) measure(f);
+  if (onLand && !(nearestTop && nearestTop.km <= SLACK_KM)) {
+    if (partial) return { needsAll: true };
+    for (const f of far) measure(f);
+  }
   if (onLand && nearestTop && nearestTop.km > SLACK_KM && nearestTop.km <= nearestWithin) out[nearestTop.name] = 0;
   return out;
 }
 
-// Every region file near the site, merged: { name: km }. A file is loaded only when the site grown by maxKm meets its
-// window. load(layer) gives the file. Null when a file that was needed couldn't be loaded: then every area counts
-// (js/checks.js touches), so more layers are asked, never fewer. countries: the countries the site is in on land.
+// Every region file near the site, merged: { name: km }. A file is read only when the site grown by maxKm meets its
+// window. load(layer, box) gives at least every outline of the file whose box meets `box` (the page reads only the
+// packs that hold them, js/reference.js `near`; H16, 15 Dec), and the whole file when box is null. Null when a file
+// that was needed couldn't be loaded: then every area counts (js/checks.js touches), so more layers are asked, never
+// fewer. countries: the countries the site is in on land.
 export async function regionsNear(load, footprint, maxKm, { countries = [], offshore = false } = {}) {
-  const g = growBox(turf.bbox(footprint?.geometry || footprint), maxKm);
+  const sb = turf.bbox(footprint?.geometry || footprint);
+  const g = growBox(sb, maxKm);
+  const clip = growBox(sb, maxKm + 2); // what areasNear measures
   const out = {};
   for (const r of REGION_FILES) {
     const w = r.window;
     if (g[2] < w[0] || g[0] > w[2] || g[3] < w[1] || g[1] > w[3]) continue;
-    let fc;
-    try { fc = await load(r.layer); } catch { return null; }
-    Object.assign(out, areasNear(fc, footprint, maxKm, { onLand: !offshore && countries.includes(r.country) }) || {});
+    const onLand = !offshore && countries.includes(r.country);
+    let got;
+    try {
+      got = areasNear(await load(r.layer, clip), footprint, maxKm, { onLand, partial: true });
+      if (got?.needsAll) got = areasNear(await load(r.layer, null), footprint, maxKm, { onLand });
+    } catch { return null; }
+    Object.assign(out, got || {});
   }
   return out;
 }

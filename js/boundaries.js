@@ -37,7 +37,7 @@ export async function nearestBoundaries({ ref, site, withinKm, atlas = null, hos
   const box = grow(turf.bbox(site), withinKm + 5);
   // Countries (reference data, always available).
   try {
-    const countries = await ref.get("countries");
+    const countries = await ref.near("countries", box); // the countries whose box meets the search box: all this reads
     const own = new Set(countriesTouched(countries, site).map((c) => c.name));
     for (const c of countries.features) {
       const cb = c.bbox || turf.bbox(c);

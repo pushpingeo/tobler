@@ -65,3 +65,4 @@ fc.about = {
 };
 writeFileSync(out, JSON.stringify(fc));
 console.log(`${out}: ${fc.features.length} areas (${councils.join(", ")}), ${(statSync(out).size / 1e6).toFixed(2)} MB`);
+console.log("Now re-pack it (node scripts/build-ref-packs.mjs) and re-stamp (node scripts/stamp.mjs); npm test checks both.");

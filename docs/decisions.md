@@ -4,6 +4,34 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~08:00): H16 part B, reference data in packs (Rob's yes 05:54: "B through the gate")
+
+- **Before:** a first place loaded 1.06 MB of reference JSON on the wire (coastline 533 KB, countries 347 KB, places
+  169 KB); a first screen planned anywhere in the US outlines' window, which takes in Canada and Mexico, loaded all
+  of them (1.0 MB), and Australia's (560 KB) the same.
+- **Packs** (`scripts/build-ref-packs.mjs`, committed under `data/ref/packs/`, `--check` in `npm test`): countries,
+  coastline and the four region files split into packs of whole features, unchanged and each stored once, with an
+  index of each pack's box. Countries and coastline in 10° cells, the region files in 2° (councils are small); a
+  feature spanning more than 20° has a pack of its own. Pack files are named by their contents; only the index is
+  stamped. The whole files stay: they're the packs' source and the whole-world questions read them (a country by
+  name, the fallback map, the developable area's UK nations, MCP's sheet).
+- **Reading them** (`js/reference.js`): `near(layer, box)` gives the features whose box meets `box`, in the whole
+  file's order (a question that stops at its first match answers as before). `describe` reads the countries near the
+  shape and its anchor; the coast distance reads coastline packs nearest first and stops when the next pack's box is
+  further than the best line found (each line's box is inside its pack's, so the whole-file search would have
+  stopped before it); places only for a wide area or when the towns cells fail, the only times they're read;
+  `landFromRegions`, `regionsNear` and `nearestBoundaries` read the packs meeting the box they already narrowed by.
+  `areasNear`'s island rule needs outlines beyond the box: with a pack read it now says so (`needsAll`) and the
+  whole file is read, so its answer doesn't move. **Found by the side-by-side test:** an empty pack read had returned
+  "no areas" before the island rule could ask; fixed before anything shipped.
+- **Proof:** `test/refpacks.test.mjs` answers the same questions both ways (whole file and packs) on random points
+  worldwide and in the four regions' windows, beside real coastline, at borders, small islands and the date line,
+  and on squares up to 40 km: countryAt, the coast distance, regionsNear at three reaches, describe and the nearest
+  boundaries. In `npm test` at a smaller size (219 points, 108 shapes, about 50 s); `REFPACKS_N=4` ran 2,623 points and 674 shapes, all the
+  same. The golden records are identical. A first place at Linlithgow reads no whole file.
+- `build-region-areas.yml` re-packs after rebuilding the outlines; `build-uk-areas.mjs` says to. `help/places.html`
+  read against `landFromRegions` (the rule is the same); it now names the US outlines too, which it had missed since 13 Dec.
+
 ## 15 Dec 2026 (~07:30): H16 part A, the pages' code bundled (Rob's yes 05:54; plan: `claude/bundling-design-2026-12-15.md`)
 
 - **Before** (beta, `ded48a3`, a cold phone, `scripts/measure-load.mjs`): on Lighthouse's slow 4G the page's code ran

@@ -21,12 +21,12 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Build the outlines
         run: node scripts/build-region-areas.mjs ${{ inputs.parts }}
-      - name: Re-stamp
-        run: node scripts/stamp.mjs
+      - name: Re-pack and re-stamp
+        run: node scripts/build-ref-packs.mjs && node scripts/stamp.mjs
       - name: Commit the outlines
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/ref/nl-areas.json data/ref/au-areas.json data/ref/us-areas.json ./*.html
+          git add -A data/ref/nl-areas.json data/ref/au-areas.json data/ref/us-areas.json data/ref/packs ./*.html
           git diff --cached --quiet || git commit -m "Region outlines: NL provinces (CBS), AU states (ABS ASGS 2021), US states (Census)"
           git pull --rebase && git push
