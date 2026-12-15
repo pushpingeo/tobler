@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~21:25): the NSTA blocks anchor is back; issue #1 closed (Tidy, loose-ends small items)
+
+The atlas knows `b7511d28c5973e49` again (atlas-probe run 49643653307): same title, publisher, service address, and
+licence "not stated" (unknown, as `catalogue/anchors.json` holds it). Not re-id'd, so `anchors.json` is unchanged.
+Why it went missing on 14 Dec isn't known here; likely the atlas's empty detail files (A1), worth a line to the atlas
+chat. A release-watch run by hand (49643937157) passed every step, both atlas contracts included; issue #1 closed
+with that evidence. `find_datasets` with a query alone is refused ("Give either lon and lat, or bbox"), so a name
+search wasn't tried. Changes no answer.
+
 ## 15 Dec 2026 (~21:15): C24, the find box pushed off a short desktop window (Tidy)
 
 Reproduced at 1280×560 with five suggestions: the list (351 px) never shrank, so the box ended 41 px below the window.
