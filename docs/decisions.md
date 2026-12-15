@@ -4,6 +4,14 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~22:35): re-assess logs its tokens (Tidy, loose-ends found lines)
+
+A re-assessment added its model call to the run's `usage` but its session-log line (`js/ws/runcard.js`) had no tokens,
+so the digest couldn't count its cost. The line now carries `usage: { input_tokens, output_tokens }` (the turn's
+shape: the run's usage after, less before), and the digest's re-assess line prints it. `browser-run-card` checks the
+logged line has tokens (desktop and phone); `npm test` passes. Not done: the MCP engine has no re-assess. Changes no
+answer.
+
 ## 15 Dec 2026 (~22:20): "undefined within NaN km" was browser-sheet's fixture (Tidy, loose-ends found lines)
 
 The report `browser-sheet` prints (`/tmp/tobler-sheet/report.pdf`) read "undefined" in eight places and "undefined

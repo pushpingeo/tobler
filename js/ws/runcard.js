@@ -192,10 +192,12 @@ export function showRun(record, { interim = false } = {}) {
     const was = btn.textContent;
     btn.textContent = "Re-assessing…";
     activity(`Re-assessing ${r.site.name} ${entry.km === 0 && entry.area ? "inside the area" : `within ${U.dist(entry.km)}`}…`, true);
-    const t0 = Date.now();
+    const t0 = Date.now(), u0 = { ...(r.usage || {}) };
     try {
       await reassess({ record, km: entry.km, skill: screenSkill(), callClaude });
-      const done = { at: new Date().toISOString(), reassess: r.id, within_km: entry.km, ms: Date.now() - t0, flags: r.flags.length };
+      // Its tokens, in a turn's shape (the session log had none for a re-assessment; found 13 Dec).
+      const usage = { input_tokens: (r.usage?.input_tokens || 0) - (u0.input_tokens || 0), output_tokens: (r.usage?.output_tokens || 0) - (u0.output_tokens || 0) };
+      const done = { at: new Date().toISOString(), reassess: r.id, within_km: entry.km, ms: Date.now() - t0, flags: r.flags.length, usage };
       sessionLog.push(done);
       sharer.share(done);
       paintRun(entry);

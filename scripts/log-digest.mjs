@@ -49,7 +49,7 @@ async function readDay(day) {
 const cut = (s, n) => { s = String(s ?? ""); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
 export function turnLines(log) {
   const L = [];
-  if (log.reassess) return [`  [re-assess ${log.reassess} within ${log.within_km} km: ${log.flags} flags, ${log.ms} ms]`];
+  if (log.reassess) return [`  [re-assess ${log.reassess} within ${log.within_km} km: ${log.flags} flags, ${log.ms} ms${log.usage ? `, ${log.usage.input_tokens} tokens in, ${log.usage.output_tokens} out` : ""}]`];
   if (log.mcp) {
     const m = log.mcp, args = cut(JSON.stringify(m.args ?? {}), 240);
     const end = m.error ? `ERROR ${cut(m.error, 200)}` : m.held ? `held (${m.held}): plan sent back, nothing run` : "ok";

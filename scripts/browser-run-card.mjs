@@ -518,6 +518,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => document.querySelectorAll(".run .flag").length === 1, null, { timeout: 10000 });
   s = await st();
   check(!s.stale && s.flags.length === 1, `${label}: re-assessed at 1 km: one flag, offer gone`);
+  await page.waitForTimeout(300);
+  const ra = logs.filter((l) => l.body.log?.reassess).at(-1)?.body.log;
+  check(ra?.usage?.input_tokens > 0 && ra.usage.output_tokens > 0, `${label}: the re-assessment's log line carries its tokens (${JSON.stringify(ra?.usage)})`);
   await page.$eval(".run input[type=range]", (el) => { el.value = el.max; el.dispatchEvent(new Event("input", { bubbles: true })); });
   s = await st();
   check(s.onMap === 6 && s.stale, `${label}: slider back to 50 km shows all 6 again (with the 2 wrecks brought in), offers re-assess (no refetch)`);
