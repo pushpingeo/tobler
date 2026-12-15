@@ -40,7 +40,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.goto("http://localhost:8000/");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
-  check(/coordinates/.test(await page.getAttribute("#say", "placeholder")), `${label}: the input hint mentions coordinates`);
+  // The desktop hint names coordinates; the phone's is cut to one line on purpose (js/ws/find.js), so it doesn't.
+  const hint = await page.getAttribute("#say", "placeholder");
+  if (label === "phone") check(hint === "Where should we look?", `${label}: the input hint is the short one-line phone hint ("${hint}")`);
+  else check(/coordinates/.test(hint), `${label}: the input hint mentions coordinates`);
   await page.fill("#say", "55.522759, -5.650122");
   await page.click("#ask button[type=submit]");
   await page.waitForFunction(() => window.__ws.host.places?.().length || document.querySelector(".shape"), null, { timeout: 30000 });

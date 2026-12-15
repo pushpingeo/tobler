@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~20:45): the two phone browser checks (Tidy, loose-ends small items)
+
+`browser-nowebgl` was a real page fault: `initFind` (`js/ws/find.js`) runs after `initMap` and put the short phone
+placeholder over the "map can't start" reason, so a phone without WebGL had a dead box with no why. It now leaves a
+disabled box alone. `browser-coords` was the check: the phone hint is cut to "Where should we look?" on purpose (one
+line in a ~160 px box), and the welcome card still offers "Paste coordinates"; the check now holds the phone to that
+hint and the desktop to naming coordinates. Both checks, `browser-panel`, `browser-typeahead` and `npm test` pass;
+the phone screenshot of nowebgl looked at. Changes no answer.
+
 ## 15 Dec 2026 (~20:30): invariant 15, "the atlas finds; Tobler keeps" (Rob, 20:16, R30)
 
 Added to `CLAUDE.md` as phased, not yet true and not tested, with its four phases and the proxy probe's finding (no

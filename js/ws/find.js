@@ -40,7 +40,8 @@ export function endFind() {
 
 export function initFind() {
   const form = $("ask"), box = say();
-  if (narrow()) { box.placeholder = "Where should we look?"; box.dispatchEvent(new Event("input")); }
+  // Not when the map couldn't start: the box is off and its placeholder says why (ws/map.js noMap).
+  if (narrow() && !box.disabled) { box.placeholder = "Where should we look?"; box.dispatchEvent(new Event("input")); }
   placeholder = box.placeholder;
   $("findbtn").addEventListener("click", () => { if (typeaheadMode()) { endFind(); say().focus(); } else startFind(); });
   // Enter before any suggestion has come back: the words go as typed, as an ordinary message.
