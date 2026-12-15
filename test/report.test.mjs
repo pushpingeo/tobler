@@ -131,7 +131,7 @@ await test("checks travel in a share link and the report shows them by topic; ol
   assert.equal(back2.checks[1].sources[0].why_extra, undefined);
   assert.equal(checksOf(back2).groups[0].items[0].source, "SAC, Scotland (NatureScot); UK offshore MPAs (JNCC)");
   assert.equal(v.groups[0].items[1].line, "not checked: JNCC SPAs, asked of the atlas");
-  assert.match(v.noCheck.line, /^2 topics have no standard check yet: heritage, water$/);
+  assert.match(v.noCheck.line, /^2 themes have no standard check yet: heritage, water$/);
   assert.match(gapsOf(back).couldnt[0], /^No standard check yet for heritage, water/);
 });
 

@@ -447,7 +447,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     && ck.lines.some((l) => /^Subsea pipelines.*1 on site.*nearest Rosebank 9 inch Production flowline 1 \(crosses the site's edge, 5 km of it on site\)/.test(l.text))
     && ck.lines.some((l) => /^Water depth: about 120 m/.test(l.text))
     && ck.lines.some((l) => /none found within/.test(l.text) && /\bnone\b/.test(l.cls)), `${label}: one check of each state (${ck?.lines.map((l) => l.text.slice(0, 40)).join(" | ")})`);
-  check(ck && ck.nocheckShown && /^\d+ topics have no standard check yet$/.test(ck.nocheck), `${label}: topics with no check in one summary line (${ck?.nocheck})`);
+  check(ck && ck.nocheckShown && /^\d+ themes have no standard check yet$/.test(ck.nocheck), `${label}: themes with no check in one summary line (${ck?.nocheck})`);
   check(ck && ck.open === false, `${label}: checks closed until asked for, on a desktop and a phone (${ck?.open})`);
   check(s.gapLines.some((l) => /^No standard check yet for water, ground and soil/.test(l)) && s.gapLines.some((l) => /Special Protection Areas \(SPA\), Scotland \(NatureScot\)/.test(l)), `${label}: pending checks and unchecked topics in what still needs checking`);
   // Exploring the findings (24 Nov): a check line opens its features by distance; a row flies the map and opens a popup
