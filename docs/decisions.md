@@ -16,7 +16,10 @@ one pack, falling back to the whole file if the packs can't be read. Considered 
 name in the file, upper-cased, padded, cut short and lengthened (35,389 terms) finds exactly what the whole-file search
 finds, reading no `places.json`; each named row is in one pack once; a failed pack read falls back. `places.json`
 stays (wide areas list the places inside them). The page's activity line says "towns and cities" for the packs too.
-`npm test`, `browser-placesearch`, `browser-choice`, `browser-showarea` pass; place eval below. Changes no answer.
+`npm test`, `browser-placesearch`, `browser-choice`, `browser-showarea` pass. Place eval on the branch
+(`eval/places/h22-names-10s/`, 10 described sites): six placed exactly as on 14 Dec (`r9-10s`), three closer, one
+further (CBG Expansion: the model marked mine and port this time and the port was scored); Natural Earth answered in
+neither run, so it shows the route still works, not the names (the test does that). Changes no answer.
 
 ## 15 Dec 2026 (~21:15): F102 closed, not a fault; SNES 503 asked of the atlas (main chat)
 - **NL Soil Protection Act (`231d99a8a7586e28`).** The atlas record reads PDOK's WKPB layer filtered to
