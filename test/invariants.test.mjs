@@ -230,6 +230,22 @@ await test("the statement: \"capped\", \"partial\" and \"partly\" are read off a
   assert.deepEqual(gone, [], `no longer read; take it off the list: ${gone.join(", ")}`);
 });
 
+await test("I16 the atlas finds; Tobler keeps (invariant 15, phase 1): get_dataset only where a layer isn't kept", () => {
+  // A run reads a layer's details from its kept record (catalogue/kept.json, or one taken when it was brought in); the
+  // atlas is asked only about a layer being found, or by an output for a run from before kept records. The behaviour
+  // (no lookup for a kept layer, same answer with the atlas down) is tested in nativefeatures.test.mjs and kept.test.mjs.
+  const allowed = {
+    "js/nativefeatures.js": "storedDefinition: only a layer not kept (being found), and takes what came back",
+    "js/placetools.js": "bring_in_layers: a layer brought in that wasn't taken while it was found",
+    "js/datapack.js": "lookUpServices: a run from before kept records, and says it looked today",
+    "js/attribution.js": "lookUpAttributions: a run from before kept records",
+    "js/kept.js": "names its source (taken_from), calls nothing",
+  };
+  const hits = [...pageCode, ...files.filter((f) => /^mcp\/[^/]+\.mjs$/.test(f))].filter((f) => /["']get_dataset["']/.test(read(f)));
+  const unknown = hits.filter((f) => !allowed[f]);
+  assert.deepEqual(unknown, [], `get_dataset outside the kept-record fallbacks: ${unknown.join(", ")}`);
+});
+
 await test("I14 one measurer: only js/measure.js measures, on the WGS 84 ellipsoid; no Turf measuring and no Earth radius or degree factor elsewhere", () => {
   // The page, the MCP engine and the gate share js/ (12 Dec 2026, claude/geodesy-design-2026-12-12.md). Turf's
   // measuring functions work on a sphere of 6,371.0088 km; hand-rolled factors (111.32 km a degree) are short near the

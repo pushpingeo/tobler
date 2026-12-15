@@ -75,7 +75,7 @@ function paintAttribution(box, sources, attributions = null) {
 // The publishers' statements by dataset, from the atlas; the run's sources with their atlas ids come from the pack's list.
 async function attributionFor(record) {
   const D = await import("./datapack.js");
-  const m = await lookUpAttributions(D.sourcesOfRun(record), atlasViaWorker);
+  const m = await lookUpAttributions(D.sourcesOfRun(record), atlasViaWorker, { layers: record.tobler_run?.layers || null });
   window.__report.attributionLookedUp = m.size;
   return m;
 }

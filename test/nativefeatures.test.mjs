@@ -6,7 +6,7 @@
 // "publisher's server"; axes in doubt are refused, never swapped; and the record reaches the far end.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fetchLayer, readerFor, readLayer, toleranceFor, STATUS, statusAccuracy } from "../js/nativefeatures.js";
+import { fetchLayer, readerFor, readLayer, toleranceFor, STATUS, statusAccuracy, keptRecordFor, takeKept } from "../js/nativefeatures.js";
 import { toWgs84, definitionFromCode } from "../js/nativeread.js";
 import { createEpsgTools } from "../js/epsgtools.js";
 import { relationFields, combinedAccuracy, siteAccuracy, fetchedAccuracy, isOnSite } from "../js/relation.js";
@@ -192,6 +192,44 @@ await test("the record travels: positions on the query, the data pack's lineage,
   assert.deepEqual(slim.tobler_run.positions.by_status, { [STATUS.tobler]: 1 });
   assert.equal(slim.tobler_run.checks[0].sources[0].positions.status, STATUS.tobler);
   assert.equal(slim.tobler_run.checked[0].positions.status, STATUS.tobler);
+});
+
+await test("I16 (invariant 15, phase 1): a kept layer is read with no get_dataset, and the same tolerance as when the atlas was asked", async () => {
+  const he = json("test/fixtures/control-points/historic-england-listed.json").points;
+  const at = he[0].service_wgs84;
+  const args = { id: "he", bbox: [at[0] - 0.2, at[1] - 0.2, at[0] + 0.2, at[1] + 0.2] };
+  const ask = async (host) => { const a = atlasOf({ native: () => he.map((p) => pt(p.geometry_27700)), wgs: () => [] }); const out = await fetchLayer(host, a.call, args, { site: [at] }); return { out, calls: a.calls }; };
+  const looked = await ask(hostOf());
+  const kept = await ask({ ...hostOf(), keptLayers: async () => ({ he: { stored_crs: 27700, taken: "2026-12-15" } }) });
+  assert.ok(looked.calls.some((c) => c.tool === "get_dataset"), "unkept: looked up, as before");
+  assert.deepEqual(kept.calls.filter((c) => c.tool === "get_dataset"), [], "kept: the atlas isn't asked about the layer");
+  const tol = (c) => c.calls.find((x) => x.tool === "fetch_features").native_tolerance;
+  assert.equal(tol(kept), tol(looked));
+  assert.deepEqual(kept.out.features.map((f) => f.geometry.coordinates), looked.out.features.map((f) => f.geometry.coordinates));
+  // Kept with no stored CRS: no tolerance, as when the atlas didn't say; still no lookup.
+  const bare = await ask({ ...hostOf(), keptLayers: async () => ({ he: { taken: "2026-12-15" } }) });
+  assert.equal(bare.calls.filter((c) => c.tool === "get_dataset").length, 0);
+  assert.equal(tol(bare), undefined);
+  // The atlas down for get_dataset makes no difference to a kept layer.
+  const down = atlasOf({ native: () => he.map((p) => pt(p.geometry_27700)), wgs: () => [] });
+  const call = async (tool, a) => { if (tool === "get_dataset") throw new Error("atlas 503"); return down.call(tool, a); };
+  const h = { ...hostOf(), keptLayers: async () => ({ he: { stored_crs: 27700, taken: "2026-12-15" } }) };
+  const o2 = await fetchLayer(h, call, args, { site: [at] });
+  assert.deepEqual(o2.features.map((f) => f.geometry.coordinates), looked.out.features.map((f) => f.geometry.coordinates));
+});
+
+await test("a layer looked up while it's being found is taken, so the one brought in keeps the record it was found with", async () => {
+  const host = hostOf();
+  const he = json("test/fixtures/control-points/historic-england-listed.json").points;
+  const at = he[0].service_wgs84;
+  await fetchLayer(host, atlasOf({ native: () => he.map((p) => pt(p.geometry_27700)), wgs: () => [] }).call, { id: "found", bbox: [at[0] - 0.2, at[1] - 0.2, at[0] + 0.2, at[1] + 0.2] }, { site: [at] });
+  assert.equal((await keptRecordFor(host, "found")).stored_crs, 27700);
+  takeKept(host, "carried", { stored_crs: 28992, taken: "2026-12-01" });
+  assert.equal((await keptRecordFor(host, "carried")).taken, "2026-12-01");
+  // The catalogue's file wins over a record taken this session.
+  const h2 = { ...hostOf(), keptLayers: async () => ({ x: { taken: "file" } }) };
+  takeKept(h2, "x", { taken: "session" });
+  assert.equal((await keptRecordFor(h2, "x")).taken, "file");
 });
 
 console.log(`${passed} native features tests passed`);

@@ -56,3 +56,22 @@ await t("every atlas id the catalogue binds has a kept record, and each has a se
     if (k.service) assert.ok(!/^[a-z0-9-]+:\d+$/.test(k.service.layer), `${id}: atlas layer name kept as the publisher's`);
   }
 });
+
+await t("the data pack and the report read a run's kept layers, and ask the atlas only for a run from before them", async () => {
+  const { lookUpServices } = await import("../js/datapack.js");
+  const { lookUpAttributions } = await import("../js/attribution.js");
+  const asked = [];
+  const atlas = async (tool, a) => { asked.push(a.id); return wkpb; };
+  const layers = { k1: { service: { protocol: "arcgis-featureserver", url: "https://x/FeatureServer/0", layer: "" }, stored_crs: 27700, attribution: "Contains EA data", taken: "2026-12-15" } };
+  const sources = [{ atlas_id: "k1" }, { atlas_id: "old" }];
+  const svc = await lookUpServices(sources, atlas, { layers, now: () => "2026-12-20T10:00:00Z" });
+  assert.deepEqual(asked, ["old"]);
+  assert.equal(svc.get("k1").url, "https://x/FeatureServer/0");
+  assert.equal(svc.get("k1").native_crs, 27700);
+  assert.equal(svc.get("k1").kept, "2026-12-15");
+  assert.equal(svc.get("old").looked_up, "2026-12-20");
+  asked.length = 0;
+  const at = await lookUpAttributions(sources, atlas, { layers });
+  assert.deepEqual(asked, ["old"]);
+  assert.equal(at.get("k1"), "Contains EA data");
+});

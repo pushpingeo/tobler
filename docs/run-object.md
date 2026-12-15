@@ -49,12 +49,13 @@ furthest reach, 0 when inside only), `runLike` (`{ reach }`, for banding), `resu
 
 ## Added by `fetchChecks`
 
-- `fetchBoundaries`: answers the boundaries check into `results`; evidence rows.
+- `fetchBoundaries`: answers the boundaries check into `results`; evidence rows; `atlasIdsRead` (the boundary layers'
+  atlas ids, for the record's `layers` table).
 - `fetchLayers`: `layerPlans`, `layers`, `layerAnswers` (query → answer, with its completeness), `mergeShapes`,
   `seaJob` (raster values, a promise), `seaVals`, `valuePlans` (`depthPlan`, `elevPlan`, `trafficPlan`, `want…`),
   `valuesRead()`.
 - `answerLayerChecks`: each layer check's answer into `results`.
-- `fetchBroughtIn`: `brought` (the brought-in layers as fetched again; each with `count`, and from `js/statement.js` `broughtRead`: `at_least` and `whole_within_km` for a sample with something in it, `unread` (the query's word and why) for one that isn't a clear none, or `not_checked`).
+- `fetchBroughtIn`: registers each brought-in layer's `kept` record with the host (invariant 15), then `brought` (the brought-in layers as fetched again; each with `count`, and from `js/statement.js` `broughtRead`: `at_least` and `whole_within_km` for a sample with something in it, `unread` (the query's word and why) for one that isn't a clear none, or `not_checked`).
 - `settleValues`: `seaRes`, `elevation`, `elevSig`.
 
 ## Added by `traceChecks`
@@ -75,4 +76,8 @@ All of the above; it returns the record (`{ type, tobler_run, features }`) and a
 `release` ("v1", "preview 2026-12-14 a1b2c3d" or "local") is `host.release`, checked; it travels in the share link
 (`slimRun`) and is shown in the report's method line and footer, the data pack's about table and MCP's screen and
 `get_run` replies. Runs from before 14 Dec have none, and outputs say nothing for them.
+The record's `layers` (invariant 15, phase 1): for every atlas id the run read (its checks' sources, brought-in layers,
+the boundaries), the kept record's `service`, `stored_crs`, `attribution`, `catalogue_page` and `taken`, from
+`catalogue/kept.json` or a record taken when the layer was brought in (`layersTable`). It travels in the share link; the
+report's attributions and the data pack's services read it, and ask the atlas only for a run without it.
 `interimRecord` settles a copy of the run with no judgement, for the page's early draw.

@@ -81,9 +81,12 @@ export function mapCredits(sources, { max = 4 } = {}) {
 
 // The publishers' own statements, from the atlas (get_dataset's `attribution`, verbatim), for sources with an atlas id:
 // Map(atlas id → statement), never by title (the entity, step 4). A source the atlas can't answer for keeps the licence's own wording (rules 2 to 4).
-export async function lookUpAttributions(sources, atlas, { n = 6, timeoutMs = 8000 } = {}) {
-  const want = [...new Map((sources || []).filter((s) => s.atlas_id).map((s) => [s.atlas_id, s])).values()];
+export async function lookUpAttributions(sources, atlas, { n = 6, timeoutMs = 8000, layers = null } = {}) {
+  // The run's own kept records first (invariant 15); only a layer the run didn't keep asks the atlas.
   const out = new Map();
+  const all = [...new Map((sources || []).filter((s) => s.atlas_id).map((s) => [s.atlas_id, s])).values()];
+  for (const s of all) { const a = layers?.[s.atlas_id] && clean(layers[s.atlas_id].attribution); if (a) out.set(s.atlas_id, a); }
+  const want = all.filter((s) => !layers?.[s.atlas_id]);
   let i = 0;
   const worker = async () => {
     while (i < want.length) {

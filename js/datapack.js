@@ -263,21 +263,30 @@ const ABOUT_FIELDS = [["key", "TEXT"], ["value", "TEXT"]];
 
 const SERVICE_WORDS = { "arcgis-featureserver": "ArcGIS feature service", "arcgis-mapserver": "ArcGIS map service", wfs: "WFS", "ogc-api-features": "OGC API Features", geojson: "GeoJSON file", wms: "WMS" };
 
-// Look up each source's service in the atlas (get_dataset), a few at a time; a failure is said per source.
-export async function lookUpServices(sources, atlas, { n = 6, timeoutMs = 15000 } = {}) {
+// Each source's service: from the run's own kept record (record.tobler_run.layers, invariant 15) where the run has
+// one; only a run from before kept records asks the atlas (get_dataset), a few at a time, and says it looked today.
+// A failure is said per source.
+export async function lookUpServices(sources, atlas, { n = 6, timeoutMs = 15000, layers = null, now = () => new Date().toISOString() } = {}) {
   const ids = [...new Set(sources.map((s) => s.atlas_id).filter(Boolean))];
   const out = new Map();
+  const ask = [];
+  for (const id of ids) {
+    const k = layers?.[id];
+    if (k?.service) out.set(id, { protocol: k.service.protocol, url: k.service.url, layer: k.service.layer || "", catalogue_page: k.catalogue_page || "",
+      ...(k.stored_crs ? { native_crs: k.stored_crs } : {}), ...(k.attribution ? { attribution: k.attribution } : {}), kept: k.taken || null });
+    else ask.push(id);
+  }
   let i = 0;
   const worker = async () => {
-    while (i < ids.length) {
-      const id = ids[i++];
+    while (i < ask.length) {
+      const id = ask[i++];
       try {
         const d = await Promise.race([atlas("get_dataset", { id }), new Promise((_, no) => setTimeout(() => no(new Error("the atlas didn't answer in time")), timeoutMs))]);
-        out.set(id, { ...(serviceOf(d) || { error: "the atlas lists no feature service for this layer" }), ...(d?.attribution ? { attribution: String(d.attribution).trim() } : {}) });
+        out.set(id, { ...(serviceOf(d) || { error: "the atlas lists no feature service for this layer" }), ...(d?.attribution ? { attribution: String(d.attribution).trim() } : {}), looked_up: now().slice(0, 10) });
       } catch (e) { out.set(id, { error: `the atlas couldn't be asked (${String(e.message || e).slice(0, 120)})` }); }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(n, ids.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(n, ask.length) }, worker));
   return out;
 }
 
@@ -460,7 +469,8 @@ export function buildPack(record, opts) {
   // QGIS connection files: every public service the run read, to browse and QC against (js/qgisconnections.js).
   const conns = qgisConnections(sourceRows);
   const osmAsOf = (sourceRows.map((x) => String(x.layer).match(/^OpenStreetMap\b.*?data as of (\d{4}-\d{2}-\d{2})/i)?.[1]).filter(Boolean).sort().pop()) || "";
-  const readme = readmeText({ r, name, slug, layers, sourceRows, parts: partRows.length, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines: connectionsReadme(conns, { osmAsOf }), connFiles: Object.keys(conns.files) });
+  const readme = readmeText({ r, name, slug, layers, sourceRows, parts: partRows.length, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines: connectionsReadme(conns, { osmAsOf }), connFiles: Object.keys(conns.files),
+    lookedUp: [...new Set([...services.values()].map((v) => v.looked_up).filter(Boolean))] });
   return {
     name,
     files: { [`${name}/README.txt`]: readme, [`${name}/${slug}.gpkg`]: gpkg, [`${name}/${slug}.qgs`]: qgs,
@@ -649,7 +659,7 @@ ${maplayers}
 
 // ---- the README --------------------------------------------------------------------------------------------------
 
-function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines = [], connFiles = [] }) {
+function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines = [], connFiles = [], lookedUp = [] }) {
   const L = [];
   L.push(`Tobler data pack: ${r.study?.label || "Constraints screen"}, ${r.site?.name || "site"}`);
   L.push(`Run ${r.id}, screened ${String(r.finished_at || "").slice(0, 16).replace("T", " ")} UTC. Pack made ${now.slice(0, 16).replace("T", " ")} UTC.`);
@@ -694,8 +704,10 @@ function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notC
   }
   const failed = sourceRows.filter((s) => s.service_lookup && s.atlas_id);
   const unwired = sourceRows.filter((s) => s.service_url && s.atlas_id && !s.service_crs).length;
-  if (failed.length || unwired) {
+  // A run from before Tobler kept its layers' records (invariant 15): their addresses are the atlas's today, not the run's.
+  if (failed.length || unwired || lookedUp.length) {
     L.push("Live services");
+    if (lookedUp.length) L.push(`- This run is older than Tobler's kept records, so its service addresses were looked up in the AI Living World Atlas on ${lookedUp.join(", ")}, when the pack was made, not at the run.`);
     if (unwired) L.push(`- ${unwired} service${unwired === 1 ? " isn't" : "s aren't"} in the QGIS project because ${unwired === 1 ? "its" : "their"} own coordinate system isn't known to Tobler yet, and QGIS needs it named to open a service as published. ${unwired === 1 ? "Its address is" : "Their addresses are"} in sources.csv and in the QGIS connection files below.`);
     if (failed.length) L.push(`- ${failed.length} layer${failed.length === 1 ? "'s" : "s'"} service address couldn't be looked up when the pack was made (see service_lookup in sources.csv).`);
     L.push("");
