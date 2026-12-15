@@ -1,0 +1,1275 @@
+[
+ {
+  "project": "46824",
+  "name": "Reko Diq Copper",
+  "country": "Pakistan",
+  "site_type": "Mine + borefield",
+  "placed": true,
+  "error_km": 37,
+  "truth_inside_shape": false,
+  "shape": "Point",
+  "confidence": "low",
+  "confidence_rules": [
+   "matched by name and type in Wikidata or OpenStreetMap: medium",
+   "1 check failed: low"
+  ],
+  "match": "name_and_type",
+  "checks": [
+   {
+    "against": "Nok Kundi",
+    "expected_km": 80,
+    "actual_km": 40.4,
+    "reads": "The site is 40.4 km NW of Nok Kundi; Nok Kundi is SE of the site.",
+    "direction": "SE",
+    "actual_bearing_deg": 120,
+    "pass": false,
+    "tight": false,
+    "why": "40.4 km, not about 80 km",
+    "quote": "Nok Kundi is about 80 km southeast of the mine",
+    "target": "C3"
+   }
+  ],
+  "reason": "Wikidata mine entry \"Reko Diq Mine\" (large gold and copper mine, Pakistan), matched by name and type; sits in Chagai district as described.",
+  "anchor": "Reko Diq Mine",
+  "anchor_source": "wikidata",
+  "steps": [
+   "point"
+  ],
+  "offered_choices": 0,
+  "chose_recommended": false,
+  "text": "The Reko Diq Mine point is on the map at low confidence. It matched the Wikidata mine entry by name and type, but it sits about 40 km northwest of Nok Kundi, not the roughly 80 km you gave. I found no mapped feature that fits the 80 km distance, so I kept the Wikidata point and didn't move it.\n\n- **Humai Village:** not found in Pakistan, so I couldn't check the 25 km distance.\n- **Mirjawa Hills:** not found, so the springs and the Iran border location aren't mapped.\n- **Water borefield:** not built, as I had no anchor for it. Its location is about 70 km northwest of the mine, which I can't place without a feature to anchor on.\n- **Reko Diq Airport and Reko Diq settlement:** also found, but they aren't the mine, so I didn't use them.\n\nThe OpenStreetMap search didn't answer, so the mine lookup may be incomplete. If you have the mine outline or the borefield coordinates, send them and I'll build those places.",
+  "usage": {
+   "input_tokens": 25673,
+   "output_tokens": 2812
+  },
+  "seconds": 25,
+  "tools": [
+   {
+    "name": "load_skill",
+    "input": {
+     "name": "place-finding"
+    }
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Nok Kundi",
+     "country": "PK"
+    },
+    "n": 4
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Humai",
+     "also": [
+      "Humai Village Chagai"
+     ],
+     "country": "PK"
+    },
+    "n": 1
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Mirjawa Hills",
+     "also": [
+      "Mirjawa"
+     ],
+     "country": "PK"
+    },
+    "n": 0
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Reko Diq",
+     "also": [
+      "Reko Diq copper mine",
+      "Reko Diq mine Chagai"
+     ],
+     "country": "PK",
+     "kind": "mine or quarry",
+     "area": "Pakistan"
+    },
+    "n": 4
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C9",
+     "shape": "point",
+     "name": "Reko Diq Mine",
+     "words": "Reko Diq copper-gold mine, Chagai district, Balochistan",
+     "match": "name_and_type",
+     "reason": "Wikidata mine entry \"Reko Diq Mine\" (large gold and copper mine, Pakistan), matched by name and type; sits in Chagai district as described.",
+     "checks": [
+      {
+       "against": "C3",
+       "expected_km": 80,
+       "direction": "SE",
+       "quote": "Nok Kundi is about 80 km southeast of the mine"
+      }
+     ]
+    }
+   },
+   {
+    "name": "find_features_near",
+    "input": {
+     "anchor": "C3",
+     "feature_type": "mine or quarry",
+     "radius_km": 100,
+     "theme": "land-use"
+    },
+    "n": 1
+   }
+  ],
+  "earlier_pin": {
+   "method": "est",
+   "error_km": 0
+  },
+  "description": "The Reko Diq copper-gold mine lies in Chagai district, Balochistan province, southwestern Pakistan. The proposed water borefield is about 70 km northwest of the mine along the Pakistan-Afghanistan border, and the Mirjawa Hills, where springs occur, lie along the Pakistan-Iran border west of the borefield. Nok Kundi is about 80 km southeast of the mine and Humai Village is about 25 km east of it.",
+  "enough_to_locate": true
+ },
+ {
+  "project": "34203",
+  "name": "CBG Expansion",
+  "country": "Guinea",
+  "site_type": "Mine + 120 km rail + port",
+  "placed": true,
+  "error_km": 98.25,
+  "truth_inside_shape": false,
+  "shape": "Point",
+  "confidence": "low",
+  "confidence_rules": [
+   "anchored on a settlement, region or nothing specific: low"
+  ],
+  "match": "settlement_or_region",
+  "checks": [],
+  "reason": "Kamsar town centre from OpenStreetMap; the CBG plant and port are at Kamsar, so this marks the export end. Port location not yet pinned to its own feature.",
+  "anchor": "Kamsar",
+  "anchor_source": "osm-nominatim",
+  "steps": [
+   "point"
+  ],
+  "offered_choices": 0,
+  "chose_recommended": false,
+  "text": "I've marked two points on the map:\n\n- **Area 1 (CBG Sangarédi mine):** medium confidence. It matches a Wikidata mine record at Sangarédi, but that record sits at the town's centre, so the actual pit may be a few kilometres off. OpenStreetMap was unavailable during the search, so no other mine features were checked.\n- **Area 2 (CBG Kamsar plant and port):** low confidence. It marks the centre of Kamsar town, about 4 km from the coast. The plant and port themselves weren't found as separate features.\n\nI haven't drawn the 120 km railway. It needs a rail corridor from Sangarédi to Kamsar, which I can build once the map source is back. I also couldn't confirm the mine outline, so if you have the lease boundary or a file of the site, you can drop it in and I'll use that.",
+  "usage": {
+   "input_tokens": 23610,
+   "output_tokens": 2646
+  },
+  "seconds": 19,
+  "tools": [
+   {
+    "name": "load_skill",
+    "input": {
+     "name": "place-finding"
+    }
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Sangaredi",
+     "also": [
+      "CBG bauxite mine Sangaredi",
+      "Compagnie des Bauxites de Guinée"
+     ],
+     "country": "GN"
+    },
+    "n": 5
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Kamsar",
+     "also": [
+      "CBG Kamsar port",
+      "Kamsar bauxite terminal"
+     ],
+     "country": "GN"
+    },
+    "n": 4
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "CBG Sangarédi mine",
+     "also": [
+      "Sangarédi bauxite mine",
+      "CBG bauxite"
+     ],
+     "kind": "mine or quarry",
+     "area": "Guinea"
+    },
+    "n": 0
+   },
+   {
+    "name": "find_features_near",
+    "input": {
+     "anchor": "C1",
+     "feature_type": "mine or quarry",
+     "radius_km": 15
+    },
+    "n": 0
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C5",
+     "shape": "point",
+     "words": "CBG Expansion bauxite mine at Sangaredi, Guinea",
+     "match": "name_and_type",
+     "reason": "Wikidata mine record in Sangarédi, Guinea; no other mine feature found near the town (OpenStreetMap was unavailable). The point sits at the subprefecture centre, so it is rough.",
+     "name": "CBG Sangarédi mine"
+    }
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C6",
+     "shape": "point",
+     "words": "CBG plant and port at Kamsar",
+     "match": "settlement_or_region",
+     "reason": "Kamsar town centre from OpenStreetMap; the CBG plant and port are at Kamsar, so this marks the export end. Port location not yet pinned to its own feature.",
+     "name": "CBG Kamsar plant and port"
+    }
+   }
+  ],
+  "earlier_pin": {
+   "method": "osm",
+   "error_km": 2.5
+  },
+  "description": "The main project site is the CBG bauxite mine at Sangaredi in Guinea, with the mine and the heavy-haul railway starting there. The 120 km railway runs from Sangaredi to the CBG plant and port at Kamsar, where the bauxite is exported.",
+  "enough_to_locate": true
+ },
+ {
+  "project": "24374",
+  "name": "Guinea Alumina Corporation",
+  "country": "Guinea",
+  "site_type": "Mine + rail + port",
+  "placed": true,
+  "error_km": 27.26,
+  "truth_inside_shape": false,
+  "shape": "Polygon",
+  "confidence": "low",
+  "confidence_rules": [
+   "anchored on a settlement, region or nothing specific: low"
+  ],
+  "match": "settlement_or_region",
+  "checks": [],
+  "reason": "Sangarédi town found in OpenStreetMap and Wikidata, Boké prefecture. No mapped mine outline was found: the Wikidata mine point sits on the sub-prefecture centre, and OpenStreetMap was unavailable. The 5 km circle is a search area, not the mine outline.",
+  "anchor": "Sangarédi",
+  "anchor_source": "osm-nominatim",
+  "steps": [
+   "circle of radius 5 km"
+  ],
+  "offered_choices": 0,
+  "chose_recommended": false,
+  "text": "I've marked a 5 km search area (Area 1, about 78 km²) centred on the Sangarédi town point, 4.8 km from the town. It's a low-confidence placeholder, not the mine outline.\n\n- **Why it's a search area:** I found Sangarédi in OpenStreetMap and Wikidata, but no mapped CBG mine outline. The Wikidata mine point sits on the sub-prefecture centre, so it doesn't mark the operations. OpenStreetMap's mine query was unavailable, so the mine layer wasn't fully checked.\n- **Not yet built:** the 134 km rail line, the Port of Kamsar, and the 3 km link road. The Port of Kamsar point from Wikidata is near Kamsar town, so it needs checking before I use it.\n\nIf you can draw the mine outline on the map, I'll use that instead. I can also retry the OpenStreetMap search later to look for a mapped mine outline.",
+  "usage": {
+   "input_tokens": 23849,
+   "output_tokens": 2492
+  },
+  "seconds": 20,
+  "tools": [
+   {
+    "name": "load_skill",
+    "input": {
+     "name": "place-finding"
+    }
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Sangarédi",
+     "also": [
+      "Sangaredi bauxite mine",
+      "CBG Sangarédi"
+     ],
+     "country": "GN"
+    },
+    "n": 5
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Port of Kamsar",
+     "also": [
+      "Kamsar bauxite terminal",
+      "Kamsar"
+     ],
+     "country": "GN"
+    },
+    "n": 5
+   },
+   {
+    "name": "find_features_near",
+    "input": {
+     "anchor": "C1",
+     "feature_type": "mine or quarry",
+     "radius_km": 15,
+     "theme": "land-use"
+    },
+    "n": 0
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "CBG bauxite mine Guinea",
+     "also": [
+      "Compagnie des Bauxites de Guinée",
+      "Sangarédi mine"
+     ],
+     "kind": "mine or quarry",
+     "area": "Guinea"
+    },
+    "n": 0
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C1",
+     "shape": "circle",
+     "radius_km": 5,
+     "name": "Sangarédi bauxite mine (CBG) search area",
+     "words": "bauxite mine centred on the Sangarédi operations, Boké region, Guinea",
+     "match": "settlement_or_region",
+     "reason": "Sangarédi town found in OpenStreetMap and Wikidata, Boké prefecture. No mapped mine outline was found: the Wikidata mine point sits on the sub-prefecture centre, and OpenStreetMap was unavailable. The 5 km circle is a search area, not the mine outline."
+    }
+   }
+  ],
+  "earlier_pin": {
+   "method": "est",
+   "error_km": 33.85
+  },
+  "description": "The main project site is a bauxite mine in the Boké region of Guinea, centred on the Sangarédi operations of CBG on the bauxite plateaus. A single-track railway of about 134 km runs from Sangarédi to the Port of Kamsar, which sits on the Rio Nuñez estuary near the city of Kamsar, with a 3-km unsealed link road connecting the mining area to the national highway.",
+  "enough_to_locate": true
+ },
+ {
+  "project": "41009",
+  "name": "Tasiast Mauritania",
+  "country": "Mauritania",
+  "site_type": "Single mine site",
+  "placed": true,
+  "error_km": 1.61,
+  "truth_inside_shape": false,
+  "shape": "Point",
+  "confidence": "medium",
+  "confidence_rules": [
+   "matched by name and type in Wikidata or OpenStreetMap: medium",
+   "2 checks passed, but not tight or directional enough to pin the site: stays medium"
+  ],
+  "match": "name_and_type",
+  "checks": [
+   {
+    "against": "Chami",
+    "expected_km": 80,
+    "actual_km": 67.7,
+    "reads": "The site is 67.7 km NE of Chami; Chami is SW of the site.",
+    "direction": "SW",
+    "actual_bearing_deg": 227,
+    "pass": true,
+    "tight": false,
+    "quote": "Chami (80 km SW)",
+    "target": "C2"
+   },
+   {
+    "against": "Akjoujt",
+    "expected_km": 150,
+    "actual_km": 149.1,
+    "reads": "The site is 149.1 km NW of Akjoujt; Akjoujt is SE of the site.",
+    "direction": "ESE",
+    "actual_bearing_deg": 128,
+    "pass": true,
+    "tight": false,
+    "quote": "Akjoujt (150 km ESE)",
+    "target": "C7"
+   }
+  ],
+  "reason": "Wikidata item \"Tasiast Gold Mine\" (Mauritanian open-pit gold mine) at the mine's position; Chami and Akjoujt sit where the description puts them relative to it.",
+  "anchor": "Tasiast Gold Mine",
+  "anchor_source": "wikidata",
+  "steps": [
+   "point"
+  ],
+  "offered_choices": 0,
+  "chose_recommended": false,
+  "text": "I've placed the Tasiast gold mine as a point at the Wikidata position for \"Tasiast Gold Mine\" (CC0), about 20.58°N, 15.50°W in Mauritania. Confidence is medium: the name and type match, and the distances from Chami and Akjoujt pass but are not tight enough to pin the site down.\n\n- **Chami:** the point is 67.7 km NE of Chami, against your 80 km SW figure. That is within tolerance, but it is the weakest fit.\n- **Akjoujt:** the point is 149.1 km NW of Akjoujt, against your 150 km ESE figure. This passes.\n- **Boulanour and Bennichab:** these weren't found in OpenStreetMap or Wikidata, so I couldn't check against them.\n\nThe mine layers in the atlas catalogue returned nothing for Tasiast, so the match rests on the Wikidata record. If you have the mine's outline, you can drop it on the map and I'll use that instead of the point.",
+  "usage": {
+   "input_tokens": 18303,
+   "output_tokens": 2607
+  },
+  "seconds": 17,
+  "tools": [
+   {
+    "name": "load_skill",
+    "input": {
+     "name": "place-finding"
+    }
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Chami",
+     "country": "MR"
+    },
+    "n": 5
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Boulanour",
+     "country": "MR"
+    },
+    "n": 0
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Bennichab",
+     "country": "MR"
+    },
+    "n": 0
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Akjoujt",
+     "country": "MR"
+    },
+    "n": 6
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Tasiast",
+     "also": [
+      "Tasiast gold mine",
+      "Kinross Tasiast"
+     ],
+     "kind": "mine or quarry",
+     "area": "Mauritania"
+    },
+    "n": 4
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C15",
+     "shape": "point",
+     "name": "Tasiast gold mine",
+     "words": "Tasiast open-pit gold mine, north-western Mauritania",
+     "match": "name_and_type",
+     "reason": "Wikidata item \"Tasiast Gold Mine\" (Mauritanian open-pit gold mine) at the mine's position; Chami and Akjoujt sit where the description puts them relative to it.",
+     "checks": [
+      {
+       "against": "C2",
+       "expected_km": 80,
+       "direction": "SW",
+       "quote": "Chami (80 km SW)"
+      },
+      {
+       "against": "C7",
+       "expected_km": 150,
+       "direction": "ESE",
+       "quote": "Akjoujt (150 km ESE)"
+      }
+     ]
+    }
+   }
+  ],
+  "earlier_pin": {
+   "method": "est",
+   "error_km": 2.57
+  },
+  "description": "The Tasiast open-pit gold mine lies in north-western Mauritania, about 300 km north of Nouakchott and 250 km southeast of Nouâdhibou. It is reached by the paved N2 Nouakchott–Nouâdhibou highway (370 km) and then a 66 km graded access road. The water source, the Sondage saline wellfield, is about 65 km west of the mine near the N2, and the nearest towns are Chami (80 km SW), Boulanour (120 km NW), Bennichab (130 km SE) and Akjoujt (150 km ESE).",
+  "enough_to_locate": true
+ },
+ {
+  "project": "33841",
+  "name": "Tobene",
+  "country": "Senegal",
+  "site_type": "Single site (4.5 ha)",
+  "placed": true,
+  "error_km": 0.11,
+  "truth_inside_shape": true,
+  "shape": "Polygon",
+  "confidence": "low",
+  "confidence_rules": [
+   "matched by name and type in Wikidata or OpenStreetMap: medium",
+   "1 check failed: low"
+  ],
+  "match": "name_and_type",
+  "checks": [
+   {
+    "against": "Dakar",
+    "expected_km": 90,
+    "actual_km": 72,
+    "reads": "The site is 72 km NE of Dakar; Dakar is SW of the site.",
+    "direction": "SE",
+    "actual_bearing_deg": 241,
+    "pass": false,
+    "tight": false,
+    "why": "bearing 241°, not SE",
+    "quote": "approximately 90 km north-west of Dakar",
+    "target": "C10"
+   }
+  ],
+  "reason": "OpenStreetMap industrial landuse named Centrale électrique de Tobène, about 4.5 ha, in Communauté rurale de Taïba Ndiaye, Tivaouane department, matching the described site.",
+  "anchor": "Centrale électrique de Tobène",
+  "anchor_source": "osm-nominatim",
+  "steps": [
+   "outline of Centrale électrique de Tobène"
+  ],
+  "offered_choices": 0,
+  "chose_recommended": false,
+  "text": "I've mapped the Tobene thermal power plant site as **Area 1**, a 4.5 ha outline of the OpenStreetMap industrial area \"Centrale électrique de Tobène\" in Mbayène, Communauté rurale de Taïba Ndiaye, Tivaouane department. Confidence is **low**, because one of your clues doesn't fit.\n\n- **Matches:** the name, the 4.5 ha size and the Taïba Ndiaye / Tivaouane location all agree with the OSM feature.\n- **Doesn't match:** the site lies about 72 km north-east of Dakar, not 90 km north-west. Tivaouane is north-east of Dakar, so the bearing in the description looks wrong, though I can't tell whether the distance or the bearing is the error.\n- **Not checked:** the 100 m proximity to the Tobene 220/90 kV substation. The substation search failed because the OpenStreetMap service was unavailable, so I couldn't confirm it. I can retry that search if you want.\n\nDoes the outline look right, or should I look for a different feature?",
+  "usage": {
+   "input_tokens": 24405,
+   "output_tokens": 3105
+  },
+  "seconds": 20,
+  "tools": [
+   {
+    "name": "load_skill",
+    "input": {
+     "name": "place-finding"
+    }
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Tobene substation",
+     "also": [
+      "Tobene",
+      "Tobene power plant"
+     ],
+     "country": "SN"
+    },
+    "n": 9
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Dakar",
+     "country": "SN"
+    },
+    "n": 5
+   },
+   {
+    "name": "find_features_near",
+    "input": {
+     "anchor": "C9",
+     "feature_type": "substation",
+     "radius_km": 1
+    },
+    "error": "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed a moment ago)."
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C9",
+     "shape": "feature",
+     "words": "Tobene thermal power plant site, 4.5 ha, Taiba Ndiaye, Tivaouane, Senegal",
+     "match": "name_and_type",
+     "reason": "OpenStreetMap industrial landuse named Centrale électrique de Tobène, about 4.5 ha, in Communauté rurale de Taïba Ndiaye, Tivaouane department, matching the described site.",
+     "name": "Tobene thermal power plant site",
+     "checks": [
+      {
+       "against": "C10",
+       "expected_km": 90,
+       "direction": "SE",
+       "quote": "approximately 90 km north-west of Dakar"
+      }
+     ]
+    }
+   }
+  ],
+  "earlier_pin": {
+   "method": "osm",
+   "error_km": 8.1
+  },
+  "description": "The 4.5-hectare thermal power plant site lies approximately 90 km north-west of Dakar, within the Rural Community of Taiba Ndiaye in the Regional Department of Tivaouane, Senegal. It is less than 100 m from the existing Tobene 220/90 kV substation, to which it will connect.",
+  "enough_to_locate": true
+ },
+ {
+  "project": "37673",
+  "name": "Nachtigal",
+  "country": "Cameroon",
+  "site_type": "Dam + reservoir",
+  "placed": true,
+  "error_km": 22.34,
+  "truth_inside_shape": false,
+  "shape": "Point",
+  "confidence": "medium",
+  "confidence_rules": [
+   "matched by name and type in Wikidata or OpenStreetMap: medium",
+   "1 check passed, but not tight or directional enough to pin the site: stays medium"
+  ],
+  "match": "name_and_type",
+  "checks": [
+   {
+    "against": "Ndokoa",
+    "expected_km": 1,
+    "actual_km": 2.2,
+    "reads": "The site is 2.2 km W of Ndokoa; Ndokoa is E of the site.",
+    "pass": true,
+    "tight": true,
+    "quote": "The villages of Ndji and Ndokoa lie about 1 km from the construction sites",
+    "target": "C4"
+   }
+  ],
+  "reason": "Wikidata dam entry \"Nachtigal Hydroelectric Power Station\" matches the name and type; the OpenStreetMap dam building (Barrage Hydroélectrique de Nachtigal, Ndokoa) lies about 150 m away, and the Global Integrated Power Tracker point is about 11 km west, so it was not used.",
+  "anchor": "Nachtigal Hydroelectric Power Station",
+  "anchor_source": "wikidata",
+  "steps": [
+   "point"
+  ],
+  "offered_choices": 0,
+  "chose_recommended": false,
+  "text": "I've marked the Nachtigal hydropower dam on the map as a proposed point, about 12 km from Ntui. It matched the Wikidata entry \"Nachtigal Hydroelectric Power Station\" by name and type, and sits on the Sanaga near the OpenStreetMap dam building. Confidence is medium.\n\nThe village check passed, but only loosely. The point is about 2.2 km west of Ndokoa's village centre, against your \"about 1 km\" from the construction sites. That's within the tool's tolerance, and a village centre point isn't the same as its edge, so I've kept it.\n\nI didn't mark Batchenga, where the project office is. It's a town, not the site. Nor did I mark Ndji: the search found no village by that name in Cameroon.",
+  "usage": {
+   "input_tokens": 17250,
+   "output_tokens": 2233
+  },
+  "seconds": 23,
+  "tools": [
+   {
+    "name": "load_skill",
+    "input": {
+     "name": "place-finding"
+    }
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Ndji",
+     "also": [
+      "Ndokoa",
+      "Batchenga"
+     ],
+     "country": "CM"
+    },
+    "n": 8
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Nachtigal hydropower",
+     "also": [
+      "Nachtigal dam",
+      "Nachtigal Sanaga"
+     ],
+     "country": "CM",
+     "kind": "power plant",
+     "area": "Cameroon"
+    },
+    "n": 4
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C11",
+     "shape": "point",
+     "name": "Nachtigal hydropower dam",
+     "words": "Nachtigal hydropower (420 MW); dam + reservoir, Cameroon, on the Sanaga River just upstream of the Nachtigal waterfalls",
+     "match": "name_and_type",
+     "reason": "Wikidata dam entry \"Nachtigal Hydroelectric Power Station\" matches the name and type; the OpenStreetMap dam building (Barrage Hydroélectrique de Nachtigal, Ndokoa) lies about 150 m away, and the Global Integrated Power Tracker point is about 11 km west, so it was not used.",
+     "checks": [
+      {
+       "against": "C4",
+       "expected_km": 1,
+       "quote": "The villages of Ndji and Ndokoa lie about 1 km from the construction sites"
+      }
+     ]
+    }
+   }
+  ],
+  "earlier_pin": {
+   "method": "osm",
+   "error_km": 31.74
+  },
+  "description": "The Nachtigal hydropower project (420 MW dam and reservoir) is on the Sanaga River in Cameroon, just upstream of the Nachtigal waterfalls and about 250 km downstream of the Lom Pangar regulation reservoir. The villages of Ndji and Ndokoa lie about 1 km from the construction sites, and the project office is in Batchenga.",
+  "enough_to_locate": true
+ },
+ {
+  "project": "35701",
+  "name": "Upper Trishuli-1",
+  "country": "Nepal",
+  "site_type": "Diversion dam + dewatered reach",
+  "placed": true,
+  "error_km": 4.78,
+  "truth_inside_shape": false,
+  "shape": "Point",
+  "confidence": "low",
+  "confidence_rules": [
+   "matched by name and type in Wikidata or OpenStreetMap: medium",
+   "1 check failed: low"
+  ],
+  "match": "name_and_type",
+  "checks": [
+   {
+    "against": "Kathmandu",
+    "expected_km": 70,
+    "actual_km": 41.8,
+    "reads": "The site is 41.8 km N of Kathmandu; Kathmandu is S of the site.",
+    "direction": "SW",
+    "actual_bearing_deg": 165,
+    "pass": false,
+    "tight": false,
+    "why": "41.8 km, not about 70 km",
+    "quote": "about 70 km north-east of Kathmandu",
+    "target": "C19"
+   }
+  ],
+  "reason": "Global Integrated Power Tracker (Global Energy Monitor, April 2025) lists Upper Trishuli 1 hydroelectric plant, 216 MW, under construction; OpenStreetMap's Upper Trishuli-1 Hydroelectric Project sits 0.1 km away, in Rasuwa district.",
+  "anchor": "Upper Trishuli 1 hydroelectric plant",
+  "anchor_source": "atlas",
+  "steps": [
+   "point"
+  ],
+  "offered_choices": 0,
+  "chose_recommended": false,
+  "text": "I've placed a point for the Upper Trishuli-1 diversion dam, but the location conflicts with one of your clues, so confidence is low.\n\n- **Match:** The Global Integrated Power Tracker (Global Energy Monitor, April 2025) lists Upper Trishuli 1 at 216 MW, under construction. Its position is in Rasuwa district, Bagmati Province, and OpenStreetMap's Upper Trishuli-1 Hydroelectric Project sits about 0.1 km from it. The point is shown on the map as Area 1.\n- **Conflict:** The site is about 42 km north of Kathmandu, not about 70 km north-east. Kathmandu is to the south of the site, so the bearing is also off. The other clues (Rasuwa, the Langtang area, Trishuli gorge) fit this location, so I've kept it rather than move it to fit the distance.\n- **Not checked:** I couldn't find the Langtang Khola / Bhote Khosi confluence, the 275 m or 10.7 km figures, or the Langtang National Park boundary against the point, so those remain unverified.\n\nCan you confirm the Kathmandu distance and bearing, or give a second reference point for the site? That would settle whether this is the right location.",
+  "usage": {
+   "input_tokens": 63722,
+   "output_tokens": 7456
+  },
+  "seconds": 61,
+  "tools": [
+   {
+    "name": "load_skill",
+    "input": {
+     "name": "place-finding"
+    }
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Upper Trishuli-1 hydropower",
+     "also": [
+      "Upper Trishuli 1 dam",
+      "Langtang Khola Bhote Khosi confluence"
+     ],
+     "country": "NP"
+    },
+    "n": 0
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Langtang Khola",
+     "also": [
+      "Bhote Khosi",
+      "Langtang National Park"
+     ],
+     "country": "NP"
+    },
+    "n": 3
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Upper Trishuli-1",
+     "also": [
+      "Upper Trishuli",
+      "Trishuli river"
+     ],
+     "kind": "power plant",
+     "area": "Nepal"
+    },
+    "n": 12
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Kathmandu",
+     "country": "NP"
+    },
+    "n": 6
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C6",
+     "shape": "point",
+     "name": "Upper Trishuli-1 diversion dam",
+     "words": "Upper Trishuli-1 (Hydropower (216 MW); Diversion dam + dewatered reach), Nepal. The diversion dam sits in a narrow gorge on the Trishuli River, 275 m downstream of the confluence of the Langtang Khola with the Bhote Khosi River, about 70 km north-east of Kathmandu.",
+     "match": "name_and_type",
+     "reason": "Global Integrated Power Tracker (Global Energy Monitor, April 2025) lists Upper Trishuli 1 hydroelectric plant, 216 MW, under construction; OpenStreetMap's Upper Trishuli-1 Hydroelectric Project sits 0.1 km away, in Rasuwa district.",
+     "checks": [
+      {
+       "against": "C19",
+       "expected_km": 70,
+       "direction": "SW",
+       "quote": "about 70 km north-east of Kathmandu"
+      }
+     ]
+    }
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Syabrubesi",
+     "also": [
+      "Langtang Khola confluence Trishuli",
+      "Bhote Kosi Langtang"
+     ],
+     "country": "NP"
+    },
+    "n": 0
+   },
+   {
+    "name": "measure",
+    "input": {
+     "from": "Upper Trishuli-1 diversion dam",
+     "to": "C2"
+    },
+    "error": "\"Upper Trishuli-1 diversion dam\" isn't a candidate id from this conversation or a place name. Use find_place first."
+   }
+  ],
+  "earlier_pin": {
+   "method": "est",
+   "error_km": 11.32
+  },
+  "description": "The diversion dam sits in a narrow gorge on the Trishuli River, 275 m downstream of the confluence of the Langtang Khola with the Bhote Khosi River, about 70 km north-east of Kathmandu. The powerhouse returns water to the Trishuli about 10.7 km downstream, and the site lies next to Langtang National Park on the north-east side of the Trishuli basin.",
+  "enough_to_locate": true
+ },
+ {
+  "project": "36313",
+  "name": "Kipoi Copper",
+  "country": "DR Congo",
+  "site_type": "Single mine site",
+  "placed": true,
+  "error_km": 6.34,
+  "truth_inside_shape": false,
+  "shape": "Point",
+  "confidence": "medium",
+  "confidence_rules": [
+   "matched by name and type in Wikidata or OpenStreetMap: medium",
+   "1 check passed, but not tight or directional enough to pin the site: stays medium"
+  ],
+  "match": "name_and_type",
+  "checks": [
+   {
+    "against": "Lubumbashi",
+    "expected_km": 75,
+    "actual_km": 68.8,
+    "reads": "The site is 68.8 km NW of Lubumbashi; Lubumbashi is SE of the site.",
+    "direction": "SSE",
+    "actual_bearing_deg": 138,
+    "pass": true,
+    "tight": false,
+    "quote": "lies about 75 km NNW of Lubumbashi",
+    "target": "C9"
+   }
+  ],
+  "reason": "Wikidata mine named Kipoi Mine in DR Congo, matching name and type. About 69 km from Lubumbashi, near the described 75 km. The point sits NW of Lubumbashi, about 20° off the NNW in the description.",
+  "anchor": "Kipoi Mine",
+  "anchor_source": "wikidata",
+  "steps": [
+   "point"
+  ],
+  "offered_choices": 0,
+  "chose_recommended": false,
+  "text": "I've placed the Kipoi Copper Mine point, with medium confidence. It's a Wikidata mine named Kipoi Mine in DR Congo, matching the name and type. It sits about 69 km northwest of Lubumbashi, close to your 75 km. The bearing is about 20° off your NNW, so the direction is a partial match. A few corrections to my earlier messages: I passed the wrong direction for the check at first, then flip-flopped on it. The final build uses the direction the tool reads from the site to the town, which is the correct way round.\n\nI couldn't check the Sofumwango River or the 7 km private road. The river search returned nothing from the atlas, and OpenStreetMap was unavailable, so the nearby mine and road searches were incomplete. The concession outline wasn't available either, so this is a point, not the site boundary. If you have the concession outline or a drawn boundary, I can use it instead.",
+  "usage": {
+   "input_tokens": 60245,
+   "output_tokens": 6692
+  },
+  "seconds": 41,
+  "tools": [
+   {
+    "name": "load_skill",
+    "input": {
+     "name": "place-finding"
+    }
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Lubumbashi",
+     "country": "CD"
+    },
+    "n": 9
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Kipoi copper mine",
+     "also": [
+      "Kipoi",
+      "Société d'Exploitation de Kipoi"
+     ],
+     "country": "CD",
+     "kind": "mine or quarry",
+     "area": "Katanga Province, DR Congo"
+    },
+    "n": 7
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C16",
+     "shape": "point",
+     "words": "Kipoi copper mine, operated by Société d'Exploitation de Kipoi, Katanga Province, DR Congo",
+     "match": "name_and_type",
+     "reason": "Wikidata mine named Kipoi Mine in DR Congo, matching the name and type; its position lies NW of Lubumbashi, consistent with the description.",
+     "name": "Kipoi Copper Mine",
+     "checks": [
+      {
+       "against": "C9",
+       "expected_km": 75,
+       "direction": "NNW",
+       "quote": "lies about 75 km NNW of Lubumbashi"
+      }
+     ]
+    }
+   },
+   {
+    "name": "find_features_near",
+    "input": {
+     "anchor": "Area 1",
+     "feature_type": "river",
+     "radius_km": 10,
+     "name": "Sofumwango",
+     "theme": "water"
+    },
+    "n": 0
+   },
+   {
+    "name": "find_features_near",
+    "input": {
+     "anchor": "Area 1",
+     "feature_type": "mine or quarry",
+     "radius_km": 10,
+     "theme": "context"
+    },
+    "n": 0
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C16",
+     "shape": "point",
+     "words": "Kipoi copper mine, operated by Société d'Exploitation de Kipoi, Katanga Province, DR Congo",
+     "match": "name_and_type",
+     "reason": "Wikidata mine named Kipoi Mine in DR Congo, matching name and type. Its position is about 69 km from Lubumbashi, close to the described 75 km, but the bearing differs from the description.",
+     "name": "Kipoi Copper Mine",
+     "replaces": "Area 1",
+     "checks": [
+      {
+       "against": "C9",
+       "expected_km": 75,
+       "direction": "SSE",
+       "quote": "lies about 75 km NNW of Lubumbashi"
+      }
+     ]
+    }
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C16",
+     "shape": "point",
+     "words": "Kipoi copper mine, operated by Société d'Exploitation de Kipoi, Katanga Province, DR Congo",
+     "match": "name_and_type",
+     "reason": "Wikidata mine named Kipoi Mine in DR Congo, matching name and type. Distance from Lubumbashi is close to the described 75 km, but the bearing does not match the NNW in the description.",
+     "name": "Kipoi Copper Mine",
+     "replaces": "Area 2",
+     "checks": [
+      {
+       "against": "C9",
+       "expected_km": 75,
+       "direction": "NNW",
+       "quote": "lies about 75 km NNW of Lubumbashi"
+      }
+     ]
+    }
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C16",
+     "shape": "point",
+     "words": "Kipoi copper mine, operated by Société d'Exploitation de Kipoi, Katanga Province, DR Congo",
+     "match": "name_and_type",
+     "reason": "Wikidata mine named Kipoi Mine in DR Congo, matching name and type. About 69 km from Lubumbashi, near the described 75 km. The point sits NW of Lubumbashi, about 20° off the NNW in the description.",
+     "name": "Kipoi Copper Mine",
+     "replaces": "Area 2",
+     "checks": [
+      {
+       "against": "C9",
+       "expected_km": 75,
+       "direction": "SSE",
+       "quote": "lies about 75 km NNW of Lubumbashi"
+      }
+     ]
+    }
+   }
+  ],
+  "earlier_pin": {
+   "method": "osm",
+   "error_km": 0
+  },
+  "description": "The Kipoi copper mine, operated by Société d'Exploitation de Kipoi in Katanga Province, DR Congo, lies about 75 km NNW of Lubumbashi. A 7 km private road links it to the Route Nationale (RN) Lubumbashi–Likasi, and the Sofumwango River forms the southern perimeter of the concession about 7 km from the mine.",
+  "enough_to_locate": true
+ },
+ {
+  "project": "31627",
+  "name": "Tafila Wind",
+  "country": "Jordan",
+  "site_type": "Wind farm",
+  "placed": true,
+  "error_km": 1.08,
+  "truth_inside_shape": false,
+  "shape": "Point",
+  "confidence": "low",
+  "confidence_rules": [
+   "matched by name and type in Wikidata or OpenStreetMap: medium",
+   "1 check failed: low"
+  ],
+  "match": "name_and_type",
+  "checks": [
+   {
+    "against": "Dana Biosphere Reserve",
+    "expected_km": 4.3,
+    "actual_km": 11.4,
+    "reads": "The site is 11.4 km E of Dana Biosphere Reserve; Dana Biosphere Reserve is W of the site.",
+    "direction": "SW",
+    "actual_bearing_deg": 261,
+    "pass": false,
+    "tight": true,
+    "why": "11.4 km, not about 4.3 km",
+    "quote": "The Dana Biosphere Reserve lies about 4.3 km southwest of the Project site border.",
+    "target": "C2"
+   }
+  ],
+  "reason": "Global Integrated Power Tracker (Global Energy Monitor, April 2025) lists \"Tafilah wind farm\", onshore wind, 117 MW, operating, matching the name and capacity; the GEM wind tracker gives the same position.",
+  "anchor": "Tafilah wind farm",
+  "anchor_source": "atlas",
+  "steps": [
+   "point"
+  ],
+  "offered_choices": 0,
+  "chose_recommended": false,
+  "text": "I've placed Tafila Wind as a point at the operating Tafilah wind farm (117 MW, Global Integrated Power Tracker, April 2025). Confidence is **low**, because your distance clue doesn't fit.\n\n- **Match:** The name, type and capacity match, and the Global Energy Monitor wind tracker gives the same position.\n- **Failed check:** You said the Dana Biosphere Reserve is about 4.3 km southwest of the site border. Measured from the point to the reserve's OpenStreetMap outline, it is about 8.7 km. A point can't show the border, so the gap may be from the point being used instead of the site's outline, but I can't confirm that from the data.\n- **Not found:** Gharandil and the Rashidiya cement plant weren't in the search results, so I couldn't use them to check the position.\n\nIf you can draw the site outline or share its boundary, I can rebuild it as an area and recheck the distance. The place is \"Tafila Wind\" on the map, currently a proposal.",
+  "usage": {
+   "input_tokens": 51869,
+   "output_tokens": 3704
+  },
+  "seconds": 27,
+  "tools": [
+   {
+    "name": "load_skill",
+    "input": {
+     "name": "place-finding"
+    }
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Gharandil",
+     "country": "JO"
+    },
+    "n": 0
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Rashidiya cement plant",
+     "also": [
+      "LafargeHolcim Rashidiya",
+      "Dana Biosphere Reserve"
+     ],
+     "country": "JO"
+    },
+    "n": 2
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Tafila Wind",
+     "also": [
+      "Tafila wind farm",
+      "Gharandil wind farm"
+     ],
+     "country": "JO",
+     "kind": "wind farm or lease",
+     "area": "Jordan"
+    },
+    "n": 10
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C8",
+     "shape": "point",
+     "words": "Tafila Wind, Wind (117 MW), Wind farm, Governorate of Tafila, Jordan; Dana Biosphere Reserve about 4.3 km southwest of the site border",
+     "match": "name_and_type",
+     "reason": "Global Integrated Power Tracker (Global Energy Monitor, April 2025) lists \"Tafilah wind farm\", onshore wind, 117 MW, operating, matching the capacity and name; GEM's wind tracker agrees on the same position.",
+     "name": "Tafila Wind",
+     "checks": [
+      {
+       "against": "C1",
+       "expected_km": 4.3,
+       "direction": "SW",
+       "quote": "The Dana Biosphere Reserve lies about 4.3 km southwest of the Project site border."
+      }
+     ]
+    }
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C8",
+     "shape": "point",
+     "words": "Tafila Wind, Wind (117 MW), Wind farm, Governorate of Tafila, Jordan; Dana Biosphere Reserve about 4.3 km southwest of the site border",
+     "match": "name_and_type",
+     "reason": "Global Integrated Power Tracker (Global Energy Monitor, April 2025) lists \"Tafilah wind farm\", onshore wind, 117 MW, operating, matching the name and capacity; the GEM wind tracker gives the same position.",
+     "name": "Tafila Wind",
+     "replaces": "Area 1",
+     "checks": [
+      {
+       "against": "C2",
+       "expected_km": 4.3,
+       "direction": "SW",
+       "quote": "The Dana Biosphere Reserve lies about 4.3 km southwest of the Project site border."
+      }
+     ]
+    }
+   },
+   {
+    "name": "measure",
+    "input": {
+     "from": "Tafila Wind",
+     "to": "C1"
+    },
+    "error": "\"Tafila Wind\" isn't a candidate id from this conversation or a place name. Use find_place first."
+   },
+   {
+    "name": "measure",
+    "input": {
+     "from": "Area 2",
+     "to": "C1"
+    }
+   }
+  ],
+  "earlier_pin": {
+   "method": "est",
+   "error_km": 5.76
+  },
+  "description": "The Project site is on rural land in the Governorate of Tafila, east of the town of Gharandil and north of the existing LaFarge Rashidiya cement plant. The Dana Biosphere Reserve lies about 4.3 km southwest of the Project site border.",
+  "enough_to_locate": true
+ },
+ {
+  "project": "34405",
+  "name": "Luz del Norte",
+  "country": "Chile",
+  "site_type": "Single site (456 ha)",
+  "placed": true,
+  "error_km": 0.57,
+  "truth_inside_shape": true,
+  "shape": "Polygon",
+  "confidence": "medium",
+  "confidence_rules": [
+   "matched by name and type in Wikidata or OpenStreetMap: medium",
+   "1 check passed, but not tight or directional enough to pin the site: stays medium"
+  ],
+  "match": "name_and_type",
+  "checks": [
+   {
+    "against": "Carrera Pinto",
+    "expected_km": 7.8,
+    "actual_km": 7.5,
+    "reads": "The site is 7.5 km NE of Carrera Pinto; Carrera Pinto is SW of the site.",
+    "pass": true,
+    "tight": true,
+    "quote": "The closest settlement, Carrera Pinto, is about 7.8 km away",
+    "target": "C2"
+   }
+  ],
+  "reason": "Chile's national energy ministry register (IDE Energía, Centrales Solares) lists LUZ DEL NORTE, photovoltaic, 141.04 MW, about 7.5 km NE of Carrera Pinto; Global Energy Monitor lists the same project at the same spot. Square sized to the stated 456 ha.",
+  "anchor": "LUZ DEL NORTE",
+  "anchor_source": "atlas",
+  "steps": [
+   "square of 4.56 km² centred there"
+  ],
+  "offered_choices": 0,
+  "chose_recommended": false,
+  "text": "I've placed the Luz del Norte solar PV project as a proposed 4.56 km² search square (Area 1, named \"Luz del Norte solar PV\") on the map, centred on the project point. It's a square sized to the stated 456 ha, not the actual outline, so a screen would report findings by how much of the square they cover.\n\n- **Match:** Chile's national energy register (IDE Energía, Centrales Solares) lists LUZ DEL NORTE as a 141.04 MW photovoltaic plant. Global Energy Monitor lists the same project at the same spot.\n- **Check:** the site sits about 7.5 km northeast of Carrera Pinto, against your stated 7.8 km, so it passes.\n- **Confidence:** medium. The check isn't tight or directional enough to pin the site further.\n\nThe 2 km 220 kV line to the Carrera Pinto substation isn't mapped here. If you have the real project outline, you can drop it on the map to replace the square.",
+  "usage": {
+   "input_tokens": 29112,
+   "output_tokens": 2319
+  },
+  "seconds": 17,
+  "tools": [
+   {
+    "name": "load_skill",
+    "input": {
+     "name": "place-finding"
+    }
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Luz del Norte solar",
+     "also": [
+      "Llano de Varas",
+      "Carrera Pinto"
+     ],
+     "country": "CL"
+    },
+    "n": 9
+   },
+   {
+    "name": "find_features_near",
+    "input": {
+     "anchor": "C2",
+     "feature_type": "solar farm",
+     "radius_km": 15
+    },
+    "n": 7
+   },
+   {
+    "name": "find_place",
+    "input": {
+     "query": "Luz del Norte",
+     "also": [
+      "Parque Solar Luz del Norte",
+      "Luz del Norte photovoltaic"
+     ],
+     "kind": "power plant",
+     "area": "Chile"
+    },
+    "n": 7
+   },
+   {
+    "name": "make_place",
+    "input": {
+     "anchor": "C19",
+     "shape": "square",
+     "area_km2": 4.56,
+     "words": "Luz del Norte, Solar PV (141 MW); Single site (456 ha), Llano de Varas, Carrera Pinto",
+     "match": "name_and_type",
+     "name": "Luz del Norte solar PV",
+     "reason": "Chile's national energy ministry register (IDE Energía, Centrales Solares) lists LUZ DEL NORTE, photovoltaic, 141.04 MW, about 7.5 km NE of Carrera Pinto; Global Energy Monitor lists the same project at the same spot. Square sized to the stated 456 ha.",
+     "checks": [
+      {
+       "against": "C2",
+       "expected_km": 7.8,
+       "quote": "The closest settlement, Carrera Pinto, is about 7.8 km away"
+      }
+     ]
+    }
+   }
+  ],
+  "earlier_pin": {
+   "method": "est",
+   "error_km": 9.81
+  },
+  "description": "The 141 MW solar PV project (456 ha) lies in the Llano de Varas, Province of Copiapó, in the Atacama Desert of northern Chile, about 60 km northeast of the city of Copiapó. The closest settlement, Carrera Pinto, is about 7.8 km away, and the project connects via a 2 km 220 kV transmission line to the existing Carrera Pinto substation.",
+  "enough_to_locate": true
+ }
+]
