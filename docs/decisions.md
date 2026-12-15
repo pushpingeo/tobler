@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~21:15): H7, the statement's debt paid (main chat)
+- **The analyst's lines go through `js/statement.js`.** The check line (`analystLine`) moved out of `js/ntrrun.js`
+  without a word changed (a test pins it against `checkLine`); `partly` now travels on every statement kind, as the
+  baseline always read it. The brought-in layers' lines (`broughtLine`, from `broughtRead` on the get_data reply's
+  own word, `js/query.js` `layerRead`) were written by hand and could say **"none within 50 km" for a 500-feature
+  sample with nothing in reach**, and "N within" for a sample. Now: a sample with nothing in reach is "not checked"
+  with the same words the sources list uses; a sample with something reads "N+ … (only a sample came back)", its
+  nearest "in the sample" unless a close-in answer was whole out past it (invariant 12). Whole answers read as before.
+  An earlier run's `count`, `at_least`, `unread`, `not_checked` are dropped from what's brought in before re-reading.
+- **The field-access test now holds `capped`, `partial`, `partly`** by receiver (`file receiver.field`), since layer
+  answers share the names: 27 reads listed with why each isn't a check's answer turned into words; a new one fails,
+  and so does a listed one that's gone. Mutation-checked (a `r.partly` read in `js/rundiff.js` fails it).
+- Changes what the model reads only where a brought-in layer came back as a sample; no gate site brings one in, so the
+  gate should be identical.
+
 ## 15 Dec 2026 (~20:30): invariant 15, "the atlas finds; Tobler keeps" (Rob, 20:16, R30)
 
 Added to `CLAUDE.md` as phased, not yet true and not tested, with its four phases and the proxy probe's finding (no

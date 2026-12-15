@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { statementOf, line, REASONS, whyOf, pageOneOf, cellsOf, sameAnswer } from "../js/statement.js";
 import { encodeRun, decodeRun, slimRun } from "../js/share.js";
 import { classifyEvidence } from "../js/relevance.js";
-import { nearestOf } from "../js/statement.js";
+import { nearestOf, analystLine, broughtLine, broughtRead } from "../js/statement.js";
 import { checkLine } from "../js/checks.js";
 
 const t = async (name, fn) => { try { await fn(); console.log(`ok ${name}`); } catch (e) { console.log(`not ok ${name}`); throw e; } };
@@ -274,4 +274,34 @@ await t("a count check's none from policy says the policy, not a search (NL nati
   assert.equal(line(statementOf(c)), "none: the Netherlands has designated no national nature sites beyond Natura 2000");
   const { policy, ...plain } = c;
   assert.equal(line(statementOf(plain)), "none found within 5 km");
+});
+
+await t("a brought-in layer's analyst line goes through the statement: a sample is never none, and says at least (H7, 15 Dec)", () => {
+  const b = { dataset: "Wrecks", publisher: "UKHO", for: "Shipwrecks", within_km: 50 };
+  const near = [{ label: "E3 Troldfos 2 km", distance_km: 2 }];
+  // A whole answer: the words as before the move.
+  assert.equal(broughtLine({ ...b, ...broughtRead({ within_distance: 2 }) }, near), "- Wrecks (UKHO), for shipwrecks: 2 within 50 km; nearest E3 Troldfos 2 km");
+  assert.equal(broughtLine({ ...b, ...broughtRead({ within_distance: 0 }) }), "- Wrecks (UKHO), for shipwrecks: none within 50 km");
+  assert.equal(broughtLine({ ...b, ...broughtRead({ not_checked: "The service didn't answer. Try later." }) }), "- Wrecks (UKHO), for shipwrecks: not checked (The service didn't answer.)");
+  // A sample with nothing in reach: not checked, never none (invariant 12).
+  const empty = broughtLine({ ...b, ...broughtRead({ within_distance: 0, capped: "Stopped at 500." }) });
+  assert.match(empty, /not checked: Stopped at 500\. None of what came back is within reach, so this isn't a clear none$/);
+  assert.match(broughtLine({ ...b, ...broughtRead({ within_distance: 0, capped: true, complete_within_km: 2 }) }), /not checked: None within 2 km \(complete data\); beyond that only a sample came back$/);
+  // A sample with something: at least, and its nearest is the sample's unless the close-in answer backs it.
+  const r = broughtRead({ within_distance: 7, capped: true });
+  assert.equal(r.at_least, true);
+  assert.equal(broughtLine({ ...b, ...r }, near), "- Wrecks (UKHO), for shipwrecks: 7+ within 50 km (only a sample came back); nearest in the sample E3 Troldfos 2 km");
+  assert.equal(broughtLine({ ...b, ...broughtRead({ within_distance: 7, capped: true }, 5) }, near), "- Wrecks (UKHO), for shipwrecks: 7+ within 50 km (only a sample came back; whole within 5 km); nearest E3 Troldfos 2 km");
+  assert.match(broughtLine({ ...b, ...broughtRead({ within_distance: 7, capped: true }, 1) }, near), /nearest in the sample E3/);
+});
+
+await t("the analyst's check line moved to the statement without a word changed (H7, 15 Dec)", () => {
+  const r = { id: "heritage.wrecks", label: "Wrecks", must: true, topic: "heritage", state: "found", answer: "count_by_band", count: 3, capped: true, reach_km: 5,
+    bands: [{ from_km: 0, to_km: 5, label: "0–5 km", count: 3 }], nearest: { name: "A", distance_km: 1.2 }, partly: "SEPA: not checked (timed out)",
+    sources: [{ dataset: "Wrecks", state: "found" }, { dataset: "SEPA", state: "not_checked" }] };
+  const counted = [{ name: "A", distance_km: 1.2, more_parts: 1, parts_are: "parts" }];
+  assert.equal(analystLine(r, { counted, nameOf: (f) => `${f.name} ${f.distance_km} km` }),
+    `- [heritage.wrecks] Wrecks (must): ${checkLine(r, { nearest: false, caveat: true })}; nearest A 1.2 km (one site in 2 or more parts; this is the nearest) (partly: SEPA: not checked (timed out)) [Wrecks; SEPA: not checked]`);
+  // partly travels on a classes answer too (it did before the move).
+  assert.match(analystLine({ ...r, answer: "classes", classes: [], state: "none" }), /\(partly: SEPA/);
 });

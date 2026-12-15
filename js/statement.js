@@ -33,7 +33,7 @@ const edgeCount = (e) => `${e.count} along the site boundary${e.names?.length ? 
 // What a check's answer says, as values. kind: not_checked, value, classes, irz, inside, count.
 export function statementOf(r = {}) {
   const query = checkCompleteness(r.sources || []);
-  const common = { id: r.id, label: r.label, must: !!r.must, topic: r.topic, state: r.state, ...(r.caveat ? { caveat: r.caveat } : {}), ...(query ? { query } : {}) };
+  const common = { id: r.id, label: r.label, must: !!r.must, topic: r.topic, state: r.state, ...(r.caveat ? { caveat: r.caveat } : {}), ...(query ? { query } : {}), ...(r.partly ? { partly: r.partly } : {}) };
   if (r.state === "not_checked") {
     return { ...common, kind: "not_checked", reason: r.reason || null, why: r.why || REASONS[r.reason] || "no reason given", reach_km: r.reach_km ?? null,
       ...(r.sampled ? { sampled: r.sampled } : {}), ...(r.none_within_km != null ? { none_within_km: r.none_within_km } : {}), ...(r.partly ? { partly: r.partly } : {}) };
@@ -367,4 +367,51 @@ export function layerReadResult(out = {}) {
   const { because, authorities, capped, none_within_km, ...r } = layerRead(out);
   const why = readWhy({ because, authorities, capped, none_within_km, ...r });
   return { ...r, ...(why ? { why } : {}) };
+}
+
+// The analyst's line for one check (the sealed judge's brief; H7, 15 Dec 2026: written in js/ntrrun.js until now). The
+// card's line without its nearest, then the entities the check counted by name (nearest first, three at most), what
+// was only partly checked, and every source the check read. counted: [{ name, more_parts, parts_are }, …] from the
+// run's entities; nameOf: the run's way of naming one for the analyst (evidence id, name, distance). Words unchanged by
+// the move.
+export function analystLine(r = {}, { counted = [], nameOf = (f) => f.name } = {}) {
+  const st = statementOf(r);
+  const parts = (f) => (f.more_parts ? ` (${f.parts_are === "pieces" ? "one line" : "one site"} in ${f.more_parts + 1}${st.at_least ? " or more" : ""} ${f.parts_are === "pieces" ? "pieces" : "parts"}; this is the nearest)` : "");
+  const near = r.state === "found" && r.answer === "count_by_band" ? counted.map((f) => `${nameOf(f)}${parts(f)}`).slice(0, 3) : [];
+  // Every source the check used (a UK check may read four nations' layers and JNCC's), titles only.
+  const srcs = (r.sources?.length ? r.sources : r.source ? [r.source] : []).filter((x) => x.dataset);
+  const src = r.answer === "value_at_site" && r.state === "found" ? "" : srcs.length ? ` [${srcs.map((x) => `${x.dataset}${x.state === "not_checked" ? ": not checked" : ""}`).join("; ")}]` : "";
+  return `- [${r.id}] ${r.label}${r.must ? " (must)" : ""}: ${line(st, { nearest: !near.length, caveat: true })}${near.length ? `; nearest ${near.join("; ")}` : ""}${st.partly ? ` (partly: ${st.partly})` : ""}${src}`;
+}
+
+// What a layer the person brought in held, as values (js/ntrrun.js fetchBroughtIn keeps these on the record's
+// brought_in; H7, 15 Dec 2026). From the get_data reply's own word (js/query.js layerRead), so a sample with nothing in
+// reach is "not checked", never "none", and a sample with something is "at least" (invariant 12).
+// wholeKm: how far a capped reply was asked again close in and came back whole, if it was.
+export function broughtRead(out = {}, wholeKm = null) {
+  if (out.not_checked) return { not_checked: String(out.not_checked).split(/(?<=\.)\s/)[0].slice(0, 160) };
+  const count = out.within_distance ?? 0;
+  const rd = layerRead(out);
+  if (rd.result === "not checked") {
+    // The close-in distance is read by readWhy as none_within_km, the statement's name for it.
+    const { result, why, ...because } = rd;
+    return { count, unread: because };
+  }
+  return { count, ...(count && out.capped ? { at_least: true, ...(wholeKm != null ? { whole_within_km: wholeKm } : {}) } : {}) };
+}
+
+// The analyst's line for a layer the person brought in (H7: through the statement, so "at least" and "not checked"
+// read as they do for checks). near: [{ label, distance_km }] nearest first, from the run's evidence. Unchanged words
+// for a whole answer: "N within R km; nearest …" and "none within R km".
+export function broughtLine(b = {}, near = []) {
+  const head = `- ${b.dataset} (${b.publisher || "publisher not stated"}), for ${String(b.for || "").toLowerCase()}: `;
+  const reach = b.within_km;
+  if (b.not_checked) return `${head}not checked (${b.not_checked})`;
+  if (b.unread) return `${head}not checked: ${readWhy(b.unread).replace(/\.$/, "")}`;
+  if (!b.count) return `${head}none within ${reach} km`;
+  if (!b.at_least) return `${head}${b.count} within ${reach} km; nearest ${near.map((n) => n.label).join("; ")}`;
+  // A sample: its nearest is the nearest that came back, unless the close-in answer was whole out past it.
+  const w = b.whole_within_km;
+  const backed = w != null && near.length && near[0].distance_km <= w + 1e-9;
+  return `${head}${b.count}+ within ${reach} km (only a sample came back${w != null ? `; whole within ${kmMetric(w)}` : ""}); nearest${backed ? "" : " in the sample"} ${near.map((n) => n.label).join("; ")}`;
 }
