@@ -46,6 +46,7 @@ function paint() {
 }
 function mark() {
   box.querySelectorAll(".suggest-chip").forEach((b, i) => { b.classList.toggle("on", i === active); b.setAttribute("aria-selected", String(i === active)); });
+  box.querySelector(".suggest-chip.on")?.scrollIntoView({ block: "nearest" }); // the list can scroll (C24; phones)
   showSuggestions(list.filter((x) => x.lonlat), list[active]?.lonlat ? list.filter((x) => x.lonlat).indexOf(list[active]) : -1);
 }
 

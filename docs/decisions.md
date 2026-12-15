@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~21:15): C24, the find box pushed off a short desktop window (Tidy)
+
+Reproduced at 1280×560 with five suggestions: the list (351 px) never shrank, so the box ended 41 px below the window.
+`.suggest` now has `max-height: max(96px, calc(100vh - 340px))` and scrolls (340 px is about the panel's header, the
+box and margins, with room for the sites strip); phones keep their 34vh. The arrow keys now scroll the one in focus
+into view (`js/ws/typeahead.js` `mark`), which phones lacked too. Checked by a scratch script at 820, 640, 560 and
+440 px tall (box in view each time; unchanged at 820) and arrowing to the fifth at 440; `browser-typeahead`,
+`browser-panel`, `browser-coords` and `npm test` pass. Not tested: a real trackpad or browser zoom. Changes no answer.
+
 ## 15 Dec 2026 (~20:55): Settings' empty "Finding places" heading removed (Tidy, loose-ends small items)
 
 `index.html` had a `<fieldset>` with only its legend, left when the type-ahead setting went (13 Dec). Removed; nothing
