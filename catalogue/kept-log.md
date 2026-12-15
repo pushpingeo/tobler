@@ -3,6 +3,10 @@
 Each refresh of `catalogue/kept.json` (scripts/keep-records.mjs), newest first: what changed, per layer. A licence
 change on a layer whose binding carries a person's decision (`licence_note`) means that decision is read again.
 
+## 2026-12-15: 1 asked, 1 changed, 0 not read
+
+- 9760b5061ea298eb Maritime Boundaries (v12, world, 2023): new
+
 ## 2026-12-15: 207 asked, 207 changed, 0 not read
 
 - 02cc6d750c3c890b Peatlands of Wales, peat thickness (Welsh Government and Natural Resources Wales, 2022): new
