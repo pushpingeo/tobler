@@ -188,6 +188,20 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    them, taken to WGS 84 by Tobler's pipeline (invariant 1), so no caller keeps a copy the publisher's server shifted
    beside one Tobler shifted. Checked for `js/` and `mcp/`. Where a layer still arrives in WGS 84 from the server, the
    record says the server chose the shift (fault 89).
+15. **The atlas finds; Tobler keeps** (Rob, 15 Dec, R30; *phased: not yet true, not tested*). The atlas is how Tobler
+   finds data, and Tobler needs it for nothing else. When a layer is chosen (bound in `catalogue/config/`, or offered
+   and brought in), Tobler records what it needs to read that layer again without the atlas: the publisher's service
+   address and layer, title, publisher, licence and attribution, stored coordinate system, fields, and the date all
+   this was taken. Runs, re-runs, share links and data packs read the layer from the publisher using that record; the
+   atlas id is kept as a pointer back to the catalogue, not as the way in. If the atlas is down, or has changed or
+   dropped a record, runs still work and give the same answers; only finding new data stops. Refreshing a record from
+   the atlas is a deliberate, logged step, never a side effect of a run. **Phases** (each gated so no answer changes;
+   loose-ends R30): (1) keep the record, no `get_dataset` in a run (the atlas robustness plan's phase 2); (2) Tobler's
+   own reader for ArcGIS REST, OGC API Features and WFS, in the page, shadowed against the atlas route before the
+   switch, plus readers for the few layers only the atlas reads today (surface water, DEMs); (3) own or pin the hosted
+   copies (OpenStreetMap, the hosted layers, the voice); (4) the gate with the atlas off except search, then *tested*.
+   The proxy probe (15 Dec, `eval/direct-probe/`) found 197 of 207 bound layers readable straight from a browser, so
+   no default proxy: "a proxy is a door" stands. Until phase 4, new code doesn't add atlas calls to a run.
 
 ## Geodetic integrity
 

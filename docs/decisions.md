@@ -4,6 +4,12 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~20:30): invariant 15, "the atlas finds; Tobler keeps" (Rob, 20:16, R30)
+
+Added to `CLAUDE.md` as phased, not yet true and not tested, with its four phases and the proxy probe's finding (no
+default proxy). Until phase 4, new code doesn't add atlas calls to a run. `help/geodesy.html` read against it: its
+"fetched in their own coordinates too, through the catalogue" is still how it works today, so no change.
+
 ## 15 Dec 2026 (~20:20): the proxy probe (H23, for R30 "the atlas finds; Tobler keeps")
 
 Rob's worry: if Tobler reads publishers itself instead of through the atlas's server-side `fetch_features`, how many
