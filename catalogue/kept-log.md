@@ -1,0 +1,214 @@
+# Kept records: refresh log
+
+Each refresh of `catalogue/kept.json` (scripts/keep-records.mjs), newest first: what changed, per layer. A licence
+change on a layer whose binding carries a person's decision (`licence_note`) means that decision is read again.
+
+## 2026-12-15: 207 asked, 207 changed, 0 not read
+
+- 02cc6d750c3c890b Peatlands of Wales, peat thickness (Welsh Government and Natural Resources Wales, 2022): new
+- 02f871844d7c6748 Environment Agency: Water Abstraction Licences: new
+- 043582eb571bb87f Flood hazard zones, National Flood Hazard Layer (FEMA): new
+- 05ca97cc51458e33 SSSI Impact Risk Zones, England (Natural England): new
+- 06ab03dddac3cdd2 ESA critical habitat designated by NOAA Fisheries (NMFS), areas: new
+- 0761e0de1e55f269 Sites of Special Scientific Interest (SSSI), Wales (Natural Resources Wales): new
+- 07c5b1364a229296 Hazardous waste treatment, storage and disposal facilities (EPA, RCRA TSD): new
+- 0943b3dd7ccc1f53 Total nitrogen deposition by hexagon, Netherlands (AERIUS, RIVM): new
+- 0ae1001313dcb65a Environmental authority locations, Queensland (Department of Environment): new
+- 0b6ff37a18b1aab2 Active Faults: new
+- 0c53cecc65701f0c Sites of Special Scientific Interest (SSSI), England (Natural England): new
+- 0d622d81aa3431a4 World Heritage Sites, Scotland (Historic Environment Scotland): new
+- 0db236263e88622b Wind Cable Agreements (England, Wales & NI), The Crown Estate: new
+- 0f71127c51a2172c Special Protection Areas (SPA), Wales (Natural Resources Wales): new
+- 100577f938cfc1b0 Important and promising meadow bird areas, Zuid-Holland (Provincie Zuid-Holland): new
+- 10f54cd67c434aa8 Marine Conservation Zones (MCZ), Wales (Natural Resources Wales): new
+- 11286ed717adf1b6 Listed Buildings, Scotland (Historic Environment Scotland): new
+- 13092572fa28c747 Provisional Agricultural Land Classification, England (Natural England): new
+- 154dfce48e32f9ee World Database on Protected Areas: new
+- 164c454dced356b7 Contaminated Land (Possible), Lambeth (London Borough of Lambeth): new
+- 16a401bb82d4d010 Cables (Crown Estate Scotland): new
+- 1974a617115df3b0 Soil map of the Netherlands 1:50,000 (BRO Bodemkaart), national (Wageningen Environmental Research, via PDOK): new
+- 19cf6887948dea7f Ramsar wetlands, Australia: new
+- 1ca59aff62d63b99 Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland): new
+- 1d6371b702df0abc UK offshore Marine Protected Areas (JNCC): new
+- 22b2d6f7fc349934 National Pollutant Inventory reporting facilities, Australia (DCCEEW): new
+- 231d99a8a7586e28 Soil Protection Act decisions on serious contamination, Netherlands (Kadaster WKPB, Wbb): new
+- 23e9f9f5e575b7f3 Local Landscape Areas, Scotland (councils' local landscape designations, via the Spatial Hub): new
+- 23f830af03a8b07d Flood hazard map, maximum water depth, low probability (1 in 1,000 a year), Netherlands (Floods Directive, 3rd cycle): new
+- 2470b667af95db9c Marine Conservation Zones (MCZ), England (Natural England): new
+- 26326b863be227ce Nationally designated areas (CDDA) -polygons small scale viewing: new
+- 26712d28f51a6645 Global Distribution of Coral Reefs - 1 Km Data (2003): new
+- 2764f9d94e700980 Habitats Directive Sites (pSCI, SCI or SAC): new
+- 287038202610ca08 Toxics Release Inventory reporting facilities (EPA): new
+- 28bb28f4c35862b3 Conservation Areas, Scotland (councils' conservation areas, via the Spatial Hub): new
+- 2a620f0931d8f136 Scheduled Monuments, Wales (Cadw): new
+- 2b0ba4d2646c0a50 INTOG Application Areas (Crown Estate Scotland): new
+- 2c64c45082dde4d4 Cairngorms National Park, Scotland (Scottish Government): new
+- 2eebaf74780b369a Protected areas (CAPAD, terrestrial), Australia: new
+- 31c64df372cb3cc8 Loch Lomond and The Trossachs National Park, Scotland (Scottish Government): new
+- 33493d9c2306128a Major water discharge permits (EPA, NPDES major): new
+- 33835b94806a7d64 Indigenous Territories (Native Land Digital): new
+- 339b7b656d0df917 Land Capability for Agriculture, national scale (1:250,000), Scotland (James Hutton Institute): new
+- 3405c2be84260997 Groundwater protection areas around drinking water abstractions, Netherlands (RIVM): new
+- 34e3e976f1938536 Inventory of Gardens and Designed Landscapes, Scotland (Historic Environment Scotland): new
+- 3564abcf6e20b945 Green Belt, England (MHCLG, from local planning authorities, year to 31 March 2026): new
+- 36077cbc2b19b3af EPA regulated sites, Tasmania (EPA Tasmania, the LIST): new
+- 38e3c6f56443a76f Protected townscapes and villagescapes (rijksbeschermde stads- en dorpsgezichten), Netherlands (RCE): new
+- 392cae6cd0f61949 National Heritage List places, Australia: new
+- 3a4c49302d01deb3 Historic Landfill Sites, England (Environment Agency): new
+- 3ab45d9b3f6c7b62 Scheduled Monuments, England (Historic England): new
+- 3b3efd78f912f886 State Register of Heritage Places, Western Australia: new
+- 3e2cf0ee7b684466 Waste management facilities, Australia (Geoscience Australia): new
+- 3eaf87babe29452a Conservation Areas, England: councils missing from Historic England's layer (via planning.data.gov.uk): new
+- 3f1f871836efd2da Maximum radon potential, 1 km grid, UK and Isle of Man (UK Health Security Agency): new
+- 41198ffb356b4b40 Air emission sources in EPA's compliance system (EPA, ICIS-Air): new
+- 41de546bf15fc7fa Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition): new
+- 45338ab24233a8dd EPBC Act referrals (proposed developments), Australia: new
+- 4563cecca85eb8ee Regional flood defences, Netherlands (Floods Directive map): new
+- 490f2f8b171bcb28 Netherlands: AHN 50 cm terrain model (DTM) heights at a point: new
+- 4af8b44459c04866 World Heritage Sites, Wales (Cadw): new
+- 4d20427c9827e672 Ancient Woodland, England (Natural England): new
+- 4d4f3f1290943689 Wind Site Agreements (England, Wales & NI), The Crown Estate: new
+- 4e485998501cde5f Offshore Wind (Crown Estate Scotland): new
+- 4f4d8e01d0678a76 Inventory of Closed Mining Waste Facilities, Wales (Natural Resources Wales): new
+- 516acf7fb62329d4 National Landscapes (Areas of Outstanding Natural Beauty), England (Natural England): new
+- 53dde745af4ecbd8 Coastal flooding, low likelihood (1 in 1,000 years and 1 in 200 plus climate change), Scotland (SEPA): new
+- 541ead1d03884da2 Great Barrier Reef Marine Park zoning (GDA2020): new
+- 55e692cc1e2515d7 State Heritage Register curtilages, New South Wales: new
+- 56805a5239c6052a Flood Map for Planning: sea, Wales (Natural Resources Wales): new
+- 56b77c065cb619e9 Former landfills closed before 1996, Noord-Holland (NAVOS, Provincie Noord-Holland): new
+- 57c249ab7014f1eb Designated bushfire prone areas, Victoria: new
+- 59dcdad44dc244ad Special Landscape Areas, Wales (local plan designations, collated by Natural Resources Wales): new
+- 5d4037034edc4d37 Source Protection Zones, Wales (Natural Resources Wales): new
+- 5e29dc2787eb459d Victorian Heritage Inventory (historical archaeological sites), Victoria: new
+- 5e7c583217c03078 Agricultural Land Classification, post-1988 surveys, England (Natural England): new
+- 5ef41092de2010de Potentially Contaminated Sites, Derby (Derby City Council): new
+- 5f87eb3c3010bb00 Bore-free zones for drinking water, Netherlands (RIVM): new
+- 5ffe9c81924b8082 Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency): new
+- 61907761b95f5793 World Heritage areas and buffer zones, Australia: new
+- 630e5b048e552af7 Marine protected areas (CAPAD, marine), Australia: new
+- 651b240144413f48 Protection zones along water works, Netherlands (water boards, IMWA): new
+- 6683cee900a98c5d Tasmanian Heritage Register places, Tasmania: new
+- 68cb5df76ffaecad Birds Directive Sites (SPA): new
+- 69aaa1a9a875ff64 Provinciaal Landschapsbeleid (formerly Nationale Landschappen), Netherlands (Interprovinciaal Overleg, via PDOK): new
+- 6c3e0babf56f294e Source Protection Zones, England (Environment Agency): new
+- 6f36ead7970b8386 Telecommunication Cables - UK OGA: new
+- 6f8ffc3a4d831d53 Marine Protected Areas (SAC, SPA, MCZ, ASSI with marine parts), Northern Ireland (DAERA): new
+- 72b425ef6d5c8d27 Registered Historic Parks and Gardens, Wales (Cadw): new
+- 72bdef1614fc2fda Contaminated land notified to the EPA, New South Wales (NSW EPA): new
+- 73963d5137969e18 Industrial pollutant releases to air and water, Netherlands (RIVM, E-PRTR): new
+- 751ddc65885f897d Global Distribution of Special Areas under MARPOL: new
+- 7571a1f57be683da Special Protection Areas (SPA), Northern Ireland (DAERA): new
+- 75b9c6058f651588 Flood Map for Planning: surface water and small watercourses, Wales (Natural Resources Wales): new
+- 7719defbb5b780ef Inventory of Closed Mining Waste Facilities, England (Environment Agency): new
+- 77e43826a4a096cb Air quality nonattainment and maintenance areas: PM2.5 24-hour, 2006 standard (EPA Green Book): new
+- 7c8ed69c4821d0ef Contaminated land record of notices, New South Wales (NSW EPA): new
+- 7c9fa9e8c48a162a Authorised Landfill Site Boundaries, England (Environment Agency): new
+- 7d382e1686a08bff Special Areas of Conservation (SAC), Scotland (NatureScot): new
+- 7d565ad35e8e82b5 Mine waste (tailings, waste rock), Australia (Geoscience Australia): new
+- 7f87520e311460a7 Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland): new
+- 80195c0f4b64266b Listed Buildings, Wales (Cadw): new
+- 80e7b5e449003b93 Conservation Areas, England (Historic England, from local planning authorities): new
+- 81ad43b046380b3d Environmental permits for waste sites, England (Environment Agency): new
+- 83edcb984cbc578d Ancient Woodland Inventory, Scotland (NatureScot): new
+- 8427fb0a7235a865 RCRA corrective action site boundaries (EPA): new
+- 85b4bdc7c49e5055 Brownfield properties with EPA grant funding (EPA, ACRES): new
+- 868a2b1a726ec1d0 Indigenous Protected Areas (dedicated), Australia: new
+- 874a454456a0df96 Surface water and small watercourses flooding, medium likelihood (1 in 200 years), Scotland (SEPA): new
+- 88dd85f584df67eb World Heritage Sites, England (Historic England): new
+- 8b28077c10e3e057 Special Protection Areas (SPA), England (Natural England): new
+- 8c37bb367155f3c3 UNESCO World Heritage properties and buffer zones, Netherlands (RCE): new
+- 8c6257abf59b7e80 Indigenous Land Use Agreements, Australia: new
+- 8d25d1f7b39def53 Contaminated Land register, Sheffield (Sheffield City Council): new
+- 8e8b8467f00e0865 Register of Native Title Claims, Australia: new
+- 8fa7060f008aa060 Native title determinations (National Native Title Register), Australia: new
+- 916bd027a2130550 World Heritage Site (Giant's Causeway), Northern Ireland (DAERA): new
+- 9189980baa488a83 Air quality nonattainment and maintenance areas: PM10, 1987 standard (EPA Green Book): new
+- 9474dd68603a995c Flood Map for Planning: rivers, Wales (Natural Resources Wales): new
+- 94d72c520a2f4a38 Battlesites, Northern Ireland (DfC Historic Environment Division): new
+- 94fa3aef061c3fc8 Areas of Aboriginal cultural heritage sensitivity, Victoria: new
+- 950ab4ea78ffb5d6 Historic Parks, Gardens and Demesnes, Northern Ireland (DfC Historic Environment Division): new
+- 9727d665d1fefb83 Natura 2000 sites, Netherlands (RVO): new
+- 9772d2ee6febccbe Goose rest areas (ganzenrustgebieden), Zuid-Holland (Provincie Zuid-Holland): new
+- 983f6d4fe0ad19b7 Listed Buildings, England (Historic England): new
+- 9c44057149e34495 Peaty soil extent, England (Natural England, England Peat Map): new
+- a13d205bd42efeb8 Ramsar sites (wetlands of international importance), Northern Ireland (DAERA): new
+- a1a721163c4fb225 Superfund sites, NPL and non-NPL (EPA, SEMS): new
+- a38e968b2ce8d36a Offshore Installations: new
+- a6136b469d7f05be Scheduled Monuments, Scotland (Historic Environment Scotland): new
+- a6fa6c34e1ffe4c1 Ramsar sites (wetlands of international importance), Wales (Natural Resources Wales): new
+- a79dc68d784ed6b8 Aboriginal Cultural Heritage Register (registered places), Western Australia: new
+- a83dc70f27dfe083 Air quality nonattainment and maintenance areas: 8-hour ozone, 2015 standard (EPA Green Book): new
+- a9cad137cd6e2466 Special Areas of Conservation (SAC), England (Natural England): new
+- aa58c8923bb7c7ef Air quality nonattainment and maintenance areas: SO2 1-hour, 2010 standard (EPA Green Book): new
+- ac1475ee668c32b4 Historic Landfill Sites, Lambeth (London Borough of Lambeth): new
+- ad19381cfa5083b1 Predictive Agricultural Land Classification Map 2, Wales (Welsh Government): new
+- aed8fd81aeede592 Commonwealth Heritage List places, Australia: new
+- b0894c21ad432656 Air quality nonattainment and maintenance areas: PM2.5 annual, 2012 standard (EPA Green Book): new
+- b10cb9d7a2892f7f Special Protection Areas (SPA), Scotland (NatureScot): new
+- b11dc75c1d2aaa4c Flood hazard map, maximum water depth, very low probability (1 in 10,000 a year), Netherlands (Floods Directive, 3rd cycle): new
+- b19662f3493ef9a3 Offshore Wind Leasing Round 5 - Project Development Areas: new
+- b19cd3b661b2c825 Queensland heritage register boundaries, Queensland: new
+- b22a06982f5260d2 Species of National Environmental Significance: modelled distributions, Australia: new
+- b2675ae9e3899f3a Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland): new
+- b2f1c178d39c0d0e Ramsar sites (wetlands of international importance), Scotland (NatureScot): new
+- b32daeca2c368112 Granted authorisations, Scotland (SEPA): new
+- b4f5f4ab73f3734f Victorian Heritage Register places, Victoria: new
+- b52247b4ddfd1745 Overhead high-voltage lines with calculation distances (RIVM Netkaart), Netherlands: new
+- b668c500d2cd403f Drinking water abstraction areas (waterwingebieden), Netherlands (RIVM): new
+- b7511d28c5973e49 UKCS blocks (WGS84): new
+- b822efc24a0a7512 Former landfills, Zeeland (Provincie Zeeland): new
+- b92f5c5c3588e51d National Parks, Wales (Natural Resources Wales): new
+- b998a526249919d6 Coastal flooding, medium likelihood (1 in 200 years), Scotland (SEPA): new
+- ba5a7a94ce2dd648 Australia: Geoscience Australia 1 second (30 m) national DEM: new
+- bd19212dd9c5657b Scheduled Monument Zones, Northern Ireland (DfC Historic Environment Division): new
+- bea8e6b649189434 Gasunie gas transmission pipelines, Zuid-Holland (Provincie Zuid-Holland, 2024): new
+- c01b690926120ca5 Rijksmonumenten (national listed monuments), points, Netherlands (RCE): new
+- c026fa004eab396c Pipelines (Crown Estate Scotland): new
+- c083949b58058a10 Carbon and Peatland 2016 map, Scotland (NatureScot): new
+- c36dc458130de6ad National Landscapes (Areas of Outstanding Natural Beauty), Wales (Natural Resources Wales): new
+- c6e90f0435ff9097 Sites of Special Scientific Interest (SSSI), Scotland (NatureScot): new
+- c9be2e5c9091c9cc Flood hazard map, maximum water depth, high probability (1 in 10 a year), Netherlands (Floods Directive, 3rd cycle): new
+- ca262452381e06c6 Confirmed water pollution incidents per 1 km square, 2011-2024, Northern Ireland (DAERA): new
+- cab9ecdbc9a0d348 National Scenic Areas, Scotland (Scottish Government): new
+- cb837def8797354a Registered Parks and Gardens, England (Historic England): new
+- cc91e7a6f623140a Australia: Geoscience Australia 5 m lidar DEM (bare earth, populated and coastal areas): new
+- ccf3d4481f921797 UKCS offshore infrastructure surface points (WGS84): new
+- d2a9190e12581225 Heritage places, South Australia (State, Local and Contributory): new
+- d4e38afd394a1bf4 Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency): new
+- d562171a3698a42b Natural Gas Storage Pipeline Agreements (England, Wales & NI), The Crown Estate: new
+- d769096b70ee72bb ScotWind Offers (Crown Estate Scotland): new
+- da17adda6e50b6da Special Areas of Conservation (SAC), Northern Ireland (DAERA): new
+- da21bdced2a4095c Air quality nonattainment and maintenance areas: 8-hour ozone, 2008 standard (EPA Green Book): new
+- dae5eef189e09f22 Ancient Woodland Inventory 2021, Wales (Natural Resources Wales): new
+- dc8913dbf8ce35ba Air quality nonattainment and maintenance areas: lead, 2008 standard (EPA Green Book): new
+- dda78b96ce8f48f7 Environment protection licences, New South Wales (NSW EPA): new
+- dff89fa939732600 Bush fire prone areas (OBRM-026), Western Australia: new
+- e310e4158da08197 Potentially Contaminated Land, Clackmannanshire (Clackmannanshire Council): new
+- e3aaad523213b9e5 Wild Land Areas 2014, Scotland (NatureScot): new
+- e4d3902ce86a9334 Areas of Special Scientific Interest (ASSI), Northern Ireland (DAERA): new
+- e592ebe2d66ea421 Areas of Outstanding Natural Beauty, Northern Ireland (DAERA): new
+- e65fa9c5834c9d96 River flooding, low likelihood (1 in 1,000 years and 1 in 200 plus climate change), Scotland (SEPA): new
+- e6b26569ae936cbc National Parks, England (Natural England): new
+- e96296234c630eca Environmental permits for industrial installations, England (Environment Agency): new
+- ea5f8d6f9aebcc29 Bush fire prone land, New South Wales: new
+- eaa82aacf611ec76 Primary flood defences by dike section, with their legal standards, Netherlands: new
+- ec38ddbef814026b Coal Development High Risk Area, Great Britain (Mining Remediation Authority): new
+- ec6cbc6727d51fb9 UKCS offshore hydrocarbon fields (WGS84): new
+- ecea8189ad7c042f Historical Land Use Database, Northern Ireland (NIEA): new
+- ecfa7155cd9c6baf Priority Sites Register, Victoria (EPA Victoria): new
+- edb54a87113dd2bb Flood hazard map, maximum water depth, medium probability (1 in 100 a year), Netherlands (Floods Directive, 3rd cycle): new
+- eeddb3a335fe89ac Registered Battlefields, England (Historic England): new
+- ef7d25de438c6e16 Priority Sites Register areas, Victoria (EPA Victoria): new
+- f1f2acb0cb971df9 Special Areas of Conservation (SAC), Wales (Natural Resources Wales): new
+- f267f1d11983d686 River flooding, medium likelihood (1 in 200 years), Scotland (SEPA): new
+- f37a921726605439 Australian Marine Parks (Commonwealth waters), with zones: new
+- f4a9ac905085b8bb Registered Historic Landscapes, Wales (Cadw): new
+- f4cbbfd5efdb9163 Inventory of Historic Battlefields, Scotland (Historic Environment Scotland): new
+- f682edebaabd1b8b Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland (NatureScot): new
+- f70f5adfc354d387 Wind Farms (Polygons): new
+- f7e8eea9a381b07e Green Belt, Scotland (councils' green belts, via the Spatial Hub): new
+- f88428f3ab779e89 Historic Buildings Record incl. Listed Buildings, Northern Ireland (DfC Historic Environment Division): new
+- f89a739e0de5befe IUCN Important Marine Mammal Areas: new
+- fc67624f3bd09663 Ramsar sites (wetlands of international importance), England (Natural England): new
+- fc9f45c1e7d37e4e Natuurnetwerk Nederland (NNN), national, from the provinces (Interprovinciaal Overleg, via PDOK): new
+- ff22b0891119a0ce Addressable units with their use (BAG verblijfsobjecten), Netherlands (Kadaster): new
