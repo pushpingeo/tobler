@@ -5,7 +5,7 @@
 // features back in the whole file's order, so every question it asks of them has the same answer as before.
 // The whole files stay: they're the source here, and whole-world questions (a country by name, the fallback map)
 // read them.
-//   node scripts/build-ref-packs.mjs          (rewrites data/ref/packs/)
+//   node scripts/build-ref-packs.mjs          (rewrites data/ref/packs/, the places-names packs included)
 //   node scripts/build-ref-packs.mjs --check  (exits 1 if the packs don't match the whole files; in npm test)
 // Grouping: a feature whose box spans more than BIG degrees has a pack of its own (Russia, Canada, Alaska across the
 // date line); the rest are grouped by the cell holding their box's centre. Pack files are named by a hash
@@ -51,12 +51,42 @@ function build(layer) {
   return { index: JSON.stringify(index), packs };
 }
 
+// The world's places by name (H22, 15 Dec): find_place looks for an exact name (gazetteer.js searchNaturalEarth) and
+// loaded the whole 447 KB places.json for it. Packs by the first letter of the lower-cased name (the key
+// placesNamed() works out from a term, js/reference.js), each holding whole rows in the file's order with their row
+// numbers, so the population sort ties as before. A name with no letter (empty) is in no pack: it never matched.
+export const nameKey = (s) => Array.from(String(s).toLowerCase())[0];
+export function packNames(whole) {
+  const groups = new Map();
+  const at = Object.fromEntries(whole.fields.map((f, i) => [f, i]));
+  whole.rows.forEach((r, i) => {
+    const name = r[at.name];
+    if (!name) return;
+    const k = nameKey(name);
+    if (!groups.has(k)) groups.set(k, { i: [], rows: [] });
+    groups.get(k).i.push(i); groups.get(k).rows.push(r);
+  });
+  const packs = [...groups.entries()].sort((a, b) => a[1].i[0] - b[1].i[0]).map(([key, g]) => {
+    const text = JSON.stringify({ fields: whole.fields, i: g.i, rows: g.rows });
+    return { key, f: `p-${createHash("sha1").update(text).digest("hex").slice(0, 10)}`, n: g.i.length, text };
+  });
+  return { count: whole.rows.length, packs };
+}
+function buildNames() {
+  const src = readFileSync(join(root, "data/ref/places.json"), "utf8");
+  const { count, packs } = packNames(JSON.parse(src));
+  const index = { about: "The world's places by the first letter of their lower-cased name (scripts/build-ref-packs.mjs).",
+    layer: "places", source: "data/ref/places.json", source_sha1: createHash("sha1").update(src).digest("hex"), count,
+    packs: packs.map(({ key, f, n }) => ({ key, f, n })) };
+  return { index: JSON.stringify(index), packs };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes("--check");
   let stale = false;
-  for (const layer of PACKED) {
+  for (const layer of [...PACKED, "places-names"]) {
     const dir = join(root, "data/ref/packs", layer);
-    const { index, packs } = build(layer);
+    const { index, packs } = layer === "places-names" ? buildNames() : build(layer);
     if (check) {
       const ok = existsSync(join(dir, "index.json")) && readFileSync(join(dir, "index.json"), "utf8") === index
         && packs.every((p) => existsSync(join(dir, `${p.f}.json`)));

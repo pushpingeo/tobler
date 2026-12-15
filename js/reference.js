@@ -24,7 +24,19 @@ export function createReference(fetchJson) {
     const parts = await Promise.all(ix.packs.filter((p) => boxesMeet(p.bbox, box)).map((p) => pack(layer, p)));
     return gather(ix, parts, (f) => boxesMeet(f.bbox, box));
   };
-  return { get, near, packs, pack, loaded: () => Object.keys(cache) };
+  // The world's places that could have this exact name (H22, 15 Dec): only the pack for its first letter
+  // (scripts/build-ref-packs.mjs packNames), so a name search doesn't load the whole of places.json. The rows come in
+  // the file's order. If the packs can't be read, the whole file, as before.
+  const placesNamed = async (term) => {
+    const k = Array.from(String(term ?? "").toLowerCase().trim())[0];
+    if (k === undefined) return [];
+    try {
+      const ix = await get("packs/places-names/index");
+      const p = ix.packs.find((x) => x.key === k);
+      return p ? await get(`packs/places-names/${p.f}`) : [];
+    } catch { return get("places"); }
+  };
+  return { get, near, packs, pack, placesNamed, loaded: () => Object.keys(cache) };
 }
 // Features from packs, back in the whole file's order (a question that stops at its first match, like countryAt,
 // then answers as it did on the whole file).
@@ -37,7 +49,7 @@ function gather(ix, parts, keep = () => true) {
 
 function prepare(name, j) {
   if (name === "towns/index" || /^packs\/[^/]+\/index$/.test(name)) return j;
-  if (name === "places" || name.startsWith("towns/")) {
+  if (name === "places" || name.startsWith("towns/") || name.startsWith("packs/places-names/")) {
     const ix = Object.fromEntries(j.fields.map((f, i) => [f, i]));
     const country = j.countries ? (r) => j.countries[r[ix.country]] : (r) => r[ix.country];
     return j.rows.map((r) => ({ lon: r[ix.lon], lat: r[ix.lat], name: r[ix.name], country: country(r), region: r[ix.region], pop: r[ix.pop], rank: r[ix.rank] }));
