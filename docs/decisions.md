@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~22:20): "undefined within NaN km" was browser-sheet's fixture (Tidy, loose-ends found lines)
+
+The report `browser-sheet` prints (`/tmp/tobler-sheet/report.pdf`) read "undefined" in eight places and "undefined
+within NaN km" for both flood checks: its made-up run had no stage, footprint, scale, reach range, method, flag
+relevance, or check `answer`/`reach_km`, which every current record has (`test/fixtures/golden/screen.json`). The
+report wasn't wrong for a real run, but the check couldn't have seen it if it were. The fixture is now record-shaped
+(those fields, the flood checks as counts by band) and the check asserts the report and the busy run's report print no
+"undefined" or "NaN"; the page-1 band check allows the flood line beside the schools. All four PDFs read with no hole;
+71 checks pass; page 1 looked at. Not done: a guard in `js/reportpage.js` for share links from before these fields
+existed (stage, relevance); an old link may still print "undefined" (small items). Changes no answer.
+
 ## 15 Dec 2026 (~21:50): H22, find_place reads one name pack, not all of places.json (Tidy)
 
 `find_place`'s Natural Earth search (`searchNaturalEarth`, an exact lower-cased name) loaded the whole of

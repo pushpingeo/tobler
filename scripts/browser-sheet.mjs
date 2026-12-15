@@ -45,12 +45,22 @@ const record = { type: "FeatureCollection", features: [site,
   evid({ type: "LineString", coordinates: [[-1.24, 51.67], [-1.22, 51.64]] }, { fid: "h", name: "Power line (132 kV)", theme: "material-assets", dataset: OSM("power lines"), publisher: "OpenStreetMap contributors", licence: "ODbL 1.0", distance_km: 0.3 }),
   evid({ type: "Point", coordinates: [-1.221, 51.659] }, { fid: "i", name: "Substation", theme: "material-assets", dataset: OSM("substations"), publisher: "OpenStreetMap contributors", licence: "ODbL 1.0", distance_km: 0.7 })],
   tobler_run: { id: "run-browser", skill: { name: "ntr-screening", version: "0.9" }, finished_at: "2026-11-28T12:00:00Z", release: "preview 2026-12-14 a1b2c3d",
-    site: { name: "Culham", asset_label: "battery storage", area_km2: 0.2 }, presentation_crs: pc,
-    reach: { furthest_km: 5, ladder: [0.1, 0.25, 0.5, 1, 2, 5] }, checked: [],
-    flags: [{ id: "F-01", risk: "Flood zones 2 and 3 about 500 m north of the site", fids: ["e", "f"], evidence: [] },
-      { id: "F-02", risk: "Two schools within 600 m", fids: ["c", "d"], evidence: [] },
-      { id: "F-03", risk: "A415 and a 132 kV line beside the site", fids: ["g", "h"], evidence: [] }],
-    checks: [{ id: "flood-zones", topic: "water", label: "Flood zones (rivers and sea)", state: "found", source: { atlas_id: "flood1", dataset: FLOOD, publisher: "Environment Agency" } }] } };
+    // Shaped like a real record (golden/screen.json), so the report prints what it prints for one (15 Dec, Tidy: the
+    // fixture had no stage, scale, method, relevance or check answers, and the report printed "undefined").
+    site: { name: "Culham", asset_label: "battery storage", area_km2: 0.2, stage: "greenfield (assumed)", footprint: "measured from the site's edge",
+      summary: "0.2 km², in United Kingdom, 80 km from the coast, nearest town Abingdon, 3 km" }, presentation_crs: pc,
+    reach: { scale: "local", scale_why: "battery storage: noise, fire and access close by", furthest_km: 5, ladder: [0.1, 0.25, 0.5, 1, 2, 5],
+      range: "500 m to 5 km, by check", changes: [], set_by: "default" }, checks_scale: "local", checked: [],
+    method: "Distances along geodesics on the WGS 84 ellipsoid from WGS84 coordinates, measured from the footprint edge (0 = on site).",
+    flags: [{ id: "F-01", risk: "Flood zones 2 and 3 about 500 m north of the site", fids: ["e", "f"], evidence: [],
+        relevance: { check: "flood-zones", label: "Flood zones (rivers and sea)", distance_km: 0.5, relation: "outside", reach_km: 1, must: true, nearest_name: FLOOD, class: "nearby" } },
+      { id: "F-02", risk: "Two schools within 600 m", fids: ["c", "d"], evidence: [],
+        relevance: { check: "community.schools", label: "Schools and nurseries", distance_km: 0.4, relation: "outside", reach_km: 1, must: false, nearest_name: "A school", class: "nearby" } },
+      { id: "F-03", risk: "A415 and a 132 kV line beside the site", fids: ["g", "h"], evidence: [],
+        relevance: { check: "material.power-lines", label: "Overhead power lines", distance_km: 0, relation: "crosses", reach_km: 0.5, must: false, nearest_name: "Power line (132 kV)", class: "on_site" } }],
+    checks: [{ id: "flood-zones", topic: "water", label: "Flood zones (rivers and sea)", state: "found", answer: "count_by_band", count: 2, reach_km: 1,
+      bands: [{ from_km: 0, to_km: 0.1, label: "0–100 m", count: 0 }, { from_km: 0.1, to_km: 0.25, label: "100–250 m", count: 0 }, { from_km: 0.25, to_km: 0.5, label: "250–500 m", count: 0 }, { from_km: 0.5, to_km: 1, label: "500 m–1 km", count: 2 }],
+      nearest: { name: FLOOD, distance_km: 0.5, relation: "outside" }, source: { atlas_id: "flood1", dataset: FLOOD, publisher: "Environment Agency" } }] } };
 const code = await encodeRun(record);
 // The same run as the app keeps it: 40 more listed buildings no finding cites, and a finding that cites a check's
 // result (surface water flooding), whose shapes no finding cites by id. Its link carries only the cited shapes.
@@ -63,8 +73,11 @@ const fullRecord = { ...record, features: [...record.features,
   // The land itself (9 Dec 20:13): a farmland grade covering the site, no land-use flag; its theme still gets a map.
   evid(sq(-1.245, 51.648, -1.225, 51.660).geometry, { fid: "alc", name: ALC, theme: "land-use", dataset: ALC, publisher: "Natural England", licence: "Open Government Licence v3.0", distance_km: 0, relation: "covers", class: "Grade 3" })],
   tobler_run: { ...record.tobler_run, started_at: "2026-11-28T11:59:00Z", data_gaps: [], assessments: [],
-    flags: [...record.tobler_run.flags.map((f, i) => ({ ...f, theme: ["water", "community-health", "material-assets"][i] })), { id: "F-04", risk: "Surface water flooding on the site", theme: "water", fids: [], evidence: [{ ref: "surface-water", check: "surface-water", traced: true }] }],
-    checks: [...record.tobler_run.checks, { id: "surface-water", topic: "water", label: "Surface water flooding", state: "found", source: { dataset: SW, publisher: "A publisher" } },
+    flags: [...record.tobler_run.flags.map((f, i) => ({ ...f, theme: ["water", "community-health", "material-assets"][i] })), { id: "F-04", risk: "Surface water flooding on the site", theme: "water", fids: [],
+      relevance: { check: "surface-water", label: "Surface water flooding", distance_km: 0, relation: "within", reach_km: 0.25, must: true, nearest_name: "Surface water flooding", class: "on_site" }, evidence: [{ ref: "surface-water", check: "surface-water", traced: true }] }],
+    checks: [...record.tobler_run.checks, { id: "surface-water", topic: "water", label: "Surface water flooding", state: "found", answer: "count_by_band", count: 2, reach_km: 0.25,
+      bands: [{ label: "on site", count: 1 }, { from_km: 0, to_km: 0.1, label: "0–100 m", count: 1 }, { from_km: 0.1, to_km: 0.25, label: "100–250 m", count: 0 }],
+      nearest: { name: "Surface water flooding", distance_km: 0, relation: "within" }, source: { dataset: SW, publisher: "A publisher" } },
       // For the report's page 1 (step 2d): a count by band, one on the site, a class check, one not checked, one with none.
       { id: "community.schools", topic: "community-health", label: "Schools and nurseries", state: "found", answer: "count_by_band", count: 2, reach_km: 1,
         bands: [{ from_km: 0, to_km: 0.1, label: "0–100 m", count: 0 }, { from_km: 0.1, to_km: 0.25, label: "100–250 m", count: 0 }, { from_km: 0.25, to_km: 0.5, label: "250–500 m", count: 1 }, { from_km: 0.5, to_km: 1, label: "500 m–1 km", count: 1 }],
@@ -311,12 +324,15 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   rep.h2 = rep.h2.filter((h) => h !== "Summary");
   check(rep.h2.slice(0, 3).join("|") === "Findings and distances|On the site|Around the site" && /^Not checked: 1 of \d+ checks$/.test(rep.h2[3]) && rep.h2.includes("Water") && rep.h2.includes("Community and health") && rep.h2.includes("Material assets") && rep.h2.includes("Land use") && rep.h2.indexOf("Land use") < rep.h2.indexOf("Other themes checked") && rep.h2.includes("Maps by theme") && rep.h2.indexOf("Maps by theme") < rep.h2.indexOf("Water") && rep.h2.includes("Other themes checked") && rep.h2.includes("Appendix: sources and licences"),
     `${label}: page 1 (on the site, around, not checked), then topic pages, other topics and the sources appendix (${rep.h2.join(" | ")})`);
-  check(/Overhead power lines: 1 on or crossing the site, among them Power line/.test(rep.on) && /Farmland grade: Grade 3 \(all of it\)/.test(rep.on) && /250–500 mSchools and nurseries: 1, nearest A school at 400 m/.test(rep.around) && /500 m–1 kmSchools and nurseries: 1/.test(rep.around) && /Peat and carbon-rich soils: not in Tobler's data yet/.test(rep.nc),
+  check(/Overhead power lines: 1 on or crossing the site, among them Power line/.test(rep.on) && /Farmland grade: Grade 3 \(all of it\)/.test(rep.on) && /250–500 mSchools and nurseries: 1, nearest A school at 400 m/.test(rep.around) && /500 m–1 km(?:(?!Each check).)*Schools and nurseries: 1/.test(rep.around) && /500 m–1 kmFlood zones \(rivers and sea\): 2, nearest/.test(rep.around) && /Peat and carbon-rich soils: not in Tobler's data yet/.test(rep.nc),
     `${label}: page 1's lines come from the checks (${rep.on.slice(0, 80)} | ${rep.around.slice(0, 90)} | ${rep.nc.slice(0, 60)})`);
   // Page 1's key: topic headings with their finding numbers; the layers stay on the topic pages (Rob, 29 Nov).
   check(/Water: F-01/.test(rep.keys[0]) && !/Surface water flooding, Flood zones|Flood zones \(rivers and sea\), Surface/.test(rep.keys[0]) && /Water: .*Flood zones/.test(rep.keys.slice(1).join("|")),
     `${label}: page 1's key lists topics with their finding numbers; layer names are on the topic pages (${rep.keys[0].slice(0, 160)})`);
   check(/The site/.test(rep.keys[0]) && rep.keys.every((k) => k.length > 0) && !rep.wide, `${label}: each map has its key from what draws; the page isn't wider than the screen (${rep.keys[0].slice(0, 80)})`);
+  // Nothing in the report reads "undefined" or "NaN" (15 Dec, Tidy: a fixture missing fields printed both).
+  const holes = await page.evaluate(() => (document.body.innerText.match(/[^\n]{0,40}\b(undefined|NaN)\b[^\n]{0,20}/g) || []).slice(0, 4));
+  check(!holes.length, `${label}: the report prints no "undefined" or "NaN" (${holes.join(" | ") || "none"})`);
   await page.screenshot({ path: `${OUT}/report-${label}.png`, fullPage: true });
   await page.click("#data"); await page.waitForSelector("#pack[open]", { timeout: 5000 });
   const partialShown2 = await page.evaluate(() => !document.getElementById("pack-partial").hidden);
@@ -367,6 +383,8 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
     const busy = await fits();
     const lines = await page.evaluate(() => document.querySelectorAll(".p1-lists ul.tight li").length);
     check(busy.mm <= 267, `${label}: a busy run's page 1 (R21's checks, ${lines} lines after it) still fits its masthead, headline and map on one A4 page (${busy.mm.toFixed(0)} mm of 267; ${busy.all.toFixed(0)} mm with the summary)`);
+    const busyHoles = await page.evaluate(() => (document.body.innerText.match(/[^\n]{0,40}\b(undefined|NaN)\b[^\n]{0,20}/g) || []).slice(0, 4));
+    check(!busyHoles.length, `${label}: the busy run's report prints no "undefined" or "NaN" (${busyHoles.join(" | ") || "none"})`);
     await page.pdf({ path: `${OUT}/report-busy.pdf`, preferCSSPageSize: true, printBackground: true });
     await page.goto(`http://localhost:8000/report.html?u=metric&p=p-test#${slimCode}`);
     await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
