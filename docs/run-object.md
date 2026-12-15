@@ -54,7 +54,7 @@ furthest reach, 0 when inside only), `runLike` (`{ reach }`, for banding), `resu
   `seaJob` (raster values, a promise), `seaVals`, `valuePlans` (`depthPlan`, `elevPlan`, `trafficPlan`, `want…`),
   `valuesRead()`.
 - `answerLayerChecks`: each layer check's answer into `results`.
-- `fetchBroughtIn`: `brought` (the brought-in layers as fetched again).
+- `fetchBroughtIn`: `brought` (the brought-in layers as fetched again; each with `count`, and from `js/statement.js` `broughtRead`: `at_least` and `whole_within_km` for a sample with something in it, `unread` (the query's word and why) for one that isn't a clear none, or `not_checked`).
 - `settleValues`: `seaRes`, `elevation`, `elevSig`.
 
 ## Added by `traceChecks`

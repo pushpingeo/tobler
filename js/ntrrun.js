@@ -1,7 +1,7 @@
 // Sealed NTR runs: a screening runs as its own short agent loop (skill, fixed inputs, read-only data tools,
 // structured result), never inside the conversation. The result is a run record: GeoJSON with provenance, the one
 // source for the card, the map and later exports. No DOM, so the page, the scripts and the tests share it.
-import { nearestOf } from "./statement.js";
+import { nearestOf, analystLine, broughtLine, broughtRead } from "./statement.js";
 import { withCompleteness, positionsOf } from "./query.js";
 import * as turf from "./vendor/turf.js";
 import * as R from "./reference.js";
@@ -739,7 +739,8 @@ export async function fetchBroughtIn(run) {
   const { site, broughtIn, reach, tools, exec, lastOut, now, onEvent } = run;
   // Layers the person brought in after an earlier run: fetched again here, each to the run's reach.
   const brought = [];
-  await Promise.all((run.workflow.broughtIn ? broughtIn : []).map(async (b) => {
+  // What an earlier run read (count, at_least, unread, not_checked) is that run's answer, not this one's.
+  await Promise.all((run.workflow.broughtIn ? broughtIn : []).map(async ({ count, at_least, whole_within_km, unread, not_checked, ...b }) => {
     const id = tools.useDataset({ id: b.atlas_id, title: b.dataset, publisher: b.publisher || "", licence: b.licence_full || b.licence || "", capabilities: ["query"], concepts: [] }, "B");
     const input = { dataset: id, place: site.name, theme: topicOf(b.topic || "context"), within_km: reach, limit: 500 };
     const t0 = Date.now();
@@ -748,7 +749,7 @@ export async function fetchBroughtIn(run) {
       await exec("get_data", { ...input, query: `q:in:${b.atlas_id}` }, { ownReach: true });
       const raw = lastOut.get(id) || {};
       onEvent({ type: "tool", name: "get_data", input, output: raw, ms: Date.now() - t0, baseline: true });
-      brought.push({ ...b, dataset: raw.dataset || b.dataset, checked_at: raw.checked_at || now(), within_km: reach, ...(raw.not_checked ? { not_checked: String(raw.not_checked).split(/(?<=\.)\s/)[0].slice(0, 160) } : { count: raw.within_distance ?? 0 }) });
+      brought.push({ ...b, dataset: raw.dataset || b.dataset, checked_at: raw.checked_at || now(), within_km: reach, ...broughtRead(raw, raw.complete_within_km ?? null) });
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });
       brought.push({ ...b, checked_at: now(), within_km: reach, not_checked: String(e.message || e).slice(0, 160) });
@@ -824,12 +825,7 @@ export function traceChecks(run) {
       const sidesOf = (f) => { const d = f.fid && rowByFid.get(f.fid)?.details; return d?.sides ? { details: { sides: d.sides, ...(d.line_type ? { line_type: d.line_type } : {}) } } : {}; };
       // A network's member is already in the check's line (present, nearest): not listed again (Fable, finished step).
       const counted = (r.features || []).filter((f) => !f.network).map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), ...sidesOf(f), more_parts: f.more_parts, parts_are: f.parts_are }));
-      const parts = (f) => (f.more_parts ? ` (${f.parts_are === "pieces" ? "one line" : "one site"} in ${f.more_parts + 1}${r.capped ? " or more" : ""} ${f.parts_are === "pieces" ? "pieces" : "parts"}; this is the nearest)` : "");
-      const near = r.state === "found" && r.answer === "count_by_band" ? counted.map((f) => `${nameOf(f)}${parts(f)}`).slice(0, 3) : [];
-      // Every source the check used (a UK check may read four nations' layers and JNCC's), titles only.
-      const srcs = (r.sources?.length ? r.sources : r.source ? [r.source] : []).filter((x) => x.dataset);
-      const src = r.answer === "value_at_site" && r.state === "found" ? "" : srcs.length ? ` [${srcs.map((x) => `${x.dataset}${x.state === "not_checked" ? ": not checked" : ""}`).join("; ")}]` : "";
-      baselineLines.push(`- [${r.id}] ${r.label}${r.must ? " (must)" : ""}: ${K.checkLine(r, { nearest: !near.length, caveat: true })}${near.length ? `; nearest ${near.join("; ")}` : ""}${r.partly ? ` (partly: ${r.partly})` : ""}${src}`);
+      baselineLines.push(analystLine(r, { counted, nameOf }));
       if (r.irz) for (const z of r.irz.filter((y) => y.consult)) baselineLines.push(`  - Natural England's wording, ${z.category}: ${z.texts.join(" | ")}`);
     }
   }
@@ -837,8 +833,8 @@ export function traceChecks(run) {
   if (brought.length) {
     baselineLines.push("Brought in by the person after an earlier run (not standard checks; judge them like any evidence, citing their ids):");
     for (const b of brought) {
-      const near = b.not_checked ? [] : evidence.filter((f) => (f.properties.queries || []).includes(`q:in:${b.atlas_id}`)).sort((x, y) => x.properties.distance_km - y.properties.distance_km).slice(0, 3).map((f) => nameOf(f.properties));
-      baselineLines.push(`- ${b.dataset} (${b.publisher || "publisher not stated"}), for ${String(b.for || "").toLowerCase()}: ${b.not_checked ? `not checked (${b.not_checked})` : b.count ? `${b.count} within ${reach} km; nearest ${near.join("; ")}` : `none within ${reach} km`}`);
+      const near = b.not_checked || b.unread ? [] : evidence.filter((f) => (f.properties.queries || []).includes(`q:in:${b.atlas_id}`)).sort((x, y) => x.properties.distance_km - y.properties.distance_km).slice(0, 3).map((f) => ({ label: nameOf(f.properties), distance_km: f.properties.distance_km }));
+      baselineLines.push(broughtLine(b, near));
     }
   }
   const ncLine = K.noCheckLine(catalogue, noCheck);

@@ -194,12 +194,40 @@ await test("I12 a query says whether it's complete: every layer answer carries i
 
 await test("the statement: a check's qualifiers are read only by js/statement.js (and js/checks.js, which sets them)", () => {
   // One writer for a check's answer (the statement step, 8 Dec): any other file reading these fields off a check is
-  // writing words for an answer of its own. "capped" and "partial" also name layer answers' fields, so they're held by
-  // review, not here.
+  // writing words for an answer of its own. "capped", "partial" and "partly" also name layer answers' fields, so they're
+  // held by receiver in the next test.
   const fields = /\.(on_site_unclear|only_partial|none_within_km|bands_imperial|presence|sampled)\b/;
   const allowed = { "js/statement.js": "the writer", "js/checks.js": "sets them" };
   const hits = [...pageCode, ...files.filter((f) => /^mcp\/[^/]+\.mjs$/.test(f))].filter((f) => !allowed[f] && fields.test(read(f)));
   assert.deepEqual(hits, [], `read only through js/statement.js: ${hits.join(", ")}`);
+});
+
+await test("the statement: \"capped\", \"partial\" and \"partly\" are read off a check only where it's named here (H7, 15 Dec)", () => {
+  // The same names are layer answers' fields (a get_data reply, a fetch's meta), so the test above can't hold them by
+  // name alone. Every read (not a write) of one, by receiver, is listed here with why it isn't a check's answer turned
+  // into words of its own; a new reader fails until it's looked at and added, or goes through js/statement.js.
+  const known = {
+    "js/bringin.js a.capped": "an offered layer's reply, in the offer's own line", "js/bringin.js close.capped": "a layer reply",
+    "js/bringin.js close?.capped": "a layer reply", "js/bringin.js got.capped": "a layer reply", "js/bringin.js out.capped": "a layer reply",
+    "js/bringin.js p.capped": "an offered layer's look", "js/datatools.js h.capped": "a fetch's meta", "js/datatools.js h.partly": "a fetch's meta",
+    "js/datatools.js f.partly": "a fetch's meta", "js/gazetteer.js got.capped": "a gazetteer reply", "js/ntrrun.js meta.capped": "a layer answer's meta",
+    "js/ntrrun.js raw.capped": "a get_data reply", "js/osmchecks.js json.capped": "the OSM copy's reply", "js/osmchecks.js meta?.capped": "the OSM copy's meta",
+    "js/query.js m.capped": "a fetch's meta (the query's owner)", "js/query.js m.partial": "a fetch's meta (the query's owner)",
+    "js/query.js out.capped": "a get_data reply (the query's owner)", "js/reach.js ch.capped": "a reach the person asked for, capped at 50 km",
+    "js/ws/servicepanel.js got.capped": "a service reply", "js/configview.js r.partly": "a configuration row (layer and gap both)",
+    "js/developable.js o.partly": "the developable area's own open list", "js/developable.js r.partly": "a budget row: decides the bound, writes no words",
+    "js/workflows/budget.js d.partly": "copies onto a budget row", "js/workflows/budget.js d?.partly": "copies onto a budget row",
+    "js/workflows/budget.js r.partly": "a check's partly text, copied as given onto its budget row", "js/ws/runcard.js row.partly": "a budget row",
+    "js/industry.js r.partly": "decides an outage from a check, writes no words", "js/reportpage.js c.partly": "a report item, already in words from js/checks.js",
+  };
+  const scope = [...pageCode, ...files.filter((f) => /^mcp\/[^/]+\.mjs$/.test(f))].filter((f) => !/^js\/vendor\//.test(f) && !["js/statement.js", "js/checks.js"].includes(f));
+  const RE = /([A-Za-z_]+\??)\.(capped|partial|partly)\b(?!\s*=[^=])/g;
+  const seen = new Set();
+  for (const f of scope) for (const m of read(f).replace(/\/\/.*$/gm, "").matchAll(RE)) seen.add(`${f} ${m[1]}.${m[2]}`);
+  const unknown = [...seen].filter((k) => !known[k]).sort();
+  assert.deepEqual(unknown, [], `read a check's qualifier through js/statement.js, or name why this isn't one: ${unknown.join(", ")}`);
+  const gone = Object.keys(known).filter((k) => !seen.has(k));
+  assert.deepEqual(gone, [], `no longer read; take it off the list: ${gone.join(", ")}`);
 });
 
 await test("I14 one measurer: only js/measure.js measures, on the WGS 84 ellipsoid; no Turf measuring and no Earth radius or degree factor elsewhere", () => {
