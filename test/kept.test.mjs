@@ -1,0 +1,54 @@
+// The kept record (invariant 15, phase 1): what's kept from the atlas, what a refresh logs, and that the catalogue's
+// file covers every bound layer.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { keepOf, diffKept, refreshKept, boundIds } from "../js/kept.js";
+
+const t = async (name, fn) => { try { await fn(); console.log(`ok ${name}`); } catch (e) { console.log(`not ok ${name}`); throw e; } };
+
+const wkpb = { id: "231d99a8a7586e28", title: "Soil Protection Act decisions", publisher: "Kadaster", licence: "CC BY 4.0", open_licence: true,
+  attribution: " Kadaster ", catalogue_page: "https://api.pdok.nl/x?f=html",
+  endpoints: [
+    { protocol: "ogc-api-features", url: "https://api.pdok.nl/x/collections/pb_multipolygon", layer: "nl-wkpb:0",
+      details: { name_field: "grondslag_omschrijving", code_field: "identificatie", class_field: "grondslag_code", query: "grondslag_code=WBA", class_values: ["WBA"], completeness: "partial" } },
+    { protocol: "landing", url: "https://api.pdok.nl/x?f=html", layer: "nl-wkpb:1", details: {} }] };
+
+await t("a kept record holds the service a reader opens, with the record's filter (F102)", () => {
+  const k = keepOf(wkpb, "2026-12-15");
+  assert.equal(k.service.protocol, "ogc-api-features");
+  assert.equal(k.service.url, "https://api.pdok.nl/x/collections/pb_multipolygon");
+  assert.equal(k.service.query, "grondslag_code=WBA");
+  assert.deepEqual(k.fields, { name: "grondslag_omschrijving", code: "identificatie", class: "grondslag_code", class_values: ["WBA"] });
+  assert.equal(k.attribution, "Kadaster");
+  assert.equal(k.completeness, "partial");
+  assert.equal(k.taken, "2026-12-15");
+  assert.equal(keepOf({ id: "x", endpoints: [] }, "2026-12-15").service, null);
+});
+
+await t("a refresh never drops a layer the atlas lost, and logs what changed", () => {
+  const before = { a: keepOf(wkpb, "2026-12-01"), b: keepOf({ ...wkpb, id: "b" }, "2026-12-01") };
+  const answers = new Map([["a", { ...wkpb, licence: "CC BY 4.0 NL" }], ["b", { error: "atlas: dataset not found", not_found: true }]]);
+  const after = refreshKept(before, ["a", "b"], answers, "2026-12-15");
+  assert.equal(after.b.service.url, before.b.service.url, "kept");
+  assert.match(after.b.atlas, /^not found on 2026-12-15/);
+  const d = diffKept(before, after);
+  assert.ok(d.find((x) => x.id === "a").changes.some((c) => /^licence: CC BY 4.0 → CC BY 4.0 NL$/.test(c)));
+  assert.ok(d.find((x) => x.id === "b").changes.some((c) => /^atlas: none → not found/.test(c)));
+});
+
+await t("every atlas id the catalogue binds has a kept record, and each has a service or says why not", () => {
+  const files = [...readdirSync("catalogue/config").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`catalogue/config/${f}`, "utf8"))), JSON.parse(readFileSync("catalogue/anchors.json", "utf8"))];
+  const ids = boundIds(files);
+  assert.ok(ids.length > 150, `${ids.length} bound`);
+  if (!existsSync("catalogue/kept.json")) { console.log("  (catalogue/kept.json not made yet: run keep-records.yml)"); return; }
+  const kept = JSON.parse(readFileSync("catalogue/kept.json", "utf8")).layers;
+  const missing = ids.filter((id) => !kept[id]);
+  assert.deepEqual(missing, [], `bound with no kept record (run keep-records.yml with only=${missing.join(",")})`);
+  for (const id of ids) {
+    const k = kept[id];
+    assert.match(k.taken, /^\d{4}-\d{2}-\d{2}$/, id);
+    assert.ok(k.service ? k.service.url && k.service.protocol : k.atlas || k.title, `${id}: no service and no reason`);
+    // A class filter the atlas only describes, with no query to send, would read every class (F102).
+    if (k.fields?.class_values?.length && k.service && !k.service.query && /ogc|wfs/.test(k.service.protocol)) assert.fail(`${id}: class values but no filter kept`);
+  }
+});

@@ -1,0 +1,79 @@
+// The kept record (invariant 15, "the atlas finds; Tobler keeps", phase 1; design: claude/kept-record-design-2026-12-15.md).
+// For every layer Tobler has chosen, what it needs to read that layer again without the atlas: the publisher's
+// service and layer (with the record's filter), title, publisher, licence and attribution, stored coordinate system,
+// fields, and the date this was taken. Held in catalogue/kept.json, keyed by atlas id, and written only by
+// scripts/keep-records.mjs (a refresh someone chooses to run, logged in catalogue/kept-log.md). A run never asks the
+// atlas about a layer; it reads this. Pure: no network.
+
+import { serviceOf } from "./nativefeatures.js";
+
+// What to keep from a get_dataset answer. taken: the date (YYYY-MM-DD) the record was read.
+export function keepOf(d, taken) {
+  if (!d || !d.id) return null;
+  const svc = serviceOf(d);
+  // The endpoint serviceOf chose, for the details only it carries (fields, the filter, completeness).
+  const ep = svc ? (d.endpoints || []).find((e) => e.protocol === svc.protocol && e.url === svc.url) : null;
+  const det = ep?.details || {};
+  const fields = Object.fromEntries([["name", det.name_field], ["code", det.code_field], ["class", det.class_field], ["date", det.date_field]].filter(([, v]) => v));
+  if (Array.isArray(det.class_values) && det.class_values.length) fields.class_values = det.class_values;
+  const opt = (k, v) => (v == null || v === "" ? {} : { [k]: v });
+  return {
+    ...(svc ? { service: { protocol: svc.protocol, url: svc.url, layer: svc.layer ?? "", ...opt("query", det.query) } } : { service: null }),
+    title: d.title || "",
+    publisher: d.publisher || "",
+    licence: d.licence ?? null,
+    ...opt("licence_note", d.licence_note),
+    ...(typeof d.open_licence === "boolean" ? { open_licence: d.open_licence } : {}),
+    ...opt("attribution", d.attribution ? String(d.attribution).trim() : null),
+    ...opt("terms", d.terms),
+    ...opt("stored_crs", svc?.native_crs),
+    ...(Object.keys(fields).length ? { fields } : {}),
+    ...opt("completeness", det.completeness),
+    ...opt("catalogue_page", d.catalogue_page),
+    taken,
+    taken_from: "get_dataset",
+  };
+}
+
+// What a refresh changed, per layer, for the log: [{ id, title, changes: ["licence: A → B", …] }].
+const SHOWN = ["service", "title", "publisher", "licence", "licence_note", "open_licence", "attribution", "terms", "stored_crs", "fields", "completeness", "catalogue_page", "atlas"];
+const show = (v) => (v == null ? "none" : typeof v === "object" ? JSON.stringify(v) : String(v));
+export function diffKept(before = {}, after = {}) {
+  const out = [];
+  for (const id of [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()) {
+    const a = before[id], b = after[id];
+    if (!a) { out.push({ id, title: b.title, changes: ["new"] }); continue; }
+    if (!b) { out.push({ id, title: a.title, changes: ["no longer bound"] }); continue; }
+    const changes = SHOWN.filter((k) => show(a[k]) !== show(b[k])).map((k) => `${k}: ${show(a[k])} → ${show(b[k])}`);
+    if (changes.length) out.push({ id, title: b.title, changes });
+  }
+  return out;
+}
+
+// One refresh: the new file from the old one and the atlas's answers. answers: Map(id → dataset | { error }).
+// A record the atlas no longer knows keeps its old entry, marked; it's never dropped by a refresh.
+export function refreshKept(before = {}, ids = [], answers = new Map(), taken) {
+  const after = {};
+  for (const id of [...ids].sort()) {
+    const got = answers.get(id);
+    const kept = got && !got.error ? keepOf(got, taken) : null;
+    if (kept) after[id] = kept;
+    else if (before[id]) after[id] = { ...before[id], atlas: `${got?.not_found ? "not found" : "not read"} on ${taken}${got?.error ? ` (${String(got.error).slice(0, 120)})` : ""}` };
+    else after[id] = { service: null, title: "", publisher: "", licence: null, taken, taken_from: "get_dataset", atlas: `not read on ${taken}${got?.error ? ` (${String(got.error).slice(0, 120)})` : ""}` };
+  }
+  return after;
+}
+
+// Every atlas id the catalogue binds: walk the config files and anchors for atlas_id values.
+export function boundIds(files = []) {
+  const ids = new Set();
+  const walk = (v) => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { if (k === "atlas_id" && typeof x === "string" && x) ids.add(x); else walk(x); }
+  };
+  files.forEach(walk);
+  return [...ids].sort();
+}
+
+// The kept record for one layer, from what the host loaded (catalogue/kept.json), or null.
+export const keptFor = (kept, id) => (kept && id && kept[id]) || null;

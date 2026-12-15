@@ -1,0 +1,46 @@
+// Refresh the kept records (invariant 15, phase 1): get_dataset for every atlas id the catalogue binds, written to
+// catalogue/kept.json, with what changed added to catalogue/kept-log.md. Run only on purpose (keep-records.yml, by
+// hand, on a branch); the branch is merged by a person, which is the "deliberate, logged step". Never run by a run.
+// Usage: node scripts/keep-records.mjs [--only id,id] [--date YYYY-MM-DD]
+import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
+import { atlasCall } from "./atlas-client.mjs";
+import { boundIds, refreshKept, diffKept } from "../js/kept.js";
+
+const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
+const taken = arg("--date") || new Date().toISOString().slice(0, 10);
+const only = arg("--only") ? new Set(arg("--only").split(",").map((s) => s.trim()).filter(Boolean)) : null;
+const json = (p) => JSON.parse(readFileSync(p, "utf8"));
+const KEPT = "catalogue/kept.json", LOG = "catalogue/kept-log.md";
+
+const files = [...readdirSync("catalogue/config").filter((f) => f.endsWith(".json")).map((f) => json(`catalogue/config/${f}`)), json("catalogue/anchors.json")];
+const ids = boundIds(files);
+const before = existsSync(KEPT) ? json(KEPT).layers || {} : {};
+const ask = only ? ids.filter((id) => only.has(id)) : ids;
+
+const answers = new Map();
+let i = 0;
+const worker = async () => {
+  while (i < ask.length) {
+    const id = ask[i++];
+    for (let t = 0; t < 2; t++) {
+      try { answers.set(id, await atlasCall("get_dataset", { id }, { timeoutMs: 30000 })); break; }
+      catch (e) { answers.set(id, { error: e.message, not_found: /not found|unknown dataset|no such/i.test(e.message) }); }
+    }
+  }
+};
+await Promise.all(Array.from({ length: 6 }, worker));
+
+// With --only, the layers not asked keep their entries as they are.
+const fresh = refreshKept(before, ask, answers, taken);
+const after = Object.fromEntries(ids.map((id) => [id, fresh[id] || before[id] || refreshKept({}, [id], new Map(), taken)[id]]));
+writeFileSync(KEPT, `${JSON.stringify({ about: "What Tobler keeps for each layer it binds (invariant 15). Written by scripts/keep-records.mjs only; see catalogue/kept-log.md.", taken, layers: after }, null, 1)}\n`);
+
+const changes = diffKept(before, after);
+const unread = Object.entries(after).filter(([, k]) => k.atlas).map(([id, k]) => `- ${id} ${k.title || ""}: ${k.atlas}`);
+const head = existsSync(LOG) ? readFileSync(LOG, "utf8") : "# Kept records: refresh log\n\nEach refresh of `catalogue/kept.json` (scripts/keep-records.mjs), newest first: what changed, per layer. A licence\nchange on a layer whose binding carries a person's decision (`licence_note`) means that decision is read again.\n";
+const [title, ...rest] = head.split(/\n(?=## )/);
+const section = [`## ${taken}: ${ask.length} asked, ${changes.length} changed, ${unread.length} not read`, "",
+  ...(changes.length ? changes.map((c) => `- ${c.id} ${c.title}: ${c.changes.join("; ")}`) : ["No changes."]),
+  ...(unread.length ? ["", "Not read from the atlas this time (old entry kept where there was one):", ...unread] : []), ""].join("\n");
+writeFileSync(LOG, [title.trimEnd() + "\n", section, ...rest].join("\n"));
+console.log(`${ids.length} bound, ${ask.length} asked, ${changes.length} changed, ${unread.length} not read`);

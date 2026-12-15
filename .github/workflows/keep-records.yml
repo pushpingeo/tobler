@@ -1,0 +1,32 @@
+name: Keep records
+# Invariant 15, phase 1 (Rob, 15 Dec): refresh catalogue/kept.json from the atlas's get_dataset for every bound layer,
+# log what changed in catalogue/kept-log.md, and commit both to the branch it ran on. By hand only, on a branch, never
+# on a schedule (Rob, 15 Dec 21:10: refreshes happen only when someone runs one); a person merges it. No Anthropic cost.
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'Comma-separated atlas ids (empty: all)', required: false, default: '' }
+permissions:
+  contents: write
+concurrency: keep-records-${{ github.ref }}
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse main
+        if: github.ref == 'refs/heads/main'
+        run: echo "Run this on a branch; a person merges the refresh." && exit 1
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/keep-records.mjs ${{ inputs.only != '' && format('--only {0}', inputs.only) || '' }}
+        env: { ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}" }
+      - name: Commit the kept records
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalogue/kept.json catalogue/kept-log.md
+          git diff --cached --quiet || git commit -m "Kept records refreshed from the atlas (keep-records.yml)"
+          git pull --rebase && git push
