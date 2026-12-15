@@ -2666,6 +2666,20 @@
    "taken": "2026-12-15",
    "taken_from": "get_dataset"
   },
+  "9760b5061ea298eb": {
+   "service": {
+    "protocol": "wfs",
+    "url": "https://geo.vliz.be/geoserver/MarineRegions/wfs",
+    "layer": "MarineRegions:eez_boundaries"
+   },
+   "title": "Maritime Boundaries (v12, world, 2023)",
+   "publisher": "Flanders Marine Institute (VLIZ) - Marine Regions",
+   "licence": "Please contact VLIZ if you want to use a layer",
+   "open_licence": false,
+   "stored_crs": 4326,
+   "taken": "2026-12-15",
+   "taken_from": "get_dataset"
+  },
   "9772d2ee6febccbe": {
    "service": {
     "protocol": "wfs",
