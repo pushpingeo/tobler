@@ -4,6 +4,77 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~20:00): closed loose ends, moved out of `claude/loose-ends.md` (Tidy; Rob asked)
+
+Everything struck through in the loose-ends list, moved here so the list holds only what's open. One line each: the
+id (ids are never reused), what was decided or done, and where the detail is. Most have their own entry below.
+
+**Rob's answers (R).** All 14 Dec unless dated.
+- R1 releases: yes to beta.asktobler.com, two beta Workers, live deploys only from release tags, v1 once gated. Built
+  as H6.
+- R2 dwellings: "nearest dwellings: not checked" now, with the city caveat and the report's "within 50 m" line
+  (`689cabd`); address data (AddressBase, BAG, G-NAF) later, licences first.
+- R3 the consultant's points: (a) the NNN gets its own provincial-policy line (`95ddb00`); (b) source, date and
+  licence in the appendix only; (c) settled by (a), see R24.
+- R4: the CC BY 3.0 record whose service says "All rights reserved" reads unknown (`50263c1`); NOAA stays public
+  domain.
+- R5: per-user limits stay per-IP until accounts; no tester codes.
+- R6: no "ask any atlas dataset" yet; paging or server counts so city sites don't read "at least 500"; minimum
+  accounts before anyone pays. Paging and counts wait in loose-ends P.
+- R7 (12 Dec): the Worker's historic-maps sphere guard stays, an accepted exception to invariant 2 (H12).
+- R8: keep the OS grid reference in the site line and output schemas on MCP tools (both in loose-ends P); drop
+  "confidence: low" on self-defined sites.
+- R9: place calls time out at 4 s; the place eval held (`9ff83e3`).
+- R10: no second question under a place card, written by code (`6a69428`); the run card at half height on a phone
+  (`d023921`); the four panel ideas wait in loose-ends P.
+- R11: PDF drop widths stay 100, 250 and 500 m.
+- R12: deletions done (`aeebcaa`). Rob still deletes `claude/gigs-agent-handover.md` himself (loose-ends T15).
+- R13: "we" on the Claude and ChatGPT page; the classic-GIS figure redrawn (`dbb58ba`).
+- R14: the four data sources and both grids after housekeeping, licences first (loose-ends P).
+- R16: MCP's "other sites" in one line, aged out at 90 days (`ed56409`).
+- R17: heritage's magenta stays.
+- R18: a deleted shape's card folds to one line (`0c8a763`).
+- R19: the analyst's chat tables short, pointing to the map key (tobler-skills `ea197f5`, `04b1a43`).
+- R20: the project instructions' stack line updated by Rob.
+- R21: I15 is its own invariant (14) in `CLAUDE.md` (H12).
+- R22: thinking for the screen's judgement: closed, left as is.
+- R24: R3a settles R3c, nothing to build; the NL national-sites sentence confirmed.
+- R25 (F101): watch `returned_by_service` first, then the atlas ask for a whole-layer count. Watched (nothing seen
+  again); ask written (A8). F101 stays open until the atlas ships it.
+- R26: the beta Workers' config, yes; built (H6 step 2).
+- R27 (15 Dec 18:52): v1 cut. `release.yml` succeeded; tobler tag `v1` on `b567269`; asktobler.com serves v1
+  (checked 19:40).
+- R28 (15 Dec): Rob widened `TOBLER_SKILLS_TOKEN` to read and write; the next release tags tobler-skills too.
+- R29 (15 Dec 19:23): basemap labels in Latin script only, on every screen size (entry above, `e86b1c0`; on main, in
+  the next release).
+
+**Housekeeping (H).**
+- H1 NL, AU and the US labelled experimental (`1cbcd03`).
+- H2 the US config's missing parts, with F94 (`7e40be0`…`a2c99d5`, `ea9ca30`, `5e09fa1`).
+- H3 and H15 `npm test` runs every file and lists every failure (`f55c5c6`). Left in loose-ends: browser checks in CI.
+- H4 invariant 13's tests (`4fbbb69`) and its reach half (`46a54d0`).
+- H5 replaced by H14.
+- H9 curation notes out of the report's sources appendix (`1fa6c9b`).
+- H11 the architect's findings sorted into F91–F93 and H13–H18.
+- H12 the repo docs that drifted (`b4caacc`; invariant 3 `f8e9dca`).
+- H13 golden-record tests.
+- H14 `ntrrun.js` split: moves (`bce7dba`), workflow hooks (`e601a87`), `docs/run-object.md`.
+- H16 bundled page and reference packs (`d54f752`, `cfbb2ff`); left: the fonts (R29, done) and `places.json` (H22).
+- H20 the work from Rob's 14 Dec answers. What's left after housekeeping (R6, R8, R10, R14) is in loose-ends P.
+
+**Faults (F).** F80 who-to-ask lines (`04396ff`); F81 counts and timeout words (`c7277e3`); F82 "within 150 m"
+(`43d9817`, `dfd5be2`); F88 dwellings (R2); F90 country gates built (H19); F91 UTM zones read with their datum; F93
+"on the site" has one owner (`4fbbb69`; the raw-degree "same feature?" tests stay open in loose-ends); F94 US
+critical habitat inland (with H2); F96 the map that didn't move (`3cd3b62`).
+
+**Rob tried (T).** T4 contamination desk study: reasonable for current coverage. T6 Claude Desktop map, trackpad,
+phone popups: fine apart from C27. T7 docs on a phone and in Safari: fine. T10 busy site and report map: fine. T11
+OAuth redirect: became H21. T14 F96 on the live map: lands every time.
+
+**Small items.** C28 freehand on the phone wasn't lost (freehand on the page itself is in `claude/enhancements.md`);
+`browser-web`'s cold first load gets one retry (`7d5cf14`); plain http now redirects to https on both hosts (Rob,
+Always Use HTTPS, 15 Dec; checked 19:40).
+
 ## 15 Dec 2026 (~19:40): the workspace basemap's labels in Latin script only (Rob, 19:23: "Latin only")
 
 - **Why:** the font files left on a slow phone (H16's "after"). Positron writes a name in two lines where the feature
