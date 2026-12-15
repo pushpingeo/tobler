@@ -4,6 +4,26 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~08:10): H16 measured after, on beta (`cfbb2ff`, the same script, place and profiles as before)
+
+| | Before, fast link | After, fast link | Before, slow 4G | After, slow 4G |
+|---|---|---|---|---|
+| Page code running | 1.7 s | 1.2 s | 8.6 s | 5.7 s |
+| Map drawn | 3.6 s | 2.8 s | 27.6 s | 24.9 s |
+| First answer, "Linlithgow Palace" | 9.1 s | 10.7 s | 15.9 s | 14.3 s |
+| Requests to a drawn map | 184 | 70 | 184 | 70 |
+| Tobler's JS (wire) | 122 files, 830 KB | 8 files, 484 KB | same | same |
+| Reference JSON for a first place | 1,061 KB | 258 KB | same | same |
+
+- The answer's time is the model's and varies run to run (one run each).
+- **What's left on a slow phone is the basemap's label fonts:** 30 requests, 1.41 MB, unchanged, about 9 s of the 24.9.
+  A Latin-only or English label style for phones cuts them to 0.1–0.4 MB a view (mock-up shown to Rob, 15 Dec; his
+  call).
+- Of the 258 KB, 169 KB is `places.json`, read whole by `find_place`'s Natural Earth name search (the analyst's
+  place-finding, not `describe`); the packed layers are about 89 KB. A name index for it is a separate job.
+- Served as built: `/js/app-*` with `cache-control: public, max-age=31536000, immutable`; brotli; the deploy's own
+  check passed browser-web at the version's preview address (39 of 39) before promoting.
+
 ## 15 Dec 2026 (~08:00): H16 part B, reference data in packs (Rob's yes 05:54: "B through the gate")
 
 - **Before:** a first place loaded 1.06 MB of reference JSON on the wire (coastline 533 KB, countries 347 KB, places
