@@ -67,7 +67,7 @@ export let ref;
 export function initReference() {
   ref = R.createReference(async (name) => {
     const layer = name.replace(/^packs\/([^/]+)\/.*$/, "$1"); // a pack of a layer reads as the layer (H16)
-    activity(`Loading ${layer === "places" ? "towns and cities" : (REGION_FILES.find((r) => r.layer === layer)?.label || layer)}…`, true);
+    activity(`Loading ${layer === "places" || layer === "places-names" ? "towns and cities" : (REGION_FILES.find((r) => r.layer === layer)?.label || layer)}…`, true);
     const r = await fetch(asset(`data/ref/${name}.json`));
     if (!r.ok) throw new Error(`Couldn't load the ${name} layer (${r.status}).`);
     return r.json();

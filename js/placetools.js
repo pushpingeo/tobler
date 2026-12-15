@@ -709,7 +709,8 @@ export function createPlaceTools(host) {
         if (nom.status === "fulfilled") others.push(...nom.value); else errors.push(`OpenStreetMap search for "${q}": ${nom.reason?.message}`);
         if (wd.status === "fulfilled") others.push(...wd.value); else errors.push(`Wikidata search for "${q}": ${wd.reason?.message}`);
       });
-      try { const pl = await host.ref.get("places"); for (const q of names) others.push(...searchNaturalEarth(pl, q)); } catch { /* reference not loaded */ }
+      // Only the pack each name could be in (H22), not the whole of places.json.
+      try { for (const q of names) others.push(...searchNaturalEarth(await host.ref.placesNamed(q), q)); } catch { /* reference not loaded */ }
       // The same feature found under two spellings comes once.
       const seen = new Set();
       const results = [...(atlas?.candidates || []), ...anchors, ...others].filter((c) => {

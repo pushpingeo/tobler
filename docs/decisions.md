@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 15 Dec 2026 (~21:50): H22, find_place reads one name pack, not all of places.json (Tidy)
+
+`find_place`'s Natural Earth search (`searchNaturalEarth`, an exact lower-cased name) loaded the whole of
+`data/ref/places.json` (447 KB now, not the 169 KB the note said) on a page's first search; a local site never needs
+it otherwise (that reads the towns cells). `scripts/build-ref-packs.mjs` now also writes `data/ref/packs/places-names/`:
+44 packs by the first letter of the lower-cased name (largest 49 KB, for S), whole rows in the file's order with their
+row numbers, and `--check` (in `npm test`) keeps them current. `createReference` has `placesNamed(term)`: the index and
+one pack, falling back to the whole file if the packs can't be read. Considered a single names file with row numbers
+(about 150 KB, still loaded whole) and two-letter keys (more files for little gain). `test/refpacks.test.mjs`: every
+name in the file, upper-cased, padded, cut short and lengthened (35,389 terms) finds exactly what the whole-file search
+finds, reading no `places.json`; each named row is in one pack once; a failed pack read falls back. `places.json`
+stays (wide areas list the places inside them). The page's activity line says "towns and cities" for the packs too.
+`npm test`, `browser-placesearch`, `browser-choice`, `browser-showarea` pass; place eval below. Changes no answer.
+
 ## 15 Dec 2026 (~21:25): the NSTA blocks anchor is back; issue #1 closed (Tidy, loose-ends small items)
 
 The atlas knows `b7511d28c5973e49` again (atlas-probe run 49643653307): same title, publisher, service address, and

@@ -9,7 +9,8 @@ import * as turf from "../js/vendor/turf.js";
 import * as R from "../js/reference.js";
 import { regionsNear } from "../js/ukareas.js";
 import { nearestBoundaries } from "../js/boundaries.js";
-import { packLayer } from "../scripts/build-ref-packs.mjs";
+import { packLayer, packNames } from "../scripts/build-ref-packs.mjs";
+import { searchNaturalEarth } from "../js/gazetteer.js";
 
 const read = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
 const fetched = [];
@@ -91,4 +92,28 @@ for (const layer of ["countries", "coastline", "us-areas"]) {
   const ids = packs.flatMap((p) => JSON.parse(p.text).i).sort((a, b) => a - b);
   assert.deepEqual(ids, src.features.map((f, i) => (f?.geometry?.coordinates ? i : -1)).filter((i) => i >= 0), `${layer}: each shape once`);
 }
+// The world's places by name (H22): every name in the file, upper-cased, padded, cut short and lengthened, finds the
+// same places through placesNamed() as by searching the whole file, and reads one small pack, never places.json.
+const allPlaces = await whole.get("places");
+const terms = new Set([" ", "", "zzzz no such place", "123"]);
+for (const p of allPlaces) if (p.name) for (const t of [p.name, p.name.toUpperCase(), `  ${p.name} `, p.name.slice(0, -1), `${p.name}x`]) terms.add(t);
+fetched.length = 0;
+const byName = R.createReference(async (name) => files(name));
+let found = 0;
+for (const t of terms) {
+  const a = searchNaturalEarth(await byName.placesNamed(t), t), b = searchNaturalEarth(allPlaces, t);
+  assert.deepEqual(a, b, `places named "${t}"`);
+  found += a.length;
+}
+assert.ok(!fetched.includes("places"), "a name search reads packs, not places.json");
+{
+  const src = read("data/ref/places.json");
+  const ids = packNames(src).packs.flatMap((p) => JSON.parse(p.text).i).sort((a, b) => a - b);
+  assert.deepEqual(ids, src.rows.map((r, i) => (r[src.fields.indexOf("name")] ? i : -1)).filter((i) => i >= 0), "places: each named row once");
+}
+// A failed pack read falls back to the whole file.
+const broken = R.createReference(async (name) => { if (name.startsWith("packs/places-names")) throw new Error("offline"); return read(`data/ref/${name}.json`); });
+assert.deepEqual(searchNaturalEarth(await broken.placesNamed("Linlithgow"), "Linlithgow"), searchNaturalEarth(allPlaces, "Linlithgow"));
+console.log(`places by name: ${terms.size} terms, ${found} places found, same as the whole file`);
+
 console.log(`reference packs: ${n} points, ${shapes.length} shapes, same answers as the whole files`);
