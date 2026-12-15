@@ -21,6 +21,25 @@ stays (wide areas list the places inside them). The page's activity line says "t
 further (CBG Expansion: the model marked mine and port this time and the port was scored); Natural Earth answered in
 neither run, so it shows the route still works, not the names (the test does that). Changes no answer.
 
+## 15 Dec 2026 (~22:10): invariant 15, phase 1 built on branch `kept-records` (main chat; Rob's yes 21:25)
+- **`catalogue/kept.json`**, from `scripts/keep-records.mjs` in `keep-records.yml` (by hand, on a branch, refuses
+  main; Rob 21:10: refreshes only when someone runs one), logged in `catalogue/kept-log.md`. 208 layers: the 207 the
+  catalogue binds and the boundaries tool's maritime boundaries. 4 have no feature service (surface water, AHN, two GA
+  DEMs, as the proxy probe found); 14 are the atlas's own copies (`atlas_copy`, phase 3). The publisher's layer only:
+  the atlas's endpoint names ("slug:0") aren't kept. The record's filter is kept (`service.query`, F102); the atlas
+  applies a record filter only to OGC API Features today, so that is the one there is.
+- **A run reads a kept layer's stored CRS from the file** (`js/nativefeatures.js` `storedDefinition`), the same value
+  `get_dataset` gave, so the tolerance sent is the same. A layer not kept (being found) is still looked up, and what
+  came back is taken; a layer brought in keeps that record on its `brought_in` entry and a re-run reads it.
+- **The record's `layers` table** (service, stored CRS, attribution, catalogue page, date taken) travels in the share
+  link (Rob: in full); the report's attributions and the data pack's services read it, and ask the atlas only for a run
+  from before it (the pack says it looked today). Not the licence: runs keep reading the binding's (below).
+- Tests: `kept.test.mjs`; I16 in `invariants.test.mjs` (where `get_dataset` may appear) and in
+  `nativefeatures.test.mjs` (a kept layer: no lookup, same tolerance and positions, the same with `get_dataset` down).
+- **Not done, back to Rob:** the bindings cut to people's decisions. 123 of 200 binding licences differ from what the
+  atlas says now (e.g. "US federal government work: public domain" where the atlas has "unknown"), so the binding's
+  licence is a reviewed judgement, not a copy, and moving runs to the atlas's would change licence classes.
+
 ## 15 Dec 2026 (~21:15): F102 closed, not a fault; SNES 503 asked of the atlas (main chat)
 - **NL Soil Protection Act (`231d99a8a7586e28`).** The atlas record reads PDOK's WKPB layer filtered to
   `grondslag_code=WBA` (serious contamination decisions). The proxy probe (`scripts/probe-direct.mjs`) asked the
