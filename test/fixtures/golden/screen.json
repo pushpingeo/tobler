@@ -280,6 +280,7 @@
      "why": "Tobler's coordinate tables or the EPSG registry aren't connected here, so the layer wasn't read in its own coordinates.",
      "simplified": "as the atlas simplifies WGS 84 reads (a thousandth of the box's width)"
     },
+    "read_by": "atlas",
     "check": "context.boundaries",
     "query": "q:boundaries:9760b5061ea298eb"
    },

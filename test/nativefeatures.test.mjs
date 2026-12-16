@@ -253,15 +253,15 @@ await test("invariant 15, phase 2: Tobler's own reader gives the same features a
   assert.ok(asked.some((u) => /outSR=27700&f=json&maxAllowableOffset=/.test(u)), "natively, with the tolerance in the stored CRS's units");
   assert.equal(own.geodesy.status, viaAtlas.geodesy.status);
   assert.deepEqual(own.features.map((f) => f.geometry.coordinates), viaAtlas.features.map((f) => f.geometry.coordinates), "the same positions by either route");
-  // The publisher fails: asked once through the atlas, and the record says why (Rob, 16 Dec: until phase 4).
+  // The publisher fails: never asked through the atlas (phase 4, Rob 16 Dec 22:27: no fallback), whatever a host says.
   const down = async () => { throw new Error("ECONNRESET"); };
-  const fell = await fetchLayer({ ...hostOf(), keptLayers: async () => kept, readerMode: "publisher", publisherFetch: down, readerFallback: "atlas" }, atlas.call, args, { site: [at] });
-  assert.match(fell.read_by, /^atlas \(the publisher didn't answer: arcgis-featureserver: ECONNRESET\)$/);
-  assert.equal(fell.features.length, viaAtlas.features.length);
-  await assert.rejects(fetchLayer({ ...hostOf(), keptLayers: async () => kept, readerMode: "publisher", publisherFetch: down, readerFallback: null }, atlas.call, args, { site: [at] }), /ECONNRESET/, "no fallback: not checked, said why");
-  // The atlas's own hosted copy stays on the atlas route until phase 3.
-  const c = await fetchLayer({ ...hostOf(), keptLayers: async () => kept, readerMode: "publisher", publisherFetch: down }, atlas.call, { ...args, id: "copy" }, { site: [at] });
-  assert.equal(c.read_by, "atlas");
+  const n1 = atlas.calls.length;
+  for (const readerFallback of ["atlas", null, undefined]) {
+    await assert.rejects(fetchLayer({ ...hostOf(), keptLayers: async () => kept, readerMode: "publisher", publisherFetch: down, readerFallback }, atlas.call, args, { site: [at] }), /ECONNRESET/, "no fallback: not checked, said why");
+  }
+  // The atlas's own hosted copy with no pin isn't read through the atlas either.
+  await assert.rejects(fetchLayer({ ...hostOf(), keptLayers: async () => kept, readerMode: "publisher", publisherFetch: down }, atlas.call, { ...args, id: "copy" }, { site: [at] }), /hasn't pinned/);
+  assert.equal(atlas.calls.length, n1, "the atlas was never asked");
 });
 
 await test("invariant 15, phase 2: a WFS that answers only 1.0.0 (readers.json hosts) is read natively in 1.0.0 and taken to WGS 84 by Tobler", async () => {
@@ -270,7 +270,7 @@ await test("invariant 15, phase 2: a WFS that answers only 1.0.0 (readers.json h
   const kept = { d: { service: { protocol: "wfs", url: "https://maps.derby.gov.uk/wfs/wfs.exe", layer: "ns:Sites", format: "application/json" }, stored_crs: 27700, taken: "2026-12-16" } };
   const host = { ...hostOf(), keptLayers: async () => kept, readers: { ...readers, default: "publisher" } };
   const r = await routeFor(host, "d");
-  assert.equal(r.by, "publisher"); assert.equal(r.rule.wfs_version, "1.0.0"); assert.equal(r.fallback, true);
+  assert.equal(r.by, "publisher"); assert.equal(r.rule.wfs_version, "1.0.0"); assert.equal(r.fallback, false);
   const asked = [];
   // Derby's answer as seen 16 Dec: British National Grid, named, whatever was asked.
   const body = { type: "FeatureCollection", features: [pt([434360, 339650], { n: "a" })], crs: { type: "name", properties: { name: "EPSG:27700", units: "m" } } };
