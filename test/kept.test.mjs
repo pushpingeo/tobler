@@ -97,3 +97,17 @@ await t("the catalogue's bindings and kept records: Commonwealth Heritage List a
   assert.equal(b.get("aed8fd81aeede592")[0].licence, "CC BY 3.0");
   assert.equal(b.get("b19662f3493ef9a3")[0].licence, "The Crown Estate Public Data Licence (GIS) v1.1");
 });
+
+await t("a kept record holds what Tobler's own reader needs: a WFS's JSON format, GetFeatureInfo's settings (phase 2)", () => {
+  const wfs = keepOf({ id: "w", title: "Derby", endpoints: [{ protocol: "wfs", url: "https://maps.derby.gov.uk/wfs/wfs.exe", layer: "uk-derby:0",
+    details: { type_name: "ns:Sites", output_formats: ["text/xml; subtype=gml/3.1.1", "application/json"], native_crs: "EPSG:27700" } }] }, "2026-12-16");
+  assert.deepEqual(wfs.service, { protocol: "wfs", url: "https://maps.derby.gov.uk/wfs/wfs.exe", layer: "ns:Sites", format: "application/json" });
+  const gml = keepOf({ id: "g", endpoints: [{ protocol: "wfs", url: "https://x/wfs", details: { type_name: "a:b", output_formats: ["GML2"] } }] }, "2026-12-16");
+  assert.equal(gml.service.format, null, "GML only: kept as no format, so the reader leaves it to the atlas");
+  const sw = keepOf({ id: "s", title: "Surface water", endpoints: [
+    { protocol: "api", url: "https://environment.data.gov.uk/spatialdata/rofsw/wms", layer: "uk-ea-sw:0", details: { class_field: "risk_band", class_values: ["High"], completeness: "complete", feature_info: { layer: "rofsw", deg_per_px: 0.0001, max_px: 1500, properties: "risk_band" } } },
+    { protocol: "landing", url: "https://environment.data.gov.uk/dataset/x", details: {} }] }, "2026-12-16");
+  assert.deepEqual(sw.service, { protocol: "wms-feature-info", url: "https://environment.data.gov.uk/spatialdata/rofsw/wms", layer: "rofsw", feature_info: { deg_per_px: 0.0001, max_px: 1500, properties: "risk_band" } });
+  assert.equal(sw.fields.class, "risk_band");
+  assert.equal(sw.completeness, "complete");
+});
