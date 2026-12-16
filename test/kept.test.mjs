@@ -20,7 +20,7 @@ await t("a kept record holds the service a reader opens, with the record's filte
   assert.equal(k.service.url, "https://api.pdok.nl/x/collections/pb_multipolygon");
   assert.equal(k.service.query, "grondslag_code=WBA");
   assert.equal(k.service.layer, "", "the atlas's own endpoint name isn't kept");
-  assert.equal(keepOf({ id: "w", endpoints: [{ protocol: "wfs", url: "https://x/wfs", details: { type_name: "ns:layer" } }] }, "2026-12-15").service.layer, "ns:layer");
+  assert.equal(keepOf({ id: "w", endpoints: [{ protocol: "wfs", url: "https://x/wfs", details: { type_name: "ns:layer", output_formats: ["application/json"] } }] }, "2026-12-15").service.layer, "ns:layer");
   assert.equal(keepOf({ id: "h", endpoints: [{ protocol: "geojson", url: "https://data.asktobler.com/osm/x.json" }] }, "2026-12-15").service.atlas_copy, true);
   assert.deepEqual(k.fields, { name: "grondslag_omschrijving", code: "identificatie", class: "grondslag_code", class_values: ["WBA"] });
   assert.equal(k.attribution, "Kadaster");
@@ -102,12 +102,39 @@ await t("a kept record holds what Tobler's own reader needs: a WFS's JSON format
   const wfs = keepOf({ id: "w", title: "Derby", endpoints: [{ protocol: "wfs", url: "https://maps.derby.gov.uk/wfs/wfs.exe", layer: "uk-derby:0",
     details: { type_name: "ns:Sites", output_formats: ["text/xml; subtype=gml/3.1.1", "application/json"], native_crs: "EPSG:27700" } }] }, "2026-12-16");
   assert.deepEqual(wfs.service, { protocol: "wfs", url: "https://maps.derby.gov.uk/wfs/wfs.exe", layer: "ns:Sites", format: "application/json" });
-  const gml = keepOf({ id: "g", endpoints: [{ protocol: "wfs", url: "https://x/wfs", details: { type_name: "a:b", output_formats: ["GML2"] } }] }, "2026-12-16");
-  assert.equal(gml.service.format, null, "GML only: kept as no format, so the reader leaves it to the atlas");
+  // A WFS that offers GML only is skipped for the next endpoint that answers queries, as the atlas skips it (WA's bush
+  // fire prone areas); one that only draws isn't a reader's.
+  const gml = keepOf({ id: "g", endpoints: [{ protocol: "wfs", url: "https://x/MapServer/WFSServer", capabilities: ["query"], details: { type_name: "a:b", output_formats: ["GML32"] } },
+    { protocol: "arcgis-mapserver", url: "https://x/rest/MapServer/23", layer: "wa:0", capabilities: ["render", "query"], details: { native_crs: "EPSG:7844" } },
+    { protocol: "arcgis-mapserver", url: "https://x/rest/Other/MapServer/0", capabilities: ["render"], details: {} }] }, "2026-12-16");
+  assert.deepEqual(gml.service, { protocol: "arcgis-mapserver", url: "https://x/rest/MapServer/23", layer: "" });
+  assert.equal(gml.stored_crs, 7844);
+  assert.equal(keepOf({ id: "g2", endpoints: [{ protocol: "wfs", url: "https://x/wfs", details: { output_formats: ["GML2"] } }] }, "2026-12-16").service, null);
   const sw = keepOf({ id: "s", title: "Surface water", endpoints: [
     { protocol: "api", url: "https://environment.data.gov.uk/spatialdata/rofsw/wms", layer: "uk-ea-sw:0", details: { class_field: "risk_band", class_values: ["High"], completeness: "complete", feature_info: { layer: "rofsw", deg_per_px: 0.0001, max_px: 1500, properties: "risk_band" } } },
     { protocol: "landing", url: "https://environment.data.gov.uk/dataset/x", details: {} }] }, "2026-12-16");
   assert.deepEqual(sw.service, { protocol: "wms-feature-info", url: "https://environment.data.gov.uk/spatialdata/rofsw/wms", layer: "rofsw", feature_info: { deg_per_px: 0.0001, max_px: 1500, properties: "risk_band" } });
   assert.equal(sw.fields.class, "risk_band");
   assert.equal(sw.completeness, "complete");
+});
+
+await t("a refresh finds each layer by what Tobler kept (lookup_layer), falling back to the atlas id (16 Dec)", async () => {
+  const { resolveLayer, refreshKept } = await import("../js/kept.js");
+  const m = (id, key = id) => ({ dataset_id: id, dataset_key: key });
+  assert.deepEqual(resolveLayer({ status: "current", matches: [m("a"), m("b")] }, "a"), { id: "a", how: "lookup: current", key: "a" });
+  assert.equal(resolveLayer({ status: "current", matches: [m("z")] }, "a").id, "z", "one record, another id: that record");
+  assert.equal(resolveLayer({ status: "current", matches: [m("y"), m("z")] }, "a").id, "a", "several, none ours: the id");
+  const mv = resolveLayer({ status: "moved", moved: { to: { url: "https://s/FeatureServer", layer: 1 }, since: "2026-12-13" }, matches: [m("n")] }, "a");
+  assert.equal(mv.id, "n"); assert.match(mv.note, /moved to https:\/\/s\/FeatureServer layer 1 since 2026-12-13; now n/);
+  const gone = resolveLayer({ status: "gone", gone: { since: "2026-12-13", reason: "layer no longer listed" } }, "a");
+  assert.equal(gone.id, "a"); assert.match(gone.note, /gone since 2026-12-13 \(layer no longer listed\)/);
+  assert.equal(resolveLayer({ status: "not_in_atlas" }, "a").how, "atlas id");
+  assert.equal(resolveLayer({ error: "atlas 500" }, "a").how, "atlas id");
+  // what a refresh keeps: the record read, how it was found, and the id it's under now when that differs
+  const ds = { id: "n", title: "SAC", dataset_key: "k1", first_seen: "2026-11-16", first_seen_basis: "crawl", endpoints: [{ protocol: "arcgis-featureserver", url: "https://s/FeatureServer/1", capabilities: ["query"], details: {} }] };
+  const after = refreshKept({}, ["a"], new Map([["a", { ...ds, resolved: mv }]]), "2026-12-16");
+  assert.equal(after.a.atlas_record, "n");
+  assert.equal(after.a.resolved, "lookup: moved");
+  assert.equal(after.a.dataset_key, "k1");
+  assert.equal(after.a.first_seen, "2026-11-16");
 });

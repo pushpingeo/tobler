@@ -5,7 +5,7 @@
 // --all-licences: list every binding whose licence differs from the atlas's, not only the ones new this refresh.
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { atlasCall } from "./atlas-client.mjs";
-import { boundIds, refreshKept, diffKept, bindingLicences, licenceDifferences } from "../js/kept.js";
+import { boundIds, refreshKept, diffKept, bindingLicences, licenceDifferences, resolveLayer } from "../js/kept.js";
 import { BOUNDARY_SOURCES } from "../js/boundaries.js";
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -25,9 +25,26 @@ let i = 0;
 const worker = async () => {
   while (i < ask.length) {
     const id = ask[i++];
-    for (let t = 0; t < 2; t++) {
-      try { answers.set(id, await atlasCall("get_dataset", { id }, { timeoutMs: 30000 })); break; }
-      catch (e) { answers.set(id, { error: e.message, not_found: /not found|unknown dataset|no such/i.test(e.message) }); }
+    // Found by what Tobler kept (the atlas's lookup_layer, 16 Dec), falling back to the atlas id: a refresh doesn't
+    // depend on the atlas's ids staying the same (its robustness plan, phase 2).
+    const k = before[id];
+    let how = { id, how: "atlas id", note: k?.service?.url ? null : "nothing kept to look up by" };
+    if (k?.service?.url) {
+      let look;
+      try { look = await atlasCall("lookup_layer", { url: k.service.url, ...(k.service.layer ? { layer: k.service.layer } : {}), ...(k.title ? { title: k.title } : {}) }, { timeoutMs: 30000 }); }
+      catch (e) { look = { error: e.message }; }
+      how = resolveLayer(look, id);
+    }
+    const tries = [...new Set([how.id, id])];
+    for (const rid of tries) {
+      let got = null;
+      for (let t = 0; t < 2 && !got; t++) {
+        try { got = await atlasCall("get_dataset", { id: rid }, { timeoutMs: 30000 }); }
+        catch (e) { if (t === 1) got = { error: e.message, not_found: /not found|unknown dataset|no such/i.test(e.message) }; }
+      }
+      const fell = rid !== how.id;
+      answers.set(id, { ...got, resolved: fell ? { id, how: "atlas id", note: `${how.note ? `${how.note}; ` : ""}${how.id} didn't answer` } : how });
+      if (!got.error) break;
     }
   }
 };
@@ -39,6 +56,9 @@ const after = Object.fromEntries(ids.map((id) => [id, fresh[id] || before[id] ||
 writeFileSync(KEPT, `${JSON.stringify({ about: "What Tobler keeps for each layer it binds (invariant 15). Written by scripts/keep-records.mjs only; see catalogue/kept-log.md.", taken, layers: after }, null, 1)}\n`);
 
 const changes = diffKept(before, after);
+// Records the atlas now holds under another id, or says have moved or gone: a person repoints the binding.
+const moved = Object.entries(after).filter(([, k]) => k.atlas_record || /moved|gone/.test(k.resolved_note || "")).map(([id, k]) => `- ${id} ${k.title || ""}: ${k.resolved_note || ""}${k.atlas_record ? ` (read from ${k.atlas_record})` : ""}`);
+const found = Object.values(after).reduce((m, k) => ((m[k.resolved || "not read"] = (m[k.resolved || "not read"] || 0) + 1), m), {});
 const unread = Object.entries(after).filter(([, k]) => k.atlas).map(([id, k]) => `- ${id} ${k.title || ""}: ${k.atlas}`);
 const head = existsSync(LOG) ? readFileSync(LOG, "utf8") : "# Kept records: refresh log\n\nEach refresh of `catalogue/kept.json` (scripts/keep-records.mjs), newest first: what changed, per layer. A licence\nchange on a layer whose binding carries a person's decision (`licence_note`) means that decision is read again.\n";
 // Where the atlas's licence differs from a binding's (Rob, 16 Dec): runs keep reading the binding's wording; the log
@@ -53,6 +73,7 @@ const licSection = [
 const [title, ...rest] = head.split(/\n(?=## )/);
 const section = [`## ${taken}: ${ask.length} asked, ${changes.length} changed, ${unread.length} not read`, "",
   ...(changes.length ? changes.map((c) => `- ${c.id} ${c.title}: ${c.changes.join("; ")}`) : ["No changes."]),
-  ...(unread.length ? ["", "Not read from the atlas this time (old entry kept where there was one):", ...unread] : []), ...licSection, ""].join("\n");
+  ...(unread.length ? ["", "Not read from the atlas this time (old entry kept where there was one):", ...unread] : []), ...licSection,
+  "", `Found by: ${Object.entries(found).map(([k, n]) => `${k} ${n}`).join(", ")}.`, ...(moved.length ? ["Moved, gone or under another id (repoint the binding):", ...moved] : []), ""].join("\n");
 writeFileSync(LOG, [title.trimEnd() + "\n", section, ...rest].join("\n"));
 console.log(`${ids.length} bound, ${ask.length} asked, ${changes.length} changed, ${unread.length} not read; licences: ${lic.fresh.length} new differences, ${lic.standing} standing`);
