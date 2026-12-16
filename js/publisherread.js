@@ -70,8 +70,8 @@ const hasText = (f, t) => Object.values(f.properties || {}).some((x) => typeof x
 // collection's) are read once per reader, i.e. once per page session or MCP process.
 //   kept: the layer's kept record ({ service: { protocol, url, layer, query?, format?, feature_info? }, stored_crs }).
 //   args: { id, bbox: [w, s, e, n] (WGS 84), limit, text?, include_geometry? }.
-//   opts: { native: { accept: [EPSG codes], tol } | false, box: { crs: "EPSG:n", bbox } (the box in the stored CRS, for a
-//          server that reads every box in its own grid: catalogue/readers.json's hosts) }.
+//   opts: { native: { accept: [EPSG codes], tol } | false, wfsVersion: "1.0.0" (a WFS that answers only 1.0.0:
+//          catalogue/readers.json's hosts) }.
 // Throws Error("Couldn't read the publisher's service: …") when nothing could be read, as fetch_features throws.
 export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {} } = {}) {
   const described = new Map();
@@ -85,13 +85,13 @@ export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {}
     return described.get(url);
   };
 
-  async function read(kept, args, { native = false, box = null } = {}) {
+  async function read(kept, args, { native = false, wfsVersion = null } = {}) {
     const svc = kept?.service;
     if (!svc?.url || !READS.includes(svc.protocol)) throw new Error(`Couldn't read the publisher's service: ${svc?.protocol || "no service"} isn't one Tobler's reader opens.`);
     if (!Array.isArray(args?.bbox) || args.bbox.length !== 4) throw new Error("Couldn't read the publisher's service: give a bbox [west, south, east, north].");
     const v = args.bbox.map(Number);
     const limit = Math.min(args.limit || 100, MAX_LIMIT);
-    const ctx = { svc, kept, args, v, limit, box };
+    const ctx = { svc, kept, args, v, limit, wfsVersion };
     if (!native) return once(ctx, false);
     const nat = { accept: acceptSet(native.accept), tol: native.tol ?? null };
     if (nat.tol != null && !(typeof nat.tol === "number" && nat.tol > 0 && isFinite(nat.tol))) throw new Error("native tolerance must be a positive number, in the stored CRS's units");
@@ -218,16 +218,16 @@ export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {}
   }
 
   // WFS GetFeature 1.1.0 in the kept JSON format. Natively: no srsName, so the server answers in its own CRS and names
-  // it (or the kept stored CRS stands, said so). The box in CRS84, or in the stored CRS for a server that reads every
-  // box in its own grid (ctx.box, from catalogue/readers.json).
+  // it (or the kept stored CRS stands, said so). The box in CRS84. A server that answers only 1.0.0 (ctx.wfsVersion,
+  // from catalogue/readers.json) is asked in 1.0.0, whose box is longitude and latitude with no CRS named.
   async function wfs(ctx, nat) {
-    const { svc, kept, args, v, limit, box } = ctx;
+    const { svc, kept, args, v, limit, wfsVersion } = ctx;
     if (!svc.format) throw new Error(svc.format === null ? "the WFS offers GML only" : "the kept record has no output format (refresh it)");
     const head = `${svc.url}${sep(svc.url)}service=WFS&request=GetFeature&typeName=${encodeURIComponent(svc.layer)}&outputFormat=${encodeURIComponent(svc.format)}&maxFeatures=${limit}`;
     const [x0, y0, x1, y1] = box6(v);
-    const bboxParam = box?.bbox ? `${box.bbox.map((n) => n.toFixed(3)).join(",")},${box.crs.replace(/^EPSG:/, "urn:ogc:def:crs:EPSG::")}` : `${x0},${y0},${x1},${y1},${CRS84}`;
-    const urls = nat ? [`${head}&version=1.1.0&bbox=${bboxParam}`]
-      : [`${head}&version=1.1.0&srsName=${CRS84}&bbox=${x0},${y0},${x1},${y1},${CRS84}`, `${head}&version=1.0.0&srsName=EPSG:4326&bbox=${x0},${y0},${x1},${y1},EPSG:4326`];
+    const v10 = wfsVersion === "1.0.0";
+    const urls = nat ? [v10 ? `${head}&version=1.0.0&bbox=${x0},${y0},${x1},${y1}` : `${head}&version=1.1.0&bbox=${x0},${y0},${x1},${y1},${CRS84}`]
+      : [...(v10 ? [] : [`${head}&version=1.1.0&srsName=${CRS84}&bbox=${x0},${y0},${x1},${y1},${CRS84}`]), `${head}&version=1.0.0&srsName=EPSG:4326&bbox=${x0},${y0},${x1},${y1},EPSG:4326`];
     let gj = null, lastStatus = null;
     const started = Date.now();
     for (const u of urls) {
@@ -251,7 +251,7 @@ export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {}
       if (no) throw new Error(no);
       nativeOut = { native_crs: code, crs_basis: named ? "service-default" : "kept record (the answer names no CRS)", simplified: false,
         ...(nat.tol ? { simplify_note: "native tolerance not applied: WFS can't simplify on the server" } : {}),
-        ...(box?.bbox ? { box_crs: box.crs } : {}) };
+        ...(v10 ? { wfs_version: "1.0.0" } : {}) };
       if (looksNorthEast(feats, v)) { feats = feats.map((f) => ({ ...f, geometry: swapAxes(f.geometry) })); nativeOut.axis_swapped = true; }
     }
     if (args.text) feats = feats.filter((f) => hasText(f, String(args.text).toLowerCase()));

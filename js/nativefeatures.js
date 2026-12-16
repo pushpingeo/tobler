@@ -170,31 +170,15 @@ export async function routeFor(host, id) {
   return { by: "publisher", kept, rule, fallback };
 }
 
-// For a server that reads every box in its own grid (readers.json hosts, box_crs "stored"): the search box in the
-// layer's stored CRS. Projection on that CRS's own datum only (no shift, invariant 1), so the box is grown by the rule's
-// margin to hold the whole search after the datum shift; features outside the search are measured and held to the reach
-// as any others.
-async function storedBoxFor(reader, route, bbox) {
-  const code = route.kept?.stored_crs;
-  if (route.rule?.box_crs !== "stored" || !code || !reader?.ok || !bbox) return null;
-  const def = await reader.definition(code);
-  if (!def?.project || def.kind !== "projected") return null;
-  const [w, s, e, n] = bbox, mx = (w + e) / 2, my = (s + n) / 2;
-  const pts = [[w, s], [mx, s], [e, s], [e, my], [e, n], [mx, n], [w, n], [w, my]].map(def.project);
-  const m = +route.rule.box_margin_m || 0;
-  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-  return { crs: `EPSG:${def.code}`, bbox: [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m] };
-}
-
 // One read by the route: the publisher, or the atlas (by the record's current id where a refresh found it moved).
-function readerCall(host, call, route, reader) {
+function readerCall(host, call, route) {
   const viaAtlas = async (a, why = null) => ({ ...(await call("fetch_features", { ...a, id: route.kept?.atlas_record || a.id })), read_by: why ? `atlas (the publisher didn't answer: ${why})` : "atlas" });
   if (route.by !== "publisher") return (a) => viaAtlas(a);
   return async (a) => {
     const bbox = bboxOfArgs(a);
     try {
       return await publisherReaderFor(host).read(route.kept, { id: a.id, bbox, limit: a.limit, ...(a.text ? { text: a.text } : {}), ...(a.include_geometry === false ? { include_geometry: false } : {}) },
-        { native: a.native ? { accept: a.accept_crs, tol: a.native_tolerance ?? null } : false, box: a.native ? await storedBoxFor(reader, route, bbox) : null });
+        { native: a.native ? { accept: a.accept_crs, tol: a.native_tolerance ?? null } : false, ...(route.rule?.wfs_version ? { wfsVersion: route.rule.wfs_version } : {}) });
     } catch (e) {
       if (!route.fallback) throw e;
       return viaAtlas(a, failureWords(e, 200).replace(/^Couldn't read the publisher's service: /, ""));
@@ -211,7 +195,7 @@ function readerCall(host, call, route, reader) {
 // Throws as call throws (the caller says what that means: "not checked").
 export async function fetchLayer(host, call, args, { site = null, seed = null, near = false } = {}) {
   const reader = readerFor(host);
-  const read = readerCall(host, call, await routeFor(host, args.id), reader);
+  const read = readerCall(host, call, await routeFor(host, args.id));
   if (!reader?.ok) return asServer(await read(args), "Tobler's coordinate tables or the EPSG registry aren't connected here, so the layer wasn't read in its own coordinates.");
   const bbox = bboxOfArgs(args);
   const centre = bbox ? [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2] : [0, 0];
