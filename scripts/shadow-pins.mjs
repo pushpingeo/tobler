@@ -66,6 +66,7 @@ function compareFeatures(a, b) {
     status: [a.geodesy?.status || null, b.geodesy?.status || null], read_by: [a.read_by || null, b.read_by || null], conversion: [a.geodesy?.conversion ?? null, b.geodesy?.conversion ?? null] };
 }
 const timed = (p) => { const t = Date.now(); return p.then((x) => ({ ok: x, ms: Date.now() - t }), (e) => ({ err: String(e.message || e).slice(0, 300), ms: Date.now() - t })); };
+const OK = new Set(["same", "both capped samples", "outside the copy (both)"]);
 const verdictOf = (vs) => (vs.every((v) => v === "same") ? "same" : ["differs", `${sideB} fails`, `${sideA} fails`, "both fail"].find((v) => vs.includes(v)) || vs.find((v) => v !== "same"));
 
 // ---- hosted copies --------------------------------------------------------------------------------------------------
@@ -123,13 +124,18 @@ async function osm() {
       forgetManifests();
       const b = await timed(osmSnapshot({ base: OSM, markets: [market], timeoutMs: 120000, pins: { [market]: pinB } })(kinds, boxOf));
       const box = { market, point: p.name, at: p.at, km, ms: [a.ms, b.ms] };
-      if (a.err || b.err || !a.ok || !b.ok) Object.assign(box, { verdict: a.err && b.err ? "both fail" : a.err || !a.ok ? `${sideA} fails` : `${sideB} fails`, errors: [a.err || (!a.ok ? "outside the copy" : null), b.err || (!b.ok ? "outside the copy" : null)] });
+      if (!a.err && !b.err && !a.ok && !b.ok) Object.assign(box, { verdict: "outside the copy (both)" });
+      else if (a.err || b.err || !a.ok || !b.ok) Object.assign(box, { verdict: a.err && b.err ? "both fail" : a.err || !a.ok ? `${sideA} fails` : `${sideB} fails`, errors: [a.err || (!a.ok ? "outside the copy" : null), b.err || (!b.ok ? "outside the copy" : null)] });
       else {
         const ka = a.ok.elements.map(elKey).sort(), kb = b.ok.elements.map(elKey).sort();
         const ga = new Map(a.ok.elements.map((e) => [elKey(e), JSON.stringify([e.tags, e.geojson])]));
         const geomDiff = b.ok.elements.filter((e) => ga.has(elKey(e)) && ga.get(elKey(e)) !== JSON.stringify([e.tags, e.geojson])).length;
         const same = JSON.stringify(ka) === JSON.stringify(kb) && geomDiff === 0 && JSON.stringify(a.ok.kinds) === JSON.stringify(b.ok.kinds) && a.ok.capped === b.ok.capped;
-        Object.assign(box, { verdict: same ? "same" : "differs", elements: [ka.length, kb.length], only_a: ka.filter((k) => !kb.includes(k)).length, only_b: kb.filter((k) => !ka.includes(k)).length,
+        // Both capped at the same count with no tag or geometry differences: two samples. Which features fill a capped
+        // group depends on the order groups finish in (a feature in two groups is kept once), so today's read differs
+        // from itself the same way (checked 16 Dec: Cardiff 5 km, two reads of the current manifest). Lesson 4.
+        const samples = !same && a.ok.capped && b.ok.capped && ka.length === kb.length && geomDiff === 0 && JSON.stringify(a.ok.capped_kinds) === JSON.stringify(b.ok.capped_kinds);
+        Object.assign(box, { verdict: same ? "same" : samples ? "both capped samples" : "differs", elements: [ka.length, kb.length], only_a: ka.filter((k) => !kb.includes(k)).length, only_b: kb.filter((k) => !ka.includes(k)).length,
           tags_or_geometry_differ: geomDiff, release: [a.ok.release, b.ok.release], data_as_of: [a.ok.data_as_of, b.ok.data_as_of], capped: [a.ok.capped, b.ok.capped] });
         for (const e of b.ok.elements) { const g = Object.entries(OSM_KINDS).find(([, d]) => d.match(e.tags || {}))?.[0] || "other"; byGroup.set(g, (byGroup.get(g) || 0) + 1); }
       }
@@ -167,4 +173,4 @@ if (res.osm) {
 writeFileSync(join(out, "summary.md"), md.join("\n"));
 const all = [...(res.hosted || []).map((r) => r.verdict), ...(res.osm || []).map((r) => r.verdict)];
 console.log(`\n${JSON.stringify(count(all.map((v) => ({ v })), (x) => x.v))}`);
-process.exitCode = all.every((v) => v === "same") ? 0 : 1;
+process.exitCode = all.every((v) => OK.has(v)) ? 0 : 1;
