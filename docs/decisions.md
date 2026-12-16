@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~06:10): a failed turn says "nothing was changed" only when nothing was (Tidy, loose-ends found lines)
+
+A turn that failed always read "Nothing was changed by this request; try again", even when a place had been made,
+removed or screened before the model call broke. `failedTurnLine` (`js/converse.js`) now says that only when no tool
+outside `READ_ONLY` was started (finished, failed, or the direct run); otherwise "Some of it may have been done before
+it stopped (see How I worked this out), so check your places and the map before trying again", and the steps stay
+under the reply (they were dropped on an error before). The daily-cap message is unchanged. `test/failedturn.test.mjs`
+(new) and two checks in `browser-choice` (desktop: a lookup-only failure, and a removal then a failure); `npm test`
+passes. Not done: which change happened isn't named, and a tool that errored part way is treated as a change. Changes
+no answer.
+
 ## 16 Dec 2026 (~05:30): ⚠ "themes", not "topics", in the no-check line (Tidy, loose-ends found lines; Rob's yes)
 
 `noCheckLine` (`js/checks.js`) said "N topics have no standard check yet"; words people read say "theme". The same

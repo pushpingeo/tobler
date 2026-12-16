@@ -23,6 +23,8 @@ await page.route(/tobler-api.*\/v1\/messages/, (r) => {
   const body = JSON.parse(r.request().postData());
   let next = queue.shift() || msg([{ type: "text", text: "Done." }]);
   if (typeof next === "function") next = next(JSON.stringify(body.messages.at(-1).content));
+  // { fail: true }: the model call fails (a server error), as a turn that breaks part way.
+  if (next?.fail) return r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { message: "Internal server error" } }) });
   r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(next) });
 });
 await page.goto("http://localhost:8000/");
@@ -88,6 +90,20 @@ queue.push(msg([use("t3", "remove_place", { place: "Ben Nevis SAC", reason: "the
 await turn("Please remove Ben Nevis SAC.");
 state = await page.evaluate(() => window.__ws.host.places().map((p) => p.name));
 check(!state.includes("Ben Nevis SAC"), `an accepted place goes when the person asks (${JSON.stringify(state)})`);
+
+// A failed turn says "Nothing was changed" only when nothing was (Tidy, 16 Dec): a lookup then a failure is nothing;
+// a place removed then a failure isn't, and what ran stays readable under "How I worked this out".
+const lastReply = () => page.evaluate(() => { const r = [...document.querySelectorAll(".msg.analyst")].at(-1); return { text: r?.querySelector("p")?.textContent || "", error: !!r?.classList.contains("error"), trace: !!r?.querySelector("details.trace") }; });
+queue.push({ fail: true });
+await turn("What's here?");
+let failed = await lastReply();
+check(failed.error && /Nothing was changed by this request/.test(failed.text), `a failure with nothing run says nothing was changed (${JSON.stringify(failed)})`);
+await page.evaluate((a) => window.__ws.host.addPlace({ feature: a, origin: { method: "drawn" }, name: "Spare" }), box(-4.8, 56.8));
+queue.push(msg([use("t3b", "remove_place", { place: "Spare", reason: "the person asked" })], "tool_use"), { fail: true });
+await turn("Remove Spare and tell me what's left.");
+failed = await lastReply();
+const spareGone = await page.evaluate(() => !window.__ws.host.places().some((p) => p.name === "Spare"));
+check(spareGone && failed.error && !/Nothing was changed/.test(failed.text) && /may have been done/.test(failed.text) && failed.trace, `a failure after a removal doesn't say nothing changed, and shows the steps (${JSON.stringify(failed)})`);
 
 // A place and an activity in one message (Rob, 24 Nov): "screen a warehouse location in Livingston". The analyst
 // finds Livingston and tries to screen it straight away; the screen is held until the person has seen the place.

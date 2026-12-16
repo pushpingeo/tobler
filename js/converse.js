@@ -58,6 +58,16 @@ export function resultFor(name, out) {
 
 export const READ_ONLY = new Set(["load_skill", "find_place", "find_features_near", "get_place", "find_data", "get_data", "get_elevation", "get_run"]);
 
+// The line under a turn that failed (Tidy, 16 Dec). "Nothing was changed" is said only when it's true: no tool that can
+// change the project (anything outside READ_ONLY) was started, whether it finished, failed or was the direct run.
+// Otherwise the person is told some of it may have happened, and where to look. `trace`: the steps are shown.
+export function failedTurnLine(message, { events = [], direct = null, trace = false } = {}) {
+  const why = String(message || "something went wrong").replace(/\.$/, "");
+  const changing = (direct && !READ_ONLY.has(direct.name)) || events.some((e) => e.tool && !READ_ONLY.has(e.tool));
+  if (!changing) return `That didn't work: ${why}. Nothing was changed by this request; try again.`;
+  return `That didn't work: ${why}. Some of it may have been done before it stopped${trace ? " (see How I worked this out)" : ""}, so check your places and the map before trying again.`;
+}
+
 // finish(name, input, output): for tools that end the turn (a run, a hold), the reply written in code; null to carry
 // on. When any tool in a step returns one, the turn ends there and that text is the reply: the model isn't asked to
 // write it. { text, soft: true } (buttons shown) also ends the turn, but keeps the model's own line from that step. This is how a rule that must always hold stays out of the tool results (plan item 1, 25 Nov).

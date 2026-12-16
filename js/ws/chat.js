@@ -2,7 +2,7 @@
 import { tableStart, readTable } from "../replytable.js";
 import * as R from "../reference.js";
 import { placeToolDefs, projectSummary } from "../placetools.js";
-import { conversationPrompt, buildMessages, runTurn, activityFor } from "../converse.js";
+import { conversationPrompt, buildMessages, runTurn, activityFor, failedTurnLine } from "../converse.js";
 import { finishTurn, planLines, placeCardShown } from "../runreply.js";
 import { lower as lowerLabel } from "../bringin.js";
 import * as SV from "../servicesite.js";
@@ -222,7 +222,9 @@ export async function send(text, forModel = text, direct = null) {
     // A cap: its own words (what it is, when it resets, what to do), then what still works. Anything else: try again.
     reply.replaceChildren(el("p", err instanceof LimitReached
       ? `${err.message} ${STILL_WORKS.page}`
-      : `That didn't work: ${String(err.message).replace(/\.$/, "")}. Nothing was changed by this request; try again.`));
+      : failedTurnLine(err.message, { events: turnLog.events, direct, trace: steps.children.length > 0 })));
+    // What did run before it stopped stays readable.
+    if (steps.children.length) reply.append(trace);
     reply.classList.add("error");
     turnLog.error = String(err.message || err);
     activity("");
