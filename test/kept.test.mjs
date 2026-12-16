@@ -54,6 +54,9 @@ await t("every atlas id the catalogue binds has a kept record, and each has a se
     assert.ok(k.service ? k.service.url && k.service.protocol : k.atlas || k.title, `${id}: no service and no reason`);
     // The atlas's own endpoint names aren't the publisher's layer.
     if (k.service) assert.ok(!/^[a-z0-9-]+:\d+$/.test(k.service.layer), `${id}: atlas layer name kept as the publisher's`);
+    // What Tobler's own reader needs (phase 2): a WFS's JSON format, GetFeatureInfo's settings.
+    if (k.service?.protocol === "wfs") assert.ok(typeof k.service.format === "string" && /json/i.test(k.service.format), `${id}: a WFS kept with no JSON format`);
+    if (k.service?.protocol === "wms-feature-info") assert.ok(k.service.layer && k.service.feature_info?.deg_per_px, `${id}: GetFeatureInfo kept without its settings`);
   }
 });
 

@@ -4,6 +4,30 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~08:30): invariant 15, phase 2, steps 1 to 3: Tobler's own reader, built and switched off (Rob's yes, 07:20)
+
+Design: `claude/publisher-reader-design-2026-12-16.md`; Rob said yes to all three questions (fall back to the atlas
+until phase 4, recorded; Derby and Clackmannanshire may move from "not checked" to an answer; shadow in an Action) and
+kept Crown Estate Round 5 as it is (a screen's use is viewing; Tobler isn't enhancing or selling the data).
+- **Kept records** (`js/kept.js`): a WFS's JSON output format; GetFeatureInfo's settings, so England's surface water
+  now has a kept service (`wms-feature-info`); the kept service is the one the atlas actually reads (answers queries, and
+  never a GML-only WFS: WA's bush fire prone areas moved from its WFS to the MapServer layer the atlas reads); the
+  atlas's `dataset_key`, `first_seen`, `first_seen_basis`. Two refreshes on `phase2-kept` (`keep-records.yml`), logged.
+- **Found by what was kept** (the atlas's `lookup_layer`, live 07:00): a refresh looks each layer up by `{url, layer,
+  title}` and falls back to the id (`resolveLayer`); 205 of 208 found by lookup, 3 by id (no service kept). A record
+  under another id is kept as `atlas_record`, and the atlas route reads by it. Noted in `docs/atlas-requests.md`.
+- **The reader** (`js/publisherread.js`, only `js/nativefeatures.js` imports it, I15): ArcGIS, WFS, OGC API Features
+  and WMS GetFeatureInfo, the atlas's requests and answer shape, from the kept record; one Esri JSON converter
+  (`js/esrijson.js`, the atlas's rule; `js/servicesite.js` uses it, so a site from a service keeps a hole whose first
+  vertex touches its outer ring). 13 tests on recorded answers.
+- **The switch** (`catalogue/readers.json`, in the screen config's version): `default: "atlas"`, `fallback: "atlas"`,
+  and Derby's and Clackmannanshire's WFS get the box in British National Grid, grown 1 km (projection only, no shift).
+  `fetchLayer` routes by it; every layer answer, checked row and the record's `layers` table say `read_by`.
+- No answer changes: the default is the atlas. Goldens changed only by `read_by` and the order of `checked` rows (the
+  extra await before each fetch changes which layer finishes first; the rows were already in finishing order).
+  `npm test` passes; browser checks run-card (250), sheet (71), service (66), study (28) pass; phone screenshots not
+  looked at (no page change).
+
 ## 16 Dec 2026 (~07:15): licences after phase 1 (Rob's answers; invariant 15)
 
 Rob's answer to "bindings cut to decisions only": **keep the bindings' wording**; runs go on reading the binding's

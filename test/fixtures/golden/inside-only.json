@@ -249,6 +249,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.sac"
    },
    {
@@ -267,6 +268,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.spa"
    },
    {
@@ -285,6 +287,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.national-sites"
    },
    {
@@ -303,6 +306,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 1,
+    "read_by": "atlas",
     "check": "bio.marine-protected"
    },
    {
@@ -321,6 +325,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.marine-mammal-areas"
    },
    {
@@ -339,6 +344,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 1,
+    "read_by": "atlas",
     "check": "material.marpol-special-areas"
    },
    {
@@ -357,6 +363,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "material.offshore-installations"
    },
    {
@@ -375,6 +382,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "material.offshore-wind-farms"
    },
    {
@@ -393,6 +401,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "material.cables"
    },
    {
@@ -411,6 +420,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "material.wind-leases"
    },
    {
@@ -429,6 +439,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "material.cables"
    },
    {
@@ -447,6 +458,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 3,
+    "read_by": "atlas",
     "check": "material.subsea-pipelines"
    },
    {
@@ -465,6 +477,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.marine-protected"
    },
    {
@@ -483,6 +496,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "hazards.active-faults"
    },
    {
@@ -501,6 +515,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "material.wind-leases"
    },
    {
@@ -519,6 +534,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "material.wind-leases"
    },
    {
@@ -537,6 +553,7 @@
      "simplified_m": 21
     },
     "returned_by_service": 2,
+    "read_by": "atlas",
     "check": "bio.sac"
    },
    {
@@ -579,7 +596,8 @@
     "outline_detail": {
      "simplified_m": 21
     },
-    "returned_by_service": 3
+    "returned_by_service": 3,
+    "read_by": "atlas"
    },
    {
     "query": "q:in:wreck",
@@ -596,7 +614,8 @@
     "outline_detail": {
      "simplified_m": 21
     },
-    "returned_by_service": 2
+    "returned_by_service": 2,
+    "read_by": "atlas"
    }
   ],
   "data_gaps": [

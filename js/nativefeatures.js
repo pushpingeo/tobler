@@ -17,6 +17,8 @@ import { coordsOf, mapCoords, applyGeographic, readableDefinition, readableCodes
 import { uniqueVertices, boxOfPoints } from "./epsgtools.js";
 import * as M from "./measure.js";
 import { keepOf } from "./kept.js";
+import { createPublisherReader, READS } from "./publisherread.js";
+import { failureWords } from "./query.js";
 
 export const STATUS = Object.freeze({
   tobler: "transformed by Tobler",
@@ -140,6 +142,66 @@ async function storedDefinition(host, reader, call, id) {
   return code ? reader.definition(code) : null;
 }
 
+// ---- who reads (invariant 15, phase 2: "the atlas finds; Tobler keeps") ---------------------------------------------
+// A kept layer is read from its publisher by Tobler's own reader (js/publisherread.js) when catalogue/readers.json says
+// so (host.readers; host.readerMode overrides it for the shadow and tests); otherwise, and for the atlas's own hosted
+// copies and layers with no kept service, through the atlas's fetch_features as before. Either way the answer has the
+// same shape and goes through readLayer below, and says who read it (read_by).
+const pubReaders = new WeakMap();
+function publisherReaderFor(host) {
+  if (!pubReaders.has(host)) pubReaders.set(host, createPublisherReader({ fetchFn: host.publisherFetch || host.fetchFn || globalThis.fetch, headers: host.publisherHeaders || {} }));
+  return pubReaders.get(host);
+}
+const hostOf = (url) => { try { return new URL(url).host.toLowerCase(); } catch { return ""; } };
+export async function routeFor(host, id) {
+  const rules = host && typeof host === "object" ? host.readers || null : null;
+  const mode = host?.readerMode || rules?.default || "atlas";
+  const kept = await keptRecordFor(host, id);
+  const atlas = (why) => ({ by: "atlas", kept, ...(why ? { why } : {}) });
+  if (mode !== "publisher") return atlas(null);
+  const svc = kept?.service;
+  if (!svc?.url) return atlas("no kept service");
+  if (svc.atlas_copy) return atlas("the atlas's own copy (phase 3)");
+  if (!READS.includes(svc.protocol)) return atlas(`${svc.protocol} isn't one Tobler's reader opens`);
+  const only = (rules?.atlas_only || []).find((x) => x.id === id);
+  if (only) return atlas(only.why || "kept on the atlas route");
+  const rule = (rules?.hosts || []).find((h) => h.host === hostOf(svc.url)) || null;
+  const fallback = (host.readerFallback !== undefined ? host.readerFallback : rules?.fallback) === "atlas";
+  return { by: "publisher", kept, rule, fallback };
+}
+
+// For a server that reads every box in its own grid (readers.json hosts, box_crs "stored"): the search box in the
+// layer's stored CRS. Projection on that CRS's own datum only (no shift, invariant 1), so the box is grown by the rule's
+// margin to hold the whole search after the datum shift; features outside the search are measured and held to the reach
+// as any others.
+async function storedBoxFor(reader, route, bbox) {
+  const code = route.kept?.stored_crs;
+  if (route.rule?.box_crs !== "stored" || !code || !reader?.ok || !bbox) return null;
+  const def = await reader.definition(code);
+  if (!def?.project || def.kind !== "projected") return null;
+  const [w, s, e, n] = bbox, mx = (w + e) / 2, my = (s + n) / 2;
+  const pts = [[w, s], [mx, s], [e, s], [e, my], [e, n], [mx, n], [w, n], [w, my]].map(def.project);
+  const m = +route.rule.box_margin_m || 0;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return { crs: `EPSG:${def.code}`, bbox: [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m] };
+}
+
+// One read by the route: the publisher, or the atlas (by the record's current id where a refresh found it moved).
+function readerCall(host, call, route, reader) {
+  const viaAtlas = async (a, why = null) => ({ ...(await call("fetch_features", { ...a, id: route.kept?.atlas_record || a.id })), read_by: why ? `atlas (the publisher didn't answer: ${why})` : "atlas" });
+  if (route.by !== "publisher") return (a) => viaAtlas(a);
+  return async (a) => {
+    const bbox = bboxOfArgs(a);
+    try {
+      return await publisherReaderFor(host).read(route.kept, { id: a.id, bbox, limit: a.limit, ...(a.text ? { text: a.text } : {}), ...(a.include_geometry === false ? { include_geometry: false } : {}) },
+        { native: a.native ? { accept: a.accept_crs, tol: a.native_tolerance ?? null } : false, box: a.native ? await storedBoxFor(reader, route, bbox) : null });
+    } catch (e) {
+      if (!route.fallback) throw e;
+      return viaAtlas(a, failureWords(e, 200).replace(/^Couldn't read the publisher's service: /, ""));
+    }
+  };
+}
+
 // ---- fetching -----------------------------------------------------------------------------------------------------
 // fetchLayer(host, call, args, { site, seed, near }) → the atlas's answer with WGS 84 features and a geodesy record.
 //   call(tool, args): how this caller reaches the atlas (its own retry and timeout).
@@ -149,7 +211,8 @@ async function storedDefinition(host, reader, call, id) {
 // Throws as call throws (the caller says what that means: "not checked").
 export async function fetchLayer(host, call, args, { site = null, seed = null, near = false } = {}) {
   const reader = readerFor(host);
-  if (!reader?.ok) return asServer(await call("fetch_features", args), "Tobler's coordinate tables or the EPSG registry aren't connected here, so the layer wasn't read in its own coordinates.");
+  const read = readerCall(host, call, await routeFor(host, args.id), reader);
+  if (!reader?.ok) return asServer(await read(args), "Tobler's coordinate tables or the EPSG registry aren't connected here, so the layer wasn't read in its own coordinates.");
   const bbox = bboxOfArgs(args);
   const centre = bbox ? [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2] : [0, 0];
   const width = bbox ? boxWidthM(bbox) : null;
@@ -158,16 +221,16 @@ export async function fetchLayer(host, call, args, { site = null, seed = null, n
   // in WGS 84 as before, simplified by the atlas, and says so (gate, 12 Dec: two SEPA coastal flood layers asked
   // natively with no tolerance sent everything unsimplified and timed out). Atlas request: a tolerance in metres.
   const def = metres ? await storedDefinition(host, reader, call, args.id) : null;
-  if (!def) return asServer(await call("fetch_features", args), "The layer's stored coordinate system isn't listed in the catalogue, so it was read in WGS 84 as the publisher's server converted it (not checked by Tobler).");
+  if (!def) return asServer(await read(args), "The layer's stored coordinate system isn't listed in the catalogue, so it was read in WGS 84 as the publisher's server converted it (not checked by Tobler).");
   const tol = toleranceFor(def, metres, centre);
   const ask = { ...args, native: true, accept_crs: reader.accept, ...(tol ? { native_tolerance: tol.native } : {}) };
-  const answer = await call("fetch_features", ask);
+  const answer = await read(ask);
   const sitePts = siteVertices(site, bbox);
   let out = await readLayer(reader, answer, { site: sitePts, seed, bbox, tolerance: tol });
   if (out.refetch) {
     // Native coordinates Tobler couldn't place (no definition, no operation, axes in doubt): asked again in WGS 84,
     // as the publisher's server shifts it, and said so.
-    out = asServer(await call("fetch_features", args), out.refetch);
+    out = asServer(await read(args), out.refetch);
   }
   return out;
 }

@@ -6,6 +6,7 @@
 // so the datum is chosen from the EPSG registry as for a dropped file, not trusted to the server.
 // No DOM: js/workspace.js does the panel.
 import { tokenAllowed } from "./arcgisauth.js";
+import { esriToGeoJSON } from "./esrijson.js";
 
 // An ArcGIS REST address in what the person typed: a MapServer or FeatureServer, the service or one layer.
 // Returns { url, base, kind, layerId, host, token } or null. A token in the address is taken out of it.
@@ -169,27 +170,9 @@ export async function featuresInBox(svc, layer, bbox, state, opts = {}) {
     capped: !!body.exceededTransferLimit };
 }
 
-// Esri JSON geometry to GeoJSON (same coordinates). Polygon rings: clockwise rings are outer, anticlockwise are holes
-// of the outer ring that holds them (Esri's rule).
-export function esriToGeoJSON(g) {
-  if (!g) return null;
-  if (g.x != null && g.y != null) return Number.isFinite(+g.x) && Number.isFinite(+g.y) ? { type: "Point", coordinates: [+g.x, +g.y] } : null;
-  if (g.points) return g.points.length === 1 ? { type: "Point", coordinates: g.points[0].slice(0, 2) } : { type: "MultiPoint", coordinates: g.points.map((p) => p.slice(0, 2)) };
-  if (g.paths) { const p = g.paths.map((l) => l.map((c) => c.slice(0, 2))); return p.length === 1 ? { type: "LineString", coordinates: p[0] } : { type: "MultiLineString", coordinates: p }; }
-  if (g.rings) {
-    const rings = g.rings.map((r) => r.map((c) => c.slice(0, 2))).filter((r) => r.length >= 4);
-    const signed = (r) => r.reduce((a, [x1, y1], i) => { const [x2, y2] = r[(i + 1) % r.length]; return a + (x1 * y2 - x2 * y1); }, 0) / 2;
-    const inside = ([x, y], r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
-    const outers = rings.filter((r) => signed(r) < 0).map((r) => [r]);
-    const holes = rings.filter((r) => signed(r) >= 0);
-    if (!outers.length) return holes.length ? { type: "Polygon", coordinates: [holes[0].slice().reverse()] } : null; // wound the wrong way: use the first as outer
-    for (const h of holes) { const home = outers.find((o) => inside(h[0], o[0])); if (home) home.push(h); }
-    // GeoJSON (RFC 7946) winds outer rings anticlockwise and holes clockwise: reverse both.
-    const polys = outers.map((p) => p.map((r) => r.slice().reverse()));
-    return polys.length === 1 ? { type: "Polygon", coordinates: polys[0] } : { type: "MultiPolygon", coordinates: polys };
-  }
-  return null;
-}
+// Esri JSON to GeoJSON: the one converter (js/esrijson.js, 16 Dec; the atlas's rule, which keeps a hole whose first
+// vertex touches its outer ring a hole).
+export { esriToGeoJSON };
 
 // The picked features as a GeoJSON file in the service's own coordinates, naming its EPSG code, for the file pipeline
 // (readFiles). Without a code Tobler can convert, the server's WGS84 copy is used and that's said.

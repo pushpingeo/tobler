@@ -1,0 +1,22 @@
+{
+ "about": "Who reads a kept layer's features (invariant 15, phase 2; claude/publisher-reader-design-2026-12-16.md). Edited by hand. default: \"atlas\" (the atlas's fetch_features, as before phase 2) or \"publisher\" (Tobler's own reader, js/publisherread.js, from the kept record in catalogue/kept.json). fallback: when the publisher's service fails (an error or a timeout, never a none), the layer is asked once through the atlas and the record says so (Rob, 16 Dec 07:20: yes, until phase 4). The atlas's own hosted copies (kept records marked atlas_copy) and layers with no kept service always go through the atlas until phase 3. atlas_only: layers kept on the atlas route, each with why. hosts: what a publisher's server needs beyond the standard request, each with why and who approved it. The screen config's version includes this file, so every record names the rules that read it.",
+ "default": "atlas",
+ "fallback": "atlas",
+ "atlas_only": [],
+ "hosts": [
+  {
+   "host": "maps.derby.gov.uk",
+   "box_crs": "stored",
+   "box_margin_m": 1000,
+   "why": "The WFS reads every box in its own grid (British National Grid), whatever CRS it's given, so a box in longitude and latitude finds nothing (proxy probe, 15 Dec; the atlas refuses it in both modes, checked 16 Dec). The box is sent in the stored CRS, grown by 1 km so it holds the whole search box after any datum shift (OSGB36 to WGS 84 is about 100 m); features beyond the search are measured and held to the reach as any others.",
+   "approved": "Rob, 16 Dec 2026 07:20 (Derby and Clackmannanshire may move from not checked to an answer)"
+  },
+  {
+   "host": "clacks.cloud.cadcorp.com",
+   "box_crs": "stored",
+   "box_margin_m": 1000,
+   "why": "As Derby's: the WFS reads every box in British National Grid (proxy probe, 15 Dec).",
+   "approved": "Rob, 16 Dec 2026 07:20"
+  }
+ ]
+}
