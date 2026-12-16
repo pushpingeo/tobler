@@ -3,6 +3,17 @@
 Each refresh of `catalogue/kept.json` (scripts/keep-records.mjs), newest first: what changed, per layer. A licence
 change on a layer whose binding carries a person's decision (`licence_note`) means that decision is read again.
 
+## 2026-12-16: 208 asked, 4 changed, 0 not read
+
+- 490f2f8b171bcb28 Netherlands: AHN 50 cm terrain model (DTM) heights at a point: resolved_note: none → nothing kept to look up by
+- ba5a7a94ce2dd648 Australia: Geoscience Australia 1 second (30 m) national DEM: resolved_note: none → nothing kept to look up by
+- cc91e7a6f623140a Australia: Geoscience Australia 5 m lidar DEM (bare earth, populated and coastal areas): resolved_note: none → nothing kept to look up by
+- dff89fa939732600 Bush fire prone areas (OBRM-026), Western Australia: service: {"protocol":"wfs","url":"https://public-services.slip.wa.gov.au/public/services/SLIP_Public_Services/Bush_Fire_Prone_Areas_FS/MapServer/WFSServer","layer":"SLIP_Public_Services_Bush_Fire_Prone_Areas_FS:Bushfire_Prone_Areas__OBRM-026_","format":null} → {"protocol":"arcgis-mapserver","url":"https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Bush_Fire_Prone_Areas/MapServer/23","layer":""}; fields: none → {"name":"designation","code":"planningarea","class":"type"}; completeness: none → complete
+
+Licences: the atlas's differs from the binding's in 0 new cases this refresh and 121 standing (unchanged since the last refresh). Runs read the binding's.
+
+Found by: lookup: current 205, atlas id 3.
+
 ## 2026-12-16: 208 asked, 46 changed, 0 not read
 
 - 0943b3dd7ccc1f53 Total nitrogen deposition by hexagon, Netherlands (AERIUS, RIVM): service: {"protocol":"wfs","url":"https://connect.aerius.nl/opendata/wfs","layer":"depositions:depositions"} → {"protocol":"wfs","url":"https://connect.aerius.nl/opendata/wfs","layer":"depositions:depositions","format":"application/json"}
