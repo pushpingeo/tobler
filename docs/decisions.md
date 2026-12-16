@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~23:20): CLAUDE.md is watched like the help pages (Rob asked)
+
+- `help/watch.json` has a `repo` section; `CLAUDE.md` lists 13 sources: the folders it says code lives in (`js/run/`,
+  `js/workflows/`, `js/ws/`, `catalogue/config/`), the region outlines, the browser checks, the workflows, the readers
+  and pins switches, the invariants test and `package.json`'s scripts. `npm test` raises `CLAUDE.md` when one changes.
+- `scripts/docs-watch.mjs` learnt two kinds of source: a folder (`path/`, its file names) and a one-star pattern
+  (`scripts/browser-*.mjs`). Tested in `test/helpwatch.test.mjs`; checked by hand that a new file in `js/run/` raises it.
+- Why these and not whole code files: a whole file would raise `CLAUDE.md` on every edit, and a check that always
+  fires gets waved through. Structure (which files, which switches) is what went stale between 13 and 16 Dec.
+- Found while recording it: invariant 15 is tested in part (I16, phase 1); `CLAUDE.md` said not tested. Fixed.
+
 ## 16 Dec 2026 (~22:45): docs brought back in line with the code (Rob asked, after a cold-eyes plan review)
 
 - `CLAUDE.md`: invariant 15 says what's built (phases 1 to 3 on) and what's still on the atlas; the consolidation's

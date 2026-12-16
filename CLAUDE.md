@@ -190,8 +190,9 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    them, taken to WGS 84 by Tobler's pipeline (invariant 1), so no caller keeps a copy the publisher's server shifted
    beside one Tobler shifted. Checked for `js/` and `mcp/`. Where a layer still arrives in WGS 84 from the server, the
    record says the server chose the shift (fault 89).
-15. **The atlas finds; Tobler keeps** (Rob, 15 Dec, R30; *phases 1 to 3 built and on since 16 Dec; phase 4, the
-   test, not yet run, so not yet tested*). **Where it stands (16 Dec ~22:15):** runs read kept records
+15. **The atlas finds; Tobler keeps** (Rob, 15 Dec, R30; *phases 1 to 3 built and on since 16 Dec; tested in part*:
+   `invariants.test.mjs` I16, `get_dataset` only where a layer isn't kept; *the whole, with the atlas off, waits on
+   phase 4*). **Where it stands (16 Dec ~22:15):** runs read kept records
    (`catalogue/kept.json`, `js/kept.js`), never `get_dataset`; publishers' layers through Tobler's own reader
    (`js/publisherread.js`, `catalogue/readers.json` default `publisher`), falling back to the atlas when a publisher
    fails (recorded per layer, until phase 4); the atlas's hosted copies and OpenStreetMap from pinned snapshots and
@@ -275,6 +276,11 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   area's tables) to one that types them; a figure that must be typed is pinned in `test/help.test.mjs`. A change to a
   skill in `tobler-skills` is checked with that repo present (`TOBLER_SKILLS_DIR`), where its version is watched. A
   new skill gets a page from `docs/help-skill-template.html`, a line in `help/nav.js` and an entry in the watch.
+- **This file is watched the same way** (16 Dec, Rob): `repo` in `help/watch.json` lists what it claims about where
+  things are (the run's and the page's folders, the config files, the browser checks, the workflows, the readers and
+  pins switches, the invariants test). When `npm test` raises `CLAUDE.md`, read the sections that describe the change,
+  correct them, then `node scripts/docs-watch.mjs reviewed CLAUDE.md`. Add a source when you add a claim worth
+  keeping true.
 - Tell Rob what was and wasn't tested, and log judgement calls in `docs/decisions.md`.
 
 ## How things run

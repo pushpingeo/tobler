@@ -1,5 +1,5 @@
 {
-  "about": "What each docs page was written from, and how each of those read when the page was last checked against it. npm test (test/helpwatch.test.mjs) fails when one has changed: read the page against the change, correct it, then run `node scripts/docs-watch.mjs reviewed <page>`. Source forms and the rest: scripts/docs-watch.mjs. Keep sources narrow (one declaration, one JSON value) so a page is only raised when what it says may have changed. A private: source is the private repo's (tobler-skills), looked at only where that repo is present.",
+  "about": "What each docs page was written from, and how each of those read when the page was last checked against it. npm test (test/helpwatch.test.mjs) fails when one has changed: read the page against the change, correct it, then run `node scripts/docs-watch.mjs reviewed <page>`. Source forms and the rest: scripts/docs-watch.mjs. Keep sources narrow (one declaration, one JSON value) so a page is only raised when what it says may have changed. A private: source is the private repo's (tobler-skills), looked at only where that repo is present. `repo` holds the repo's own guides (CLAUDE.md), keyed by path, watched the same way; their sources are what the guide claims about where things are (folder listings, the readers and pins switches, the invariants test), so a structural change asks for CLAUDE.md to be read again.",
   "pages": {
     "index.html": {
       "sources": {
@@ -208,7 +208,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "76bf5de05da8",
+        "CLAUDE.md": "e660f88d3a64",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -222,6 +222,26 @@
         "js/fileimport.js#readFiles": "65a3d5fb9ef6",
         "js/nativefeatures.js#readLayer": "239e8cd2ac44",
         "catalogue/readable-crs.json": "1fb45a606dc5"
+      },
+      "reviewed": "2026-12-16"
+    }
+  },
+  "repo": {
+    "CLAUDE.md": {
+      "sources": {
+        "js/run/": "539c22cbb8a3",
+        "js/workflows/": "ba82b84099f7",
+        "js/ws/": "435ac76945f3",
+        "catalogue/config/": "71aecb284e9e",
+        "data/ref/*-areas.json": "4e62fe4bcddb",
+        "scripts/browser-*.mjs": "e6843d000ba4",
+        ".github/workflows/": "785650ba92ef",
+        "catalogue/readers.json#default": "c891f35ea89e",
+        "catalogue/readers.json#fallback": "bf536e9cab48",
+        "catalogue/readers.json#atlas_only": "4f53cda18c2b",
+        "catalogue/pins.json#read": "36e0b7062f77",
+        "test/invariants.test.mjs": "aa5ea32698ea",
+        "package.json#scripts": "3a70a9b4d6d4"
       },
       "reviewed": "2026-12-16"
     }

@@ -40,6 +40,25 @@ test("the kinds of source: a file, a declaration, a JSON value, a skill's versio
   assert.match(readSource("js/gone.js").missing, /isn't there/);
 });
 
+test("CLAUDE.md is watched too: it exists, lists sources and a date, and a folder or a pattern reads as its names", () => {
+  const repo = watch.repo || {};
+  assert.ok(repo["CLAUDE.md"], "CLAUDE.md has no entry under repo in help/watch.json");
+  for (const [path, e] of Object.entries(repo)) {
+    assert.ok(!readSource(path).missing, `${path} is watched but isn't there`);
+    assert.ok(Object.keys(e.sources || {}).length, `${path} lists no sources`);
+    assert.match(e.reviewed || "", /^\d{4}-\d\d-\d\d$/, `${path} has no date it was last read`);
+  }
+  const run = readSource("js/run/").text.split("\n");
+  assert.ok(run.includes("ids.js") && run.length > 1, "a folder reads as its file names");
+  const browser = readSource("scripts/browser-*.mjs").text.split("\n");
+  assert.ok(browser.length > 1 && browser.every((n) => n.startsWith("browser-") && n.endsWith(".mjs")), "a pattern keeps only matching names");
+  assert.match(readSource("js/no-such-folder/").missing, /isn't there/);
+  const by = stale(status({ repo: { "CLAUDE.md": { reviewed: "2026-01-01", sources: { "js/run/": "000000000000" } } } }));
+  const msg = staleMessage(by);
+  assert.ok(msg.includes("  CLAUDE.md (last read 2026-01-01)") && !msg.includes("help/CLAUDE.md"), "a repo doc is named by its path");
+  assert.ok(msg.includes("node scripts/docs-watch.mjs reviewed CLAUDE.md"));
+});
+
 test("the checker is proved on broken input: a changed, a missing and an unrecorded source are each raised, by page", () => {
   const broken = { pages: {
     "a.html": { reviewed: "2026-01-01", sources: { "js/ntrrun.js#FLAG_LIMIT": "000000000000", "catalogue/config/uk.json#status": "" } },
