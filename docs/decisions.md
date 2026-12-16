@@ -4,6 +4,29 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~10:30): ⚠ phase 1's gap: a run's own layer reads still asked the atlas (fixed); phase 2's shadow
+
+- **Phase 1's gap.** The run reads layers through the data tools (`js/placetools.js` builds their host), and that host
+  never passed `keptLayers` on, so every layer read in a run still called `get_dataset` for its stored CRS. I16 tested
+  `fetchLayer` directly and passed; the run never used the kept file for its reads (the report, data pack and `layers`
+  table did). Same for the phase 2 switch: a gate with `default: "publisher"` read nothing from publishers. Fixed: the
+  data tools' host reads `keptLayers`, `readers`, `readerMode`, `readerFallback`, `publisherFetch` through from the run's
+  host (no extra headers from a page: a custom header makes the browser preflight). New `test/readroute.test.mjs` runs
+  a whole study and fails without the fix (16 kept layers looked up). Answers can't change: the stored CRS comes from the
+  same atlas record either way.
+- **The shadow** (`shadow-read.yml`, `eval/shadow-read/2026-12-16/`): 208 kept layers, boxes of 1 and 5 km round a
+  feature each holds, both routes through the same geodesy. 171 the same; 17 on the atlas route (hosted copies, no
+  service); 6 the atlas fails where the publisher answers (Derby, Clackmannanshire, surface water at 5 km, three that
+  503'd or timed out); 6 fail both ways (the three EEA layers, NSW notices, SNES, surface water at 5 km once); 3 are
+  both capped samples (server order differs between asks); 2 timed out natively on one side. One real difference: RIVM's
+  high-voltage lines, 5 km, the atlas 37 and the publisher 36; the publisher's own answer to that request, read by hand,
+  is 36. CORS: 187 of 191 publishers let asktobler.com in; Derby and the three EEA layers don't.
+- **Reader fixes from the shadow:** Derby and Clackmannanshire answer only WFS 1.0.0 (above); one retry on a dropped
+  connection; a 45 s budget for further pages; a failed page leaves "may be more" set (the atlas clears it; asked of it
+  in `docs/atlas-requests.md`).
+- Goldens changed by the order of `checked` rows only (finishing order). `npm test` passes; browser checks run-card
+  (250), publisher-read (12, new: the reader in a real page, desktop and phone), study (28).
+
 ## 16 Dec 2026 (~08:30): invariant 15, phase 2, steps 1 to 3: Tobler's own reader, built and switched off (Rob's yes, 07:20)
 
 Design: `claude/publisher-reader-design-2026-12-16.md`; Rob said yes to all three questions (fall back to the atlas

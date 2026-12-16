@@ -1051,6 +1051,15 @@ export function createPlaceTools(host) {
     get grids() { return host.grids || null; },
     get readableCrs() { return host.readableCrs || null; },
     get geodesyPractice() { return host.geodesyPractice || undefined; },
+    // What Tobler kept for each layer and who reads it (invariant 15): read through as the host has them now. Before
+    // 16 Dec this host didn't pass them on, so a run's own layer reads still asked the atlas for the stored CRS.
+    keptLayers: () => (typeof host.keptLayers === "function" ? host.keptLayers() : Promise.resolve(null)),
+    get readers() { return host.readers || null; },
+    get readerMode() { return host.readerMode || undefined; },
+    get readerFallback() { return host.readerFallback; },
+    get publisherFetch() { return host.publisherFetch || host.fetchFn || undefined; },
+    // No extra headers from a page: a custom header makes the browser ask the publisher first (a CORS preflight).
+    get publisherHeaders() { return host.publisherHeaders || undefined; },
     esriLicence: () => !!host.esriLicence?.(),
     nonCommercial: () => !!host.nonCommercial?.(),
     shareAlike: () => host.shareAlike?.() !== false,

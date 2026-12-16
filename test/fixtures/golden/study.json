@@ -470,44 +470,6 @@
     "check": "ground.mining-waste"
    },
    {
-    "query": "q:81ad43b046380b3d|LIC_NMBR",
-    "evidence": "air-climate",
-    "dataset": "Environmental permits for waste sites, England (Environment Agency)",
-    "publisher": "Environment Agency",
-    "licence": "Environment Agency Conditional Licence",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 2
-    },
-    "returned_by_service": 0,
-    "read_by": "atlas",
-    "check": "air.permitted-sites"
-   },
-   {
-    "query": "q:e96296234c630eca|Permit_Number",
-    "evidence": "air-climate",
-    "dataset": "Environmental permits for industrial installations, England (Environment Agency)",
-    "publisher": "Environment Agency",
-    "licence": "Environment Agency Conditional Licence",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 2
-    },
-    "returned_by_service": 0,
-    "read_by": "atlas",
-    "check": "air.permitted-sites"
-   },
-   {
     "evidence": "homes",
     "dataset": "OpenStreetMap: residential land (completeness varies)",
     "publisher": "OpenStreetMap contributors",
@@ -545,6 +507,44 @@
     "via": "overpass",
     "check": "community.health-care",
     "query": "q:osm:health care"
+   },
+   {
+    "query": "q:81ad43b046380b3d|LIC_NMBR",
+    "evidence": "air-climate",
+    "dataset": "Environmental permits for waste sites, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Environment Agency Conditional Licence",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "air.permitted-sites"
+   },
+   {
+    "query": "q:e96296234c630eca|Permit_Number",
+    "evidence": "air-climate",
+    "dataset": "Environmental permits for industrial installations, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Environment Agency Conditional Licence",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "air.permitted-sites"
    },
    {
     "query": "q:d4e38afd394a1bf4|pollutants",
