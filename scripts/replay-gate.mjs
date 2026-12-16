@@ -16,6 +16,7 @@ import { loadCore, createCore } from "../js/core.js";
 import { releaseFromGit } from "./release-of.mjs";
 import { withManifest, anthropicBody, PRIVATE_DIR } from "./private-skills.mjs";
 import { atlasCall } from "./atlas-client.mjs";
+import { atlasLog } from "./atlas-log.mjs";
 import { firmsCall } from "./firms-client.mjs";
 import { historicMapsCall } from "./historic-maps-client.mjs";
 import { CONFIG } from "../js/config.js";
@@ -119,14 +120,21 @@ async function screenSite(site) {
     addFindings() {}, showFindings: () => ({ shown: 0 }), clearFindings() {},
     personSaid: () => `Screen ${site.name}`, lastPersonText: () => `Screen ${site.name}`,
   };
+  // --atlas-log (invariant 15, phase 4's measure): every request a run makes to the atlas, by route, saved beside the
+  // run as <site>.atlas.json. Measuring only: nothing is refused.
+  const alog = arg("atlas-log") ? atlasLog() : null;
+  let restoreFetch = null;
+  if (alog) { host.atlas = alog.wrapAtlas(host.atlas); const f = globalThis.fetch; globalThis.fetch = alog.wrapFetch(f); restoreFetch = () => { globalThis.fetch = f; }; }
   createCore({
     data, host, callClaude, model,
     onEvent: (ev) => { if (ev.type === "tool") events.push({ screen_tool: ev.name, input: ev.input, ms: ev.ms, ...(ev.error ? { error: ev.error } : { output: ev.output }) }); },
     onRun: (rec) => { record = rec; },
   });
   const t0 = Date.now();
-  const head = await host.screening.screen(site.inputs, place);
+  let head;
+  try { head = await host.screening.screen(site.inputs, place); } finally { restoreFetch?.(); }
   const ms = Date.now() - t0;
+  if (alog) writeFileSync(`${OUT}/${site.id}.atlas.json`, JSON.stringify({ summary: alog.summarise(), entries: alog.entries }, null, 1));
   const r = record.tobler_run;
   // The same compact screen result the page logs (js/workspace.js), so the digest's checks read it unchanged.
   events.unshift({ tool: "screen_site", input: site.inputs, ms, output: head });
