@@ -1057,6 +1057,11 @@ export function createPlaceTools(host) {
     get readers() { return host.readers || null; },
     get readerMode() { return host.readerMode || undefined; },
     get readerFallback() { return host.readerFallback; },
+    // And what runs read where only the atlas serves the data (invariant 15, phase 3: catalogue/pins.json, js/pins.js).
+    // Missed when pins were switched on (16 Dec ~21:15): the record named the snapshot while the copy was still read
+    // through the atlas (the gate on main; same bytes, so no answer changed). test/readroute.test.mjs holds it.
+    get pins() { return host.pins || null; },
+    get pinMode() { return host.pinMode || undefined; },
     get publisherFetch() { return host.publisherFetch || host.fetchFn || undefined; },
     // No extra headers from a page: a custom header makes the browser ask the publisher first (a CORS preflight).
     get publisherHeaders() { return host.publisherHeaders || undefined; },

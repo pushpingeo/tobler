@@ -16,6 +16,11 @@ Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   QGIS can't open it as a service, so it stays out of the project file, as the atlas's `geojson` copies did.
 - `scripts/route-local.mjs` serves `pins.json` with `read: "atlas"` (`TOBLER_PINS_AS_IS=1` to keep it), as it does
   `readers.json`: browser checks fake the atlas and never reach the real storage.
+- ⚠ **Found by the gate on main and fixed (~22:00):** the run's data tools are built on their own host
+  (`js/placetools.js`), which passed on the kept records and readers but not the pins, so the records named the
+  snapshot while the 14 copies were still read through the atlas (`read_by: "atlas"`). Same bytes, so the gate's
+  answers were right (65 of 65, no regressions), but the copies weren't on their pins. The same kind of gap as phase 1's.
+  Fixed, and a whole-run test (`test/readroute.test.mjs`, phase 3) that fails without the fix. Gated again on main.
 - `help/method.html`'s line on hosted copies rewritten (it said they were still read through the atlas); the page now
   watches `catalogue/pins.json#read`.
 

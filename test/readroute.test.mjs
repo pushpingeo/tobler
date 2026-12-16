@@ -76,4 +76,30 @@ await t("phase 2, through a whole run: readers.json's publisher route reads the 
   const row = run.checked.find((c) => /Source Protection/i.test(c.dataset || ""));
   assert.equal(row?.read_by, "publisher", "the checked row says who read it");
 });
+await t("phase 3, through a whole run: with pins on, the atlas's hosted copies are read from Tobler's pinned snapshots", async () => {
+  // Pins switched on 16 Dec ~21:15 while the run's data tools didn't pass them on: records named the snapshot but the
+  // copies were still read through the atlas (the gate on main). The EA's pollution incidents, as a snapshot of one tile.
+  const { createHash } = await import("node:crypto");
+  const { gzipSync } = await import("node:zlib");
+  const ID = "d4e38afd394a1bf4";
+  const tile = gzipSync(JSON.stringify({ type: "FeatureCollection", features: [Ft({ type: "Point", coordinates: M.destination(C, 0.2, 90) }, { incident: "Test incident" })] }));
+  const index = Buffer.from(JSON.stringify({ atlas_source: { conversion: { from: "EPSG:27700" } }, snapshot: { date: "2026-12-04" },
+    tiles: [{ key: "-2_53", bbox: [-2, 53, -1, 54], n: 1, sha256: createHash("sha256").update(tile).digest("hex"), bytes: tile.length }] }));
+  const pins = { read: "pinned", osm: {}, hosted: { [ID]: { atlas_folder: "ea-pollution-incidents", snapshot: "2026-12-04", index_sha256: createHash("sha256").update(index).digest("hex") } } };
+  const files = [];
+  const publisherFetch = async (url) => {
+    if (!url.includes("/files/ea-pollution-incidents/2026-12-04/")) return new Response(JSON.stringify({ type: "FeatureCollection", features: [] }), { status: 200 });
+    files.push(url.split("/").pop());
+    return new Response(url.endsWith("index.json") ? index : tile, { status: 200 });
+  };
+  const { rec, asked } = await study({ ...tables, readerMode: "atlas", pins, publisherFetch });
+  const run = rec.tobler_run;
+  assert.equal(run.layers[ID].read_by, "Tobler's pinned copy (2026-12-04)");
+  assert.equal(run.layers[ID].service.protocol, "tiles");
+  assert.ok(!asked.some((a) => a.tool === "fetch_features" && a.id === ID), "the atlas wasn't asked for the pinned copy");
+  assert.deepEqual(files.sort(), ["-2_53.json.gz", "index.json"]);
+  // And with pins off, as before: the atlas route.
+  const off = await study({ ...tables, readerMode: "atlas", pins: { ...pins, read: "atlas" }, publisherFetch });
+  assert.equal(off.rec.tobler_run.layers[ID].read_by, "atlas");
+});
 console.log("read route tests passed");
