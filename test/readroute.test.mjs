@@ -1,0 +1,74 @@
+// A whole run reads its kept layers as invariant 15 says (phase 1: no get_dataset for a kept layer; phase 2: the
+// publisher's own service when catalogue/readers.json says so), through the run's own data tools, not only when
+// js/nativefeatures.js is called directly (16 Dec: the run's data tools didn't pass the kept records on, so phase 1's
+// test passed while runs still asked the atlas). The contamination desk study from the golden records, on its fake atlas.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const F = await import("./runfakes.mjs");
+const { runScreening } = await import("../js/ntrrun.js");
+const G = await import("../js/geometry.js");
+const M = await import("../js/measure.js");
+const turf = await import("../js/vendor/turf.js");
+
+const t = async (name, fn) => { try { await fn(); console.log(`ok ${name}`); } catch (e) { console.log(`not ok ${name}`); throw e; } };
+const NOW = () => "2026-12-16T09:00:00.000Z";
+const kept = JSON.parse(readFileSync(new URL("../catalogue/kept.json", import.meta.url), "utf8")).layers;
+const readers = JSON.parse(readFileSync(new URL("../catalogue/readers.json", import.meta.url), "utf8"));
+const { offline } = await import("./epsg-offline.mjs");
+const tables = { epsg: offline(), grids: JSON.parse(readFileSync(new URL("../catalogue/grids.json", import.meta.url), "utf8")), readableCrs: JSON.parse(readFileSync(new URL("../catalogue/readable-crs.json", import.meta.url), "utf8")) };
+const C = [-1.08, 53.9];
+const SPZ = "6c3e0babf56f294e", TIP = "3a4c49302d01deb3";
+const Ft = (geometry, properties) => ({ type: "Feature", geometry, properties });
+
+async function study(extra = {}) {
+  const asked = [];
+  const atlas = async (tool, args) => {
+    asked.push({ tool, id: args.id });
+    if (tool !== "fetch_features") return F.atlas(tool, args);
+    if (args.id === TIP) return { returned: 1, features: [Ft(M.circle(M.destination(C, 0.3, 0), 0.05).geometry, { site_name: "Station Road tip", hld_ref: "EAHLD1" })] };
+    if (args.id === SPZ) return { returned: 1, features: [Ft(turf.bboxPolygon([-1.1, 53.89, -1.06, 53.91]).geometry, { number: "2" })] };
+    return { returned: 0, features: [] };
+  };
+  const profile = JSON.parse(F.read("../catalogue/industries/energy.json"));
+  const entry = profile.skills_offered.find((x) => x.id === "contamination-desk-study");
+  const model = F.scriptedModel([() => F.final("Nothing to add.\n\n```json\n{\"decision\":\"no linkages found\",\"decision_why\":\"test\",\"flags\":[],\"checked\":[],\"data_gaps\":[]}\n```")]);
+  const yard = { name: "Old works", feature: G.squareAround(C, 0.04, 0), origin: { method: "drawn" } };
+  const d = { id: null, label: "contamination desk study", row: false, scale: entry.scale, footprint_km: 0.1, extends: [], scale_why: "the study's own scale" };
+  let rec = null;
+  rec = await runScreening({ broughtIn: [], host: { ...F.host(), atlas, profile: () => profile, keptLayers: async () => kept, readers, fetchFn: async () => ({ ok: true, json: async () => ({ samples: [] }) }), ...extra },
+    site: yard, asset: d, skill: F.privateSkill("contamination-desk-study"), study: entry, callClaude: model, runId: "R9", inputs: { asset_type: "other", asset_label: "contamination desk study" }, now: NOW });
+  return { rec: rec.record || rec, asked };
+}
+
+await t("phase 1, through a whole run: no get_dataset for a layer Tobler kept", async () => {
+  const { rec, asked } = await study(tables);
+  const run = rec.tobler_run;
+  assert.ok(run.layers?.[SPZ] && run.layers?.[TIP], "both layers are in the record's layers table");
+  const looked = asked.filter((a) => a.tool === "get_dataset" && kept[a.id]).map((a) => a.id);
+  assert.deepEqual(looked, [], `get_dataset asked for kept layers: ${looked.join(", ")}`);
+  assert.equal(run.layers[SPZ].read_by, "atlas", "readers.json default: the atlas");
+});
+
+await t("phase 2, through a whole run: readers.json's publisher route reads the publisher's service, and the record says so", async () => {
+  // The Environment Agency's source protection zones, as its ArcGIS server answers in British National Grid.
+  const asked = [];
+  const ring = [[460000, 449000], [460000, 451000], [462000, 451000], [462000, 449000], [460000, 449000]]; // clockwise: an Esri outer ring
+  const publisherFetch = async (url) => {
+    asked.push(url);
+    // This run's host has no EPSG registry or CRS tables, so layers are read in WGS 84 (f=geojson), as the server converts.
+    const geojson = /f=geojson/.test(url);
+    const body = /\?f=json$/.test(url) ? { sourceSpatialReference: { wkid: 27700, latestWkid: 27700 } }
+      : url.startsWith(kept[SPZ].service.url) ? (geojson ? { type: "FeatureCollection", features: [Ft(turf.bboxPolygon([-1.1, 53.89, -1.06, 53.91]).geometry, { number: "2" })] }
+        : { spatialReference: { wkid: 27700, latestWkid: 27700 }, features: [{ attributes: { number: "2" }, geometry: { rings: [ring] } }] })
+      : geojson ? { type: "FeatureCollection", features: [] } : { spatialReference: { wkid: 27700, latestWkid: 27700 }, features: [] };
+    return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body };
+  };
+  const { rec, asked: atlasAsked } = await study({ ...tables, readerMode: "publisher", publisherFetch });
+  const run = rec.tobler_run;
+  assert.equal(run.layers[SPZ].read_by, "publisher");
+  assert.ok(asked.some((u) => u.startsWith(kept[SPZ].service.url) && /outSR=27700/.test(u)), "the publisher was asked natively");
+  assert.ok(!atlasAsked.some((a) => a.tool === "fetch_features" && a.id === SPZ), "the atlas wasn't asked for it");
+  const row = run.checked.find((c) => /Source Protection/i.test(c.dataset || ""));
+  assert.equal(row?.read_by, "publisher", "the checked row says who read it");
+});
+console.log("read route tests passed");
