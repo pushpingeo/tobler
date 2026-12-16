@@ -196,8 +196,10 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    (`js/publisherread.js`, `catalogue/readers.json` default `publisher`), falling back to the atlas when a publisher
    fails (recorded per layer, until phase 4); the atlas's hosted copies and OpenStreetMap from pinned snapshots and
    releases (`catalogue/pins.json`, `read: "pinned"`, hash-checked); the voice from Tobler's own bucket. **Still on the
-   atlas:** layers with no kept service (surface water, AHN, two GA DEMs), the fallback, and native coordinates for the
-   projected hosted copies (waits on an atlas ask). The rest of this entry is the rule as agreed: The atlas is how Tobler
+   atlas** (measured 16 Dec ~22:45, `claude/atlas-off-gate-design-2026-12-16.md`): no check reads through it, but the
+   offer's look and a bring-in (`get_dataset`, `fetch_features` for layers not kept), place-finding's catalogue part,
+   the analyst's `find_data`, older runs' report and data-pack lookups, the publisher fallback, and the pins themselves
+   sit on the atlas's bucket. Native coordinates for the projected hosted copies wait on an atlas ask. The rest of this entry is the rule as agreed: The atlas is how Tobler
    finds data, and Tobler needs it for nothing else. When a layer is chosen (bound in `catalogue/config/`, or offered
    and brought in), Tobler records what it needs to read that layer again without the atlas: the publisher's service
    address and layer, title, publisher, licence and attribution, stored coordinate system, fields, and the date all
