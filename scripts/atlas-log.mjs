@@ -1,13 +1,13 @@
 // What a run still asks of the atlas (invariant 15, phase 4's measure; 16 Dec). Wraps a host's atlas call and its
 // fetches, and the process's own fetch, and records every request that reaches the atlas: its MCP tools (through
-// host.atlas) and its Pages and bucket addresses fetched directly (its MCP Worker is counted through host.atlas only). Pinned files (data.asktobler.com/files/,
-// Tobler's door /hosted/files/) are Tobler's pins, not the atlas's live catalogue, and are counted apart.
+// host.atlas) and its Pages and bucket addresses fetched directly (its MCP Worker is counted through host.atlas only). Pinned files (data.asktobler.com/files/, OSM release
+// folders and release manifests, Tobler's door /hosted/files/) are Tobler's pins, not the atlas's live catalogue, and are counted apart.
 // Each entry names the route (the first few js/ and mcp/ frames that asked) and, where the call names a dataset, the
 // bindings that hold it. Measuring only: nothing is refused and no answer changes.
 import { readFileSync, readdirSync } from "node:fs";
 
 const ATLAS_PAGES = /^https:\/\/(pushpingeo\.github\.io\/ai-living-world-atlas|data\.asktobler\.com)\//i;
-const PINNED = /^https:\/\/(data\.asktobler\.com\/files\/|[^/]+\/hosted\/files\/)/i;
+const PINNED = /^https:\/\/(data\.asktobler\.com\/(files\/|osm\/\d{4}-\d\d-\d\d\/|osm\/[a-z]+\/\d{4}-\d\d-\d\d\.json)|[^/]+\/hosted\/files\/)/i;
 
 // atlas id → binding ids, from catalogue/config/*.json (and anchors.json).
 export function bindingIndex(root = ".") {
