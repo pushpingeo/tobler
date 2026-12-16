@@ -101,6 +101,8 @@ export function initHost() {
     },
     addFindings,
     showFindings,
+    // A place search's candidates, asked for by id (C16): marked as candidates and brought into view.
+    showCandidatesById: (list) => { showCandidates(list); return fitTo({ type: "FeatureCollection", features: list.map((c) => ({ type: "Feature", properties: {}, geometry: c.geometry })) }, { maxZoom: 14 }); },
     // show_area: the view only. A town or area whole; never closer than a neighbourhood.
     // Resolves to what the map actually did, read back after the move (F96, 14 Dec): { reached, view, why }.
     showArea: (target) => { W.lastArea = target; return fitTo(target, { maxZoom: 14 }); },

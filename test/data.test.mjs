@@ -508,6 +508,30 @@ await test("show_on_map: fits to findings, or clears them", async () => {
   assert.ok(cleared);
 });
 
+await test("show_on_map: a place search's candidates by id are shown as candidates (C16)", async () => {
+  const h = host();
+  let fitted = null;
+  // The page's map holds findings only; candidate ids come back as missing.
+  h.showFindings = (ids) => ({ shown: 0, missing: ids || [] });
+  h.showCandidatesById = (list) => { fitted = list; return { reached: true }; };
+  const t = createPlaceTools(h);
+  const found = await t.exec("find_place", { query: "55.522759, -5.650122" });
+  const id = found.candidates[0].id;
+  const out = await t.exec("show_on_map", { ids: [id.toLowerCase(), "C99"] });
+  assert.equal(out.candidates_shown, 1, JSON.stringify(out));
+  assert.deepEqual(fitted.map((c) => c.id), [id]);
+  assert.deepEqual(out.not_found, ["C99"]);
+  assert.doesNotMatch(out.note, /Nothing to show/);
+  // A host with no way to show candidates (MCP, the gate) still says so plainly.
+  delete h.showCandidatesById;
+  assert.match((await createPlaceTools(h).exec("show_on_map", { ids: ["C1"] })).note, /Nothing to show/);
+  // Findings and candidates together.
+  h.showFindings = (ids) => ({ shown: 1, on_map: 1, missing: ids.slice(1) });
+  h.showCandidatesById = () => ({});
+  const both = await t.exec("show_on_map", { ids: ["C50", id] });
+  assert.equal(both.shown, 1); assert.equal(both.candidates_shown, 1); assert.match(both.note, /findings and candidates/);
+});
+
 await test("show_area: moves the map to a found area and makes nothing; with places on the map, only when asked", async () => {
   const h = host();
   const moved = [];

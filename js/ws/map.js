@@ -640,14 +640,16 @@ export function clearFindings() {
 }
 export function showFindings(ids) {
   const feats = ids?.length ? ids.map((id) => findings.get(String(id).toUpperCase())).filter(Boolean) : [...findings.values()];
-  if (!feats.length) return { shown: 0 };
+  // Ids that aren't findings (a place search's candidates, C16) are handed back for the caller to show its own way.
+  const missing = (ids || []).filter((id) => !findings.has(String(id).toUpperCase()));
+  if (!feats.length) return { shown: 0, ...(missing.length ? { missing } : {}) };
   feats.forEach((f) => hiddenThemes.delete(f.properties.theme));
   drawFindings();
   const focus = places.get(W.selectedId) || [...places.values()].at(-1);
   const all = turf.featureCollection([...feats, ...(focus ? [focus.feature] : [])]);
   if (focus) fitAroundSite(turf.bbox(all), focus.feature, { maxZoom: 14 });
   else moveMap().fitBounds(turf.bbox(all), { padding: fitPadding(), maxZoom: 14 });
-  return { shown: feats.length, on_map: findings.size };
+  return { shown: feats.length, on_map: findings.size, ...(missing.length ? { missing } : {}) };
 }
 // The map key: one row per topic on the map, with a count and a switch; doubles as the list of what's shown.
 let keyOpen = null;

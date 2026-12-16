@@ -145,6 +145,17 @@ check(ran.input?.planned === "warehouse or logistics site" && ran.input?.asset_f
 const ranLog = await page.evaluate(() => window.toblerLog.at(-1).reply || "");
 check(/^\*\*Constraints screen of .*\(R1\)/.test(ranLog) && !/Constraints screen of/.test(ran.reply), `the reply after the run is written from the record, and the page doesn't repeat the card's headline under it (${ran.reply.slice(0, 120)})`);
 
+// C16 (Tidy, 16 Dec): show_on_map with a place search's candidate ids shows them, not "nothing to show".
+let candId = null;
+queue.push(
+  msg([use("t6b", "find_place", { query: "Livingston" })], "tool_use"),
+  (last) => { candId = (last.match(/C\d+/) || [])[0]; return msg([use("t6c", "show_on_map", { ids: [candId] })], "tool_use"); },
+  msg([{ type: "text", text: "There it is." }]),
+);
+await turn("Where else is called Livingston? Show me on the map.");
+const shownC = await page.evaluate(() => ({ out: window.toblerLog.at(-1).events.find((e) => e.tool === "show_on_map")?.output || null, marks: window.__ws.map.getSource("cands")?._data?.features?.length ?? null }));
+check(candId && shownC.out?.candidates_shown === 1 && !/Nothing to show/.test(shownC.out?.note || "") && shownC.marks === 1, `show_on_map with a candidate id shows it (${candId}: ${JSON.stringify(shownC)})`);
+
 // Heswall (Rob's log, 26 Nov): three Brimstage Roads, two of them stretches 30 m apart. One choice for those two, named
 // by locality; no ids in the words the person reads; the pick is the yes, so the place it builds isn't a proposal.
 await page.route(/nominatim/, (r) => {

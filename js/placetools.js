@@ -307,7 +307,7 @@ export function placeToolDefs(skills) {
     },
     {
       name: "show_on_map",
-      description: "Bring findings into view: fits the map to the given feature ids (from find_features_near or get_data), or to everything found so far, together with the place in focus. Findings already stay on the map; use this when the person asks to see them. clear: true removes all findings from the map.",
+      description: "Bring findings into view: fits the map to the given ids (findings from find_features_near or get_data, or candidates from find_place), or to everything found so far, together with the place in focus. Findings already stay on the map; use this when the person asks to see them. clear: true removes all findings from the map.",
       input_schema: { type: "object", properties: { ids: { type: "array", items: { type: "string" }, description: "Feature ids; leave out for all findings" }, clear: { type: "boolean" } } },
     },
     {
@@ -1063,8 +1063,16 @@ export function createPlaceTools(host) {
   run.find_data = (i) => data.find_data(i);
   run.show_on_map = async ({ ids, clear }) => {
     if (clear) { host.clearFindings?.(); return { cleared: true }; }
-    const r = host.showFindings ? host.showFindings(ids) : { shown: 0 };
-    return r.shown ? { ...r, note: "The map now shows these with the place in focus." } : { shown: 0, note: "Nothing to show: no findings with those ids are on the map." };
+    const r = host.showFindings ? host.showFindings(ids) : { shown: 0, missing: ids || [] };
+    // A place search's candidates aren't findings (C16): ids the map didn't hold as findings, if they're candidates
+    // from find_place, are shown as candidates and brought into view.
+    const list = (r.missing || []).map((id) => cands.get(String(id).trim().toUpperCase())).filter((c) => c?.geometry);
+    const shownCands = list.length && host.showCandidatesById ? (await host.showCandidatesById(list), list.length) : 0;
+    const { missing, ...rest } = r;
+    const left = (missing || []).filter((id) => !list.some((c) => c.id === String(id).trim().toUpperCase()));
+    const out = { ...rest, ...(shownCands ? { candidates_shown: shownCands } : {}), ...(left.length && (r.shown || shownCands) ? { not_found: left } : {}) };
+    if (!r.shown && !shownCands) return { shown: 0, note: "Nothing to show: no findings or candidates with those ids." };
+    return { ...out, note: r.shown && shownCands ? "The map now shows these findings and candidates." : shownCands ? "The map now shows these candidates." : "The map now shows these with the place in focus." };
   };
   // The view only: the map goes to a candidate or a place and nothing is made (Rob, 2 Dec: "north London" got two
   // questions and a still map; with the map there the person can draw the site or say where in it). Whether to move

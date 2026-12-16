@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~06:45): C16, show_on_map shows a place search's candidates (Tidy, small items)
+
+`show_on_map` with ids from `find_place` (C1, C2…) said "Nothing to show": the page's map holds those as candidates,
+not findings. `showFindings` (`js/ws/map.js`) now hands back the ids it doesn't hold (`missing`); `show_on_map`
+(`js/placetools.js`) shows any that are candidates through the host's `showCandidatesById` (marks them and fits the
+map to them) and reports `candidates_shown` and `not_found`. A host with no way to show candidates (MCP, the gate)
+still says nothing to show. The tool's description names candidates too. `test/data.test.mjs` (candidates, mixed,
+unknown ids, no host) and a `browser-choice` check (desktop); `browser-placesearch` and `browser-showarea` pass;
+`npm test` passes. Not checked on a phone. Changes no answer (a screen's judge has no tools).
+
 ## 16 Dec 2026 (~06:10): a failed turn says "nothing was changed" only when nothing was (Tidy, loose-ends found lines)
 
 A turn that failed always read "Nothing was changed by this request; try again", even when a place had been made,
