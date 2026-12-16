@@ -17,8 +17,12 @@
    "terms": "Modelled on a 50 m grid; not a site survey. Thickness is in centimetres.",
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/geonode:peatlands_of_wales_thickness",
+   "dataset_key": "02cc6d750c3c890b",
+   "first_seen": "2026-12-09",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "02f871844d7c6748": {
    "service": {
@@ -33,8 +37,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://data.catchmentbasedapproach.org/datasets/environment::environment-agency-water-abstraction-licences",
+   "dataset_key": "02f871844d7c6748",
+   "first_seen": "2026-12-15",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "043582eb571bb87f": {
    "service": {
@@ -67,8 +75,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://hazards.fema.gov/femaportal/resources/flood_map_svc.htm",
+   "dataset_key": "043582eb571bb87f",
+   "first_seen": "2026-12-15",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "05ca97cc51458e33": {
    "service": {
@@ -87,8 +99,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::sssi-impact-risk-zones-england",
+   "dataset_key": "05ca97cc51458e33",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "06ab03dddac3cdd2": {
    "service": {
@@ -109,8 +125,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=c898337a1072461aacbdd9ac1e67c840",
+   "dataset_key": "06ab03dddac3cdd2",
+   "first_seen": "2026-12-06",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "0761e0de1e55f269": {
    "service": {
@@ -130,8 +150,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_SSSI",
+   "dataset_key": "0761e0de1e55f269",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "07c5b1364a229296": {
    "service": {
@@ -152,8 +176,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=0b30c57359194330bb89c9b3cf9c0bd5",
+   "dataset_key": "07c5b1364a229296",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "0943b3dd7ccc1f53": {
    "service": {
@@ -176,8 +204,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.aerius.nl/",
+   "dataset_key": "0943b3dd7ccc1f53",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "0ae1001313dcb65a": {
    "service": {
@@ -201,8 +233,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.data.qld.gov.au/dataset/environmental-authority-locations-queensland",
+   "dataset_key": "0ae1001313dcb65a",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "0b6ff37a18b1aab2": {
    "service": {
@@ -220,8 +256,12 @@
    "stored_crs": 4326,
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=37a384d4c1ef4f56a33a40f291a634e9",
+   "dataset_key": "0b6ff37a18b1aab2",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "0c53cecc65701f0c": {
    "service": {
@@ -241,8 +281,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::sites-of-special-scientific-interest-england",
+   "dataset_key": "0c53cecc65701f0c",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "0d622d81aa3431a4": {
    "service": {
@@ -262,8 +306,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://inspire.hes.scot/arcgis/rest/services/HES",
+   "dataset_key": "0d622d81aa3431a4",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "0db236263e88622b": {
    "service": {
@@ -281,8 +329,12 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://opendata-thecrownestate.opendata.arcgis.com/datasets/thecrownestate::wind-cable-agreements-england-wales-ni-the-crown-estate",
+   "dataset_key": "0db236263e88622b",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "0f71127c51a2172c": {
    "service": {
@@ -302,8 +354,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_SPA",
+   "dataset_key": "0f71127c51a2172c",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "100577f938cfc1b0": {
    "service": {
@@ -325,8 +381,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
+   "dataset_key": "100577f938cfc1b0",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "10f54cd67c434aa8": {
    "service": {
@@ -346,8 +406,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_MNR",
+   "dataset_key": "10f54cd67c434aa8",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "11286ed717adf1b6": {
    "service": {
@@ -367,8 +431,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://inspire.hes.scot/arcgis/rest/services/HES",
+   "dataset_key": "11286ed717adf1b6",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "13092572fa28c747": {
    "service": {
@@ -384,8 +452,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::provisional-agricultural-land-classification-alc-england",
+   "dataset_key": "13092572fa28c747",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "154dfce48e32f9ee": {
    "service": {
@@ -404,8 +476,12 @@
    "stored_crs": 4326,
    "completeness": "partial",
    "catalogue_page": "https://emodnet.ec.europa.eu/geonetwork/srv/api/records/f727edd7-87b8-4b02-b173-14ca13025f6f",
+   "dataset_key": "154dfce48e32f9ee",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "164c454dced356b7": {
    "service": {
@@ -425,8 +501,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://gis.lambeth.gov.uk/arcgis/rest/services/LambethContaminatedLandPossible/MapServer",
+   "dataset_key": "164c454dced356b7",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "16a401bb82d4d010": {
    "service": {
@@ -441,8 +521,12 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://crown-estate-scotland-spatial-hub-coregis.hub.arcgis.com/datasets/coregis::cables-crown-estate-scotland",
+   "dataset_key": "16a401bb82d4d010",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "1974a617115df3b0": {
    "service": {
@@ -465,8 +549,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.nationaalgeoregister.nl/geonetwork/srv/dut/catalog.search#/metadata/ed960299-a147-4c1a-bc57-41ff83a2264f",
+   "dataset_key": "1974a617115df3b0",
+   "first_seen": "2026-12-08",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "19cf6887948dea7f": {
    "service": {
@@ -488,8 +576,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::ramsar-wetlands-of-australia-1",
+   "dataset_key": "19cf6887948dea7f",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "1ca59aff62d63b99": {
    "service": {
@@ -511,8 +603,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
+   "dataset_key": "1ca59aff62d63b99",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "1d6371b702df0abc": {
    "service": {
@@ -533,8 +629,12 @@
     "code": "SITE_CODE"
    },
    "catalogue_page": "https://hub.jncc.gov.uk/assets/ade43f34-54d6-4084-b66a-64f0b4a5ef27",
+   "dataset_key": "1d6371b702df0abc",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "22b2d6f7fc349934": {
    "service": {
@@ -558,8 +658,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.gov.au/data/dataset/npi",
+   "dataset_key": "22b2d6f7fc349934",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "231d99a8a7586e28": {
    "service": {
@@ -586,8 +690,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://api.pdok.nl/kadaster/brk-publiekrechtelijke-beperkingen-wkpb/ogc/v1?f=html",
+   "dataset_key": "231d99a8a7586e28",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "23e9f9f5e575b7f3": {
    "service": {
@@ -609,8 +717,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://data.spatialhub.scot/dataset/local_landscape_areas-is",
+   "dataset_key": "23e9f9f5e575b7f3",
+   "first_seen": "2026-11-30",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "23f830af03a8b07d": {
    "service": {
@@ -633,8 +745,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/beleid-regelgeving-water/europese-richtlijnen-relevant-water/europese-richtlijn-overstromingsrisico/overstromingsgevaar-overstromingsrisicokaarten/",
+   "dataset_key": "23f830af03a8b07d",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "2470b667af95db9c": {
    "service": {
@@ -654,8 +770,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::marine-conservation-zones-england",
+   "dataset_key": "2470b667af95db9c",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "26326b863be227ce": {
    "service": {
@@ -671,8 +791,12 @@
    "attribution": "Nationally designated areas (CDDA): European Environment Agency.",
    "terms": "The public CDDA release leaves out some national sites that countries haven't cleared for publication; the EEA's internal release is restricted.",
    "stored_crs": 3035,
+   "dataset_key": "26326b863be227ce",
+   "first_seen": "2026-11-16",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "26712d28f51a6645": {
    "service": {
@@ -689,8 +813,12 @@
    "terms": "Non-commercial use only until UNEP-WCMC agrees otherwise; UNEP-WCMC asks for copies of published work that uses the data. The IMMA layer is the IUCN Marine Mammal Protected Areas Task Force's, served by UNEP-WCMC; its own terms haven't been read.",
    "stored_crs": 4326,
    "completeness": "partial",
+   "dataset_key": "26712d28f51a6645",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "2764f9d94e700980": {
    "service": {
@@ -705,8 +833,12 @@
    "open_licence": true,
    "attribution": "Natura 2000 data: European Commission (DG ENV), integrated by the European Environment Agency.",
    "stored_crs": 3857,
+   "dataset_key": "2764f9d94e700980",
+   "first_seen": "2026-11-16",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "287038202610ca08": {
    "service": {
@@ -734,8 +866,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=de71cdcedc924aca86af4f838744fce7",
+   "dataset_key": "287038202610ca08",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "28bb28f4c35862b3": {
    "service": {
@@ -756,8 +892,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.spatialhub.scot/dataset/conservation_areas-is",
+   "dataset_key": "28bb28f4c35862b3",
+   "first_seen": "2026-12-01",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "2a620f0931d8f136": {
    "service": {
@@ -778,8 +918,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-wg:Cadw_SAM",
+   "dataset_key": "2a620f0931d8f136",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "2b0ba4d2646c0a50": {
    "service": {
@@ -794,8 +938,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://crown-estate-scotland-spatial-hub-coregis.hub.arcgis.com/datasets/coregis::intog-application-areas-crown-estate-scotland",
+   "dataset_key": "2b0ba4d2646c0a50",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "2c64c45082dde4d4": {
    "service": {
@@ -811,8 +959,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://www.spatialdata.gov.scot/geonetwork/srv/eng/catalog.search#/search?any=Cairngorms%20National%20Park",
+   "dataset_key": "2c64c45082dde4d4",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "2eebaf74780b369a": {
    "service": {
@@ -834,8 +986,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://digital.atlas.gov.au/datasets/digitalatlas::collaborative-australian-protected-areas-database-capad-terrestrial",
+   "dataset_key": "2eebaf74780b369a",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "31c64df372cb3cc8": {
    "service": {
@@ -851,8 +1007,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://www.spatialdata.gov.scot/geonetwork/srv/eng/catalog.search#/search?any=Loch%20Lomond%20National%20Park",
+   "dataset_key": "31c64df372cb3cc8",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "33493d9c2306128a": {
    "service": {
@@ -873,8 +1033,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=dcbc597562f34a7bb55dce6ce8a4c19a",
+   "dataset_key": "33493d9c2306128a",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "33835b94806a7d64": {
    "service": {
@@ -889,8 +1053,12 @@
    "stored_crs": 3857,
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=e46f229101f3438fbe123374e14f98f4",
+   "dataset_key": "33835b94806a7d64",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "339b7b656d0df917": {
    "service": {
@@ -911,8 +1079,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://soils.environment.gov.scot/maps/capability-maps/national-scale-land-capability-for-agriculture/",
+   "dataset_key": "339b7b656d0df917",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "3405c2be84260997": {
    "service": {
@@ -934,8 +1106,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.rivm.nl/geo/ank/wfs?service=WFS&request=GetCapabilities",
+   "dataset_key": "3405c2be84260997",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "34e3e976f1938536": {
    "service": {
@@ -955,8 +1131,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://inspire.hes.scot/arcgis/rest/services/HES",
+   "dataset_key": "34e3e976f1938536",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "3564abcf6e20b945": {
    "service": {
@@ -978,8 +1158,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.data.gov.uk/dataset/ccb505e0-67a8-4ace-b294-19a3cbff4861/english-local-authority-green-belt-dataset10",
+   "dataset_key": "3564abcf6e20b945",
+   "first_seen": "2026-12-10",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "36077cbc2b19b3af": {
    "service": {
@@ -1002,8 +1186,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://services.thelist.tas.gov.au/arcgis/rest/services/Public/NaturalEnvironment/MapServer/74",
+   "dataset_key": "36077cbc2b19b3af",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "38e3c6f56443a76f": {
    "service": {
@@ -1027,8 +1215,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.cultureelerfgoed.nl/",
+   "dataset_key": "38e3c6f56443a76f",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "392cae6cd0f61949": {
    "service": {
@@ -1050,8 +1242,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::national-heritage-list-spatial-database-nhl-public",
+   "dataset_key": "392cae6cd0f61949",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "3a4c49302d01deb3": {
    "service": {
@@ -1074,8 +1270,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/7a955570-d465-11e4-a37c-f0def148f590",
+   "dataset_key": "3a4c49302d01deb3",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "3ab45d9b3f6c7b62": {
    "service": {
@@ -1096,8 +1296,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=767f279327a24845bf47dfe5eae9862b",
+   "dataset_key": "3ab45d9b3f6c7b62",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "3b3efd78f912f886": {
    "service": {
@@ -1120,8 +1324,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://catalogue.data.wa.gov.au/dataset/heritage-council-wa-state-register",
+   "dataset_key": "3b3efd78f912f886",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "3e2cf0ee7b684466": {
    "service": {
@@ -1142,8 +1350,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://digital.atlas.gov.au/datasets/digitalatlas::waste-management-facilities-1",
+   "dataset_key": "3e2cf0ee7b684466",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "3eaf87babe29452a": {
    "service": {
@@ -1163,8 +1375,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://www.planning.data.gov.uk/dataset/conservation-area",
+   "dataset_key": "3eaf87babe29452a",
+   "first_seen": "2026-12-09",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "3f1f871836efd2da": {
    "service": {
@@ -1192,8 +1408,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.ukradon.org/information/ukmaps",
+   "dataset_key": "3f1f871836efd2da",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "41198ffb356b4b40": {
    "service": {
@@ -1223,8 +1443,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2ec5c12c263c45b9a800f48666bdf4f2",
+   "dataset_key": "41198ffb356b4b40",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "41de546bf15fc7fa": {
    "service": {
@@ -1254,8 +1478,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/b5aaa28d-6eb9-460e-8d6f-43caa71fbe0e",
+   "dataset_key": "41de546bf15fc7fa",
+   "first_seen": "2026-12-10",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "45338ab24233a8dd": {
    "service": {
@@ -1277,8 +1505,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::epbc-referrals-public-dataset",
+   "dataset_key": "45338ab24233a8dd",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "4563cecca85eb8ee": {
    "service": {
@@ -1299,8 +1531,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/beleid-regelgeving-water/europese-richtlijnen-relevant-water/europese-richtlijn-overstromingsrisico/",
+   "dataset_key": "4563cecca85eb8ee",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "490f2f8b171bcb28": {
    "service": null,
@@ -1309,8 +1545,13 @@
    "licence": "CC0 1.0 (AHN via PDOK)",
    "open_licence": true,
    "catalogue_page": "https://www.ahn.nl/",
+   "dataset_key": "490f2f8b171bcb28",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "atlas id",
+   "resolved_note": "nothing kept to look up by"
   },
   "4af8b44459c04866": {
    "service": {
@@ -1331,8 +1572,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-wg:vGeoServer_WorldHeritageSites_Public",
+   "dataset_key": "4af8b44459c04866",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "4d20427c9827e672": {
    "service": {
@@ -1352,8 +1597,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::ancient-woodland-england",
+   "dataset_key": "4d20427c9827e672",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "4d4f3f1290943689": {
    "service": {
@@ -1371,8 +1620,12 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://opendata-thecrownestate.opendata.arcgis.com/datasets/thecrownestate::wind-site-agreements-england-wales-ni-the-crown-estate",
+   "dataset_key": "4d4f3f1290943689",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "4e485998501cde5f": {
    "service": {
@@ -1387,8 +1640,12 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://crown-estate-scotland-spatial-hub-coregis.hub.arcgis.com/datasets/coregis::offshore-wind-crown-estate-scotland",
+   "dataset_key": "4e485998501cde5f",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "4f4d8e01d0678a76": {
    "service": {
@@ -1409,8 +1666,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=3a71576e19b544f4bb31b8b44fd3485c",
+   "dataset_key": "4f4d8e01d0678a76",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "516acf7fb62329d4": {
    "service": {
@@ -1430,8 +1691,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::areas-of-outstanding-natural-beauty-england",
+   "dataset_key": "516acf7fb62329d4",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "53dde745af4ecbd8": {
    "service": {
@@ -1447,8 +1712,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://map.sepa.org.uk/server/rest/services/Open/Coastal_Flooding_Low_Likelihood/FeatureServer",
+   "dataset_key": "53dde745af4ecbd8",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "541ead1d03884da2": {
    "service": {
@@ -1470,8 +1739,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=bb4a38f3624b4cc7be61dcec91c0807a",
+   "dataset_key": "541ead1d03884da2",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "55e692cc1e2515d7": {
    "service": {
@@ -1493,8 +1766,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/state-heritage-register-curtilages1c5ee",
+   "dataset_key": "55e692cc1e2515d7",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "56805a5239c6052a": {
    "service": {
@@ -1511,8 +1788,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_FLOODZONE_SEAS",
+   "dataset_key": "56805a5239c6052a",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "56b77c065cb619e9": {
    "service": {
@@ -1533,8 +1814,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://geoservices.noord-holland.nl/ags/rest/services/thematische_services/pnh_thema_natuur_milieu/MapServer/54",
+   "dataset_key": "56b77c065cb619e9",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "57c249ab7014f1eb": {
    "service": {
@@ -1556,8 +1841,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/designated-bushfire-prone-area-bpa",
+   "dataset_key": "57c249ab7014f1eb",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "59dcdad44dc244ad": {
    "service": {
@@ -1575,8 +1864,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/geonode:nrw_special_landscape_area",
+   "dataset_key": "59dcdad44dc244ad",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "5d4037034edc4d37": {
    "service": {
@@ -1600,8 +1893,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=98f3191bf8964b29a93caa247c403040",
+   "dataset_key": "5d4037034edc4d37",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "5e29dc2787eb459d": {
    "service": {
@@ -1623,8 +1920,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/heritage-inventory",
+   "dataset_key": "5e29dc2787eb459d",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "5e7c583217c03078": {
    "service": {
@@ -1643,8 +1944,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::agricultural-land-classification-alc-grades-post-1988-england",
+   "dataset_key": "5e7c583217c03078",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "5ef41092de2010de": {
    "service": {
@@ -1665,8 +1970,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://maps.derby.gov.uk/wfs/wfs.exe?service=WFS&request=GetCapabilities",
+   "dataset_key": "5ef41092de2010de",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "5f87eb3c3010bb00": {
    "service": {
@@ -1688,8 +1997,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.rivm.nl/geo/ank/wfs?service=WFS&request=GetCapabilities",
+   "dataset_key": "5f87eb3c3010bb00",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "5ffe9c81924b8082": {
    "service": {
@@ -1705,8 +2018,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/04532375-a198-476e-985e-0579a0a11b47",
+   "dataset_key": "5ffe9c81924b8082",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "61907761b95f5793": {
    "service": {
@@ -1728,8 +2045,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::australia-world-heritage-areas",
+   "dataset_key": "61907761b95f5793",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "630e5b048e552af7": {
    "service": {
@@ -1751,8 +2072,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::collaborative-australian-protected-areas-database-capad-2024-marine",
+   "dataset_key": "630e5b048e552af7",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "651b240144413f48": {
    "service": {
@@ -1773,8 +2098,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://api.pdok.nl/hwh/waterschappen-zoneringen-imwa/ogc/v1",
+   "dataset_key": "651b240144413f48",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "6683cee900a98c5d": {
    "service": {
@@ -1795,8 +2124,12 @@
     "class": "REG_STATUS"
    },
    "completeness": "complete",
+   "dataset_key": "6683cee900a98c5d",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "68cb5df76ffaecad": {
    "service": {
@@ -1811,8 +2144,12 @@
    "open_licence": true,
    "attribution": "Natura 2000 data: European Commission (DG ENV), integrated by the European Environment Agency.",
    "stored_crs": 3857,
+   "dataset_key": "68cb5df76ffaecad",
+   "first_seen": "2026-11-16",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "69aaa1a9a875ff64": {
    "service": {
@@ -1834,8 +2171,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.nationaalgeoregister.nl/geonetwork/srv/dut/catalog.search#/metadata/60a2a7c2-d5b3-4ad5-b562-c448695357fb",
+   "dataset_key": "69aaa1a9a875ff64",
+   "first_seen": "2026-12-08",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "6c3e0babf56f294e": {
    "service": {
@@ -1863,8 +2204,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/09889a48-0439-4bbe-8f2a-87bba26fbbf5",
+   "dataset_key": "6c3e0babf56f294e",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "6f36ead7970b8386": {
    "service": {
@@ -1880,8 +2225,12 @@
    "stored_crs": 4326,
    "completeness": "partial",
    "catalogue_page": "https://emodnet.ec.europa.eu/geonetwork/srv/api/records/39ebe289-410b-4a5d-88a4-51bfcde538de",
+   "dataset_key": "6f36ead7970b8386",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "6f8ffc3a4d831d53": {
    "service": {
@@ -1901,8 +2250,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata-daerani.hub.arcgis.com/datasets/DAERANI::northern-ireland-marine-protected-areas-mpas",
+   "dataset_key": "6f8ffc3a4d831d53",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "72b425ef6d5c8d27": {
    "service": {
@@ -1923,8 +2276,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/geonode:cadw_rhpg_registeredareas",
+   "dataset_key": "72b425ef6d5c8d27",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "72bdef1614fc2fda": {
    "service": {
@@ -1946,8 +2303,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/nsw-contaminated-sites-notified-to-the-epa",
+   "dataset_key": "72bdef1614fc2fda",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "73963d5137969e18": {
    "service": {
@@ -1975,8 +2336,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.rivm.nl/geo/inspire/wfs?service=WFS&request=GetCapabilities",
+   "dataset_key": "73963d5137969e18",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "751ddc65885f897d": {
    "service": {
@@ -1993,8 +2358,12 @@
    "terms": "Non-commercial use only until UNEP-WCMC agrees otherwise; UNEP-WCMC asks for copies of published work that uses the data. The IMMA layer is the IUCN Marine Mammal Protected Areas Task Force's, served by UNEP-WCMC; its own terms haven't been read.",
    "stored_crs": 4326,
    "completeness": "complete",
+   "dataset_key": "751ddc65885f897d",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "7571a1f57be683da": {
    "service": {
@@ -2015,8 +2384,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/special-protection-areas",
+   "dataset_key": "7571a1f57be683da",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "75b9c6058f651588": {
    "service": {
@@ -2033,8 +2406,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_FLOODZONE_SURFACE_WATER_AND_SMALL_WATERCOURSES",
+   "dataset_key": "75b9c6058f651588",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "7719defbb5b780ef": {
    "service": {
@@ -2056,8 +2433,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/65ef1430-d465-11e4-96c6-f0def148f590",
+   "dataset_key": "7719defbb5b780ef",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "77e43826a4a096cb": {
    "service": {
@@ -2084,8 +2465,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
+   "dataset_key": "77e43826a4a096cb",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "7c8ed69c4821d0ef": {
    "service": {
@@ -2109,8 +2494,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/contaminated-land-record-of-notices-iar",
+   "dataset_key": "7c8ed69c4821d0ef",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "7c9fa9e8c48a162a": {
    "service": {
@@ -2133,8 +2522,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/692eaecf-d465-11e4-ac2e-f0def148f590",
+   "dataset_key": "7c9fa9e8c48a162a",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "7d382e1686a08bff": {
    "service": {
@@ -2154,8 +2547,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::special-areas-of-conservation",
+   "dataset_key": "7d382e1686a08bff",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "7d565ad35e8e82b5": {
    "service": {
@@ -2177,8 +2574,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://services.ga.gov.au/gis/earthresource/wfs?service=WFS&request=GetCapabilities",
+   "dataset_key": "7d565ad35e8e82b5",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "7f87520e311460a7": {
    "service": {
@@ -2200,8 +2601,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
+   "dataset_key": "7f87520e311460a7",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "80195c0f4b64266b": {
    "service": {
@@ -2222,8 +2627,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-wg:Cadw_ListedBuildings",
+   "dataset_key": "80195c0f4b64266b",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "80e7b5e449003b93": {
    "service": {
@@ -2244,8 +2653,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=446bc9bf8b5b440386d0c504caa3dac5",
+   "dataset_key": "80e7b5e449003b93",
+   "first_seen": "2026-12-10",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "81ad43b046380b3d": {
    "service": {
@@ -2280,8 +2693,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.data.gov.uk/dataset/e2cc8101-d8b7-434d-a26a-9115061bb57c/environmental-permitting-regulations-waste-sites",
+   "dataset_key": "81ad43b046380b3d",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "83edcb984cbc578d": {
    "service": {
@@ -2301,8 +2718,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::ancient-woodland-inventory",
+   "dataset_key": "83edcb984cbc578d",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "8427fb0a7235a865": {
    "service": {
@@ -2326,8 +2747,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=59249de89e3f4ce1833706b0bdc9cc2a",
+   "dataset_key": "8427fb0a7235a865",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "85b4bdc7c49e5055": {
    "service": {
@@ -2348,8 +2773,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=becec3456e414008ab77b26b640331a8",
+   "dataset_key": "85b4bdc7c49e5055",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "868a2b1a726ec1d0": {
    "service": {
@@ -2371,8 +2800,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::indigenous-protected-areas-dedicated",
+   "dataset_key": "868a2b1a726ec1d0",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "874a454456a0df96": {
    "service": {
@@ -2388,8 +2821,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://map.sepa.org.uk/server/rest/services/Open/Surface_Water_and_Small_Watercourses_Flooding_Medium_Likelihood/FeatureServer",
+   "dataset_key": "874a454456a0df96",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "88dd85f584df67eb": {
    "service": {
@@ -2410,8 +2847,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=767f279327a24845bf47dfe5eae9862b",
+   "dataset_key": "88dd85f584df67eb",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "8b28077c10e3e057": {
    "service": {
@@ -2431,8 +2872,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::special-protection-areas-england",
+   "dataset_key": "8b28077c10e3e057",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "8c37bb367155f3c3": {
    "service": {
@@ -2459,8 +2904,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.cultureelerfgoed.nl/",
+   "dataset_key": "8c37bb367155f3c3",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "8c6257abf59b7e80": {
    "service": {
@@ -2482,8 +2931,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/indigenous-land-use-agreements",
+   "dataset_key": "8c6257abf59b7e80",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "8d25d1f7b39def53": {
    "service": {
@@ -2502,8 +2955,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://utility.arcgis.com/usrsvcs/servers/602d312d41514bcb9b6758d0812746af/rest/services/AGOL/INSPIRE/MapServer/6?f=pjson",
+   "dataset_key": "8d25d1f7b39def53",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "8e8b8467f00e0865": {
    "service": {
@@ -2525,8 +2982,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/register-of-native-title-claims",
+   "dataset_key": "8e8b8467f00e0865",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "8fa7060f008aa060": {
    "service": {
@@ -2548,8 +3009,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/native-title-determinations",
+   "dataset_key": "8fa7060f008aa060",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "916bd027a2130550": {
    "service": {
@@ -2569,8 +3034,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/world-heritage-site",
+   "dataset_key": "916bd027a2130550",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "9189980baa488a83": {
    "service": {
@@ -2597,8 +3066,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
+   "dataset_key": "9189980baa488a83",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "9474dd68603a995c": {
    "service": {
@@ -2615,8 +3088,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_FLOODZONE_RIVERS",
+   "dataset_key": "9474dd68603a995c",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "94d72c520a2f4a38": {
    "service": {
@@ -2635,8 +3112,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/historic-environment-division-esri-rest-api",
+   "dataset_key": "94d72c520a2f4a38",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "94fa3aef061c3fc8": {
    "service": {
@@ -2658,8 +3139,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/areas-of-cultural-heritage-sensitivity",
+   "dataset_key": "94fa3aef061c3fc8",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "950ab4ea78ffb5d6": {
    "service": {
@@ -2678,8 +3163,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/historic-environment-division-esri-rest-api",
+   "dataset_key": "950ab4ea78ffb5d6",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "9727d665d1fefb83": {
    "service": {
@@ -2706,8 +3195,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://api.pdok.nl/rvo/natura2000/ogc/v1",
+   "dataset_key": "9727d665d1fefb83",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "9760b5061ea298eb": {
    "service": {
@@ -2721,8 +3214,12 @@
    "licence": "Please contact VLIZ if you want to use a layer",
    "open_licence": false,
    "stored_crs": 4326,
+   "dataset_key": "9760b5061ea298eb",
+   "first_seen": "2026-11-16",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "9772d2ee6febccbe": {
    "service": {
@@ -2740,8 +3237,12 @@
    "stored_crs": 28992,
    "completeness": "complete",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/landelijk_gebied/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
+   "dataset_key": "9772d2ee6febccbe",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "983f6d4fe0ad19b7": {
    "service": {
@@ -2762,8 +3263,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=767f279327a24845bf47dfe5eae9862b",
+   "dataset_key": "983f6d4fe0ad19b7",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "9c44057149e34495": {
    "service": {
@@ -2780,8 +3285,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=bdfa9ac8cb4f4f10b29f2617470b68b1",
+   "dataset_key": "9c44057149e34495",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "a13d205bd42efeb8": {
    "service": {
@@ -2802,8 +3311,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/ramsar-sites",
+   "dataset_key": "a13d205bd42efeb8",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "a1a721163c4fb225": {
    "service": {
@@ -2829,8 +3342,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=7dd2b44b4cfc4f75b034a7bbe86c0a60",
+   "dataset_key": "a1a721163c4fb225",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "a38e968b2ce8d36a": {
    "service": {
@@ -2846,8 +3363,12 @@
    "stored_crs": 4326,
    "completeness": "partial",
    "catalogue_page": "https://emodnet.ec.europa.eu/geonetwork/srv/api/records/ddbe3597-4e3f-4e74-8d31-947c4efef2e9",
+   "dataset_key": "a38e968b2ce8d36a",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "a6136b469d7f05be": {
    "service": {
@@ -2867,8 +3388,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://inspire.hes.scot/arcgis/rest/services/HES",
+   "dataset_key": "a6136b469d7f05be",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "a6fa6c34e1ffe4c1": {
    "service": {
@@ -2888,8 +3413,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_RAMSAR",
+   "dataset_key": "a6fa6c34e1ffe4c1",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "a79dc68d784ed6b8": {
    "service": {
@@ -2912,8 +3441,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://catalogue.data.wa.gov.au/dataset/aboriginal-cultural-heritage-register",
+   "dataset_key": "a79dc68d784ed6b8",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "a83dc70f27dfe083": {
    "service": {
@@ -2940,8 +3473,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
+   "dataset_key": "a83dc70f27dfe083",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "a9cad137cd6e2466": {
    "service": {
@@ -2961,8 +3498,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::special-areas-of-conservation-england",
+   "dataset_key": "a9cad137cd6e2466",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "aa58c8923bb7c7ef": {
    "service": {
@@ -2989,8 +3530,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
+   "dataset_key": "aa58c8923bb7c7ef",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "ac1475ee668c32b4": {
    "service": {
@@ -3005,8 +3550,12 @@
    "open_licence": false,
    "completeness": "partial",
    "catalogue_page": "https://gis.lambeth.gov.uk/arcgis/rest/Services/LambethHistoricLandfillSites/MapServer",
+   "dataset_key": "ac1475ee668c32b4",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "ad19381cfa5083b1": {
    "service": {
@@ -3022,8 +3571,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-wg:wg_predictive_alc2",
+   "dataset_key": "ad19381cfa5083b1",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "aed8fd81aeede592": {
    "service": {
@@ -3045,8 +3598,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://digital.atlas.gov.au/datasets/digitalatlas::commonwealth-heritage-list-spatial-database-chl",
+   "dataset_key": "aed8fd81aeede592",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b0894c21ad432656": {
    "service": {
@@ -3073,8 +3630,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
+   "dataset_key": "b0894c21ad432656",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b10cb9d7a2892f7f": {
    "service": {
@@ -3094,8 +3655,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::special-protection-areas",
+   "dataset_key": "b10cb9d7a2892f7f",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b11dc75c1d2aaa4c": {
    "service": {
@@ -3118,8 +3683,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/beleid-regelgeving-water/europese-richtlijnen-relevant-water/europese-richtlijn-overstromingsrisico/overstromingsgevaar-overstromingsrisicokaarten/",
+   "dataset_key": "b11dc75c1d2aaa4c",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b19662f3493ef9a3": {
    "service": {
@@ -3137,8 +3706,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://opendata-thecrownestate.opendata.arcgis.com/datasets/thecrownestate::offshore-wind-leasing-round-5-project-development-areas-pdas",
+   "dataset_key": "b19662f3493ef9a3",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b19cd3b661b2c825": {
    "service": {
@@ -3159,8 +3732,12 @@
     "class": "status"
    },
    "completeness": "complete",
+   "dataset_key": "b19cd3b661b2c825",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b22a06982f5260d2": {
    "service": {
@@ -3181,8 +3758,12 @@
     "class": "PRESENCE_CATEGORY"
    },
    "completeness": "complete",
+   "dataset_key": "b22a06982f5260d2",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b2675ae9e3899f3a": {
    "service": {
@@ -3204,8 +3785,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
+   "dataset_key": "b2675ae9e3899f3a",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b2f1c178d39c0d0e": {
    "service": {
@@ -3225,8 +3810,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::ramsar-wetlands-of-international-importance",
+   "dataset_key": "b2f1c178d39c0d0e",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b32daeca2c368112": {
    "service": {
@@ -3257,8 +3846,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=3b62789bac6e4282824f1cc2a7c05edf",
+   "dataset_key": "b32daeca2c368112",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b4f5f4ab73f3734f": {
    "service": {
@@ -3280,8 +3873,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/victorian-heritage-register",
+   "dataset_key": "b4f5f4ab73f3734f",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b52247b4ddfd1745": {
    "service": {
@@ -3304,8 +3901,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.rivm.nl/hoogspanningslijnen/netkaart",
+   "dataset_key": "b52247b4ddfd1745",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b668c500d2cd403f": {
    "service": {
@@ -3327,8 +3928,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.rivm.nl/geo/ank/wfs?service=WFS&request=GetCapabilities",
+   "dataset_key": "b668c500d2cd403f",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b7511d28c5973e49": {
    "service": {
@@ -3343,8 +3948,12 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://open-data-ukcs-transition.hub.arcgis.com/datasets/UKCS-transition::ukcs-blocks-wgs84",
+   "dataset_key": "b7511d28c5973e49",
+   "first_seen": "2026-12-15",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b822efc24a0a7512": {
    "service": {
@@ -3367,8 +3976,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://opengeodata.zeeland.nl/geoserver/bodem/wfs?service=WFS&request=GetCapabilities",
+   "dataset_key": "b822efc24a0a7512",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b92f5c5c3588e51d": {
    "service": {
@@ -3388,8 +4001,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_NATIONAL_PARK",
+   "dataset_key": "b92f5c5c3588e51d",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "b998a526249919d6": {
    "service": {
@@ -3405,8 +4022,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://map.sepa.org.uk/server/rest/services/Open/Coastal_Flooding_Medium_Likelihood/FeatureServer",
+   "dataset_key": "b998a526249919d6",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "ba5a7a94ce2dd648": {
    "service": null,
@@ -3415,8 +4036,13 @@
    "licence": "Not stated on the service (Geoscience Australia usually publishes under CC BY 4.0; check before commercial use)",
    "open_licence": true,
    "catalogue_page": "https://pid.geoscience.gov.au/dataset/ga/72759",
+   "dataset_key": "ba5a7a94ce2dd648",
+   "first_seen": "2026-12-15",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "atlas id",
+   "resolved_note": "nothing kept to look up by"
   },
   "bd19212dd9c5657b": {
    "service": {
@@ -3435,8 +4061,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/historic-environment-division-esri-rest-api",
+   "dataset_key": "bd19212dd9c5657b",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "bea8e6b649189434": {
    "service": {
@@ -3458,8 +4088,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/energie/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
+   "dataset_key": "bea8e6b649189434",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "c01b690926120ca5": {
    "service": {
@@ -3481,8 +4115,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://monumentenregister.cultureelerfgoed.nl/",
+   "dataset_key": "c01b690926120ca5",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "c026fa004eab396c": {
    "service": {
@@ -3497,8 +4135,12 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://crown-estate-scotland-spatial-hub-coregis.hub.arcgis.com/datasets/coregis::pipelines-crown-estate-scotland",
+   "dataset_key": "c026fa004eab396c",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "c083949b58058a10": {
    "service": {
@@ -3517,8 +4159,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::carbon-and-peatland-2016-map",
+   "dataset_key": "c083949b58058a10",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "c36dc458130de6ad": {
    "service": {
@@ -3538,8 +4184,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_AONB",
+   "dataset_key": "c36dc458130de6ad",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "c6e90f0435ff9097": {
    "service": {
@@ -3559,8 +4209,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::sites-of-special-scientific-interest",
+   "dataset_key": "c6e90f0435ff9097",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "c9be2e5c9091c9cc": {
    "service": {
@@ -3583,8 +4237,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/beleid-regelgeving-water/europese-richtlijnen-relevant-water/europese-richtlijn-overstromingsrisico/overstromingsgevaar-overstromingsrisicokaarten/",
+   "dataset_key": "c9be2e5c9091c9cc",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "ca262452381e06c6": {
    "service": {
@@ -3604,8 +4262,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata-daerani.hub.arcgis.com/datasets/DAERANI::pollution-incidents-2011-to-2024",
+   "dataset_key": "ca262452381e06c6",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "cab9ecdbc9a0d348": {
    "service": {
@@ -3625,8 +4287,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.spatialdata.gov.scot/geonetwork/srv/eng/catalog.search#/search?any=National%20Scenic%20Areas",
+   "dataset_key": "cab9ecdbc9a0d348",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "cb837def8797354a": {
    "service": {
@@ -3647,8 +4313,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=767f279327a24845bf47dfe5eae9862b",
+   "dataset_key": "cb837def8797354a",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "cc91e7a6f623140a": {
    "service": null,
@@ -3657,8 +4327,13 @@
    "licence": "CC BY 4.0 (stated for the 5 m DEM)",
    "open_licence": true,
    "catalogue_page": "https://data.gov.au/data/dataset/51d7866e-202f-49e4-85d9-5ac3f76d41a4",
+   "dataset_key": "cc91e7a6f623140a",
+   "first_seen": "2026-12-15",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "atlas id",
+   "resolved_note": "nothing kept to look up by"
   },
   "ccf3d4481f921797": {
    "service": {
@@ -3673,8 +4348,12 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://open-data-ukcs-transition.hub.arcgis.com/datasets/UKCS-transition::ukcs-offshore-infrastructure-surface-points-wgs84",
+   "dataset_key": "ccf3d4481f921797",
+   "first_seen": "2026-12-15",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "d2a9190e12581225": {
    "service": {
@@ -3698,8 +4377,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.sa.gov.au/data/dataset/sa-heritage-places",
+   "dataset_key": "d2a9190e12581225",
+   "first_seen": "2026-12-08",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "d4e38afd394a1bf4": {
    "service": {
@@ -3728,8 +4411,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.data.gov.uk/dataset/c8625e18-c329-4032-b4c7-444b33af6780/environmental-pollution-incidents-category-1-and-2",
+   "dataset_key": "d4e38afd394a1bf4",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "d562171a3698a42b": {
    "service": {
@@ -3747,8 +4434,12 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://opendata-thecrownestate.opendata.arcgis.com/datasets/thecrownestate::natural-gas-storage-pipeline-agreements-england-wales-ni-the-crown-estate",
+   "dataset_key": "d562171a3698a42b",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "d769096b70ee72bb": {
    "service": {
@@ -3763,8 +4454,12 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://crown-estate-scotland-spatial-hub-coregis.hub.arcgis.com/datasets/coregis::scotwind-offers-crown-estate-scotland",
+   "dataset_key": "d769096b70ee72bb",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "da17adda6e50b6da": {
    "service": {
@@ -3785,8 +4480,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/special-areas-of-conservation",
+   "dataset_key": "da17adda6e50b6da",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "da21bdced2a4095c": {
    "service": {
@@ -3813,8 +4512,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
+   "dataset_key": "da21bdced2a4095c",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "dae5eef189e09f22": {
    "service": {
@@ -3834,8 +4537,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_ANCIENT_WOODLAND_INVENTORY_2021",
+   "dataset_key": "dae5eef189e09f22",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "dc8913dbf8ce35ba": {
    "service": {
@@ -3862,8 +4569,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
+   "dataset_key": "dc8913dbf8ce35ba",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "dda78b96ce8f48f7": {
    "service": {
@@ -3887,15 +4598,18 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://mapprod.environment.nsw.gov.au/arcgis/rest/services/EPA/Environment_Protection_Licences_Pub/FeatureServer/3",
+   "dataset_key": "dda78b96ce8f48f7",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "dff89fa939732600": {
    "service": {
-    "protocol": "wfs",
-    "url": "https://public-services.slip.wa.gov.au/public/services/SLIP_Public_Services/Bush_Fire_Prone_Areas_FS/MapServer/WFSServer",
-    "layer": "SLIP_Public_Services_Bush_Fire_Prone_Areas_FS:Bushfire_Prone_Areas__OBRM-026_",
-    "format": null
+    "protocol": "arcgis-mapserver",
+    "url": "https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Bush_Fire_Prone_Areas/MapServer/23",
+    "layer": ""
    },
    "title": "Bush fire prone areas (OBRM-026), Western Australia",
    "publisher": "Government of Western Australia, Department of Fire and Emergency Services",
@@ -3904,9 +4618,19 @@
    "open_licence": true,
    "attribution": "© Government of Western Australia, Department of Fire and Emergency Services",
    "stored_crs": 7844,
+   "fields": {
+    "name": "designation",
+    "code": "planningarea",
+    "class": "type"
+   },
+   "completeness": "complete",
    "catalogue_page": "https://catalogue.data.wa.gov.au/dataset/bushfire-prone-areas-obrm-026",
+   "dataset_key": "dff89fa939732600",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "e310e4158da08197": {
    "service": {
@@ -3923,8 +4647,12 @@
    "stored_crs": 27700,
    "completeness": "partial",
    "catalogue_page": "https://www.clacks.gov.uk/environment/contaminatedland/",
+   "dataset_key": "e310e4158da08197",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "e3aaad523213b9e5": {
    "service": {
@@ -3944,8 +4672,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::wild-land-areas-2014",
+   "dataset_key": "e3aaad523213b9e5",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "e4d3902ce86a9334": {
    "service": {
@@ -3966,8 +4698,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/areas-of-special-scientific-interest",
+   "dataset_key": "e4d3902ce86a9334",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "e592ebe2d66ea421": {
    "service": {
@@ -3987,8 +4723,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/areas-of-outstanding-natural-beauty",
+   "dataset_key": "e592ebe2d66ea421",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "e65fa9c5834c9d96": {
    "service": {
@@ -4004,8 +4744,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://map.sepa.org.uk/server/rest/services/Open/River_Flooding_Low_Likelihood/FeatureServer",
+   "dataset_key": "e65fa9c5834c9d96",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "e6b26569ae936cbc": {
    "service": {
@@ -4025,8 +4769,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::national-parks-england",
+   "dataset_key": "e6b26569ae936cbc",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "e96296234c630eca": {
    "service": {
@@ -4050,8 +4798,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.data.gov.uk/dataset/b5b5a07f-c646-4d99-a210-e337fcc60470/environmental-permitting-regulations-industrial-sites",
+   "dataset_key": "e96296234c630eca",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "ea5f8d6f9aebcc29": {
    "service": {
@@ -4072,8 +4824,12 @@
     "class": "d_Category"
    },
    "completeness": "complete",
+   "dataset_key": "ea5f8d6f9aebcc29",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "eaa82aacf611ec76": {
    "service": {
@@ -4094,8 +4850,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/waterveiligheid/primaire-waterkeringen/normen/",
+   "dataset_key": "eaa82aacf611ec76",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "ec38ddbef814026b": {
    "service": {
@@ -4114,8 +4874,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=5975ae81ef004fd481e86d1c86ffe258",
+   "dataset_key": "ec38ddbef814026b",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "ec6cbc6727d51fb9": {
    "service": {
@@ -4130,8 +4894,12 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://open-data-ukcs-transition.hub.arcgis.com/datasets/UKCS-transition::ukcs-offshore-hydrocarbon-fields-wgs84",
+   "dataset_key": "ec6cbc6727d51fb9",
+   "first_seen": "2026-12-15",
+   "first_seen_basis": "crawl",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "ecea8189ad7c042f": {
    "service": {
@@ -4162,8 +4930,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=b5f5710384f94bb299239df4a1b032a3",
+   "dataset_key": "ecea8189ad7c042f",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "ecfa7155cd9c6baf": {
    "service": {
@@ -4187,8 +4959,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/epa-victoria-priority-sites-register-psr-location-points",
+   "dataset_key": "ecfa7155cd9c6baf",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "edb54a87113dd2bb": {
    "service": {
@@ -4211,8 +4987,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/beleid-regelgeving-water/europese-richtlijnen-relevant-water/europese-richtlijn-overstromingsrisico/overstromingsgevaar-overstromingsrisicokaarten/",
+   "dataset_key": "edb54a87113dd2bb",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "eeddb3a335fe89ac": {
    "service": {
@@ -4233,8 +5013,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=767f279327a24845bf47dfe5eae9862b",
+   "dataset_key": "eeddb3a335fe89ac",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "ef7d25de438c6e16": {
    "service": {
@@ -4258,8 +5042,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/epa-victoria-priority-sites-register-psr-location-points",
+   "dataset_key": "ef7d25de438c6e16",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "f1f2acb0cb971df9": {
    "service": {
@@ -4279,8 +5067,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_SAC",
+   "dataset_key": "f1f2acb0cb971df9",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "f267f1d11983d686": {
    "service": {
@@ -4296,8 +5088,12 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://map.sepa.org.uk/server/rest/services/Open/River_Flooding_Medium_Likelihood/FeatureServer",
+   "dataset_key": "f267f1d11983d686",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "f37a921726605439": {
    "service": {
@@ -4319,8 +5115,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::australian-marine-parks",
+   "dataset_key": "f37a921726605439",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "f4a9ac905085b8bb": {
    "service": {
@@ -4341,8 +5141,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-wg:Cadw_HistoricLandscapes",
+   "dataset_key": "f4a9ac905085b8bb",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "f4cbbfd5efdb9163": {
    "service": {
@@ -4362,8 +5166,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://inspire.hes.scot/arcgis/rest/services/HES",
+   "dataset_key": "f4cbbfd5efdb9163",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "f682edebaabd1b8b": {
    "service": {
@@ -4383,8 +5191,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::marine-protected-areas",
+   "dataset_key": "f682edebaabd1b8b",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "f70f5adfc354d387": {
    "service": {
@@ -4400,8 +5212,12 @@
    "stored_crs": 4326,
    "completeness": "partial",
    "catalogue_page": "https://emodnet.ec.europa.eu/geonetwork/srv/api/records/8201070b-4b0b-4d54-8910-abcea5dce57f",
+   "dataset_key": "f70f5adfc354d387",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "f7e8eea9a381b07e": {
    "service": {
@@ -4422,8 +5238,12 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://data.spatialhub.scot/dataset/green_belt-is",
+   "dataset_key": "f7e8eea9a381b07e",
+   "first_seen": "2026-12-01",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "f88428f3ab779e89": {
    "service": {
@@ -4442,8 +5262,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/historic-environment-division-esri-rest-api",
+   "dataset_key": "f88428f3ab779e89",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "f89a739e0de5befe": {
    "service": {
@@ -4460,8 +5284,12 @@
    "terms": "Non-commercial use only until UNEP-WCMC agrees otherwise; UNEP-WCMC asks for copies of published work that uses the data. The IMMA layer is the IUCN Marine Mammal Protected Areas Task Force's, served by UNEP-WCMC; its own terms haven't been read.",
    "stored_crs": 4326,
    "completeness": "partial",
+   "dataset_key": "f89a739e0de5befe",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "fc67624f3bd09663": {
    "service": {
@@ -4481,8 +5309,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::ramsar-england",
+   "dataset_key": "fc67624f3bd09663",
+   "first_seen": "2026-11-28",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "fc9f45c1e7d37e4e": {
    "service": {
@@ -4504,8 +5336,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.nationaalgeoregister.nl/geonetwork/srv/dut/catalog.search#/metadata/c7d8d77b-8c47-4309-8c58-9b12b086407f",
+   "dataset_key": "fc9f45c1e7d37e4e",
+   "first_seen": "2026-12-08",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   },
   "ff22b0891119a0ce": {
    "service": {
@@ -4525,8 +5361,12 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://api.pdok.nl/kadaster/bag/ogc/v2",
+   "dataset_key": "ff22b0891119a0ce",
+   "first_seen": "2026-12-02",
+   "first_seen_basis": "publish",
    "taken": "2026-12-16",
-   "taken_from": "get_dataset"
+   "taken_from": "get_dataset",
+   "resolved": "lookup: current"
   }
  }
 }
