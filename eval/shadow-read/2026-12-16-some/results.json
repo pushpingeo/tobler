@@ -1,0 +1,677 @@
+{
+ "at": "2026-12-16T08:41:14.665Z",
+ "kms": [
+  1,
+  5
+ ],
+ "limit": 500,
+ "results": [
+  {
+   "id": "23f830af03a8b07d",
+   "title": "Flood hazard map, maximum water depth, low probability (1 in 1,000 a year), Netherlands (Floods Directive, 3rd cycle)",
+   "protocol": "wfs",
+   "host": "ldo-geoserver.lizard.net",
+   "route": "publisher",
+   "boxes": [
+    {
+     "km": 1,
+     "ms": [
+      1660,
+      1312
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      500,
+      500
+     ],
+     "may_be_more": [
+      true,
+      true
+     ],
+     "keyed": false,
+     "matched": 500,
+     "only_atlas": null,
+     "only_publisher": null,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "transformed by Tobler",
+      "transformed by Tobler"
+     ],
+     "operation": [
+      4833,
+      4833
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    },
+    {
+     "km": 5,
+     "ms": [
+      1975,
+      162
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      500,
+      500
+     ],
+     "may_be_more": [
+      true,
+      true
+     ],
+     "keyed": false,
+     "matched": 500,
+     "only_atlas": null,
+     "only_publisher": null,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "transformed by Tobler",
+      "transformed by Tobler"
+     ],
+     "operation": [
+      4833,
+      4833
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same",
+   "cors": true
+  },
+  {
+   "id": "41de546bf15fc7fa",
+   "title": "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
+   "protocol": "wms-feature-info",
+   "host": "environment.data.gov.uk",
+   "route": "publisher",
+   "boxes": [
+    {
+     "km": 1,
+     "ms": [
+      2186,
+      1484
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      36,
+      36
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "keyed": false,
+     "matched": 36,
+     "only_atlas": null,
+     "only_publisher": null,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "operation": [
+      null,
+      null
+     ],
+     "native": [
+      null,
+      null
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    },
+    {
+     "km": 5,
+     "ms": [
+      10636,
+      8566
+     ],
+     "verdict": "atlas fails",
+     "atlas_error": "atlas 503",
+     "publisher_error": null,
+     "publisher_count": 500
+    }
+   ],
+   "verdict": "atlas fails",
+   "cors": true
+  },
+  {
+   "id": "5ef41092de2010de",
+   "title": "Potentially Contaminated Sites, Derby (Derby City Council)",
+   "protocol": "wfs",
+   "host": "maps.derby.gov.uk",
+   "route": "publisher",
+   "boxes": [
+    {
+     "km": 1,
+     "ms": [
+      546,
+      122
+     ],
+     "verdict": "atlas fails",
+     "atlas_error": "atlas: Couldn't fetch features: wfs: the server answered in a projected CRS, not lon/lat degrees (it ignored the requested CRS)",
+     "publisher_error": null,
+     "publisher_count": 19
+    },
+    {
+     "km": 5,
+     "ms": [
+      192,
+      115
+     ],
+     "verdict": "atlas fails",
+     "atlas_error": "atlas: Couldn't fetch features: wfs: the server answered in a projected CRS, not lon/lat degrees (it ignored the requested CRS)",
+     "publisher_error": null,
+     "publisher_count": 500
+    }
+   ],
+   "verdict": "atlas fails",
+   "cors": false
+  },
+  {
+   "id": "6683cee900a98c5d",
+   "title": "Tasmanian Heritage Register places, Tasmania",
+   "protocol": "arcgis-mapserver",
+   "host": "services.thelist.tas.gov.au",
+   "route": "publisher",
+   "boxes": [
+    {
+     "km": 1,
+     "ms": [
+      6697,
+      2603
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      2,
+      2
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "keyed": true,
+     "matched": 2,
+     "only_atlas": 0,
+     "only_publisher": 0,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "declared WGS 84",
+      "declared WGS 84"
+     ],
+     "operation": [
+      null,
+      null
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    },
+    {
+     "km": 5,
+     "ms": [
+      4400,
+      2133
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      14,
+      14
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "keyed": true,
+     "matched": 14,
+     "only_atlas": 0,
+     "only_publisher": 0,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "declared WGS 84",
+      "declared WGS 84"
+     ],
+     "operation": [
+      null,
+      null
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same",
+   "cors": true
+  },
+  {
+   "id": "6f8ffc3a4d831d53",
+   "title": "Marine Protected Areas (SAC, SPA, MCZ, ASSI with marine parts), Northern Ireland (DAERA)",
+   "protocol": "arcgis-featureserver",
+   "host": "services-eu1.arcgis.com",
+   "route": "publisher",
+   "boxes": [
+    {
+     "km": 1,
+     "ms": [
+      2203,
+      1245
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      5,
+      5
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "keyed": true,
+     "matched": 5,
+     "only_atlas": 0,
+     "only_publisher": 0,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "declared WGS 84",
+      "declared WGS 84"
+     ],
+     "operation": [
+      null,
+      null
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    },
+    {
+     "km": 5,
+     "ms": [
+      1232,
+      1676
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      6,
+      6
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "keyed": true,
+     "matched": 6,
+     "only_atlas": 0,
+     "only_publisher": 0,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "declared WGS 84",
+      "declared WGS 84"
+     ],
+     "operation": [
+      null,
+      null
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same",
+   "cors": true
+  },
+  {
+   "id": "8427fb0a7235a865",
+   "title": "RCRA corrective action site boundaries (EPA)",
+   "protocol": "arcgis-featureserver",
+   "host": "services.arcgis.com",
+   "route": "publisher",
+   "boxes": [
+    {
+     "km": 1,
+     "ms": [
+      264,
+      171
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      3,
+      3
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "keyed": true,
+     "matched": 3,
+     "only_atlas": 0,
+     "only_publisher": 0,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "declared WGS 84",
+      "declared WGS 84"
+     ],
+     "operation": [
+      null,
+      null
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    },
+    {
+     "km": 5,
+     "ms": [
+      222,
+      71
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      4,
+      4
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "keyed": true,
+     "matched": 4,
+     "only_atlas": 0,
+     "only_publisher": 0,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "declared WGS 84",
+      "declared WGS 84"
+     ],
+     "operation": [
+      null,
+      null
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same",
+   "cors": true
+  },
+  {
+   "id": "b52247b4ddfd1745",
+   "title": "Overhead high-voltage lines with calculation distances (RIVM Netkaart), Netherlands",
+   "protocol": "wfs",
+   "host": "data.rivm.nl",
+   "route": "publisher",
+   "boxes": [
+    {
+     "km": 1,
+     "ms": [
+      449,
+      370
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      5,
+      5
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "keyed": true,
+     "matched": 5,
+     "only_atlas": 0,
+     "only_publisher": 0,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "transformed by Tobler",
+      "transformed by Tobler"
+     ],
+     "operation": [
+      4833,
+      4833
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    },
+    {
+     "km": 5,
+     "ms": [
+      232,
+      96
+     ],
+     "verdict": "differs",
+     "same": false,
+     "count": [
+      37,
+      36
+     ],
+     "examples": {
+      "atlas": [
+       "{\"naam_fe\":\"Robbenplaat - knooppunt Schildmeer\",\"spanning__\":\"380 kV,  220 kV\",\"rekenafs_1\":\"2 x 170 meter\",\"fe_code\":\"FE004\",\"spanning_2\":6,\"naam_vakse\":\"EMT-M"
+      ],
+      "publisher": []
+     },
+     "may_be_more": [
+      false,
+      false
+     ],
+     "keyed": true,
+     "matched": 36,
+     "only_atlas": 1,
+     "only_publisher": 0,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "transformed by Tobler",
+      "transformed by Tobler"
+     ],
+     "operation": [
+      4833,
+      4833
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "differs",
+   "cors": true
+  },
+  {
+   "id": "dff89fa939732600",
+   "title": "Bush fire prone areas (OBRM-026), Western Australia",
+   "protocol": "arcgis-mapserver",
+   "host": "public-services.slip.wa.gov.au",
+   "route": "publisher",
+   "boxes": [
+    {
+     "km": 1,
+     "ms": [
+      3427,
+      2398
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      3,
+      3
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "keyed": true,
+     "matched": 3,
+     "only_atlas": 0,
+     "only_publisher": 0,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "transformed by Tobler",
+      "transformed by Tobler"
+     ],
+     "operation": [
+      8450,
+      8450
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    },
+    {
+     "km": 5,
+     "ms": [
+      1366,
+      1539
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      4,
+      4
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "keyed": true,
+     "matched": 4,
+     "only_atlas": 0,
+     "only_publisher": 0,
+     "max_vertex_gap_m": 0,
+     "properties_differ": 0,
+     "status": [
+      "transformed by Tobler",
+      "transformed by Tobler"
+     ],
+     "operation": [
+      8450,
+      8450
+     ],
+     "native": [
+      true,
+      true
+     ],
+     "native_reason": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same",
+   "cors": true
+  },
+  {
+   "id": "e310e4158da08197",
+   "title": "Potentially Contaminated Land, Clackmannanshire (Clackmannanshire Council)",
+   "protocol": "wfs",
+   "host": "clacks.cloud.cadcorp.com",
+   "route": "publisher",
+   "boxes": [
+    {
+     "km": 1,
+     "ms": [
+      219,
+      609
+     ],
+     "verdict": "atlas fails",
+     "atlas_error": "atlas: Couldn't fetch features: wfs: the server answered in a projected CRS, not lon/lat degrees (it ignored the requested CRS); wfs: the server answered in a projected CRS, not lon/lat degrees (it ignored the requested CRS); wfs: the server answered in a projected CRS, not lon/lat degrees (it ignor",
+     "publisher_error": null,
+     "publisher_count": 48
+    },
+    {
+     "km": 5,
+     "ms": [
+      215,
+      563
+     ],
+     "verdict": "atlas fails",
+     "atlas_error": "atlas: Couldn't fetch features: wfs: the server answered in a projected CRS, not lon/lat degrees (it ignored the requested CRS); wfs: the server answered in a projected CRS, not lon/lat degrees (it ignored the requested CRS); wfs: the server answered in a projected CRS, not lon/lat degrees (it ignor",
+     "publisher_error": null,
+     "publisher_count": 279
+    }
+   ],
+   "verdict": "atlas fails",
+   "cors": true
+  }
+ ]
+}
