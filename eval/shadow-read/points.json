@@ -1,0 +1,13 @@
+{
+ "about": "Test points for the shadow (scripts/shadow-read.mjs) where the proxy probe has no feature to centre on: a place each layer should cover. Not ground truth; only where to ask both routes.",
+ "points": {
+  "41de546bf15fc7fa": { "point": [-1.08, 53.96], "where": "York (surface water, England)" },
+  "e310e4158da08197": { "point": [-3.79, 56.115], "where": "Alloa (Clackmannanshire)" },
+  "043582eb571bb87f": { "point": [-95.36, 29.76], "where": "Houston (FEMA NFHL)" },
+  "26326b863be227ce": { "point": [5.8, 52.1], "where": "the Veluwe (EEA CDDA)" },
+  "2764f9d94e700980": { "point": [5.8, 52.1], "where": "the Veluwe (Natura 2000, SAC)" },
+  "68cb5df76ffaecad": { "point": [5.8, 52.1], "where": "the Veluwe (Natura 2000, SPA)" },
+  "9760b5061ea298eb": { "point": [2.1, 56.1], "where": "central North Sea (maritime boundaries)" },
+  "b22a06982f5260d2": { "point": [145.0, -37.5], "where": "north of Melbourne (SNES)" }
+ }
+}
