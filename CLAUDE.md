@@ -67,16 +67,18 @@ isn't built.
     the word.)
   - **A statement** is the words a person reads for a check's answer, with its qualifiers ("at least", partial,
     "present, nearest"); one writer for the card, report, data pack, briefing, map and MCP.
-  - What's left (loose-ends H7, F93): the analyst's baseline and `layerReadResult` still write their own words, and
-    a few places still decide "on the site" or "same feature?" outside the owners. Don't add more; a fix that needs a
-    second answer to one of these questions goes to the main chat.
+  - What's left (loose-ends F93): `sameSpot` (`js/run/ids.js`) and `sameExtent` (`js/identity.js`) still decide
+    "same feature?" in raw degrees. The analyst's lines go through the statement since 15 Dec (H7) and "on the site"
+    has one owner since 14 Dec (H4). Don't add more; a fix that needs a second answer to one of these questions goes
+    to the main chat.
 
 ## Where the run and the page are (work package R, 1 Dec)
 
 - **One core.** `js/core.js` (`loadCore`, `createCore`) builds the screening for the page, the gate and
   `try-requests`; each brings only its own environment. The screen config (`js/screenconfig.js`) is the one versioned
   input that says what a screen checks; every record names it (`screen_config`).
-- **A run is six stages on one run object** (`js/ntrrun.js`): `openRun` → `gatherChecks` → `fetchChecks` →
+- **A run is six stages on one run object** (the stages in `js/ntrrun.js`; ids, tracing, re-assessing and the
+  page's session in `js/run/`; what differs by kind of run in `js/workflows/`): `openRun` → `gatherChecks` → `fetchChecks` →
   `traceChecks` → `judge` → `settleRecord`. Each reads what it needs from the run and adds what it made, so a stage
   can be run and tested alone. `judge` is the only stage that calls the model. Change a stage; don't add a seventh
   path through `runScreening`. The run object's fields are listed in `docs/run-object.md`; a new field goes there.
@@ -138,7 +140,7 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    A licence that isn't stated stays "unknown". *Tested in `data.test.mjs` and `ntrrun.test.mjs` (not checked,
    licence classes, non-commercial and Esri data left out by default).*
 5. **Provenance travels.** Every place records how it was made (`origin.method`: words, drawn, file or service), and every
-   run feature carries its source, licence and date. Known gaps in tracing are listed in the plan's small fixes;
+   run feature carries its source, licence and date. Known gaps in tracing are listed in `claude/loose-ends.md`;
    don't add new ones.
 6. **No CDN at run time** (*tested*). Pages load only vendored files.
 7. **The person's files are read as little as the job needs, and kept no longer** (Rob, 13 Dec; *tested*). GIS
@@ -188,7 +190,14 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    them, taken to WGS 84 by Tobler's pipeline (invariant 1), so no caller keeps a copy the publisher's server shifted
    beside one Tobler shifted. Checked for `js/` and `mcp/`. Where a layer still arrives in WGS 84 from the server, the
    record says the server chose the shift (fault 89).
-15. **The atlas finds; Tobler keeps** (Rob, 15 Dec, R30; *phased: not yet true, not tested*). The atlas is how Tobler
+15. **The atlas finds; Tobler keeps** (Rob, 15 Dec, R30; *phases 1 to 3 built and on since 16 Dec; phase 4, the
+   test, not yet run, so not yet tested*). **Where it stands (16 Dec ~22:15):** runs read kept records
+   (`catalogue/kept.json`, `js/kept.js`), never `get_dataset`; publishers' layers through Tobler's own reader
+   (`js/publisherread.js`, `catalogue/readers.json` default `publisher`), falling back to the atlas when a publisher
+   fails (recorded per layer, until phase 4); the atlas's hosted copies and OpenStreetMap from pinned snapshots and
+   releases (`catalogue/pins.json`, `read: "pinned"`, hash-checked); the voice from Tobler's own bucket. **Still on the
+   atlas:** layers with no kept service (surface water, AHN, two GA DEMs), the fallback, and native coordinates for the
+   projected hosted copies (waits on an atlas ask). The rest of this entry is the rule as agreed: The atlas is how Tobler
    finds data, and Tobler needs it for nothing else. When a layer is chosen (bound in `catalogue/config/`, or offered
    and brought in), Tobler records what it needs to read that layer again without the atlas: the publisher's service
    address and layer, title, publisher, licence and attribution, stored coordinate system, fields, and the date all
@@ -276,7 +285,8 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   test file needs no line anywhere) plus the `--check` scripts in its `CHECKS`, each in its own process, and lists
   every failure at the end; `node scripts/run-tests.mjs <word>` runs only matching files. The MCP engine test needs the
   private skills and is skipped, and said so, without them. A skip isn't a pass.
-- **Browser checks** (`scripts/browser-*.mjs`, 41): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
+- **Browser checks** (`scripts/browser-*.mjs`, 43; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
+  failure opens an issue, since 16 Dec, H15): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
   `https://` addresses, or it blocks Tobler's own files. A scripted check must queue exactly the model calls the page
@@ -309,8 +319,9 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   repos, deploys tobler-api then tobler-web from the tags, and pushes the tags. `dry_run=yes` (the default) does
   everything but deploy and tag. **A hotfix:** fix on main first; `git checkout -b release/v1 v1`, cherry-pick the fix,
   push the branch; gate it (`replay-gate.yml` with `tobler_ref=release/v1` and the same `skills_ref`); dispatch `release.yml` on
-  `release/v1` with `version=v1.1`, `skills_ref=` v1's tobler-skills commit (named in tobler's v1 tag message:
-  `TOBLER_SKILLS_TOKEN` reads only, so tobler-skills isn't tagged until Rob widens it). Every run record says which version made it (`release`,
+  `release/v1` with `version=v1.1`, `skills_ref=` that release's tobler-skills tag (`TOBLER_SKILLS_TOKEN` reads and
+  writes since 15 Dec, R28, so both repos carry the tag from v2 on; v1's tobler-skills commit is named in tobler's v1
+  tag message). Every run record says which version made it (`release`,
   `js/release.js`). **Nightly** (`release-watch.yml`): the atlas contract (`scripts/atlas-contract.mjs`) for the
   release asktobler.com serves and for main, plus browser-web and the API check on asktobler.com; a failure opens an
   issue. **Deploys are staged** (step 3; `scripts/staged-deploy.sh`): a version is uploaded with no traffic and its
@@ -337,7 +348,7 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
 
 ## Decisions that stand
 
-The dated history and reasons are in `docs/decisions.md` (before 1 Dec: `docs/decisions-archive.md`); these shape daily work.
+The dated history and reasons are in `docs/decisions.md` (before 14 Dec: `docs/decisions-archive.md`); these shape daily work.
 
 - **Checks** report found, none found or not checked. A source that doesn't cover a place never answers for it. UK
   nations and councils are matched on ONS outlines (a source's `in`, touched by the site grown by the check's reach;

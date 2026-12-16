@@ -39,6 +39,9 @@ new from the atlas, add it here (newest first), tell Rob, and he passes it to th
   5. **Later, its own step: source coordinates.** For copies whose source is projected (British National Grid, RD,
      GDA), keep the source's own coordinates (with the CRS) beside WGS 84, so Tobler takes them to WGS 84 through its
      own pipeline (invariant 1) rather than the runner's Helmert. Not needed for the pins.
+  **Status (16 Dec ~22:30):** items 1 to 3 shipped by the atlas ~20:00 and checked by Tobler (see the entry above);
+  item 4 settled: Tobler serves its own voice and the atlas's copy is gone (decisions 16 Dec ~21:00). **Item 5 still
+  open** (Tobler's next step for invariant 15 waits on it).
 
 - (16 Dec, ~09:30, **a page that fails clears "may be more"**; Tobler's main chat, found porting `readEndpoints`. Small;
   Rob to pass on.)

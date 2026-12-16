@@ -1,6 +1,698 @@
-# Decisions log: archive (before 10 Dec 2026)
+# Decisions log: archive (before 14 Dec 2026)
 
-Older entries moved out of [`docs/decisions.md`](decisions.md) on 8 Dec 2026 (before 1 Dec) and 14 Dec 2026 (1 to 9 Dec), unchanged, newest first. Work package R (30 Nov) stays in `decisions.md` because code points to it.
+Older entries moved out of [`docs/decisions.md`](decisions.md) on 8 Dec 2026 (before 1 Dec), 14 Dec 2026 (1 to 9 Dec) and 16 Dec 2026 (10 to 13 Dec), unchanged, newest first. Work package R (30 Nov) stays in `decisions.md` because code points to it.
+
+## 13 Dec 2026 (~23:55): country gates from the held-back EIAs, the scorer's side (Rob)
+
+- **Rob (23:13):** make gates for the US, Australia and the Netherlands from the held-back documents downloaded that
+  evening. His calls (23:20): boundaries from official GIS first, Rob georeferences the rest; a country's gate is
+  report-only until he has seen its baseline; the held-back documents become the ongoing gate (they stop being a blind
+  test over time, which he accepted); go with what's there (Arica not downloaded; Riverside is 5 exhibits).
+- **Answer sheets are written by fresh agents** that read only the held-back documents, never the configs or the
+  practice packs (whoever drafts a country's practice doesn't write its answer sheets). Build chats don't open them.
+  They go in `tobler-skills` as `eval/replay-us/`, `-au/`, `-nl/`, each a set for `--dir=`.
+- **`scripts/replay-score.mjs`:** `COUNTRY_KIND_CHECKS`, the kinds of the answer-sheet brief's vocabulary mapped to
+  checks, written before any sheet existed. It applies only to a sheet with a `country`, so the UK set scores exactly
+  as before (the last UK gate re-scored: every outcome identical, 8 sites). Kinds with no check (wetland, threatened
+  ecological community, archaeological site, mine, solar farm, state priority habitat) score no_check: a gap.
+- **`scripts/replay-gate.mjs`:** `--report-only` (writes the report and baseline, always exits 0); `--sites=` matches
+  ids case-insensitively (the new ids are lower case). `judgement-score.mjs` reads the country kinds for found rows
+  (a found row already matched a check, UK first, so nothing UK moves).
+- **Tested:** `npm test` (new test: country kinds apply only with a country); the UK re-score above. Not tested: a live
+  country gate run (waits on the sheets and boundaries).
+
+## 13 Dec 2026 (~22:45): the site is picked from a file layer by layer, in a panel over the map (Rob)
+
+Rob, 21:21, dropping the Barachander NTS: "way too much text". The file card listed every drawing (314: "Turbine
+Layout 1…9", 112 track pieces) with the reading notes under it. Now the chat gets one line ("12 layers that could be
+the site. Red Line Boundary looks like the site.") and "How this was read" folds away; a panel over the map
+(`#filepick`, top right; on a phone at the top, with the sheet lowered until a site is made) steps through layers,
+drawing the one on show and what's picked, nothing else (a national map has 25,000 shapes). `js/filepick.js` (no DOM)
+orders them: a boundary-named area on the most detailed frame, an inset's copy (marked), areas, points, lines, then
+layers of over 1,000 shapes; a GIS layout's furniture (legend, text, "…Anno") isn't offered. A boundary on the main map
+is picked at the start with its reason (Rob, 21:28: no harm in a likely default); otherwise nothing is. Several shapes
+make one site or separate sites (asked again over 50). Rob, 21:55: **only sites are kept**; keeping the other layers as
+context was dropped (it would also have widened invariant 7), and with it the topic matching.
+Rob's second example, the Crown Estate's OTNR generation map (5 MB, 1:5,000,000, 61 layers), never finished reading:
+joining 66,000 strokes compared each with every other, and nesting 24,000 rings did the same. Ends are now indexed
+in cells the size of the join tolerance, making the same choices as before (2,000 random cases compared, and
+Barachander's layers identical to the metre-square), and a ring is tested only against rings whose box holds it. It
+reads in about 28 s (in the page about 22 s, with only "Reading your file…" meanwhile). Its datum waits for a decision
+(the map reaches past the British grid's area), as designed. Tested: `npm test`; `browser-sitefile` 52/52,
+`browser-pdf` 10/10; Barachander and the OTNR map dropped on the page and looked at, desktop and phone. Not tested on
+a real phone or with the live model.
+
+## 13 Dec 2026 (~21:30): the composer's buttons stand in two columns on a wide screen, one row on a phone (Rob)
+
+Rob, 19:46: the four buttons in a row left the message box narrow (his screenshot, the web page: the placeholder in
+three lines). Wide screens now have find over draw on the left and mic over send on the right, the box between
+taking the width (CSS grid on `.ask`, no markup change; the box is at least as tall as a column). First tried on the
+phone too: the empty composer went from 54 to 98 px and the half sheet's conversation from 275 to 231 px, and
+`browser-ux` "a short turn that fits ends at the bottom" failed. Rob, 21:19: stack on the web page, keep the row on a
+phone, where height is short and the placeholder is already the short one. Tested: `npm test`; `browser-panel`,
+`browser-ux`, `browser-typeahead`, `browser-placesearch` all pass; the box measured and looked at, desktop and phone,
+empty, with a long message and with the mic hidden.
+## 13 Dec 2026 (~21:00): country practice from real EIAs (Rob's picks, 19:50–20:13)
+- **Source:** `claude/eia-practice-summary-2026-12-13.md` and four practice packs in the claude.ai project; Rob chose
+  from groups A–D one at a time, taking Claude's recommendation on each. Held-back documents weren't read.
+- **US practice (`us.json` now has a country, edited by hand):** Superfund 1.6 km and cleanup 0.8 / 1.6 km (ASTM
+  E1527-21), homes 0.8 km local, schools a must in California only (`must_in`, CEQA Appendix G; the 1 km search kept,
+  Rob 19:14; the quarter mile is the imperial ladder's band). Flood zones open to the US with FEMA's NFHL (two
+  bindings of layer 28: the 1% zones by `FLD_ZONE`, the 0.2% by `ZONE_SUBTY`), and a new `air.us-nonattainment`
+  (EPA Green Book, seven standards). Critical habitat stays not a must until USFWS's layer is bound (NOAA's marine
+  layer's box covers inland, so a must would read "none" inland).
+- **NFHL "nothing at all" is not checked (`fills_coverage`, `js/ntrrun.js`).** NFHL tiles every community it maps,
+  zone X included, so an answer with no feature in reach means no digital map there. A binding's `fills_coverage`
+  is the reason said; zone D (undetermined) is a `no_data` placeholder. A capped or failed answer is left as it was.
+- **State outlines for the US** (`data/ref/us-areas.json`, Census cartographic boundary file, 2025, 50 states and DC,
+  public domain; built by the `build-region-areas` Action). Practice by state uses the existing `must_in` and `in`;
+  no per-state reach was needed (Tasmania's, the only one, is parked).
+- **Australia and the Netherlands stay script-made drafts**: changes went into `scripts/draft-config/map.json`. The
+  script now carries practice rows (each with why, source and `from_pack`; the test checks it) and a gap kind
+  `restricted` (a register that isn't open; the line says who to ask; card words "is a restricted register"). New
+  live checks: `hazards.bushfire-prone` (NSW, Vic, WA layers; a must in NSW and SA; SA a gap until the Code's
+  overlays are in), `indigenous.native-title` (NNTT determinations, claims, ILUAs), `indigenous.aboriginal-heritage`
+  (Victoria's sensitivity areas; NSW, Tas and SA restricted from day one, Rob's yes; WA held for its non-commercial
+  terms), `water.flood-defences` (NL: primary and regional defences, the water boards' protection zones),
+  `heritage.conservation-areas` opened to NL (the RCE's protected townscapes). Archis added to NL scheduled
+  monuments' ask. Coverage per region now counts `must_in`, as the config view does.
+- **Kept at the default:** NL Natura 2000 at 10 km (Claude's steer, Rob agreed: nitrogen is its own check, as review
+  F decided; `nl.nitrogen` stays a candidate because a value at the site needs code); NL scheduled monuments, council
+  records and boundaries; AU permitted sites.
+- **Share-alike (Rob, 20:05):** a licence class `share-alike` (CC BY-SA and the like), used by default, with a
+  setting ("Use share-alike data") to switch it off; the data pack copies it with a note that what's made from it
+  carries the same licence. ODbL stays open: OpenStreetMap's maps and reports are produced works.
+- **Asset table:** US wind extends homes to 3.2 km (2 miles, noise receptors in Maine's Silver Maple application; one document). NL wind's 15 km is already inside the tip-height extension (15 to 45 km); Maine's 8 miles waits for a scenic resources check.
+- **Not built, and why:** BAG for Dutch homes (BAG counts dwellings, the check counts residential land: a meaning
+  change, so the opt-in `replaces_osm` rule waits with it); the other new layers wait on the atlas
+  (`docs/atlas-requests.md`, 13 Dec); the other asset-type distances wait for checks to use them.
+- **Skill:** ntr-screening 4.7-draft (tobler-skills): restricted registers, what a desk screen can't see, share-alike.
+## 13 Dec 2026 (~20:20): who failed, and when a re-run may help (Rob's Barachander run)
+- **Cause:** 16 of 32 layers failed with "Unexpected end of JSON input". The atlas's Pages deploy at 17:57 published
+  1,385 of 4,096 catalogue files empty; the atlas failed on its own record and Tobler said "the publisher's service
+  didn't answer". Asked of the atlas in `docs/atlas-requests.md` (13 Dec).
+- **What changed:** `js/atlasclient.js` marks any atlas error that isn't "Couldn't fetch features: …" (the atlas's words
+  for a publisher's failure), and an empty or unreadable body, as the atlas's own; `get_data` then says "The atlas
+  didn't answer for this layer (…)". `settleScreen` adds "running the screen again may settle it" (and `outage: true`)
+  when every must-check holding a topic short failed only because sources didn't answer; not for a licence, a missing
+  layer or a cap. The decision value is unchanged; the analyst sees the new not-checked words only on a failure.
+- **Not done:** no retry for an atlas-side failure (an empty file stays empty for an hour in the atlas's cache).
+
+## 13 Dec 2026 (~20:00): a document's text read for the site and the proposal (invariant 7 reworded, Rob 16:33)
+- **What:** a PDF with text (from `readFiles`' `documents`) is offered for reading on its own card, saying what goes
+  where; nothing is sent before "Read it". `js/docread.js` sends the pages (whole pages, up to 250,000 characters) to
+  tobler-api's `/v1/read` (document-reading skill, no tools, thinking off, 16,000 tokens). The result card shows the
+  summary, what's proposed, where, the area and what it says it will assess, each with its page.
+- **Coordinates are kept only if code finds both numbers on a page** (`checkCoordinates`). A cited page is tried
+  first; if they aren't there, the pair is kept only when it's printed on exactly one page (the model cites printed
+  page numbers: Lairg III's Table 4.1 is printed page 9, PDF page 15). The grid is decided in code (`crsFor`): named
+  wins; otherwise six-figure eastings and northings in Britain's range are British National Grid, said as a guess
+  and left to the file reader (no `crs` in the points file, so it records the guess itself).
+- **The site** is made in code from the kept points, a width round each that the person picks (100, 250, 500 m),
+  through `readFiles` → `placesFromFile`, so the datum step is the registry's (invariant 1). `origin.document` names
+  the file, page and table. The screen is then sent in the person's words, built from the extract ("Screen X for an
+  onshore wind farm: 20 turbines, 230 m to blade tip, up to 132MW (file, pages 6, 14)"), so `assetwords.js` reads
+  the asset as from anything typed, and the plan card holds it as usual. A first try ("for environmental constraints:
+  an onshore…") wasn't read as an asset: the words now lead with "for an".
+- **Invariant 7** reworded in CLAUDE.md as agreed. I7 now also checks `pdfread.js` makes no calls, `docread.js` calls
+  only `/skills` and `/v1/read`, the page's session log of a reading carries no text, and the Worker's reading route
+  stores nothing.
+- **Judgement calls:** the widths (100/250/500 m) are mine, a site for screening, not a red line; a document whose
+  only map is a GeoPDF still gets the reading offer under the file card. The skills manifest stand-in
+  (`test/fixtures/skills-manifest.json`) gains document-reading 1.1, as live.
+- **Approximations:** the site is circles round turbines, not the applicant's boundary (Lairg III: 3.9 km² at 250 m
+  against ~18.6 km² stated); that changes which data a site gets near its edges. The card says how it was made. The
+  model's summary may still quote printed page numbers; the card's pages are code's.
+
+## 13 Dec 2026 (~18:30): GeoPDF maps read as site files (Rob's yes to pdf.js and pdf-lib, 16:33 and 17:07)
+- **What:** a PDF dropped on the page (or picked) goes to `readFiles` like any site file. `js/pdfread.js` reads each
+  page's map frames (ISO 32000 `/VP` → `/Measure /GEO`: box, GPTS, LPTS, WKT; pdf-lib, since pdf.js doesn't expose
+  them), fits page → grid by least squares through the control points (refused above 2 m residual), and reads what's
+  drawn layer by layer (pdf.js's operator list: optional content groups, the graphics and text matrices, clipping
+  rectangles). Strokes are joined end to end; a boundary that runs past the map's clip is closed along it the shorter
+  way round and cut to it (Sutherland–Hodgman), and that's said; rings inside rings are holes; one- or two-glyph text
+  runs (map symbols) are points, the smallest glyph's centre kept. Shapes come out in the map's own grid with its WKT
+  and go through the shapefile route (`converterFor`, `epsgFromPrj`, the native-reading core), so the datum
+  transformation is the registry's (invariant 1). Projection is built in `js/fileimport.js` and passed in
+  (`projectFor`), so invariant 10's allow-list is unchanged.
+- **Offered:** named layers only, boundary first (`PDF_BOUNDARY`), then markers, then the rest; layers named "Other
+  N", "Image", "Labels" and the like are left out and the card says how many. The view goes to the boundary from the
+  most detailed frame (not an overview inset). The card has one line per frame: read to about N m (half a point at the
+  map's scale plus the fit), derived from the plan, not an official boundary; the place's origin carries `document`
+  (file, page, frame, accuracy, "derived from the plan").
+- **Barachander NTS, page 29 (development; the document is in `tobler-skills`' eval, not here):** both frames fit
+  (0.15 m and 0.22 m); the red line 846.3 ha gross with two holes (53.09 ha, 0.65 ha), 792.4 ha net, matching the
+  8 Dec prototype (7.924 km²); nine turbines, good to about 29 m (the "E" and "!" glyphs' centres differ by 1.6
+  points, ~11 m); read in about 2 s in the browser. Holes are still filled when a site is made (fault 68, parked):
+  the card's steps say "2 holes filled (adds 53.73 ha)".
+- **Lairg III scoping report:** no georeferencing, so "no georeferenced map in it"; its text (94 pages, ~211,000
+  characters, about 53,000 tokens) is kept on the file (`documents`) for the reading route, not built yet.
+- **Libraries:** `pdfjs-dist` 6.5.438 (Apache 2.0; the legacy build, which also runs in Node) and `pdf-lib` 1.17.1
+  (MIT), pinned devDependencies, copied by `node scripts/build-vendor.mjs pdf` to `js/vendor/pdf.js`,
+  `pdf.worker.js`, `pdf-lib.js`; loaded only when a PDF arrives (checked). About 2.3 MB.
+- **Also:** `epsgFromPrj` knows Esri's `GCS_North_American_1983` (EPSG:4269).
+- **Checks:** `test/pdfread.test.mjs` (6: frame closure, holes, lines, the fit, GDAL's sample GeoPDF, a plain PDF);
+  `scripts/browser-pdf.mjs` (10, desktop and phone); sitefile 52, panel 28, ux 40; `npm test`. Docs: places (a
+  GeoPDF line under boundary files) and gis; MCP is unchanged (a host can't pass a 5 MB PDF as base64).
+
+## 13 Dec 2026 (~17:10): Find is a magnifier in the box, one click (Rob, 16:33: two clicks defeats a quick search)
+- `#findbtn` sits beside the draw button; one click turns the box into a place search (the button red, the
+  placeholder saying so), a second click, Escape, a pick or a send ends it. The mode chip is gone (the red button and
+  placeholder say the mode); the draw tray is drawing and files again, and opening it ends Find.
+- Phone: four buttons left the box about 160 px wide, so the placeholder ran to three lines and the box jumped on the
+  first letter; the phone placeholders are now one line ("Where should we look?", "Type a place name") and the box's
+  gap is 4 px.
+- Checks: panel 28/28, typeahead 30/30, ux 40/40 and the other eight touched pass; `npm test` passes.
+- Also answered (16:33): invariant 7's new wording approved; pdf.js approved, with the ask to consider a library that
+  reads GeoPDFs at the same time; a separate Worker route for reading a document approved
+  (`claude/pdf-drop-design-2026-12-13.md`).
+
+## 13 Dec 2026 (~11:45): the panel and the map as one (the whole-panel review; Rob's go 10:38, yes to removals 10:58)
+- **Review:** a cold-eyes product designer looked at 45 live screenshots (desktop and phone; find, a vague site, a
+  screen, a follow-up, the `?modes=1` menu) and the code: `claude/panel-review-2026-12-13.md` in the claude.ai project.
+  Its rule: when the panel asks about a place, the map already shows what's needed to answer. Controls: the button
+  beside the box sets the site; the chips are the skills; the box takes the rest.
+- **The map is on the town before the reply shows** (rule 1; `settleView` in `js/placetools.js`, called by
+  `ws/chat.js` at the end of a model turn). If the turn searched, made no place and didn't move the map, and a
+  candidate of a settlement or council kind (`AREA_KINDS`) has a name the person's message contains, it goes through
+  `show_area`, so show_area's own rule (don't take a view of the person's places away unasked) still holds. Before,
+  the same Kimberley request left the map on Europe in one run and on Kimberley in the next. Unit test in
+  `test/data.test.mjs`. Approximation: the first matching candidate in the search's order wins; a same-named town
+  abroad could be taken if it came first with a settlement kind (Natural Earth's are "populated place", not matched).
+- **The tray from country scale** (rule 2; `openTray`): below zoom 9 it goes to the last area shown (`W.lastArea`,
+  set by `host.showArea`), or the place in focus. No hint yet when there's neither.
+- **The tray is "set the site"**: Find a place by name first, then the drawing tools and a file. Find (`js/ws/modes.js`,
+  rewritten) is one-shot: a chip in the box, Photon suggestions from two characters, Enter takes the first, a pick
+  makes the place in code (no model call), the last row "Send '…' as a message" sends the words as typed, and a pick
+  or a send ends it. **Removed (Rob's yes):** the "Suggest places as I type" setting (type-ahead now runs only in
+  Find; a stored "on" is ignored), the "+" button, the "/" menu and `?modes=1`. The pressed tool showed white on
+  white (hover beat `aria-pressed`): fixed. Suggestions take focus on mousemove, not mouseenter (a list opening under
+  a resting pointer took its focus). The phone tray is one row (34–36 px buttons).
+- **The place card's one action is "Screen it"** (Rob's yes): with nothing held it asks for the screen in code
+  (`screen_site`, so the plan card comes up, no model call); held runs keep "Yes, go ahead" and "Use all of it". Its
+  question reads "Is this the right place?". Not done: code writing the one-line reply under a card so the analyst
+  doesn't ask a second question (a prompt change in tobler-skills).
+- **Smaller:** skill chips hidden (visibility, so nothing jumps) while a turn runs or a plan card waits at the end of
+  the conversation; the welcome card hidden once a place exists; a found point zooms to 15 (a town 12), not 11; the
+  activity line says "Choosing from what was found…" after `find_place`; a folded plan card reads "Screening X · as
+  planned", not "Ready to screen X · run"; on a phone the sheet drops to half when a screen starts (the run card
+  still opens it tall, Rob's 30 Nov call) and the map credits start as the (i).
+- **Checks:** `scripts/browser-panel.mjs` (new, from `browser-modes.mjs`; 28 of 28), `browser-typeahead.mjs` (now
+  Find; 30 of 30); placesearch, ux, run-card, welcome, draw, sheet, study, sitezoom, cards, sitefile, guide,
+  startview all pass. `npm test` passes. No replay gate: nothing a run reads changed (`exec` only records what a
+  tool did).
+- **Not built from the review (later):** reach rings on the plan card; highlighting what a follow-up names; the
+  welcome card's rows as Find/Draw/File/Describe; "Tap" for "Click" in touch hints; three sheet heights per state.
+
+## 13 Dec 2026 (~10:50): no map-wide search effect; the five to try are gone (Rob, 10:35)
+- Rob tried the five (`?searchfx=`): none works; an effect at the middle of the screen fails in too many cases, and
+  the wait belongs in the chat. Kept: the activity line (its dot's rings, the count and who has answered) and each
+  candidate dropping onto the map as its source answers. Removed: `startSearchRipple`, `stopSearchRipple`,
+  `searchFx`, `SEARCH_FX` and their CSS; the `?searchfx=` switch does nothing now. Check: `browser-placesearch.mjs`
+  asserts nothing moves on the map as a whole (16 of 16); typeahead and modes 26 of 26 each.
+- Also agreed (10:35–10:38): "+" doesn't replace the draw button; nothing more is built on the tools menu or place
+  search until a whole-panel review (the panel and the map together) is back; Rob approved acting on its outcome.
+
+## 13 Dec 2026 (~10:45): a screen's zoom keeps the site in sight (Rob, 10:01: Kimber village went to a regional view)
+- Fitting to a run's findings (`showRunOnMap`, and "show these" from the analyst, `showFindings`) goes out no further
+  than one zoom level below the zoom that fits the site (`siteFloorZoom`, `fitAroundSite` in `js/ws/map.js`): the site
+  then fills about a quarter of the visible map, at any site size. A point site counts as 200 m across. When the
+  findings' box needs more, the view centres on the site at that zoom (the floor wins over the fit's maxZoom of 13; a
+  150 m site lands at about 16). Not changed: a check's own "show on the map" and a flag's feature, where the person
+  asked to see those features. Found on the way: `easeTo`'s `padding` becomes the map's standing padding in MapLibre,
+  so a one-off `offset` centres it instead. Check: `scripts/browser-sitezoom.mjs` (6 of 6).
+
+## 13 Dec 2026 (~10:15): the tools menu and mode chips, a prototype behind ?modes=1 (Rob, 09:32 and 09:36)
+- Rob: type-ahead doesn't fire once the place is inside a sentence; could tools and skills be picked from a menu, with
+  a chip showing what's active (as in VS Code)? Design and a cold-eyes UX review, with what changed because of it:
+  `claude/composer-modes-design-2026-12-13.md` in the claude.ai project.
+- Built (`js/ws/modes.js`; type-ahead takes a mode through `setTypeaheadMode`): "+" in the box (it takes the draw
+  button's place) and "/" open one menu, skills first, filterable; "Find a place by name" and each skill set a chip;
+  under a chip every keystroke from two characters searches Photon, the last row hands the words to the analyst, and
+  a pick ends the mode. A skill's chip offers the place in focus first; a picked place is asked for in code
+  (`screen_site` for the plan card, `run_study` for a study), as the skill chips already do. Without the flag nothing
+  changes. Check: `scripts/browser-modes.mjs` (26 of 26).
+- Not built from the review: the phone menu as its own sheet; rings that can be picked on the map; in-sentence
+  type-ahead (the reviewer's simpler alternative, to weigh against the menu after a test with consultants).
+
+## 13 Dec 2026 (~09:40): type-ahead in the chat box; search effects to try (Rob, 08:40 and 08:47)
+- **Type-ahead** (Rob: "put photon in as a setting"): Settings → "Suggest places as I type", off by default, stored as
+  `typeahead`. Suggestions from Photon's public server (Nominatim forbids autocomplete), after a 280 ms pause, biased
+  to the map view, remembered for the session; only for short place names (`suggestQuery` in `js/gazetteer.js`: up to
+  six words and 60 characters, a leading "find"/"screen" and a trailing "for …" taken off, never coordinates or grid
+  references). Up to five chips above the box and faint rings on the map; arrows move through them and the map follows
+  one that's out of view; Enter or a tap picks. **A pick is made in code, with no model call:** looked up in Nominatim
+  by its OSM id (one request, so the place has its real outline and the same fields as find_place's), kept as a
+  candidate (`keepCandidate`), built by `make_place` as `named_place` (high), with the reason saying it was picked from
+  the suggestions. If the lookup fails, the words go to the analyst as a normal message. The setting's text says
+  what's typed goes to komoot while it's on. Check: `scripts/browser-typeahead.mjs` (26 of 26).
+- **Search effects** (Rob: the ripple fixed to the screen looks artificial when the map is panned): five, picked with
+  `?searchfx=` until Rob settles one (`searchFx` in `js/ws/map.js`): centre (the first version, still the default),
+  anchored (pinned to the map, pans with it), edge (the visible map's edge breathes red), sweep (a red line along the
+  top of the visible map), calm (nothing on the map). Not yet chosen.
+
+## 13 Dec 2026 (~09:10): finding a place, quicker and visible while it searches (Rob, 07:01: "go with your suggestion")
+- **Measured first** (`try-requests`, eight place requests): the model's rounds were 1-2 s each; `find_place` was most
+  of the wait, about 2.5 s typically, because the analyst sends three spellings and Nominatim's one-a-second queue ran
+  them in turn; catalogue searches (`kind`) took 8-16 s, waiting on slow publisher layers to their 10 s limit. My
+  guess beforehand (the model) was wrong.
+- **Nominatim gets the main spelling only**; the others go to it only when the main one answers with nothing (a
+  failed main search doesn't trigger them). Wikidata, the national layers and the catalogue still get every spelling.
+  Same eight requests after: `find_place` 0.5-0.7 s for names (was 2.3-2.7 s); a typical "find X" 3-4 s (was 5-7 s).
+  Place eval, described set, main vs branch, one run each: placed 45 vs 47 of 48, median error 2.1 vs 1.1 km; three
+  sites worse and more better, which reads as the model's run-to-run spread, not the change (the two worst moved for
+  reasons outside Nominatim: Abydos was declined from the same catalogue match; Sierra Rutile chose a village).
+- **Candidates show as each source answers** (`host.onSearchProgress`, display only, nothing read back): each drops
+  onto the map as a ring that pops once and settles; the activity line counts them and names who has answered. While
+  `find_place` is out, rings ripple from the middle of the visible map (beside the panel, above the phone sheet), in
+  the site's red, and the activity dot sends rings out. Reduced motion: no ripple, drops without the pop. The drops
+  fade into the quiet candidate markers when the full list is in. New check: `scripts/browser-placesearch.mjs`.
+- **Not built:** searching while typing (the analyst's spellings differ from what's typed, so the cache would rarely
+  be hit); a shorter limit for slow catalogue layers in `find_place` (would cut Tasiast-like searches from ~16 s to
+  ~6 s but could lose a slow layer's match; for Rob). Type-ahead on Photon's public server waits on Rob (a new
+  outside service).
+
+## 12 Dec 2026 (~22:10): on-site counts name their features; the consultant's other two asks closed (Rob, 21:29)
+- Page one's count line names every on-site feature (`checks.js` keeps `on_names`: proper names, nearest first, up to
+  `ON_NAMES` = 8, then "N more named" and "N unnamed"; `statement.js` writes it; share link allow-list carries it). Runs
+  without `on_names` keep "among them" their nearest. Gate on the branch: 64 of 64 must facts, no regressions.
+- Not built, by Rob's call: how each layer's positions were reached stays in the data pack's sources table (already
+  there), not the report body or displays; OSTN15's plain name stays out of the body.
+- Rob asked for releases (stable asktobler.com, preview he builds in, v1/v2 every week or two; MCP tracks the
+  preview). Design for his yes: `claude/release-design-2026-12-12.md` in the claude.ai project.
+
+## 12 Dec 2026 (~18:45): phase B, fetched layers read in their own coordinates (Rob, 17:10–18:36)
+
+Design and reviews: `claude/phase-b-native-design-2026-12-12.md` ("Build plan", "Architect review of the build plan").
+- **One owner, `js/nativefeatures.js`** (`fetchLayer`, `readLayer`): every `fetch_features` call (`get_data`'s wide,
+  near and close-in fetches, `atlasOutline`, `atlasFeaturesNear`, `atlasFindNamed`, the offer's preview, maritime
+  boundaries) asks the atlas with `native: true` and `accept_crs`, and Tobler takes the answer to WGS 84 through the
+  native-reading core. I15 (new, tested): no `fetch_features` call outside it, in `js/` or `mcp/`.
+- **One operation per layer, chosen at the site** (Rob, 17:23: "the transformation should apply to all features in a
+  layer"): per base CRS per site (`layerGeodesy.plan` in `js/epsgtools.js`, seeded with the site's own operation),
+  so the choice never depends on which layer answered first. Applied to every feature; features outside its area of
+  use are counted and marked (`position.outside_area`) and don't take its accuracy. No per-feature fallback, no
+  server copies mixed in, nothing stored on its own datum (Rob, 17:21, invariant 2 unchanged).
+- **A layer past a grid's edge** (OSTN15 has no values beyond 49–61°N, 9°W–2°E) is taken whole by the best
+  parametric operation covering the site (EPSG:1314 in GB), and the record says why (Rob, 17:25).
+- **The readable CRSs:** the grid table's (via `gridCodes` in `js/presentation.js`, so I10 holds) plus
+  `catalogue/readable-crs.json` (GDA94 / MGA zones; ETRS89, GDA94, GDA2020 and the grids' bases; WGS 84 and Web
+  Mercator as declared). Never read by the presentation choice.
+- **Tolerance in the stored CRS's units:** wide fetches a thousandth of the box's width (as before, now in metres or
+  degrees and recorded); close-in fetches the same, capped at 5 m, floor 1 m (1 m flat timed out on a Hebridean SAC).
+  The stored CRS comes from `get_dataset` first; where the catalogue doesn't list it, the layer is read in WGS 84 as
+  before and marked "publisher's server" (SEPA's coastal flood layers, unsimplified, timed out). Asked of the atlas: a
+  tolerance in metres, and the missing CRSs (`docs/atlas-requests.md`).
+- **The record:** a `geodesy` record per answer (status: transformed by Tobler, conversion only, declared WGS 84,
+  publisher's server; operation; accuracy = operation + 2 m, or 7 m in OSTN15's fill), `positions` on each check's
+  sources and the checked list (`positionsOf` in `js/query.js`), the run's `positions` counts, the method line
+  ("Layer positions: …"), `get_run`'s `layer_positions`, the share link, `sources.csv` (`positions`,
+  `positions_accuracy_m`, `positions_operation`, and `service_crs` from the run) and the data pack's lineage. OSM,
+  historic maps and FIRMS are "declared WGS 84".
+- **The boundary band keeps the 5 m floor** (Rob, 18:36, after the consultant's review: a good conversion doesn't make
+  a drawn boundary better). A layer is held to max(5 m or its binding's figure, the conversion's figure); the
+  simplification a measured shape was fetched at widens it where larger. My brief's "take the status's accuracy where
+  better than 5 m" turned R17's Kersall conservation area from "along the boundary" to "on site": reversed.
+- **Found by the gate:** the data tools didn't see the registry and tables (`js/placetools.js` builds their host), so
+  the first gate read nothing natively; getters added, and an end-to-end `get_data` test in `test/data.test.mjs`.
+- **Proof:** `test/nativefeatures.test.mjs` (MCZs from the publisher's own service, `scripts/build-mcz-fixture.mjs`:
+  the server's unshifted features move 73–141 m by OSTN15 (measured with the site at each vertex), its shifted ones agree with Tobler within 5 cm; HE, RD and GDA
+  control; one operation either order; every not-native path says so; axes refused; the record at the far end).
+- **Not done here:** `js/gazetteer.js` and a service site's fallback still take the server's WGS 84 (next); the
+  consultant's three report asks (name the "publisher's server" layers, OSTN15's plain name in the body, name every
+  feature an "on site" count holds).
+
+## 12 Dec 2026 (~16:20): published layers default to 5 m; a docs page on coordinates
+
+- **Rob (16:04): "default per kind of layer… we can say 5 metres".** Read as: a published layer that states no
+  accuracy is taken as 5 m (`LAYER_DEFAULT_ACCURACY_M`, `layerAccuracy` in `js/relation.js`); a site stays 2 m, and 2 m
+  stays every source's floor. The band becomes √(2² + 5²) = 5.4 m, said "within about 6 m". From the consultant's
+  review: council-digitised designations and modelled flood edges are metres out. A binding can still state its own
+  figure (`accuracy_m`); none does yet. Can change answers: gated.
+- **Rob also said** the sub-metre geodesy is more than screening needs; he wanted to learn what it takes. Kept as is:
+  it costs nothing now, and the gross-error checks (a skipped shift, 77–94 m) and the provenance are what earn it.
+- **`help/geodesy.html`** (Rob asked): coordinates and geodetic integrity, for consultants and GIS specialists. Listed
+  under "For GIS specialists" and on the front page; watched on the files it describes; its 2 m, 5 m and "about 6 m"
+  pinned in `test/help.test.mjs`. `gis.html`, `concepts.html` and `flags.html` say about 6 m.
+- **Gate** `gate-2026-12-12-layer-5m`: 64 of 64, no regressions; 414 of 421 checks identical. Moved to "along the
+  site boundary": R1 one watercourse, R11 three watercourses and one turbine, R17 a railway and a watercourse, R2 the
+  Sound of Gigha SPA (was "next to the site"). Browser check help 150/150 (desktop and phone), `npm test`.
+
+## 12 Dec 2026 (~16:30): on the site held to positional accuracy (Rob: "A", 2 m)
+
+Phase B review change 4; design `claude/relation-accuracy-design-2026-12-12.md` (claude.ai project).
+- **The rule** (`js/relation.js`, invariant 13): each source's positional accuracy is what it states (a site file's
+  or service's transformation, a typed grid reference's square), else Tobler's default of 2 m (the WGS 84 ensemble),
+  and never under it; site and layer combine as √(a² + b²), rounded up to 0.1 m (typically 2.9 m). A feature that
+  touches or overlaps the site only within that band of the edge, either side, carries `on_edge`: its relation stays
+  what the geometry says; it isn't counted on the site, isn't "next to the site", and isn't cleared. The band inward is
+  the site shrunk by u (`M.buffer`, negative, cached per site and band). The 1 m² and 1 mm stay as floors.
+  `precision_m` (a display rule, OSM's 50 m) is a different question and isn't used.
+- **Words** (one writer, `js/statement.js` `edgeWords`): "1 along the site boundary (name), within about 3 m, so not
+  clear whether on the site" in the first band; inside checks "not clear: <zone> runs along the site boundary…"; class
+  checks "on the site: not clear (<class> along the site boundary…)"; flags "At edge", "along the site boundary,
+  within about 3 m". Metres said rounded up; the record keeps 2.9. The run records `relation_accuracy`; the method line
+  says the rule; `on_edge` travels in share links and the data pack (`on_edge_within_m`).
+- **Consultant review** (cold, on the gate's before and after lines): trusts the new lines more; asked for the
+  feature's name, "along the site boundary" rather than "at the edge", "about 3 m" not "2.9 m", and named flood
+  classes: all done. **Raised for Rob:** 2 m is too tight for council-digitised conservation areas (5–20 m out is
+  common) and modelled flood outlines; it would rather have a stated default per layer type. Not done: it widens the
+  band, so it changes answers and goes against today's 2 m call.
+- **Tested:** `npm test` (relation 30, checks 27 with an on-edge case for counts, inside and classes; ntrrun's shared
+  boundary now reads along the boundary); browser checks cards 14/14, run-card, fixtures 47/47. Gate
+  `gate-2026-12-12-relation-accuracy` against the core's: 64 of 64, no regressions; 411 of 421 checks identical. Real
+  moves: two on R17 (a scheduled monument and a conservation area touching the red line: "next to the site" →
+  along the boundary, not clear); six class checks gained a per-class flag with no change of meaning (removed); the
+  rest source outages. Re-gated after the wording: `gate-2026-12-12-relation-accuracy-2`.
+
+## 12 Dec 2026 (~15:20): the native-reading core; service sites in RD and MGA2020 read in their own coordinates
+
+Phase B review change 1 (Rob: "yes to the shared native-reading core, its place on invariant 10's proj4 allow-list").
+- **`js/nativeread.js`** holds definition (a .prj's projection, or the grid table's for an EPSG code), unproject,
+  plan (the chooser in `js/epsgtools.js`, grid tiles loaded inside it), apply and the operation's record. Site files
+  (`js/fileimport.js`, both the chooser's pick and the person's own operation) and the cross-check (`js/crosscheck.js`)
+  read through it. Invariant 10's proj4 allow-list gains it, nothing else.
+- **Refactor proved:** old against new on the cross-check (Historic England, a skipped shift, 1 km off, Web Mercator,
+  RD, MGA, UTM) and on nine site files (BNG on land and off Scotland, ITM, Irish Grid, UTM, ED50 in UK and German
+  waters, ETRS89, WGS 84): figures, verdicts and records identical, except the cross-check's operation `direction`,
+  which now reads "forward", the way it's applied (it said "reverse", the presentation's direction). The cross-check
+  is the oracle in `test/nativeread.test.mjs`: core and cross-check agree to 1 cm on BNG, RD and MGA, and BNG through
+  the core is within 5 cm of Historic England's own WGS 84.
+- **Service sites were already read natively** (the panel asks for the service's own coordinates and sends them through
+  the file pipeline); `help/places.html` said the server converted them, which was wrong. The gap: a layer in a grid
+  the file reader's short table lacks (RD, MGA2020) was refused, so it fell back to the server's WGS 84. `readFiles`
+  now takes the grid table (page, service panel, MCP), and the core gives that grid's projection, so Tobler chooses the
+  shift. GDA94 / MGA (283xx) and other codes still fall back, and say so.
+- **Tested:** `npm test` (new `test/nativeread.test.mjs`, a fileimport case for RD and MGA2020); browser checks
+  sitefile 52/52, epsg, service 66/66. Gate `gate-2026-12-12-native-core` (against the AU gate): 64 of 64, no
+  regressions; 417 of 421 checks identical, the four others source outages (EMODnet offshore wind farms answered
+  this time on R1 and R6; the EA's surface water on R17 and elevation on R21 didn't), not the change.
+
+## 12 Dec 2026 (~14:40): Australia's two datums line up (practice rows; Rob: "yes to AU practice rows now")
+
+The fault found at ~13:50: EPSG:9688 (GDA94 → WGS 84) and 9690 (WGS 84 → GDA2020) both carry 8048's parameters, so
+the ranking put GDA94 data at GDA2020 positions and GDA2020 data at GDA94 positions. Checked in the pinned copy:
+9688 was already the pivot through GDA2020 (right); 9690 was the fault. Two rows in `catalogue/geodesy-practice.json`
+on extent 4177 (Australia – GDA): **gda2020-as-wgs84** (7844 ↔ 4326 by the null 8450, the fix) and
+**gda94-via-gda2020** (4283 → 4326 by 9688, a pin: it ties with the null 1150 at 3 m, so a registry update could flip
+it; Rob: yes). Practice matches both directions, so the MGA presentation CRS now reaches GDA2020 by 8450.
+- **What moves:** MGA grid labels and coordinates on AU outputs, about 1.5–1.8 m (Adelaide 1.6 m, bearing about 204°:
+  northings fall about 1.5 m, eastings about 0.7 m); a GDA2020 site file about the same. GDA94 data doesn't move.
+  Checks are measured in WGS 84 and don't move.
+- **Tested:** `test/gda.test.mjs` against PROJ 9.8's own EPSG:8048 (`scripts/gda-proj-fixtures.py`, eight points
+  across Australia): the same point in GDA94 and GDA2020 within 2 cm; without the rows, 1.2–2.2 m apart (the fault);
+  MGA2020 within 1 cm of PROJ, round trip under 1 mm. `test/presentation.test.mjs` now expects 8450 by practice.
+  `npm test`; browser checks epsg, sitefile, sheet. Gate `gate-2026-12-12-au-gda`: 64 of 64, no regressions (UK set;
+  no AU site in it). Live replays (Adelaide by coordinates) on main and the branch: 35 of 35 checks identical. The
+  first pair, asked by name, wasn't comparable (the model read a different proposal each time).
+- `help/gis.html` says it.
+
+## 12 Dec 2026 (~13:50): phase B design reviewed; waits on the atlas
+
+`claude/phase-b-native-design-2026-12-12.md` in the claude.ai project, reviewed by the architect (Fable) and the
+geodesist; claims reproduced first. Nothing built: the atlas hasn't added `native: true`. What changed: one shared
+native-reading core for file sites, service sites, the cross-check and fetched features (not a fourth route); the
+operation chosen per layer answer per run from the vertices inside the search box; features beyond every operation's
+area kept and marked with `precision_m`, not dropped; service sites and the gazetteer in scope; status words carry an
+accuracy, plus "checked against control"; `relation.js`'s 1 m² and 1 mm thresholds to come from combined accuracy
+(Rob's call, can change answers). **Found while reproducing (live today):** EPSG:9688 (GDA94 → WGS 84) and 9690 (WGS 84
+→ GDA2020) both carry 8048's parameters (checked against PROJ 9.8), so GDA94 and GDA2020 data land about 1.5 m apart,
+swapped; within the stated 3 m, but a regional pivot (practice rows: GDA94 → GDA2020 by 8048, GDA2020 as WGS 84) would
+line them up. Asked of Rob.
+
+## 12 Dec 2026 (~13:15): positions outside OS's OSTN15 model flagged; outputs say how coordinates were reached
+
+Rob's two step 3 follow-ups (12 Dec).
+- **Where OS's model stops, measured.** OS defines OSTN15 on its own grid, BNG eastings 0–700 km and northings
+  0–1,250 km; the NTv2 file (EPSG:7710) covers 49°–61°N, 9°W–2°E. At every one of the file's 122,019 nodes outside OS's
+  grid the offsets equal EPSG:1314 (the OSGB36 Helmert) to 0.00 m (median and p95; pyproj 3.8 / PROJ 9.8), and the
+  field steps at the edge; inside, OSTN15 differs from 1314 by 1.9 m median, 4.5 m p95, 7.1 m at most. So a position
+  in the fill is Helmert-quality. Recorded accuracy 5 m (the p95, rounded up); the basis travels in the record.
+- **How it's found.** `scripts/build-ostn15-model.mjs` projects each node (OSGB36, BNG's own Transverse Mercator on
+  Airy; no datum shift) and writes per-row column ranges into the grid's index (`model`; the index grows from about
+  5 KB to 20 KB). `js/gridfiles.js` `modelCheck` flags a point whose interpolation cell has any corner outside (the
+  edge cell mixes the two). Agreed with pyproj on 5,000 random points, none different.
+- **How much it matters.** Most of the fill is outside 7710's own area (UKCS from 49°45′N), so already refused (R1). A
+  0.05° survey found 62 points where both hold: a band at 49°45′–49°51′N south of Scilly and the Lizard, and a strip
+  about 8.5°–9°W west of the Hebrides. All GB land is inside OS's grid, so a presentation CRS (BNG only for sites
+  touching land) almost never meets it; a site file in BNG offshore can, and phase B's native data will.
+- **The record:** `grid.outside_model` on the operation record (`js/epsgtools.js` `modelNote`, the one writer), with
+  the count of the data's points, the model's name and extent, the accuracy and its basis. Nothing is refused.
+- **The words:** `operationHow` in `js/presentation.js`, read by `presentationLine`, so the report's method line, the
+  map sheet panel and the data pack README say the rule (ranked, practice, person, site), any Helmert applied near its
+  area, and the outside-model flag. MCP `get_run` gains `coordinate_system` (named so, not `coordinates`, which the
+  host tests treat as geometry). Records from before 12 Dec have no rule and say nothing more.
+- **Tested:** `npm test`; `ntv2.test.mjs` (model area, the edge cell, a transform and a site file in the slivers);
+  `presentation.test.mjs` (each rule's words); `mcp` tests with a `get_run` assertion; browser checks sheet, fixtures,
+  sitefile, help and epsg on desktop and phone; the sheet's coordinate panel looked at in the PDF. No replay gate:
+  words and record fields only, no answer can move. `help/gis.html` corrected ("OS's fill … 2 to 5 m" → equal to
+  EPSG:1314, about 5 m, flagged) and its watch now includes the words and the model's figures.
+
+## 12 Dec 2026 (~11:30): invariant 1 admits approved practice (Rob: "make the proposed change")
+
+`catalogue/geodesy-practice.json` names operations (ED50 offshore by sector), which the old wording ("no other file
+picks a transformation") didn't allow. Rob approved the wording in `CLAUDE.md`: practice rows are the one exception,
+EPSG codes only (source, target, extent, operation), each with why, reference and approver; only `js/epsgtools.js`
+reads them (loaded by `js/epsgsnapshot.js`), tests them against the extent's outline and the operation's own area, and
+records rule "practice". Tested: a new I1 case in `test/invariants.test.mjs` refuses a row with any other field or a
+non-integer code, and any reader of the file in `js/` or `mcp/` other than those two. No answer can change.
+
+## 12 Dec 2026 (~11:00): the geodetic framework and OSTN15 (geodesy steps 2 and 3; Rob, 08:52: practice by sector, retire the built-ins, OSTN15 yes)
+
+Design and reviews: `claude/geodesy-design-2026-12-12.md` in the claude.ai project ("Step 2 reviews", then "Steps 2 and
+3 built").
+- **A pinned copy of the EPSG registry** (`data/ref/epsg/`, v13.111; `js/epsgsnapshot.js`), read before the live
+  registry: 1,242 records (59 KB gzipped, fetched on first use) and 59 area-of-use outlines, one file each, only for
+  operations Tobler applies or practice names. A code outside it is read live and its record says "live". Built by
+  `scripts/build-epsg-snapshot.mjs` from `seeds.json`; `epsg-drift.yml` compares it with the live registry monthly and
+  commits `drift.md` only when something changed. It never rebuilds itself: a change to an operation Tobler uses is a
+  decision. Tests run on the copy offline (`test/epsg-offline.mjs`); `test/fake-epsg.mjs` is gone (Rob's yes, 09:38).
+- **The chooser** (`transformation_options`): every candidate read (not the first 40); 999 is unknown; current before
+  superseded, then accuracy (R5: Amersfoort's RD now by 4833, 1.5 m, not the superseded 15934); every vertex tested
+  against the area's outline, edges bucketed by latitude (50,000 vertices in about 0.35 s). R1 by method: a grid is
+  strict, and also limited by its own grid; a Helmert may run past its area by `helmertMarginKm` (10 km, or a twentieth
+  of a small area's narrower side; Tobler's practice, recorded), offered only when nothing applicable covers every
+  point. A grid operation whose outline isn't held never covers on a box.
+- **Practice** (`catalogue/geodesy-practice.json`, EPSG codes and extent codes only): ED50 offshore by sector, 1311
+  UK/NL/DK/IE, 1613 and 1612 Norway south and north of 62°N, 1998 Germany. A row that can't be honoured (Denmark's
+  extent takes in the Baltic, where 1311 doesn't reach) is recorded and the next row or the ranking decides.
+- **One record** (`operationRecord` in `js/epsgtools.js`) on the place, the run's presentation CRS and the transform
+  tool: code, method, accuracy, direction and how a reverse is done, source and target CRS, area, registry version and
+  pinned or live, the rule (ranked, practice, person, site), vertices outside, and for a grid its file, source hash,
+  tiles and attribution. `FRAME_NOTE` once per run says what "WGS 84" means here.
+- **Gates:** `transform` applies only what `transformation_options` offered in the conversation, and re-tests its points
+  (1613 offered for Norway is refused at Madrid); a person's pick for a file layer is tested against the layer's
+  vertices. The presentation CRS reuses the site's own operation, reversed, when it reaches the grid's base CRS.
+- **Retired** (Rob's yes): `fileimport.js`'s built-in OSGB36, Irish Grid and ED50 shifts and `builtinToWgs84`; a layer
+  or grid reference the registry can't settle waits for the person, drawn unshifted. I1's KNOWN list is empty.
+- **OSTN15** (Rob's yes; BSD licence, © Ordnance Survey 2016, `data/ref/grids/ostn15/LICENCE.txt`): OS's own
+  `OSTN15_NTv2_OSGBtoETRS.gsb` from `OSTN15-NTv2.zip` as 264 tiles (8.3 MB in the repo; a site loads a few, about 30 KB
+  each); identical to PROJ's conversion of the same file. NTv2 in `js/transform.js`: bilinear inside the grid only,
+  reverse by iteration. EPSG:7710 now reaches British National Grid and reads BNG files offshore as well as on land.
+  OS's 40 test points: mean 1.9 mm, largest 7.8 mm (TP15, the same in PROJ); Historic England's control points now
+  agree with Tobler's to 1 cm (3.8 m with the Helmert).
+- **What moves:** GB positions from files, typed grid references and BNG outputs by up to about 2 m (1314 → 7710);
+  offshore BNG data, refused under step 2 without the grid, is now transformed; NL outputs by about 1 m (4833).
+- **Not done, and why:** one-pivot chains (not needed for the markets yet); outputs don't yet show the rule or "near"
+  (the record carries them); `worker/worker.js boxSidesKm` still measures on a sphere (Rob: leave it); sub-grids in
+  NTv2 (OSTN15 has none: the converter refuses a file with them); grids for NL (RDNAPTRANS2018) and AU are new data
+  sources, each its own yes.
+
+## 12 Dec 2026 (~09:30): one measurer, on the WGS 84 ellipsoid (geodesy step 1; Rob, 07:58: "all yes, lets go")
+
+Design and reviews: `claude/geodesy-design-2026-12-12.md` in the claude.ai project. Turf measured on a sphere of
+6,371.0088 km: UK distances read 0.3 to 0.4% short east–west and areas about 0.5% small (10 Dec's "within about 0.3%"
+was itself wrong). Hand-rolled boxes used 111.32 km a degree, short near the equator.
+- **`js/measure.js` is the only measurer** (GeographicLib 2.2.0, MIT, vendored; Rob's go, 12 Dec): distances,
+  bearings, lengths, areas, buffers, circles, moves, points along and nearest on lines, grown boxes, km per degree and
+  the two local planes (ellipsoidal Lambert equal-area and azimuthal equidistant). Tested against PROJ (pyproj 3.8.0,
+  PROJ 9.8.1: 300 lines, 35 polygons) and an octant of the ellipsoid; Turf fails 298 of the 300.
+- **Buffers** are Turf's own buffer engine (jsts, already in the vendored bundle as `planarBuffer`) run in the
+  measurer's ellipsoidal equidistant plane centred on the shape, not a new dependency. Rings drawn match bands counted.
+- **Call sites moved** (about 110 in 30 files), including `siterole.js laea` and `areabudget.js laeaInverse` (now the
+  ellipsoidal plane), `geometry.js toLocal/fromLocal`, `checks.js growBox`, the gazetteer, OSM, boundaries and
+  identity box growers (now `boxKm`, never short), `nearness.js` (a nearest point part way along an edge was found by
+  blending longitudes and latitudes; now through the plane's inverse), `historicmaps.js` tile sizes, the coast and
+  town search bounds, a raster's cell size and the server simplification estimate.
+- **A drawn circle's radius** is the mean distance from its centroid to its ring (a lon/lat centroid sits a little
+  off the true centre; the mean takes that out).
+- **Words:** method lines, the data pack's lineage and README lines, the developable area's method and the place
+  tool's measure method now say "along geodesics on the WGS 84 ellipsoid" from `measure.js` (`DISTANCE_WORDS`,
+  `METHOD`); `METHOD` no longer claims sub-millimetre agreement (a figure is as good as its positions). Docs: gis,
+  constraints screen, developable area and method pages; the gis and constraints pages now watch `measure.js`.
+- **The run records `measure`** (`{ id: "wgs84-karney", … }`), carried by the share link; a run without it was on
+  the sphere (`SPHERE_BEFORE`). `rundiff` says when two runs measured differently, and no longer puts a changed
+  result down to the analyst's judgement then.
+- **Invariant test I14:** no Turf measuring function and no Earth radius or km-per-degree factor in `js/` or `mcp/`
+  outside `measure.js` (Web Mercator's own sphere in display code is allowed). **Not covered:** `worker/worker.js`
+  `boxSidesKm` (the historic-maps request-size guard, 10 km a side) still uses a sphere; bringing it in means the
+  Worker importing `measure.js` and with it the vendored Turf bundle. Left for Rob.
+- **Tests that built fixtures with Turf** (squares by `turf.destination`, circles, areas) now build and measure them
+  with `measure.js`; three expected figures moved to the ellipsoid's: a 0.002° box at Linlithgow is 6.87 acres
+  (PROJ: 27,809 m²; it read 6.84), and the run-card browser check's flowline has 5.01 km on site (the square was built
+  at 111.32 km a degree; it read 4.98).
+- **Approximations that can change an answer:** every distance and area moves by up to about 0.5%, so a feature near
+  a band's edge can change band and a count near a reach's edge can change by one; boxes are wider (never short), so a
+  capped layer can return a different sample. The replay gate is run on the branch before main.
+
+## 10 Dec 2026 (~10:10): fixes from the cold-eyes project review (Rob, 09:50: "attach the repo and push")
+
+Review: `claude/project-review-cold-eyes-2026-12-10.md` in the claude.ai project (architect on Fable read the repo;
+consultant on Opus read a live screen, Sleaford west solar, run iQd98eXYr54cV13LpMdxNg). Each fault below was
+reproduced before it was fixed.
+- **Licence classes:** `classifyLicence` read "CC BY-ND 4.0", "CC BY 4.0, except third party data which may not be
+  reused" and "public domain dedication does not apply" as open, and the data pack copied them. A qualified grant (no
+  derivatives, a carve-out, a negated grant) now reads as stated. Measured first on every licence string in
+  `catalogue/`: none of today's changed class. Two curated strings contradict themselves and were left as Rob accepted
+  them, for him to look at: a CC BY 3.0 record whose service says "All rights reserved", and NOAA's "public domain
+  (inferred; not stated on the service)".
+- **The model call has a time limit:** 3 minutes (`CONFIG.modelTimeoutMs`; Haiku's longest judgement at the 16,000
+  token cap is about 2). Past it the call is aborted with code `analyst_timeout`, which a screen handles like a usage
+  cap: it ends as the checks alone, the headline says "the analyst didn't answer in time". Page (`js/claude.js`) and
+  MCP (`mcp/server.mjs`, not retried). A study still fails, as before.
+- **A risk zone needing no consultation doesn't place a flag** that has other evidence (`relevanceOf`, a "quiet"
+  evidence item): Sleaford's first flag read "Sites of Special Scientific Interest, at least one on the site" from a
+  zone covering 3% of the site that asked for nothing, with the SSSI 800 m away. Alone, the zone still places the flag.
+  A general rule about consultation triggers, not a fix for one case. Can change answers: gated (below).
+- **Licence and the day read on the source line** in the report and MCP (`sourceNote(flag, { terms: true })`): the
+  consultant couldn't defend a line without them. The card already shows both in its sources. The dataset's own edition
+  date isn't in the record; "read" is when Tobler fetched it, and says so.
+- **Live check (~10:25, Sleaford again, run vybGiybc6g-34HXrAbvTIQ):** the SSSI flag reads "nearest 800 m from the edge"
+  and no longer leads; every source line has its licence and read date; the analyst writes "ask the council's
+  conservation officer what consents apply" and treats the scheduled monuments as setting. **But the licence line
+  printed the catalogue's curation notes** ("Environment Agency Conditional Licence (accepted for screening, Rob, 24
+  Nov 2026: …"). Fixed at once: `licenceName` cuts at the first note, and a non-open class says so ("not confirmed for
+  commercial use"); a test runs every licence string in `catalogue/config/` through it. **Older, for Rob:** the
+  report's sources appendix and practice notes already print those notes, Rob's name included ("read by Rob, 24 Nov
+  2026"); the fix is a separate note field in the catalogue.
+- **Distance wording:** the run's method line, the data pack and the docs said "geodesic on WGS84" or "on the
+  ellipsoid"; the code measures great-circle on a sphere (Turf, R = 6371.0088 km), within about 0.3% (~15 m at 5 km).
+  The words now say that. Measuring on the ellipsoid (Karney) is Rob's call: it can move a feature across a band edge.
+- **The skill (tobler-skills, ntr-screening 4.6-draft):** a consent, licence or permission is named only when the
+  analyst is sure it exists and applies; otherwise what to ask and whom; works *to* an asset kept apart from effects
+  on its *setting*; the two English traps named (conservation area consent, abolished 2013; scheduled monument
+  consent for works to the monument, never near it); "no consultation needed" said as the rule's answer.
+- **Not done, for Rob:** daily limits per IP on the web (MCP is already per key; a web visitor has no identity but an
+  IP until tester codes or accounts).
+- **Tested:** `npm test` (843 ok, with `sql.js` installed: the chain had stopped at `joinsoutputs` in the review's
+  clone), new tests for each fix (licence strings; a call that never answers is stopped and coded; a timed-out screen
+  ends as checks only with the right headline; a quiet zone doesn't place a flag, a consulting one does; the source
+  line with terms); browser checks run-card, cards, study, fixtures, checks-view (all pass); docs pages read and
+  corrected (constraints-screen, flags, gis). Replay gate on the branch (tobler-skills b401ec5): 64 of 64 must facts with a check surfaced, no regressions; the gate's flags now say scheduled monument consent covers works to the monument itself and treat setting apart.
+
+## 10 Dec 2026 (~09:15): the MCP deploy check waits for the engine it deployed
+
+- **Why:** on 9 Dec the check passed against the previous engine, and on a cold start its first call waited 228 s and
+  could hit the engine's own four-minute limit. A deploy takes a while to reach every Cloudflare location, so 20 s
+  after `wrangler deploy` the old Worker (and the container it started) could still answer, and the check had no way
+  to tell.
+- **What:** `GET /engine` on tobler-mcp, for the deploy and grounding check keys only (it starts a container), wakes
+  that key's engine and returns the Worker's version and the engine's (`CF_VERSION_METADATA`; the container is given it
+  as `TOBLER_VERSION` and reports it on `/health`). `mcp-deploy.yml` reads "Current Version ID" from `wrangler deploy`
+  as `EXPECT_VERSION` (with `pipefail`, so a failed deploy still fails); `mcp/client-check.mjs` polls `/engine` every
+  10 s for up to 8 min (`ENGINE_WAIT_S`) until both are that version, then runs the tools. If they never are, it fails
+  once, plainly, and stops. The fixed `sleep 20` is gone. With `deploy=no` the two only have to agree.
+- **First live run failed, as a check should:** `/engine` said "not found" (the key reader only takes a Bearer key on
+  `/mcp`, so the route now reads its own). The expected version is now read from `wrangler deployments status` after
+  the secrets step, in case `wrangler secret bulk` publishes a version of its own (it didn't on the next run: the live
+  version was the deploy's).
+- **Live, ~09:35:** the deploy run waited for 30aedc41, found the Worker and engine on it at once, and all checks
+  passed.
+- **Tested:** the wait against a fake server (reaches the new version on the second poll; fails and stops when it never
+  comes); `mcp` tests and `npm test`. The route itself only live: the deploy run after this push.
+
+## 10 Dec 2026 (~08:40): a key keeps its newest 50 sites; the deploy check's store reset
+
+- **What broke:** from ~07:50 the MCP deploy check failed on every call that saves a key's sites (`find_place`,
+  `list_places`, `site_from_file`): R2 answered "put: We encountered an internal error" (10001) for the check key's
+  one object (`mcp/desk/<hash>.json` in `tobler-runs`); reads worked, and a re-run with no deploy failed the same way,
+  so not the code. The object was 242 KB (190 sites, 60 candidates), far under R2's limits: size isn't the cause.
+  `mcp-deploy.yml` now prints that object's size and site count when the check fails (read only).
+- **Rob (~08:35): delete it** (the check's own test squares). By hand: `mcp-deploy.yml` with
+  `reset_check_desk=yes` deletes that one object before the check.
+- **Rob: keep only the most recent sites.** A key's store of sites grew without end (candidates were already capped
+  at 60): every deploy added two or three, `list_places` took 16 s describing 190, and a store rewritten on every call
+  never meets the bucket's 90-day rule. Now the newest 50 are kept and the oldest drop off on the next call
+  (`PLACES_KEPT`, `settle` in `mcp/engine.mjs`; tested in `mcp/test/engine.test.mjs`). Runs are stored apart and are
+  untouched. A site dropped this way answers "No place called …" like any unknown name.
+- **Not settled (Rob):** how a person's sites are held "needs thinking about more holistically", and probably ties into
+  accounts. The per-key store (called the desk in code; a map in Claude was titled "Places on your desk") is the
+  nearest thing to a project today, but it belongs to a key, not a job. Left for the accounts work (plan item 4).
+
+## 10 Dec 2026 (~07:45): a wide query that fails is asked again close in
+
+- **Rob (~07:22): "the wording is reasonable"** for the proposal in the plan's "Waiting on Rob". In a run (not the
+  analyst's own `get_data`), a layer whose wide fetch fails is asked over the close-in rungs (`CLOSE_IN_KM`: 2 km, then
+  100 m, each only inside the reach), once each without the retry (the wide call already retried); a rung that fails
+  gives way to the smaller one, and the first whole answer stops it (`closeInAfterFailure`, `js/datatools.js`).
+  Nothing answering leaves "not checked" as before.
+- **What it says:** the answer is `partial` with `wide_failed` and, where a rung came back whole, `complete_within_km`
+  (`js/query.js`). With nothing found: "not checked beyond 2 km: none within 2 km (complete data); beyond that, out to
+  5 km, X didn't answer" (`sampledWords`). Found close in: counted as at least ("1+"), with partial records naming the
+  layer and how far it was read (`withPartial` now reads a failed-wide answer's own words too); no "its first 500".
+  Rob's rule from 8 Dec holds: whole only nearer than the reach stays not checked, so no must topic clears on it.
+- **Approximation:** the data pack's qualifier still reads "at least: only a sample came back" for these (beside the
+  partial records line saying why). Changes no answer.
+- **Tested:** `npm test` (new cases in `test/query.test.mjs` and `test/data.test.mjs`: whole at 2 km; 2 km failing and
+  100 m finding one; every rung failing; no close-in for the analyst); browser `cards`, `run-card`, `fixtures`. Gate
+  `gate-2026-12-10-closein-failed`: 64 of 64 must facts, no regressions. No service failed during it, so the new path
+  didn't fire live: watch the digest and the next gates for SEPA's flood services. Not tested: phone screenshots by
+  eye, MCP against a live screen.
+- Docs: `help/constraints-screen.html` says the service may not answer for the whole area, with the line as an example;
+  `method.html` read against the change (still true).
+
+## 10 Dec 2026 (~07:00): "Checks: … 7 not checked" beside "8 not checked" in the gap list
+
+- **Rob's Scaleby screen (near Carlisle):** the card said 7 checks not checked and the gap list 8. Not a miscount: local
+  landscape designations found Scotland's areas (the border is in reach) and England's half is a pending gap ("council
+  by council"), which `fetchChecks` lists as not checked beside answered sources on purpose. One counts checks, the
+  other the parts not checked. The checks line now says how many found checks were only partly checked ("29 found, 1
+  of them only partly checked, …"), from the check's own `partly`, so the two can be read against each other. The
+  gap list is unchanged. The help's constraints-screen page says the same. Words only; no answer changes, so no gate.
+
+## 10 Dec 2026 (~06:30): the MCP engine down since 9 Dec; old maps through Claude; a coastal site read as offshore
+
+- **MCP engine down from ~22:35 on 9 Dec to ~05:45 on 10 Dec.** The old-maps commit made `mcp/server.mjs` import
+  `scripts/historic-maps-client.mjs`; the image copies scripts by name (the Dockerfile's COPY and the root
+  `.dockerignore`, an allow-list) and neither listed it. The container died on boot (`ERR_MODULE_NOT_FOUND`) and every
+  place tool waited about four minutes, then said "Tobler's engine is still starting". Reproduced by laying out the
+  image's files and starting the server. Fixed in both lists; **new test** `mcp/test/image.test.mjs` (in mcp's
+  `npm test`) walks the server's relative imports and fails on any file either list leaves out (checked by removing
+  each line in turn).
+- **Why the 22:30 deploy passed:** its live check answered in 4 s, so a container from before the deploy served it;
+  the version guard in `Box.#start` didn't replace it, and the broken image was never started until the next deploy.
+  **Open fault:** a deploy check can pass against the previous image. Not investigated (needs Cloudflare's logs).
+- **The deploy check now fails on a cold start:** the first tool call after a real new image took 228 s (the Worker
+  gives up at about 4 minutes), and the calls that need its candidate fail after it. The engine was answering a few
+  minutes later. Either the check waits for `/health` first, or the Worker waits longer on a first start; not changed.
+- **Old maps through Claude (Rob asked):** Ravenscraig, Motherwell, 300 m square, housing: past land use answered
+  (old coal pits, Nether Johnston colliery, an old quarry within 500 m; run `ABtZ7G8l0kIs2eseFKXvQg`). Two faults,
+  fixed: the flag said "100 m from the edge" where the check said "within 150 m" (a keyed service's findings didn't
+  carry the binding's precision; `get_data` now takes `precision_m`, run-only like `name_suffix`); and the analyst
+  read the caveat's "nothing after about 1973" as the maps running to 1973 ("later steelworks use is not covered";
+  Ravenscraig opened 1957). The caveat now says most records are the six-inch maps of about 1888 to 1914. Gated on
+  the branch: 64 of 64 must facts, no regressions; `npm test`, `mcp/` and `worker/` tests; `browser-study`,
+  `browser-sheet`, `browser-search-area`.
+- **Found, not fixed (waits on Rob): a coastal site read as offshore.** The Granton gasworks (Edinburgh), 400 m
+  inland, was planned as a sea screen (28 marine checks, no ground or old maps): `describe` decides land or sea from
+  Natural Earth 1:10m, good to about a kilometre. Leith docks the same. The ONS outlines (`uk-areas.json`, clipped
+  to the coast to within 100 m) put both in Scotland. Proposed: before calling a site offshore, test the finer
+  national outlines Tobler holds (UK, NL, AU); on land if one contains or touches it.
+- **Built (Rob's go, 06:18):** `landFromRegions` in `js/reference.js`, asked by `describe` only when the world map
+  says sea; a top-level area (nation, province, state) that contains or touches the site makes it land, which is the
+  world map's own rule for one country (`countrySplit` counts any touch, so a corridor reaching its landfall was
+  already land wherever Natural Earth's coast met it). The record says `land_from`, and the source line says so.
+  The region list moved to `js/regionfiles.js` (reference.js importing ukareas.js would loop through checks.js and
+  units.js). About 60 to 90 ms when it runs. Test in `test/regions.test.mjs` (Granton and Leith on land; the Firth,
+  the Dogger Bank and off Rottnest at sea; inland not asked), failing without the change. The finding-a-site docs page
+  says how land or sea is decided, and its stale line on searches that fail silently is corrected. Gated on the
+  branch: 64 of 64, no regressions; `npm test`, `mcp/`, `worker/`; `browser-coords`, `-sitefile`, `-choice`, `-help`.
+  **Live through Claude:** Granton now plans 52 land and coastal checks and screened with the listed gasworks
+  structures on the site and old-map gasworks, ironworks and water works within 500 m.
+- **Approximation that can change an answer:** outside the UK, the Netherlands and Australia a site within about a
+  kilometre of the coast can still read as at sea; the docs say so. A site truly at sea within about 100 m of the
+  coast can now read as land (the outlines are simplified to within 100 m); sea checks still apply with the coast in
+  reach.
 
 ## 9 Dec 2026 (~23:00): moving the map between places (Rob's log, 21:39)
 
