@@ -13,7 +13,7 @@
   "industry": null,
   "screen_config": {
    "id": "default",
-   "version": "13.?.?-f996a424"
+   "version": "13.?.?-83bde5d7"
   },
   "decision": null,
   "order": "relevance",
@@ -231,7 +231,7 @@
     "query": "q:svc:historic-maps",
     "evidence": "ground-soil",
     "dataset": "Past land uses on old Ordnance Survey maps, Great Britain (asktobler.ai lab)",
-    "publisher": "asktobler.ai lab (Rob Dunfey), from GB1900 and the National Library of Scotland",
+    "publisher": "asktobler.com, from GB1900 and the National Library of Scotland",
     "licence": "CC0 1.0 (GB1900 map labels); maps CC BY, reproduced with the permission of the National Library of Scotland",
     "checked_at": "2026-12-14T06:00:00.000Z",
     "result": "not checked",
@@ -6039,7 +6039,7 @@
       "region": "Great Britain",
       "service": "historic-maps",
       "dataset": "Past land uses on old Ordnance Survey maps, Great Britain (asktobler.ai lab)",
-      "publisher": "asktobler.ai lab (Rob Dunfey), from GB1900 and the National Library of Scotland",
+      "publisher": "asktobler.com, from GB1900 and the National Library of Scotland",
       "licence": "CC0 1.0 (GB1900 map labels); maps CC BY, reproduced with the permission of the National Library of Scotland",
       "checked_at": "2026-12-14T06:00:00.000Z",
       "query": "q:svc:historic-maps",
@@ -6053,7 +6053,7 @@
      "region": "Great Britain",
      "service": "historic-maps",
      "dataset": "Past land uses on old Ordnance Survey maps, Great Britain (asktobler.ai lab)",
-     "publisher": "asktobler.ai lab (Rob Dunfey), from GB1900 and the National Library of Scotland",
+     "publisher": "asktobler.com, from GB1900 and the National Library of Scotland",
      "licence": "CC0 1.0 (GB1900 map labels); maps CC BY, reproduced with the permission of the National Library of Scotland",
      "checked_at": "2026-12-14T06:00:00.000Z",
      "query": "q:svc:historic-maps",

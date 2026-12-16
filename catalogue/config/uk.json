@@ -3914,7 +3914,7 @@
     "service": "historic-maps",
     "record": {
      "title": "Past land uses on old Ordnance Survey maps, Great Britain (asktobler.ai lab)",
-     "publisher": "asktobler.ai lab (Rob Dunfey), from GB1900 and the National Library of Scotland",
+     "publisher": "asktobler.com, from GB1900 and the National Library of Scotland",
      "licence": "CC0 1.0 (GB1900 map labels); maps CC BY, reproduced with the permission of the National Library of Scotland",
      "as_of": "2026-12-09"
     },

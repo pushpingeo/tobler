@@ -108,4 +108,12 @@ await test("the check: Great Britain only, at 0.5 km locally (the label allowanc
   assert.ok(!at([4.89, 52.37, 4.9, 52.38], "Noord-Holland").some((p) => p.check.id === "ground.gb-land-use"));
 });
 
+// The map's credits name the record's publisher, so our own layer credits the product, not a person (16 Dec 2026).
+await test("our own layers credit asktobler.com, not a person", async () => {
+  for (const c of ["uk", "us", "au", "nl"]) {
+    const txt = readFileSync(new URL(`../catalogue/config/${c}.json`, import.meta.url), "utf8");
+    for (const m of txt.matchAll(/"publisher":\s*"([^"]*asktobler[^"]*)"/g)) assert.ok(!/Dunfey/.test(m[1]), `${c}: ${m[1]}`);
+  }
+});
+
 console.log(`historic maps: ${n} passed`);
