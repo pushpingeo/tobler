@@ -56,13 +56,19 @@ export async function hosted(request, fetchFn = fetch, env = {}) {
 // bucket has no public address; this is its only door, read-only. No fallback to the atlas's copy: a missing file is a
 // missing file, and the page plays the briefing silent with captions and says why.
 const VOICE_KEEP = /^voice\/[^/]+-v\d[^/]*\/(?!manifest\.json$)/; // versioned files never change; the manifest may be rewritten
+// Any page may read the voice (Rob, 16 Dec ~21:30): since the atlas's copy went, a page off tobler-web (github.io)
+// reads asktobler.com's, cross-origin. The files are public, versioned and hash-checked by the page, and the door is
+// read-only with no cookies or tokens, so "*" opens nothing new. The page's fetches are simple GETs (no preflight).
+// CORP stays same-origin: it only governs no-cors loads, which this route has no reason to serve elsewhere.
+const VOICE_CORS = { "access-control-allow-origin": "*", "access-control-expose-headers": "content-range, accept-ranges, etag" };
+const voiceSays = (text, status) => new Response(text, { status, headers: VOICE_CORS });
 async function ownVoice(request, path, env) {
   const bucket = env.TOBLER_ASSETS;
-  if (!bucket) return new Response("Tobler's copy of the voice isn't connected here", { status: 503 });
+  if (!bucket) return voiceSays("Tobler's copy of the voice isn't connected here", 503);
   let obj;
-  try { obj = await bucket.get(path, { range: request.headers, onlyIf: request.headers }); } catch { return new Response("Tobler's copy of the voice didn't answer", { status: 502 }); }
-  if (!obj) return new Response("Not found", { status: 404 });
-  const out = new Headers();
+  try { obj = await bucket.get(path, { range: request.headers, onlyIf: request.headers }); } catch { return voiceSays("Tobler's copy of the voice didn't answer", 502); }
+  if (!obj) return voiceSays("Not found", 404);
+  const out = new Headers(VOICE_CORS);
   if (obj.writeHttpMetadata) obj.writeHttpMetadata(out);
   out.set("etag", obj.httpEtag);
   out.set("accept-ranges", "bytes");

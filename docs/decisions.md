@@ -94,9 +94,10 @@ releases are pinned). Judgement calls:
 - **asktobler.com, not the preview**, as the off-site default: the release is the stable door, and both read the same
   bucket. `voice-samples.mjs` keeps reading through the preview (its default since this afternoon), so the samples hear
   what main serves.
-- **No CORS on `/hosted/voice/`.** A page on github.io now fails to fetch the voice and plays silent with captions,
-  saying "couldn't be downloaded from asktobler.com". Adding a CORS header would be a change to tobler-web's door, not
-  asked for; noted here in case github.io still matters.
+- **CORS on `/hosted/voice/`** (Rob's yes, ~21:30): `access-control-allow-origin: *` on every voice reply, errors
+  included, so a page on github.io reads asktobler.com's copy. The files are public, versioned and hash-checked, and
+  the door is read-only with no cookies or tokens, so it opens nothing new. The page's fetches are simple GETs, so no
+  preflight; CORP stays same-origin (it only governs no-cors loads). The OpenStreetMap door stays same-origin.
 - `browser-voice.mjs` had a dead `BASE` constant naming the atlas's address: removed (it serves a local stand-in).
   `browser-video.mjs` now blocks any `/hosted/voice/` address and expects the silent message to name asktobler.com.
 

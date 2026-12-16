@@ -62,6 +62,16 @@ assert.equal(seen, null);
 r = await hosted(req("/hosted/voice/kokoro-82m-v1.0/config.json", { method: "HEAD" }), fake, { TOBLER_ASSETS: voiceBucket });
 assert.equal(r.status, 404);
 
+// Any page may read the voice (16 Dec ~21:30): github.io reads asktobler.com's copy cross-origin.
+for (const [what, res] of [
+  ["a file", await hosted(req("/hosted/voice/kokoro-82m-v1.0/onnx/model_quantized.onnx"), fake, { TOBLER_ASSETS: voiceBucket })],
+  ["a range", await hosted(req("/hosted/voice/kokoro-82m-v1.0/onnx/model_quantized.onnx", { headers: { range: "bytes=2-5" } }), fake, { TOBLER_ASSETS: voiceBucket })],
+  ["a missing file", await hosted(req("/hosted/voice/kokoro-82m-v1.0/voices/xx.bin"), fake, { TOBLER_ASSETS: voiceBucket })],
+  ["no bucket", await hosted(req("/hosted/voice/kokoro-82m-v1.0/config.json"), fake, {})],
+]) assert.equal(res.headers.get("access-control-allow-origin"), "*", `the voice allows any page: ${what}`);
+r = await hosted(req("/hosted/osm/uk.json"), fake);
+assert.equal(r.headers.get("access-control-allow-origin"), null, "the OpenStreetMap door stays same-origin");
+
 // Edge caching (7 Dec): dated release files and versioned voice files are kept; manifests and anything with a query
 // string are not; cf-cache-status is passed on so a deploy can be checked.
 r = await hosted(req("/hosted/osm/2026-11-29/scotland/landuse.fgb", { headers: { range: "bytes=0-12943" } }), fake);

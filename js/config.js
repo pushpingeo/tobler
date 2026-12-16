@@ -19,8 +19,8 @@ export function hostedBase(loc = globalThis.location) {
 const HOSTED = hostedBase();
 // The voice is Tobler's own (R2 bucket tobler-assets, served only by tobler-web at /hosted/voice/). Off tobler-web's
 // hosts (Node: the samples, the gate, MCP; a local check) it comes from asktobler.com's copy, never the atlas's: the
-// atlas deleted voice/ from data.asktobler.com on 16 Dec, 20:30. A page on another origin (github.io) gets no CORS
-// header from it, so the voice fails there and the briefing plays silent with captions, saying why.
+// atlas deleted voice/ from data.asktobler.com on 16 Dec, 20:30. A page on another origin (github.io) reads it
+// cross-origin: tobler-web's voice door allows any origin (web/worker.js, VOICE_CORS).
 export const OWN_HOSTED = "https://asktobler.com/hosted/";
 export function voiceHostedBase(loc = globalThis.location) {
   return loc && isWebHost(loc.hostname) ? `${loc.origin}/hosted/` : OWN_HOSTED;
