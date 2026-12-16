@@ -4,6 +4,53 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~20:30): v2 cut; browser checks nightly (H15); H18 measured; F98 (Rob's cards, ~19:05)
+
+Rob's answers on the evening's cards: cut v2 now; browser checks nightly with an issue on a failure; the thing to try
+tomorrow (a reminder is set for 08:47); after H18, F98 first. R29 needed no card: it was answered 15 Dec 19:23 and is on
+main (`e86b1c0`); the plan still listed it as open.
+
+- **v2** (R27's follow-on). `release.yml` dry run (49878610054) then the real one (49880226278), on main `659e82b`,
+  gate `phase3-first-2026-12-16` (65 of 65, no regressions; the only commit since is a workflow file). Tags `v2` in
+  tobler (`fd83d31`, annotated) and tobler-skills (`7d62a93`). Checked after: asktobler.com's release tag reads v2;
+  tobler-api `/health` answers; the voice files answer from `/hosted/voice/` on asktobler.com (config 200, a voice
+  200 at 522,240 bytes, the model 206 to a range request). Not checked by hand: a briefing played on asktobler.com
+  in a browser (release-watch's browser-web runs tonight). v2 carries 50 commits over v1: kept records and reading
+  from publishers (invariant 15 phases 1 and 2), the voice from `tobler-assets`, Latin-script labels (R29), the
+  bundled phone page's follow-ons and the Tidy fixes since 15 Dec. The atlas's `voice/kokoro-82m-v1.0/` can go once
+  Rob says so: both the release and the preview now read Tobler's copy.
+- **H15: `browser-nightly.yml`** (02:17 UTC, and by hand with a list of checks). Every `scripts/browser-*.mjs` but
+  browser-web (it needs a server; release-watch runs it against asktobler.com), each under a 20-minute alarm,
+  voice-speed without route-local, browser-voice with the stand-in built as browser-webkit.yml builds it, tobler-skills
+  at `worker/private` for browser-mcp-map. A summary per check in the job summary; logs and screenshots kept 14 days;
+  any failure opens or comments on one issue titled "Browser checks:". Public repo, standard runner: no charge.
+- **H18 measured** (`scripts/measure-geometry.mjs`; Node on this workspace, 2 cores; a phone is about 4x slower).
+  Granary Wind Farm's fixture: site 18.4 km², 92 vertices; 488 features, 37,858 vertices (two SEPA flood polygons of
+  12,500 each). Per fetched feature, as `js/datatools.js` does it: distance 207 ms in all, longest call 73 ms (a SEPA
+  flood polygon), 2 calls over 50 ms; relation 103 ms, longest 16 ms; area around the site 3 ms. With the site
+  densified to 20 m edges (1,212 vertices, a surveyed file): distance 573 ms, longest 170 ms; relation 177 ms, longest
+  29 ms. These run between awaits, layer by layer, so the page stays responsive; the worst single hitch on a phone
+  would be about 0.3 to 0.7 s, twice a run. **The developable area is the outlier:** `areaBudget` is one synchronous
+  call of 2.5 s (2.9 s densified), about 10 s frozen on a phone. By deduction: buffering OSM rivers (15 lines, 3,305
+  vertices) 735 ms; 264 turbine points buffered and unioned 348 ms; the two SEPA flood polygons 289 and 240 ms (clip
+  and union). **Not acted on:** the developable area is closed (1 Dec), so the fix (the budget in a worker, or fewer
+  buffer steps and a cheaper union for points) waits for it to reopen; loose-ends H18 keeps the numbers. **Not
+  measured:** a big GeoPDF's stroke joining (`js/pdfread.js` `shapesFrom`, on the main thread; pdf.js parses in its
+  own worker). The OTNR map read in about 22 s in the page (13 Dec), but how much of that is Tobler's joining rather
+  than pdf.js isn't known without the file, which isn't in the repo.
+- **F98: a flag named after a check that found nothing** (Silverdale, NSW: "Aboriginal cultural heritage: registered
+  places" on the site, with only Native Land Digital's indicative territories behind it, while AHIMS, the register it
+  named, is restricted and was a gap). The flag's words came from the analyst; code checked only their place words.
+  Now `flagWords` (`js/relevance.js`) also takes the run's checks: when the analyst's "what" begins with the name of
+  a check (its label before any colon, 6 letters or more) that came back none or not checked, and that isn't the check
+  its evidence traced to, the "what" becomes the evidence check's own name (as place words already were) and the
+  concern is left off; both are kept in `analyst_words` and recorded in `overruled` with the check and its state. It
+  stands when any check that found something, or the evidence's own check, shares that name, and for records from
+  before checks had states. The gap line for AHIMS was already there. Not a rule for one case: the same holds for any
+  check (a "Listed buildings" flag whose evidence is something else, with listed buildings none). help/flags.html and
+  help/method.html say so. Tests: `test/relevance.test.mjs` (F98 case and its guards), `npm test` 116 of 116,
+  browser-run-card 250 passed, browser-fixtures 47 of 47. Gate on the branch: see the merge note below.
+
 ## 16 Dec 2026 (~18:30): invariant 15, phase 3, first part: the voice owned; pins declared; OSM release recorded; ODbL tables (Rob's yes, 17:37)
 
 Design: `claude/hosted-copies-pin-design-2026-12-16.md` (claude.ai project). Rob's answers: pin the hosted copies and

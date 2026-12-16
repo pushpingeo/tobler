@@ -4,7 +4,7 @@ name: Browser checks, nightly
 # answer, and cost nothing but runner minutes (free on a public repo's standard runners).
 # Left out: browser-web (it needs a real server; release-watch runs it against asktobler.com every night).
 # browser-voice-speed serves the repo itself (a real origin for the service worker), so it runs without route-local.
-# browser-voice uses the stand-in built below, as browser-webkit.yml does. browser-mcp-map needs the private skills.
+# browser-voice and voice-speed use the real voice files, fetched and checked by scripts/voice-copy.mjs. browser-mcp-map needs the private skills.
 # A failure opens an issue titled "Browser checks:" (or comments on the open one). Screenshots and logs are an artifact.
 on:
   schedule:
@@ -32,28 +32,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - name: The voice stand-in (as in the comment at the end of scripts/browser-voice.mjs)
-        run: |
-          pip install numpy
-          mkdir -p /tmp/ko /tmp/voice-standin/onnx /tmp/voice-standin/voices
-          curl -sSL -o /tmp/voice-standin/onnx/model_quantized.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
-          curl -sSL -o /tmp/ko/voices.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
-          git clone -q --depth 1 https://github.com/thewh1teagle/kokoro-onnx /tmp/ko/src
-          python3 - <<'EOF'
-          import json, hashlib, numpy as n
-          z = n.load('/tmp/ko/voices.bin')
-          for v in ('bf_lily', 'bm_daniel'): z[v].astype('float32').tofile(f'/tmp/voice-standin/voices/{v}.bin')
-          vocab = json.load(open('/tmp/ko/src/src/kokoro_onnx/config.json'))['vocab']
-          json.dump({"model": {"vocab": vocab}}, open('/tmp/voice-standin/tokenizer.json', 'w'))
-          json.dump({"model_type": "style_text_to_speech_2"}, open('/tmp/voice-standin/config.json', 'w'))
-          files = []
-          for p in ['onnx/model_quantized.onnx', 'tokenizer.json', 'config.json', 'voices/bf_lily.bin', 'voices/bm_daniel.bin']:
-              b = open('/tmp/voice-standin/' + p, 'rb').read()
-              files.append({"path": p, "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()})
-          json.dump({"files": files, "total_bytes": sum(f['bytes'] for f in files)}, open('/tmp/voice-standin/manifest.json', 'w'))
-          EOF
+      - name: The voice (Tobler's own files, from Hugging Face at js/voicefiles.js's revision, each checked against its hash)
+        # Since 16 Dec (invariant 15, phase 3) the page checks every voice file against js/voicefiles.js, so the old
+        # kokoro-onnx stand-in no longer passes: the checks need the real bytes, fetched as assets-setup.yml fetches them.
+        run: node scripts/voice-copy.mjs /tmp/voice-standin
       - name: Run the checks
         id: run
         shell: bash

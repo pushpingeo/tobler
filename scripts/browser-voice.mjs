@@ -2,10 +2,9 @@
 // in a worker, kept in the browser, timed from the clips, played through Web Audio, waited for when it's behind, asked
 // for first on a phone, and refused when a file doesn't match its checksum.
 //
-// data.asktobler.com can't be reached from here, so its voice folder is served from a local stand-in: the same
-// Kokoro-82M weights in kokoro-onnx's 8-bit export (its input is named "tokens", not "input_ids"; js/kokoro.js reads
-// both), the two voices, and a manifest made the way the atlas makes it. Build it once:
-//   see the comment at the end of this file, or pass a folder that holds onnx/, voices/, config.json, manifest.json.
+// The voice folder is served from a local copy of Tobler's own files (since 16 Dec the page checks each file against
+// js/voicefiles.js, so a look-alike export no longer passes). Build it once, from Hugging Face at the pinned revision:
+//   node scripts/voice-copy.mjs /tmp/voice-standin
 // What this proves: the page and the plumbing. It can't prove how the voice sounds; that's the samples Action
 // (scripts/voice-samples.mjs) and Rob's ear.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-voice.mjs [stand-in folder] [chrome path]
@@ -229,10 +228,4 @@ const failed = results.filter((r) => r.startsWith("FAIL")).length;
 console.log(`\n${results.length - failed} of ${results.length} passed`);
 process.exit(failed ? 1 : 0);
 
-// The stand-in, built from GitHub (kokoro-onnx's release; the weights are Kokoro-82M, Apache 2.0):
-//   mkdir -p /tmp/ko /tmp/voice-standin/onnx /tmp/voice-standin/voices
-//   curl -sL -o /tmp/voice-standin/onnx/model_quantized.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
-//   curl -sL -o /tmp/ko/voices.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
-//   python3 -c "import numpy as n; z=n.load('/tmp/ko/voices.bin'); [z[v].astype('float32').tofile(f'/tmp/voice-standin/voices/{v}.bin') for v in ('bf_lily','bm_daniel')]"
-//   git clone --depth 1 https://github.com/thewh1teagle/kokoro-onnx /tmp/ko/src && then tokenizer.json as { model: { vocab } } from that config's vocab and a small config.json, as the hosted folder has
-//   then a manifest.json of { files: [{ path, bytes, sha256 }], total_bytes } over those four files.
+// The stand-in: node scripts/voice-copy.mjs /tmp/voice-standin (Tobler's own files, each checked against js/voicefiles.js).
