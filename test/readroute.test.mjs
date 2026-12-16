@@ -41,12 +41,17 @@ async function study(extra = {}) {
 }
 
 await t("phase 1, through a whole run: no get_dataset for a layer Tobler kept", async () => {
-  const { rec, asked } = await study(tables);
+  const { rec, asked } = await study({ ...tables, readerMode: "atlas" });
   const run = rec.tobler_run;
   assert.ok(run.layers?.[SPZ] && run.layers?.[TIP], "both layers are in the record's layers table");
   const looked = asked.filter((a) => a.tool === "get_dataset" && kept[a.id]).map((a) => a.id);
   assert.deepEqual(looked, [], `get_dataset asked for kept layers: ${looked.join(", ")}`);
-  assert.equal(run.layers[SPZ].read_by, "atlas", "readers.json default: the atlas");
+  assert.equal(run.layers[SPZ].read_by, "atlas", "the atlas route, asked for");
+});
+
+await t("catalogue/readers.json: the publisher route is the default (Rob, 16 Dec 10:50), falling back to the atlas", () => {
+  assert.equal(readers.default, "publisher");
+  assert.equal(readers.fallback, "atlas");
 });
 
 await t("phase 2, through a whole run: readers.json's publisher route reads the publisher's service, and the record says so", async () => {

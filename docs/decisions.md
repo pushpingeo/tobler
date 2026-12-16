@@ -4,6 +4,14 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~11:00): invariant 15, phase 2, step 6: the switch (Rob's yes, 10:50)
+
+`catalogue/readers.json` `default: "publisher"`: runs read kept layers from the publishers' own services, falling back
+to the atlas (recorded) until phase 4; the atlas's hosted copies stay on it until phase 3. Gated before the switch on
+`phase2-publisher-b` (the same content): 65 of 65, no regressions; 5 of 429 checks changed, each where the atlas route
+had failed or been cut short. `help/method.html`'s "Tobler keeps what it chose" row says so. In the page, a publisher
+that doesn't let a browser in (Derby, the three EEA layers) falls back to the atlas, as the shadow predicted.
+
 ## 16 Dec 2026 (~10:30): ⚠ phase 1's gap: a run's own layer reads still asked the atlas (fixed); phase 2's shadow
 
 - **Phase 1's gap.** The run reads layers through the data tools (`js/placetools.js` builds their host), and that host

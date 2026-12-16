@@ -15,7 +15,10 @@ const serve = async (route) => {
   const u = new URL(route.request().url());
   let p = decodeURIComponent(u.pathname); if (p.endsWith("/")) p += "index.html";
   // tobler-web's own headers (web/_headers): the report and briefing pages are cross-origin isolated, as live (5 Dec).
-  try { const body = await readFile((/^\/test\//.test(p) ? ROOT : SERVED) + p); await route.fulfill({ status: 200, body, contentType: TYPES[extname(p)] || "application/octet-stream", headers: headersFor(p) }); }
+  try { let body = await readFile((/^\/test\//.test(p) ? ROOT : SERVED) + p);
+    // Checks fake the atlas, never the publishers (16 Dec, invariant 15 phase 2): the page reads every kept layer through
+    // the faked atlas route, so no check reaches a real publisher. TOBLER_READERS_AS_IS=1 serves the file as it is.
+    if (p === "/catalogue/readers.json" && !process.env.TOBLER_READERS_AS_IS) body = Buffer.from(JSON.stringify({ ...JSON.parse(body), default: "atlas" })); await route.fulfill({ status: 200, body, contentType: TYPES[extname(p)] || "application/octet-stream", headers: headersFor(p) }); }
   catch { await route.fulfill({ status: 404, body: "not found" }); }
 };
 // tobler-api's /skills (B3): the stand-in manifest, so no check reaches the live Worker for it.

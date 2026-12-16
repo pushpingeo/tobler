@@ -1,6 +1,6 @@
 {
  "about": "Who reads a kept layer's features (invariant 15, phase 2; claude/publisher-reader-design-2026-12-16.md). Edited by hand. default: \"atlas\" (the atlas's fetch_features, as before phase 2) or \"publisher\" (Tobler's own reader, js/publisherread.js, from the kept record in catalogue/kept.json). fallback: when the publisher's service fails (an error or a timeout, never a none), the layer is asked once through the atlas and the record says so (Rob, 16 Dec 07:20: yes, until phase 4). The atlas's own hosted copies (kept records marked atlas_copy) and layers with no kept service always go through the atlas until phase 3. atlas_only: layers kept on the atlas route, each with why. hosts: what a publisher's server needs beyond the standard request, each with why and who approved it. The screen config's version includes this file, so every record names the rules that read it.",
- "default": "atlas",
+ "default": "publisher",
  "fallback": "atlas",
  "atlas_only": [],
  "hosts": [
