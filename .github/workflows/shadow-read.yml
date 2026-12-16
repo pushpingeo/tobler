@@ -1,0 +1,31 @@
+name: Shadow read
+# Invariant 15, phase 2, step 4 (Rob, 16 Dec 07:20: shadow in an Action, not in visitors' pages): every kept layer read
+# both ways, the atlas's fetch_features and Tobler's own reader, with a run's arguments, compared after the same
+# geodesy. Read-only for the layers; results committed to eval/shadow-read/<date>/ on the branch it ran on. By hand.
+# No Anthropic cost; the atlas's own calls only.
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'Comma-separated atlas ids (empty: all)', required: false, default: '' }
+      km: { description: 'Box sizes in km round each test point', required: false, default: '1,5' }
+permissions:
+  contents: write
+concurrency: shadow-read-${{ github.ref }}
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/shadow-read.mjs --km "${{ inputs.km }}" ${{ inputs.only != '' && format('--only {0}', inputs.only) || '' }}
+        env: { ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}" }
+      - name: Commit the results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add eval/shadow-read
+          git diff --cached --quiet || git commit -m "Shadow read results (shadow-read.yml)"
+          git pull --rebase && git push
