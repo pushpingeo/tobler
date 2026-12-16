@@ -3,8 +3,9 @@
 // phonemes, so a briefing voiced once, on the report page or an earlier visit, plays at once the next time.
 //
 // Everything degrades to silence with captions: no voice folder set, a browser without workers or WebAssembly, a
-// network that blocks data.asktobler.com, a checksum that doesn't match. `state` and `reason` say which.
+// network that blocks the voice's files, a checksum that doesn't match. `state` and `reason` say which.
 import { CONFIG } from "./config.js";
+import { VOICE } from "./voicefiles.js";
 import { createG2P } from "./g2p.js";
 
 const DB = "tobler-voice", STORE = "clips";
@@ -15,6 +16,8 @@ const WASM = new URL("./vendor/ort-1.31.1/", import.meta.url).href;
 
 export const VOICES = CONFIG.voices;
 export const voiceOn = () => !!CONFIG.voiceBase;
+// The host the voice's files come from, named when they can't be reached (Tobler's own site on tobler-web, since 16 Dec).
+const voiceHost = () => { try { return new URL(CONFIG.voiceBase).host; } catch { return "Tobler's site"; } };
 // Whether this browser can run the voice at all (not whether the model can be reached).
 export const voiceSupported = () => typeof Worker !== "undefined" && typeof WebAssembly !== "undefined" && !!globalThis.crypto?.subtle && typeof indexedDB !== "undefined";
 // A phone or tablet asks before a 93 MB download; a desktop fetches it in the background (Rob, 2 Dec night).
@@ -88,7 +91,7 @@ function fetchAll(onState) {
       else if (m.type === "error") { w.terminate(); ok({ skipped: "failed", reason: m.message }); }
     };
     w.onerror = (e) => { w.terminate(); ok({ skipped: "failed", reason: e.message || "the voice worker didn't start" }); };
-    w.postMessage({ type: "fetch", kokoro: KOKORO, base: CONFIG.voiceBase, voices: Object.values(VOICES).map((v) => v.id) });
+    w.postMessage({ type: "fetch", kokoro: KOKORO, base: CONFIG.voiceBase, files: VOICE.files, voices: Object.values(VOICES).map((v) => v.id) });
   });
 }
 
@@ -138,7 +141,7 @@ export function createVoice({ get, onState = () => {} } = {}) {
     })().catch((e) => {
       const msg = String(e.message || e);
       // A blocked or offline host shows as a failed fetch; say it the way a person would meet it.
-      const reason = msg.startsWith(STUCK) ? msg : /fetch|network|load failed|NetworkError|CORS/i.test(msg) ? "The voice couldn't be downloaded from data.asktobler.com (offline, or blocked on this network)." : `The voice didn't start: ${msg}`;
+      const reason = msg.startsWith(STUCK) ? msg : /fetch|network|load failed|NetworkError|CORS/i.test(msg) ? `The voice couldn't be downloaded from ${voiceHost()} (offline, or blocked on this network).` : `The voice didn't start: ${msg}`;
       set({ state: "failed", reason });
       worker?.terminate(); worker = null;
       throw new Error(reason);
@@ -159,7 +162,7 @@ export function createVoice({ get, onState = () => {} } = {}) {
         else if (m.type === "error") { if (m.id != null) { const w = waiting.get(m.id); waiting.delete(m.id); w?.no(new Error(m.message)); } else { watch?.cancel(); no(new Error(m.message)); } }
       };
       worker.onerror = (e) => { watch?.cancel(); no(new Error(e.message || "the voice worker didn't start")); };
-      worker.postMessage({ type: "init", kokoro: KOKORO, ort: ORT, wasm: WASM, base: CONFIG.voiceBase, voices: Object.values(VOICES).map((v) => v.id), threads });
+      worker.postMessage({ type: "init", kokoro: KOKORO, ort: ORT, wasm: WASM, base: CONFIG.voiceBase, files: VOICE.files, voices: Object.values(VOICES).map((v) => v.id), threads });
     });
   }
   // Whether the voice's folder answers at all: its small manifest, within a few seconds. A blocked or offline host is
@@ -171,7 +174,7 @@ export function createVoice({ get, onState = () => {} } = {}) {
       if (!r.ok) throw new Error(`${r.status}`);
       return true;
     } catch {
-      set({ state: "failed", reason: "The voice couldn't be downloaded from data.asktobler.com (offline, or blocked on this network)." });
+      set({ state: "failed", reason: `The voice couldn't be downloaded from ${voiceHost()} (offline, or blocked on this network).` });
       return false;
     }
   }

@@ -1,10 +1,10 @@
 // The briefing's voice, in a background thread (a Web Worker), so voicing never stalls the page or the map.
 // The page sends phonemes (js/g2p.js runs in the page) and gets audio back. Nothing here reaches anywhere but the
-// voice folder on data.asktobler.com and the browser's own cache.
+// voice folder (Tobler's own copy, served by tobler-web at /hosted/voice/) and the browser's own cache.
 //
-// Messages in:  { type: "init", kokoro, ort, wasm, base, voices, threads }   URLs: js/kokoro.js and the vendored runtime,
+// Messages in:  { type: "init", kokoro, ort, wasm, base, files, voices, threads }   URLs: js/kokoro.js and the vendored runtime,
 //                 stamped by the page; threads: how many the page wants (1 unless it's cross-origin isolated)
-//               { type: "fetch", kokoro, base, voices }   download and check the files into the cache only (the
+//               { type: "fetch", kokoro, base, files, voices } download and check the files into the cache only (the
 //                 workspace's prefetch, 3 Dec); no model is started
 //               { type: "say", id, phonemes, voice }
 // Messages out: { type: "progress", loaded, total } while the model downloads (only the first time)
@@ -13,7 +13,7 @@
 //               { type: "clip", id, audio, seconds, took }  { type: "error", id?, message }
 //
 // The model is fetched once per version and kept in the Cache Storage named below; each file is checked against the
-// manifest's SHA-256 before it's kept, so a broken download is thrown away rather than played.
+// SHA-256 in js/voicefiles.js before it's kept, so a broken download is thrown away rather than played.
 const CACHE = "tobler-voice";
 let K, ort, session, vocab, voices = {}, base;
 
@@ -45,8 +45,13 @@ async function cachedFile(file, onBytes) {
 async function files(m) {
   base = m.base;
   K ??= await import(m.kokoro);
-  const manifest = await (await fetch(new URL("manifest.json", base), { cache: "no-cache" })).json();
-  const want = (p) => manifest.files.find((f) => f.path === p) || { path: p };
+  // The files and their hashes are Tobler's own (js/voicefiles.js, sent by the page; 16 Dec), never a manifest fetched
+  // from the host: a file Tobler holds no hash for isn't downloaded at all.
+  const want = (p) => {
+    const f = (m.files || []).find((x) => x.path === p);
+    if (!f?.sha256) throw new Error(`${p} isn't one of the voice files Tobler checks, so it wasn't downloaded`);
+    return f;
+  };
   const list = [want("onnx/model_quantized.onnx"), want("tokenizer.json"), ...m.voices.map((v) => want(`voices/${v}.bin`))];
   const total = list.reduce((a, f) => a + (f.bytes || 0), 0), done = new Map();
   const tick = () => postMessage({ type: "progress", loaded: [...done.values()].reduce((a, b) => a + b, 0), total });

@@ -392,16 +392,22 @@ export function buildPack(record, opts) {
     const area = feats.length > 1 ? (areas.every((a) => a != null) ? areas.reduce((n, a) => n + a, 0) : null) : head.properties.area_km2;
     const p = { ...head.properties, ...rel, area_km2: area };
     const topic = topicOf(p.theme);
-    const gk = `${topic}|${kind}`;
-    if (!groups.has(gk)) groups.set(gk, { topic, kind, rows: [] });
+    // OpenStreetMap's features get tables of their own (16 Dec, invariant 15 phase 3): a table holding OSM features
+    // with other publishers' would be a database derived from OpenStreetMap, under ODbL's share-alike as a whole. Kept
+    // apart, the pack is a collection: the OSM tables are under ODbL 1.0, each other layer under its own licence.
+    const osm = /^OpenStreetMap\b/i.test(p.dataset || "");
+    const gk = `${topic}|${kind}|${osm ? "osm" : ""}`;
+    if (!groups.has(gk)) groups.set(gk, { topic, kind, osm, rows: [] });
     const entity = g.fids.length > 1 ? g.id : "";
     groups.get(gk).rows.push({ geom: proj(geom), props: { ...featureRow({ ...head, properties: p }, { r, lr: ruleFor(p), topic, topicLabel, cited, checkOf, flagsById, services, now }), entity, parts: feats.length } });
     if (feats.length > 1 || g.fids.length > 1) for (const x of feats) partRows.push({ entity: g.id, tobler_id: x.properties.fid, row_tobler_id: head.properties.fid, name: x.properties.name, distance_m: km2m(x.properties.distance_km),
       relation: x.properties.relation || "", dataset: x.properties.dataset, publisher: x.properties.publisher || "", details: x.properties.details && Object.keys(x.properties.details).length ? JSON.stringify(x.properties.details) : "" });
   }
   const KW = { point: "points", line: "lines", polygon: "areas" };
-  for (const g of [...groups.values()].sort((a, b) => a.topic.localeCompare(b.topic) || a.kind.localeCompare(b.kind)))
-    add(tableName(`found_${g.topic}_${KW[g.kind]}`), `${topicLabel(g.topic)}: ${KW[g.kind]} found`, `Features found by the screen, ${topicLabel(g.topic).toLowerCase()}.`, g.kind, FEATURE_FIELDS, g.rows, g.topic);
+  for (const g of [...groups.values()].sort((a, b) => a.topic.localeCompare(b.topic) || a.kind.localeCompare(b.kind) || Number(a.osm) - Number(b.osm)))
+    add(tableName(`found_${g.topic}_${KW[g.kind]}${g.osm ? "_osm" : ""}`), `${topicLabel(g.topic)}: ${KW[g.kind]} found${g.osm ? " (OpenStreetMap)" : ""}`,
+      g.osm ? `Features found by the screen, ${topicLabel(g.topic).toLowerCase()}, from OpenStreetMap: © OpenStreetMap contributors, available under the Open Database Licence (ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/).` : `Features found by the screen, ${topicLabel(g.topic).toLowerCase()}.`,
+      g.kind, FEATURE_FIELDS, g.rows, g.topic);
   // An area budget's shapes: Tobler's arithmetic on the checks' features.
   const budget = (record.features || []).filter((f) => f.properties?.role === "budget" && f.geometry && kindOf(f.geometry) === "polygon");
   add("area_budget", "Area budget", "Net developable area and what was taken off, worked out by Tobler from the checks' features. net_bound says how sure the net is: exact, or at_most when a deduction wasn't checked.", "polygon",
@@ -694,6 +700,7 @@ function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notC
     for (const { dataset: ds, n, licence } of leftOut.values()) { const s = { licence }; L.push(`  - ${ds}: ${n} feature${n === 1 ? "" : "s"} (${s?.licence || "licence not stated"})`); }
   }
   L.push("- Tobler doesn't license any of this data. Each layer stays under its publisher's licence, and your use of it is on those terms. Attribute the publishers as their licences ask; OpenStreetMap data is © OpenStreetMap contributors, ODbL 1.0.");
+  if (layers.some((l) => /_osm$/.test(l.table))) L.push("- OpenStreetMap's features are in their own layers (names ending _osm), never mixed with other publishers' features. Those layers are a database derived from OpenStreetMap and are available under the Open Database Licence 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); if you share them, or a database made from them, share it under the same licence. Maps and reports you make from them need only the credit \"© OpenStreetMap contributors\".");
   L.push("");
   // The statements to carry with the data (3 Dec): the publishers' own where the atlas gave one, else the licence's.
   const attrib = attributionLines(sourceRows.map((x) => ({ dataset: x.layer, publisher: x.publisher, licence: x.licence === "not stated" ? "" : x.licence, attribution: x.attribution })));

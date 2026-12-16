@@ -5,6 +5,8 @@
 // data.asktobler.com (the OpenStreetMap copy and the voice model). Same origin means no CORS rule to keep in step, and
 // it opens on networks that block the newly registered data.asktobler.com (fault 19), since the fetch happens inside
 // Cloudflare. A proxy is a door (lesson 12): GET and HEAD only, two folders only, no cookies or tokens passed on.
+// Since 16 Dec the voice folder is Tobler's own bucket, read through a binding (ownVoice, below); OpenStreetMap still
+// comes from the atlas's bucket until Tobler pins its releases (invariant 15 phase 3).
 //
 // And /runs (B5, 5 Dec): stored runs in R2 (`tobler-runs`, every object deleted after 90 days by the bucket's rule).
 // POST /runs takes a run's share code (what a long link carries after #), checks it decodes to a run with nothing
@@ -25,11 +27,12 @@ const PASS_OUT = ["content-type", "content-length", "content-range", "accept-ran
 export const IMMUTABLE = /^(osm\/\d{4}-\d{2}-\d{2}\/|voice\/[^/]+-v\d[^/]*\/)/;
 const KEEP_S = 30 * 24 * 3600;
 
-export async function hosted(request, fetchFn = fetch) {
+export async function hosted(request, fetchFn = fetch, env = {}) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
   const url = new URL(request.url);
   const path = url.pathname.slice("/hosted/".length);
   if (!FOLDERS.test(path) || path.split("/").some((p) => p === "." || p === "..")) return new Response("Not found", { status: 404 });
+  if (path.startsWith("voice/")) return ownVoice(request, path, env);
   const headers = new Headers();
   for (const k of PASS_IN) { const v = request.headers.get(k); if (v) headers.set(k, v); }
   let res;
@@ -45,6 +48,38 @@ export async function hosted(request, fetchFn = fetch) {
   out.set("cross-origin-resource-policy", "same-origin");
   out.set("x-robots-tag", "noindex, nofollow");
   return new Response(request.method === "HEAD" ? null : res.body, { status: res.status, headers: out });
+}
+
+// The voice is Tobler's own since 16 Dec (invariant 15 phase 3; Rob's yes, 17:37): R2 bucket `tobler-assets`, made and
+// filled by .github/workflows/assets-setup.yml, which checks every file against js/voicefiles.js before uploading. The
+// bucket has no public address; this is its only door, read-only. No fallback to the atlas's copy: a missing file is a
+// missing file, and the page plays the briefing silent with captions and says why.
+const VOICE_KEEP = /^voice\/[^/]+-v\d[^/]*\/(?!manifest\.json$)/; // versioned files never change; the manifest may be rewritten
+async function ownVoice(request, path, env) {
+  const bucket = env.TOBLER_ASSETS;
+  if (!bucket) return new Response("Tobler's copy of the voice isn't connected here", { status: 503 });
+  let obj;
+  try { obj = await bucket.get(path, { range: request.headers, onlyIf: request.headers }); } catch { return new Response("Tobler's copy of the voice didn't answer", { status: 502 }); }
+  if (!obj) return new Response("Not found", { status: 404 });
+  const out = new Headers();
+  if (obj.writeHttpMetadata) obj.writeHttpMetadata(out);
+  out.set("etag", obj.httpEtag);
+  out.set("accept-ranges", "bytes");
+  out.set("cache-control", VOICE_KEEP.test(path) ? "public, max-age=31536000, immutable" : "no-cache");
+  out.set("cross-origin-resource-policy", "same-origin");
+  out.set("x-robots-tag", "noindex, nofollow");
+  // onlyIf failed (an If-None-Match that matches): R2 gives the object without a body.
+  if (!("body" in obj)) return new Response(null, { status: 304, headers: out });
+  const r = obj.range;
+  if (r && request.headers.get("range")) {
+    const start = r.offset ?? (r.suffix != null ? obj.size - r.suffix : 0);
+    const len = r.length ?? (r.suffix ?? obj.size - start);
+    out.set("content-range", `bytes ${start}-${start + len - 1}/${obj.size}`);
+    out.set("content-length", String(len));
+    return new Response(request.method === "HEAD" ? null : obj.body, { status: 206, headers: out });
+  }
+  out.set("content-length", String(obj.size));
+  return new Response(request.method === "HEAD" ? null : obj.body, { status: 200, headers: out });
 }
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } });
@@ -82,7 +117,7 @@ export async function runs(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/hosted/")) return hosted(request);
+    if (url.pathname.startsWith("/hosted/")) return hosted(request, fetch, env);
     if (url.pathname === "/runs" || url.pathname.startsWith("/runs/")) return runs(request, env);
     return env.ASSETS.fetch(request);
   },

@@ -28,6 +28,12 @@ enabled = true
 binding = "RUNS"
 bucket_name = "tobler-runs"
 
+# Tobler's own files (invariant 15 phase 3; Rob's yes, 16 Dec 17:37): the briefing's voice, read-only through
+# /hosted/voice/. Made and filled by .github/workflows/assets-setup.yml; no public address of its own.
+[[r2_buckets]]
+binding = "TOBLER_ASSETS"
+bucket_name = "tobler-assets"
+
 # Writes to /runs per visitor: 20 a minute is far more than anyone copying links needs.
 [[ratelimits]]
 name = "RUN_WRITES"
@@ -48,6 +54,10 @@ routes = [{ pattern = "beta.asktobler.com", custom_domain = true }]
 [[env.beta.r2_buckets]]
 binding = "RUNS"
 bucket_name = "tobler-runs"
+
+[[env.beta.r2_buckets]]
+binding = "TOBLER_ASSETS"
+bucket_name = "tobler-assets"
 
 [[env.beta.ratelimits]]
 name = "RUN_WRITES"

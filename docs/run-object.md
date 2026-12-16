@@ -85,4 +85,7 @@ Since phase 2 (16 Dec) each entry also has `read_by`: who read the layer's featu
 answer: …)"`; a layer read in parts that went different ways says both ("…; close in, …"). Each `checked` row from
 `get_data` carries the same `read_by`, and both travel in the share link. Which route is taken is
 `catalogue/readers.json`'s, named in the screen config's version.
+An OpenStreetMap row read from Tobler's copy also has `via: "copy"`, `data_as_of` and `osm_release` (the copy's
+release folder, e.g. `2026-12-09`), so a record says which release it read (invariant 15 phase 3, 16 Dec); all three
+travel in the share link.
 `interimRecord` settles a copy of the run with no judgement, for the page's early draw.

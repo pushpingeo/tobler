@@ -382,8 +382,10 @@ The dated history and reasons are in `docs/decisions.md` (before 1 Dec: `docs/de
   and the page won't play a briefing that fails. The briefing's map is a display, not an output (invariant 10).
 - **The briefing's voice** (2 Dec night): Kokoro-82M in a worker, with Tobler's own text-to-sound step (`js/g2p.js`,
   misaki's dictionaries and `catalogue/lexicon.json`); no eSpeak or other GPL code, ever (a test). A name said wrongly
-  is a lexicon line, heard in the `voice-samples` Action before it counts. Model files only from the atlas's voice
-  folder, checked against its manifest; no voice means silent with captions, said plainly. The model is fetched ahead from the
+  is a lexicon line, heard in the `voice-samples` Action before it counts. Model files are Tobler's own (16 Dec,
+  invariant 15 phase 3): R2 bucket `tobler-assets`, filled by `assets-setup.yml`, served by tobler-web at
+  `/hosted/voice/`, each file checked against the hashes in `js/voicefiles.js` (never a fetched manifest); no voice
+  means silent with captions, said plainly. The model is fetched ahead from the
   workspace on a desktop; report.html and video.html are cross-origin isolated by tobler-web's
   headers (`web/_headers`) so the voice can use threads (3 Dec; `coi-sw.js` and `js/isolate.js` retired 5 Dec, both
   deleted since; local checks get the same headers via `scripts/web-headers.mjs`). Anything cross-origin those two pages load must allow CORS.

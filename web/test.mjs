@@ -32,16 +32,42 @@ assert.equal(r.headers.get("access-control-allow-origin"), null);
 assert.equal(r.headers.get("cross-origin-resource-policy"), "same-origin");
 assert.equal(await r.text(), "body");
 
-r = await hosted(req("/hosted/voice/kokoro-82m-v1.0/onnx/model_quantized.onnx"), fake);
-assert.equal(seen.url, "https://data.asktobler.com/voice/kokoro-82m-v1.0/onnx/model_quantized.onnx");
-assert.deepEqual(seen.init.cf, { cacheEverything: true, cacheTtl: 2592000 }, "a versioned voice file is kept at the edge");
+// The voice (16 Dec): Tobler's own voiceBucket through the TOBLER_ASSETS binding, never the atlas's host.
+const store = { "voice/kokoro-82m-v1.0/onnx/model_quantized.onnx": "0123456789", "voice/kokoro-82m-v1.0/manifest.json": "{}" };
+const voiceBucket = { asked: [], async get(key, opts) {
+  this.asked.push(key);
+  if (!(key in store)) return null;
+  const body = store[key], rng = opts?.range?.get?.("range");
+  const m = rng && /^bytes=(\d+)-(\d+)$/.exec(rng);
+  const range = m ? { offset: +m[1], length: +m[2] - +m[1] + 1 } : undefined;
+  const text = range ? body.slice(range.offset, range.offset + range.length) : body;
+  return { size: body.length, httpEtag: '"e1"', range, body: new Response(text).body, writeHttpMetadata: (h) => h.set("content-type", "application/octet-stream") };
+} };
+seen = null;
+r = await hosted(req("/hosted/voice/kokoro-82m-v1.0/onnx/model_quantized.onnx"), fake, { TOBLER_ASSETS: voiceBucket });
+assert.equal(seen, null, "the voice never goes to the atlas's host");
+assert.equal(r.status, 200); assert.equal(await r.text(), "0123456789");
+assert.equal(r.headers.get("etag"), '"e1"'); assert.equal(r.headers.get("content-length"), "10");
+assert.match(r.headers.get("cache-control"), /immutable/, "a versioned voice file may be kept");
+assert.equal(r.headers.get("cross-origin-resource-policy"), "same-origin");
+r = await hosted(req("/hosted/voice/kokoro-82m-v1.0/onnx/model_quantized.onnx", { headers: { range: "bytes=2-5", cookie: "a=b" } }), fake, { TOBLER_ASSETS: voiceBucket });
+assert.equal(r.status, 206); assert.equal(await r.text(), "2345"); assert.equal(r.headers.get("content-range"), "bytes 2-5/10");
+r = await hosted(req("/hosted/voice/kokoro-82m-v1.0/manifest.json"), fake, { TOBLER_ASSETS: voiceBucket });
+assert.equal(r.headers.get("cache-control"), "no-cache", "the manifest isn't kept");
+r = await hosted(req("/hosted/voice/kokoro-82m-v1.0/voices/xx.bin"), fake, { TOBLER_ASSETS: voiceBucket });
+assert.equal(r.status, 404);
+r = await hosted(req("/hosted/voice/kokoro-82m-v1.0/config.json"), fake, {});
+assert.equal(r.status, 503, "no binding: says so, and doesn't fall back to the atlas");
+assert.equal(seen, null);
+r = await hosted(req("/hosted/voice/kokoro-82m-v1.0/config.json", { method: "HEAD" }), fake, { TOBLER_ASSETS: voiceBucket });
+assert.equal(r.status, 404);
 
 // Edge caching (7 Dec): dated release files and versioned voice files are kept; manifests and anything with a query
 // string are not; cf-cache-status is passed on so a deploy can be checked.
 r = await hosted(req("/hosted/osm/2026-11-29/scotland/landuse.fgb", { headers: { range: "bytes=0-12943" } }), fake);
 assert.deepEqual(seen.init.cf, { cacheEverything: true, cacheTtl: 2592000 }, "a dated release file is kept");
 assert.equal(seen.init.headers.get("range"), "bytes=0-12943", "the range still goes up");
-for (const p of ["/hosted/osm/uk.json", "/hosted/osm/nl.json", "/hosted/osm/2026-11-29/scotland/landuse.fgb?x=1", "/hosted/voice/manifest.json", "/hosted/osm/latest/uk/landuse.fgb"]) {
+for (const p of ["/hosted/osm/uk.json", "/hosted/osm/nl.json", "/hosted/osm/2026-11-29/scotland/landuse.fgb?x=1", "/hosted/osm/latest/uk/landuse.fgb"]) {
   await hosted(req(p), fake);
   assert.equal(seen.init.cf, undefined, `${p} is not kept`);
 }

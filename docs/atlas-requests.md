@@ -4,6 +4,26 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (16 Dec, ~17:45, **versions Tobler can pin**; Tobler's main chat; invariant 15 phase 3, Rob's yes 16 Dec 17:37.
+  Design: `claude/hosted-copies-pin-design-2026-12-16.md` in the claude.ai project. Fits the robustness plan's phase 4,
+  which moves these files out of the index repo anyway. Rob to pass on.)
+  1. **Hosted copies (`files/`): dated snapshots that never change.** Publish each conversion as
+     `files/<id>/<YYYY-MM-DD>/index.json` plus its tiles in R2 (`atlas-data`), never overwritten, with each tile's
+     SHA-256 in the index. Keep `data/f/<id>/` as "the newest" until phase 4 retires it. **First snapshot: today's tiles,
+     byte for byte** (no reconversion), so Tobler's pins read exactly what runs read now. Keep a snapshot while a pin
+     may name it (say 13 months: the EA licence's year plus a margin); Tobler moves its pins on deliberately.
+  2. **Say how a copy reached WGS 84.** `files.py`'s `conversion` record (source CRS, operation, accuracy,
+     `best_available`) is null in all 14 indexes Tobler binds; write it into each snapshot's index.
+  3. **OpenStreetMap: a manifest per release that never changes.** Beside `osm/<market>.json`, write
+     `osm/<market>/<release>.json` (same content), uploaded before the market manifest moves on, with each file's
+     SHA-256 and R2 ETag. Back-fill the four live releases (uk 2026-12-09, nl 2026-12-12, au 2026-12-05,
+     us 2026-12-15). The 200-day lifecycle can stay: Tobler moves its pin within 170 days.
+  4. **The voice:** nothing. Tobler will hold its own copy (`tobler-assets`). Please don't delete
+     `voice/kokoro-82m-v1.0/` until Rob says the preview and the release read Tobler's.
+  5. **Later, its own step: source coordinates.** For copies whose source is projected (British National Grid, RD,
+     GDA), keep the source's own coordinates (with the CRS) beside WGS 84, so Tobler takes them to WGS 84 through its
+     own pipeline (invariant 1) rather than the runner's Helmert. Not needed for the pins.
+
 - (16 Dec, ~09:30, **a page that fails clears "may be more"**; Tobler's main chat, found porting `readEndpoints`. Small;
   Rob to pass on.)
   1. **Seen in the code.** `readEndpoints` (worker/src/index.js), ArcGIS paging: a page that answers with an error or

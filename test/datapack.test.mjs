@@ -87,7 +87,11 @@ await test("the pack: a GeoPackage SQLite reads back, features in WGS 84 as stor
   assert.equal(one("SELECT findings, licence_class, distance_m FROM found_heritage_points")[0].join("|"), "F-01|open|400");
   // Three bands round the site (the 0.1 km band too); OpenStreetMap's school copied; the council and Esri layers aren't.
   assert.equal(one("SELECT count(*) FROM distance_bands")[0][0], 4);
-  assert.equal(one("SELECT count(*) FROM found_community_health_areas")[0][0], 1);
+  // OpenStreetMap's school in a table of its own (16 Dec: ODbL; a shared table would be derived from OSM as a whole).
+  assert.equal(one("SELECT count(*) FROM found_community_health_areas_osm")[0][0], 1);
+  assert.equal(one("SELECT count(*) FROM gpkg_contents WHERE table_name = 'found_community_health_areas'")[0][0], 0, "no OSM feature beside other publishers'");
+  assert.match(one("SELECT description FROM gpkg_contents WHERE table_name = 'found_community_health_areas_osm'")[0][0], /© OpenStreetMap contributors.*ODbL 1\.0/);
+  assert.match(pack.files[`${pack.name}/README.txt`], /OpenStreetMap's features are in their own layers \(names ending _osm\)/);
   assert.equal(one("SELECT count(*) FROM gpkg_contents WHERE table_name LIKE 'found_biodiversity%' OR table_name LIKE 'found_material%'")[0][0], 0);
   const src = Object.fromEntries(one("SELECT layer, features_copied || '|' || ifnull(service_url,'') || '|' || ifnull(service_lookup,'') FROM sources"));
   assert.match(src["Listed buildings (Historic England)"], /^yes\|https:\/\/services\.arcgis\.com/);
@@ -112,7 +116,7 @@ await test("rich attributes: the check, the measured distance in the report's wo
   assert.match(b.lineage, /AI Living World Atlas id aaaa/); assert.match(b.lineage, /ArcGIS feature service https:\/\/services\.arcgis\.com/);
   assert.match(b.lineage, /wording is written by the AI analyst/);
   assert.match(b.ai_part, /^Only finding_words_ai/);
-  const sch = row("found_community_health_areas");
+  const sch = row("found_community_health_areas_osm");
   assert.equal(sch.ai_part, "None. Every field is measured or copied by code."); assert.match(sch.lineage, /Tobler's hosted copy of OpenStreetMap/);
   const site = row("site");
   assert.match(site.ai_part, /AI analyst searched and proposed it/, "a site with no file, drawing or service behind it was found from words");

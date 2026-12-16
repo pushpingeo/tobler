@@ -1,31 +1,33 @@
-// Voice samples for Rob's ear (and Whisper's): the real hosted model on data.asktobler.com, through exactly the code
+// Voice samples for Rob's ear (and Whisper's): Tobler's own copy of the model (tobler-assets, through the preview), through exactly the code
 // the page runs (js/g2p.js, js/kokoro.js, the vendored onnxruntime), on two fixture briefings and every lexicon name.
 // Writes WAVs and results.json to the output folder; scripts/voice-listen.py transcribes them and writes the page.
-// Run in the voice-samples Action (this workspace can't reach data.asktobler.com):
+// Run in the voice-samples Action (VOICE_BASE=<folder URL> reads another host; VOICE_DIR=<folder> a local copy):
 //   node scripts/voice-samples.mjs eval/voice-samples/<date>
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import * as ort from "../js/vendor/ort-1.31.1/ort.wasm.min.mjs";
 import * as K from "../js/kokoro.js";
 import { createG2P } from "../js/g2p.js";
-import { CONFIG } from "../js/config.js";
+import { VOICE } from "../js/voicefiles.js";
 import { buildBriefing, briefingLines, skillVersion } from "../js/briefing.js";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const OUT = process.argv[2] || `eval/voice-samples/${new Date().toISOString().slice(0, 10)}`;
 mkdirSync(`${ROOT}${OUT}/clips`, { recursive: true });
 const read = (p) => readFileSync(`${ROOT}${p}`, "utf8");
-const base = CONFIG.voiceBase;
-
+// Tobler's own copy, as the preview serves it (16 Dec: the voice moved to Tobler's bucket); VOICE_BASE to try another.
+const base = process.env.VOICE_BASE || `https://beta.asktobler.com/hosted/voice/${VOICE.folder}/`;
+// The model, as the page gets it: each file checked against its SHA-256 in js/voicefiles.js.
 // The model, as the page gets it: the manifest, then each file checked against its SHA-256.
 // VOICE_DIR=<folder> reads a local copy instead (the browser check's stand-in), to try this script without the host.
 const DIR = process.env.VOICE_DIR;
 const bytes = async (path) => (DIR ? new Uint8Array(readFileSync(`${DIR}/${path}`)) : new Uint8Array(await (await fetch(new URL(path, base))).arrayBuffer()));
-const manifest = JSON.parse(new TextDecoder().decode(await bytes("manifest.json")));
+const manifest = VOICE;
 const file = async (path) => {
   const f = manifest.files.find((x) => x.path === path);
+  if (!f?.sha256) throw new Error(`${path} isn't in js/voicefiles.js`);
   const buf = await bytes(path);
   const sum = await K.sha256(buf);
-  if (f?.sha256 && sum !== f.sha256) throw new Error(`${path}: checksum ${sum} isn't the manifest's ${f.sha256}`);
+  if (sum !== f.sha256) throw new Error(`${path}: checksum ${sum} isn't js/voicefiles.js's ${f.sha256}`);
   return buf;
 };
 const [model, tokenizer, lily, daniel] = await Promise.all(["onnx/model_quantized.onnx", "tokenizer.json", "voices/bf_lily.bin", "voices/bm_daniel.bin"].map(file));

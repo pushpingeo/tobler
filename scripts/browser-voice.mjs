@@ -95,7 +95,9 @@ const state = (page) => page.evaluate(() => ({ text: document.getElementById("vo
     await page.waitForTimeout(1000);
   }
   check([...notes].some((x) => /^voice \d+%$/.test(x)) && notes.has("voice ready"), `report: the Briefing tab shows the voice's progress (${[...notes].slice(0, 3).join(", ")} … ${[...notes].at(-1)})`);
-  check(asked.includes("manifest.json") && asked.includes("onnx/model_quantized.onnx") && asked.includes("voices/bf_lily.bin") && asked.includes("voices/bm_daniel.bin"), `report: the model, config and voices came from the voice folder only (${[...new Set(asked)].join(", ")})`);
+  // Since 16 Dec the worker checks each file against js/voicefiles.js, which the page sends, so it never reads the
+  // folder's manifest.json (the "is it there" probe on the by-choice path still may).
+  check(asked.includes("onnx/model_quantized.onnx") && asked.includes("voices/bf_lily.bin") && asked.includes("voices/bm_daniel.bin"), `report: the model, config and voices came from the voice folder only (${[...new Set(asked)].join(", ")})`);
 
   await page.click('#views [data-view="briefing"]');
   await page.waitForURL(/video\.html/);

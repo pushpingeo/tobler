@@ -49,8 +49,9 @@ export const CONFIG = {
   // its outline says which, and a site outside it goes to Overpass as before.
   osmSnapshotBase: `${HOSTED}osm/`,
   osmSnapshotMarkets: ["uk", "nl", "au", "us"],
-  // The briefing's voice (Kokoro-82M, 8-bit, Apache 2.0), hosted by the atlas on 2 Dec night: one folder per version,
-  // whose files never change, with a manifest of sizes and SHA-256. Empty: no voice, and briefings play silent.
+  // The briefing's voice (Kokoro-82M, 8-bit, Apache 2.0): one folder per version, whose files never change, checked
+  // against the hashes in js/voicefiles.js. Since 16 Dec Tobler's own copy (R2 bucket tobler-assets) on tobler-web's
+  // hosts; elsewhere (github.io, Node) the atlas's copy of the same bytes, as before. Empty: no voice, briefings silent.
   voiceBase: `${HOSTED}voice/kokoro-82m-v1.0/`,
   voices: { lily: { id: "bf_lily", name: "Lily" }, daniel: { id: "bm_daniel", name: "Daniel" } },
   // Fetch the voice model in the background once the workspace has settled (3 Dec), on a desktop, so the first

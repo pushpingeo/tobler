@@ -65,7 +65,7 @@
 
 <h2 id="queries">The queries behind a check</h2>
 <ul>
-  <li><strong>Sources</strong> are public ArcGIS REST and OGC services found through the catalogue, plus OpenStreetMap, read from Tobler's own weekly copy where the site is inside it and from Overpass otherwise.</li>
+  <li><strong>Sources</strong> are public ArcGIS REST and OGC services found through the catalogue, plus OpenStreetMap, read from a copy refreshed every three months (each run records which release it read) where the site is inside it, and from Overpass otherwise.</li>
   <li><strong>Completeness is recorded per query:</strong> complete, capped (the server stopped at its record limit, so the features are a sample in the server's order, not the nearest), partial (pages or regions missing) or failed.</li>
   <li><strong>Services generalise.</strong> Many simplify geometry to the extent requested, so a feature found by a wide search can be hundreds of metres out. Tobler fetches what it measures over a box sized to the measurement.</li>
   <li><strong>Identity.</strong> Features become one real-world thing by shared code within a layer, or across layers that declare the same code scheme; otherwise by the same shape, or a proper name plus touching. Titles and class labels are never names. Different codes never merge.</li>
@@ -82,7 +82,7 @@
   <tr><td>Run record</td><td>The run as data: every query, setting, distance and version.</td></tr>
   <tr><td>README</td><td>What's in the pack, the licences and the attribution lines.</td></tr>
 </table></div>
-<p>Features from openly licensed layers are copied in. Share-alike layers (CC BY-SA) are copied too, and the pack says that the copy, and maps or data made from it, must be shared under the same licence; switch share-alike data off in Settings if your work can't be. Others go as links to the publisher's service, unless you tick the box to copy them too, and then each copy says its licence class. Geometry is in WGS 84, as stored.</p>
+<p>Features from openly licensed layers are copied in. Share-alike layers (CC BY-SA) are copied too, and the pack says that the copy, and maps or data made from it, must be shared under the same licence; switch share-alike data off in Settings if your work can't be. Others go as links to the publisher's service, unless you tick the box to copy them too, and then each copy says its licence class. OpenStreetMap's features are in layers of their own (<code>_osm</code>), under the Open Database Licence. Geometry is in WGS 84, as stored.</p>
 
 <h2 id="own">Using your own layers</h2>
 <ul>

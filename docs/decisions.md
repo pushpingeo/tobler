@@ -4,6 +4,32 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~18:30): invariant 15, phase 3, first part: the voice owned; pins declared; OSM release recorded; ODbL tables (Rob's yes, 17:37)
+
+Design: `claude/hosted-copies-pin-design-2026-12-16.md` (claude.ai project). Rob's answers: pin the hosted copies and
+OpenStreetMap (the atlas keeps building them; Tobler reads fixed versions by hash); own the voice in a new R2 bucket;
+refresh an OSM pin before 170 days rather than lengthen the atlas bucket's 200-day rule; native coordinates for the
+projected hosted copies later, as their own gated step.
+
+- **The voice is Tobler's.** R2 bucket `tobler-assets` (made 16 Dec by `assets-setup.yml`, run 49863303399: six files
+  from Hugging Face at revision `1939ad2…`, each checked against `js/voicefiles.js` before upload, read back and checked
+  again). No public address: tobler-web reads it through the `TOBLER_ASSETS` binding at `/hosted/voice/` (both the
+  release and the preview), with no fallback to the atlas's copy. The page sends the worker Tobler's file list and
+  hashes; the worker no longer reads a manifest from the host and refuses a file with no hash. Off tobler-web (github.io,
+  Node) `voiceBase` is still the atlas's copy of the same bytes; the hashes hold either way. ~93 MB, about two cents a
+  year. The "couldn't be downloaded" message names the host the voice comes from.
+- **`catalogue/pins.json`, declared, not yet read.** OSM releases as runs read them today (uk 2026-12-09, nl 2026-12-12,
+  au 2026-12-05, us 2026-12-15) and the 14 hosted copies (snapshot `null` until the atlas publishes dated snapshots).
+  `test/pins.test.mjs` fails when an OSM pin passes 170 days, or an EA copy (Conditional Licence, a year) passes 11
+  months. The readers switch to the pins once the atlas's asks land (`docs/atlas-requests.md`, 16 Dec ~17:45); the
+  screen config takes `pins.json` then, not before, so no record claims a pin it didn't read.
+- **A run records which OSM release it read.** `checked` rows from the copy keep `osm_release` (the meta had it; the
+  record dropped it) beside `via` and `data_as_of`, and the share link keeps all three (`test/osmrelease.test.mjs`).
+- **ODbL in the data pack.** OSM features shared `found_<topic>_<kind>` tables with other publishers' features, which
+  would make each such table a database derived from OSM. They now have their own tables (`found_…_osm`), described
+  with the ODbL notice, and the README says what that means. `help/outputs.html` and `help/gis.html` say so;
+  `help/gis.html` no longer calls the copy weekly.
+
 ## 16 Dec 2026 (~11:00): invariant 15, phase 2, step 6: the switch (Rob's yes, 10:50)
 
 `catalogue/readers.json` `default: "publisher"`: runs read kept layers from the publishers' own services, falling back

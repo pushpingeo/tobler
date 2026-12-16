@@ -1,0 +1,117 @@
+{
+ "about": "What Tobler reads where only the atlas serves the data today (invariant 15, phase 3; claude/hosted-copies-pin-design-2026-12-16.md; Rob's yes 16 Dec 17:37). Edited only by a deliberate refresh (pin-refresh, logged in catalogue/kept-log.md), never by a run. osm: the release each market reads, with its per-release manifest's SHA-256 once the atlas publishes it (osm/<market>/<release>.json). hosted: the atlas's hosted copies, each pinned to a dated snapshot (files/<id>/<date>/) with its index's SHA-256 once the atlas publishes snapshots; until then snapshot is null and runs read the atlas's current copy, as before. converted_now: the date of the copy runs read today, which the first snapshot must match. licence_term_months: the source's licence lasts this long from download (the EA Conditional Licence: a year), so a pin older than the term less a month fails test/pins.test.mjs. The voice is pinned in js/voicefiles.js (Tobler's own copy, tobler-assets).",
+ "status": "declared: the readers don't use these pins yet (waiting on the atlas's per-release OSM manifests and dated snapshots; docs/atlas-requests.md, 16 Dec)",
+ "pinned": "2026-12-16",
+ "osm_max_age_days": 170,
+ "osm": {
+  "uk": {
+   "release": "2026-12-09",
+   "manifest_sha256": null
+  },
+  "nl": {
+   "release": "2026-12-12",
+   "manifest_sha256": null
+  },
+  "au": {
+   "release": "2026-12-05",
+   "manifest_sha256": null
+  },
+  "us": {
+   "release": "2026-12-15",
+   "manifest_sha256": null
+  }
+ },
+ "hosted": {
+  "02cc6d750c3c890b": {
+   "title": "Peatlands of Wales, peat thickness (Welsh Government and Natural Resources Wales, 2022)",
+   "atlas_folder": "wales-peatlands-thickness",
+   "snapshot": null,
+   "converted_now": "2026-12-09"
+  },
+  "1974a617115df3b0": {
+   "title": "Soil map of the Netherlands 1:50,000 (BRO Bodemkaart), national (Wageningen Environmental Research, via PDOK)",
+   "atlas_folder": "nl-bro-soil-map",
+   "snapshot": null,
+   "converted_now": "2026-12-07"
+  },
+  "1d6371b702df0abc": {
+   "title": "UK offshore Marine Protected Areas (JNCC)",
+   "atlas_folder": "jncc-offshore-mpas",
+   "snapshot": null,
+   "converted_now": "2026-11-22"
+  },
+  "22b2d6f7fc349934": {
+   "title": "National Pollutant Inventory reporting facilities, Australia (DCCEEW)",
+   "atlas_folder": "au-npi-facilities",
+   "snapshot": null,
+   "converted_now": "2026-11-25"
+  },
+  "23e9f9f5e575b7f3": {
+   "title": "Local Landscape Areas, Scotland (councils' local landscape designations, via the Spatial Hub)",
+   "atlas_folder": "scot-local-landscape-areas",
+   "snapshot": null,
+   "converted_now": "2026-12-04"
+  },
+  "28bb28f4c35862b3": {
+   "title": "Conservation Areas, Scotland (councils' conservation areas, via the Spatial Hub)",
+   "atlas_folder": "scot-conservation-areas",
+   "snapshot": null,
+   "converted_now": "2026-12-04"
+  },
+  "3eaf87babe29452a": {
+   "title": "Conservation Areas, England: councils missing from Historic England's layer (via planning.data.gov.uk)",
+   "atlas_folder": "eng-conservation-areas-gaps",
+   "snapshot": null,
+   "converted_now": "2026-12-09"
+  },
+  "69aaa1a9a875ff64": {
+   "title": "Provinciaal Landschapsbeleid (formerly Nationale Landschappen), Netherlands (Interprovinciaal Overleg, via PDOK)",
+   "atlas_folder": "nl-provincial-landscape-policy",
+   "snapshot": null,
+   "converted_now": "2026-12-07"
+  },
+  "81ad43b046380b3d": {
+   "title": "Environmental permits for waste sites, England (Environment Agency)",
+   "atlas_folder": "ea-epr-waste-sites",
+   "snapshot": null,
+   "converted_now": "2026-12-09",
+   "licence_term_months": 12
+  },
+  "d2a9190e12581225": {
+   "title": "Heritage places, South Australia (State, Local and Contributory)",
+   "atlas_folder": "au-sa-heritage-places",
+   "snapshot": null,
+   "converted_now": "2026-12-07"
+  },
+  "d4e38afd394a1bf4": {
+   "title": "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
+   "atlas_folder": "ea-pollution-incidents",
+   "snapshot": null,
+   "converted_now": "2026-12-04",
+   "licence_term_months": 12
+  },
+  "e96296234c630eca": {
+   "title": "Environmental permits for industrial installations, England (Environment Agency)",
+   "atlas_folder": "ea-epr-industrial-sites",
+   "snapshot": null,
+   "converted_now": "2026-12-09",
+   "licence_term_months": 12
+  },
+  "f7e8eea9a381b07e": {
+   "title": "Green Belt, Scotland (councils' green belts, via the Spatial Hub)",
+   "atlas_folder": "scot-green-belt",
+   "snapshot": null,
+   "converted_now": "2026-12-09"
+  },
+  "fc9f45c1e7d37e4e": {
+   "title": "Natuurnetwerk Nederland (NNN), national, from the provinces (Interprovinciaal Overleg, via PDOK)",
+   "atlas_folder": "nl-nnn-national",
+   "snapshot": null,
+   "converted_now": "2026-12-07"
+  }
+ },
+ "voice": {
+  "in": "js/voicefiles.js",
+  "folder": "kokoro-82m-v1.0"
+ }
+}
