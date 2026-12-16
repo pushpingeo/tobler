@@ -1,0 +1,5063 @@
+{
+ "at": "2026-12-16T20:43:12.591Z",
+ "refresh": false,
+ "kms": [
+  1,
+  5,
+  20
+ ],
+ "limit": 500,
+ "sides": [
+  "today",
+  "pinned"
+ ],
+ "hosted": [
+  {
+   "id": "02cc6d750c3c890b",
+   "title": "Peatlands of Wales, peat thickness (Welsh Government and Natural Resources Wales, 2022)",
+   "folder": "wales-peatlands-thickness",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-09"
+   ],
+   "boxes": [
+    {
+     "point": [
+      -5.00125,
+      51.87444
+     ],
+     "km": 1,
+     "ms": [
+      3987,
+      731
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      2,
+      2
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -5.00125,
+      51.87444
+     ],
+     "km": 5,
+     "ms": [
+      854,
+      47
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      5,
+      5
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -5.00125,
+      51.87444
+     ],
+     "km": 20,
+     "ms": [
+      443,
+      259
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      99,
+      99
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -3.87304,
+      52.48227
+     ],
+     "km": 1,
+     "ms": [
+      2941,
+      3411
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      34,
+      34
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -3.87304,
+      52.48227
+     ],
+     "km": 5,
+     "ms": [
+      432,
+      133
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      421,
+      421
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -3.87304,
+      52.48227
+     ],
+     "km": 20,
+     "ms": [
+      1030,
+      556
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      500,
+      500
+     ],
+     "may_be_more": [
+      true,
+      true
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -2.98762,
+      53.02159
+     ],
+     "km": 1,
+     "ms": [
+      816,
+      24
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      6,
+      6
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -2.98762,
+      53.02159
+     ],
+     "km": 5,
+     "ms": [
+      620,
+      199
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      10,
+      10
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -2.98762,
+      53.02159
+     ],
+     "km": 20,
+     "ms": [
+      727,
+      451
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      333,
+      333
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "1974a617115df3b0",
+   "title": "Soil map of the Netherlands 1:50,000 (BRO Bodemkaart), national (Wageningen Environmental Research, via PDOK)",
+   "folder": "nl-bro-soil-map",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-07"
+   ],
+   "boxes": [
+    {
+     "point": [
+      3.45054,
+      51.2498
+     ],
+     "km": 1,
+     "ms": [
+      1694,
+      630
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      14,
+      14
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      3.45054,
+      51.2498
+     ],
+     "km": 5,
+     "ms": [
+      1221,
+      77
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      93,
+      93
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      3.45054,
+      51.2498
+     ],
+     "km": 20,
+     "ms": [
+      2109,
+      624
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      422,
+      422
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      5.72823,
+      51.79247
+     ],
+     "km": 1,
+     "ms": [
+      608,
+      176
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      14,
+      14
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      5.72823,
+      51.79247
+     ],
+     "km": 5,
+     "ms": [
+      2032,
+      204
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      193,
+      193
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      5.72823,
+      51.79247
+     ],
+     "km": 20,
+     "ms": [
+      4275,
+      1173
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      500,
+      500
+     ],
+     "may_be_more": [
+      true,
+      true
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      7.00278,
+      53.26169
+     ],
+     "km": 1,
+     "ms": [
+      1977,
+      1462
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      11,
+      11
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      7.00278,
+      53.26169
+     ],
+     "km": 5,
+     "ms": [
+      343,
+      393
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      103,
+      103
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      7.00278,
+      53.26169
+     ],
+     "km": 20,
+     "ms": [
+      932,
+      11354
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      500,
+      500
+     ],
+     "may_be_more": [
+      true,
+      true
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "1d6371b702df0abc",
+   "title": "UK offshore Marine Protected Areas (JNCC)",
+   "folder": "jncc-offshore-mpas",
+   "snapshot": [
+    "atlas (current)",
+    "2026-11-22"
+   ],
+   "boxes": [
+    {
+     "point": [
+      -13.93428,
+      58.40746
+     ],
+     "km": 1,
+     "ms": [
+      1545,
+      323
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      2,
+      2
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-22)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -13.93428,
+      58.40746
+     ],
+     "km": 5,
+     "ms": [
+      372,
+      38
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      2,
+      2
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-22)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -13.93428,
+      58.40746
+     ],
+     "km": 20,
+     "ms": [
+      949,
+      51
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      3,
+      3
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-22)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -5.0213,
+      53.77321
+     ],
+     "km": 1,
+     "ms": [
+      229,
+      2172
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      3,
+      3
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-22)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -5.0213,
+      53.77321
+     ],
+     "km": 5,
+     "ms": [
+      497,
+      87
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      3,
+      3
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-22)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -5.0213,
+      53.77321
+     ],
+     "km": 20,
+     "ms": [
+      515,
+      76
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      3,
+      3
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-22)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      0.96013,
+      58.29937
+     ],
+     "km": 1,
+     "ms": [
+      2569,
+      69
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-22)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      0.96013,
+      58.29937
+     ],
+     "km": 5,
+     "ms": [
+      566,
+      48
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-22)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      0.96013,
+      58.29937
+     ],
+     "km": 20,
+     "ms": [
+      234,
+      48
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-22)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "22b2d6f7fc349934",
+   "title": "National Pollutant Inventory reporting facilities, Australia (DCCEEW)",
+   "folder": "au-npi-facilities",
+   "snapshot": [
+    "atlas (current)",
+    "2026-11-25"
+   ],
+   "boxes": [
+    {
+     "point": [
+      96.83333,
+      -12.18833
+     ],
+     "km": 1,
+     "ms": [
+      22067,
+      577
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-25)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      96.83333,
+      -12.18833
+     ],
+     "km": 5,
+     "ms": [
+      723,
+      59
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      2,
+      2
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-25)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      96.83333,
+      -12.18833
+     ],
+     "km": 20,
+     "ms": [
+      1103,
+      844
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      4,
+      4
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-25)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      139.59056,
+      -30.19139
+     ],
+     "km": 1,
+     "ms": [
+      951,
+      29
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-25)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      139.59056,
+      -30.19139
+     ],
+     "km": 5,
+     "ms": [
+      914,
+      18
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-25)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      139.59056,
+      -30.19139
+     ],
+     "km": 20,
+     "ms": [
+      550,
+      19
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      2,
+      2
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-25)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      167.96117,
+      -29.02989
+     ],
+     "km": 1,
+     "ms": [
+      2781,
+      142
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-25)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      167.96117,
+      -29.02989
+     ],
+     "km": 5,
+     "ms": [
+      605,
+      19
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-25)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      167.96117,
+      -29.02989
+     ],
+     "km": 20,
+     "ms": [
+      1235,
+      21
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-11-25)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "23e9f9f5e575b7f3",
+   "title": "Local Landscape Areas, Scotland (councils' local landscape designations, via the Spatial Hub)",
+   "folder": "scot-local-landscape-areas",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-04"
+   ],
+   "boxes": [
+    {
+     "point": [
+      -4.92614,
+      55.75629
+     ],
+     "km": 1,
+     "ms": [
+      848,
+      449
+     ],
+     "verdict": "today fails",
+     "errors": [
+      "atlas: Couldn't fetch features: geojson: index: HTTP 503",
+      null
+     ]
+    },
+    {
+     "point": [
+      -4.92614,
+      55.75629
+     ],
+     "km": 5,
+     "ms": [
+      25374,
+      350
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      15,
+      15
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -4.92614,
+      55.75629
+     ],
+     "km": 20,
+     "ms": [
+      503,
+      115
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      141,
+      141
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.75128,
+      60.33691
+     ],
+     "km": 1,
+     "ms": [
+      2017,
+      145
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.75128,
+      60.33691
+     ],
+     "km": 5,
+     "ms": [
+      240,
+      36
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.75128,
+      60.33691
+     ],
+     "km": 20,
+     "ms": [
+      232,
+      36
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      6,
+      6
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "today fails"
+  },
+  {
+   "id": "28bb28f4c35862b3",
+   "title": "Conservation Areas, Scotland (councils' conservation areas, via the Spatial Hub)",
+   "folder": "scot-conservation-areas",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-04"
+   ],
+   "boxes": [
+    {
+     "point": [
+      -7.16684,
+      57.72084
+     ],
+     "km": 1,
+     "ms": [
+      568,
+      335
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -7.16684,
+      57.72084
+     ],
+     "km": 5,
+     "ms": [
+      343,
+      22
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -7.16684,
+      57.72084
+     ],
+     "km": 20,
+     "ms": [
+      220,
+      23
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -3.95087,
+      54.8061
+     ],
+     "km": 1,
+     "ms": [
+      2506,
+      38
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -3.95087,
+      54.8061
+     ],
+     "km": 5,
+     "ms": [
+      502,
+      23
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -3.95087,
+      54.8061
+     ],
+     "km": 20,
+     "ms": [
+      4195,
+      298
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      3,
+      3
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.14216,
+      60.15106
+     ],
+     "km": 1,
+     "ms": [
+      404,
+      32
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      4,
+      4
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.14216,
+      60.15106
+     ],
+     "km": 5,
+     "ms": [
+      231,
+      22
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      4,
+      4
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.14216,
+      60.15106
+     ],
+     "km": 20,
+     "ms": [
+      219,
+      31
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      5,
+      5
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "3eaf87babe29452a",
+   "title": "Conservation Areas, England: councils missing from Historic England's layer (via planning.data.gov.uk)",
+   "folder": "eng-conservation-areas-gaps",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-09"
+   ],
+   "boxes": [
+    {
+     "point": [
+      -0.21249,
+      51.49598
+     ],
+     "km": 1,
+     "ms": [
+      6838,
+      414
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      19,
+      19
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -0.21249,
+      51.49598
+     ],
+     "km": 5,
+     "ms": [
+      461,
+      50
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      54,
+      54
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -0.21249,
+      51.49598
+     ],
+     "km": 20,
+     "ms": [
+      471,
+      237
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      190,
+      190
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      1.40337,
+      51.22575
+     ],
+     "km": 1,
+     "ms": [
+      235,
+      34
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      11,
+      11
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      1.40337,
+      51.22575
+     ],
+     "km": 5,
+     "ms": [
+      333,
+      44
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      34,
+      34
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      1.40337,
+      51.22575
+     ],
+     "km": 20,
+     "ms": [
+      482,
+      47
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      103,
+      103
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "69aaa1a9a875ff64",
+   "title": "Provinciaal Landschapsbeleid (formerly Nationale Landschappen), Netherlands (Interprovinciaal Overleg, via PDOK)",
+   "folder": "nl-provincial-landscape-policy",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-07"
+   ],
+   "boxes": [
+    {
+     "point": [
+      4.42355,
+      51.70947
+     ],
+     "km": 1,
+     "ms": [
+      1188,
+      298
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      4.42355,
+      51.70947
+     ],
+     "km": 5,
+     "ms": [
+      426,
+      25
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      4.42355,
+      51.70947
+     ],
+     "km": 20,
+     "ms": [
+      1316,
+      149
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      2,
+      2
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      5.51049,
+      52.26427
+     ],
+     "km": 1,
+     "ms": [
+      785,
+      175
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      2,
+      2
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      5.51049,
+      52.26427
+     ],
+     "km": 5,
+     "ms": [
+      20341,
+      1206
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      4,
+      4
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      5.51049,
+      52.26427
+     ],
+     "km": 20,
+     "ms": [
+      761,
+      230
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      10,
+      10
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      6.77459,
+      52.4596
+     ],
+     "km": 1,
+     "ms": [
+      751,
+      29
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      6.77459,
+      52.4596
+     ],
+     "km": 5,
+     "ms": [
+      338,
+      32
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      6.77459,
+      52.4596
+     ],
+     "km": 20,
+     "ms": [
+      220,
+      33
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "81ad43b046380b3d",
+   "title": "Environmental permits for waste sites, England (Environment Agency)",
+   "folder": "ea-epr-waste-sites",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-09"
+   ],
+   "boxes": [
+    {
+     "point": [
+      -6.30728,
+      49.91462
+     ],
+     "km": 1,
+     "ms": [
+      762,
+      283
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      2,
+      2
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -6.30728,
+      49.91462
+     ],
+     "km": 5,
+     "ms": [
+      2299,
+      27
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      4,
+      4
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -6.30728,
+      49.91462
+     ],
+     "km": 20,
+     "ms": [
+      241,
+      27
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      500,
+      500
+     ],
+     "may_be_more": [
+      true,
+      true
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.49663,
+      51.02419
+     ],
+     "km": 1,
+     "ms": [
+      798,
+      26
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      11,
+      11
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.49663,
+      51.02419
+     ],
+     "km": 5,
+     "ms": [
+      489,
+      161
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      27,
+      27
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.49663,
+      51.02419
+     ],
+     "km": 20,
+     "ms": [
+      233,
+      40
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      229,
+      229
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      1.26963,
+      52.04718
+     ],
+     "km": 1,
+     "ms": [
+      786,
+      42
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      5,
+      5
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      1.26963,
+      52.04718
+     ],
+     "km": 5,
+     "ms": [
+      352,
+      24
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      19,
+      19
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      1.26963,
+      52.04718
+     ],
+     "km": 20,
+     "ms": [
+      704,
+      609
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      136,
+      136
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "d2a9190e12581225",
+   "title": "Heritage places, South Australia (State, Local and Contributory)",
+   "folder": "au-sa-heritage-places",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-07"
+   ],
+   "boxes": [
+    {
+     "point": [
+      129.82649,
+      -31.41282
+     ],
+     "km": 1,
+     "ms": [
+      1264,
+      297
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      129.82649,
+      -31.41282
+     ],
+     "km": 5,
+     "ms": [
+      1374,
+      23
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      2,
+      2
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      129.82649,
+      -31.41282
+     ],
+     "km": 20,
+     "ms": [
+      632,
+      23
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      2,
+      2
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      138.6001,
+      -35.01538
+     ],
+     "km": 1,
+     "ms": [
+      1288,
+      155
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      13,
+      13
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      138.6001,
+      -35.01538
+     ],
+     "km": 5,
+     "ms": [
+      11006,
+      1509
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      349,
+      349
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      138.6001,
+      -35.01538
+     ],
+     "km": 20,
+     "ms": [
+      1910,
+      1339
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      500,
+      500
+     ],
+     "may_be_more": [
+      true,
+      true
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      141.00242,
+      -33.92904
+     ],
+     "km": 1,
+     "ms": [
+      513,
+      3549
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      141.00242,
+      -33.92904
+     ],
+     "km": 5,
+     "ms": [
+      561,
+      207
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      4,
+      4
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      141.00242,
+      -33.92904
+     ],
+     "km": 20,
+     "ms": [
+      1319,
+      339
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      8,
+      8
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "d4e38afd394a1bf4",
+   "title": "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
+   "folder": "ea-pollution-incidents",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-04"
+   ],
+   "boxes": [
+    {
+     "point": [
+      -6.29225,
+      49.91501
+     ],
+     "km": 1,
+     "ms": [
+      1906,
+      358
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -6.29225,
+      49.91501
+     ],
+     "km": 5,
+     "ms": [
+      587,
+      57
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -6.29225,
+      49.91501
+     ],
+     "km": 20,
+     "ms": [
+      230,
+      57
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.00588,
+      51.88001
+     ],
+     "km": 1,
+     "ms": [
+      399,
+      513
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.00588,
+      51.88001
+     ],
+     "km": 5,
+     "ms": [
+      224,
+      64
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      9,
+      9
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.00588,
+      51.88001
+     ],
+     "km": 20,
+     "ms": [
+      1749,
+      219
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      161,
+      161
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      2.02908,
+      51.50365
+     ],
+     "km": 1,
+     "ms": [
+      1466,
+      49
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      2.02908,
+      51.50365
+     ],
+     "km": 5,
+     "ms": [
+      232,
+      55
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      2.02908,
+      51.50365
+     ],
+     "km": 20,
+     "ms": [
+      226,
+      54
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-04)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "e96296234c630eca",
+   "title": "Environmental permits for industrial installations, England (Environment Agency)",
+   "folder": "ea-epr-industrial-sites",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-09"
+   ],
+   "boxes": [
+    {
+     "point": [
+      -6.45,
+      49.86663
+     ],
+     "km": 1,
+     "ms": [
+      838,
+      356
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      12,
+      12
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -6.45,
+      49.86663
+     ],
+     "km": 5,
+     "ms": [
+      466,
+      332
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      12,
+      12
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -6.45,
+      49.86663
+     ],
+     "km": 20,
+     "ms": [
+      320,
+      878
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      14,
+      14
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.33932,
+      50.90659
+     ],
+     "km": 1,
+     "ms": [
+      359,
+      733
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.33932,
+      50.90659
+     ],
+     "km": 5,
+     "ms": [
+      468,
+      54
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      7,
+      7
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -1.33932,
+      50.90659
+     ],
+     "km": 20,
+     "ms": [
+      353,
+      218
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      59,
+      59
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      1.50589,
+      52.41231
+     ],
+     "km": 1,
+     "ms": [
+      460,
+      60
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      1.50589,
+      52.41231
+     ],
+     "km": 5,
+     "ms": [
+      722,
+      58
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      9,
+      9
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      1.50589,
+      52.41231
+     ],
+     "km": 20,
+     "ms": [
+      262,
+      323
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      92,
+      92
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "f7e8eea9a381b07e",
+   "title": "Green Belt, Scotland (councils' green belts, via the Spatial Hub)",
+   "folder": "scot-green-belt",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-09"
+   ],
+   "boxes": [
+    {
+     "point": [
+      -4.04732,
+      55.81247
+     ],
+     "km": 1,
+     "ms": [
+      836,
+      480
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      3,
+      3
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -4.04732,
+      55.81247
+     ],
+     "km": 5,
+     "ms": [
+      436,
+      342
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      9,
+      9
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -4.04732,
+      55.81247
+     ],
+     "km": 20,
+     "ms": [
+      1846,
+      1312
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      44,
+      44
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -3.49496,
+      56.07945
+     ],
+     "km": 1,
+     "ms": [
+      552,
+      67
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -3.49496,
+      56.07945
+     ],
+     "km": 5,
+     "ms": [
+      540,
+      67
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      1,
+      1
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -3.49496,
+      56.07945
+     ],
+     "km": 20,
+     "ms": [
+      776,
+      81
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      27,
+      27
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -2.29258,
+      57.10287
+     ],
+     "km": 1,
+     "ms": [
+      445,
+      68
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      3,
+      3
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -2.29258,
+      57.10287
+     ],
+     "km": 5,
+     "ms": [
+      698,
+      58
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      6,
+      6
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      -2.29258,
+      57.10287
+     ],
+     "km": 20,
+     "ms": [
+      232,
+      59
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      15,
+      15
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-09)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  },
+  {
+   "id": "fc9f45c1e7d37e4e",
+   "title": "Natuurnetwerk Nederland (NNN), national, from the provinces (Interprovinciaal Overleg, via PDOK)",
+   "folder": "nl-nnn-national",
+   "snapshot": [
+    "atlas (current)",
+    "2026-12-07"
+   ],
+   "boxes": [
+    {
+     "point": [
+      3.40672,
+      51.33958
+     ],
+     "km": 1,
+     "ms": [
+      2311,
+      1333
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      55,
+      55
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      3.40672,
+      51.33958
+     ],
+     "km": 5,
+     "ms": [
+      1493,
+      472
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      500,
+      500
+     ],
+     "may_be_more": [
+      true,
+      true
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      3.40672,
+      51.33958
+     ],
+     "km": 20,
+     "ms": [
+      2704,
+      1291
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      500,
+      500
+     ],
+     "may_be_more": [
+      true,
+      true
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      5.57862,
+      51.41277
+     ],
+     "km": 1,
+     "ms": [
+      1524,
+      1134
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      9,
+      9
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      5.57862,
+      51.41277
+     ],
+     "km": 5,
+     "ms": [
+      1019,
+      781
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      141,
+      141
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      5.57862,
+      51.41277
+     ],
+     "km": 20,
+     "ms": [
+      3385,
+      4224
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      500,
+      500
+     ],
+     "may_be_more": [
+      true,
+      true
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      7.07755,
+      53.08299
+     ],
+     "km": 1,
+     "ms": [
+      2162,
+      222
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      3,
+      3
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      7.07755,
+      53.08299
+     ],
+     "km": 5,
+     "ms": [
+      296,
+      51
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      3,
+      3
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    },
+    {
+     "point": [
+      7.07755,
+      53.08299
+     ],
+     "km": 20,
+     "ms": [
+      1296,
+      1679
+     ],
+     "verdict": "same",
+     "same": true,
+     "count": [
+      15,
+      15
+     ],
+     "may_be_more": [
+      false,
+      false
+     ],
+     "properties_differ": 0,
+     "max_vertex_gap_m": 0,
+     "status": [
+      "publisher's server",
+      "publisher's server"
+     ],
+     "read_by": [
+      "atlas",
+      "Tobler's pinned copy (2026-12-07)"
+     ],
+     "conversion": [
+      null,
+      null
+     ]
+    }
+   ],
+   "verdict": "same"
+  }
+ ],
+ "osm": [
+  {
+   "market": "uk",
+   "point": "Edinburgh",
+   "at": [
+    -3.1883,
+    55.9533
+   ],
+   "km": 1,
+   "ms": [
+    8691,
+    8259
+   ],
+   "verdict": "same",
+   "elements": [
+    6584,
+    6584
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-09",
+    "2026-12-09"
+   ],
+   "data_as_of": [
+    "2026-12-08T21:21:32Z",
+    "2026-12-08T21:21:32Z"
+   ],
+   "capped": [
+    false,
+    false
+   ]
+  },
+  {
+   "market": "uk",
+   "point": "Edinburgh",
+   "at": [
+    -3.1883,
+    55.9533
+   ],
+   "km": 5,
+   "ms": [
+    120444,
+    7487
+   ],
+   "verdict": "today fails",
+   "errors": [
+    "Tobler's copy of OpenStreetMap couldn't be read (timed out after 120 s, after one more try)",
+    null
+   ]
+  },
+  {
+   "market": "uk",
+   "point": "Manchester",
+   "at": [
+    -2.2426,
+    53.4808
+   ],
+   "km": 1,
+   "ms": [
+    5066,
+    5077
+   ],
+   "verdict": "same",
+   "elements": [
+    5874,
+    5874
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-09",
+    "2026-12-09"
+   ],
+   "data_as_of": [
+    "2026-12-08T21:21:32Z",
+    "2026-12-08T21:21:32Z"
+   ],
+   "capped": [
+    false,
+    false
+   ]
+  },
+  {
+   "market": "uk",
+   "point": "Manchester",
+   "at": [
+    -2.2426,
+    53.4808
+   ],
+   "km": 5,
+   "ms": [
+    10546,
+    5097
+   ],
+   "verdict": "differs",
+   "elements": [
+    46058,
+    46058
+   ],
+   "only_a": 10671,
+   "only_b": 10671,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-09",
+    "2026-12-09"
+   ],
+   "data_as_of": [
+    "2026-12-08T21:21:32Z",
+    "2026-12-08T21:21:32Z"
+   ],
+   "capped": [
+    true,
+    true
+   ]
+  },
+  {
+   "market": "uk",
+   "point": "Cardiff",
+   "at": [
+    -3.1791,
+    51.4816
+   ],
+   "km": 1,
+   "ms": [
+    3860,
+    3573
+   ],
+   "verdict": "same",
+   "elements": [
+    8543,
+    8543
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-09",
+    "2026-12-09"
+   ],
+   "data_as_of": [
+    "2026-12-08T21:21:32Z",
+    "2026-12-08T21:21:32Z"
+   ],
+   "capped": [
+    false,
+    false
+   ]
+  },
+  {
+   "market": "uk",
+   "point": "Cardiff",
+   "at": [
+    -3.1791,
+    51.4816
+   ],
+   "km": 5,
+   "ms": [
+    4554,
+    4315
+   ],
+   "verdict": "differs",
+   "elements": [
+    40996,
+    40996
+   ],
+   "only_a": 19465,
+   "only_b": 19465,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-09",
+    "2026-12-09"
+   ],
+   "data_as_of": [
+    "2026-12-08T21:21:32Z",
+    "2026-12-08T21:21:32Z"
+   ],
+   "capped": [
+    true,
+    true
+   ]
+  },
+  {
+   "market": "nl",
+   "point": "Utrecht",
+   "at": [
+    5.1214,
+    52.0907
+   ],
+   "km": 1,
+   "ms": [
+    2611,
+    3794
+   ],
+   "verdict": "same",
+   "elements": [
+    16098,
+    16098
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-12",
+    "2026-12-12"
+   ],
+   "data_as_of": [
+    "2026-12-11T21:21:20Z",
+    "2026-12-11T21:21:20Z"
+   ],
+   "capped": [
+    false,
+    false
+   ]
+  },
+  {
+   "market": "nl",
+   "point": "Utrecht",
+   "at": [
+    5.1214,
+    52.0907
+   ],
+   "km": 5,
+   "ms": [
+    10549,
+    5515
+   ],
+   "verdict": "differs",
+   "elements": [
+    43033,
+    43033
+   ],
+   "only_a": 8310,
+   "only_b": 8310,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-12",
+    "2026-12-12"
+   ],
+   "data_as_of": [
+    "2026-12-11T21:21:20Z",
+    "2026-12-11T21:21:20Z"
+   ],
+   "capped": [
+    true,
+    true
+   ]
+  },
+  {
+   "market": "nl",
+   "point": "Maastricht (Limburg, carried)",
+   "at": [
+    5.6909,
+    50.8514
+   ],
+   "km": 1,
+   "ms": [
+    2186,
+    1960
+   ],
+   "verdict": "same",
+   "elements": [
+    7999,
+    7999
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-12",
+    "2026-12-12"
+   ],
+   "data_as_of": [
+    "2026-12-01T20:58:13Z",
+    "2026-12-01T20:58:13Z"
+   ],
+   "capped": [
+    false,
+    false
+   ]
+  },
+  {
+   "market": "nl",
+   "point": "Maastricht (Limburg, carried)",
+   "at": [
+    5.6909,
+    50.8514
+   ],
+   "km": 5,
+   "ms": [
+    215,
+    191
+   ],
+   "verdict": "today fails",
+   "errors": [
+    "outside the copy",
+    "outside the copy"
+   ]
+  },
+  {
+   "market": "nl",
+   "point": "Rotterdam (Zuid-Holland, carried)",
+   "at": [
+    4.4777,
+    51.9244
+   ],
+   "km": 1,
+   "ms": [
+    1749,
+    2055
+   ],
+   "verdict": "same",
+   "elements": [
+    8234,
+    8234
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-12",
+    "2026-12-12"
+   ],
+   "data_as_of": [
+    "2026-12-01T20:58:13Z",
+    "2026-12-01T20:58:13Z"
+   ],
+   "capped": [
+    false,
+    false
+   ]
+  },
+  {
+   "market": "nl",
+   "point": "Rotterdam (Zuid-Holland, carried)",
+   "at": [
+    4.4777,
+    51.9244
+   ],
+   "km": 5,
+   "ms": [
+    5756,
+    3469
+   ],
+   "verdict": "differs",
+   "elements": [
+    41017,
+    41017
+   ],
+   "only_a": 11601,
+   "only_b": 11601,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-12",
+    "2026-12-12"
+   ],
+   "data_as_of": [
+    "2026-12-01T20:58:13Z",
+    "2026-12-01T20:58:13Z"
+   ],
+   "capped": [
+    true,
+    true
+   ]
+  },
+  {
+   "market": "au",
+   "point": "Melbourne (Victoria, carried)",
+   "at": [
+    144.9631,
+    -37.8136
+   ],
+   "km": 1,
+   "ms": [
+    1820,
+    1804
+   ],
+   "verdict": "same",
+   "elements": [
+    3402,
+    3402
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-05",
+    "2026-12-05"
+   ],
+   "data_as_of": [
+    "2026-11-29T21:21:19Z",
+    "2026-11-29T21:21:19Z"
+   ],
+   "capped": [
+    false,
+    false
+   ]
+  },
+  {
+   "market": "au",
+   "point": "Melbourne (Victoria, carried)",
+   "at": [
+    144.9631,
+    -37.8136
+   ],
+   "km": 5,
+   "ms": [
+    5747,
+    3057
+   ],
+   "verdict": "same",
+   "elements": [
+    28086,
+    28086
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-05",
+    "2026-12-05"
+   ],
+   "data_as_of": [
+    "2026-11-29T21:21:19Z",
+    "2026-11-29T21:21:19Z"
+   ],
+   "capped": [
+    true,
+    true
+   ]
+  },
+  {
+   "market": "au",
+   "point": "Sydney (New South Wales, carried)",
+   "at": [
+    151.2093,
+    -33.8688
+   ],
+   "km": 1,
+   "ms": [
+    1604,
+    1855
+   ],
+   "verdict": "same",
+   "elements": [
+    2535,
+    2535
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-05",
+    "2026-12-05"
+   ],
+   "data_as_of": [
+    "2026-11-29T21:21:19Z",
+    "2026-11-29T21:21:19Z"
+   ],
+   "capped": [
+    false,
+    false
+   ]
+  },
+  {
+   "market": "au",
+   "point": "Sydney (New South Wales, carried)",
+   "at": [
+    151.2093,
+    -33.8688
+   ],
+   "km": 5,
+   "ms": [
+    3602,
+    2366
+   ],
+   "verdict": "differs",
+   "elements": [
+    27518,
+    27518
+   ],
+   "only_a": 3302,
+   "only_b": 3302,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-05",
+    "2026-12-05"
+   ],
+   "data_as_of": [
+    "2026-11-29T21:21:19Z",
+    "2026-11-29T21:21:19Z"
+   ],
+   "capped": [
+    true,
+    true
+   ]
+  },
+  {
+   "market": "au",
+   "point": "Adelaide",
+   "at": [
+    138.6007,
+    -34.9285
+   ],
+   "km": 1,
+   "ms": [
+    1960,
+    1519
+   ],
+   "verdict": "same",
+   "elements": [
+    5020,
+    5020
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-05",
+    "2026-12-05"
+   ],
+   "data_as_of": [
+    "2026-12-04T21:21:30Z",
+    "2026-12-04T21:21:30Z"
+   ],
+   "capped": [
+    false,
+    false
+   ]
+  },
+  {
+   "market": "au",
+   "point": "Adelaide",
+   "at": [
+    138.6007,
+    -34.9285
+   ],
+   "km": 5,
+   "ms": [
+    3084,
+    2424
+   ],
+   "verdict": "same",
+   "elements": [
+    37090,
+    37090
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-05",
+    "2026-12-05"
+   ],
+   "data_as_of": [
+    "2026-12-04T21:21:30Z",
+    "2026-12-04T21:21:30Z"
+   ],
+   "capped": [
+    true,
+    true
+   ]
+  },
+  {
+   "market": "us",
+   "point": "Austin",
+   "at": [
+    -97.7431,
+    30.2672
+   ],
+   "km": 1,
+   "ms": [
+    2050,
+    2036
+   ],
+   "verdict": "same",
+   "elements": [
+    2967,
+    2967
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-15",
+    "2026-12-15"
+   ],
+   "data_as_of": [
+    "2026-12-14T21:21:21Z",
+    "2026-12-14T21:21:21Z"
+   ],
+   "capped": [
+    false,
+    false
+   ]
+  },
+  {
+   "market": "us",
+   "point": "Austin",
+   "at": [
+    -97.7431,
+    30.2672
+   ],
+   "km": 5,
+   "ms": [
+    3150,
+    2744
+   ],
+   "verdict": "same",
+   "elements": [
+    38850,
+    38850
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-15",
+    "2026-12-15"
+   ],
+   "data_as_of": [
+    "2026-12-14T21:21:21Z",
+    "2026-12-14T21:21:21Z"
+   ],
+   "capped": [
+    true,
+    true
+   ]
+  },
+  {
+   "market": "us",
+   "point": "Seattle",
+   "at": [
+    -122.3321,
+    47.6062
+   ],
+   "km": 1,
+   "ms": [
+    2476,
+    1896
+   ],
+   "verdict": "same",
+   "elements": [
+    3135,
+    3135
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-15",
+    "2026-12-15"
+   ],
+   "data_as_of": [
+    "2026-12-14T21:21:21Z",
+    "2026-12-14T21:21:21Z"
+   ],
+   "capped": [
+    false,
+    false
+   ]
+  },
+  {
+   "market": "us",
+   "point": "Seattle",
+   "at": [
+    -122.3321,
+    47.6062
+   ],
+   "km": 5,
+   "ms": [
+    3836,
+    2771
+   ],
+   "verdict": "same",
+   "elements": [
+    39264,
+    39264
+   ],
+   "only_a": 0,
+   "only_b": 0,
+   "tags_or_geometry_differ": 0,
+   "release": [
+    "2026-12-15",
+    "2026-12-15"
+   ],
+   "data_as_of": [
+    "2026-12-14T21:21:21Z",
+    "2026-12-14T21:21:21Z"
+   ],
+   "capped": [
+    true,
+    true
+   ]
+  }
+ ]
+}
