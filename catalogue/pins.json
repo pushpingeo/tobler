@@ -1,7 +1,7 @@
 {
  "about": "What Tobler reads where only the atlas serves the data today (invariant 15, phase 3; claude/hosted-copies-pin-design-2026-12-16.md; Rob's yes 16 Dec 17:37). Edited only by a deliberate refresh (pin-refresh, logged in catalogue/kept-log.md), never by a run. read: \"atlas\" (runs read the atlas's current copies and market manifests, as before) or \"pinned\" (runs read the pins below, js/pins.js; no fallback for a hosted copy: a pin that can't be read or doesn't match is not checked). osm: the release each market reads (oldest_folder: the oldest release folder its files are in, since an extract the build couldn't rebuild is carried from an older one; the bucket's 200-day delete counts from that folder, so the age limit does too), with its per-release manifest's SHA-256 once the atlas publishes it (osm/<market>/<release>.json). hosted: the atlas's hosted copies, each pinned to a dated snapshot (files/<id>/<date>/) with its index's SHA-256 once the atlas publishes snapshots; until then snapshot is null and runs read the atlas's current copy, as before. converted_now: the date of the copy runs read today, which the first snapshot must match. licence_term_months: the source's licence lasts this long from download (the EA Conditional Licence: a year), so a pin older than the term less a month fails test/pins.test.mjs. The voice is pinned in js/voicefiles.js (Tobler's own copy, tobler-assets).",
- "status": "pinned at the versions runs read on 16 Dec (the atlas's dated snapshots and per-release OSM manifests, published 16 Dec ~20:00); not read yet: read is \"atlas\" until the shadow and gate pass and Rob says switch on",
- "read": "atlas",
+ "status": "switched on 16 Dec ~21:15 (Rob's yes 21:07): runs read these pins. Shadow (eval/shadow-pins/2026-12-16/) and the gate with pins on: no answer changed",
+ "read": "pinned",
  "pinned": "2026-12-16",
  "osm_max_age_days": 170,
  "osm": {

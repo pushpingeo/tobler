@@ -18,7 +18,10 @@ const serve = async (route) => {
   try { let body = await readFile((/^\/test\//.test(p) ? ROOT : SERVED) + p);
     // Checks fake the atlas, never the publishers (16 Dec, invariant 15 phase 2): the page reads every kept layer through
     // the faked atlas route, so no check reaches a real publisher. TOBLER_READERS_AS_IS=1 serves the file as it is.
-    if (p === "/catalogue/readers.json" && !process.env.TOBLER_READERS_AS_IS) body = Buffer.from(JSON.stringify({ ...JSON.parse(body), default: "atlas" })); await route.fulfill({ status: 200, body, contentType: TYPES[extname(p)] || "application/octet-stream", headers: headersFor(p) }); }
+    if (p === "/catalogue/readers.json" && !process.env.TOBLER_READERS_AS_IS) body = Buffer.from(JSON.stringify({ ...JSON.parse(body), default: "atlas" }));
+    // Likewise the pins (phase 3): checks read the faked atlas's copies and OSM manifests, never the real storage.
+    // TOBLER_PINS_AS_IS=1 serves pins.json as it is.
+    if (p === "/catalogue/pins.json" && !process.env.TOBLER_PINS_AS_IS) body = Buffer.from(JSON.stringify({ ...JSON.parse(body), read: "atlas" })); await route.fulfill({ status: 200, body, contentType: TYPES[extname(p)] || "application/octet-stream", headers: headersFor(p) }); }
   catch { await route.fulfill({ status: 404, body: "not found" }); }
 };
 // tobler-api's /skills (B3): the stand-in manifest, so no check reaches the live Worker for it.

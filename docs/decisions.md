@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~21:30): invariant 15, phase 3: pins switched on (Rob's yes, 21:07)
+
+- `catalogue/pins.json` `read: "pinned"`: runs read the 14 hosted copies from their dated snapshots and OpenStreetMap
+  from its pinned releases (uk 2026-12-09, nl 2026-12-12, au 2026-12-05, us 2026-12-15). The screen config's version
+  changes with it, so every record from now names the pins it read.
+- **The run's layers table** names the snapshot a pinned copy was read from (`service`: protocol `tiles`, its public
+  storage address `data.asktobler.com/files/…/index.json`, the index's SHA-256, the date) and keeps the atlas copy it
+  was found as (`found_as`). Done in `layersTable` from the pin, not by rewriting `kept.json`, so switching back is one
+  word and one file says which version runs read. The data pack names it in `sources.csv` ("Tobler's pinned copy");
+  QGIS can't open it as a service, so it stays out of the project file, as the atlas's `geojson` copies did.
+- `scripts/route-local.mjs` serves `pins.json` with `read: "atlas"` (`TOBLER_PINS_AS_IS=1` to keep it), as it does
+  `readers.json`: browser checks fake the atlas and never reach the real storage.
+- `help/method.html`'s line on hosted copies rewritten (it said they were still read through the atlas); the page now
+  watches `catalogue/pins.json#read`.
+
 ## 16 Dec 2026 (~21:00): invariant 15, phase 3: the tile reader, OSM pins, pin-refresh, the shadow (built, switched off; Rob's yes 20:16)
 
 The atlas shipped the asks at ~20:00 (its mcp-tools.md 16 Dec). Checked before building: all 14 snapshots exist at

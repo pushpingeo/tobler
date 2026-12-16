@@ -37,7 +37,7 @@ import { topicOf, TOPIC_IDS } from "./findings.js";
 import { osmAnswers, OSM_KINDS } from "./osmchecks.js";
 import { overpassQuery } from "./gazetteer.js";
 import { osmSnapshot } from "./osmsnapshot.js";
-import { pinnedOsm } from "./pins.js";
+import { pinnedOsm, pinnedCopy, PINNED_FILES } from "./pins.js";
 import { classifyLicence } from "./licence.js";
 // How long a run waits for Tobler's copy of OpenStreetMap (7 Dec; was the 20 s default of js/osmsnapshot.js).
 export const RUN_COPY_WAIT_MS = 45000;
@@ -920,11 +920,17 @@ export async function judge(run) {
 // output needs to reach the layer again. A layer with no kept record is left out, and the outputs say so.
 const LAYER_KEYS = ["service", "stored_crs", "attribution", "catalogue_page", "taken"];
 // readBy: atlas id → who read it this run (invariant 15, phase 2), from the layer answers.
+// A hosted copy read from Tobler's pin (phase 3) names the snapshot it read, at its public storage address, with the
+// index's hash, so the record says which bytes the answer came from; the atlas's copy it was found as stays beside it.
 export async function layersTable(host, ids, readBy = new Map()) {
   const out = {};
   for (const id of [...new Set(ids.filter(Boolean))].sort()) {
     const k = await keptRecordFor(host, id);
-    if (k) out[id] = { ...Object.fromEntries(LAYER_KEYS.filter((x) => k[x] != null).map((x) => [x, k[x]])), ...(readBy.get(id) ? { read_by: readBy.get(id) } : {}) };
+    if (!k) continue;
+    const row = { ...Object.fromEntries(LAYER_KEYS.filter((x) => k[x] != null).map((x) => [x, k[x]])), ...(readBy.get(id) ? { read_by: readBy.get(id) } : {}) };
+    const pin = k.service?.atlas_copy ? pinnedCopy(host, id, PINNED_FILES) : null;
+    if (pin) Object.assign(row, { service: pin, found_as: k.service });
+    out[id] = row;
   }
   return out;
 }

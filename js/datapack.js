@@ -261,7 +261,7 @@ const SOURCE_FIELDS = [["layer", "TEXT"], ["publisher", "TEXT"], ["licence", "TE
   ["service_crs", "TEXT"], ["positions", "TEXT"], ["positions_accuracy_m", "REAL"], ["positions_operation", "TEXT"], ["atlas_id", "TEXT"], ["queried", "TEXT"], ["used_by_checks", "TEXT"], ["service_lookup", "TEXT"]];
 const ABOUT_FIELDS = [["key", "TEXT"], ["value", "TEXT"]];
 
-const SERVICE_WORDS = { "arcgis-featureserver": "ArcGIS feature service", "arcgis-mapserver": "ArcGIS map service", wfs: "WFS", "ogc-api-features": "OGC API Features", geojson: "GeoJSON file", wms: "WMS", "wms-feature-info": "WMS (features read through GetFeatureInfo)" };
+const SERVICE_WORDS = { "arcgis-featureserver": "ArcGIS feature service", "arcgis-mapserver": "ArcGIS map service", wfs: "WFS", "ogc-api-features": "OGC API Features", geojson: "GeoJSON file", wms: "WMS", "wms-feature-info": "WMS (features read through GetFeatureInfo)", tiles: "Tobler's pinned copy (tiled GeoJSON, each tile hash-checked)" };
 
 // Each source's service: from the run's own kept record (record.tobler_run.layers, invariant 15) where the run has
 // one; only a run from before kept records asks the atlas (get_dataset), a few at a time, and says it looked today.

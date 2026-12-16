@@ -7,6 +7,8 @@
 import { CONFIG } from "./config.js";
 
 export const PIN_MODES = ["atlas", "pinned"];
+// Where the snapshots are kept, as a record names them (the page reads the same bytes through its /hosted/ door).
+export const PINNED_FILES = "https://data.asktobler.com/files/";
 export const pinMode = (host) => {
   const m = host && typeof host === "object" ? host.pinMode || host.pins?.read || "atlas" : "atlas";
   return PIN_MODES.includes(m) ? m : "atlas";

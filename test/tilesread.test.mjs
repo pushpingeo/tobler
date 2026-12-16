@@ -172,3 +172,12 @@ await t("the screen config names the mode and each pin's version and hash, not t
   assert.notDeepEqual(pinsForConfig({ ...PINS, read: "pinned" }), a);
   assert.deepEqual(a.hosted.f7e8eea9a381b07e, { snapshot: "2026-12-09", index_sha256: INDEX_SHA });
 });
+
+await t("the run's layers table names the snapshot a pinned copy was read from, and the copy it was found as", async () => {
+  const { layersTable } = await import("../js/ntrrun.js");
+  const on = await layersTable(hostWith({ pinMode: "pinned" }), ["f7e8eea9a381b07e"]);
+  assert.deepEqual(on.f7e8eea9a381b07e.service, { protocol: "tiles", url: "https://data.asktobler.com/files/scot-green-belt/2026-12-09/index.json", sha256: INDEX_SHA, snapshot: "2026-12-09" });
+  assert.equal(on.f7e8eea9a381b07e.found_as.atlas_copy, true);
+  const off = await layersTable(hostWith(), ["f7e8eea9a381b07e"]);
+  assert.equal(off.f7e8eea9a381b07e.service.protocol, "geojson"); assert.equal(off.f7e8eea9a381b07e.found_as, undefined);
+});
