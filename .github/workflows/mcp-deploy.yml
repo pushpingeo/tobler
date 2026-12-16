@@ -58,6 +58,17 @@ jobs:
           umask 077
           jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, ATLAS_MCP_KEY: env.ATLAS_MCP_KEY, FIRMS_MAP_KEY: env.FIRMS_MAP_KEY, HISTORICAL_MAPS_API_KEY: env.HISTORICAL_MAPS_API_KEY} | with_entries(select(.value != ""))' > /tmp/secrets.json
           echo "Loading: $(jq -r 'keys | join(", ")' /tmp/secrets.json)"
+      # 16 Dec: Docker Hub refused the image's base (node:22-slim) with "401 incorrect username or password", then 429
+      # "too many failed login attempts", on every deploy since ~20:40, before any of Tobler's code. Tobler never logs
+      # in to Docker Hub, so a stored login on the runner is the likely cause: list which registries it holds logins for
+      # (names only, never the credentials), then pull anonymously.
+      - name: Docker Hub, anonymously
+        if: github.event.inputs.deploy != 'no'
+        run: |
+          echo "Logins held: $(jq -r '(.auths // {}) | keys | join(", ")' ~/.docker/config.json 2>/dev/null || echo none) ; helpers: $(jq -r '(.credHelpers // {}) | keys | join(", ")' ~/.docker/config.json 2>/dev/null || echo none) ; store: $(jq -r '.credsStore // "none"' ~/.docker/config.json 2>/dev/null || echo none)"
+          docker logout docker.io >/dev/null 2>&1 || true
+          docker logout https://index.docker.io/v1/ >/dev/null 2>&1 || true
+          docker pull node:22-slim
       # Secrets go in with the deploy (--secrets-file, 14 Dec), so one deploy is one version.
       - name: Deploy (builds the container image with Docker)
         id: deploy
