@@ -303,7 +303,26 @@ export function riskLine(flag, dist = unitDist) {
 // replaced by the check's own name for it, and a "concern" that places it is left off the line; both are kept as the
 // analyst wrote them (analyst_words) and the change is recorded (overruled), so the judgement score can count it.
 // A flag sent in the old shape ("risk" alone) is read as "what: concern" first.
-export function flagWords(flag, rel, traced = null) {
+// checks (optional, the run's check results): a "what" named after a check that found nothing (not checked, or none)
+// when the evidence traced to another check is replaced the same way, and its concern left off (F98, 16 Dec: at
+// Silverdale an "Aboriginal cultural heritage: registered places" flag stood on the site with only Native Land Digital's
+// indicative territories behind it, while AHIMS, the register it named, was never searched; invariant 4).
+// The name a check goes by at the start of a flag: its label before any colon, without brackets ("Aboriginal cultural
+// heritage", "Indigenous territories"). Under 6 letters it's too general to say a flag was named after it.
+const headOf = (label) => shortLabel(String(label || "").split(":")[0]).toLowerCase();
+const startsWithHead = (what, head) => head.length >= 6 && (what === head || (what.startsWith(head) && /^[\s:,;(—–-]/.test(what.slice(head.length))));
+// The check a flag's "what" is named after, when that check found nothing (state none or not_checked) and isn't the
+// check its evidence traced to; null when no such check, or when a check that did find something, or the evidence's
+// own, goes by the same name (two checks sharing a head can't be told apart, so the analyst's name stands).
+export function namedUnfound(what, checks, evidenceCheck = null) {
+  if (!what || !Array.isArray(checks) || !checks.length) return null;
+  const w = shortLabel(what).toLowerCase();
+  const hits = checks.filter((c) => c?.label && startsWithHead(w, headOf(c.label)));
+  if (!hits.length || hits.some((c) => !["none", "not_checked"].includes(c.state) || c.id === evidenceCheck)) return null;
+  const c = hits.find((x) => x.state === "not_checked") || hits[0];
+  return { id: c.id, state: c.state, said: what };
+}
+export function flagWords(flag, rel, traced = null, checks = null) {
   let what = String(flag?.what ?? "").replace(/\s+/g, " ").trim(), concern = String(flag?.concern ?? "").replace(/\s+/g, " ").trim();
   if (!what && flag?.risk) {
     const r = String(flag.risk).replace(/\s+/g, " ").trim(), k = r.indexOf(": ");
@@ -312,7 +331,12 @@ export function flagWords(flag, rel, traced = null) {
   const analyst = [what, concern].filter(Boolean).join(": ");
   const overruled = [];
   const wp = placePhraseIn(what);
-  if (wp || !what) {
+  const named = !wp && what ? namedUnfound(what, checks, rel?.check) : null;
+  if (named) {
+    overruled.push({ part: "what", said: named.said, check: named.id, state: named.state });
+    if (concern) { overruled.push({ part: "concern", said: concern }); concern = ""; }
+  }
+  if (wp || !what || named) {
     // The check's own name for the thing; a brought-in layer has no check, so its dataset's.
     const ds = (traced?.evidence || []).find((e) => (e.fid || e.ref) === rel?.ref)?.dataset || "";
     const label = shortLabel(rel?.label || ds.split(";")[0] || "");

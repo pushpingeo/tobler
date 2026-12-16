@@ -119,7 +119,7 @@ export function traceResult(flags, evidence, d, { checks = [], sea = null, relev
   }).map((f, i) => (raw.set(f, (flags || [])[i]), f));
   const maps = relevance ? checkMaps(checks || [], evidence) : null;
   const kept = all.filter((f) => f.traced > 0)
-    .map((f, i) => (relevance ? withWords({ ...f, relevance: relevanceOf(f.evidence, maps), _i: i }, raw.get(f)) : f))
+    .map((f, i) => (relevance ? withWords({ ...f, relevance: relevanceOf(f.evidence, maps), _i: i }, raw.get(f), checks) : f))
     .sort(relevance ? compareFlags(relevance) : (a, b) => sevRank(a) - sevRank(b) || CONF_ORDER[a.confidence] - CONF_ORDER[b.confidence] || (a.nearest_km ?? 1e9) - (b.nearest_km ?? 1e9))
     // Finding IDs follow the order shown, so F-01 is the same on the card, the map, the download and later the PDF.
     .map(({ _i, ...f }, i) => ({ id: findingId(i), ...f }));
@@ -128,8 +128,9 @@ export function traceResult(flags, evidence, d, { checks = [], sea = null, relev
 }
 // A screen's flag (step 2, 29 Nov): the analyst's what and concern, checked, with risk kept as the line in metres for
 // anything that still reads it. Every output builds the line itself with riskLine, in the person's units.
-export function withWords(f, analyst) {
-  const w = flagWords(analyst || f, f.relevance, f);
+// checks: the run's check results, so a flag named after a check that found nothing reads as what it found (F98).
+export function withWords(f, analyst, checks = null) {
+  const w = flagWords(analyst || f, f.relevance, f, checks);
   const out = { ...f, ...w };
   if (!w.concern) delete out.concern;
   return { ...out, risk: riskLine(out, (km) => U.dist(km, "metric")) };

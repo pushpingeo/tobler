@@ -34,7 +34,7 @@
     "method.html": {
       "sources": {
         "test/invariants.test.mjs": "aa5ea32698ea",
-        "js/run/trace.js#traceResult": "f67297a906a0",
+        "js/run/trace.js#traceResult": "9c65c4673653",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
         "private:eval/replay/README.md": "049b88499b61",
@@ -145,13 +145,13 @@
       "sources": {
         "js/relevance.js#CLASSES": "abf85e4dca3c",
         "js/ntrrun.js#FLAG_LIMIT": "04b7421d0431",
-        "js/run/trace.js#traceResult": "f67297a906a0",
+        "js/run/trace.js#traceResult": "9c65c4673653",
         "private:skills/ntr-screening/SKILL.md#version": "ec61fb46a4d3",
         "js/relation.js#combinedAccuracy": "b973db3dd8bf",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
         "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49"
       },
-      "reviewed": "2026-12-13"
+      "reviewed": "2026-12-16"
     },
     "checks.html": {
       "generated": "worked out in the page from catalogue/config/ by js/configview.js",

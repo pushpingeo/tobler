@@ -265,6 +265,35 @@ test("the guard: place words in the analyst's parts are overruled, kept as writt
   for (const t of ["Homes", "185 m turbines may need aviation safeguarding", "a 132 kV line", "Grade II listed farmhouse", "setting affected by turbines"]) assert.equal(placePhraseIn(t), null, t);
 });
 
+test("F98: a flag named after a check that found nothing reads as the check its evidence traced to", () => {
+  // Silverdale (NSW): the analyst named the flag after the Aboriginal heritage check, which was a gap (AHIMS is restricted);
+  // the only evidence was a Native Land Digital territory, read by the indicative territories check.
+  const rel = { check: "indigenous.territories", label: "Indigenous territories (indicative)", nearest_name: "Dharug", class: "on_site" };
+  const checks = [
+    { id: "indigenous.territories", label: "Indigenous territories (indicative)", state: "found" },
+    { id: "indigenous.aboriginal-heritage", label: "Aboriginal cultural heritage: registered places and sensitive areas", state: "not_checked" },
+    { id: "heritage.listed-buildings", label: "Listed buildings", state: "none" },
+  ];
+  const w = flagWords({ what: "Aboriginal cultural heritage: registered places", concern: "an AHIMS site may be disturbed" }, rel, { evidence: [] }, checks);
+  assert.equal(w.what, "Indigenous territories (Dharug)", "named after what the evidence is");
+  assert.equal(w.concern, undefined, "the concern about the unsearched register is left off");
+  assert.deepEqual(w.overruled.map((o) => [o.part, o.check || null, o.state || null]), [["what", "indigenous.aboriginal-heritage", "not_checked"], ["concern", null, null]]);
+  assert.equal(w.analyst_words, "Aboriginal cultural heritage: registered places: an AHIMS site may be disturbed", "the analyst's words are kept");
+  // Without the run's checks (an old caller), nothing changes.
+  assert.equal(flagWords({ what: "Aboriginal cultural heritage: registered places" }, rel, { evidence: [] }).what, "Aboriginal cultural heritage: registered places");
+  // Named after the check the evidence traced to, or after a check that found something: the analyst's name stands.
+  assert.equal(flagWords({ what: "Indigenous territories", concern: "consult" }, rel, { evidence: [] }, checks).overruled, undefined);
+  const found = checks.map((c) => (c.id === "indigenous.aboriginal-heritage" ? { ...c, state: "found" } : c));
+  assert.equal(flagWords({ what: "Aboriginal cultural heritage" }, rel, { evidence: [] }, found).what, "Aboriginal cultural heritage");
+  // A head shared with a check that found something can't be told apart: stands. A check from before states: stands.
+  const shared = [...checks, { id: "x.aboriginal-heritage-vic", label: "Aboriginal cultural heritage (Victoria)", state: "found" }];
+  assert.equal(flagWords({ what: "Aboriginal cultural heritage" }, rel, { evidence: [] }, shared).overruled, undefined);
+  assert.equal(flagWords({ what: "Aboriginal cultural heritage" }, rel, { evidence: [] }, checks.map(({ state, ...c }) => c)).overruled, undefined);
+  // A word that merely starts the same way isn't a name ("Listed buildingsX"), and a short head is too general.
+  assert.equal(flagWords({ what: "Listed buildingsX matter" }, rel, { evidence: [] }, checks).overruled, undefined);
+  assert.equal(flagWords({ what: "Listed buildings: a farmhouse" }, rel, { evidence: [] }, checks).overruled[0].check, "heritage.listed-buildings");
+});
+
 console.log(`relevance: ${passed} passed`);
 
 test("an OpenStreetMap distance under 50 m reads 'within 50 m' in the flag's line, its place words and the briefing (Rob, 8 Dec)", async () => {
