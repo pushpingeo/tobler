@@ -278,6 +278,30 @@ await test("I15 one owner for fetched layers: only js/nativefeatures.js reads a 
   assert.deepEqual(hits, [], `js/publisherread.js imported outside js/nativefeatures.js: ${hits.join(", ")}`);
 });
 
+await test("I16 the atlas finds; Tobler keeps: with readers.json and pins.json as they stand, no layer Tobler binds is read through the atlas (invariant 15, phase 4, 16 Dec)", async () => {
+  // Rob, 16 Dec 22:27: no fallback to the atlas; a pin on the atlas's bucket counts as Tobler's; a layer being found may
+  // be looked up (get_dataset), never read (fetch_features). The atlas route survives only as the shadows' atlas mode.
+  const readers = JSON.parse(read("catalogue/readers.json"));
+  const pins = JSON.parse(read("catalogue/pins.json"));
+  const kept = JSON.parse(read("catalogue/kept.json")).layers;
+  assert.equal(readers.default, "publisher", "runs read from publishers");
+  assert.equal(readers.fallback, "none", "no fallback to the atlas");
+  const { routeFor } = await import("../js/nativefeatures.js");
+  const host = { readers, pins, keptLayers: async () => kept };
+  const viaAtlas = [];
+  for (const id of Object.keys(kept)) {
+    const r = await routeFor(host, id, async () => { throw new Error("the atlas isn't asked for a kept layer"); });
+    if (r.by === "atlas") viaAtlas.push(id);
+  }
+  assert.deepEqual(viaAtlas, [], `kept layers routed through the atlas: ${viaAtlas.join(", ")}`);
+  // The checker, proved on a broken configuration: the atlas mode routes kept layers through the atlas.
+  const some = Object.keys(kept).filter((id) => !kept[id].service?.atlas_copy).slice(0, 3);
+  for (const id of some) assert.equal((await routeFor({ ...host, readers: { ...readers, default: "atlas" } }, id)).by, "atlas", "the checker would miss the atlas mode");
+  // A layer not kept: looked up, never routed through the atlas, even when the lookup fails.
+  const r = await routeFor({ readers, pins, keptLayers: async () => ({}) }, "not-kept", async () => { throw new Error("down"); });
+  assert.equal(r.by, "none");
+});
+
 await test("I13 one owner for \"on the site\": only js/relation.js decides it, from a distance or a relation (F93, 14 Dec 2026)", () => {
   // How a feature sits against the site is js/relation.js's (isOnSite: on it; meetsSite: on it, along its edge or
   // touching it). Anywhere else, "distance 0" or a copy of the on-site relations answers the question again, and a

@@ -1056,7 +1056,6 @@ export function createPlaceTools(host) {
     keptLayers: () => (typeof host.keptLayers === "function" ? host.keptLayers() : Promise.resolve(null)),
     get readers() { return host.readers || null; },
     get readerMode() { return host.readerMode || undefined; },
-    get readerFallback() { return host.readerFallback; },
     // And what runs read where only the atlas serves the data (invariant 15, phase 3: catalogue/pins.json, js/pins.js).
     // Missed when pins were switched on (16 Dec ~21:15): the record named the snapshot while the copy was still read
     // through the atlas (the gate on main; same bytes, so no answer changed). test/readroute.test.mjs holds it.

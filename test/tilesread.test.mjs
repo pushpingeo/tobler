@@ -143,13 +143,13 @@ const PINS = {
 const atlasCopy = { service: { protocol: "geojson", url: "https://pushpingeo.github.io/ai-living-world-atlas/data/f/scot-green-belt/index.json", layer: "", atlas_copy: true }, licence: "OGL" };
 const hostWith = (over = {}) => ({ pins: PINS, readers: { default: "publisher" }, keptLayers: async () => ({ f7e8eea9a381b07e: atlasCopy, other: atlasCopy }), ...over });
 
-await t("pins switched off (read: atlas): copies and OSM read as before", async () => {
+await t("pins switched off (read: atlas): a copy isn't read through the atlas (phase 4); OSM reads as before", async () => {
   const host = hostWith();
   assert.equal(pinMode(host), "atlas");
   assert.equal(pinnedCopy(host, "f7e8eea9a381b07e"), null);
   assert.equal(pinnedOsm(host), null);
   const r = await routeFor(host, "f7e8eea9a381b07e");
-  assert.equal(r.by, "atlas"); assert.match(r.why, /not pinned/);
+  assert.equal(r.by, "none"); assert.match(r.why, /hasn't pinned/);
 });
 
 await t("pins switched on: a copy reads its snapshot, with no fallback; OSM markets with a full pin only", async () => {
@@ -160,8 +160,8 @@ await t("pins switched on: a copy reads its snapshot, with no fallback; OSM mark
     assert.match(r.kept.service.url, /files\/scot-green-belt\/2026-12-09\/index\.json$/);
     assert.equal(r.kept.service.sha256, INDEX_SHA);
     assert.equal(r.kept.licence, "OGL", "the rest of the kept record travels");
-    // A copy with no snapshot pinned stays on the atlas route.
-    assert.equal((await routeFor(host, "other")).by, "atlas");
+    // A copy with no snapshot pinned: "not checked" in publisher mode (phase 4); the atlas route only in the atlas mode.
+    assert.equal((await routeFor(host, "other")).by, host.readers.default === "publisher" ? "none" : "atlas");
     assert.deepEqual(pinnedOsm(host), { uk: { release: "2026-12-09", manifest_sha256: "a".repeat(64) } });
   }
 });

@@ -1,7 +1,8 @@
 // Headless browser check of Tobler's own publisher reader (invariant 15, phase 2): in a real browser (Chromium, and
 // WebKit where it's installed), the page's own modules read a kept layer from a publisher's ArcGIS service and a WFS
 // with CORS, the way a run does, take it to WGS 84 by Tobler's pipeline and say who read it; a publisher that sends no
-// CORS header can't be read from a page, so the layer is asked once through the atlas and the answer says why.
+// CORS header can't be read from a page, so the layer is "not checked" and says why: the atlas is never asked instead
+// (invariant 15 phase 4, Rob 16 Dec 22:27: no fallback).
 // The publishers and the atlas are faked (no network). Desktop and phone sizes.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-publisher-read.mjs [chrome path]
 import { chromium } from "playwright-core";
@@ -53,8 +54,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const near = (c) => c && Math.abs(c[0] - PT[0]) < 0.01 && Math.abs(c[1] - PT[1]) < 0.01;
   check(res.a?.read_by === "publisher" && res.a.status === "transformed by Tobler" && near(res.a.at), `${label}: an ArcGIS layer read from its publisher in the page, in BNG, taken to WGS 84 by Tobler (${JSON.stringify(res.a)})`);
   check(res.w?.read_by === "publisher" && res.w.status === "transformed by Tobler" && near(res.w.at), `${label}: a WFS read from its publisher in the page, natively (${JSON.stringify(res.w)})`);
-  check(/^atlas \(the publisher didn't answer: /.test(res.n?.read_by || "") && atlasCalls.filter((c) => c.id === "n").length >= 1, `${label}: a publisher with no CORS header: asked once through the atlas, and the record says why (${res.n?.read_by})`);
-  check(!atlasCalls.some((c) => c.id === "a" || c.id === "w"), `${label}: the atlas not asked for the layers the publishers answered`);
+  check(res.n?.error && /Failed to fetch|Load failed|NetworkError|didn't answer/i.test(res.n.error) && !res.n.read_by, `${label}: a publisher with no CORS header: not checked, with the reason, and not read through the atlas (${JSON.stringify(res.n)})`);
+  check(!atlasCalls.length, `${label}: the atlas never asked for a kept layer (${JSON.stringify(atlasCalls)})`);
   check(asked.some((u) => /outSR=27700&f=json/.test(u)) && asked.some((u) => /version=1\.1\.0&bbox=.*CRS84$/.test(u)), `${label}: the requests a run makes (ArcGIS natively with outSR, WFS with a CRS84 box)`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   await page.screenshot({ path: `/tmp/publisher-read-${label}.png` });

@@ -49,9 +49,9 @@ await t("phase 1, through a whole run: no get_dataset for a layer Tobler kept", 
   assert.equal(run.layers[SPZ].read_by, "atlas", "the atlas route, asked for");
 });
 
-await t("catalogue/readers.json: the publisher route is the default (Rob, 16 Dec 10:50), falling back to the atlas", () => {
+await t("catalogue/readers.json: the publisher route is the default (Rob, 16 Dec 10:50), with no fallback to the atlas (phase 4, 22:27)", () => {
   assert.equal(readers.default, "publisher");
-  assert.equal(readers.fallback, "atlas");
+  assert.equal(readers.fallback, "none");
 });
 
 await t("phase 2, through a whole run: readers.json's publisher route reads the publisher's service, and the record says so", async () => {
@@ -101,5 +101,50 @@ await t("phase 3, through a whole run: with pins on, the atlas's hosted copies a
   // And with pins off, as before: the atlas route.
   const off = await study({ ...tables, readerMode: "atlas", pins: { ...pins, read: "atlas" }, publisherFetch });
   assert.equal(off.rec.tobler_run.layers[ID].read_by, "atlas");
+});
+
+// Phase 4 (Rob, 16 Dec 22:27): the run with the atlas off except finding. catalogue/readers.json as it stands (the
+// publisher route, no fallback); the atlas answers finding only and refuses the rest, as the gate's --atlas=off does.
+const FINDING = ["find_datasets", "lookup_layer", "get_dataset"];
+await t("phase 4, through a whole run: with the atlas off except finding, no check asks it, and a failed publisher reads not checked", async () => {
+  const publisherFetch = (fail) => async (url) => {
+    if (fail && url.startsWith(kept[SPZ].service.url)) throw new Error("ECONNRESET");
+    const body = /\?f=json$/.test(url) ? { sourceSpatialReference: { wkid: 27700, latestWkid: 27700 } } : /f=geojson/.test(url) ? { type: "FeatureCollection", features: [] } : { spatialReference: { wkid: 27700, latestWkid: 27700 }, features: [] };
+    return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body };
+  };
+  for (const fail of [false, true]) {
+    const refused = [];
+    const { rec, asked } = await study({ ...tables, readerMode: undefined, publisherFetch: publisherFetch(fail),
+      atlas: async (tool, args) => { if (!FINDING.includes(tool)) { refused.push(`${tool} ${args.id || ""}`); throw new Error("refused: the atlas is off"); } return F.atlas(tool, args); } });
+    const run = rec.tobler_run;
+    assert.deepEqual(refused, [], `refused atlas calls: ${refused.join(", ")}`);
+    assert.deepEqual(asked.filter((a) => a.tool === "get_dataset" && kept[a.id]).map((a) => a.id), [], "no lookup for a kept layer");
+    const viaAtlas = run.checked.filter((c) => /^atlas/.test(c.read_by || ""));
+    assert.deepEqual(viaAtlas.map((c) => c.dataset), [], "no check line read through the atlas");
+    const spz = run.checked.find((c) => /Source Protection/i.test(c.dataset || ""));
+    if (fail) { assert.equal(spz.result, "not checked"); assert.match(spz.why || "", /ECONNRESET|didn't answer/); }
+    else assert.equal(spz.read_by, "publisher");
+  }
+});
+
+// A layer being found (an offer's look, a bring-in, a place search) isn't kept yet: it's looked up once (get_dataset, the
+// finding Rob allowed) and read by Tobler from the publisher, never through fetch_features.
+await t("phase 4: a layer not kept is looked up, then read from its publisher; its record is kept for a bring-in", async () => {
+  const { fetchLayer, keptRecordFor } = await import("../js/nativefeatures.js");
+  const asked = [];
+  const call = async (tool, args) => { asked.push(tool); if (tool === "get_dataset") return { id: args.id, title: "Found layer", publisher: "A council", licence: "OGL", endpoints: [{ protocol: "arcgis-featureserver", url: "https://services.arcgis.com/x/arcgis/rest/services/Found/FeatureServer/0", layer: "" }] }; throw new Error(`refused: ${tool}`); };
+  const urls = [];
+  const publisherFetch = async (url) => { urls.push(url); const body = { type: "FeatureCollection", features: [Ft({ type: "Point", coordinates: C }, { name: "x" })] }; return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body }; };
+  const host = { readers, keptLayers: async () => ({}), publisherFetch };
+  const out = await fetchLayer(host, call, { id: "found1", bbox: [-1.1, 53.89, -1.06, 53.91], limit: 50 }, { site: [C] });
+  assert.equal(out.read_by, "publisher");
+  assert.deepEqual(asked, ["get_dataset"], "looked up once, never fetched through the atlas");
+  assert.ok(urls.some((u) => u.startsWith("https://services.arcgis.com/x/")), "read from the publisher");
+  assert.equal((await keptRecordFor(host, "found1"))?.service?.url, "https://services.arcgis.com/x/arcgis/rest/services/Found/FeatureServer/0", "the record is kept for a bring-in");
+  await fetchLayer(host, call, { id: "found1", bbox: [-1.1, 53.89, -1.06, 53.91], limit: 50 }, { site: [C] });
+  assert.deepEqual(asked, ["get_dataset"], "looked up once per host");
+  // The atlas's own copy with no pin: not checked, not read through the atlas.
+  const copyCall = async (tool, args) => { if (tool === "get_dataset") return { id: args.id, title: "Copy", endpoints: [{ protocol: "geojson", url: "https://pushpingeo.github.io/ai-living-world-atlas/data/f/x/index.json" }] }; throw new Error(`refused: ${tool}`); };
+  await assert.rejects(fetchLayer({ readers, keptLayers: async () => ({}), publisherFetch }, copyCall, { id: "copy1", bbox: [-1.1, 53.89, -1.06, 53.91], limit: 50 }, { site: [C] }), /hasn't pinned/);
 });
 console.log("read route tests passed");

@@ -40,7 +40,7 @@ const publisherFetch = async (url, init = {}) => {
   return r;
 };
 const atlasHost = { ...base, readerMode: "atlas" };
-const pubHost = { ...base, readerMode: "publisher", readerFallback: null, publisherFetch };
+const pubHost = { ...base, readerMode: "publisher", publisherFetch };
 const call = (tool, a) => atlasCall(tool, a, { timeoutMs: 60000 });
 
 const keyOf = (f) => { const k = featureKey(f.properties); return k ? `${k.field}=${k.value}` : null; };

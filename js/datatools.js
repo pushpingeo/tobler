@@ -16,7 +16,7 @@ import { isProperFrom } from "./identity.js";
 import { kmMetric } from "./units.js";
 import { historicMapsIn, boxAround, categoryWords } from "./historicmaps.js";
 import * as M from "./measure.js";
-import { fetchLayer, weaker, seedOf } from "./nativefeatures.js";
+import { fetchLayer, weaker, seedOf, keptRecordFor } from "./nativefeatures.js";
 
 // Fault 63: the atlas's fetch_features (ArcGIS REST) simplifies to a thousandth of the box's width in degrees. These
 // estimate it in metres (north–south, the larger) until the atlas says what it used (docs/atlas-requests.md, 5 Dec).
@@ -376,7 +376,9 @@ export function createDataTools(host) {
       if (lic.class === "share-alike" && allow().shareAlike === false) return { dataset: d.title, publisher: d.publisher, licence: lic.short, not_checked: "Share-alike licence (CC BY-SA): left out, as share-alike data is switched off in settings." };
       if (lic.class === "esri-mla" && !esriOk()) return { dataset: d.title, not_checked: "This dataset is under Esri's Master License Agreement, which Tobler doesn't use unless the person holds an Esri licence. Look for the publisher's own copy or another source." };
       if (!d.service && !(d.capabilities || []).includes("query")) return { dataset: d.title, not_checked: "This dataset is a picture service only (can_fetch false): its features can't be fetched. Pick one with can_fetch true." };
-      if (!d.service && !host.atlas) return { not_checked: "The atlas isn't connected here." };
+      // A kept layer reads from its publisher with or without the atlas (invariant 15); only one Tobler holds no record of
+      // needs the atlas to look it up.
+      if (!d.service && !host.atlas && !(await keptRecordFor(host, d.id))) return { not_checked: "Tobler holds no record of this layer and the atlas isn't connected here." };
       const p = host.resolve(place);
       const isPoint = p.feature.geometry.type === "Point";
       const within = Math.max(0, Math.min(50, within_km ?? (isPoint ? 10 : 0)));

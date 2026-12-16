@@ -8,7 +8,7 @@ import * as turf from "./vendor/turf.js";
 import { countriesTouched } from "./reference.js";
 import { geometryDistanceKm } from "./datatools.js";
 import * as M from "./measure.js";
-import { fetchLayer } from "./nativefeatures.js";
+import { fetchLayer, keptRecordFor } from "./nativefeatures.js";
 
 export const MARITIME_BOUNDARIES = {
   id: "9760b5061ea298eb", title: "Maritime Boundaries (v12, world, 2023)", publisher: "Flanders Marine Institute (VLIZ) - Marine Regions",
@@ -64,7 +64,8 @@ export async function nearestBoundaries({ ref, site, withinKm, atlas = null, hos
   // Maritime boundary lines (atlas). Only where there's sea within reach.
   if (!sea) {
     checked.push({ evidence: "transboundary", dataset: MARITIME_BOUNDARIES.title, publisher: MARITIME_BOUNDARIES.publisher, result: "none in dataset", count: 0, why: `no sea within ${withinKm} km of the site, so no maritime boundary in reach` });
-  } else if (atlas) {
+  } else if (atlas || await keptRecordFor(host, MARITIME_BOUNDARIES.id)) {
+    // A kept layer is read by Tobler from its publisher, with or without the atlas (invariant 15).
     try {
       const fc = await fetchLayer(host, atlas, { id: MARITIME_BOUNDARIES.id, bbox: box, limit: 50 }, { site });
       let n = 0;
@@ -85,12 +86,12 @@ export async function nearestBoundaries({ ref, site, withinKm, atlas = null, hos
         });
       }
       checked.push({ evidence: "transboundary", dataset: MARITIME_BOUNDARIES.title, publisher: MARITIME_BOUNDARIES.publisher, licence: MARITIME_BOUNDARIES.licence, checked_at: now(),
-        result: n ? "features" : "none in dataset", count: n, ...(fc?.geodesy ? { geodesy: fc.geodesy } : {}) });
+        result: n ? "features" : "none in dataset", count: n, ...(fc?.geodesy ? { geodesy: fc.geodesy } : {}), ...(fc?.read_by ? { read_by: fc.read_by } : {}) });
     } catch (e) {
       checked.push({ evidence: "transboundary", dataset: MARITIME_BOUNDARIES.title, publisher: MARITIME_BOUNDARIES.publisher, result: "not checked", why: String(e.message || e).slice(0, 160) });
     }
   } else {
-    checked.push({ evidence: "transboundary", dataset: MARITIME_BOUNDARIES.title, result: "not checked", why: "The atlas isn't connected here." });
+    checked.push({ evidence: "transboundary", dataset: MARITIME_BOUNDARIES.title, result: "not checked", why: "Tobler holds no record of this layer and the atlas isn't connected here." });
   }
   return { evidence: evidence.sort((a, b) => a.distance_km - b.distance_km), checked };
 }

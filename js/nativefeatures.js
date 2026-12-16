@@ -143,22 +143,43 @@ async function storedDefinition(host, reader, call, id) {
   return code ? reader.definition(code) : null;
 }
 
-// ---- who reads (invariant 15, phase 2: "the atlas finds; Tobler keeps") ---------------------------------------------
-// A kept layer is read from its publisher by Tobler's own reader (js/publisherread.js) when catalogue/readers.json says
-// so (host.readers; host.readerMode overrides it for the shadow and tests); otherwise, and for the atlas's own hosted
-// copies and layers with no kept service, through the atlas's fetch_features as before. Either way the answer has the
-// same shape and goes through readLayer below, and says who read it (read_by).
+// ---- who reads (invariant 15: "the atlas finds; Tobler keeps") -----------------------------------------------------
+// Phase 4 (Rob, 16 Dec 22:27): in publisher mode (catalogue/readers.json default) a layer is read by Tobler's own
+// reader (js/publisherread.js) from its kept record, or from its pin, and by nothing else. No fallback to the atlas
+// (readers.json fallback "none"): a publisher that fails is asked again close in by the data tools, then reads "not
+// checked" with the publisher's own reason. A layer Tobler hasn't kept (one being found: an offer's look, a bring-in, a
+// place search, the conversation's get_data) is looked up once with get_dataset ("Tobler can still use the atlas for
+// lookup") and taken here, then read like a kept one. What can't be read that way (no feature service, a protocol the
+// reader doesn't open, the atlas's own copy with no pin) is "not checked", said why: never the atlas's fetch_features.
+// The atlas mode (host.readerMode "atlas") is kept only for the shadows and tests that compare the two routes.
 const pubReaders = new WeakMap();
 function publisherReaderFor(host) {
   if (!pubReaders.has(host)) pubReaders.set(host, createPublisherReader({ fetchFn: host.publisherFetch || host.fetchFn || globalThis.fetch, headers: host.publisherHeaders || {} }));
   return pubReaders.get(host);
 }
 const hostOf = (url) => { try { return new URL(url).host.toLowerCase(); } catch { return ""; } };
-export async function routeFor(host, id) {
+// A layer not kept: its record from the atlas's get_dataset, once per host (a promise, so layers asked together share
+// it), taken so a bring-in after it keeps the record it was found with.
+const lookups = new WeakMap();
+async function lookUpKept(host, call, id) {
+  if (!call) return null;
+  if (!lookups.has(host)) lookups.set(host, new Map());
+  const m = lookups.get(host);
+  if (!m.has(id)) {
+    const p = (async () => { const d = await call("get_dataset", { id }); const rec = keepOf({ id, ...d }, today()); takeKept(host, id, rec); return rec; })();
+    p.catch(() => m.delete(id));
+    m.set(id, p);
+  }
+  return m.get(id);
+}
+export async function routeFor(host, id, call = null) {
   const rules = host && typeof host === "object" ? host.readers || null : null;
   const mode = host?.readerMode || rules?.default || "atlas";
-  const kept = await keptRecordFor(host, id);
-  const atlas = (why) => ({ by: "atlas", kept, ...(why ? { why } : {}) });
+  let kept = await keptRecordFor(host, id);
+  if (!kept && mode === "publisher") {
+    try { kept = await lookUpKept(host, call, id); }
+    catch (e) { return { by: "none", kept: null, why: `the atlas couldn't look this layer up (${failureWords(e, 140)})` }; }
+  }
   // The atlas's own hosted copies: read from Tobler's pin (a dated snapshot, js/pins.js) once pins are switched on,
   // whatever the publisher mode. No fallback: a pinned copy that can't be read, or whose hashes don't match, is "not
   // checked", never the atlas's current copy (which may be another version).
@@ -166,31 +187,24 @@ export async function routeFor(host, id) {
     const tiles = pinnedCopy(host, id);
     if (tiles) return { by: "publisher", kept: { ...kept, service: tiles }, rule: null, fallback: false, pinned: true };
   }
-  if (mode !== "publisher") return atlas(null);
+  if (mode !== "publisher") return { by: "atlas", kept };
+  const none = (why) => ({ by: "none", kept, why });
   const svc = kept?.service;
-  if (!svc?.url) return atlas("no kept service");
-  if (svc.atlas_copy) return atlas("the atlas's own copy (not pinned)");
-  if (!READS.includes(svc.protocol)) return atlas(`${svc.protocol} isn't one Tobler's reader opens`);
-  const only = (rules?.atlas_only || []).find((x) => x.id === id);
-  if (only) return atlas(only.why || "kept on the atlas route");
+  if (!svc?.url) return none("it has no feature service Tobler can read");
+  if (svc.atlas_copy) return none("it's the atlas's own copy, which Tobler hasn't pinned");
+  if (!READS.includes(svc.protocol)) return none(`its service is ${svc.protocol}, which Tobler's reader doesn't open`);
   const rule = (rules?.hosts || []).find((h) => h.host === hostOf(svc.url)) || null;
-  const fallback = (host.readerFallback !== undefined ? host.readerFallback : rules?.fallback) === "atlas";
-  return { by: "publisher", kept, rule, fallback };
+  return { by: "publisher", kept, rule, fallback: false };
 }
 
-// One read by the route: the publisher, or the atlas (by the record's current id where a refresh found it moved).
+// One read by the route: the publisher (or a pin), or, in the atlas mode the shadows use, the atlas.
 function readerCall(host, call, route) {
-  const viaAtlas = async (a, why = null) => ({ ...(await call("fetch_features", { ...a, id: route.kept?.atlas_record || a.id })), read_by: why ? `atlas (the publisher didn't answer: ${why})` : "atlas" });
-  if (route.by !== "publisher") return (a) => viaAtlas(a);
+  if (route.by === "none") return async () => { throw new Error(`Not read: ${route.why}.`); };
+  if (route.by === "atlas") return async (a) => ({ ...(await call("fetch_features", { ...a, id: route.kept?.atlas_record || a.id })), read_by: "atlas" });
   return async (a) => {
     const bbox = bboxOfArgs(a);
-    try {
-      return await publisherReaderFor(host).read(route.kept, { id: a.id, bbox, limit: a.limit, ...(a.text ? { text: a.text } : {}), ...(a.include_geometry === false ? { include_geometry: false } : {}) },
-        { native: a.native ? { accept: a.accept_crs, tol: a.native_tolerance ?? null } : false, ...(route.rule?.wfs_version ? { wfsVersion: route.rule.wfs_version } : {}) });
-    } catch (e) {
-      if (!route.fallback) throw e;
-      return viaAtlas(a, failureWords(e, 200).replace(/^Couldn't read the publisher's service: /, ""));
-    }
+    return publisherReaderFor(host).read(route.kept, { id: a.id, bbox, limit: a.limit, ...(a.text ? { text: a.text } : {}), ...(a.include_geometry === false ? { include_geometry: false } : {}) },
+      { native: a.native ? { accept: a.accept_crs, tol: a.native_tolerance ?? null } : false, ...(route.rule?.wfs_version ? { wfsVersion: route.rule.wfs_version } : {}) });
   };
 }
 
@@ -203,7 +217,7 @@ function readerCall(host, call, route) {
 // Throws as call throws (the caller says what that means: "not checked").
 export async function fetchLayer(host, call, args, { site = null, seed = null, near = false } = {}) {
   const reader = readerFor(host);
-  const read = readerCall(host, call, await routeFor(host, args.id));
+  const read = readerCall(host, call, await routeFor(host, args.id, call));
   if (!reader?.ok) return asServer(await read(args), "Tobler's coordinate tables or the EPSG registry aren't connected here, so the layer wasn't read in its own coordinates.");
   const bbox = bboxOfArgs(args);
   const centre = bbox ? [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2] : [0, 0];

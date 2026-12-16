@@ -32,6 +32,9 @@ const label = String(arg("label", `gate-${new Date().toISOString().slice(0, 10)}
 const DIR = String(arg("dir", `${PRIVATE_DIR}/eval/replay`)).replace(/\/$/, "");
 if (!existsSync(`${DIR}/sites.json`)) { console.log(`No replay set at ${DIR}: check out pushpingeo/tobler-skills at worker/private (or set TOBLER_SKILLS_DIR), or pass --dir=.`); process.exit(1); }
 const OUT = `${DIR}/runs/${label}`;
+// --atlas=off: the gate with the atlas off except finding (invariant 15 phase 4). Any refused call fails the gate.
+const atlasOff = arg("atlas") === "off";
+const refusals = [];
 const all = JSON.parse(readFileSync(`${DIR}/sites.json`, "utf8")).sites;
 const pick = arg("sites") ? String(arg("sites")).split(",").map((s) => s.trim().toUpperCase()) : null;
 const sites = pick ? all.filter((s) => pick.includes(String(s.id).toUpperCase())) : all;
@@ -122,7 +125,9 @@ async function screenSite(site) {
   };
   // --atlas-log (invariant 15, phase 4's measure): every request a run makes to the atlas, by route, saved beside the
   // run as <site>.atlas.json. Measuring only: nothing is refused.
-  const alog = arg("atlas-log") ? atlasLog() : null;
+  // --atlas=off (phase 4, the gate with the atlas off): the same log, and the atlas answers finding only (search,
+  // lookup, a layer's record); anything else, and any atlas address but a pin, is refused, and the gate fails on it.
+  const alog = arg("atlas-log") || atlasOff ? atlasLog({ off: atlasOff }) : null;
   let restoreFetch = null;
   if (alog) { host.atlas = alog.wrapAtlas(host.atlas); const f = globalThis.fetch; globalThis.fetch = alog.wrapFetch(f); restoreFetch = () => { globalThis.fetch = f; }; }
   createCore({
@@ -134,7 +139,11 @@ async function screenSite(site) {
   let head;
   try { head = await host.screening.screen(site.inputs, place); } finally { restoreFetch?.(); }
   const ms = Date.now() - t0;
-  if (alog) writeFileSync(`${OUT}/${site.id}.atlas.json`, JSON.stringify({ summary: alog.summarise(), entries: alog.entries }, null, 1));
+  if (alog) {
+    const summary = alog.summarise();
+    writeFileSync(`${OUT}/${site.id}.atlas.json`, JSON.stringify({ off: atlasOff, summary, entries: alog.entries }, null, 1));
+    if (summary.refused) refusals.push(`${site.id}: ${summary.refused} (${Object.entries(summary.by_route).filter(([, v]) => v.refused).map(([k, v]) => `${v.refused} × ${k}`).join("; ")})`);
+  }
   const r = record.tobler_run;
   // The same compact screen result the page logs (js/workspace.js), so the digest's checks read it unchanged.
   events.unshift({ tool: "screen_site", input: site.inputs, ms, output: head });
@@ -191,7 +200,25 @@ const regressed = regressions(scores, before);
 const trust = trustChecks(sessions);
 const report = gateReport(scores, { label: `${label}${before ? ` (against ${latest.label})` : " (first run: sets the baseline)"}${reportOnly ? ", report only: never fails" : ""}`, trust, regressed, failed });
 writeFileSync(`${OUT}/scores.json`, JSON.stringify(scores, null, 1));
-writeFileSync(`${OUT}/report.md`, report);
+// The atlas off (phase 4): every refused call, and every check line whose answer or reader moved against the last run.
+let atlasPart = "";
+if (atlasOff && !scoreOnly) {
+  const moved = [];
+  const key = (c) => c.query || `${c.check}|${c.dataset}`;
+  for (const s of scores) {
+    const old = before && existsSync(`${DIR}/runs/${latest.label}/${s.id}.json`) ? json(`${DIR}/runs/${latest.label}/${s.id}.json`).record.tobler_run.checked : null;
+    if (!old) continue;
+    const was = new Map(old.map((c) => [key(c), c]));
+    for (const c of json(`${OUT}/${s.id}.json`).record.tobler_run.checked) {
+      const o = was.get(key(c));
+      if (!o) continue;
+      if (o.result !== c.result || String(o.count ?? "") !== String(c.count ?? "")) moved.push(`${s.id} ${c.check}, ${c.dataset}: ${o.result}${o.count != null ? ` ${o.count}` : ""} → ${c.result}${c.count != null ? ` ${c.count}` : ""}${c.why ? ` (${String(c.why).slice(0, 120)})` : ""}`);
+    }
+  }
+  atlasPart = `\n## The atlas off except finding (invariant 15, phase 4)\n\n**Refused calls:** ${refusals.length ? refusals.join("; ") : "none"}.\n\n` +
+    `**Check lines whose answer moved against ${before ? latest.label : "(no earlier run)"}:** ${moved.length ? `${moved.length}\n\n${moved.map((m) => `- ${m}`).join("\n")}` : "none"}.\n`;
+}
+writeFileSync(`${OUT}/report.md`, report + atlasPart);
 // The judgement score (29 Nov): what the analyst's one call did with the checks. Reported beside the gate; it never fails it.
 try {
   const judged = scores.map((s) => judgeSite(s.id, json(`${OUT}/${s.id}.json`).record, s.rows));
@@ -200,8 +227,8 @@ try {
 } catch (e) { console.log(`Judgement score not written: ${e.message}`); }
 // A complete run becomes the baseline for the next; a partial or failed one doesn't.
 if (!failed.length && !pick && !offline) writeFileSync(latestPath, JSON.stringify({ label, at: new Date().toISOString(), model }, null, 1) + "\n");
-console.log(`\n${report}`);
+console.log(`\n${report}${atlasPart}`);
 if (!scoreOnly) console.log(`Tokens: ${spend.input} in, ${spend.output} out`);
 // The gate fails on a regression, a site that didn't run, or a must fact with a check not surfaced (the threshold), so
 // the Action shows red.
-process.exitCode = !reportOnly && (regressed.length || failed.length || belowThreshold(scores).length) ? 1 : 0;
+process.exitCode = !reportOnly && (regressed.length || failed.length || belowThreshold(scores).length || refusals.length) ? 1 : 0;

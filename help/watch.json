@@ -33,7 +33,7 @@
     },
     "method.html": {
       "sources": {
-        "test/invariants.test.mjs": "aa5ea32698ea",
+        "test/invariants.test.mjs": "9988fa58f365",
         "js/run/trace.js#traceResult": "9c65c4673653",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
@@ -46,7 +46,8 @@
         "catalogue/config/nl.json#practice": "4f53cda18c2b",
         "catalogue/config/au.json#practice": "85e00d4f0127",
         "catalogue/config/us.json#practice": "493f3c39ec0e",
-        "js/countryconfig.js#experimentalLine": "3111cf1eae18"
+        "js/countryconfig.js#experimentalLine": "3111cf1eae18",
+        "catalogue/readers.json#fallback": "30a0924a3360"
       },
       "reviewed": "2026-12-16"
     },
