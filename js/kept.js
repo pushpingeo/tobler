@@ -13,18 +13,29 @@ const ATLAS_HOSTS = /^https:\/\/([^/]*\.)?(pushpingeo\.github\.io\/ai-living-wor
 // What to keep from a get_dataset answer. taken: the date (YYYY-MM-DD) the record was read.
 export function keepOf(d, taken) {
   if (!d || !d.id) return null;
-  const svc = serviceOf(d);
-  // The endpoint serviceOf chose, for the details only it carries (fields, the filter, completeness).
-  const ep = svc ? (d.endpoints || []).find((e) => e.protocol === svc.protocol && e.url === svc.url) : null;
+  // A map service read through GetFeatureInfo (the atlas's "api" endpoint with feature_info: England's surface water,
+  // 9 Dec) has no feature endpoint serviceOf would choose, but Tobler's reader opens it (phase 2), so it's kept too.
+  const fiEp = (d.endpoints || []).find((e) => e.protocol === "api" && e.details?.feature_info?.layer);
+  const svc = serviceOf(d) || (fiEp ? { protocol: "wms-feature-info", url: String(fiEp.url).split("#")[0], layer: fiEp.details.feature_info.layer } : null);
+  // The endpoint chosen, for the details only it carries (fields, the filter, completeness).
+  const ep = svc ? (svc.protocol === "wms-feature-info" ? fiEp : (d.endpoints || []).find((e) => e.protocol === svc.protocol && e.url === svc.url)) : null;
   const det = ep?.details || {};
+  // What Tobler's own reader needs beyond the address (invariant 15, phase 2): a WFS's JSON output format (the first
+  // the server lists, as the atlas picks it; none means GML only, which the reader doesn't read), and GetFeatureInfo's
+  // settings (degrees a pixel, the largest image, the properties it answers with).
+  const wfsFormat = svc?.protocol === "wfs" ? (det.output_formats || []).find((x) => /json/i.test(x)) || null : undefined;
+  const fi = svc?.protocol === "wms-feature-info" ? det.feature_info : null;
   const fields = Object.fromEntries([["name", det.name_field], ["code", det.code_field], ["class", det.class_field], ["date", det.date_field]].filter(([, v]) => v));
   if (Array.isArray(det.class_values) && det.class_values.length) fields.class_values = det.class_values;
   const opt = (k, v) => (v == null || v === "" ? {} : { [k]: v });
   // The publisher's layer: a WFS type name, or an ArcGIS layer number where the address doesn't end in one. The
   // atlas's own endpoint names ("slug:0") aren't the publisher's and aren't kept.
-  const layer = svc ? (svc.protocol === "wfs" ? svc.layer || "" : /^\d+$/.test(String(svc.layer ?? "")) ? String(svc.layer) : "") : "";
+  const layer = svc ? (svc.protocol === "wfs" || svc.protocol === "wms-feature-info" ? svc.layer || "" : /^\d+$/.test(String(svc.layer ?? "")) ? String(svc.layer) : "") : "";
   return {
-    ...(svc ? { service: { protocol: svc.protocol, url: svc.url, layer, ...opt("query", det.query), ...(ATLAS_HOSTS.test(svc.url) ? { atlas_copy: true } : {}) } } : { service: null }),
+    ...(svc ? { service: { protocol: svc.protocol, url: svc.url, layer, ...opt("query", det.query),
+      ...(wfsFormat !== undefined ? { format: wfsFormat } : {}),
+      ...(fi ? { feature_info: Object.fromEntries(["deg_per_px", "max_px", "properties"].filter((k) => fi[k] != null).map((k) => [k, fi[k]])) } : {}),
+      ...(ATLAS_HOSTS.test(svc.url) ? { atlas_copy: true } : {}) } } : { service: null }),
     title: d.title || "",
     publisher: d.publisher || "",
     licence: d.licence ?? null,
