@@ -49,7 +49,16 @@ main (`e86b1c0`); the plan still listed it as open.
   before checks had states. The gap line for AHIMS was already there. Not a rule for one case: the same holds for any
   check (a "Listed buildings" flag whose evidence is something else, with listed buildings none). help/flags.html and
   help/method.html say so. Tests: `test/relevance.test.mjs` (F98 case and its guards), `npm test` 116 of 116,
-  browser-run-card 250 passed, browser-fixtures 47 of 47. Gate on the branch: see the merge note below.
+  browser-run-card 250 passed, browser-fixtures 47 of 47. Gate on the branch (`f98-flag-names-2026-12-16`): 65 of 65,
+  no regressions; the rule didn't fire on any UK gate site (no flag there is named after a check that found nothing).
+  On main 16 Dec ~20:15 (`34aec67`, on the preview).
+- **The first nightly run** (by hand, 49880231289, 35 minutes): 40 of 42 checks passed; browser-voice and voice-speed
+  failed because their stand-in (kokoro-onnx's export) no longer matches `js/voicefiles.js`, which the page has checked
+  since phase 3's first part. Both workflows now fetch Tobler's real files with `scripts/voice-copy.mjs` (as
+  `assets-setup.yml` does). Re-run on the voice pair (49888005421): voice-speed 22 of 22; browser-voice 29 of 30, the
+  one miss "fresh desktop: it voices as it plays" (3 clips by 17 s of playback, where it wants 4): voicing speed on a
+  shared runner. The same check passes here (30 of 30, 2 cores, the same code), so it's timing, not a fault; it will
+  show in issue #2 until Rob says whether that check should only warn in the nightly run.
 
 ## 16 Dec 2026 (~18:30): invariant 15, phase 3, first part: the voice owned; pins declared; OSM release recorded; ODbL tables (Rob's yes, 17:37)
 
