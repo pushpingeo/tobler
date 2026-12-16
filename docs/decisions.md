@@ -46,6 +46,25 @@ Built (design: `claude/hosted-copies-pin-design-2026-12-16.md`):
   points from each copy's own snapshot, 1/5/20 km; OSM: current manifest against pinned release at 11 town centres,
   every kind). Here, without the atlas key: OSM 11 of 11 the same, element for element (1 km); the tile reader on all 14
   real snapshots, 120 boxes, every hash checked, under 0.5 s a read.
+- **The shadow on main** (`shadow-pins.yml` run 49900207731, `eval/shadow-pins/2026-12-16/`): hosted copies 119 of
+  120 boxes the same (feature for feature, vertices within 1 cm, same geodesy); the 120th failed on the atlas's side
+  (Pages 503), not Tobler's. The pinned read was faster in 11 of 14 copies (slowest 11 s against the atlas's 25 s).
+  OpenStreetMap: 15 boxes the same, 1 outside the copy on both sides, 1 where today's read timed out (pinned 7.5 s),
+  and 5 at 5 km where both sides were capped at the same count with no tag or geometry difference but a different
+  sample. **Not the pin:** two reads of the current manifest back to back differ the same way (Cardiff 5 km: 197
+  buildings), because which features fill a capped group depends on the order groups finish in (a feature in two groups
+  is kept once). Lesson 4 already says a capped answer is a sample; the shadow now names these "both capped samples".
+  Worth a low fault: the sample could be made stable (sort before capping) without changing a count.
+- **The gate with pins on** (branch `phase3-pins-on`, tobler-skills `gate-phase3-pins-2026-12-16`): 64 of 64 must
+  facts; one regression, R6's homes "not checked": the whole OSM read timed out at 45 s on the runner (previous gate:
+  21 s) and Overpass was down. Timed here on R6's own site, alternating three times each way: current 2.5 to 3.2 s,
+  pinned 2.8 to 3.0 s, identical answers. Re-run R6 alone (`gate-phase3-pins-2026-12-16-r6`): no regressions, every OSM
+  count as before the pins, 18 s. So: no answer changed with pins on.
+- **Not done:** an MCP engine test with the atlas refused (the Node tests read with no atlas, but not through the
+  engine); the switch itself; the help page (method.html still says the hosted copies go through the atlas, true
+  while off). **MCP deploy failed** for this push and a hand retry: Docker Hub refused the runner's pull of
+  `node:22-slim` (401, then 429 "too many failed login attempts"), before any of Tobler's code. The MCP serves its
+  previous image (171af72); harmless while pins are off. Not retried further.
 - **Checks:** `test/tilesread.test.mjs` (recorded scot-green-belt snapshot; the atlas's filter as reference; tampered
   index and tile; pins on and off), `test/osmpin.test.mjs`, `test/pins.test.mjs` (pins complete; ages from
   `oldest_folder`), web tests, `scripts/browser-pins.mjs` (Chromium, desktop and phone, the atlas's services refused).
