@@ -1,0 +1,54 @@
+name: Assets bucket setup
+# Invariant 15, phase 3 (Rob's yes, 16 Dec 17:37: Tobler owns the briefing's voice). Creates the R2 bucket
+# `tobler-assets` (no public address and no lifecycle rule: tobler-web reads it through its TOBLER_ASSETS binding) and
+# copies the voice into it: each file from Hugging Face at the revision in js/voicefiles.js, checked against its size
+# and SHA-256 there before anything is uploaded, then read back from the bucket and checked again.
+# By hand only. Safe to run again: an existing bucket is left as it is, and the same bytes are written over themselves.
+# About 93 MB stored: about two cents a year at R2's list price.
+on:
+  workflow_dispatch:
+concurrency: assets-setup
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
+      CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+      BUCKET: tobler-assets
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: web
+      - name: Download and check the voice (stops here if any file differs)
+        run: node scripts/voice-copy.mjs /tmp/v
+      - name: The bucket
+        working-directory: web
+        run: |
+          if npx wrangler r2 bucket info "$BUCKET" >/dev/null 2>&1; then echo "$BUCKET exists"; else npx wrangler r2 bucket create "$BUCKET"; fi
+      - name: Upload
+        working-directory: web
+        run: |
+          set -euo pipefail
+          FOLDER=$(node --input-type=module -e 'import { VOICE } from "../js/voicefiles.js"; console.log(VOICE.folder)')
+          cd /tmp/v
+          find . -type f | sed 's|^\./||' | sort | while read -r f; do
+            case "$f" in *.json) ct=application/json ;; *) ct=application/octet-stream ;; esac
+            cc="public, max-age=31536000, immutable"; [ "$f" = manifest.json ] && cc="no-cache"
+            npx --prefix "$GITHUB_WORKSPACE/web" wrangler r2 object put "$BUCKET/voice/$FOLDER/$f" --file "$f" --remote --content-type "$ct" --cache-control "$cc"
+          done
+      - name: Read back and check
+        working-directory: web
+        run: |
+          set -euo pipefail
+          FOLDER=$(node --input-type=module -e 'import { VOICE } from "../js/voicefiles.js"; console.log(VOICE.folder)')
+          PATHS=$(node --input-type=module -e 'import { VOICE } from "../js/voicefiles.js"; console.log(VOICE.files.map((f) => f.path).join(" "))')
+          mkdir -p /tmp/back
+          for f in $PATHS manifest.json; do
+            mkdir -p "/tmp/back/$(dirname "$f")"
+            npx wrangler r2 object get "$BUCKET/voice/$FOLDER/$f" --remote --file "/tmp/back/$f"
+          done
+          node ../scripts/voice-copy.mjs --check /tmp/back
+          npx wrangler r2 bucket info "$BUCKET"
