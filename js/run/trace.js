@@ -149,7 +149,9 @@ export function checkedFrom(tool, input, out) {
       ...(out.outline_detail && !out.not_checked ? { outline_detail: out.outline_detail } : {}),
       // How many features the service sent for the box, before any filter or reach (F101, 14 Dec): without it a
       // "none" can't be told apart afterwards from a service that sent nothing at all.
-      ...(!out.not_checked && out.returned_by_service != null ? { returned_by_service: out.returned_by_service } : {}) };
+      ...(!out.not_checked && out.returned_by_service != null ? { returned_by_service: out.returned_by_service } : {}),
+      // Who read it (invariant 15, phase 2): the publisher's service, the atlas, or the atlas after the publisher failed.
+      ...(!out.not_checked && out.read_by ? { read_by: out.read_by } : {}) };
   }
   if (tool === "find_features_near") {
     if (!out) return null;

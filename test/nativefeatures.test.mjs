@@ -232,4 +232,55 @@ await test("a layer looked up while it's being found is taken, so the one brough
   assert.equal((await keptRecordFor(h2, "x")).taken, "file");
 });
 
+
+await test("invariant 15, phase 2: Tobler's own reader gives the same features as the atlas route, says who read it, and falls back", async () => {
+  const he = json("test/fixtures/control-points/historic-england-listed.json").points;
+  const at = he[0].service_wgs84;
+  const args = { id: "he", bbox: [at[0] - 0.2, at[1] - 0.2, at[0] + 0.2, at[1] + 0.2], limit: 100 };
+  const kept = { he: { service: { protocol: "arcgis-featureserver", url: "https://services.arcgis.com/x/FeatureServer/0", layer: "" }, stored_crs: 27700, taken: "2026-12-16" },
+    copy: { service: { protocol: "geojson", url: "https://pushpingeo.github.io/ai-living-world-atlas/data/f/x/index.json", layer: "", atlas_copy: true }, taken: "2026-12-16" } };
+  const esri = { spatialReference: { wkid: 27700, latestWkid: 27700 }, features: he.map((p) => ({ attributes: {}, geometry: { x: p.geometry_27700[0], y: p.geometry_27700[1] } })) };
+  const asked = [];
+  const publisherFetch = async (url) => { asked.push(url); const body = url.includes("?f=json") ? { sourceSpatialReference: { wkid: 27700, latestWkid: 27700 } } : esri;
+    return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body }; };
+  const atlas = atlasOf({ native: () => he.map((p) => pt(p.geometry_27700)), wgs: () => [] });
+  const viaAtlas = await fetchLayer({ ...hostOf(), keptLayers: async () => kept }, atlas.call, args, { site: [at] });
+  assert.equal(viaAtlas.read_by, "atlas", "the default (catalogue/readers.json default atlas, or none): the atlas, as before");
+  const n0 = atlas.calls.length;
+  const own = await fetchLayer({ ...hostOf(), keptLayers: async () => kept, readerMode: "publisher", publisherFetch }, atlas.call, args, { site: [at] });
+  assert.equal(atlas.calls.length, n0, "the publisher's own service, the atlas not asked");
+  assert.equal(own.read_by, "publisher");
+  assert.ok(asked.some((u) => /outSR=27700&f=json&maxAllowableOffset=/.test(u)), "natively, with the tolerance in the stored CRS's units");
+  assert.equal(own.geodesy.status, viaAtlas.geodesy.status);
+  assert.deepEqual(own.features.map((f) => f.geometry.coordinates), viaAtlas.features.map((f) => f.geometry.coordinates), "the same positions by either route");
+  // The publisher fails: asked once through the atlas, and the record says why (Rob, 16 Dec: until phase 4).
+  const down = async () => { throw new Error("ECONNRESET"); };
+  const fell = await fetchLayer({ ...hostOf(), keptLayers: async () => kept, readerMode: "publisher", publisherFetch: down, readerFallback: "atlas" }, atlas.call, args, { site: [at] });
+  assert.match(fell.read_by, /^atlas \(the publisher didn't answer: arcgis-featureserver: ECONNRESET\)$/);
+  assert.equal(fell.features.length, viaAtlas.features.length);
+  await assert.rejects(fetchLayer({ ...hostOf(), keptLayers: async () => kept, readerMode: "publisher", publisherFetch: down, readerFallback: null }, atlas.call, args, { site: [at] }), /ECONNRESET/, "no fallback: not checked, said why");
+  // The atlas's own hosted copy stays on the atlas route until phase 3.
+  const c = await fetchLayer({ ...hostOf(), keptLayers: async () => kept, readerMode: "publisher", publisherFetch: down }, atlas.call, { ...args, id: "copy" }, { site: [at] });
+  assert.equal(c.read_by, "atlas");
+});
+
+await test("invariant 15, phase 2: a WFS that reads every box in its own grid gets one there, grown by the rule's margin", async () => {
+  const { routeFor } = await import("../js/nativefeatures.js");
+  const readers = json("catalogue/readers.json");
+  const kept = { d: { service: { protocol: "wfs", url: "https://maps.derby.gov.uk/wfs/wfs.exe", layer: "ns:Sites", format: "application/json" }, stored_crs: 27700, taken: "2026-12-16" } };
+  const host = { ...hostOf(), keptLayers: async () => kept, readers: { ...readers, default: "publisher" } };
+  const r = await routeFor(host, "d");
+  assert.equal(r.by, "publisher"); assert.equal(r.rule.box_crs, "stored"); assert.equal(r.fallback, true);
+  const asked = [];
+  const body = { type: "FeatureCollection", features: [pt([435500, 336500], { n: "a" })] };
+  const publisherFetch = async (url) => { asked.push(url); return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body }; };
+  const out = await fetchLayer({ ...host, publisherFetch }, async () => { throw new Error("atlas not asked"); }, { id: "d", bbox: [-1.5, 52.94, -1.47, 52.96], limit: 100 }, { site: [[-1.485, 52.95]] });
+  const m1 = asked[0].match(/bbox=([\d.]+),([\d.]+),([\d.]+),([\d.]+),urn:ogc:def:crs:EPSG::27700$/);
+  assert.ok(m1, asked[0]);
+  const [x0, y0, x1, y1] = m1.slice(1).map(Number);
+  assert.ok(x1 - x0 > 2000 + 1900 && x1 - x0 < 2000 + 2200, `about 2 km wide plus 2 km of margin: ${x1 - x0}`);
+  assert.ok(y1 - y0 > 2000 + 2100 && y1 - y0 < 2000 + 2400, `about 2.2 km tall plus 2 km of margin: ${y1 - y0}`);
+  assert.equal(out.read_by, "publisher"); assert.equal(out.geodesy.status, STATUS.tobler); assert.equal(out.features.length, 1);
+});
+
 console.log(`${passed} native features tests passed`);

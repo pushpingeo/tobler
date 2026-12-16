@@ -24,6 +24,7 @@ export const CORE_FILES = {
   readableCrs: "catalogue/readable-crs.json",
   irz: "catalogue/sssi_irz_codes.json",
   assets: "catalogue/assets.json",
+  readers: "catalogue/readers.json",
   industries: "catalogue/industries/index.json",
 };
 // What Tobler keeps for each layer it binds (invariant 15, phase 1): loaded when a run first reads a layer, not at
@@ -99,10 +100,12 @@ export function createCore({ data, host, callClaude, model = "", onRun, onEvent,
     grids: { get: () => data.grids || null, configurable: true, enumerable: true },
     readableCrs: { get: () => data.readableCrs || null, configurable: true, enumerable: true },
     irz: { get: () => data.irz || null, configurable: true, enumerable: true },
+    // Who reads a kept layer's features (invariant 15, phase 2): catalogue/readers.json; missing, the atlas as before.
+    readers: { get: () => data.readers || null, configurable: true, enumerable: true },
   });
   host.profile = () => data.profile || null;
   host.keptLayers = host.keptLayers || (() => (data.keptLoad ? data.keptLoad() : Promise.resolve(null)));
-  host.config = screenConfigSource(() => ({ checks: data.checks, assets: data.assets, profile: data.profile, files: data.config || null }), SCREEN_RULES);
+  host.config = screenConfigSource(() => ({ checks: data.checks, assets: data.assets, profile: data.profile, files: data.config || null, readers: data.readers || null }), SCREEN_RULES);
   host.skillText = host.skillText || ((name) => skillMethod(data.skills?.[name]));
   host.screening = createScreening({
     host, callClaude, model, ...(onRun ? { onRun } : {}), ...(onEvent ? { onEvent } : {}), ...(now ? { now } : {}),

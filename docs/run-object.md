@@ -80,4 +80,9 @@ The record's `layers` (invariant 15, phase 1): for every atlas id the run read (
 the boundaries), the kept record's `service`, `stored_crs`, `attribution`, `catalogue_page` and `taken`, from
 `catalogue/kept.json` or a record taken when the layer was brought in (`layersTable`). It travels in the share link; the
 report's attributions and the data pack's services read it, and ask the atlas only for a run without it.
+Since phase 2 (16 Dec) each entry also has `read_by`: who read the layer's features this run, from the layer answers
+(`readByOf`): `"publisher"` (Tobler's own reader, `js/publisherread.js`), `"atlas"`, or `"atlas (the publisher didn't
+answer: …)"`; a layer read in parts that went different ways says both ("…; close in, …"). Each `checked` row from
+`get_data` carries the same `read_by`, and both travel in the share link. Which route is taken is
+`catalogue/readers.json`'s, named in the screen config's version.
 `interimRecord` settles a copy of the run with no judgement, for the page's early draw.

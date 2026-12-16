@@ -690,7 +690,7 @@ export async function fetchLayers(run) {
       const touchKm = (c) => { const m = od.near_simplified_m != null && c.distance_km <= (od.near_km ?? 0) ? od.near_simplified_m : od.simplified_m; return m > 0 ? round(TOUCH_KM + m / 1000, 3) : null; };
       layerAnswers.set(l.key, withCompleteness({ query, features: got.map((c) => ({ cid: c.id, ...(evidenceKey(c) ? { part: evidenceKey(c) } : {}), name: c.name, ...(c.unnamed || label ? { unnamed: true } : {}), ...(touchKm(c) ? { touch_km: touchKm(c) } : {}), distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
         meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: raw.capped || false, ...(raw.partly_checked ? { partial: raw.partly_checked } : {}), returned: raw.returned_by_service, ...(raw.capped && raw.fetch_limit && !raw.wide_failed ? { limit: raw.fetch_limit } : {}), ...((raw.capped || raw.wide_failed) && raw.complete_within_km != null ? { complete_within_km: raw.complete_within_km } : {}), ...(raw.wide_failed ? { wide_failed: raw.wide_failed } : {}), fetched_km: raw.within_km,
-          ...(raw.no_data_areas?.length ? { no_data: raw.no_data_areas } : {}), ...(raw.geodesy ? { geodesy: raw.geodesy } : {}) } }));
+          ...(raw.no_data_areas?.length ? { no_data: raw.no_data_areas } : {}), ...(raw.geodesy ? { geodesy: raw.geodesy } : {}), ...(raw.read_by ? { read_by: raw.read_by } : {}) } }));
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });
       layerAnswers.set(l.key, { not_checked: String(e.message || e), query });
@@ -918,11 +918,22 @@ export async function judge(run) {
 // The run's layers table (invariant 15, phase 1): for each atlas id the run read, the parts of its kept record an
 // output needs to reach the layer again. A layer with no kept record is left out, and the outputs say so.
 const LAYER_KEYS = ["service", "stored_crs", "attribution", "catalogue_page", "taken"];
-export async function layersTable(host, ids) {
+// readBy: atlas id → who read it this run (invariant 15, phase 2), from the layer answers.
+export async function layersTable(host, ids, readBy = new Map()) {
   const out = {};
   for (const id of [...new Set(ids.filter(Boolean))].sort()) {
     const k = await keptRecordFor(host, id);
-    if (k) out[id] = Object.fromEntries(LAYER_KEYS.filter((x) => k[x] != null).map((x) => [x, k[x]]));
+    if (k) out[id] = { ...Object.fromEntries(LAYER_KEYS.filter((x) => k[x] != null).map((x) => [x, k[x]])), ...(readBy.get(id) ? { read_by: readBy.get(id) } : {}) };
+  }
+  return out;
+}
+// Who read each atlas layer in a run: the layer answers' read_by, by the source's atlas id (one layer can serve several
+// checks; a fetch read in parts says so in its own words).
+export function readByOf(run) {
+  const out = new Map();
+  for (const l of run.layers || []) {
+    const id = l.source?.atlas_id, rb = run.layerAnswers?.get(l.key)?.meta?.read_by;
+    if (id && rb && !out.has(id)) out.set(id, rb);
   }
   return out;
 }
@@ -946,7 +957,7 @@ export async function settleRecord(run) {
     parsed.summary = reword(parsed.summary);
   }
   const siteFeature = { type: "Feature", geometry: fp.feature.geometry, properties: { role: "site", name: site.name, run: runId } };
-  const layersRead = await layersTable(host, [...checkResults.flatMap((c) => [c.source, ...(c.sources || [])]).map((x) => x?.atlas_id), ...brought.map((b) => b.atlas_id), ...(run.atlasIdsRead || [])]);
+  const layersRead = await layersTable(host, [...checkResults.flatMap((c) => [c.source, ...(c.sources || [])]).map((x) => x?.atlas_id), ...brought.map((b) => b.atlas_id), ...(run.atlasIdsRead || [])], readByOf(run));
   // The record's kind-specific fields (its kind, a study's groups, a budget, the decision, the order): the workflow's.
   const own = wf.settle(run, { checkResults, parsed, flags, budgetOut });
   const presentation_crs = await presentationP;

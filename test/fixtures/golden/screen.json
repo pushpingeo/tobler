@@ -284,348 +284,6 @@
     "query": "q:boundaries:9760b5061ea298eb"
    },
    {
-    "query": "q:2764f9d94e700980|",
-    "evidence": "biodiversity",
-    "dataset": "Natura 2000: Habitats Directive Sites (pSCI, SCI or SAC)",
-    "publisher": "European Environment Agency",
-    "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 0,
-    "check": "bio.sac"
-   },
-   {
-    "query": "q:68cb5df76ffaecad|",
-    "evidence": "biodiversity",
-    "dataset": "Natura 2000: Birds Directive Sites (SPA)",
-    "publisher": "European Environment Agency",
-    "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 0,
-    "check": "bio.spa"
-   },
-   {
-    "query": "q:26326b863be227ce|",
-    "evidence": "biodiversity",
-    "dataset": "Nationally designated areas (CDDA)",
-    "publisher": "European Environment Agency",
-    "licence": "© European Environment Agency (EEA reuse policy: attribution)",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 103
-    },
-    "returned_by_service": 0,
-    "check": "bio.national-sites"
-   },
-   {
-    "query": "q:154dfce48e32f9ee|",
-    "evidence": "biodiversity",
-    "dataset": "World Database on Protected Areas (European seas and coasts, via EMODnet)",
-    "publisher": "EMODnet Human Activities (data: UNEP-WCMC and IUCN)",
-    "licence": "WDPA terms: no commercial use without a licence from UNEP-WCMC (data via EMODnet, CC-BY 4.0)",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "features",
-    "count": 1,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 1,
-    "check": "bio.marine-protected"
-   },
-   {
-    "query": "q:f89a739e0de5befe|",
-    "evidence": "biodiversity",
-    "dataset": "IUCN Important Marine Mammal Areas",
-    "publisher": "UN Environment Programme World Conservation Monitoring Centre",
-    "licence": "IUCN Joint SSC/WCPA Marine Mammal Protected Areas Task Force: check terms before commercial use",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 0,
-    "check": "bio.marine-mammal-areas"
-   },
-   {
-    "query": "q:751ddc65885f897d|",
-    "evidence": "material-assets",
-    "dataset": "Special Areas under MARPOL",
-    "publisher": "UN Environment Programme World Conservation Monitoring Centre (data: IMO)",
-    "licence": "International Maritime Organization: check terms before commercial use",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "features",
-    "count": 1,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 21
-    },
-    "returned_by_service": 1,
-    "check": "material.marpol-special-areas"
-   },
-   {
-    "query": "q:a38e968b2ce8d36a|",
-    "evidence": "material-assets",
-    "dataset": "Offshore Installations (EMODnet Human Activities)",
-    "publisher": "EMODnet Human Activities",
-    "licence": "Creative Commons Attribution 4.0",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 103
-    },
-    "returned_by_service": 0,
-    "check": "material.offshore-installations"
-   },
-   {
-    "query": "q:f70f5adfc354d387|",
-    "evidence": "material-assets",
-    "dataset": "Wind Farms (Polygons) (EMODnet Human Activities)",
-    "publisher": "EMODnet Human Activities",
-    "licence": "Creative Commons Attribution 4.0",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 0,
-    "check": "material.offshore-wind-farms"
-   },
-   {
-    "query": "q:6f36ead7970b8386|",
-    "evidence": "material-assets",
-    "dataset": "Telecommunication Cables - UK (EMODnet Human Activities, from NSTA)",
-    "publisher": "EMODnet Human Activities",
-    "licence": "Creative Commons Attribution 4.0",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 62
-    },
-    "returned_by_service": 0,
-    "check": "material.cables"
-   },
-   {
-    "query": "q:4e485998501cde5f|Property_Description",
-    "evidence": "material-assets",
-    "dataset": "Offshore Wind (Crown Estate Scotland)",
-    "publisher": "Crown Estate Scotland",
-    "licence": "Open Government Licence",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 0,
-    "check": "material.wind-leases"
-   },
-   {
-    "query": "q:16a401bb82d4d010|Lease_Description",
-    "evidence": "material-assets",
-    "dataset": "Cables (Crown Estate Scotland)",
-    "publisher": "Crown Estate Scotland",
-    "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 62
-    },
-    "returned_by_service": 0,
-    "check": "material.cables"
-   },
-   {
-    "query": "q:7d382e1686a08bff|NAME",
-    "evidence": "biodiversity",
-    "dataset": "Special Areas of Conservation (SAC), Scotland (NatureScot)",
-    "publisher": "NatureScot",
-    "licence": "Open Government Licence v3.0",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "features",
-    "count": 1,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 1,
-    "check": "bio.sac"
-   },
-   {
-    "query": "q:b10cb9d7a2892f7f|NAME",
-    "evidence": "biodiversity",
-    "dataset": "Special Protection Areas (SPA), Scotland (NatureScot)",
-    "publisher": "NatureScot",
-    "licence": "Open Government Licence v3.0",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 0,
-    "check": "bio.spa"
-   },
-   {
-    "query": "q:b2f1c178d39c0d0e|NAME",
-    "evidence": "biodiversity",
-    "dataset": "Ramsar sites (wetlands of international importance), Scotland (NatureScot)",
-    "publisher": "NatureScot",
-    "licence": "Open Government Licence v3.0",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 0,
-    "check": "bio.ramsar"
-   },
-   {
-    "query": "q:c6e90f0435ff9097|NAME",
-    "evidence": "biodiversity",
-    "dataset": "Sites of Special Scientific Interest (SSSI), Scotland (NatureScot)",
-    "publisher": "NatureScot",
-    "licence": "Open Government Licence v3.0",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 103
-    },
-    "returned_by_service": 0,
-    "check": "bio.national-sites"
-   },
-   {
-    "query": "q:f682edebaabd1b8b|NAME",
-    "evidence": "biodiversity",
-    "dataset": "Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland (NatureScot)",
-    "publisher": "NatureScot",
-    "licence": "Open Government Licence v3.0",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 0,
-    "check": "bio.marine-protected"
-   },
-   {
-    "query": "q:0b6ff37a18b1aab2|name",
-    "evidence": "hazards",
-    "dataset": "Active Faults (GEM Global Active Faults Database)",
-    "publisher": "Global Earthquake Model Foundation",
-    "licence": "Creative Commons Attribution 4.0 International",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 0,
-    "check": "hazards.active-faults"
-   },
-   {
-    "query": "q:d769096b70ee72bb|Lead_App",
-    "evidence": "material-assets",
-    "dataset": "ScotWind Offers (Crown Estate Scotland)",
-    "publisher": "Crown Estate Scotland",
-    "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 0,
-    "check": "material.wind-leases"
-   },
-   {
-    "query": "q:2b0ba4d2646c0a50|Lead_App",
-    "evidence": "material-assets",
-    "dataset": "INTOG Application Areas (Crown Estate Scotland)",
-    "publisher": "Crown Estate Scotland",
-    "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 227
-    },
-    "returned_by_service": 0,
-    "check": "material.wind-leases"
-   },
-   {
     "evidence": "water depth",
     "dataset": "DEM Global Mosaic (bathymetry and topography)",
     "publisher": "NOAA National Centers for Environmental Information (NCEI)",
@@ -648,6 +306,367 @@
     "query": "q:sea:traffic"
    },
    {
+    "query": "q:2764f9d94e700980|",
+    "evidence": "biodiversity",
+    "dataset": "Natura 2000: Habitats Directive Sites (pSCI, SCI or SAC)",
+    "publisher": "European Environment Agency",
+    "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "bio.sac"
+   },
+   {
+    "query": "q:68cb5df76ffaecad|",
+    "evidence": "biodiversity",
+    "dataset": "Natura 2000: Birds Directive Sites (SPA)",
+    "publisher": "European Environment Agency",
+    "licence": "© EEA, Copenhagen, 2021 (EEA reuse policy: attribution)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "bio.spa"
+   },
+   {
+    "query": "q:26326b863be227ce|",
+    "evidence": "biodiversity",
+    "dataset": "Nationally designated areas (CDDA)",
+    "publisher": "European Environment Agency",
+    "licence": "© European Environment Agency (EEA reuse policy: attribution)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 103
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "bio.national-sites"
+   },
+   {
+    "query": "q:154dfce48e32f9ee|",
+    "evidence": "biodiversity",
+    "dataset": "World Database on Protected Areas (European seas and coasts, via EMODnet)",
+    "publisher": "EMODnet Human Activities (data: UNEP-WCMC and IUCN)",
+    "licence": "WDPA terms: no commercial use without a licence from UNEP-WCMC (data via EMODnet, CC-BY 4.0)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "features",
+    "count": 1,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 1,
+    "read_by": "atlas",
+    "check": "bio.marine-protected"
+   },
+   {
+    "query": "q:f89a739e0de5befe|",
+    "evidence": "biodiversity",
+    "dataset": "IUCN Important Marine Mammal Areas",
+    "publisher": "UN Environment Programme World Conservation Monitoring Centre",
+    "licence": "IUCN Joint SSC/WCPA Marine Mammal Protected Areas Task Force: check terms before commercial use",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "bio.marine-mammal-areas"
+   },
+   {
+    "query": "q:751ddc65885f897d|",
+    "evidence": "material-assets",
+    "dataset": "Special Areas under MARPOL",
+    "publisher": "UN Environment Programme World Conservation Monitoring Centre (data: IMO)",
+    "licence": "International Maritime Organization: check terms before commercial use",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "features",
+    "count": 1,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 21
+    },
+    "returned_by_service": 1,
+    "read_by": "atlas",
+    "check": "material.marpol-special-areas"
+   },
+   {
+    "query": "q:a38e968b2ce8d36a|",
+    "evidence": "material-assets",
+    "dataset": "Offshore Installations (EMODnet Human Activities)",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons Attribution 4.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 103
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "material.offshore-installations"
+   },
+   {
+    "query": "q:f70f5adfc354d387|",
+    "evidence": "material-assets",
+    "dataset": "Wind Farms (Polygons) (EMODnet Human Activities)",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons Attribution 4.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "material.offshore-wind-farms"
+   },
+   {
+    "query": "q:6f36ead7970b8386|",
+    "evidence": "material-assets",
+    "dataset": "Telecommunication Cables - UK (EMODnet Human Activities, from NSTA)",
+    "publisher": "EMODnet Human Activities",
+    "licence": "Creative Commons Attribution 4.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 62
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "material.cables"
+   },
+   {
+    "query": "q:4e485998501cde5f|Property_Description",
+    "evidence": "material-assets",
+    "dataset": "Offshore Wind (Crown Estate Scotland)",
+    "publisher": "Crown Estate Scotland",
+    "licence": "Open Government Licence",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "material.wind-leases"
+   },
+   {
+    "query": "q:16a401bb82d4d010|Lease_Description",
+    "evidence": "material-assets",
+    "dataset": "Cables (Crown Estate Scotland)",
+    "publisher": "Crown Estate Scotland",
+    "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 62
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "material.cables"
+   },
+   {
+    "query": "q:7d382e1686a08bff|NAME",
+    "evidence": "biodiversity",
+    "dataset": "Special Areas of Conservation (SAC), Scotland (NatureScot)",
+    "publisher": "NatureScot",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "features",
+    "count": 1,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 1,
+    "read_by": "atlas",
+    "check": "bio.sac"
+   },
+   {
+    "query": "q:b10cb9d7a2892f7f|NAME",
+    "evidence": "biodiversity",
+    "dataset": "Special Protection Areas (SPA), Scotland (NatureScot)",
+    "publisher": "NatureScot",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "bio.spa"
+   },
+   {
+    "query": "q:b2f1c178d39c0d0e|NAME",
+    "evidence": "biodiversity",
+    "dataset": "Ramsar sites (wetlands of international importance), Scotland (NatureScot)",
+    "publisher": "NatureScot",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "bio.ramsar"
+   },
+   {
+    "query": "q:c6e90f0435ff9097|NAME",
+    "evidence": "biodiversity",
+    "dataset": "Sites of Special Scientific Interest (SSSI), Scotland (NatureScot)",
+    "publisher": "NatureScot",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 103
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "bio.national-sites"
+   },
+   {
+    "query": "q:f682edebaabd1b8b|NAME",
+    "evidence": "biodiversity",
+    "dataset": "Nature Conservation Marine Protected Areas (NCMPA), inshore, Scotland (NatureScot)",
+    "publisher": "NatureScot",
+    "licence": "Open Government Licence v3.0",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "bio.marine-protected"
+   },
+   {
+    "query": "q:0b6ff37a18b1aab2|name",
+    "evidence": "hazards",
+    "dataset": "Active Faults (GEM Global Active Faults Database)",
+    "publisher": "Global Earthquake Model Foundation",
+    "licence": "Creative Commons Attribution 4.0 International",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "hazards.active-faults"
+   },
+   {
+    "query": "q:d769096b70ee72bb|Lead_App",
+    "evidence": "material-assets",
+    "dataset": "ScotWind Offers (Crown Estate Scotland)",
+    "publisher": "Crown Estate Scotland",
+    "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "material.wind-leases"
+   },
+   {
+    "query": "q:2b0ba4d2646c0a50|Lead_App",
+    "evidence": "material-assets",
+    "dataset": "INTOG Application Areas (Crown Estate Scotland)",
+    "publisher": "Crown Estate Scotland",
+    "licence": "Open Government Licence (Crown Estate Scotland Spatial Hub)",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 227
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "material.wind-leases"
+   },
+   {
     "query": "q:1d6371b702df0abc|SITE_NAME",
     "evidence": "biodiversity",
     "dataset": "UK offshore Marine Protected Areas (JNCC)",
@@ -663,6 +682,7 @@
      "simplified_m": 227
     },
     "returned_by_service": 2,
+    "read_by": "atlas",
     "check": "bio.sac"
    },
    {
@@ -685,6 +705,7 @@
      "near_features": 3
     },
     "returned_by_service": 3,
+    "read_by": "atlas",
     "check": "material.subsea-pipelines"
    },
    {
@@ -731,7 +752,8 @@
      "near_refetched": true,
      "near_features": 3
     },
-    "returned_by_service": 3
+    "returned_by_service": 3,
+    "read_by": "atlas"
    },
    {
     "query": "q:in:wreck",
@@ -752,7 +774,8 @@
      "near_refetched": true,
      "near_features": 2
     },
-    "returned_by_service": 2
+    "returned_by_service": 2,
+    "read_by": "atlas"
    }
   ],
   "data_gaps": [

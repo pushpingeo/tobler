@@ -269,6 +269,15 @@ await test("I15 one owner for fetched layers: no fetch_features call outside js/
   assert.deepEqual(hits, [], `fetch_features outside js/nativefeatures.js: ${hits.join(", ")}`);
 });
 
+await test("I15 one owner for fetched layers: only js/nativefeatures.js reads a publisher's service itself (invariant 15, phase 2, 16 Dec)", () => {
+  // Tobler's own reader (js/publisherread.js) is a second route inside fetchLayer, not a second door: a caller that
+  // imported it would keep a copy no one took to WGS 84 by Tobler's pipeline, and skip the record of who read it.
+  const code = (f) => read(f).replace(/\/\/.*$/gm, "");
+  const hits = files.filter((f) => /^(js|mcp)\/.*\.(m?js)$/.test(f) && !/\/test\//.test(f) && !["js/nativefeatures.js", "js/publisherread.js"].includes(f)
+    && /from\s+["'][./]*(js\/)?publisherread\.js["']|import\(\s*["'][./]*(js\/)?publisherread\.js["']\s*\)/.test(code(f)));
+  assert.deepEqual(hits, [], `js/publisherread.js imported outside js/nativefeatures.js: ${hits.join(", ")}`);
+});
+
 await test("I13 one owner for \"on the site\": only js/relation.js decides it, from a distance or a relation (F93, 14 Dec 2026)", () => {
   // How a feature sits against the site is js/relation.js's (isOnSite: on it; meetsSite: on it, along its edge or
   // touching it). Anywhere else, "distance 0" or a copy of the on-site relations answers the question again, and a

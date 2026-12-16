@@ -238,6 +238,7 @@
      "simplified_m": 1
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "hazards.coal-mining"
    },
    {
@@ -256,6 +257,7 @@
      "simplified_m": 1
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "community.radon"
    },
    {
@@ -274,6 +276,7 @@
      "simplified_m": 1
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "water.flood-zones"
    },
    {
@@ -292,6 +295,7 @@
      "simplified_m": 1
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "water.surface-water"
    },
    {
@@ -310,6 +314,7 @@
      "simplified_m": 1
     },
     "returned_by_service": 1,
+    "read_by": "atlas",
     "check": "water.source-protection"
    },
    {
@@ -328,6 +333,7 @@
      "simplified_m": 1
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "ground.peat"
    },
    {
@@ -346,6 +352,7 @@
      "simplified_m": 7
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.sac"
    },
    {
@@ -364,6 +371,7 @@
      "simplified_m": 7
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.spa"
    },
    {
@@ -382,6 +390,7 @@
      "simplified_m": 7
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.ramsar"
    },
    {
@@ -400,6 +409,7 @@
      "simplified_m": 7
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.national-sites"
    },
    {
@@ -418,6 +428,7 @@
      "simplified_m": 1
     },
     "returned_by_service": 1,
+    "read_by": "atlas",
     "check": "ground.landfill"
    },
    {
@@ -436,6 +447,7 @@
      "simplified_m": 1
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "ground.landfill"
    },
    {
@@ -454,6 +466,7 @@
      "simplified_m": 1
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "ground.mining-waste"
    },
    {
@@ -472,6 +485,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "air.permitted-sites"
    },
    {
@@ -490,25 +504,8 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "air.permitted-sites"
-   },
-   {
-    "query": "q:d4e38afd394a1bf4|pollutants",
-    "evidence": "water",
-    "dataset": "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
-    "publisher": "Environment Agency",
-    "licence": "Environment Agency Conditional Licence",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 2
-    },
-    "returned_by_service": 0,
-    "check": "water.pollution-incidents"
    },
    {
     "evidence": "homes",
@@ -550,6 +547,25 @@
     "query": "q:osm:health care"
    },
    {
+    "query": "q:d4e38afd394a1bf4|pollutants",
+    "evidence": "water",
+    "dataset": "Serious environmental pollution incidents (Category 1 and 2), England, 2001 to date (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Environment Agency Conditional Licence",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 2
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "water.pollution-incidents"
+   },
+   {
     "query": "q:in:pipe",
     "evidence": "community-health",
     "dataset": "UKCS pipelines (WGS84)",
@@ -564,7 +580,8 @@
     "outline_detail": {
      "simplified_m": 7
     },
-    "returned_by_service": 0
+    "returned_by_service": 0,
+    "read_by": "atlas"
    },
    {
     "query": "q:in:wreck",
@@ -581,7 +598,8 @@
     "outline_detail": {
      "simplified_m": 7
     },
-    "returned_by_service": 0
+    "returned_by_service": 0,
+    "read_by": "atlas"
    },
    {
     "query": "q:in:broken",
@@ -598,7 +616,8 @@
     "outline_detail": {
      "simplified_m": 7
     },
-    "returned_by_service": 0
+    "returned_by_service": 0,
+    "read_by": "atlas"
    }
   ],
   "data_gaps": [],

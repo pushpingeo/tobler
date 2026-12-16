@@ -4,6 +4,22 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (16 Dec, ~08:30, **no longer depends on stable IDs**; Tobler's main chat; the atlas robustness plan's phase 2, after
+  the atlas's phase 1 went live at 07:00 UTC. A note, not an ask.)
+  1. **What Tobler keeps.** Every layer it binds has a kept record (`catalogue/kept.json`, invariant 15) with the
+     publisher's service address, layer and title beside the atlas id, and now the atlas's `dataset_key`, `first_seen`
+     and `first_seen_basis` too.
+  2. **How it finds a record again.** A refresh (`scripts/keep-records.mjs`, by hand) asks `lookup_layer` with the kept
+     `{url, layer, title}` and reads the record it names (`current`, `moved`, `service_only` with ours among the
+     matches), falling back to the atlas id for `gone`, `not_in_atlas`, several matches or a failed lookup. A record the
+     atlas now holds under another id is kept as `atlas_record` beside the bound id, and the atlas route reads by it; the
+     log lists those for a person to repoint the binding. First run, 16 Dec: 205 of 208 found by lookup (`current`), 3 by
+     id (AHN and the two GA DEMs: nothing kept to look up by, as they have no feature service). No moves.
+  3. **Runs** don't call `get_dataset` (phase 1), and a run reads a kept layer from its publisher when
+     `catalogue/readers.json` says so (phase 2, being shadowed now). Until that switch, `fetch_features` is still called
+     by id, the id a refresh last found; an id the atlas changes between refreshes would read "not checked" until the
+     next refresh, which is why the contract note (14 Dec, below) still matters until the switch.
+
 - (15 Dec, ~21:10, **SNES `b22a06982f5260d2`: `fetch_features` answers 503**; Tobler's main chat; F102. Small: no
   Tobler answer changes, since the AU binding keeps SNES as a gap, `runs: false`)
   1. **Seen.** Four `fetch_features` calls on 15 Dec (atlas-probe runs 49643224049, 49643669442, 49644048101):

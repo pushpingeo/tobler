@@ -543,6 +543,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.ancient-woodland"
    },
    {
@@ -561,6 +562,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 2,
+    "read_by": "atlas",
     "check": "water.flood-zones"
    },
    {
@@ -579,6 +581,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "water.surface-water"
    },
    {
@@ -597,6 +600,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "land.farmland-grade"
    },
    {
@@ -615,6 +619,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "ground.peat"
    },
    {
@@ -633,6 +638,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.sac"
    },
    {
@@ -651,6 +657,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.spa"
    },
    {
@@ -669,6 +676,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "bio.ramsar"
    },
    {
@@ -687,6 +695,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 1,
+    "read_by": "atlas",
     "check": "bio.national-sites"
    },
    {
@@ -705,6 +714,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "heritage.scheduled-monuments"
    },
    {
@@ -723,6 +733,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "heritage.world-heritage"
    },
    {
@@ -741,6 +752,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 1,
+    "read_by": "atlas",
     "check": "land.farmland-grade"
    },
    {
@@ -759,6 +771,7 @@
      "simplified_m": 2
     },
     "returned_by_service": 0,
+    "read_by": "atlas",
     "check": "heritage.listed-buildings"
    },
    {

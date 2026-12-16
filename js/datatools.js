@@ -41,6 +41,13 @@ export function mergeGeodesy(a, b) {
   const status = weaker(a.status, b.status);
   return { ...(status === a.status ? a : b), status, ...(a.status !== b.status ? { parts: [a.status, b.status] } : {}) };
 }
+// Who read a layer answer read in parts (invariant 15, phase 2): one word where every part agrees; where a close-in
+// part went another way (the publisher failed and the atlas answered), the record says so.
+export function mergeReadBy(a, b) {
+  if (!a) return b || null;
+  if (!b || a === b) return a;
+  return `${a}; close in, ${b}`;
+}
 export const simplifiedM = (b) => Math.round(((b[2] - b[0]) / 1000) * M.degreeKm((b[1] + b[3]) / 2).lat * 1000);
 
 // A wide area the site merely lies within (a sea, a region, a very large designation) isn't a feature "on site"
@@ -175,7 +182,7 @@ export function createDataTools(host) {
     const steps = capped ? CLOSE_IN_KM.filter((km) => km < within) : within > NEAR_KM && feats.some(isNear) ? [NEAR_KM] : [];
     if (!steps.length) return { g: { ...g, features: feats }, detail: { simplified_m: wide.simplified_m } };
     const keyOf = (f) => { const k = featureKey(f.properties); return k ? `${k.field}=${k.value}` : null; };
-    let cur = feats, returned = g.returned ?? feats.length, geodesy = g.geodesy || null;
+    let cur = feats, returned = g.returned ?? feats.length, geodesy = g.geodesy || null, readBy = g.read_by || null;
     const detail = { simplified_m: wide.simplified_m };
     const asked = [];
     for (const km of steps) {
@@ -189,6 +196,7 @@ export function createDataTools(host) {
       }
       const nearTol = simplifiedOf(ng, nb);
       geodesy = mergeGeodesy(geodesy, ng.geodesy);
+      readBy = mergeReadBy(readBy, ng.read_by);
       const fine = withTol((ng.features || []).filter((f) => f.geometry), knownTol(ng));
       const byKey = new Map(fine.map((f) => [keyOf(f), f]).filter(([k]) => k));
       const used = new Set();
@@ -213,7 +221,7 @@ export function createDataTools(host) {
       if (complete) { if (capped) detail.complete_within_km = km; break; }
     }
     if (capped) detail.close_in = asked;
-    return { g: { ...g, features: cur, returned, geodesy }, detail };
+    return { g: { ...g, features: cur, returned, geodesy, ...(readBy ? { read_by: readBy } : {}) }, detail };
   }
 
   // The wide question failed outright (Rob, 10 Dec: "the wide query that times out, asked again close in"). Each
@@ -225,7 +233,7 @@ export function createDataTools(host) {
     const rungs = CLOSE_IN_KM.filter((km) => km < within);
     const keyOf = (f) => { const k = featureKey(f.properties); return k ? `${k.field}=${k.value}` : null; };
     const asked = [];
-    let feats = null, returned = 0, answered = null, mayBeMore = false, geodesy = null;
+    let feats = null, returned = 0, answered = null, mayBeMore = false, geodesy = null, readBy = null;
     const detail = {};
     for (const km of rungs) {
       const nb = turf.bbox(M.buffer(p.feature, km, { steps: 8 })).map((v) => round(v, 5));
@@ -234,6 +242,7 @@ export function createDataTools(host) {
       catch { asked.push({ km, answered: false }); continue; }
       const fine = withTol((ng.features || []).filter((f) => f.geometry), knownTol(ng));
       geodesy = mergeGeodesy(geodesy, ng.geodesy);
+      readBy = mergeReadBy(readBy, ng.read_by);
       const got = ng.returned ?? fine.length;
       const complete = !ng.may_be_more && got < lim;
       if (feats == null) { feats = fine; returned = got; answered = km; detail.simplified_m = simplifiedOf(ng, nb); }
@@ -250,7 +259,7 @@ export function createDataTools(host) {
     }
     if (feats == null) return null;
     Object.assign(detail, { wide_failed: true, answered_km: answered, close_in: asked });
-    return { g: { features: feats, returned, geodesy, ...(mayBeMore ? { may_be_more: true } : {}) }, answered_km: answered, detail };
+    return { g: { features: feats, returned, geodesy, ...(readBy ? { read_by: readBy } : {}), ...(mayBeMore ? { may_be_more: true } : {}) }, answered_km: answered, detail };
   }
 
   async function callWithRetry(tool, args) {
@@ -501,6 +510,8 @@ export function createDataTools(host) {
         returned_by_service: returned, ...(d.service ? {} : { fetch_limit: lim }),
         // How this answer's positions were reached (phase B; js/nativefeatures.js): status, operation, accuracy.
         ...(g.geodesy ? { geodesy: g.geodesy } : {}),
+        // Who read it (invariant 15, phase 2): the publisher's own service, the atlas, or the atlas after the publisher failed.
+        ...(g.read_by ? { read_by: g.read_by } : {}),
  inside_or_touching: inside, within_distance: kept.length,
         ...(/Polygon/.test(p.feature.geometry.type) ? { on_site: onSite, next_to_site: nextTo } : {}),
         ...(around ? { around_the_site: around, around_note: AROUND_NOTE } : {}),
