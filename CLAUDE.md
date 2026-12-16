@@ -190,17 +190,24 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    them, taken to WGS 84 by Tobler's pipeline (invariant 1), so no caller keeps a copy the publisher's server shifted
    beside one Tobler shifted. Checked for `js/` and `mcp/`. Where a layer still arrives in WGS 84 from the server, the
    record says the server chose the shift (fault 89).
-15. **The atlas finds; Tobler keeps** (Rob, 15 Dec, R30; *phases 1 to 3 built and on since 16 Dec; tested in part*:
-   `invariants.test.mjs` I16, `get_dataset` only where a layer isn't kept; *the whole, with the atlas off, waits on
-   phase 4*). **Where it stands (16 Dec ~22:15):** runs read kept records
-   (`catalogue/kept.json`, `js/kept.js`), never `get_dataset`; publishers' layers through Tobler's own reader
-   (`js/publisherread.js`, `catalogue/readers.json` default `publisher`), falling back to the atlas when a publisher
-   fails (recorded per layer, until phase 4); the atlas's hosted copies and OpenStreetMap from pinned snapshots and
-   releases (`catalogue/pins.json`, `read: "pinned"`, hash-checked); the voice from Tobler's own bucket. **Still on the
-   atlas** (measured 16 Dec ~22:45, `claude/atlas-off-gate-design-2026-12-16.md`): no check reads through it, but the
-   offer's look and a bring-in (`get_dataset`, `fetch_features` for layers not kept), place-finding's catalogue part,
-   the analyst's `find_data`, older runs' report and data-pack lookups, the publisher fallback, and the pins themselves
-   sit on the atlas's bucket. Native coordinates for the projected hosted copies wait on an atlas ask. The rest of this entry is the rule as agreed: The atlas is how Tobler
+15. **The atlas finds; Tobler keeps** (Rob, 15 Dec, R30; *built and tested, 16 Dec*: `invariants.test.mjs` I16 (no
+   `get_dataset` for a kept layer; with `readers.json` and `pins.json` as they stand, no kept layer routed through the
+   atlas), `test/readroute.test.mjs` phase 4 (a whole run with the atlas refusing all but finding), and the gate's
+   `--atlas=off` (`scripts/replay-gate.mjs`, `scripts/atlas-log.mjs`): the atlas answers `find_datasets`,
+   `lookup_layer` and `get_dataset` and refuses the rest, and any refusal fails the gate; first run
+   `phase4-atlas-off-2026-12-16`, no refusals, no regressions). **How it works:** runs read kept records
+   (`catalogue/kept.json`, `js/kept.js`); publishers' layers through Tobler's own reader (`js/publisherread.js`,
+   `catalogue/readers.json` default `publisher`, **fallback `none`**: a publisher that fails is asked again close in,
+   then reads "not checked" with its reason; Rob, 16 Dec 22:27); the atlas's hosted copies and OpenStreetMap from pinned
+   snapshots and releases (`catalogue/pins.json`, hash-checked; a pin on the atlas's bucket counts as Tobler's, Rob
+   22:27); the voice from Tobler's own bucket. A layer being found (an offer's look, a bring-in, place-finding, the
+   analyst's `find_data`) is looked up once with `get_dataset` ("Tobler can still use the atlas for lookup", Rob 22:27)
+   and read by Tobler, never through `fetch_features` (`routeFor` in `js/nativefeatures.js`); the atlas's own copy with
+   no pin is "not checked". `fetch_features` survives only as the shadows' atlas mode (`readerMode: "atlas"`), never in
+   runs. **Still open:** the Worker's `/atlas` route still allows `fetch_features` for older pages (narrow it after the
+   next release, three-step rollout); in a browser, publishers that send no CORS header (Derby, three EEA layers) read
+   "not checked"; native coordinates for the projected hosted copies wait on an atlas ask (item 5).
+   The rest of this entry is the rule as agreed: The atlas is how Tobler
    finds data, and Tobler needs it for nothing else. When a layer is chosen (bound in `catalogue/config/`, or offered
    and brought in), Tobler records what it needs to read that layer again without the atlas: the publisher's service
    address and layer, title, publisher, licence and attribution, stored coordinate system, fields, and the date all
@@ -213,7 +220,7 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    switch, plus readers for the few layers only the atlas reads today (surface water, DEMs); (3) own or pin the hosted
    copies (OpenStreetMap, the hosted layers, the voice); (4) the gate with the atlas off except search, then *tested*.
    The proxy probe (15 Dec, `eval/direct-probe/`) found 197 of 207 bound layers readable straight from a browser, so
-   no default proxy: "a proxy is a door" stands. Until phase 4, new code doesn't add atlas calls to a run.
+   no default proxy: "a proxy is a door" stands. New code doesn't add atlas calls to a run.
 
 ## Geodetic integrity
 

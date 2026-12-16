@@ -4,6 +4,44 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~23:15): invariant 15, phase 4: the gate with the atlas off; tested (Rob's answers, 22:27)
+
+Design and measure: `claude/atlas-off-gate-design-2026-12-16.md` (claude.ai project). Measured first with the gate's
+new `--atlas-log` (`phase4-measure-2026-12-16`): no check read through the atlas; the offer's look made 17
+`get_dataset` and 17 `fetch_features` calls over 8 sites; the publisher fallback had fired once in all of today's gates
+(R2, two EMODnet layers, WFS timeout, the atlas answered "none").
+
+Rob's answers: (1) the pins on the atlas's bucket count as Tobler's (fixed and hash-checked); (2) no fallback for now.
+He clarified that "a public service that blocks browsers goes through the Worker only when the person asks" meant the
+Tobler application asking, not the end user, so a Worker door for named hosts is open to a later decision; (3) Tobler
+can still use the atlas to look a layer up (`get_dataset`); (4) "not checked" where the atlas used to cover a
+publisher's failure is fine.
+
+- **`catalogue/readers.json` `fallback: "none"`**, `atlas_only` gone. In publisher mode `routeFor`
+  (`js/nativefeatures.js`) returns the publisher, a pin, or "not read" with why (no feature service, a protocol the
+  reader doesn't open, the atlas's own copy with no pin); never the atlas. The atlas mode stays for the shadows.
+- **A layer not kept** (an offer's look, a bring-in, place-finding, `find_data`) is looked up once per host with
+  `get_dataset`, taken (`takeKept`), and read by Tobler's reader. Judgement call: the atlas's own hosted copy found this
+  way, with no pin, reads "not checked" rather than the atlas's current copy (no version Tobler can name).
+- **Kept layers no longer need `host.atlas` to exist:** `get_data` and the maritime boundaries line read a kept layer
+  with the atlas not connected (they said "the atlas isn't connected" before). The boundaries line now carries
+  `read_by` (golden records updated for that field only).
+- **The gate's `--atlas=off`** (`scripts/replay-gate.mjs`, `scripts/atlas-log.mjs`): the atlas answers
+  `find_datasets`, `lookup_layer` and `get_dataset`; any other tool, and any atlas address but a pinned file, is
+  refused and logged by route; any refusal fails the gate; the report lists every check line whose answer moved.
+  **First run** (`phase4-atlas-off-2026-12-16`, tobler-skills; branch `phase4-atlas-off`): 65 of 65, no regressions,
+  **no refusals**; 0 `fetch_features`; 19 `get_dataset` (all the offer's looks); 339 pinned reads. Lines that moved:
+  only NOAA's elevation at every site (not checked → answered: NOAA timed out in the run before; not an atlas route).
+  Offers differ in which gaps the analyst named (model words), not in how layers were read; none failed.
+- **Tests:** `invariants.test.mjs` I16 (phase 4: with readers.json and pins.json as they stand, no kept layer routes
+  through the atlas; proved on the atlas mode); `test/readroute.test.mjs` (a whole run with an atlas refusing all but
+  finding, with a publisher up and down; a layer not kept looked up once and read from its publisher; an unpinned copy
+  not checked); `nativefeatures`, `tilesread` updated; `browser-publisher-read` now expects "not checked" with no atlas
+  call for a publisher without CORS (desktop and phone).
+- **Not done:** the Worker's `/atlas` route still allows `fetch_features` (the release, v2, still falls back through it;
+  narrow it after the next release); MCP engine not run live with the atlas off (its Node tests and the gate share the
+  same core); old runs' report and data-pack lookups still use `get_dataset` (lookup, allowed).
+
 ## 16 Dec 2026 (~23:20): CLAUDE.md is watched like the help pages (Rob asked)
 
 - `help/watch.json` has a `repo` section; `CLAUDE.md` lists 13 sources: the folders it says code lives in (`js/run/`,

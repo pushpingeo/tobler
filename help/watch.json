@@ -209,7 +209,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "e660f88d3a64",
+        "CLAUDE.md": "dac8e251f4c4",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -238,10 +238,9 @@
         "scripts/browser-*.mjs": "e6843d000ba4",
         ".github/workflows/": "785650ba92ef",
         "catalogue/readers.json#default": "c891f35ea89e",
-        "catalogue/readers.json#fallback": "bf536e9cab48",
-        "catalogue/readers.json#atlas_only": "4f53cda18c2b",
+        "catalogue/readers.json#fallback": "30a0924a3360",
         "catalogue/pins.json#read": "36e0b7062f77",
-        "test/invariants.test.mjs": "aa5ea32698ea",
+        "test/invariants.test.mjs": "9988fa58f365",
         "package.json#scripts": "3a70a9b4d6d4"
       },
       "reviewed": "2026-12-16"
