@@ -1,4 +1,4 @@
-// The statement (the consolidation, step c; design: claude/statement-design-2026-12-08.md). The words a person reads
+// The statement (the consolidation, step c; design: claude/statement-design.md). The words a person reads
 // for a check's answer, with its qualifiers ("at least", partial, "not checked on the site", "present, nearest"), have one owner:
 // this file. A statement is worked out from a check result at display time, in the reader's units (lesson 9: the
 // record keeps values), so a units switch is a redraw and a run read from a link or through MCP reads the same way.

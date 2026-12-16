@@ -1,5 +1,5 @@
 // What the identity rules do to a check's count (the entity, step 5): the identity review's probe cases (7 Dec 2026,
-// claude/identity-and-counting-review-2026-12-07.md, section 2), plus Shieldhill (4 Dec), the Sutherland 132 kV lines
+// claude/entity-design.md, "Why it exists"), plus Shieldhill (4 Dec), the Sutherland 132 kV lines
 // (fault 56, 5 Dec) and Garvary (fault 64, 5 Dec), each through the code the run uses: js/checks.js fromSources for
 // atlas layers, js/osmchecks.js for OpenStreetMap, the run's trace for what the analyst reads and what a flag cites.
 import assert from "node:assert/strict";

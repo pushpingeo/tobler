@@ -1,5 +1,5 @@
 // When are two features the same thing? One answer for every place in Tobler that matches, merges or de-duplicates
-// (identity review, 7 Dec 2026: claude/identity-and-counting-review-2026-12-07.md, section 4; Rob's call 1). Before
+// (identity review, 7 Dec 2026: claude/entity-design.md, "The rules"; Rob's call 1). Before
 // this, six places each decided their own way and three used a name, including a layer's title standing in for a
 // missing one: five unnamed parcels counted as 2, two different "Mill Farm"s as 1, two registers' place 12345 as 1, and
 // one designation in two parts as 2 (fault 64, Garvary).

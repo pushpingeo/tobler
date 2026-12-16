@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~23:55): one design doc per noun (Tidy, H8 and H10; Rob's go to delete)
+
+- The consolidation's 13 design docs (audit, cold-eyes review, identity pair, query x2, entity x5, statement x2) are
+  folded into three in the claude.ai project, each saying what's built and what isn't, checked against main
+  `c1f35da`: `claude/query-design.md`, `claude/entity-design.md`, `claude/statement-design.md`. The 13 were deleted on
+  Rob's go (card, ~23:50); entries in `docs/decisions-archive.md` still name them as history.
+- Repointed here: the header comments of `js/statement.js`, `js/identity.js`, `test/identity.test.mjs`,
+  `test/entitycounts.test.mjs`, and `docs/conceptual-model.md` (which also called the statement "mostly" built: H7
+  finished it 15 Dec). `help/concepts.html` read against it: nothing there depends on it.
+- `claude/plan-detail-2026-12-07.md` cut back (H10). Comments and docs only; no answer can change.
+
 ## 16 Dec 2026 (~23:15): invariant 15, phase 4: the gate with the atlas off; tested (Rob's answers, 22:27)
 
 Design and measure: `claude/atlas-off-gate-design-2026-12-16.md` (claude.ai project). Measured first with the gate's
