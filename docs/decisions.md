@@ -21,7 +21,9 @@ kept Crown Estate Round 5 as it is (a screen's use is viewing; Tobler isn't enha
   (`js/esrijson.js`, the atlas's rule; `js/servicesite.js` uses it, so a site from a service keeps a hole whose first
   vertex touches its outer ring). 13 tests on recorded answers.
 - **The switch** (`catalogue/readers.json`, in the screen config's version): `default: "atlas"`, `fallback: "atlas"`,
-  and Derby's and Clackmannanshire's WFS get the box in British National Grid, grown 1 km (projection only, no shift).
+  and Derby's and Clackmannanshire's WFS are asked in version 1.0.0. The design guessed they read every box in their own
+  grid; checked by hand in the cloud browser (16 Dec ~09:00) they refuse 1.1.0 (an exception report), read a 1.0.0 box
+  in longitude and latitude and answer in British National Grid, named. So they're read natively like any WFS, in 1.0.0.
   `fetchLayer` routes by it; every layer answer, checked row and the record's `layers` table say `read_by`.
 - No answer changes: the default is the atlas. Goldens changed only by `read_by` and the order of `checked` rows (the
   extra await before each fetch changes which layer finishes first; the rows were already in finishing order).
