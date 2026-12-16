@@ -49,26 +49,34 @@ const keyOf = (f) => { const k = featureKey(f.properties); return k ? `${k.field
 function vertexGapM(a, b) {
   const pa = coordsOf(a), pb = coordsOf(b);
   if (!pa.length || !pb.length) return null;
-  if (pa.length === pb.length) return Math.max(...pa.map((p, i) => M.distanceKm(p, pb[i]) * 1000));
+  let worst = 0;
+  if (pa.length === pb.length) { for (let i = 0; i < pa.length; i++) worst = Math.max(worst, M.distanceKm(pa[i], pb[i]) * 1000); return worst; }
   const sample = (ps) => (ps.length > 300 ? ps.filter((_, i) => i % Math.ceil(ps.length / 300) === 0) : ps);
-  return Math.max(...sample(pa).map((p) => Math.min(...sample(pb).map((q) => M.distanceKm(p, q) * 1000))));
+  const sb = sample(pb);
+  for (const p of sample(pa)) { let best = Infinity; for (const q of sb) best = Math.min(best, M.distanceKm(p, q) * 1000); worst = Math.max(worst, best); }
+  return worst;
 }
 const r2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
 
 function compare(a, b) {
   const fa = (a.features || []).filter((f) => f.geometry), fb = (b.features || []).filter((f) => f.geometry);
-  const ka = fa.map(keyOf), kb = fb.map(keyOf);
-  const keyed = ka.every(Boolean) && kb.every(Boolean);
+  // A publisher's id where every feature has one; else the whole property set (so a count that differs says which).
+  const ids = fa.map(keyOf).every(Boolean) && fb.map(keyOf).every(Boolean);
+  const kf = (f) => (ids ? keyOf(f) : JSON.stringify(f.properties));
+  const ka = fa.map(kf), kb = fb.map(kf);
+  const keyed = ids || (new Set(ka).size === ka.length && new Set(kb).size === kb.length);
   const pairs = [];
   if (keyed) { const m = new Map(fb.map((f, i) => [kb[i], f])); fa.forEach((f, i) => { if (m.has(ka[i])) pairs.push([f, m.get(ka[i])]); }); }
   else if (fa.length === fb.length) fa.forEach((f, i) => pairs.push([f, fb[i]]));
   const gaps = pairs.map(([x, y]) => vertexGapM(x.geometry, y.geometry)).filter((g) => g != null);
+  const maxGap = gaps.reduce((m, g) => Math.max(m, g), 0);
   const props = pairs.filter(([x, y]) => JSON.stringify(x.properties) !== JSON.stringify(y.properties)).length;
   const onlyA = keyed ? ka.filter((k) => !kb.includes(k)).length : null, onlyB = keyed ? kb.filter((k) => !ka.includes(k)).length : null;
   const same = fa.length === fb.length && !!a.may_be_more === !!b.may_be_more && (onlyA ?? 0) === 0 && (onlyB ?? 0) === 0 && props === 0
-    && (gaps.length ? Math.max(...gaps) < 0.01 : true) && a.geodesy?.status === b.geodesy?.status && (a.geodesy?.operation?.code ?? null) === (b.geodesy?.operation?.code ?? null);
-  return { same, count: [fa.length, fb.length], may_be_more: [!!a.may_be_more, !!b.may_be_more], keyed, matched: pairs.length, only_atlas: onlyA, only_publisher: onlyB,
-    max_vertex_gap_m: gaps.length ? r2(Math.max(...gaps)) : null, properties_differ: props,
+    && maxGap < 0.01 && a.geodesy?.status === b.geodesy?.status && (a.geodesy?.operation?.code ?? null) === (b.geodesy?.operation?.code ?? null);
+  const show = (ks, other) => ks.filter((k) => !other.includes(k)).slice(0, 3).map((k) => String(k).slice(0, 160));
+  return { same, count: [fa.length, fb.length], ...(keyed && (onlyA || onlyB) ? { examples: { atlas: show(ka, kb), publisher: show(kb, ka) } } : {}), may_be_more: [!!a.may_be_more, !!b.may_be_more], keyed, matched: pairs.length, only_atlas: onlyA, only_publisher: onlyB,
+    max_vertex_gap_m: gaps.length ? r2(maxGap) : null, properties_differ: props,
     status: [a.geodesy?.status || null, b.geodesy?.status || null], operation: [a.geodesy?.operation?.code ?? null, b.geodesy?.operation?.code ?? null],
     native: [a.native ?? null, b.native ?? null], native_reason: [a.native_reason || null, b.native_reason || null] };
 }
@@ -86,18 +94,25 @@ async function one(id) {
   for (const km of kms) {
     const bbox = M.boxKm([pt[0], pt[1], pt[0], pt[1]], km).map((v) => Math.round(v * 1e5) / 1e5);
     const args = { id, bbox, limit: LIMIT };
-    const t0 = Date.now();
-    const [a, b] = await Promise.all([
-      fetchLayer(atlasHost, call, args, { site: [pt] }).then((x) => ({ ok: x, ms: Date.now() - t0 }), (e) => ({ err: String(e.message || e).slice(0, 200), ms: Date.now() - t0 })),
-      fetchLayer(pubHost, call, args, { site: [pt] }).then((x) => ({ ok: x, ms: Date.now() - t0 }), (e) => ({ err: String(e.message || e).slice(0, 200), ms: Date.now() - t0 })),
-    ]);
+    // One after the other, not together: two reads at once of the same publisher made both slower (first run, 16 Dec).
+    const timed = (p) => { const t = Date.now(); return p.then((x) => ({ ok: x, ms: Date.now() - t }), (e) => ({ err: String(e.message || e).slice(0, 300), ms: Date.now() - t })); };
+    const a = await timed(fetchLayer(atlasHost, call, args, { site: [pt] }));
+    const b = await timed(fetchLayer(pubHost, call, args, { site: [pt] }));
     const box = { km, ms: [a.ms, b.ms] };
     if (a.err || b.err) Object.assign(box, { verdict: a.err && b.err ? "both fail" : a.err ? "atlas fails" : "publisher fails", atlas_error: a.err || null, publisher_error: b.err || null, ...(a.ok ? { atlas_count: a.ok.features?.length } : {}), ...(b.ok ? { publisher_count: b.ok.features?.length } : {}) });
-    else { const c = compare(a.ok, b.ok); Object.assign(box, { verdict: c.same ? "same" : "differs", ...c }); }
+    else {
+      const c = compare(a.ok, b.ok);
+      // Not the reader's doing: one side's native read timed out (the publisher was slow), or both came back as capped
+      // samples (a sample is in the server's order, which needn't be the same twice: lesson 4).
+      const slow = c.native[0] !== c.native[1] && c.native_reason.some((r) => /timed out/.test(r || ""));
+      const samples = c.may_be_more[0] && c.may_be_more[1] && c.count[0] === c.count[1];
+      Object.assign(box, { verdict: c.same ? "same" : slow ? "one side timed out natively" : samples ? "both capped samples" : "differs", ...c });
+    }
     row.boxes.push(box);
   }
   const vs = row.boxes.map((x) => x.verdict);
-  row.verdict = vs.every((v) => v === "same") ? "same" : vs.includes("differs") ? "differs" : vs.find((v) => v !== "same");
+  const order = ["differs", "publisher fails", "atlas fails", "both fail", "one side timed out natively", "both capped samples"];
+  row.verdict = vs.every((v) => v === "same") ? "same" : order.find((v) => vs.includes(v)) || vs.find((v) => v !== "same");
   row.cors = row.host ? cors.get(row.host) ?? null : null;
   return row;
 }

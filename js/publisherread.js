@@ -99,7 +99,11 @@ export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {}
     try { return await once(ctx, nat); }
     catch (err) {
       const why = String(err.message || err).replace(/^Couldn't read the publisher's service: /, "");
-      const { type, features, ...head } = await once(ctx, false);
+      let wgs;
+      // Both ways failed: say why for each, so a native failure isn't hidden behind the WGS 84 one.
+      try { wgs = await once(ctx, false); }
+      catch (e2) { const m = String(e2.message || e2); throw new Error(m.endsWith(why) ? m : `${m} (natively: ${why})`); }
+      const { type, features, ...head } = wgs;
       return { ...head, native: false, native_reason: why, native_crs: "EPSG:4326", axis_order: "east-north", crs_basis: "transformed by the publisher", type, features };
     }
   }
