@@ -1,6 +1,6 @@
 {
  "about": "What Tobler keeps for each layer it binds (invariant 15). Written by scripts/keep-records.mjs only; see catalogue/kept-log.md.",
- "taken": "2026-12-15",
+ "taken": "2026-12-16",
  "layers": {
   "02cc6d750c3c890b": {
    "service": {
@@ -17,7 +17,7 @@
    "terms": "Modelled on a 50 m grid; not a site survey. Thickness is in centimetres.",
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/geonode:peatlands_of_wales_thickness",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "02f871844d7c6748": {
@@ -33,7 +33,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://data.catchmentbasedapproach.org/datasets/environment::environment-agency-water-abstraction-licences",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "043582eb571bb87f": {
@@ -67,7 +67,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://hazards.fema.gov/femaportal/resources/flood_map_svc.htm",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "05ca97cc51458e33": {
@@ -87,7 +87,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::sssi-impact-risk-zones-england",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "06ab03dddac3cdd2": {
@@ -109,7 +109,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=c898337a1072461aacbdd9ac1e67c840",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "0761e0de1e55f269": {
@@ -130,7 +130,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_SSSI",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "07c5b1364a229296": {
@@ -152,14 +152,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=0b30c57359194330bb89c9b3cf9c0bd5",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "0943b3dd7ccc1f53": {
    "service": {
     "protocol": "wfs",
     "url": "https://connect.aerius.nl/opendata/wfs",
-    "layer": "depositions:depositions"
+    "layer": "depositions:depositions",
+    "format": "application/json"
    },
    "title": "Total nitrogen deposition by hexagon, Netherlands (AERIUS, RIVM)",
    "publisher": "RIVM (AERIUS)",
@@ -175,7 +176,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.aerius.nl/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "0ae1001313dcb65a": {
@@ -200,7 +201,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.data.qld.gov.au/dataset/environmental-authority-locations-queensland",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "0b6ff37a18b1aab2": {
@@ -219,7 +220,7 @@
    "stored_crs": 4326,
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=37a384d4c1ef4f56a33a40f291a634e9",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "0c53cecc65701f0c": {
@@ -240,7 +241,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::sites-of-special-scientific-interest-england",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "0d622d81aa3431a4": {
@@ -261,7 +262,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://inspire.hes.scot/arcgis/rest/services/HES",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "0db236263e88622b": {
@@ -280,7 +281,7 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://opendata-thecrownestate.opendata.arcgis.com/datasets/thecrownestate::wind-cable-agreements-england-wales-ni-the-crown-estate",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "0f71127c51a2172c": {
@@ -301,14 +302,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_SPA",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "100577f938cfc1b0": {
    "service": {
     "protocol": "wfs",
     "url": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs",
-    "layer": "omgevingsbeleid:BELANGRIJK_EN_KANSRIJK_WEIDEVOGELGEBIED"
+    "layer": "omgevingsbeleid:BELANGRIJK_EN_KANSRIJK_WEIDEVOGELGEBIED",
+    "format": "application/json"
    },
    "title": "Important and promising meadow bird areas, Zuid-Holland (Provincie Zuid-Holland)",
    "publisher": "Provincie Zuid-Holland",
@@ -323,7 +325,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "10f54cd67c434aa8": {
@@ -344,7 +346,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_MNR",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "11286ed717adf1b6": {
@@ -365,7 +367,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://inspire.hes.scot/arcgis/rest/services/HES",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "13092572fa28c747": {
@@ -382,14 +384,15 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::provisional-agricultural-land-classification-alc-england",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "154dfce48e32f9ee": {
    "service": {
     "protocol": "wfs",
     "url": "https://ows.emodnet-humanactivities.eu/wfs",
-    "layer": "emodnet:wdpaareas"
+    "layer": "emodnet:wdpaareas",
+    "format": "application/json"
    },
    "title": "World Database on Protected Areas",
    "publisher": "EMODnet Human Activities",
@@ -401,7 +404,7 @@
    "stored_crs": 4326,
    "completeness": "partial",
    "catalogue_page": "https://emodnet.ec.europa.eu/geonetwork/srv/api/records/f727edd7-87b8-4b02-b173-14ca13025f6f",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "164c454dced356b7": {
@@ -422,7 +425,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://gis.lambeth.gov.uk/arcgis/rest/services/LambethContaminatedLandPossible/MapServer",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "16a401bb82d4d010": {
@@ -438,7 +441,7 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://crown-estate-scotland-spatial-hub-coregis.hub.arcgis.com/datasets/coregis::cables-crown-estate-scotland",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "1974a617115df3b0": {
@@ -462,7 +465,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.nationaalgeoregister.nl/geonetwork/srv/dut/catalog.search#/metadata/ed960299-a147-4c1a-bc57-41ff83a2264f",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "19cf6887948dea7f": {
@@ -485,14 +488,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::ramsar-wetlands-of-australia-1",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "1ca59aff62d63b99": {
    "service": {
     "protocol": "wfs",
     "url": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs",
-    "layer": "omgevingsbeleid:VEENWEIDEN"
+    "layer": "omgevingsbeleid:VEENWEIDEN",
+    "format": "application/json"
    },
    "title": "Peat meadow areas (veenweiden), Zuid-Holland (Provincie Zuid-Holland)",
    "publisher": "Provincie Zuid-Holland",
@@ -507,7 +511,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "1d6371b702df0abc": {
@@ -529,7 +533,7 @@
     "code": "SITE_CODE"
    },
    "catalogue_page": "https://hub.jncc.gov.uk/assets/ade43f34-54d6-4084-b66a-64f0b4a5ef27",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "22b2d6f7fc349934": {
@@ -554,7 +558,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.gov.au/data/dataset/npi",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "231d99a8a7586e28": {
@@ -582,7 +586,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://api.pdok.nl/kadaster/brk-publiekrechtelijke-beperkingen-wkpb/ogc/v1?f=html",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "23e9f9f5e575b7f3": {
@@ -605,14 +609,15 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://data.spatialhub.scot/dataset/local_landscape_areas-is",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "23f830af03a8b07d": {
    "service": {
     "protocol": "wfs",
     "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
-    "layer": "ror3:t1000_maximale_waterdiepte"
+    "layer": "ror3:t1000_maximale_waterdiepte",
+    "format": "application/json"
    },
    "title": "Flood hazard map, maximum water depth, low probability (1 in 1,000 a year), Netherlands (Floods Directive, 3rd cycle)",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
@@ -628,7 +633,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/beleid-regelgeving-water/europese-richtlijnen-relevant-water/europese-richtlijn-overstromingsrisico/overstromingsgevaar-overstromingsrisicokaarten/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "2470b667af95db9c": {
@@ -649,7 +654,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::marine-conservation-zones-england",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "26326b863be227ce": {
@@ -666,7 +671,7 @@
    "attribution": "Nationally designated areas (CDDA): European Environment Agency.",
    "terms": "The public CDDA release leaves out some national sites that countries haven't cleared for publication; the EEA's internal release is restricted.",
    "stored_crs": 3035,
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "26712d28f51a6645": {
@@ -684,7 +689,7 @@
    "terms": "Non-commercial use only until UNEP-WCMC agrees otherwise; UNEP-WCMC asks for copies of published work that uses the data. The IMMA layer is the IUCN Marine Mammal Protected Areas Task Force's, served by UNEP-WCMC; its own terms haven't been read.",
    "stored_crs": 4326,
    "completeness": "partial",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "2764f9d94e700980": {
@@ -700,7 +705,7 @@
    "open_licence": true,
    "attribution": "Natura 2000 data: European Commission (DG ENV), integrated by the European Environment Agency.",
    "stored_crs": 3857,
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "287038202610ca08": {
@@ -729,7 +734,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=de71cdcedc924aca86af4f838744fce7",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "28bb28f4c35862b3": {
@@ -751,14 +756,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.spatialhub.scot/dataset/conservation_areas-is",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "2a620f0931d8f136": {
    "service": {
     "protocol": "wfs",
     "url": "https://datamap.gov.wales/geoserver/ows",
-    "layer": "inspire-wg:Cadw_SAM"
+    "layer": "inspire-wg:Cadw_SAM",
+    "format": "application/json"
    },
    "title": "Scheduled Monuments, Wales (Cadw)",
    "publisher": "Cadw (Welsh Government)",
@@ -772,7 +778,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-wg:Cadw_SAM",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "2b0ba4d2646c0a50": {
@@ -788,7 +794,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://crown-estate-scotland-spatial-hub-coregis.hub.arcgis.com/datasets/coregis::intog-application-areas-crown-estate-scotland",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "2c64c45082dde4d4": {
@@ -805,7 +811,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://www.spatialdata.gov.scot/geonetwork/srv/eng/catalog.search#/search?any=Cairngorms%20National%20Park",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "2eebaf74780b369a": {
@@ -828,7 +834,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://digital.atlas.gov.au/datasets/digitalatlas::collaborative-australian-protected-areas-database-capad-terrestrial",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "31c64df372cb3cc8": {
@@ -845,7 +851,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://www.spatialdata.gov.scot/geonetwork/srv/eng/catalog.search#/search?any=Loch%20Lomond%20National%20Park",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "33493d9c2306128a": {
@@ -867,7 +873,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=dcbc597562f34a7bb55dce6ce8a4c19a",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "33835b94806a7d64": {
@@ -883,7 +889,7 @@
    "stored_crs": 3857,
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=e46f229101f3438fbe123374e14f98f4",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "339b7b656d0df917": {
@@ -905,14 +911,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://soils.environment.gov.scot/maps/capability-maps/national-scale-land-capability-for-agriculture/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "3405c2be84260997": {
    "service": {
     "protocol": "wfs",
     "url": "https://data.rivm.nl/geo/ank/wfs",
-    "layer": "ank:rivm_r79_rg_grondwaterbeschermingsgebiedendrinkwater"
+    "layer": "ank:rivm_r79_rg_grondwaterbeschermingsgebiedendrinkwater",
+    "format": "application/json"
    },
    "title": "Groundwater protection areas around drinking water abstractions, Netherlands (RIVM)",
    "publisher": "RIVM (National Institute for Public Health and the Environment)",
@@ -927,7 +934,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.rivm.nl/geo/ank/wfs?service=WFS&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "34e3e976f1938536": {
@@ -948,14 +955,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://inspire.hes.scot/arcgis/rest/services/HES",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "3564abcf6e20b945": {
    "service": {
     "protocol": "wfs",
     "url": "https://maps.communities.gov.uk/geoserver/dclg_inspire/ows",
-    "layer": "dclg_inspire:England_Green_Belt_2025_26_WGS84"
+    "layer": "dclg_inspire:England_Green_Belt_2025_26_WGS84",
+    "format": "application/json"
    },
    "title": "Green Belt, England (MHCLG, from local planning authorities, year to 31 March 2026)",
    "publisher": "Ministry of Housing, Communities and Local Government",
@@ -970,7 +978,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.data.gov.uk/dataset/ccb505e0-67a8-4ace-b294-19a3cbff4861/english-local-authority-green-belt-dataset10",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "36077cbc2b19b3af": {
@@ -994,14 +1002,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://services.thelist.tas.gov.au/arcgis/rest/services/Public/NaturalEnvironment/MapServer/74",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "38e3c6f56443a76f": {
    "service": {
     "protocol": "wfs",
     "url": "https://services.rce.geovoorziening.nl/rce/wfs",
-    "layer": "rce:Townscapes"
+    "layer": "rce:Townscapes",
+    "format": "application/json"
    },
    "title": "Protected townscapes and villagescapes (rijksbeschermde stads- en dorpsgezichten), Netherlands (RCE)",
    "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
@@ -1018,7 +1027,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.cultureelerfgoed.nl/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "392cae6cd0f61949": {
@@ -1041,7 +1050,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::national-heritage-list-spatial-database-nhl-public",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "3a4c49302d01deb3": {
@@ -1065,7 +1074,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/7a955570-d465-11e4-a37c-f0def148f590",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "3ab45d9b3f6c7b62": {
@@ -1087,7 +1096,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=767f279327a24845bf47dfe5eae9862b",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "3b3efd78f912f886": {
@@ -1111,7 +1120,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://catalogue.data.wa.gov.au/dataset/heritage-council-wa-state-register",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "3e2cf0ee7b684466": {
@@ -1133,7 +1142,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://digital.atlas.gov.au/datasets/digitalatlas::waste-management-facilities-1",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "3eaf87babe29452a": {
@@ -1154,7 +1163,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://www.planning.data.gov.uk/dataset/conservation-area",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "3f1f871836efd2da": {
@@ -1183,7 +1192,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.ukradon.org/information/ukmaps",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "41198ffb356b4b40": {
@@ -1214,11 +1223,20 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2ec5c12c263c45b9a800f48666bdf4f2",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "41de546bf15fc7fa": {
-   "service": null,
+   "service": {
+    "protocol": "wms-feature-info",
+    "url": "https://environment.data.gov.uk/spatialdata/nafra2-risk-of-flooding-from-surface-water/wms",
+    "layer": "rofsw",
+    "feature_info": {
+     "deg_per_px": 0.0001,
+     "max_px": 1500,
+     "properties": "risk_band"
+    }
+   },
    "title": "Risk of Flooding from Surface Water: extent by likelihood band, England (Environment Agency, current edition)",
    "publisher": "Environment Agency",
    "licence": "Open Government Licence v3.0",
@@ -1226,8 +1244,17 @@
    "open_licence": true,
    "attribution": "© Environment Agency copyright and/or database right 2025. All rights reserved.",
    "terms": "Not for use at property level, and not the sole evidence for a planning or regulatory decision.",
+   "fields": {
+    "class": "risk_band",
+    "class_values": [
+     "High",
+     "Medium",
+     "Low"
+    ]
+   },
+   "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/b5aaa28d-6eb9-460e-8d6f-43caa71fbe0e",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "45338ab24233a8dd": {
@@ -1250,14 +1277,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::epbc-referrals-public-dataset",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "4563cecca85eb8ee": {
    "service": {
     "protocol": "wfs",
     "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
-    "layer": "ror3:regionale_keringen"
+    "layer": "ror3:regionale_keringen",
+    "format": "application/json"
    },
    "title": "Regional flood defences, Netherlands (Floods Directive map)",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
@@ -1271,7 +1299,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/beleid-regelgeving-water/europese-richtlijnen-relevant-water/europese-richtlijn-overstromingsrisico/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "490f2f8b171bcb28": {
@@ -1281,14 +1309,15 @@
    "licence": "CC0 1.0 (AHN via PDOK)",
    "open_licence": true,
    "catalogue_page": "https://www.ahn.nl/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "4af8b44459c04866": {
    "service": {
     "protocol": "wfs",
     "url": "https://datamap.gov.wales/geoserver/ows",
-    "layer": "inspire-wg:vGeoServer_WorldHeritageSites_Public"
+    "layer": "inspire-wg:vGeoServer_WorldHeritageSites_Public",
+    "format": "application/json"
    },
    "title": "World Heritage Sites, Wales (Cadw)",
    "publisher": "Cadw (Welsh Government)",
@@ -1302,7 +1331,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-wg:vGeoServer_WorldHeritageSites_Public",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "4d20427c9827e672": {
@@ -1323,7 +1352,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::ancient-woodland-england",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "4d4f3f1290943689": {
@@ -1342,7 +1371,7 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://opendata-thecrownestate.opendata.arcgis.com/datasets/thecrownestate::wind-site-agreements-england-wales-ni-the-crown-estate",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "4e485998501cde5f": {
@@ -1358,7 +1387,7 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://crown-estate-scotland-spatial-hub-coregis.hub.arcgis.com/datasets/coregis::offshore-wind-crown-estate-scotland",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "4f4d8e01d0678a76": {
@@ -1380,7 +1409,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=3a71576e19b544f4bb31b8b44fd3485c",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "516acf7fb62329d4": {
@@ -1401,7 +1430,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::areas-of-outstanding-natural-beauty-england",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "53dde745af4ecbd8": {
@@ -1418,7 +1447,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://map.sepa.org.uk/server/rest/services/Open/Coastal_Flooding_Low_Likelihood/FeatureServer",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "541ead1d03884da2": {
@@ -1441,7 +1470,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=bb4a38f3624b4cc7be61dcec91c0807a",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "55e692cc1e2515d7": {
@@ -1464,14 +1493,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/state-heritage-register-curtilages1c5ee",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "56805a5239c6052a": {
    "service": {
     "protocol": "wfs",
     "url": "https://datamap.gov.wales/geoserver/ows",
-    "layer": "inspire-nrw:NRW_FLOODZONE_SEAS"
+    "layer": "inspire-nrw:NRW_FLOODZONE_SEAS",
+    "format": "application/json"
    },
    "title": "Flood Map for Planning: sea, Wales (Natural Resources Wales)",
    "publisher": "Natural Resources Wales",
@@ -1481,7 +1511,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_FLOODZONE_SEAS",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "56b77c065cb619e9": {
@@ -1503,7 +1533,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://geoservices.noord-holland.nl/ags/rest/services/thematische_services/pnh_thema_natuur_milieu/MapServer/54",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "57c249ab7014f1eb": {
@@ -1526,7 +1556,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/designated-bushfire-prone-area-bpa",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "59dcdad44dc244ad": {
@@ -1545,7 +1575,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/geonode:nrw_special_landscape_area",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "5d4037034edc4d37": {
@@ -1570,7 +1600,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=98f3191bf8964b29a93caa247c403040",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "5e29dc2787eb459d": {
@@ -1593,7 +1623,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/heritage-inventory",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "5e7c583217c03078": {
@@ -1613,14 +1643,15 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::agricultural-land-classification-alc-grades-post-1988-england",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "5ef41092de2010de": {
    "service": {
     "protocol": "wfs",
     "url": "https://maps.derby.gov.uk/wfs/wfs.exe",
-    "layer": "ns:Potentially_Contaminated_Sites"
+    "layer": "ns:Potentially_Contaminated_Sites",
+    "format": "application/json"
    },
    "title": "Potentially Contaminated Sites, Derby (Derby City Council)",
    "publisher": "Derby City Council",
@@ -1634,14 +1665,15 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://maps.derby.gov.uk/wfs/wfs.exe?service=WFS&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "5f87eb3c3010bb00": {
    "service": {
     "protocol": "wfs",
     "url": "https://data.rivm.nl/geo/ank/wfs",
-    "layer": "ank:rivm_r78_rg_boringsvrijezonesdrinkwater"
+    "layer": "ank:rivm_r78_rg_boringsvrijezonesdrinkwater",
+    "format": "application/json"
    },
    "title": "Bore-free zones for drinking water, Netherlands (RIVM)",
    "publisher": "RIVM (National Institute for Public Health and the Environment)",
@@ -1656,14 +1688,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.rivm.nl/geo/ank/wfs?service=WFS&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "5ffe9c81924b8082": {
    "service": {
     "protocol": "wfs",
     "url": "https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wfs",
-    "layer": "dataset-04532375-a198-476e-985e-0579a0a11b47:Flood_Zones_2_3_Rivers_and_Sea"
+    "layer": "dataset-04532375-a198-476e-985e-0579a0a11b47:Flood_Zones_2_3_Rivers_and_Sea",
+    "format": "application/json"
    },
    "title": "Flood Map for Planning: Flood Zones 2 and 3, rivers and sea, England (Environment Agency)",
    "publisher": "Environment Agency",
@@ -1672,7 +1705,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/04532375-a198-476e-985e-0579a0a11b47",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "61907761b95f5793": {
@@ -1695,7 +1728,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::australia-world-heritage-areas",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "630e5b048e552af7": {
@@ -1718,7 +1751,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::collaborative-australian-protected-areas-database-capad-2024-marine",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "651b240144413f48": {
@@ -1740,7 +1773,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://api.pdok.nl/hwh/waterschappen-zoneringen-imwa/ogc/v1",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "6683cee900a98c5d": {
@@ -1762,7 +1795,7 @@
     "class": "REG_STATUS"
    },
    "completeness": "complete",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "68cb5df76ffaecad": {
@@ -1778,7 +1811,7 @@
    "open_licence": true,
    "attribution": "Natura 2000 data: European Commission (DG ENV), integrated by the European Environment Agency.",
    "stored_crs": 3857,
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "69aaa1a9a875ff64": {
@@ -1801,7 +1834,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.nationaalgeoregister.nl/geonetwork/srv/dut/catalog.search#/metadata/60a2a7c2-d5b3-4ad5-b562-c448695357fb",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "6c3e0babf56f294e": {
@@ -1830,14 +1863,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/09889a48-0439-4bbe-8f2a-87bba26fbbf5",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "6f36ead7970b8386": {
    "service": {
     "protocol": "wfs",
     "url": "https://ows.emodnet-humanactivities.eu/wfs",
-    "layer": "emodnet:ukfibrecables"
+    "layer": "emodnet:ukfibrecables",
+    "format": "application/json"
    },
    "title": "Telecommunication Cables - UK OGA",
    "publisher": "EMODnet Human Activities",
@@ -1846,7 +1880,7 @@
    "stored_crs": 4326,
    "completeness": "partial",
    "catalogue_page": "https://emodnet.ec.europa.eu/geonetwork/srv/api/records/39ebe289-410b-4a5d-88a4-51bfcde538de",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "6f8ffc3a4d831d53": {
@@ -1867,14 +1901,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata-daerani.hub.arcgis.com/datasets/DAERANI::northern-ireland-marine-protected-areas-mpas",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "72b425ef6d5c8d27": {
    "service": {
     "protocol": "wfs",
     "url": "https://datamap.gov.wales/geoserver/ows",
-    "layer": "geonode:cadw_rhpg_registeredareas"
+    "layer": "geonode:cadw_rhpg_registeredareas",
+    "format": "application/json"
    },
    "title": "Registered Historic Parks and Gardens, Wales (Cadw)",
    "publisher": "Cadw (Welsh Government)",
@@ -1888,7 +1923,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/geonode:cadw_rhpg_registeredareas",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "72bdef1614fc2fda": {
@@ -1911,14 +1946,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/nsw-contaminated-sites-notified-to-the-epa",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "73963d5137969e18": {
    "service": {
     "protocol": "wfs",
     "url": "https://data.rivm.nl/geo/inspire/wfs",
-    "layer": "inspire:facility_pollutant_release"
+    "layer": "inspire:facility_pollutant_release",
+    "format": "application/json"
    },
    "title": "Industrial pollutant releases to air and water, Netherlands (RIVM, E-PRTR)",
    "publisher": "RIVM (National Institute for Public Health and the Environment)",
@@ -1939,7 +1975,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.rivm.nl/geo/inspire/wfs?service=WFS&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "751ddc65885f897d": {
@@ -1957,7 +1993,7 @@
    "terms": "Non-commercial use only until UNEP-WCMC agrees otherwise; UNEP-WCMC asks for copies of published work that uses the data. The IMMA layer is the IUCN Marine Mammal Protected Areas Task Force's, served by UNEP-WCMC; its own terms haven't been read.",
    "stored_crs": 4326,
    "completeness": "complete",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "7571a1f57be683da": {
@@ -1979,14 +2015,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/special-protection-areas",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "75b9c6058f651588": {
    "service": {
     "protocol": "wfs",
     "url": "https://datamap.gov.wales/geoserver/ows",
-    "layer": "inspire-nrw:NRW_FLOODZONE_SURFACE_WATER_AND_SMALL_WATERCOURSES"
+    "layer": "inspire-nrw:NRW_FLOODZONE_SURFACE_WATER_AND_SMALL_WATERCOURSES",
+    "format": "application/json"
    },
    "title": "Flood Map for Planning: surface water and small watercourses, Wales (Natural Resources Wales)",
    "publisher": "Natural Resources Wales",
@@ -1996,14 +2033,15 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_FLOODZONE_SURFACE_WATER_AND_SMALL_WATERCOURSES",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "7719defbb5b780ef": {
    "service": {
     "protocol": "wfs",
     "url": "https://environment.data.gov.uk/spatialdata/inventory-of-closed-mining-waste-facilities/wfs",
-    "layer": "dataset-65ef1430-d465-11e4-96c6-f0def148f590:Inventory_of_Closed_Mining_Waste_Facilities"
+    "layer": "dataset-65ef1430-d465-11e4-96c6-f0def148f590:Inventory_of_Closed_Mining_Waste_Facilities",
+    "format": "application/json"
    },
    "title": "Inventory of Closed Mining Waste Facilities, England (Environment Agency)",
    "publisher": "Environment Agency",
@@ -2018,7 +2056,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/65ef1430-d465-11e4-96c6-f0def148f590",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "77e43826a4a096cb": {
@@ -2046,7 +2084,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "7c8ed69c4821d0ef": {
@@ -2071,7 +2109,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/contaminated-land-record-of-notices-iar",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "7c9fa9e8c48a162a": {
@@ -2095,7 +2133,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://environment.data.gov.uk/dataset/692eaecf-d465-11e4-ac2e-f0def148f590",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "7d382e1686a08bff": {
@@ -2116,14 +2154,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::special-areas-of-conservation",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "7d565ad35e8e82b5": {
    "service": {
     "protocol": "wfs",
     "url": "https://services.ga.gov.au/gis/earthresource/wfs",
-    "layer": "ama:MineWaste"
+    "layer": "ama:MineWaste",
+    "format": "application/json"
    },
    "title": "Mine waste (tailings, waste rock), Australia (Geoscience Australia)",
    "publisher": "Geoscience Australia",
@@ -2138,14 +2177,15 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://services.ga.gov.au/gis/earthresource/wfs?service=WFS&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "7f87520e311460a7": {
    "service": {
     "protocol": "wfs",
     "url": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs",
-    "layer": "omgevingsbeleid:GEBIED_MET_HOGE_OF_ZEER_HOGE_BEKENDE_ARCHEOLOGISCHE_WAARDE"
+    "layer": "omgevingsbeleid:GEBIED_MET_HOGE_OF_ZEER_HOGE_BEKENDE_ARCHEOLOGISCHE_WAARDE",
+    "format": "application/json"
    },
    "title": "Areas of high or very high known archaeological value, Zuid-Holland (Provincie Zuid-Holland)",
    "publisher": "Provincie Zuid-Holland",
@@ -2160,14 +2200,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "80195c0f4b64266b": {
    "service": {
     "protocol": "wfs",
     "url": "https://datamap.gov.wales/geoserver/ows",
-    "layer": "inspire-wg:Cadw_ListedBuildings"
+    "layer": "inspire-wg:Cadw_ListedBuildings",
+    "format": "application/json"
    },
    "title": "Listed Buildings, Wales (Cadw)",
    "publisher": "Cadw (Welsh Government)",
@@ -2181,7 +2222,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-wg:Cadw_ListedBuildings",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "80e7b5e449003b93": {
@@ -2203,7 +2244,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=446bc9bf8b5b440386d0c504caa3dac5",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "81ad43b046380b3d": {
@@ -2239,7 +2280,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.data.gov.uk/dataset/e2cc8101-d8b7-434d-a26a-9115061bb57c/environmental-permitting-regulations-waste-sites",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "83edcb984cbc578d": {
@@ -2260,7 +2301,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::ancient-woodland-inventory",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "8427fb0a7235a865": {
@@ -2285,7 +2326,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=59249de89e3f4ce1833706b0bdc9cc2a",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "85b4bdc7c49e5055": {
@@ -2307,7 +2348,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=becec3456e414008ab77b26b640331a8",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "868a2b1a726ec1d0": {
@@ -2330,7 +2371,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::indigenous-protected-areas-dedicated",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "874a454456a0df96": {
@@ -2347,7 +2388,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://map.sepa.org.uk/server/rest/services/Open/Surface_Water_and_Small_Watercourses_Flooding_Medium_Likelihood/FeatureServer",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "88dd85f584df67eb": {
@@ -2369,7 +2410,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=767f279327a24845bf47dfe5eae9862b",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "8b28077c10e3e057": {
@@ -2390,14 +2431,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::special-protection-areas-england",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "8c37bb367155f3c3": {
    "service": {
     "protocol": "wfs",
     "url": "https://services.rce.geovoorziening.nl/rce/wfs",
-    "layer": "rce:WorldHeritage"
+    "layer": "rce:WorldHeritage",
+    "format": "application/json"
    },
    "title": "UNESCO World Heritage properties and buffer zones, Netherlands (RCE)",
    "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
@@ -2417,7 +2459,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.cultureelerfgoed.nl/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "8c6257abf59b7e80": {
@@ -2440,7 +2482,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/indigenous-land-use-agreements",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "8d25d1f7b39def53": {
@@ -2460,7 +2502,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://utility.arcgis.com/usrsvcs/servers/602d312d41514bcb9b6758d0812746af/rest/services/AGOL/INSPIRE/MapServer/6?f=pjson",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "8e8b8467f00e0865": {
@@ -2483,7 +2525,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/register-of-native-title-claims",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "8fa7060f008aa060": {
@@ -2506,7 +2548,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.nsw.gov.au/data/dataset/native-title-determinations",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "916bd027a2130550": {
@@ -2527,7 +2569,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/world-heritage-site",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "9189980baa488a83": {
@@ -2555,14 +2597,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "9474dd68603a995c": {
    "service": {
     "protocol": "wfs",
     "url": "https://datamap.gov.wales/geoserver/ows",
-    "layer": "inspire-nrw:NRW_FLOODZONE_RIVERS"
+    "layer": "inspire-nrw:NRW_FLOODZONE_RIVERS",
+    "format": "application/json"
    },
    "title": "Flood Map for Planning: rivers, Wales (Natural Resources Wales)",
    "publisher": "Natural Resources Wales",
@@ -2572,7 +2615,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_FLOODZONE_RIVERS",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "94d72c520a2f4a38": {
@@ -2592,7 +2635,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/historic-environment-division-esri-rest-api",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "94fa3aef061c3fc8": {
@@ -2615,7 +2658,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/areas-of-cultural-heritage-sensitivity",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "950ab4ea78ffb5d6": {
@@ -2635,7 +2678,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/historic-environment-division-esri-rest-api",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "9727d665d1fefb83": {
@@ -2663,28 +2706,30 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://api.pdok.nl/rvo/natura2000/ogc/v1",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "9760b5061ea298eb": {
    "service": {
     "protocol": "wfs",
     "url": "https://geo.vliz.be/geoserver/MarineRegions/wfs",
-    "layer": "MarineRegions:eez_boundaries"
+    "layer": "MarineRegions:eez_boundaries",
+    "format": "application/json"
    },
    "title": "Maritime Boundaries (v12, world, 2023)",
    "publisher": "Flanders Marine Institute (VLIZ) - Marine Regions",
    "licence": "Please contact VLIZ if you want to use a layer",
    "open_licence": false,
    "stored_crs": 4326,
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "9772d2ee6febccbe": {
    "service": {
     "protocol": "wfs",
     "url": "https://geodata.zuid-holland.nl/geoserver/landelijk_gebied/wfs",
-    "layer": "landelijk_gebied:GANZENRUSTGEBIED"
+    "layer": "landelijk_gebied:GANZENRUSTGEBIED",
+    "format": "application/json"
    },
    "title": "Goose rest areas (ganzenrustgebieden), Zuid-Holland (Provincie Zuid-Holland)",
    "publisher": "Provincie Zuid-Holland",
@@ -2695,7 +2740,7 @@
    "stored_crs": 28992,
    "completeness": "complete",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/landelijk_gebied/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "983f6d4fe0ad19b7": {
@@ -2717,7 +2762,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=767f279327a24845bf47dfe5eae9862b",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "9c44057149e34495": {
@@ -2735,7 +2780,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=bdfa9ac8cb4f4f10b29f2617470b68b1",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "a13d205bd42efeb8": {
@@ -2757,7 +2802,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/ramsar-sites",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "a1a721163c4fb225": {
@@ -2784,14 +2829,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=7dd2b44b4cfc4f75b034a7bbe86c0a60",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "a38e968b2ce8d36a": {
    "service": {
     "protocol": "wfs",
     "url": "https://ows.emodnet-humanactivities.eu/wfs",
-    "layer": "emodnet:platforms"
+    "layer": "emodnet:platforms",
+    "format": "application/json"
    },
    "title": "Offshore Installations",
    "publisher": "Cogea Srl; FAO; STECF",
@@ -2800,7 +2846,7 @@
    "stored_crs": 4326,
    "completeness": "partial",
    "catalogue_page": "https://emodnet.ec.europa.eu/geonetwork/srv/api/records/ddbe3597-4e3f-4e74-8d31-947c4efef2e9",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "a6136b469d7f05be": {
@@ -2821,7 +2867,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://inspire.hes.scot/arcgis/rest/services/HES",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "a6fa6c34e1ffe4c1": {
@@ -2842,7 +2888,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_RAMSAR",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "a79dc68d784ed6b8": {
@@ -2866,7 +2912,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://catalogue.data.wa.gov.au/dataset/aboriginal-cultural-heritage-register",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "a83dc70f27dfe083": {
@@ -2894,7 +2940,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "a9cad137cd6e2466": {
@@ -2915,7 +2961,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::special-areas-of-conservation-england",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "aa58c8923bb7c7ef": {
@@ -2943,7 +2989,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ac1475ee668c32b4": {
@@ -2959,14 +3005,15 @@
    "open_licence": false,
    "completeness": "partial",
    "catalogue_page": "https://gis.lambeth.gov.uk/arcgis/rest/Services/LambethHistoricLandfillSites/MapServer",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ad19381cfa5083b1": {
    "service": {
     "protocol": "wfs",
     "url": "https://datamap.gov.wales/geoserver/ows",
-    "layer": "inspire-wg:wg_predictive_alc2"
+    "layer": "inspire-wg:wg_predictive_alc2",
+    "format": "application/json"
    },
    "title": "Predictive Agricultural Land Classification Map 2, Wales (Welsh Government)",
    "publisher": "Welsh Government",
@@ -2975,7 +3022,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-wg:wg_predictive_alc2",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "aed8fd81aeede592": {
@@ -2998,7 +3045,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://digital.atlas.gov.au/datasets/digitalatlas::commonwealth-heritage-list-spatial-database-chl",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b0894c21ad432656": {
@@ -3026,7 +3073,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b10cb9d7a2892f7f": {
@@ -3047,14 +3094,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::special-protection-areas",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b11dc75c1d2aaa4c": {
    "service": {
     "protocol": "wfs",
     "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
-    "layer": "ror3:t10000_maximale_waterdiepte"
+    "layer": "ror3:t10000_maximale_waterdiepte",
+    "format": "application/json"
    },
    "title": "Flood hazard map, maximum water depth, very low probability (1 in 10,000 a year), Netherlands (Floods Directive, 3rd cycle)",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
@@ -3070,7 +3118,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/beleid-regelgeving-water/europese-richtlijnen-relevant-water/europese-richtlijn-overstromingsrisico/overstromingsgevaar-overstromingsrisicokaarten/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b19662f3493ef9a3": {
@@ -3089,7 +3137,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://opendata-thecrownestate.opendata.arcgis.com/datasets/thecrownestate::offshore-wind-leasing-round-5-project-development-areas-pdas",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b19cd3b661b2c825": {
@@ -3111,7 +3159,7 @@
     "class": "status"
    },
    "completeness": "complete",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b22a06982f5260d2": {
@@ -3133,14 +3181,15 @@
     "class": "PRESENCE_CATEGORY"
    },
    "completeness": "complete",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b2675ae9e3899f3a": {
    "service": {
     "protocol": "wfs",
     "url": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs",
-    "layer": "omgevingsbeleid:STILTEGEBIED"
+    "layer": "omgevingsbeleid:STILTEGEBIED",
+    "format": "application/json"
    },
    "title": "Quiet areas (stiltegebieden), Zuid-Holland (Provincie Zuid-Holland)",
    "publisher": "Provincie Zuid-Holland",
@@ -3155,7 +3204,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/omgevingsbeleid/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b2f1c178d39c0d0e": {
@@ -3176,7 +3225,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::ramsar-wetlands-of-international-importance",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b32daeca2c368112": {
@@ -3208,7 +3257,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=3b62789bac6e4282824f1cc2a7c05edf",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b4f5f4ab73f3734f": {
@@ -3231,14 +3280,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/victorian-heritage-register",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b52247b4ddfd1745": {
    "service": {
     "protocol": "wfs",
     "url": "https://data.rivm.nl/geo/nl/wfs",
-    "layer": "nl:netkaart_actuele_versie_atlas_rivm"
+    "layer": "nl:netkaart_actuele_versie_atlas_rivm",
+    "format": "application/json"
    },
    "title": "Overhead high-voltage lines with calculation distances (RIVM Netkaart), Netherlands",
    "publisher": "RIVM (National Institute for Public Health and the Environment), from TenneT's register",
@@ -3254,14 +3304,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.rivm.nl/hoogspanningslijnen/netkaart",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b668c500d2cd403f": {
    "service": {
     "protocol": "wfs",
     "url": "https://data.rivm.nl/geo/ank/wfs",
-    "layer": "ank:rivm_r82_rg_waterwingebiedendrinkwater"
+    "layer": "ank:rivm_r82_rg_waterwingebiedendrinkwater",
+    "format": "application/json"
    },
    "title": "Drinking water abstraction areas (waterwingebieden), Netherlands (RIVM)",
    "publisher": "RIVM (National Institute for Public Health and the Environment)",
@@ -3276,7 +3327,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.rivm.nl/geo/ank/wfs?service=WFS&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b7511d28c5973e49": {
@@ -3292,14 +3343,15 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://open-data-ukcs-transition.hub.arcgis.com/datasets/UKCS-transition::ukcs-blocks-wgs84",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b822efc24a0a7512": {
    "service": {
     "protocol": "wfs",
     "url": "https://opengeodata.zeeland.nl/geoserver/bodem/wfs",
-    "layer": "bodem:geonam_strpltvrmvvl"
+    "layer": "bodem:geonam_strpltvrmvvl",
+    "format": "application/json"
    },
    "title": "Former landfills, Zeeland (Provincie Zeeland)",
    "publisher": "Provincie Zeeland",
@@ -3315,7 +3367,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://opengeodata.zeeland.nl/geoserver/bodem/wfs?service=WFS&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b92f5c5c3588e51d": {
@@ -3336,7 +3388,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_NATIONAL_PARK",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "b998a526249919d6": {
@@ -3353,7 +3405,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://map.sepa.org.uk/server/rest/services/Open/Coastal_Flooding_Medium_Likelihood/FeatureServer",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ba5a7a94ce2dd648": {
@@ -3363,7 +3415,7 @@
    "licence": "Not stated on the service (Geoscience Australia usually publishes under CC BY 4.0; check before commercial use)",
    "open_licence": true,
    "catalogue_page": "https://pid.geoscience.gov.au/dataset/ga/72759",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "bd19212dd9c5657b": {
@@ -3383,14 +3435,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/historic-environment-division-esri-rest-api",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "bea8e6b649189434": {
    "service": {
     "protocol": "wfs",
     "url": "https://geodata.zuid-holland.nl/geoserver/energie/wfs",
-    "layer": "energie:RV_ET_GAS_LEIDINGEN_GASUNIE_2024_LIJN"
+    "layer": "energie:RV_ET_GAS_LEIDINGEN_GASUNIE_2024_LIJN",
+    "format": "application/json"
    },
    "title": "Gasunie gas transmission pipelines, Zuid-Holland (Provincie Zuid-Holland, 2024)",
    "publisher": "Provincie Zuid-Holland (from Gasunie)",
@@ -3405,14 +3458,15 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://geodata.zuid-holland.nl/geoserver/energie/wfs?service=WFS&version=2.0.0&request=GetCapabilities",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "c01b690926120ca5": {
    "service": {
     "protocol": "wfs",
     "url": "https://services.rce.geovoorziening.nl/rce/wfs",
-    "layer": "rce:NationalListedMonumentPoints"
+    "layer": "rce:NationalListedMonumentPoints",
+    "format": "application/json"
    },
    "title": "Rijksmonumenten (national listed monuments), points, Netherlands (RCE)",
    "publisher": "Rijksdienst voor het Cultureel Erfgoed (RCE)",
@@ -3427,7 +3481,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://monumentenregister.cultureelerfgoed.nl/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "c026fa004eab396c": {
@@ -3443,7 +3497,7 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://crown-estate-scotland-spatial-hub-coregis.hub.arcgis.com/datasets/coregis::pipelines-crown-estate-scotland",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "c083949b58058a10": {
@@ -3463,7 +3517,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::carbon-and-peatland-2016-map",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "c36dc458130de6ad": {
@@ -3484,7 +3538,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_AONB",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "c6e90f0435ff9097": {
@@ -3505,14 +3559,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::sites-of-special-scientific-interest",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "c9be2e5c9091c9cc": {
    "service": {
     "protocol": "wfs",
     "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
-    "layer": "ror3:t10_maximale_waterdiepte"
+    "layer": "ror3:t10_maximale_waterdiepte",
+    "format": "application/json"
    },
    "title": "Flood hazard map, maximum water depth, high probability (1 in 10 a year), Netherlands (Floods Directive, 3rd cycle)",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
@@ -3528,7 +3583,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/beleid-regelgeving-water/europese-richtlijnen-relevant-water/europese-richtlijn-overstromingsrisico/overstromingsgevaar-overstromingsrisicokaarten/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ca262452381e06c6": {
@@ -3549,7 +3604,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata-daerani.hub.arcgis.com/datasets/DAERANI::pollution-incidents-2011-to-2024",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "cab9ecdbc9a0d348": {
@@ -3570,7 +3625,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.spatialdata.gov.scot/geonetwork/srv/eng/catalog.search#/search?any=National%20Scenic%20Areas",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "cb837def8797354a": {
@@ -3592,7 +3647,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=767f279327a24845bf47dfe5eae9862b",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "cc91e7a6f623140a": {
@@ -3602,7 +3657,7 @@
    "licence": "CC BY 4.0 (stated for the 5 m DEM)",
    "open_licence": true,
    "catalogue_page": "https://data.gov.au/data/dataset/51d7866e-202f-49e4-85d9-5ac3f76d41a4",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ccf3d4481f921797": {
@@ -3618,7 +3673,7 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://open-data-ukcs-transition.hub.arcgis.com/datasets/UKCS-transition::ukcs-offshore-infrastructure-surface-points-wgs84",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "d2a9190e12581225": {
@@ -3643,7 +3698,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://data.sa.gov.au/data/dataset/sa-heritage-places",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "d4e38afd394a1bf4": {
@@ -3673,7 +3728,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.data.gov.uk/dataset/c8625e18-c329-4032-b4c7-444b33af6780/environmental-pollution-incidents-category-1-and-2",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "d562171a3698a42b": {
@@ -3692,7 +3747,7 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://opendata-thecrownestate.opendata.arcgis.com/datasets/thecrownestate::natural-gas-storage-pipeline-agreements-england-wales-ni-the-crown-estate",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "d769096b70ee72bb": {
@@ -3708,7 +3763,7 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://crown-estate-scotland-spatial-hub-coregis.hub.arcgis.com/datasets/coregis::scotwind-offers-crown-estate-scotland",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "da17adda6e50b6da": {
@@ -3730,7 +3785,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/special-areas-of-conservation",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "da21bdced2a4095c": {
@@ -3758,7 +3813,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "dae5eef189e09f22": {
@@ -3779,7 +3834,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_ANCIENT_WOODLAND_INVENTORY_2021",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "dc8913dbf8ce35ba": {
@@ -3807,7 +3862,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=2a487fb6c56e492e8e2e66608d9b93d6",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "dda78b96ce8f48f7": {
@@ -3832,14 +3887,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://mapprod.environment.nsw.gov.au/arcgis/rest/services/EPA/Environment_Protection_Licences_Pub/FeatureServer/3",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "dff89fa939732600": {
    "service": {
     "protocol": "wfs",
     "url": "https://public-services.slip.wa.gov.au/public/services/SLIP_Public_Services/Bush_Fire_Prone_Areas_FS/MapServer/WFSServer",
-    "layer": "SLIP_Public_Services_Bush_Fire_Prone_Areas_FS:Bushfire_Prone_Areas__OBRM-026_"
+    "layer": "SLIP_Public_Services_Bush_Fire_Prone_Areas_FS:Bushfire_Prone_Areas__OBRM-026_",
+    "format": null
    },
    "title": "Bush fire prone areas (OBRM-026), Western Australia",
    "publisher": "Government of Western Australia, Department of Fire and Emergency Services",
@@ -3849,14 +3905,15 @@
    "attribution": "© Government of Western Australia, Department of Fire and Emergency Services",
    "stored_crs": 7844,
    "catalogue_page": "https://catalogue.data.wa.gov.au/dataset/bushfire-prone-areas-obrm-026",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "e310e4158da08197": {
    "service": {
     "protocol": "wfs",
     "url": "https://clacks.cloud.cadcorp.com/WFS91/wfs.exe",
-    "layer": "ns:Potentially_Contaminated_Land_-_Polygons"
+    "layer": "ns:Potentially_Contaminated_Land_-_Polygons",
+    "format": "application/json"
    },
    "title": "Potentially Contaminated Land, Clackmannanshire (Clackmannanshire Council)",
    "publisher": "Clackmannanshire Council",
@@ -3866,7 +3923,7 @@
    "stored_crs": 27700,
    "completeness": "partial",
    "catalogue_page": "https://www.clacks.gov.uk/environment/contaminatedland/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "e3aaad523213b9e5": {
@@ -3887,7 +3944,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::wild-land-areas-2014",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "e4d3902ce86a9334": {
@@ -3909,7 +3966,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/areas-of-special-scientific-interest",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "e592ebe2d66ea421": {
@@ -3930,7 +3987,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/areas-of-outstanding-natural-beauty",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "e65fa9c5834c9d96": {
@@ -3947,7 +4004,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://map.sepa.org.uk/server/rest/services/Open/River_Flooding_Low_Likelihood/FeatureServer",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "e6b26569ae936cbc": {
@@ -3968,7 +4025,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::national-parks-england",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "e96296234c630eca": {
@@ -3993,7 +4050,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.data.gov.uk/dataset/b5b5a07f-c646-4d99-a210-e337fcc60470/environmental-permitting-regulations-industrial-sites",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ea5f8d6f9aebcc29": {
@@ -4015,14 +4072,15 @@
     "class": "d_Category"
    },
    "completeness": "complete",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "eaa82aacf611ec76": {
    "service": {
     "protocol": "wfs",
     "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
-    "layer": "ror3:primaire_keringen"
+    "layer": "ror3:primaire_keringen",
+    "format": "application/json"
    },
    "title": "Primary flood defences by dike section, with their legal standards, Netherlands",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
@@ -4036,7 +4094,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/waterveiligheid/primaire-waterkeringen/normen/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ec38ddbef814026b": {
@@ -4056,7 +4114,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=5975ae81ef004fd481e86d1c86ffe258",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ec6cbc6727d51fb9": {
@@ -4072,7 +4130,7 @@
    "stored_crs": 4326,
    "completeness": "complete",
    "catalogue_page": "https://open-data-ukcs-transition.hub.arcgis.com/datasets/UKCS-transition::ukcs-offshore-hydrocarbon-fields-wgs84",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ecea8189ad7c042f": {
@@ -4104,14 +4162,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=b5f5710384f94bb299239df4a1b032a3",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ecfa7155cd9c6baf": {
    "service": {
     "protocol": "wfs",
     "url": "https://opendata.maps.vic.gov.au/geoserver/wfs",
-    "layer": "open-data-platform:psr_point"
+    "layer": "open-data-platform:psr_point",
+    "format": "application/json"
    },
    "title": "Priority Sites Register, Victoria (EPA Victoria)",
    "publisher": "Environment Protection Authority Victoria",
@@ -4128,14 +4187,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/epa-victoria-priority-sites-register-psr-location-points",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "edb54a87113dd2bb": {
    "service": {
     "protocol": "wfs",
     "url": "https://ldo-geoserver.lizard.net/geoserver/ows",
-    "layer": "ror3:t100_maximale_waterdiepte"
+    "layer": "ror3:t100_maximale_waterdiepte",
+    "format": "application/json"
    },
    "title": "Flood hazard map, maximum water depth, medium probability (1 in 100 a year), Netherlands (Floods Directive, 3rd cycle)",
    "publisher": "Rijkswaterstaat (LIWO, Landelijke Databank Overstromingsinformatie)",
@@ -4151,7 +4211,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://iplo.nl/thema/water/beleid-regelgeving-water/europese-richtlijnen-relevant-water/europese-richtlijn-overstromingsrisico/overstromingsgevaar-overstromingsrisicokaarten/",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "eeddb3a335fe89ac": {
@@ -4173,14 +4233,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.arcgis.com/home/item.html?id=767f279327a24845bf47dfe5eae9862b",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ef7d25de438c6e16": {
    "service": {
     "protocol": "wfs",
     "url": "https://opendata.maps.vic.gov.au/geoserver/wfs",
-    "layer": "open-data-platform:psr_polygon"
+    "layer": "open-data-platform:psr_polygon",
+    "format": "application/json"
    },
    "title": "Priority Sites Register areas, Victoria (EPA Victoria)",
    "publisher": "Environment Protection Authority Victoria",
@@ -4197,7 +4258,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://discover.data.vic.gov.au/dataset/epa-victoria-priority-sites-register-psr-location-points",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "f1f2acb0cb971df9": {
@@ -4218,7 +4279,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-nrw:NRW_SAC",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "f267f1d11983d686": {
@@ -4235,7 +4296,7 @@
    "stored_crs": 27700,
    "completeness": "complete",
    "catalogue_page": "https://map.sepa.org.uk/server/rest/services/Open/River_Flooding_Medium_Likelihood/FeatureServer",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "f37a921726605439": {
@@ -4258,14 +4319,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://amsis-geoscience-au.hub.arcgis.com/datasets/erin::australian-marine-parks",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "f4a9ac905085b8bb": {
    "service": {
     "protocol": "wfs",
     "url": "https://datamap.gov.wales/geoserver/ows",
-    "layer": "inspire-wg:Cadw_HistoricLandscapes"
+    "layer": "inspire-wg:Cadw_HistoricLandscapes",
+    "format": "application/json"
    },
    "title": "Registered Historic Landscapes, Wales (Cadw)",
    "publisher": "Cadw (Welsh Government)",
@@ -4279,7 +4341,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://datamap.gov.wales/layers/inspire-wg:Cadw_HistoricLandscapes",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "f4cbbfd5efdb9163": {
@@ -4300,7 +4362,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://inspire.hes.scot/arcgis/rest/services/HES",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "f682edebaabd1b8b": {
@@ -4321,14 +4383,15 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://opendata.nature.scot/datasets/snh::marine-protected-areas",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "f70f5adfc354d387": {
    "service": {
     "protocol": "wfs",
     "url": "https://ows.emodnet-humanactivities.eu/wfs",
-    "layer": "emodnet:windfarmspoly"
+    "layer": "emodnet:windfarmspoly",
+    "format": "application/json"
    },
    "title": "Wind Farms (Polygons)",
    "publisher": "EMODnet Human Activities",
@@ -4337,7 +4400,7 @@
    "stored_crs": 4326,
    "completeness": "partial",
    "catalogue_page": "https://emodnet.ec.europa.eu/geonetwork/srv/api/records/8201070b-4b0b-4d54-8910-abcea5dce57f",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "f7e8eea9a381b07e": {
@@ -4359,7 +4422,7 @@
    },
    "completeness": "partial",
    "catalogue_page": "https://data.spatialhub.scot/dataset/green_belt-is",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "f88428f3ab779e89": {
@@ -4379,7 +4442,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.opendatani.gov.uk/dataset/historic-environment-division-esri-rest-api",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "f89a739e0de5befe": {
@@ -4397,7 +4460,7 @@
    "terms": "Non-commercial use only until UNEP-WCMC agrees otherwise; UNEP-WCMC asks for copies of published work that uses the data. The IMMA layer is the IUCN Marine Mammal Protected Areas Task Force's, served by UNEP-WCMC; its own terms haven't been read.",
    "stored_crs": 4326,
    "completeness": "partial",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "fc67624f3bd09663": {
@@ -4418,7 +4481,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://naturalengland-defra.opendata.arcgis.com/datasets/Defra::ramsar-england",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "fc9f45c1e7d37e4e": {
@@ -4441,7 +4504,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://www.nationaalgeoregister.nl/geonetwork/srv/dut/catalog.search#/metadata/c7d8d77b-8c47-4309-8c58-9b12b086407f",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   },
   "ff22b0891119a0ce": {
@@ -4462,7 +4525,7 @@
    },
    "completeness": "complete",
    "catalogue_page": "https://api.pdok.nl/kadaster/bag/ogc/v2",
-   "taken": "2026-12-15",
+   "taken": "2026-12-16",
    "taken_from": "get_dataset"
   }
  }
