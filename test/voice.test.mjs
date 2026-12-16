@@ -1,6 +1,6 @@
 // The briefing's voice (2 Dec night): text to sounds in code (js/g2p.js, no eSpeak), Kokoro's input and output
 // (js/kokoro.js), timing from real clips (js/briefing.js timeline), and the plumbing that keeps a deploy together.
-// The model itself isn't run here (it lives on data.asktobler.com, which tests can't reach); the samples Action
+// The model itself isn't run here (93 MB, on Tobler's own copy at /hosted/voice/); the samples Action
 // (scripts/voice-samples.mjs) runs it on every fixture and listens back.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";

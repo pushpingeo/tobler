@@ -18,7 +18,6 @@ const CHROME = process.argv.find((a, i) => i >= 2 && a.endsWith("chrome")) || "/
 if (!existsSync(`${STANDIN}/manifest.json`)) { console.log(`SKIP: no voice stand-in at ${STANDIN} (see the top of this file)`); process.exit(2); }
 const ROOT = new URL("..", import.meta.url).pathname;
 const OUT = "/tmp/tobler-voice"; mkdirSync(OUT, { recursive: true });
-const BASE = "https://data.asktobler.com/voice/kokoro-82m-v1.0/";
 // The stand-in is served over plain HTTP from this script (a 92 MB file is too big to hand to the browser through a
 // route), and each context's js/config.js points voiceBase at it. /tampered/ serves the same files with one byte of
 // tokenizer.json changed. The page code is otherwise exactly what ships.

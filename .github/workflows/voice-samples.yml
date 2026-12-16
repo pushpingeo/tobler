@@ -1,5 +1,5 @@
 name: Voice samples
-# The briefing's voice on the real hosted model (data.asktobler.com/voice/), through the page's own code: two fixture
+# The briefing's voice on Tobler's own copy of the model (tobler-assets, via beta.asktobler.com/hosted/voice/), through the page's own code: two fixture
 # briefings (Lily, Daniel) and every lexicon name, transcribed back by Whisper. Commits a page with the audio to
 # eval/voice-samples/<date>/ for Rob's ear. By hand only. No API key, no cost beyond runner minutes.
 on:

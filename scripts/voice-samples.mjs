@@ -17,7 +17,6 @@ const read = (p) => readFileSync(`${ROOT}${p}`, "utf8");
 // Tobler's own copy, as the preview serves it (16 Dec: the voice moved to Tobler's bucket); VOICE_BASE to try another.
 const base = process.env.VOICE_BASE || `https://beta.asktobler.com/hosted/voice/${VOICE.folder}/`;
 // The model, as the page gets it: each file checked against its SHA-256 in js/voicefiles.js.
-// The model, as the page gets it: the manifest, then each file checked against its SHA-256.
 // VOICE_DIR=<folder> reads a local copy instead (the browser check's stand-in), to try this script without the host.
 const DIR = process.env.VOICE_DIR;
 const bytes = async (path) => (DIR ? new Uint8Array(readFileSync(`${DIR}/${path}`)) : new Uint8Array(await (await fetch(new URL(path, base))).arrayBuffer()));

@@ -37,7 +37,7 @@ for (const run of runs) {
       const u = route.request().url();
       if (u === "https://tiles.openfreemap.org/styles/positron") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(BLANK) });
       // The voice's own host is blocked here (scripts/browser-voice.mjs serves a stand-in): the briefing must play silent.
-      if (u.startsWith("https://data.asktobler.com/voice/")) { voiceAsked.push(u); return route.abort(); }
+      if (u.includes("/hosted/voice/")) { voiceAsked.push(u); return route.abort(); }
       outside.push(u); return route.abort();
     });
     await page.goto("http://localhost:8000/report.html");
@@ -165,7 +165,7 @@ for (const run of runs) {
       check(!after.on && Math.abs(after.w - before) < 2 && after.label === "Full screen", `${tag}: leaving full screen puts the page back (stage ${Math.round(after.w)} px, was ${Math.round(before)})`);
     }
     const vs = await page.evaluate(() => ({ text: document.getElementById("voice-state").textContent, failed: window.__video.voice?.failed() }));
-    check(vs.failed && /silent with captions/.test(vs.text) && /data\.asktobler\.com/.test(vs.text) && !voiceAsked.some((u) => /model_quantized/.test(u)),
+    check(vs.failed && /silent with captions/.test(vs.text) && /asktobler\.com/.test(vs.text) && !voiceAsked.some((u) => /model_quantized/.test(u)),
       `${tag}: with the voice's host blocked, it plays silent with captions from the start, says why, and never asks for the model (${vs.text})`);
     check(!errors.length && !outside.length, `${tag}: no page errors, and nothing asked of any outside address but the basemap${errors.length ? ` (${errors[0]})` : ""}${outside.length ? ` (${outside[0]})` : ""}`);
     if (label === "desktop") {

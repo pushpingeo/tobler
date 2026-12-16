@@ -84,6 +84,22 @@ Built (design: `claude/hosted-copies-pin-design-2026-12-16.md`):
   index and tile; pins on and off), `test/osmpin.test.mjs`, `test/pins.test.mjs` (pins complete; ages from
   `oldest_folder`), web tests, `scripts/browser-pins.mjs` (Chromium, desktop and phone, the atlas's services refused).
 
+## 16 Dec 2026 (~21:00): the voice off tobler-web reads Tobler's copy; the atlas's is gone
+
+The atlas deleted `voice/kokoro-82m-v1.0/` from data.asktobler.com at 20:30. On tobler-web's hosts the page already
+read Tobler's own bucket through `/hosted/voice/`; everywhere else (Node: the gate, MCP, scripts; github.io) `voiceBase`
+still pointed at the atlas's copy. Now `js/config.js` `voiceHostedBase` gives the page's own origin on tobler-web and
+`https://asktobler.com/hosted/` elsewhere. The OpenStreetMap copy keeps `hostedBase` (still the atlas's until its
+releases are pinned). Judgement calls:
+- **asktobler.com, not the preview**, as the off-site default: the release is the stable door, and both read the same
+  bucket. `voice-samples.mjs` keeps reading through the preview (its default since this afternoon), so the samples hear
+  what main serves.
+- **No CORS on `/hosted/voice/`.** A page on github.io now fails to fetch the voice and plays silent with captions,
+  saying "couldn't be downloaded from asktobler.com". Adding a CORS header would be a change to tobler-web's door, not
+  asked for; noted here in case github.io still matters.
+- `browser-voice.mjs` had a dead `BASE` constant naming the atlas's address: removed (it serves a local stand-in).
+  `browser-video.mjs` now blocks any `/hosted/voice/` address and expects the silent message to name asktobler.com.
+
 ## 16 Dec 2026 (~20:30): v2 cut; browser checks nightly (H15); H18 measured; F98 (Rob's cards, ~19:05)
 
 Rob's answers on the evening's cards: cut v2 now; browser checks nightly with an issue on a failure; the thing to try

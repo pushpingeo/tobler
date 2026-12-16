@@ -1,6 +1,6 @@
 // Settings for the agent page.
 
-// The atlas's hosted files (the OpenStreetMap copy, the voice model). On a host served by tobler-web (web/, 5 Dec) they
+// The atlas's hosted files (the OpenStreetMap copy; the voice is Tobler's own, below). On a host served by tobler-web (web/, 5 Dec) they
 // come through the site's own /hosted/ path: no CORS rule to keep in step, and it opens where data.asktobler.com is
 // blocked (fault 19). Everywhere else (github.io, the gate in Node) they come straight from data.asktobler.com.
 // asktobler.com moved onto tobler-web on 4 Dec, 23:27 (Rob's go).
@@ -17,6 +17,14 @@ export function hostedBase(loc = globalThis.location) {
   return loc && isWebHost(loc.hostname) ? `${loc.origin}/hosted/` : "https://data.asktobler.com/";
 }
 const HOSTED = hostedBase();
+// The voice is Tobler's own (R2 bucket tobler-assets, served only by tobler-web at /hosted/voice/). Off tobler-web's
+// hosts (Node: the samples, the gate, MCP; a local check) it comes from asktobler.com's copy, never the atlas's: the
+// atlas deleted voice/ from data.asktobler.com on 16 Dec, 20:30. A page on another origin (github.io) gets no CORS
+// header from it, so the voice fails there and the briefing plays silent with captions, saying why.
+export const OWN_HOSTED = "https://asktobler.com/hosted/";
+export function voiceHostedBase(loc = globalThis.location) {
+  return loc && isWebHost(loc.hostname) ? `${loc.origin}/hosted/` : OWN_HOSTED;
+}
 
 // Which Worker a page talks to, by the host it's served from (H6): the preview's page talks to the preview's API, so
 // it gets main's prompts and skills; everything else (asktobler.com, the gate, a local check, github.io) to tobler-api,
@@ -53,9 +61,9 @@ export const CONFIG = {
   // tiles, never overwritten. Through tobler-web's /hosted/ on its hosts, as the OpenStreetMap copy.
   filesBase: `${HOSTED}files/`,
   // The briefing's voice (Kokoro-82M, 8-bit, Apache 2.0): one folder per version, whose files never change, checked
-  // against the hashes in js/voicefiles.js. Since 16 Dec Tobler's own copy (R2 bucket tobler-assets) on tobler-web's
-  // hosts; elsewhere (github.io, Node) the atlas's copy of the same bytes, as before. Empty: no voice, briefings silent.
-  voiceBase: `${HOSTED}voice/kokoro-82m-v1.0/`,
+  // against the hashes in js/voicefiles.js. Tobler's own copy (R2 bucket tobler-assets) everywhere since 16 Dec: the
+  // page's own origin on tobler-web's hosts, asktobler.com's elsewhere (voiceHostedBase, above). Empty: no voice.
+  voiceBase: `${voiceHostedBase()}voice/kokoro-82m-v1.0/`,
   voices: { lily: { id: "bf_lily", name: "Lily" }, daniel: { id: "bm_daniel", name: "Daniel" } },
   // Fetch the voice model in the background once the workspace has settled (3 Dec), on a desktop, so the first
   // briefing doesn't wait for 93 MB. false: it downloads on the report page, as before.
