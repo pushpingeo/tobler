@@ -4,6 +4,27 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~07:15): licences after phase 1 (Rob's answers; invariant 15)
+
+Rob's answer to "bindings cut to decisions only": **keep the bindings' wording**; runs go on reading the binding's
+licence, and `kept.json` keeps the atlas's beside it. Two bindings changed:
+- **Commonwealth Heritage List** (AU, `aed8fd81aeede592`): takes the atlas's licence, CC BY 3.0 (was "unknown" by his
+  14 Dec ruling, R4: the service's own text says "All rights reserved"). Changed in `scripts/draft-config/map.json`'s
+  `licence_overrides` (the ruling now records the new answer and the old one) and `au.json` re-drafted. Licence class
+  unknown → open.
+- **Crown Estate Offshore Wind Leasing Round 5 PDAs** (UK, `b19662f3493ef9a3`): the item's own licence text on ArcGIS
+  Online (item `f14c2aa7ccdd40e9a7b3e443023a2197`, read 16 Dec) is **"The Crown Estate Public Data Licence (GIS) –
+  Version 1.1"**, as the atlas says, not the Open Data Licence the binding named. Name corrected; class open → stated
+  ("not confirmed for commercial use"). The licence limits use to viewing and forbids combining the data with other
+  data; whether a screen may measure against this layer at all is with Rob (loose-ends R30). The same three areas are
+  in the Wind Site Agreements layer (`4d4f3f1290943689`, Open Data Licence), already bound for the same check.
+- **The refresh log** (`scripts/keep-records.mjs`, `js/kept.js` `bindingLicences`, `licenceDifferences`): each
+  refresh adds a "Licences:" line naming every layer whose atlas licence now differs from its binding's and didn't
+  last time (a new layer, or the atlas's text changed), and counting the standing ones (121 today, after the two
+  above). `--all-licences` lists them all. Compared as written, spacing aside.
+
+No count or flag changes: both layers were read before and are read the same way; only the licence words and class
+in the record change. `npm test` passes; goldens updated for the screen config's version only.
 ## 16 Dec 2026 (~07:05): C18, candidate and site-file names at one point each (Tidy, small items; fault 37)
 
 The candidates' and a dropped site file's names were symbol layers on the shapes themselves, so MapLibre placed them

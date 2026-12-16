@@ -75,3 +75,25 @@ await t("the data pack and the report read a run's kept layers, and ask the atla
   assert.deepEqual(asked, ["old"]);
   assert.equal(at.get("k1"), "Contains EA data");
 });
+
+await t("a refresh names a licence that differs from the binding's when it's new, and counts the standing ones (Rob, 16 Dec)", async () => {
+  const { bindingLicences, licenceDifferences } = await import("../js/kept.js");
+  const files = [{ x: [{ id: "uk.a.england", atlas_id: "a", record: { licence: "OGL v3.0" } }, { id: "uk.b.wales", atlas_id: "b", record: { licence: "unknown" } }, { id: "uk.c.scotland", atlas_id: "c", record: { licence: "CC BY 4.0" } }] }];
+  const b = bindingLicences(files);
+  assert.deepEqual(b.get("a"), [{ binding: "uk.a.england", licence: "OGL v3.0" }]);
+  const before = { a: { title: "A", licence: "OGL v3.0" }, b: { title: "B", licence: "CC BY 3.0" }, c: { title: "C", licence: "CC BY 4.0" } };
+  const after = { a: { title: "A", licence: "Open Government Licence v3.0" }, b: { title: "B", licence: "CC BY 3.0" }, c: { title: "C", licence: "CC  BY 4.0 " } };
+  const d = licenceDifferences(before, after, b);
+  assert.equal(d.standing, 1, "b differed before and the atlas's text hasn't changed");
+  assert.deepEqual(d.fresh.map((x) => [x.id, x.binding_licence, x.atlas_licence, x.was]), [["a", "OGL v3.0", "Open Government Licence v3.0", "OGL v3.0"]]);
+  // a layer the atlas didn't answer for this time is never compared
+  assert.equal(licenceDifferences(before, { ...after, a: { ...after.a, atlas: "not read on 2026-12-16" } }, b).fresh.length, 0);
+});
+
+await t("the catalogue's bindings and kept records: Commonwealth Heritage List and Crown Estate Round 5 as Rob ruled (16 Dec)", async () => {
+  const { bindingLicences } = await import("../js/kept.js");
+  const files = readdirSync("catalogue/config").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`catalogue/config/${f}`, "utf8")));
+  const b = bindingLicences(files);
+  assert.equal(b.get("aed8fd81aeede592")[0].licence, "CC BY 3.0");
+  assert.equal(b.get("b19662f3493ef9a3")[0].licence, "The Crown Estate Public Data Licence (GIS) v1.1");
+});
