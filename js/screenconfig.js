@@ -10,6 +10,7 @@
 // looks (rows: scale, footprint, extends), plus which SSSI Impact Risk Zone categories each reads (irz).
 
 import { configParts } from "./countryconfig.js";
+import { pinsForConfig } from "./pins.js";
 
 export const SCREEN_CONFIG_SCHEMA = "tobler-screen-config/1";
 
@@ -27,7 +28,7 @@ function hash8(text) {
 // files: catalogue/config/'s parts as read (js/countryconfig.js); with them the config carries each country's practice
 // and which file each layer is in (step 1b, 6 Dec), so the version names the practice a run applied. Without them (a
 // host built the older way) every check uses Tobler's default, and the version is as before.
-export function buildScreenConfig({ checks, assets, profile, rules = {}, id = "default", markets = ["uk"], files = null, readers = null }) {
+export function buildScreenConfig({ checks, assets, profile, rules = {}, id = "default", markets = ["uk"], files = null, readers = null, pins = null }) {
   if (!checks?.checks || !assets?.assets) throw new Error("A screen config needs the checks and the asset table.");
   const { assets: rows, general = null, protection = null, ...assetsRest } = assets;
   const { topics = [], checks: list, areas = null, ...checksRest } = checks;
@@ -48,6 +49,9 @@ export function buildScreenConfig({ checks, assets, profile, rules = {}, id = "d
   // Who reads a kept layer (catalogue/readers.json, invariant 15 phase 2): its rules, not its notes, so flipping the
   // default or adding a host changes the version every record names.
   if (readers) body.readers = { default: readers.default || "atlas", fallback: readers.fallback || null, atlas_only: (readers.atlas_only || []).map((x) => x.id), hosts: (readers.hosts || []).map(({ host, wfs_version }) => ({ host, wfs_version })) };
+  // What runs read where only the atlas serves the data (catalogue/pins.json, invariant 15 phase 3): the mode and each
+  // pin's version and hash, so a record names the versions it read and a refresh changes the version.
+  if (pins) body.pins = pinsForConfig(pins);
   const version = `${checks.version ?? "?"}.${assets.version ?? "?"}.${profile?.version ?? "?"}-${hash8(JSON.stringify(body))}`;
   const config = {
     schema: SCREEN_CONFIG_SCHEMA, id, version, markets,
@@ -96,11 +100,11 @@ export const irzKeysFor = (config, assetType) => config?.assets?.irz?.[assetType
 export function screenConfigSource(read, rules) {
   let last = null, key = [];
   return () => {
-    const { checks, assets, profile, files = null, readers = null } = read();
+    const { checks, assets, profile, files = null, readers = null, pins = null } = read();
     if (!checks?.checks?.length || !assets?.assets || !profile) return null;
-    if (!last || key[0] !== checks || key[1] !== assets || key[2] !== profile || key[3] !== files || key[4] !== readers) {
-      last = buildScreenConfig({ checks, assets, profile, rules, files, readers });
-      key = [checks, assets, profile, files, readers];
+    if (!last || key[0] !== checks || key[1] !== assets || key[2] !== profile || key[3] !== files || key[4] !== readers || key[5] !== pins) {
+      last = buildScreenConfig({ checks, assets, profile, rules, files, readers, pins });
+      key = [checks, assets, profile, files, readers, pins];
     }
     return last;
   };

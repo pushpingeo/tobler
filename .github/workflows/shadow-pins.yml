@@ -1,0 +1,40 @@
+name: Shadow pins
+# Invariant 15, phase 3 (claude/hosted-copies-pin-design-2026-12-16.md, "How we prove no answer changes"): what runs read
+# today against Tobler's pins. Hosted copies: the atlas's fetch_features against Tobler's tile reader on the pinned
+# snapshot, at three points from each copy; OpenStreetMap: each market's current manifest against the pinned release.
+# Expected: identical features and vertices. Read-only; results committed to eval/shadow-pins/<date>/ on the branch it
+# ran on. By hand. No Anthropic cost; the atlas's own calls only.
+on:
+  workflow_dispatch:
+    inputs:
+      part: { description: 'hosted, osm or hosted,osm', required: false, default: 'hosted,osm' }
+      km: { description: 'Box sizes in km round each test point (OpenStreetMap uses those up to 5)', required: false, default: '1,5,20' }
+permissions:
+  contents: write
+concurrency: shadow-pins-${{ github.ref }}
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - name: Shadow
+        id: shadow
+        continue-on-error: true
+        run: node scripts/shadow-pins.mjs --part "${{ inputs.part }}" --km "${{ inputs.km }}"
+        env: { ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}" }
+      - name: Commit the results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add eval/shadow-pins
+          git diff --cached --quiet || git commit -m "Shadow pins results (shadow-pins.yml)"
+          git pull --rebase && git push
+      - name: Anything not the same fails the run
+        if: steps.shadow.outcome != 'success'
+        run: |
+          echo "The shadow found differences or failures: see eval/shadow-pins/"
+          exit 1

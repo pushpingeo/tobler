@@ -10,6 +10,7 @@
 import * as turf from "./vendor/turf.js";
 import { deserialize } from "./vendor/flatgeobuf.js";
 import { CONFIG } from "./config.js";
+import { sha256Hex } from "./hashes.js";
 
 export const MAX_PER_GROUP = 20000;
 
@@ -38,7 +39,43 @@ function manifest(url, fetchFn) {
   manifests.set(url, { at: Date.now(), promise });
   return promise;
 }
-export const forgetManifests = () => manifests.clear();
+export const forgetManifests = () => { manifests.clear(); heads.clear(); };
+
+// A pinned release (invariant 15, phase 3; js/pins.js): its own manifest, osm/<market>/<release>.json, which the atlas
+// never overwrites, checked against the SHA-256 in catalogue/pins.json. Immutable, so kept for the session.
+function pinnedManifest(url, sha, fetchFn) {
+  const hit = manifests.get(url);
+  if (hit) return hit.promise;
+  const promise = fetchFn(url).then(async (r) => {
+    if (!r.ok) throw new Error(`${r.status}`);
+    const b = new Uint8Array(await r.arrayBuffer());
+    const h = await sha256Hex(b);
+    if (h !== sha) throw new Error(`the pinned release's manifest doesn't match its hash (${h.slice(0, 12)}…, pinned ${sha.slice(0, 12)}…)`);
+    return JSON.parse(new TextDecoder().decode(b));
+  });
+  promise.catch(() => manifests.delete(url));
+  manifests.set(url, { at: Date.now(), promise });
+  return promise;
+}
+// Each file of a pinned release is checked once (a HEAD) against the manifest's ETag and size before any range read:
+// the same bytes the pin names, or the copy isn't read. ETags compared without quotes or a weak marker.
+const heads = new Map(); // url → Promise
+const bareTag = (t) => String(t || "").replace(/^W\//, "").replace(/"/g, "");
+function checkFile(url, file, fetchFn) {
+  if (!heads.has(url)) {
+    const p = fetchFn(url, { method: "HEAD" }).then((r) => {
+      if (!r.ok) throw new Error(`${url.split("/").slice(-2).join("/")}: HTTP ${r.status}${r.status === 404 ? " (the release may have been deleted: refresh the pin)" : ""}`);
+      const tag = bareTag(r.headers.get("etag")), size = Number(r.headers.get("content-length"));
+      if (file.etag && tag && tag !== bareTag(file.etag)) throw new Error(`${url.split("/").slice(-2).join("/")} isn't the pinned file (ETag ${tag}, pinned ${file.etag})`);
+      if (file.size && Number.isFinite(size) && size !== file.size) throw new Error(`${url.split("/").slice(-2).join("/")} isn't the pinned file (${size} bytes, pinned ${file.size})`);
+      if (!tag && !Number.isFinite(size)) throw new Error(`${url.split("/").slice(-2).join("/")}: no ETag or size to check against the pin`);
+      return true;
+    });
+    p.catch(() => heads.delete(url));
+    heads.set(url, p);
+  }
+  return heads.get(url);
+}
 
 const boxPoly = (b) => turf.bboxPolygon(b);
 const unionBox = (boxes) => boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
@@ -92,22 +129,27 @@ function element(f) {
 // The source osmAnswers takes: (kinds, boxOf) → { elements, via, data_as_of, release, capped, kinds } | null, where
 // kinds are the ones it answered (each kind's own box inside the copy's outline); the rest are Overpass's.
 // options: base (URL ending in /, default CONFIG.osmSnapshotBase), markets (default CONFIG.osmSnapshotMarkets),
+// pins ({ market: { release, manifest_sha256 } }, js/pins.js pinnedOsm: read that release's own manifest, checked, and
+// each file's ETag and size; a market without a pin reads its current manifest, as before),
 // fetchFn (for the manifest; the file reads use the page's fetch), timeoutMs, maxPerGroup (features read per group
 // before the answer is marked capped; the place search asks for fewer than the checks).
-export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.osmSnapshotMarkets || [], fetchFn = globalThis.fetch, timeoutMs = 20000, maxPerGroup = MAX_PER_GROUP } = {}) {
+export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.osmSnapshotMarkets || [], fetchFn = globalThis.fetch, timeoutMs = 20000, maxPerGroup = MAX_PER_GROUP, pins = null } = {}) {
   return async (kinds, boxOf) => {
     if (!base || !markets.length || !kinds.length) return null;
     // Which kinds the copy can answer: each kind's own box inside the copy's outline (Heswall, 26 Nov: a mine's 15 km
     // aerodrome box reached out into Liverpool Bay, past the outline, so the whole run went to Overpass, which was
     // down, and ten checks came back not checked). The kinds the copy can't answer go to Overpass on their own.
-    let lastErr = null, m = null, mUrl = null, served = [];
+    let lastErr = null, m = null, mUrl = null, mPin = null, served = [];
     for (const market of markets) {
-      const url = new URL(`${market}.json`, base).href;
+      const pin = pins?.[market] || null;
+      const url = new URL(pin ? `${market}/${pin.release}.json` : `${market}.json`, base).href;
+      const get = () => (pin ? pinnedManifest(url, pin.manifest_sha256, fetchFn) : manifest(url, fetchFn));
       try {
         // One more try after a dropped connection (the manifest is one small file).
-        const j = await manifest(url, fetchFn).catch((e) => (retryable(e) ? manifest(url, fetchFn) : Promise.reject(e)));
+        const j = await get().catch((e) => (retryable(e) ? get() : Promise.reject(e)));
+        if (pin && j.release !== pin.release) throw new Error(`the pinned manifest names release ${j.release}, not ${pin.release}`);
         const ok = kinds.filter((k) => j.kind_groups?.[k] && covers(j.outline, boxOf(k)));
-        if (ok.length > served.length) { m = j; mUrl = url; served = ok; }
+        if (ok.length > served.length) { m = j; mUrl = url; mPin = pin; served = ok; }
         if (served.length === kinds.length) break;
       } catch (e) { lastErr = e; }
     }
@@ -120,7 +162,10 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
       const g = m.kind_groups[k];
       groups.set(g, groups.has(g) ? unionBox([groups.get(g), boxOf(k)]) : boxOf(k));
     }
-    const fileBase = m.base ? new URL(m.base, mUrl).href : mUrl;
+    // A release manifest (osm/<market>/<release>.json) keeps the market manifest's base "", so its paths are read from
+    // the osm/ folder, as the market manifest's are (16 Dec; the atlas's contract says "relative to the manifest": asked
+    // in docs/atlas-requests.md). A base it does state is read from the manifest, as the contract says.
+    const fileBase = m.base ? new URL(m.base, mUrl).href : mPin ? base : mUrl;
     const seen = new Set(), elements = [], used = new Set();
     let capped = false;
     const cappedGroups = new Set();
@@ -136,7 +181,9 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
           for (const r of m.regions.filter((x) => overlaps(x.bbox, b) && x.files?.[g])) {
             used.add(r);
             if (!r.files[g].features) continue;
-            for await (const f of deserialize(new URL(r.files[g].path, fileBase).href, { rect })) {
+            const fileUrl = new URL(r.files[g].path, fileBase).href;
+            if (mPin) await checkFile(fileUrl, r.files[g], fetchFn);
+            for await (const f of deserialize(fileUrl, { rect })) {
               const el = element(f);
               const key = `${el.type}/${el.id}`;
               if (seen.has(key)) continue; // an extract's edge overlaps its neighbour's, or a second read
@@ -164,6 +211,6 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
     const dates = [...used].map((r) => r.data_as_of).filter(Boolean).sort();
     // capped_kinds: the kinds whose group stopped at its limit, so one dense group (buildings) doesn't mark every
     // kind as a sample (the query, 8 Dec; Fable's review).
-    return { elements, via: "copy", release: m.release, data_as_of: dates[0] || null, capped, ...(retried ? { retried } : {}), capped_kinds: served.filter((k) => cappedGroups.has(m.kind_groups[k])), kinds: served };
+    return { elements, via: "copy", release: m.release, ...(mPin ? { pinned: { release: mPin.release, manifest_sha256: mPin.manifest_sha256 } } : {}), data_as_of: dates[0] || null, capped, ...(retried ? { retried } : {}), capped_kinds: served.filter((k) => cappedGroups.has(m.kind_groups[k])), kinds: served };
   };
 }

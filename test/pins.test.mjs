@@ -18,8 +18,12 @@ t("every market Tobler reads from the copy has a pinned release, younger than th
   assert.ok(pins.osm_max_age_days < 200, "under the atlas bucket's 200-day delete");
   for (const [m, p] of Object.entries(pins.osm)) {
     assert.match(p.release, /^\d{4}-\d{2}-\d{2}$/, m);
-    assert.ok(age(p.release) <= pins.osm_max_age_days, `${m}: release ${p.release} is ${Math.floor(age(p.release))} days old; refresh the pin (pin-refresh) before the atlas's bucket deletes it at 200`);
-    if (p.manifest_sha256 != null) assert.match(p.manifest_sha256, /^[0-9a-f]{64}$/, m);
+    // The bucket deletes a release folder 200 days after upload; a carried extract's files are in an older folder.
+    const from = p.oldest_folder || p.release;
+    assert.match(from, /^\d{4}-\d{2}-\d{2}$/, m);
+    assert.ok(from <= p.release, `${m}: oldest_folder after the release`);
+    assert.ok(age(from) <= pins.osm_max_age_days, `${m}: its oldest files (${from}) are ${Math.floor(age(from))} days old; refresh the pin (pin-refresh) before the atlas's bucket deletes them at 200`);
+    assert.match(p.manifest_sha256 || "", /^[0-9a-f]{64}$/, `${m}: pinned by its release manifest's hash`);
   }
 });
 
@@ -28,8 +32,9 @@ t("every hosted copy Tobler keeps is in the pins, and nothing else", () => {
   assert.deepEqual(Object.keys(pins.hosted).sort(), copies);
   for (const [id, p] of Object.entries(pins.hosted)) {
     assert.equal(p.title, kept[id].title, id);
-    assert.ok(p.snapshot === null || /^\d{4}-\d{2}-\d{2}$/.test(p.snapshot), id);
-    if (p.snapshot) assert.match(p.index_sha256 || "", /^[0-9a-f]{64}$/, `${id}: a snapshot is pinned by its index's hash`);
+    assert.match(p.snapshot || "", /^\d{4}-\d{2}-\d{2}$/, `${id}: pinned to a dated snapshot`);
+    assert.match(p.index_sha256 || "", /^[0-9a-f]{64}$/, `${id}: a snapshot is pinned by its index's hash`);
+    assert.match(p.atlas_folder || "", /^[a-z0-9-]+$/, id);
   }
 });
 
@@ -42,6 +47,10 @@ t("a copy whose licence has a term is refreshed before it runs out", () => {
     const from = p.snapshot || p.converted_now;
     assert.ok(age(from) <= (p.licence_term_months - 1) * 30.4, `${id}: copied ${from}; its licence lasts ${p.licence_term_months} months from download. Refresh the pin.`);
   }
+});
+
+t("read is a known mode; switching it on is Rob's call (the shadow and gate first)", () => {
+  assert.ok(["atlas", "pinned"].includes(pins.read), pins.read);
 });
 
 t("the voice is pinned in Tobler's own list, and the page reads that folder", () => {

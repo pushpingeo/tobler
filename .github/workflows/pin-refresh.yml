@@ -1,0 +1,57 @@
+name: Pin refresh
+# Invariant 15, phase 3 (claude/hosted-copies-pin-design-2026-12-16.md, "Refreshing: deliberate, logged, gated"): moves
+# catalogue/pins.json to what's newer (the atlas's newest hosted snapshots and OpenStreetMap releases), each checked
+# against its hashes, then runs the shadow old pin against new and logs it in catalogue/kept-log.md. Writes a branch,
+# never main: a refresh can change answers by design, so it's gated like an answer-changing push and merged on Rob's yes.
+# No run ever moves a pin. By hand. Public reads only; no Anthropic cost, no atlas calls.
+# Due: before an OpenStreetMap pin's oldest files reach 170 days (the bucket deletes at 200), and before an EA copy's
+# licence year runs out; test/pins.test.mjs fails first.
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'Comma-separated atlas ids, atlas folders or markets (empty: all)', required: false, default: '' }
+      hash_osm: { description: 'Download and hash every OpenStreetMap file too (yes/no; ~70 GB for the US)', required: false, default: 'no' }
+permissions:
+  contents: write
+concurrency: pin-refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - name: What's newer, checked
+        id: refresh
+        run: |
+          node scripts/pin-refresh.mjs --out /tmp/pr ${{ inputs.only != '' && format('--only {0}', inputs.only) || '' }} ${{ inputs.hash_osm == 'yes' && '--hash-osm' || '' }}
+          echo "moved=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("/tmp/pr/changes.json")).changes.length)')" >> "$GITHUB_OUTPUT"
+          cat /tmp/pr/log.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Shadow, old pin against new
+        if: steps.refresh.outputs.moved != '0'
+        id: shadow
+        continue-on-error: true
+        run: node scripts/shadow-pins.mjs --old catalogue/pins.json --new /tmp/pr/pins.json --km 1,5 --out "eval/shadow-pins/$(date -u +%F)-refresh"
+      - name: Write the branch
+        if: steps.refresh.outputs.moved != '0'
+        run: |
+          set -e
+          day=$(date -u +%F); branch="pin-refresh-${day}-${{ github.run_id }}"
+          dir="eval/shadow-pins/${day}-refresh"
+          verdict=$(node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1]+"/results.json"));const v=[...(r.hosted||[]).map(x=>x.verdict),...(r.osm||[]).map(x=>x.verdict)];const c={};for(const x of v)c[x]=(c[x]||0)+1;console.log(Object.entries(c).map(([k,n])=>k+" "+n).join(", ")||"nothing compared")' "$dir")
+          node -e '
+            const fs=require("fs");
+            const entry=fs.readFileSync("/tmp/pr/log.md","utf8").replace("SHADOW", process.argv[1]+" ("+process.argv[2]+"/summary.md). Gate this branch before merging.");
+            const log=fs.readFileSync("catalogue/kept-log.md","utf8"); const i=log.indexOf("\n## ");
+            fs.writeFileSync("catalogue/kept-log.md", i<0 ? log+"\n"+entry : log.slice(0,i+1)+entry+"\n"+log.slice(i+1));
+          ' "$verdict" "$dir"
+          cp /tmp/pr/pins.json catalogue/pins.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add catalogue/pins.json catalogue/kept-log.md "$dir"
+          git commit -m "Pin refresh ${day}: ${verdict}"
+          git push origin "$branch"
+          { echo; echo "Branch **$branch**. Shadow: $verdict."; echo "Next: gate it (tobler-skills replay-gate.yml with tobler_ref=$branch), then merge on Rob's yes."; } >> "$GITHUB_STEP_SUMMARY"

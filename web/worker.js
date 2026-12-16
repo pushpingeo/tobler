@@ -2,9 +2,9 @@
 //
 // Almost every request is a static file, answered by Cloudflare's asset server before this code runs (free, not
 // counted as a Worker request). Only /hosted/* comes here: a same-origin path to the atlas's hosted files on
-// data.asktobler.com (the OpenStreetMap copy and the voice model). Same origin means no CORS rule to keep in step, and
+// data.asktobler.com (the OpenStreetMap copy, the hosted copies' dated snapshots and, until 16 Dec, the voice model). Same origin means no CORS rule to keep in step, and
 // it opens on networks that block the newly registered data.asktobler.com (fault 19), since the fetch happens inside
-// Cloudflare. A proxy is a door (lesson 12): GET and HEAD only, two folders only, no cookies or tokens passed on.
+// Cloudflare. A proxy is a door (lesson 12): GET and HEAD only, three folders only, no cookies or tokens passed on.
 // Since 16 Dec the voice folder is Tobler's own bucket, read through a binding (ownVoice, below); OpenStreetMap still
 // comes from the atlas's bucket until Tobler pins its releases (invariant 15 phase 3).
 //
@@ -16,15 +16,16 @@
 import { checkCode, runIdOf, RUN_ID, MAX_CODE } from "../js/storedruns.js";
 
 const UPSTREAM = "https://data.asktobler.com/";
-const FOLDERS = /^(osm|voice)\/[A-Za-z0-9._\-/]+$/;
+const FOLDERS = /^(osm|voice|files)\/[A-Za-z0-9._\-/]+$/;
 const PASS_IN = ["range", "if-none-match", "if-modified-since", "if-range"];
 const PASS_OUT = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified", "cache-control", "cf-cache-status"];
 // Files that never change once published, so Cloudflare's edge may keep them (7 Dec: every range read of the copy went
 // back to the bucket, cf-cache-status DYNAMIC, and a big Central Belt read timed out at 20 s): the OpenStreetMap copy's
 // dated release folders (osm/2026-11-29/…) and the voice's versioned folders (voice/kokoro-82m-v1.0/…). The market
-// manifests (osm/uk.json) change with each release and are never kept. Files over Cloudflare's cacheable size (512 MB
+// manifests (osm/uk.json) change with each release and are never kept; a release's own manifest (osm/uk/2026-12-09.json)
+// and the hosted copies' dated snapshots (files/<id>/<date>/, invariant 15 phase 3) never change, so they are. Files over Cloudflare's cacheable size (512 MB
 // on this plan: Scotland's buildings) pass through uncached, as before.
-export const IMMUTABLE = /^(osm\/\d{4}-\d{2}-\d{2}\/|voice\/[^/]+-v\d[^/]*\/)/;
+export const IMMUTABLE = /^(osm\/\d{4}-\d{2}-\d{2}\/|osm\/[a-z]+\/\d{4}-\d{2}-\d{2}\.json$|files\/[^/]+\/\d{4}-\d{2}-\d{2}\/|voice\/[^/]+-v\d[^/]*\/)/;
 const KEEP_S = 30 * 24 * 3600;
 
 export async function hosted(request, fetchFn = fetch, env = {}) {

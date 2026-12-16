@@ -4,6 +4,22 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (16 Dec, ~20:45, **two small things from reading the pins**; Tobler's main chat. Rob to pass on. Neither blocks
+  Tobler: it already reads around both.)
+  1. **Release manifests' `base`.** `osm/<market>/<release>.json` keeps the market manifest's `base: ""`, but sits one
+     folder deeper, so its paths (`2026-12-09/…`) resolve against `osm/`, not against the manifest as mcp-tools.md says
+     ("every path in a manifest is relative to the manifest"). Tobler reads them from `osm/` when `base` is empty, and
+     from the manifest when `base` is given. Either set `base: "../"` in release manifests from the next build (Tobler
+     reads that correctly already) or say in mcp-tools.md that a release manifest's paths are relative to `osm/`.
+     Please don't rewrite the four back-filled ones: Tobler pins them by their SHA-256.
+  2. **Carried extracts and the 200-day delete.** NL's 2026-12-12 manifest points Limburg and Zuid-Holland into
+     2026-12-03, AU's 2026-12-05 points three states into 2026-11-30. The lifecycle counts from each folder's upload, so a
+     pin's oldest files go before its release date says. Tobler now pins `oldest_folder` per market and refreshes before
+     that reaches 170 days. Nothing needed, unless you'd rather say so in mcp-tools.md beside `carried`.
+  **Done on 16 Dec (~20:00), checked by Tobler 16 Dec ~20:20:** the 14 snapshots (every tile hash, same bytes as Pages,
+  conversion records filled) and the four release manifests (every file's hashes; equal to the live manifest apart from
+  them).
+
 - (16 Dec, ~17:45, **versions Tobler can pin**; Tobler's main chat; invariant 15 phase 3, Rob's yes 16 Dec 17:37.
   Design: `claude/hosted-copies-pin-design-2026-12-16.md` in the claude.ai project. Fits the robustness plan's phase 4,
   which moves these files out of the index repo anyway. Rob to pass on.)

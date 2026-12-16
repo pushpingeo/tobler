@@ -4,6 +4,52 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~21:00): invariant 15, phase 3: the tile reader, OSM pins, pin-refresh, the shadow (built, switched off; Rob's yes 20:16)
+
+The atlas shipped the asks at ~20:00 (its mcp-tools.md 16 Dec). Checked before building: all 14 snapshots exist at
+`files/<atlas_folder>/<converted_now>/`, every tile hashed, the same tile keys and counts as the Pages copy runs read
+today, one tile per copy hashed from R2 and from Pages (equal, and equal to the index); conversion records filled. All
+four release manifests: every file has `sha256`, `etag`, `size`; equal to the live market manifest apart from them.
+
+Built (design: `claude/hosted-copies-pin-design-2026-12-16.md`):
+- **`catalogue/pins.json` filled:** each copy's `snapshot` and `index_sha256`, each market's `manifest_sha256` and
+  `oldest_folder`. New `read`: `"atlas"` (as before; today) or `"pinned"`. **Switched off** until the shadow and gate
+  pass and Rob says switch on. `js/pins.js` is its one reader; `host.pinMode` overrides it for the shadow and tests.
+  The screen config's version names the mode and every pin's version and hash (`pinsForConfig`), so records say which
+  versions they read; this changes the version string every record names, not any answer.
+- **The tile reader** (`protocol: "tiles"` in `js/publisherread.js`, so invariant 14 holds: still only
+  `nativefeatures.js` reads): the index checked against the pin, each tile against the index (Web Crypto), gunzipped,
+  filtered exactly as the atlas's `fileFeatures` (tiles touching the box in index order, 40 or 300 with text, 12 at a
+  time, early stop at 4× the limit). Native mode answers EPSG:4326 with the snapshot's conversion record, as the atlas
+  does. `read_by: "Tobler's pinned copy (<date>)"`.
+- **Judgement call: no fallback for a pinned copy.** A pin that can't be read or doesn't match is "not checked", never
+  the atlas's current copy, which after 3 Jan's monthly conversion may be another version (the design's "never a
+  silent other version"). Publishers' layers keep phase 2's fallback.
+- **Judgement call: the tiles service is built from the pin at read time** (`pinnedCopy`), not written into
+  `kept.json`. One file says which version runs read, and switching off is one word. At switch-on the kept records'
+  `service` for the 14 should name the snapshot too, so the report's layers table shows the address actually read.
+- **OSM reads its pin** (`osmSnapshot({ pins })`, from `pinnedOsm(host)` in the run): the release's own manifest,
+  hash-checked, then a HEAD per file (once a session) checking ETag and size before any range read. A mismatch is the
+  copy failing, so the kinds go to Overpass and the record says why, as when the copy can't be read today (lesson 6).
+  Release manifests keep `base: ""` though they sit a folder deeper: paths read from `osm/` (asked of the atlas).
+  The place search (`js/gazetteer.js`) still reads the current manifest: it's finding, not a run.
+- **`oldest_folder`:** NL's and AU's pinned releases carry extracts from older folders (Limburg and Zuid-Holland from
+  2026-12-03; three AU states from 2026-11-30). The bucket deletes by folder, so the 170-day test counts from those.
+- **tobler-web:** `/hosted/files/` added to the door; release manifests and dated snapshots cached at the edge as
+  immutable. OSM ETags checked through the live door: the same through asktobler.com, beta and the bucket, HIT or not (`/hosted/files/` checked once deployed to the preview).
+- **`pin-refresh.yml` + `scripts/pin-refresh.mjs`:** what's newer (the Pages copy's `converted` date; the market
+  manifest's release), checked (every tile against its index; every OSM file's ETag and size; full SHA-256 only with
+  `hash_osm=yes`, ~70 GB for the US, a deliberate departure from the design's "downloads and hashes"), the shadow old
+  against new, a kept-log entry, and a **branch**, never main. Gating it is by hand (tobler has no token to dispatch
+  tobler-skills' gate). Tried from a deliberately old pins file: it reproduced today's pins exactly.
+- **The shadow:** `scripts/shadow-pins.mjs`, `shadow-pins.yml` (hosted: atlas route against the pinned tiles at three
+  points from each copy's own snapshot, 1/5/20 km; OSM: current manifest against pinned release at 11 town centres,
+  every kind). Here, without the atlas key: OSM 11 of 11 the same, element for element (1 km); the tile reader on all 14
+  real snapshots, 120 boxes, every hash checked, under 0.5 s a read.
+- **Checks:** `test/tilesread.test.mjs` (recorded scot-green-belt snapshot; the atlas's filter as reference; tampered
+  index and tile; pins on and off), `test/osmpin.test.mjs`, `test/pins.test.mjs` (pins complete; ages from
+  `oldest_folder`), web tests, `scripts/browser-pins.mjs` (Chromium, desktop and phone, the atlas's services refused).
+
 ## 16 Dec 2026 (~20:30): v2 cut; browser checks nightly (H15); H18 measured; F98 (Rob's cards, ~19:05)
 
 Rob's answers on the evening's cards: cut v2 now; browser checks nightly with an issue on a failure; the thing to try

@@ -49,6 +49,9 @@ export const CONFIG = {
   // its outline says which, and a site outside it goes to Overpass as before.
   osmSnapshotBase: `${HOSTED}osm/`,
   osmSnapshotMarkets: ["uk", "nl", "au", "us"],
+  // Pinned snapshots of the atlas's hosted copies (invariant 15, phase 3; js/pins.js): files/<id>/<date>/index.json and
+  // tiles, never overwritten. Through tobler-web's /hosted/ on its hosts, as the OpenStreetMap copy.
+  filesBase: `${HOSTED}files/`,
   // The briefing's voice (Kokoro-82M, 8-bit, Apache 2.0): one folder per version, whose files never change, checked
   // against the hashes in js/voicefiles.js. Since 16 Dec Tobler's own copy (R2 bucket tobler-assets) on tobler-web's
   // hosts; elsewhere (github.io, Node) the atlas's copy of the same bytes, as before. Empty: no voice, briefings silent.

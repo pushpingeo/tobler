@@ -71,6 +71,17 @@ for (const p of ["/hosted/osm/uk.json", "/hosted/osm/nl.json", "/hosted/osm/2026
   await hosted(req(p), fake);
   assert.equal(seen.init.cf, undefined, `${p} is not kept`);
 }
+// Pins (invariant 15, phase 3): a release's own manifest and a hosted copy's dated snapshot never change, so are kept;
+// the snapshots come through the same door, from the same bucket.
+for (const p of ["/hosted/osm/uk/2026-12-09.json", "/hosted/files/nl-nnn-national/2026-12-07/index.json", "/hosted/files/nl-nnn-national/2026-12-07/22_205.json.gz"]) {
+  await hosted(req(p), fake);
+  assert.deepEqual(seen.init.cf, { cacheEverything: true, cacheTtl: 2592000 }, `${p} is kept`);
+  assert.equal(seen.url, `https://data.asktobler.com/${p.slice("/hosted/".length)}`, p);
+}
+for (const p of ["/hosted/files/nl-nnn-national/index.json", "/hosted/files/nl-nnn-national/latest/index.json"]) {
+  await hosted(req(p), fake);
+  assert.equal(seen.init.cf, undefined, `${p} is not kept`);
+}
 r = await hosted(req("/hosted/osm/2026-11-29/scotland/landuse.fgb"), async () => new Response("x", { headers: { "cf-cache-status": "HIT" } }));
 assert.equal(r.headers.get("cf-cache-status"), "HIT");
 

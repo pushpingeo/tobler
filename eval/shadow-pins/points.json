@@ -1,0 +1,9 @@
+{
+ "about": "Test points for the pins shadow's OpenStreetMap part (scripts/shadow-pins.mjs): town centres in each market, so every group has features, including extracts the copy carries from an older release (NL Limburg and Zuid-Holland, AU Victoria and New South Wales on 16 Dec). Not sites; chosen for density.",
+ "osm": {
+  "uk": [{ "name": "Edinburgh", "at": [-3.1883, 55.9533] }, { "name": "Manchester", "at": [-2.2426, 53.4808] }, { "name": "Cardiff", "at": [-3.1791, 51.4816] }],
+  "nl": [{ "name": "Utrecht", "at": [5.1214, 52.0907] }, { "name": "Maastricht (Limburg, carried)", "at": [5.6909, 50.8514] }, { "name": "Rotterdam (Zuid-Holland, carried)", "at": [4.4777, 51.9244] }],
+  "au": [{ "name": "Melbourne (Victoria, carried)", "at": [144.9631, -37.8136] }, { "name": "Sydney (New South Wales, carried)", "at": [151.2093, -33.8688] }, { "name": "Adelaide", "at": [138.6007, -34.9285] }],
+  "us": [{ "name": "Austin", "at": [-97.7431, 30.2672] }, { "name": "Seattle", "at": [-122.3321, 47.6062] }]
+ }
+}

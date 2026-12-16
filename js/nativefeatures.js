@@ -18,6 +18,7 @@ import { uniqueVertices, boxOfPoints } from "./epsgtools.js";
 import * as M from "./measure.js";
 import { keepOf } from "./kept.js";
 import { createPublisherReader, READS } from "./publisherread.js";
+import { pinnedCopy } from "./pins.js";
 import { failureWords } from "./query.js";
 
 export const STATUS = Object.freeze({
@@ -158,10 +159,17 @@ export async function routeFor(host, id) {
   const mode = host?.readerMode || rules?.default || "atlas";
   const kept = await keptRecordFor(host, id);
   const atlas = (why) => ({ by: "atlas", kept, ...(why ? { why } : {}) });
+  // The atlas's own hosted copies: read from Tobler's pin (a dated snapshot, js/pins.js) once pins are switched on,
+  // whatever the publisher mode. No fallback: a pinned copy that can't be read, or whose hashes don't match, is "not
+  // checked", never the atlas's current copy (which may be another version).
+  if (kept?.service?.atlas_copy) {
+    const tiles = pinnedCopy(host, id);
+    if (tiles) return { by: "publisher", kept: { ...kept, service: tiles }, rule: null, fallback: false, pinned: true };
+  }
   if (mode !== "publisher") return atlas(null);
   const svc = kept?.service;
   if (!svc?.url) return atlas("no kept service");
-  if (svc.atlas_copy) return atlas("the atlas's own copy (phase 3)");
+  if (svc.atlas_copy) return atlas("the atlas's own copy (not pinned)");
   if (!READS.includes(svc.protocol)) return atlas(`${svc.protocol} isn't one Tobler's reader opens`);
   const only = (rules?.atlas_only || []).find((x) => x.id === id);
   if (only) return atlas(only.why || "kept on the atlas route");

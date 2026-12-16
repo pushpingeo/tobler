@@ -37,6 +37,7 @@ import { topicOf, TOPIC_IDS } from "./findings.js";
 import { osmAnswers, OSM_KINDS } from "./osmchecks.js";
 import { overpassQuery } from "./gazetteer.js";
 import { osmSnapshot } from "./osmsnapshot.js";
+import { pinnedOsm } from "./pins.js";
 import { classifyLicence } from "./licence.js";
 // How long a run waits for Tobler's copy of OpenStreetMap (7 Dec; was the 20 s default of js/osmsnapshot.js).
 export const RUN_COPY_WAIT_MS = 45000;
@@ -608,7 +609,7 @@ export async function fetchLayers(run) {
     // The copy gets RUN_COPY_WAIT_MS in a run (7 Dec digest: 39 reads on asktobler.com timed out at the old 20 s, on
     // dense Central Belt sites at wind-farm reach, where a read on a fast server takes 6 s; the page's own device
     // decodes the features, so a slow laptop or phone needs longer). The place search keeps the 20 s default.
-    const snapshot = host.osmSnapshot !== undefined ? host.osmSnapshot : osmSnapshot({ fetchFn: host.fetchFn || globalThis.fetch, timeoutMs: RUN_COPY_WAIT_MS });
+    const snapshot = host.osmSnapshot !== undefined ? host.osmSnapshot : osmSnapshot({ fetchFn: host.fetchFn || globalThis.fetch, timeoutMs: RUN_COPY_WAIT_MS, pins: pinnedOsm(host) });
     // A study run is sealed and nobody waits on each step, so Overpass gets the patient wait (55 s, a retry); a
     // constraints screen keeps the quick one (js/gazetteer.js OVERPASS_SPEEDS). After the copy has failed (it has
     // already had its 45 s), Overpass gets the quick wait only: the public servers are a fallback, not a dependable

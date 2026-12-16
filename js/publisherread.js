@@ -16,8 +16,20 @@ export const PAGE_BUDGET_MS = 45000; // all the further pages of one read togeth
 const CRS84 = "urn:ogc:def:crs:OGC:1.3:CRS84";
 const NAMEY = /name|title|label|number|ref|road|route|site|project|plant|mine|facility|nom|nombre|naam/i;
 import { esriToGeoJSON } from "./esrijson.js";
+import { sha256Hex } from "./hashes.js";
 export { esriToGeoJSON };
-export const READS = ["arcgis-featureserver", "arcgis-mapserver", "wfs", "ogc-api-features", "wms-feature-info"];
+export const READS = ["arcgis-featureserver", "arcgis-mapserver", "wfs", "ogc-api-features", "wms-feature-info", "tiles"];
+// A pinned copy of one of the atlas's hosted layers (invariant 15, phase 3; claude/hosted-copies-pin-design-2026-12-16.md):
+// a dated snapshot, files/<id>/<date>/index.json plus gzipped GeoJSON tiles, each tile's SHA-256 in the index and the
+// index's own SHA-256 in catalogue/pins.json. Read the way the atlas's fetch_features reads its hosted files (its
+// fileFeatures): the tiles touching the box, in the index's order, at most 40 (300 with a name search), 12 at a time,
+// stopping early once four times the limit is in hand; each feature kept if its own box touches the area and, with a
+// name search, a text property holds the words. So the answer is the atlas's, feature for feature, from bytes Tobler
+// has pinned. A hash that doesn't match is a failed read ("not checked", with why), never a silent other version.
+export const TILES_MAX = 40;
+export const TILES_MAX_TEXT = 300;
+export const TILES_BATCH = 12;
+export const TILES_WAIT_MS = 20000;
 
 // ---- small pieces, as the atlas has them (its tests' cases are in test/publisherread.test.mjs) -----------------------
 const WEB_MERCATOR_IDS = new Set([3857, 3785, 900913, 102100, 102113]);
@@ -120,6 +132,7 @@ export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {}
   async function once(ctx, nat) {
     const p = ctx.svc.protocol;
     try {
+      if (p === "tiles") return await tiles(ctx, nat);
       if (p === "wms-feature-info") {
         if (nat) throw new Error("read through WMS GetFeatureInfo with a lon/lat box; natively the box would have to be given in the layer's CRS");
         return await featureInfo(ctx);
@@ -128,6 +141,7 @@ export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {}
       if (p === "ogc-api-features") return await ogcApi(ctx, nat);
       return await arcgis(ctx, nat);
     } catch (err) {
+      if (p === "tiles") throw new Error(`Couldn't read Tobler's pinned copy: ${err?.name === "TimeoutError" ? `timed out after ${TILES_WAIT_MS / 1000} s` : String(err?.message || err)}`);
       const words = err?.name === "TimeoutError" ? `timed out after ${(p === "wfs" ? WFS_WAIT_MS : ARCGIS_WAIT_MS) / 1000} s (the publisher's server is slow for this request; a smaller area may answer)` : String(err?.message || err);
       throw new Error(`Couldn't read the publisher's service: ${p}: ${words}`);
     }
@@ -308,6 +322,79 @@ export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {}
     return answer(ctx, feats, { may_be_more: feats.length >= limit, ...(nativeOut ? { native: true, ...nativeOut, axis_order: "east-north" } : {}) });
   }
 
+  // A pinned snapshot of the atlas's hosted copy. svc: { protocol: "tiles", url: …/index.json, sha256, snapshot }.
+  // The index is read once per reader and checked against the pin; each tile against the index. Hosted copies hold
+  // WGS 84 (converted when the atlas made them, the index says how), so native mode answers in EPSG:4326 with that
+  // record, as the atlas does; accept and tolerance don't apply (a copy isn't simplified on read).
+  const indexes = new Map();
+  const bytesOf = async (url) => {
+    const r = await get(url, TILES_WAIT_MS);
+    if (!r.ok) throw new Error(`${url.split("/").slice(-1)[0]}: HTTP ${r.status}`);
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (!b.length) throw new Error(`${url.split("/").slice(-1)[0]} came back empty`);
+    return b;
+  };
+  const indexOf = (svc) => {
+    const k = `${svc.url}|${svc.sha256}`;
+    if (!indexes.has(k)) {
+      const p = (async () => {
+        if (!/^[0-9a-f]{64}$/.test(svc.sha256 || "")) throw new Error("the pin has no index hash");
+        const b = await bytesOf(svc.url);
+        const h = await sha256Hex(b);
+        if (h !== svc.sha256) throw new Error(`the snapshot's index doesn't match the pin (SHA-256 ${h.slice(0, 12)}…, pinned ${svc.sha256.slice(0, 12)}…)`);
+        const idx = JSON.parse(new TextDecoder().decode(b));
+        if (!Array.isArray(idx.tiles) || idx.tiles.some((t) => !/^[0-9a-f]{64}$/.test(t.sha256 || "") || !Array.isArray(t.bbox))) throw new Error("the snapshot's index has a tile without a hash or box");
+        return idx;
+      })();
+      p.catch(() => indexes.delete(k));
+      indexes.set(k, p);
+    }
+    return indexes.get(k);
+  };
+  async function tiles(ctx, nat) {
+    const { svc, kept, args, v, limit } = ctx;
+    const idx = await indexOf(svc);
+    const t = args.text ? String(args.text).toLowerCase() : "";
+    const keep = (f) => {
+      const b = featBox(f.geometry);
+      if (b[0] > v[2] || b[2] < v[0] || b[1] > v[3] || b[3] < v[1]) return false;
+      return !t || Object.values(f.properties || {}).some((x) => typeof x === "string" && x.toLowerCase().includes(t));
+    };
+    const base = svc.url.replace(/index\.json$/, "");
+    const near = idx.tiles.filter((x) => !(x.bbox[0] > v[2] || x.bbox[2] < v[0] || x.bbox[1] > v[3] || x.bbox[3] < v[1]));
+    const cap = t ? TILES_MAX_TEXT : TILES_MAX;
+    let partial = near.length > cap;
+    const todo = near.slice(0, cap), hits = [];
+    for (let i = 0; i < todo.length; i += TILES_BATCH) {
+      const batch = todo.slice(i, i + TILES_BATCH);
+      const got = await Promise.all(batch.map(async (tile) => {
+        const b = await bytesOf(`${base}${tile.key}.json.gz`);
+        const h = await sha256Hex(b);
+        if (h !== tile.sha256) throw new Error(`tile ${tile.key} doesn't match the snapshot's index (SHA-256 ${h.slice(0, 12)}…)`);
+        return gunzipJson(b, tile.key);
+      }));
+      got.forEach((gj, j) => {
+        if (!Array.isArray(gj?.features)) throw new Error(`tile ${batch[j].key} isn't GeoJSON`);
+        for (const f of gj.features) if (keep(f)) hits.push(f);
+      });
+      if (hits.length >= limit * 4 && !t) { partial = partial || i + TILES_BATCH < near.length; break; }
+    }
+    const src = idx.atlas_source || null;
+    const date = idx.snapshot?.date || svc.snapshot || null;
+    const out = answer(ctx, hits, {
+      matched: hits.length, ...(partial ? { matched_is_partial: true } : {}), may_be_more: partial || hits.length > limit,
+      licence: kept?.licence || "not stated", ...(kept?.licence_note ? { licence_note: kept.licence_note } : {}), ...(src ? { source: src } : {}),
+      snapshot: { date, index_sha256: svc.sha256 } });
+    out.read_by = `Tobler's pinned copy (${date})`;
+    out.endpoint = { protocol: "tiles", url: svc.url };
+    if (!nat) return out;
+    const { type, features, ...head } = out;
+    return { ...head, native: true, native_crs: "EPSG:4326", axis_order: "east-north", crs_basis: "stored",
+      conversion: src?.conversion || "not recorded",
+      ...(src?.simplify_deg != null ? { simplified_at_conversion_deg: src.simplify_deg } : {}),
+      ...(src?.coordinate_decimals != null ? { coordinate_decimals: src.coordinate_decimals } : {}), type, features };
+  }
+
   // A WMS whose GetFeatureInfo returns whole features as GeoJSON (England's surface water): the area as one image, its
   // centre pixel and a buffer reaching the corners, at the service's scale (degrees a pixel) and no more than its
   // largest image; a wider area is read round its centre and the answer says so. In CRS:84, as the server converts it.
@@ -340,6 +427,24 @@ export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {}
   }
 
   return { read };
+}
+
+// A feature's own box (the atlas's featBbox).
+function featBox(g) {
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const walk = (c) => { if (typeof c[0] === "number") { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); } else c.forEach(walk); };
+  if (g && g.coordinates) walk(g.coordinates);
+  return [w, s, e, n];
+}
+// A tile's bytes as served (gzip, no content-encoding), read as GeoJSON.
+async function gunzipJson(b, key) {
+  try {
+    if (b[0] === 0x1f && b[1] === 0x8b) {
+      const s = new Response(b).body.pipeThrough(new DecompressionStream("gzip"));
+      return JSON.parse(await new Response(s).text());
+    }
+    return JSON.parse(new TextDecoder().decode(b));
+  } catch (e) { throw new Error(`tile ${key} won't parse (${b.length} bytes: ${e.message})`); }
 }
 
 async function parse(r) {
