@@ -179,4 +179,22 @@ await t("a service the reader doesn't open, or no box, is refused with words, ne
   await assert.rejects(r.read(arcKept, { id: "k", bbox: BOX }), /Couldn't read the publisher's service: arcgis-featureserver: no network/);
 });
 
+
+await t("ArcGIS: a page that doesn't come back leaves \"may be more\" set (never a whole answer with a page missing); a dropped connection is tried once more", async () => {
+  const one = (i) => ({ attributes: { OBJECTID: i }, geometry: { x: i, y: i } });
+  const { fetchFn } = net([
+    [/\/0\?f=json$/, res(describe27700)],
+    [/resultOffset=3&/, res("<html>502</html>", { status: 502 })],
+    [/resultOffset=3$/, res("<html>502</html>", { status: 502 })],
+    [/resultOffset=/, res({ spatialReference: { wkid: 27700 }, exceededTransferLimit: true, features: [one(9)] })],
+    [/\/query\?/, res({ spatialReference: { wkid: 27700 }, exceededTransferLimit: true, features: [one(0), one(1), one(2)] })],
+  ]);
+  const a = await createPublisherReader({ fetchFn }).read(arcKept, { id: "k", bbox: BOX, limit: 100 }, { native: { accept: [27700] } });
+  assert.equal(a.may_be_more, true); assert.match(a.pages_note, /didn't come back/);
+  let n = 0;
+  const flaky = async (url) => { if (n++ === 0) { const e = new TypeError("fetch failed"); throw e; } return res({ type: "FeatureCollection", features: [] }); };
+  const b = await createPublisherReader({ fetchFn: flaky }).read(arcKept, { id: "k", bbox: BOX, limit: 10 });
+  assert.equal(b.returned, 0); assert.equal(n, 2);
+});
+
 console.log("publisherread tests passed");

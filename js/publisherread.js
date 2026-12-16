@@ -12,6 +12,7 @@ export const ARCGIS_WAIT_MS = 25000; // per request, as the atlas (Natural Engla
 export const WFS_WAIT_MS = 15000;    // one wait per WFS read
 export const MAX_PAGES = 25;         // pages read where a layer's page is smaller than the limit
 export const MAX_LIMIT = 500;
+export const PAGE_BUDGET_MS = 45000; // all the further pages of one read together
 const CRS84 = "urn:ogc:def:crs:OGC:1.3:CRS84";
 const NAMEY = /name|title|label|number|ref|road|route|site|project|plant|mine|facility|nom|nombre|naam/i;
 import { esriToGeoJSON } from "./esrijson.js";
@@ -75,7 +76,15 @@ const hasText = (f, t) => Object.values(f.properties || {}).some((x) => typeof x
 // Throws Error("Couldn't read the publisher's service: …") when nothing could be read, as fetch_features throws.
 export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {} } = {}) {
   const described = new Map();
-  const get = (url, ms) => fetchFn(url, { headers, signal: AbortSignal.timeout(ms) });
+  // One more try after a dropped connection ("fetch failed", a reset): seen twice in the first shadow (16 Dec), each
+  // then answering at once. A timeout or an HTTP error isn't retried: the server answered, or is slow.
+  const get = async (url, ms) => {
+    try { return await fetchFn(url, { headers, signal: AbortSignal.timeout(ms) }); }
+    catch (e) {
+      if (e?.name === "TimeoutError" || e?.name === "AbortError" || !/fetch failed|ECONNRESET|socket|network/i.test(`${e?.message} ${e?.cause?.code || ""}`)) throw e;
+      return fetchFn(url, { headers, signal: AbortSignal.timeout(ms) });
+    }
+  };
   const describe = (url) => {
     if (!described.has(url)) {
       const p = (async () => { const r = await get(url, 10000); if (!r.ok) throw new Error(`its description answered HTTP ${r.status}`); return r.json(); })();
@@ -171,20 +180,28 @@ export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {}
       if (Array.isArray(gj.features)) break;
     }
     if (!r.ok && !gj) throw new Error(`HTTP ${r.status}`);
-    let pages = 1;
+    let pages = 1, pagesFailed = false;
     const more = (g) => !!(g?.exceededTransferLimit || g?.properties?.exceededTransferLimit);
     if (Array.isArray(gj?.features) && used === url && gj.features.length && gj.features.length < limit && more(gj)) {
       const size = gj.features.length;
       const n = Math.min(Math.ceil((limit - size) / size), MAX_PAGES - 1);
       const urls = Array.from({ length: n }, (_, i) => `${used}&resultOffset=${(i + 1) * size}`);
+      // Paging stops at PAGE_BUDGET_MS from the first page (the Tasmanian Heritage Register's pages took minutes in the
+      // first shadow); what was read is kept and may_be_more stays set, so it reads as a sample, never a none.
+      const stopAt = Date.now() + PAGE_BUDGET_MS;
       for (let i = 0; i < urls.length; i += 8) {
-        const got = await Promise.all(urls.slice(i, i + 8).map((u) => get(u, ARCGIS_WAIT_MS).then((x) => (x.ok ? x.json() : null)).catch(() => null)));
-        let last = false;
+        const left = stopAt - Date.now();
+        if (left <= 0) break;
+        const got = await Promise.all(urls.slice(i, i + 8).map((u) => get(u, Math.min(ARCGIS_WAIT_MS, left)).then((x) => (x.ok ? x.json() : null)).catch(() => null)));
+        let last = false, failed = false;
         for (const g of got) {
-          if (!g || !Array.isArray(g.features)) { last = true; break; }
+          // A page that didn't answer ends the read with "may be more" still set: the atlas clears it here (asked of
+          // it, docs/atlas-requests.md 16 Dec), which would let a read with a page missing count as whole.
+          if (!g || !Array.isArray(g.features)) { failed = true; break; }
           gj.features.push(...g.features); pages++;
           if (!more(g)) { last = true; break; }
         }
+        if (failed) { pagesFailed = true; break; }
         if (last || gj.features.length >= limit) { if (last) { gj.exceededTransferLimit = false; if (gj.properties) gj.properties.exceededTransferLimit = false; } break; }
       }
     }
@@ -214,7 +231,7 @@ export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {}
         ...(keptCode && code && keptCode !== code ? { stored_crs_changed: `kept as ${keptCode}, stated now as ${code}` } : {}) };
     }
     if (args.text && filterAfter) feats = feats.filter((f) => hasText(f, String(args.text).toLowerCase()));
-    return answer(ctx, feats, { may_be_more: feats.length >= limit || more(gj), ...(pages > 1 ? { pages_read: pages } : {}), ...(nativeOut ? { native: true, ...nativeOut, axis_order: "east-north" } : {}) });
+    return answer(ctx, feats, { may_be_more: feats.length >= limit || more(gj), ...(pages > 1 ? { pages_read: pages } : {}), ...(pagesFailed ? { pages_note: "a page of the answer didn't come back, so there may be more" } : {}), ...(nativeOut ? { native: true, ...nativeOut, axis_order: "east-north" } : {}) });
   }
 
   // WFS GetFeature 1.1.0 in the kept JSON format. Natively: no srsName, so the server answers in its own CRS and names

@@ -4,6 +4,14 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (16 Dec, ~09:30, **a page that fails clears "may be more"**; Tobler's main chat, found porting `readEndpoints`. Small;
+  Rob to pass on.)
+  1. **Seen in the code.** `readEndpoints` (worker/src/index.js), ArcGIS paging: a page that answers with an error or
+     nothing sets `last = true`, and `last` clears `exceededTransferLimit`, so `may_be_more` comes back false with a page
+     missing. Tobler would then read the layer as whole (a "none" could stand on it).
+  2. **Ask.** End paging on a failed page with `exceededTransferLimit` left as it was (and say so), as Tobler's own
+     reader now does (`js/publisherread.js`, `pages_note`).
+
 - (16 Dec, ~08:30, **no longer depends on stable IDs**; Tobler's main chat; the atlas robustness plan's phase 2, after
   the atlas's phase 1 went live at 07:00 UTC. A note, not an ask.)
   1. **What Tobler keeps.** Every layer it binds has a kept record (`catalogue/kept.json`, invariant 15) with the
