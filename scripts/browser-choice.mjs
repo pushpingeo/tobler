@@ -178,6 +178,9 @@ await page.waitForSelector('.choices:not(.done) [data-op="use"]', { state: "visi
 const card = await page.evaluate(() => { const c = [...document.querySelectorAll(".choices")].at(-1); return { h: c.querySelector("h2").textContent, count: c.querySelector(".count").textContent, why: c.querySelector(".why").textContent }; });
 const reply = await page.evaluate(() => [...document.querySelectorAll(".msg.analyst")].at(-1)?.textContent || "");
 check(card.h === "Brimstage Road, Heswall" && card.count === "1 of 2", `one choice for the two stretches, named by locality (${JSON.stringify(card)})`);
+// A road candidate's name is one point on the line, not one at each vertex (fault 37, C18).
+const candLabels = await page.evaluate(() => { const cs = window.__ws.map.getSource("cands").serialize().data.features || []; const ls = window.__ws.map.getSource("cands-labels").serialize().data.features || []; return { lines: cs.filter((f) => f.geometry.type === "LineString").length, labels: ls.length, points: ls.every((f) => f.geometry.type === "Point") }; });
+check(candLabels.lines >= 1 && candLabels.labels === candLabels.lines && candLabels.points, `candidate lines are named once each, at a point (${JSON.stringify(candLabels)})`);
 check(!/\bC\d+\b/.test(card.why + reply) && /Brimstage Road, Heswall runs past the station/.test(card.why), `no ids in what the person reads (${card.why} | ${reply.slice(0, 160)})`);
 queue.push((last) => msg([use("h3", "make_place", { anchor: (last.match(/candidate (C\d+)/) || [])[1], shape: "feature", words: "brimstage road near the train station", match: "named_place", reason: "the person picked it" })], "tool_use"), msg([{ type: "text", text: "It's on the map." }]));
 const beforePick = await page.evaluate(() => document.querySelectorAll(".msg.analyst").length);

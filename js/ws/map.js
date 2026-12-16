@@ -178,6 +178,10 @@ function start() {
   map.addLayer({ id: "cands-pt", type: "circle", source: "cands", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 4, "circle-color": C.white, "circle-stroke-color": C.sea, "circle-stroke-width": 2 } });
   // A dropped site file, before the person picks from it: every feature quiet, the picked ones in ranging-pole red.
   map.addSource("sitefile", { type: "geojson", data: turf.featureCollection([]) });
+  // Candidates' and a site file's names, one point each where a place's name would go (nameAt), not MapLibre's own
+  // placing on the shape: a line got a name at its vertices and an area hung its name off its edge (fault 37, C18).
+  map.addSource("cands-labels", { type: "geojson", data: turf.featureCollection([]) });
+  map.addSource("sitefile-labels", { type: "geojson", data: turf.featureCollection([]) });
   // The layer being looked at in the picker (cur) is drawn stronger than picked shapes from other layers.
   const picked = ["==", ["get", "picked"], true], cur = ["==", ["get", "cur"], true];
   map.addLayer({ id: "sitefile-fill", type: "fill", source: "sitefile", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": ["case", picked, C.pole, C.sea], "fill-opacity": ["case", picked, 0.18, cur, 0.1, 0.03] } });
@@ -258,8 +262,8 @@ function start() {
     map.addLayer({ id: "find-label", type: "symbol", source: "find-labels", filter: ["==", ["get", "at"], "point"], layout: { "text-font": ["Noto Sans Bold"], "text-field": ["get", "label"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 1.1, "text-justify": "auto", "text-optional": true }, paint: labelPaint });
     map.addLayer({ id: "find-cluster-n", type: "symbol", source: "find-points", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": C.white } });
     map.addLayer({ id: "rings-label", type: "symbol", source: "rings", layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 10, "text-font": ["Noto Sans Bold"] }, paint: { "text-color": C.ink, "text-opacity": 0.6, "text-halo-color": C.white, "text-halo-width": 1.4 } });
-    map.addLayer({ id: "sitefile-label", type: "symbol", source: "sitefile", layout: { ...text, "text-field": ["get", "label"], "text-size": 11.5 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
-    map.addLayer({ id: "cands-label", type: "symbol", source: "cands", layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.sea, "text-halo-color": C.white, "text-halo-width": 1.4 } });
+    map.addLayer({ id: "sitefile-label", type: "symbol", source: "sitefile-labels", layout: { ...text, "text-field": ["get", "label"], "text-size": 11.5 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    map.addLayer({ id: "cands-label", type: "symbol", source: "cands-labels", layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.sea, "text-halo-color": C.white, "text-halo-width": 1.4 } });
     map.addLayer({ id: "aoi-label", type: "symbol", source: "aoi-labels", layout: { ...text, "text-field": ["get", "label"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
   }
 
@@ -440,6 +444,7 @@ const isGuide = (f) => ["selectionPoint", "midPoint", "closingPoint", "snappingP
 export function showCandidates(list) {
   const feats = list.map((c) => ({ type: "Feature", geometry: c.geometry, properties: { label: c.name || c.type || "" } }));
   map.getSource("cands")?.setData(turf.featureCollection(feats));
+  map.getSource("cands-labels")?.setData(turf.featureCollection(feats.map(nameAt).filter(Boolean)));
   settleArrivals();
 }
 
@@ -1120,7 +1125,10 @@ export function flyToPoint(coordinates, minZoom) {
 // The highlight layer: the shapes to pick out (features or geometries), or none.
 export function showHighlight(shapes = []) { setHl(shapes); }
 // The shapes of a site file being read (ws/sitefile.js), or none. Safe before the map exists.
-export function showSiteFileShapes(features = []) { map?.getSource("sitefile")?.setData(turf.featureCollection(features)); }
+export function showSiteFileShapes(features = []) {
+  map?.getSource("sitefile")?.setData(turf.featureCollection(features));
+  map?.getSource("sitefile-labels")?.setData(turf.featureCollection(features.map(nameAt).filter(Boolean)));
+}
 // The colour of every place's outline and fill.
 export function paintPlaceColour(colour) {
   for (const [layer, prop] of [["aoi-fill", "fill-color"], ["aoi-red", "line-color"], ["aoi-search", "line-color"], ["aoi-pt", "circle-color"], ["aoi-live-fill", "fill-color"], ["aoi-live-red", "line-color"]]) if (map.getLayer(layer)) map.setPaintProperty(layer, prop, colour);

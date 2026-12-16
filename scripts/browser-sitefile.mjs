@@ -95,11 +95,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(btn[0] === "Use as one site" && btn[1] === false, `${label}: two picked offers one site in parts or separate sites`);
   const mapPicked = await page.evaluate(() => (window.__ws.map.getSource("sitefile").serialize().data.features || []).filter((f) => f.properties.picked).length);
   check(mapPicked >= 2, `${label}: the picked features are picked out on the map (${mapPicked})`);
+  // Each shape's name is one point, inside it, not MapLibre's own placing on the polygon (fault 37, C18).
+  const fileLabels = await page.evaluate(() => { const shapes = window.__ws.map.getSource("sitefile").serialize().data.features || []; const ls = window.__ws.map.getSource("sitefile-labels").serialize().data.features || []; return { shapes: shapes.length, labels: ls.length, points: ls.every((f) => f.geometry.type === "Point") }; });
+  check(fileLabels.shapes === 3 && fileLabels.labels === 3 && fileLabels.points, `${label}: one name point per shape in the file (${JSON.stringify(fileLabels)})`);
   if (label === "phone") await page.screenshot({ path: `/tmp/sitefile-${label}-2-pick.png` });
   await page.evaluate(() => document.getElementById("filepick").querySelector('[data-op="parts"]').click());
   ps = await places(page);
   check(ps.length === 2 && ps[1].name === "areas" && ps[1].type === "MultiPolygon", `${label}: one site in two parts (${JSON.stringify(ps[1])})`);
-  check(await page.evaluate(() => (window.__ws.map.getSource("sitefile").serialize().data.features || []).length === 0), `${label}: the file is cleared from the map once used`);
+  check(await page.evaluate(() => (window.__ws.map.getSource("sitefile").serialize().data.features || []).length === 0 && (window.__ws.map.getSource("sitefile-labels").serialize().data.features || []).length === 0), `${label}: the file and its names are cleared from the map once used`);
 
   // 3. A cable line: it needs a width before it can be used; 30 m makes a corridor.
   await page.setInputFiles("#site-file", ["cable.shp", "cable.dbf", "cable.prj", "cable.shx"].map((n) => FIX + n));

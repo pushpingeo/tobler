@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 10 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8 Dec and 14 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 16 Dec 2026 (~07:05): C18, candidate and site-file names at one point each (Tidy, small items; fault 37)
+
+The candidates' and a dropped site file's names were symbol layers on the shapes themselves, so MapLibre placed them
+its own way: a road candidate got a name at its vertices and an area's hung off it. Both now read their own label
+sources (`cands-labels`, `sitefile-labels` in `js/ws/map.js`), one point per feature from `nameAt`, the spot a
+place's own name uses (a point's own position, a line's middle, an area's inside), with the same layout as before.
+`browser-choice` (a road candidate named once, at a point) and `browser-sitefile` (one name point per shape, cleared
+with the file; desktop and phone) pass; `browser-placesearch` and `npm test` pass. Not seen with real lettering: the
+checks run without the basemap's glyphs, so the sources are checked, not how the names look. Changes no answer.
+
 ## 16 Dec 2026 (~06:45): C16, show_on_map shows a place search's candidates (Tidy, small items)
 
 `show_on_map` with ids from `find_place` (C1, C2…) said "Nothing to show": the page's map holds those as candidates,
