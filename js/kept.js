@@ -16,7 +16,12 @@ export function keepOf(d, taken) {
   // A map service read through GetFeatureInfo (the atlas's "api" endpoint with feature_info: England's surface water,
   // 9 Dec) has no feature endpoint serviceOf would choose, but Tobler's reader opens it (phase 2), so it's kept too.
   const fiEp = (d.endpoints || []).find((e) => e.protocol === "api" && e.details?.feature_info?.layer);
-  const svc = serviceOf(d) || (fiEp ? { protocol: "wms-feature-info", url: String(fiEp.url).split("#")[0], layer: fiEp.details.feature_info.layer } : null);
+  // The endpoint the atlas's fetch_features reads first (its order: feature server, OGC API, WFS, map server, GeoJSON),
+  // among those that answer queries, and never a WFS that offers GML only (WA's bush fire prone areas: the atlas
+  // skips it for the map service, 16 Dec). So Tobler's reader opens the same service the atlas did.
+  const readable = (d.endpoints || []).filter((e) => (!Array.isArray(e.capabilities) || e.capabilities.includes("query"))
+    && !(e.protocol === "wfs" && !(e.details?.output_formats || []).some((x) => /json/i.test(x))));
+  const svc = serviceOf({ ...d, endpoints: readable }) || (fiEp ? { protocol: "wms-feature-info", url: String(fiEp.url).split("#")[0], layer: fiEp.details.feature_info.layer } : null);
   // The endpoint chosen, for the details only it carries (fields, the filter, completeness).
   const ep = svc ? (svc.protocol === "wms-feature-info" ? fiEp : (d.endpoints || []).find((e) => e.protocol === svc.protocol && e.url === svc.url)) : null;
   const det = ep?.details || {};
@@ -47,13 +52,15 @@ export function keepOf(d, taken) {
     ...(Object.keys(fields).length ? { fields } : {}),
     ...opt("completeness", det.completeness),
     ...opt("catalogue_page", d.catalogue_page),
+    // The atlas's lasting key for the record and when it first saw it (live 16 Dec): kept beside the id.
+    ...opt("dataset_key", d.dataset_key), ...opt("first_seen", d.first_seen), ...opt("first_seen_basis", d.first_seen_basis),
     taken,
     taken_from: "get_dataset",
   };
 }
 
 // What a refresh changed, per layer, for the log: [{ id, title, changes: ["licence: A → B", …] }].
-const SHOWN = ["service", "title", "publisher", "licence", "licence_note", "open_licence", "attribution", "terms", "stored_crs", "fields", "completeness", "catalogue_page", "atlas"];
+const SHOWN = ["service", "title", "publisher", "licence", "licence_note", "open_licence", "attribution", "terms", "stored_crs", "fields", "completeness", "catalogue_page", "atlas", "atlas_record", "resolved_note"];
 const show = (v) => (v == null ? "none" : typeof v === "object" ? JSON.stringify(v) : String(v));
 export function diffKept(before = {}, after = {}) {
   const out = [];
@@ -67,6 +74,30 @@ export function diffKept(before = {}, after = {}) {
   return out;
 }
 
+// Which atlas record a kept layer is now, from the atlas's lookup_layer (its robustness plan, phase 1; live 16 Dec):
+// a refresh looks each layer up by what Tobler kept (service address, layer, title) and falls back to the atlas id, so
+// it doesn't depend on the atlas's ids staying the same. answer: lookup_layer's (or { error }). Returns
+// { id, how, note? }: id is the record to read (get_dataset), how says how it was found.
+export function resolveLayer(answer, id) {
+  if (!answer || answer.error) return { id, how: "atlas id", note: answer?.error ? `lookup failed (${String(answer.error).slice(0, 100)})` : null };
+  const ms = Array.isArray(answer.matches) ? answer.matches : [];
+  const same = ms.find((m) => m.dataset_id === id);
+  if (answer.status === "current") {
+    if (same) return { id, how: "lookup: current", key: same.dataset_key || null };
+    if (ms.length === 1) return { id: ms[0].dataset_id, how: "lookup: current", key: ms[0].dataset_key || null, note: `the atlas holds this layer as ${ms[0].dataset_id}, not ${id}` };
+    return { id, how: "atlas id", note: `lookup: current, ${ms.length} records for this layer` };
+  }
+  if (answer.status === "moved") {
+    const to = answer.moved?.to ? `${answer.moved.to.url}${answer.moved.to.layer != null && answer.moved.to.layer !== "" ? ` layer ${answer.moved.to.layer}` : ""}` : "elsewhere";
+    const m = same || ms[0];
+    if (m) return { id: m.dataset_id, how: "lookup: moved", key: m.dataset_key || null, note: `moved to ${to}${answer.moved?.since ? ` since ${answer.moved.since}` : ""}${m.dataset_id !== id ? `; now ${m.dataset_id}` : ""}` };
+    return { id, how: "atlas id", note: `lookup: moved to ${to}, no record named` };
+  }
+  if (answer.status === "gone") return { id, how: "atlas id", gone: true, note: `lookup: gone${answer.gone?.since ? ` since ${answer.gone.since}` : ""}${answer.gone?.reason ? ` (${answer.gone.reason})` : ""}` };
+  if (answer.status === "service_only" && same) return { id, how: "lookup: service", key: same.dataset_key || null };
+  return { id, how: "atlas id", note: `lookup: ${answer.status || "no status"}` };
+}
+
 // One refresh: the new file from the old one and the atlas's answers. answers: Map(id → dataset | { error }).
 // A record the atlas no longer knows keeps its old entry, marked; it's never dropped by a refresh.
 export function refreshKept(before = {}, ids = [], answers = new Map(), taken) {
@@ -74,6 +105,10 @@ export function refreshKept(before = {}, ids = [], answers = new Map(), taken) {
   for (const id of [...ids].sort()) {
     const got = answers.get(id);
     const kept = got && !got.error ? keepOf(got, taken) : null;
+    // How the record was found (resolveLayer): by lookup_layer from what was kept, or by the atlas id. A record the
+    // atlas now holds under another id says so (atlas_record), so the binding can be repointed by a person.
+    const how = got?.resolved;
+    if (kept && how) Object.assign(kept, { resolved: how.how, ...(how.id && how.id !== id ? { atlas_record: how.id } : {}), ...(how.note ? { resolved_note: how.note } : {}) });
     if (kept) after[id] = kept;
     else if (before[id]) after[id] = { ...before[id], atlas: `${got?.not_found ? "not found" : "not read"} on ${taken}${got?.error ? ` (${String(got.error).slice(0, 120)})` : ""}` };
     else after[id] = { service: null, title: "", publisher: "", licence: null, taken, taken_from: "get_dataset", atlas: `not read on ${taken}${got?.error ? ` (${String(got.error).slice(0, 120)})` : ""}` };
