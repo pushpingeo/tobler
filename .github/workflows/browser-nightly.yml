@@ -1,0 +1,108 @@
+name: Browser checks, nightly
+# Every browser check in Chromium, every night, on main (H15; Rob, 16 Dec: nightly, an issue on a failure, so a
+# flaky check never blocks a push). The checks fake the model, the atlas and ArcGIS, so they prove the page, not the
+# answer, and cost nothing but runner minutes (free on a public repo's standard runners).
+# Left out: browser-web (it needs a real server; release-watch runs it against asktobler.com every night).
+# browser-voice-speed serves the repo itself (a real origin for the service worker), so it runs without route-local.
+# browser-voice uses the stand-in built below, as browser-webkit.yml does. browser-mcp-map needs the private skills.
+# A failure opens an issue titled "Browser checks:" (or comments on the open one). Screenshots and logs are an artifact.
+on:
+  schedule:
+    - cron: '17 2 * * *'   # 02:17 UTC
+  workflow_dispatch:
+    inputs:
+      checks:
+        description: 'Space-separated check names (browser-<name>.mjs); empty for all'
+        required: false
+        default: ''
+permissions:
+  contents: read
+  issues: write
+concurrency: { group: browser-nightly, cancel-in-progress: false }
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: tobler-skills (worker/private, for browser-mcp-map)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: pushpingeo/tobler-skills, token: "${{ secrets.TOBLER_SKILLS_TOKEN }}", path: worker/private }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: The voice stand-in (as in the comment at the end of scripts/browser-voice.mjs)
+        run: |
+          pip install numpy
+          mkdir -p /tmp/ko /tmp/voice-standin/onnx /tmp/voice-standin/voices
+          curl -sSL -o /tmp/voice-standin/onnx/model_quantized.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
+          curl -sSL -o /tmp/ko/voices.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+          git clone -q --depth 1 https://github.com/thewh1teagle/kokoro-onnx /tmp/ko/src
+          python3 - <<'EOF'
+          import json, hashlib, numpy as n
+          z = n.load('/tmp/ko/voices.bin')
+          for v in ('bf_lily', 'bm_daniel'): z[v].astype('float32').tofile(f'/tmp/voice-standin/voices/{v}.bin')
+          vocab = json.load(open('/tmp/ko/src/src/kokoro_onnx/config.json'))['vocab']
+          json.dump({"model": {"vocab": vocab}}, open('/tmp/voice-standin/tokenizer.json', 'w'))
+          json.dump({"model_type": "style_text_to_speech_2"}, open('/tmp/voice-standin/config.json', 'w'))
+          files = []
+          for p in ['onnx/model_quantized.onnx', 'tokenizer.json', 'config.json', 'voices/bf_lily.bin', 'voices/bm_daniel.bin']:
+              b = open('/tmp/voice-standin/' + p, 'rb').read()
+              files.append({"path": p, "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()})
+          json.dump({"files": files, "total_bytes": sum(f['bytes'] for f in files)}, open('/tmp/voice-standin/manifest.json', 'w'))
+          EOF
+      - name: Run the checks
+        id: run
+        shell: bash
+        run: |
+          set +e  # one failing check mustn't end the loop
+          mkdir -p logs
+          CHECKS="${{ inputs.checks }}"
+          [ -n "$CHECKS" ] || CHECKS=$(ls scripts/browser-*.mjs | sed 's#scripts/browser-##; s#\.mjs$##' | grep -vx web)
+          for c in $CHECKS; do
+            echo "::group::browser-$c"
+            start=$(date +%s)
+            if [ "$c" = "voice-speed" ]; then
+              perl -e 'alarm shift; exec @ARGV' 1200 node scripts/browser-$c.mjs /usr/bin/google-chrome 2>&1 | tee logs/$c.log
+            else
+              perl -e 'alarm shift; exec @ARGV' 1200 node --import ./scripts/route-local.mjs scripts/browser-$c.mjs /usr/bin/google-chrome 2>&1 | tee logs/$c.log
+            fi
+            code=${PIPESTATUS[0]}
+            echo "::endgroup::"
+            echo "$c $code $(( $(date +%s) - start ))" >> logs/exit.txt
+          done
+          {
+            echo "## Browser checks (Chromium), $(git rev-parse --short HEAD)"
+            while read c code secs; do
+              n=$(grep -c '^PASS' logs/$c.log || true); f=$(grep -c '^FAIL' logs/$c.log || true)
+              echo "- browser-$c: exit $code, $n passed, $f failed (${secs} s)"
+              grep '^FAIL' logs/$c.log | head -10 | sed 's/^/    - /'
+              [ "$code" != 0 ] && [ "$f" = 0 ] && tail -3 logs/$c.log | sed 's/^/    | /'
+            done < logs/exit.txt
+          } | tee logs/summary.md >> "$GITHUB_STEP_SUMMARY"
+          failed=$(awk '$2 != 0 {print "browser-" $1}' logs/exit.txt | tr '\n' ' ')
+          echo "failed=${failed% }" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-nightly
+          path: |
+            logs/
+            /tmp/tobler-*/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Tell Rob (an issue)
+        if: steps.run.outputs.failed != ''
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          FAILED: "${{ steps.run.outputs.failed }}"
+        run: |
+          RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          BODY="$(date -u +%F), main at $(git rev-parse --short HEAD): failed: ${FAILED}. Summary and log: $RUN"
+          N=$(gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" --jq '[.[] | select(.title | startswith("Browser checks:"))][0].number // empty')
+          if [ -n "$N" ]; then gh api "repos/${{ github.repository }}/issues/$N/comments" -f body="$BODY" >/dev/null; echo "Commented on #$N"
+          else gh api "repos/${{ github.repository }}/issues" -f title="Browser checks: a nightly check failed on main" -f body="$BODY" --jq '"Opened #\(.number)"'; fi
+          exit 1
