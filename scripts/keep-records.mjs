@@ -1,10 +1,11 @@
 // Refresh the kept records (invariant 15, phase 1): get_dataset for every atlas id the catalogue binds, written to
 // catalogue/kept.json, with what changed added to catalogue/kept-log.md. Run only on purpose (keep-records.yml, by
 // hand, on a branch); the branch is merged by a person, which is the "deliberate, logged step". Never run by a run.
-// Usage: node scripts/keep-records.mjs [--only id,id] [--date YYYY-MM-DD]
+// Usage: node scripts/keep-records.mjs [--only id,id] [--date YYYY-MM-DD] [--all-licences]
+// --all-licences: list every binding whose licence differs from the atlas's, not only the ones new this refresh.
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { atlasCall } from "./atlas-client.mjs";
-import { boundIds, refreshKept, diffKept } from "../js/kept.js";
+import { boundIds, refreshKept, diffKept, bindingLicences, licenceDifferences } from "../js/kept.js";
 import { BOUNDARY_SOURCES } from "../js/boundaries.js";
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -40,9 +41,18 @@ writeFileSync(KEPT, `${JSON.stringify({ about: "What Tobler keeps for each layer
 const changes = diffKept(before, after);
 const unread = Object.entries(after).filter(([, k]) => k.atlas).map(([id, k]) => `- ${id} ${k.title || ""}: ${k.atlas}`);
 const head = existsSync(LOG) ? readFileSync(LOG, "utf8") : "# Kept records: refresh log\n\nEach refresh of `catalogue/kept.json` (scripts/keep-records.mjs), newest first: what changed, per layer. A licence\nchange on a layer whose binding carries a person's decision (`licence_note`) means that decision is read again.\n";
+// Where the atlas's licence differs from a binding's (Rob, 16 Dec): runs keep reading the binding's wording; the log
+// names each difference new this refresh, so a person decides whether the binding should change.
+const lic = licenceDifferences(before, after, bindingLicences(files));
+const listAll = process.argv.includes("--all-licences");
+const licLines = (listAll ? [...lic.fresh, ...licenceDifferences({}, after, bindingLicences(files)).fresh.filter((x) => !lic.fresh.some((y) => y.id === x.id && y.binding === x.binding))] : lic.fresh)
+  .map((x) => `- ${x.id} ${x.title} (${x.binding}): the binding says "${x.binding_licence ?? "none"}", the atlas says "${x.atlas_licence ?? "none"}"${x.was !== undefined && x.was !== null && !listAll ? ` (was "${x.was}")` : ""}`);
+const licSection = [
+  "", `Licences: the atlas's differs from the binding's in ${lic.fresh.length} new case${lic.fresh.length === 1 ? "" : "s"} this refresh and ${lic.standing} standing (unchanged since the last refresh). Runs read the binding's.`,
+  ...licLines];
 const [title, ...rest] = head.split(/\n(?=## )/);
 const section = [`## ${taken}: ${ask.length} asked, ${changes.length} changed, ${unread.length} not read`, "",
   ...(changes.length ? changes.map((c) => `- ${c.id} ${c.title}: ${c.changes.join("; ")}`) : ["No changes."]),
-  ...(unread.length ? ["", "Not read from the atlas this time (old entry kept where there was one):", ...unread] : []), ""].join("\n");
+  ...(unread.length ? ["", "Not read from the atlas this time (old entry kept where there was one):", ...unread] : []), ...licSection, ""].join("\n");
 writeFileSync(LOG, [title.trimEnd() + "\n", section, ...rest].join("\n"));
-console.log(`${ids.length} bound, ${ask.length} asked, ${changes.length} changed, ${unread.length} not read`);
+console.log(`${ids.length} bound, ${ask.length} asked, ${changes.length} changed, ${unread.length} not read; licences: ${lic.fresh.length} new differences, ${lic.standing} standing`);

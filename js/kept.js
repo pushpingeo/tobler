@@ -70,6 +70,45 @@ export function refreshKept(before = {}, ids = [], answers = new Map(), taken) {
   return after;
 }
 
+// The licence each binding states, by atlas id: [{ binding, licence }] (a layer can be bound by more than one line).
+// The binding's wording is what runs read (Rob, 16 Dec: keep the bindings' wording); the kept record holds the atlas's.
+export function bindingLicences(files = []) {
+  const out = new Map();
+  const walk = (v) => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") {
+      if (typeof v.atlas_id === "string" && v.atlas_id && v.record && "licence" in v.record) {
+        const list = out.get(v.atlas_id) || [];
+        list.push({ binding: v.id || "", licence: v.record.licence ?? null });
+        out.set(v.atlas_id, list);
+      }
+      for (const x of Object.values(v)) walk(x);
+    }
+  };
+  files.forEach(walk);
+  return out;
+}
+
+// Where the atlas's licence differs from a binding's (Rob, 16 Dec): the refresh log names each one that is new this
+// refresh (a new layer, or the atlas's licence changed), and counts the ones already standing, so a log doesn't repeat
+// a hundred known differences every time. Compared as written, spacing aside: the bindings keep their own wording.
+const sameText = (a, b) => String(a ?? "").replace(/\s+/g, " ").trim() === String(b ?? "").replace(/\s+/g, " ").trim();
+export function licenceDifferences(before = {}, after = {}, bindings = new Map()) {
+  const fresh = [];
+  let standing = 0;
+  for (const id of Object.keys(after).sort()) {
+    const a = after[id];
+    if (!a || a.atlas) continue; // not read this time: nothing new to compare
+    for (const b of bindings.get(id) || []) {
+      if (sameText(b.licence, a.licence)) continue;
+      const was = before[id];
+      if (was && sameText(was.licence, a.licence)) standing++;
+      else fresh.push({ id, title: a.title, binding: b.binding, binding_licence: b.licence, atlas_licence: a.licence, was: was ? was.licence ?? null : undefined });
+    }
+  }
+  return { fresh, standing };
+}
+
 // Every atlas id the catalogue binds: walk the config files and anchors for atlas_id values.
 export function boundIds(files = []) {
   const ids = new Set();

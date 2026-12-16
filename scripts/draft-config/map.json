@@ -4,10 +4,10 @@
   "licence_overrides": {
     "about": "A record whose licence Rob has ruled on, overriding the atlas's text for the drafts. licence is what a run reads (\"unknown\" stays unknown, invariant 4); stated is the atlas's text, kept in drafted_from; why and by say who decided.",
     "au-commonwealth-heritage-list": {
-      "licence": "unknown",
+      "licence": "CC BY 3.0",
       "stated": "CC BY 3.0 on the catalogue record; the service's own text says \"All rights reserved\"",
-      "why": "the publisher's two statements disagree, so the licence isn't confirmed; unknown until the publisher settles it",
-      "by": "Rob, 14 Dec 2026 (loose-ends R4)"
+      "why": "the atlas records CC BY 3.0 from the catalogue record; Rob takes the atlas's licence (16 Dec), replacing his 14 Dec ruling of unknown",
+      "by": "Rob, 16 Dec 2026 (loose-ends R30; was unknown, 14 Dec, R4)"
     }
   },
   "countries": {

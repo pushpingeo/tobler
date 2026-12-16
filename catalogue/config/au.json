@@ -1236,7 +1236,7 @@
     "record": {
      "title": "Commonwealth Heritage List places, Australia",
      "publisher": "Australian Government Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
-     "licence": "unknown",
+     "licence": "CC BY 3.0",
      "as_of": "2026-12-07"
     },
     "fields": {
@@ -1253,12 +1253,12 @@
      "pack": "au-pack.yaml",
      "atlas_slug": "au-commonwealth-heritage-list",
      "table": "au-nl-check-sources-2026-12-05",
-     "licence_class": "unknown",
+     "licence_class": "open",
      "atlas_licence_note": "Stated on the catalogue record (creativecommons.org/licenses/by/3.0). The service's own copyright text says \"All rights reserved\". Recorded as CC BY 3.0 and treated as open since 30 Nov 2026; the atlas owner to confirm (12 Dec 2026).",
      "licence_ruling": {
       "stated": "CC BY 3.0 on the catalogue record; the service's own text says \"All rights reserved\"",
-      "why": "the publisher's two statements disagree, so the licence isn't confirmed; unknown until the publisher settles it",
-      "by": "Rob, 14 Dec 2026 (loose-ends R4)"
+      "why": "the atlas records CC BY 3.0 from the catalogue record; Rob takes the atlas's licence (16 Dec), replacing his 14 Dec ruling of unknown",
+      "by": "Rob, 16 Dec 2026 (loose-ends R30; was unknown, 14 Dec, R4)"
      }
     },
     "evidence": {

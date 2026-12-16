@@ -2032,9 +2032,9 @@
     "record": {
      "title": "Offshore Wind Leasing Round 5 - Project Development Areas (The Crown Estate)",
      "publisher": "The Crown Estate",
-     "licence": "The Crown Estate Open Data Licence (GIS) v1.1",
-     "licence_note": "Accepted for use by the atlas owner, 24 Nov 2026.",
-     "as_of": "2026-11-24"
+     "licence": "The Crown Estate Public Data Licence (GIS) v1.1",
+     "licence_note": "Accepted for use by the atlas owner, 24 Nov 2026, under the name Open Data Licence. The item's own licence text (ArcGIS Online item f14c2aa7ccdd40e9a7b3e443023a2197, read 16 Dec 2026) is the Public Data Licence (GIS) v1.1, which limits use to viewing; whether a screen may measure against it is with Rob (loose-ends R30).",
+     "as_of": "2026-12-16"
     },
     "fields": {
      "name": "Name"
