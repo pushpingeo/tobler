@@ -119,11 +119,13 @@ await t("WFS, natively: no srsName, the box in CRS84, the CRS from the answer or
   assert.equal(b.native_crs, "EPSG:27700"); assert.match(b.crs_basis, /kept record/);
 });
 
-await t("WFS: a server that reads every box in its own grid gets the box in that grid (catalogue/readers.json)", async () => {
-  const { fetchFn, asked } = net([[/GetFeature/, res({ type: "FeatureCollection", features: [] })]]);
-  const a = await createPublisherReader({ fetchFn }).read(wfsKept, { id: "w", bbox: BOX, limit: 100 }, { native: { accept: [27700] }, box: { crs: "EPSG:27700", bbox: [433000.12, 335000, 437000, 338000.5] } });
-  assert.match(asked[0], /bbox=433000\.120,335000\.000,437000\.000,338000\.500,urn:ogc:def:crs:EPSG::27700$/);
-  assert.equal(a.box_crs, "EPSG:27700"); assert.equal(a.returned, 0);
+await t("WFS: a server that answers only 1.0.0 (Derby, Clackmannanshire; catalogue/readers.json) is asked in 1.0.0, the box in lon/lat", async () => {
+  const body = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [434360, 339650] } }], crs: { type: "name", properties: { name: "EPSG:27700", units: "m" } } };
+  const { fetchFn, asked } = net([[/GetFeature/, res(body)]]);
+  const a = await createPublisherReader({ fetchFn }).read(wfsKept, { id: "w", bbox: BOX, limit: 100 }, { native: { accept: [27700] }, wfsVersion: "1.0.0" });
+  assert.match(asked[0], /version=1\.0\.0&bbox=-1\.500000,52\.940000,-1\.470000,52\.960000$/);
+  assert.ok(!/srsName|1\.1\.0/.test(asked[0]));
+  assert.equal(a.native_crs, "EPSG:27700"); assert.equal(a.crs_basis, "service-default"); assert.equal(a.wfs_version, "1.0.0");
 });
 
 await t("WFS: in WGS 84 a projected answer is refused, as the atlas refuses it; GML only isn't read", async () => {

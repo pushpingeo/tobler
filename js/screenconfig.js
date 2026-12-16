@@ -47,7 +47,7 @@ export function buildScreenConfig({ checks, assets, profile, rules = {}, id = "d
   if (cp) { body.practice = cp.practice; body.config_files = { parts: cp.parts, regions: cp.regions }; }
   // Who reads a kept layer (catalogue/readers.json, invariant 15 phase 2): its rules, not its notes, so flipping the
   // default or adding a host changes the version every record names.
-  if (readers) body.readers = { default: readers.default || "atlas", fallback: readers.fallback || null, atlas_only: (readers.atlas_only || []).map((x) => x.id), hosts: (readers.hosts || []).map(({ host, box_crs, box_margin_m }) => ({ host, box_crs, box_margin_m })) };
+  if (readers) body.readers = { default: readers.default || "atlas", fallback: readers.fallback || null, atlas_only: (readers.atlas_only || []).map((x) => x.id), hosts: (readers.hosts || []).map(({ host, wfs_version }) => ({ host, wfs_version })) };
   const version = `${checks.version ?? "?"}.${assets.version ?? "?"}.${profile?.version ?? "?"}-${hash8(JSON.stringify(body))}`;
   const config = {
     schema: SCREEN_CONFIG_SCHEMA, id, version, markets,

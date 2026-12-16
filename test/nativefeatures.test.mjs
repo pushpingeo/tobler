@@ -264,23 +264,22 @@ await test("invariant 15, phase 2: Tobler's own reader gives the same features a
   assert.equal(c.read_by, "atlas");
 });
 
-await test("invariant 15, phase 2: a WFS that reads every box in its own grid gets one there, grown by the rule's margin", async () => {
+await test("invariant 15, phase 2: a WFS that answers only 1.0.0 (readers.json hosts) is read natively in 1.0.0 and taken to WGS 84 by Tobler", async () => {
   const { routeFor } = await import("../js/nativefeatures.js");
   const readers = json("catalogue/readers.json");
   const kept = { d: { service: { protocol: "wfs", url: "https://maps.derby.gov.uk/wfs/wfs.exe", layer: "ns:Sites", format: "application/json" }, stored_crs: 27700, taken: "2026-12-16" } };
   const host = { ...hostOf(), keptLayers: async () => kept, readers: { ...readers, default: "publisher" } };
   const r = await routeFor(host, "d");
-  assert.equal(r.by, "publisher"); assert.equal(r.rule.box_crs, "stored"); assert.equal(r.fallback, true);
+  assert.equal(r.by, "publisher"); assert.equal(r.rule.wfs_version, "1.0.0"); assert.equal(r.fallback, true);
   const asked = [];
-  const body = { type: "FeatureCollection", features: [pt([435500, 336500], { n: "a" })] };
+  // Derby's answer as seen 16 Dec: British National Grid, named, whatever was asked.
+  const body = { type: "FeatureCollection", features: [pt([434360, 339650], { n: "a" })], crs: { type: "name", properties: { name: "EPSG:27700", units: "m" } } };
   const publisherFetch = async (url) => { asked.push(url); return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body }; };
-  const out = await fetchLayer({ ...host, publisherFetch }, async () => { throw new Error("atlas not asked"); }, { id: "d", bbox: [-1.5, 52.94, -1.47, 52.96], limit: 100 }, { site: [[-1.485, 52.95]] });
-  const m1 = asked[0].match(/bbox=([\d.]+),([\d.]+),([\d.]+),([\d.]+),urn:ogc:def:crs:EPSG::27700$/);
-  assert.ok(m1, asked[0]);
-  const [x0, y0, x1, y1] = m1.slice(1).map(Number);
-  assert.ok(x1 - x0 > 2000 + 1900 && x1 - x0 < 2000 + 2200, `about 2 km wide plus 2 km of margin: ${x1 - x0}`);
-  assert.ok(y1 - y0 > 2000 + 2100 && y1 - y0 < 2000 + 2400, `about 2.2 km tall plus 2 km of margin: ${y1 - y0}`);
+  const out = await fetchLayer({ ...host, publisherFetch }, async () => { throw new Error("atlas not asked"); }, { id: "d", bbox: [-1.5, 52.955, -1.48, 52.975], limit: 100 }, { site: [[-1.49, 52.965]] });
+  assert.match(asked[0], /version=1\.0\.0&bbox=-1\.500000,52\.955000,-1\.480000,52\.975000$/);
   assert.equal(out.read_by, "publisher"); assert.equal(out.geodesy.status, STATUS.tobler); assert.equal(out.features.length, 1);
+  const [lon, lat] = out.features[0].geometry.coordinates;
+  assert.ok(lon > -1.5 && lon < -1.48 && lat > 52.94 && lat < 52.975, `lands in Derby, in the box asked: ${lon}, ${lat}`);
 });
 
 console.log(`${passed} native features tests passed`);

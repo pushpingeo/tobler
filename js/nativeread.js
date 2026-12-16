@@ -51,7 +51,7 @@ export function definitionFromCode(proj4, code, grids) {
   const def = definitionOf(code, grids);
   if (!def) return null;
   const p = proj4(ellipsoidalOf(def.projection), def.projection);
-  return { code: def.code, name: def.name, base: def.base, unproject: (c) => p.inverse([c[0], c[1]]), project: (c) => p.forward([c[0], c[1]]) };
+  return { code: def.code, name: def.name, base: def.base, unproject: (c) => p.inverse([c[0], c[1]]) };
 }
 
 // ---- fetched layers (phase B, 12 Dec 2026) ------------------------------------------------------------------------
@@ -70,7 +70,7 @@ export function readableDefinition(proj4, code, grids, readable) {
     const def = r.crs?.code === code ? r.crs : zone != null ? { code, name: r.zones.name.replace("{zone}", zone), base: r.zones.base, projection: r.zones.projection.replace("{zone}", zone) } : null;
     if (!def) continue;
     const p = proj4(ellipsoidalOf(def.projection), def.projection);
-    return { code, name: def.name, base: def.base, kind: "projected", unproject: (c) => p.inverse([c[0], c[1]]), project: (c) => p.forward([c[0], c[1]]) };
+    return { code, name: def.name, base: def.base, kind: "projected", unproject: (c) => p.inverse([c[0], c[1]]) };
   }
   const geo = (readable?.geographic || []).find((g) => g.code === code);
   if (geo) return { code, name: geo.name, base: code, kind: "geographic", unproject: (c) => [c[0], c[1]] };

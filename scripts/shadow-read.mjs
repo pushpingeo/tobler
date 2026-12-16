@@ -18,7 +18,7 @@ const ORIGIN = "https://asktobler.com";
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 const day = new Date().toISOString().slice(0, 10);
-const out = arg("--out") || `eval/shadow-read/${day}`;
+const out = arg("--out") || `eval/shadow-read/${day}${arg("--only") ? "-some" : ""}`;
 const kms = (arg("--km") || "1,5").split(",").map(Number).filter((x) => x > 0);
 const only = arg("--only") ? new Set(arg("--only").split(",")) : null;
 const LIMIT = 500; // a run's check layers ask up to 500 (js/datatools.js)
@@ -61,7 +61,8 @@ const r2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
 function compare(a, b) {
   const fa = (a.features || []).filter((f) => f.geometry), fb = (b.features || []).filter((f) => f.geometry);
   // A publisher's id where every feature has one; else the whole property set (so a count that differs says which).
-  const ids = fa.map(keyOf).every(Boolean) && fb.map(keyOf).every(Boolean);
+  const uniq = (ks) => ks.every(Boolean) && new Set(ks).size === ks.length;
+  const ids = uniq(fa.map(keyOf)) && uniq(fb.map(keyOf)); // an "id" field that repeats (a class code) isn't one
   const kf = (f) => (ids ? keyOf(f) : JSON.stringify(f.properties));
   const ka = fa.map(kf), kb = fb.map(kf);
   const keyed = ids || (new Set(ka).size === ka.length && new Set(kb).size === kb.length);
