@@ -57,7 +57,7 @@
   "./js/gazetteer.js": "./js/gazetteer.js?v=2b64c6e8",
   "./js/geometry.js": "./js/geometry.js?v=cd2413fc",
   "./js/gridfiles.js": "./js/gridfiles.js?v=f326e096",
-  "./js/guide.js": "./js/guide.js?v=819d36ed",
+  "./js/guide.js": "./js/guide.js?v=d65ce4c8",
   "./js/hashes.js": "./js/hashes.js?v=d76301da",
   "./js/historicmaps.js": "./js/historicmaps.js?v=cef1a30d",
   "./js/identity.js": "./js/identity.js?v=745c1353",
@@ -268,10 +268,10 @@
       <!-- Ways to start (1 Dec, night): how a site can be given, each row doing what it says. The two quoted rows
            send their example (js/examples.js picks them from the industry profile); the others open the tool. -->
       <ul class="starts" aria-label="Ways to start">
-        <li><button type="button" class="start" data-start="example"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="start-text"><b>Describe a place</b><span class="start-eg" data-example="place">Screen a 10 km² area between Swaffham and Castle Acre, Norfolk, for the proposed Droves solar farm</span></span></button></li>
+        <li><button type="button" class="start" data-start="example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8.5L7 20v-4H4z"/><path d="M8 9h8M8 12.5h5"/></svg><span class="start-text"><b>Describe a place</b><span class="start-eg" data-example="place">Screen a 10 km² area between Swaffham and Castle Acre, Norfolk, for the proposed Droves solar farm</span></span></button></li>
         <li><button type="button" class="start" data-start="example"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg><span class="start-text"><b>Paste coordinates</b><span class="start-eg" data-example="coordinates">Screen the Scoop Hill wind farm site: about 57 km² centred on 55.2734, -3.3316</span></span></button></li>
         <li><button type="button" class="start" data-start="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7l8-3 7 6-3 9-11-2z"/><circle cx="5" cy="7" r="1.6"/><circle cx="13" cy="4" r="1.6"/><circle cx="20" cy="10" r="1.6"/></svg><span class="start-text"><b>Draw it on the map</b><span class="start-how">A point, a route or a boundary</span></span></button></li>
-        <li><button type="button" class="start" data-start="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg><span class="start-text"><b>Use a site file</b><span class="start-how">A shapefile, zip, GeoJSON or KML. Or paste an ArcGIS service address in the box below</span></span></button></li>
+        <li><button type="button" class="start" data-start="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg><span class="start-text"><b>Use a site file</b><span class="start-how">A shapefile, GeoJSON or KML, or a report that describes the site, such as an EIA (PDF)</span></span></button></li>
       </ul>
       <p class="guide-link"><button type="button" class="inline-link" data-open-guide>Quick guide</button> · <a href="help/index.html" target="_blank" rel="noopener">Documentation</a></p>
       <p class="note">Tobler is being tested. Conversations are saved so we can improve it. You can turn this off in <button type="button" class="inline-link" data-open-settings>settings</button>.</p>
@@ -295,8 +295,8 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12"/></svg><span class="sr">Draw a rectangle</span></button>
       <button type="button" data-mode="circle" aria-pressed="false" title="Draw a circle">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.2"/></svg><span class="sr">Draw a circle</span></button>
-      <button type="button" data-action="file" title="Use a site file (shapefile, zip, GeoJSON or KML)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg><span class="sr">Use a site file (shapefile, zip, GeoJSON or KML)</span></button>
+      <button type="button" data-action="file" title="Use a site file (shapefile, GeoJSON, KML or a PDF report)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg><span class="sr">Use a site file (shapefile, GeoJSON, KML or a PDF report)</span></button>
       <input type="file" id="site-file" multiple hidden accept=".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz,.pdf">
       <span class="tools-gap"></span>
       <button type="button" data-action="done" class="tools-done" title="Stop drawing and close the tools">Done</button>
@@ -427,7 +427,7 @@
   </article>
 </template>
 
-<div class="drop-overlay" id="drop-overlay" aria-hidden="true"><p><strong>Drop the site's file</strong>A shapefile folder or zip, GeoJSON, or KML/KMZ. It's read here in your browser, not uploaded.</p></div>
+<div class="drop-overlay" id="drop-overlay" aria-hidden="true"><p><strong>Drop the site's file</strong>A shapefile (folder or zip), GeoJSON, KML/KMZ, or a PDF: a GeoPDF map, or a report that describes the site. Map files are read here in your browser. A report's text is sent to be read only if you say yes.</p></div>
 
 <!-- A site from a map or feature service (26 Nov; claude/site-from-service-spec.md): a floating panel over the map. -->
 <section class="svc-panel" id="svc-panel" hidden aria-label="Pick your site from a service">

@@ -13,6 +13,19 @@ Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   reputation, not wording: asktobler.com started sending tonight. Marking it "Not junk" once teaches the inbox.
 - `browser-signin` now screenshots the email and the link's page (32 checks).
 
+## 17 Dec 2026 (~22:50): welcome card, its own icon for "Describe a place", and PDF reports named (Rob, 22:44)
+
+- "Describe a place" had the same magnifier as the find-a-place button in the box. It's now a speech bubble (the row
+  is about saying where the site is in words); a pen was passed over as too close to "Draw it on the map". The
+  magnifier stays on the find button, where it means search.
+- Tobler already read PDF reports (`js/docread.js`), but the card, the file button and the drop overlay named only GIS
+  files. "Use a site file" now reads "A shapefile, GeoJSON or KML, or a report that describes the site, such as an EIA
+  (PDF)", with no fifth row. "zip" and the ArcGIS service address line went from the card (a zip is still a
+  shapefile; the service address is in the Quick guide). The drop overlay no longer says every file stays in the
+  browser: map files do; a report's text is sent only after a yes (invariant 7). The Quick guide's site line matches.
+- Wording only, no answer can change, so no replay gate. On a phone the rows' second lines are hidden (as before), so
+  the PDF mention shows there only in the drop overlay and the file button's label.
+
 ## 17 Dec 2026 (~22:10): accounts, step 3: sign-in on the preview (Rob's yeses ~15:29, R33)
 
 - **Limits per account** (Rob): `screens_per_day` and `calls_per_day` moved from `keys` to `users`; a key holds only

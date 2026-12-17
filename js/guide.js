@@ -15,7 +15,7 @@ export const GUIDE = [
     id: "site", title: "Give me a site", more: { file: "places.html", label: "Finding and marking a site" },
     lines: [
       "Type it in the box at the bottom: a place, an address, coordinates or a grid reference. Roughly is fine.",
-      "Or draw it, or bring a file (shapefile, zip, GeoJSON or KML): the shape button to the left of the box opens the drawing tools and the file button. An ArcGIS service address can be pasted in the box.",
+      "Or draw it, or bring a file (a shapefile, GeoJSON or KML, or a PDF report that describes the site): the shape button to the left of the box opens the drawing tools and the file button. An ArcGIS service address can be pasted in the box.",
     ],
   },
   {
