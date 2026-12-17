@@ -143,17 +143,35 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    run feature carries its source, licence and date. Known gaps in tracing are listed in `claude/loose-ends.md`;
    don't add new ones.
 6. **No CDN at run time** (*tested*). Pages load only vendored files.
-7. **The person's files are read as little as the job needs, and kept no longer** (Rob, 13 Dec; *tested*). GIS
-   files (shapefiles, GeoJSON, KML, a GeoPDF's map) are read in the page and never leave it; only EPSG codes and
-   registry lookups go to the Worker. **Through MCP** (Rob, 5 Dec) there is no browser: the host passes the file as
-   given (`site_from_file`), Tobler's own reader places and measures it on Tobler's server, and it is kept only as
-   the site made from it and in that site's runs (90 days); a file not yet used waits on the key's desk, without its
-   bytes, until a site is made from it or another file arrives. The host never converts or measures it. A
-   **document** (a PDF report) may have its text sent once, with the person's yes, to the model through the Worker's
-   reading route (`js/docread.js`, `POST /v1/read`) to extract the site, what's proposed and what it says, each with
-   its page. What's used from the extract is kept with the site; the document and its text are stored and logged
-   nowhere (the session log has the file's name, size and pages only). Geometry from a document is built by code
-   from coordinates checked against the page, never by the model (invariant 3).
+7. **Signed out, nothing leaves the browser; signed in, the account keeps what it holds** (Rob, 17 Dec ~22:28;
+   replaces "the person's files are read as little as the job needs, and kept no longer", 13 Dec). *Tested in part:*
+   I7 (the file readers make no network calls), `test/auth.test.mjs` and `scripts/browser-signin.mjs` (signed out, no
+   request to Tobler's servers carries a place).
+   - **Signed out (the public tier):** Tobler works in full, as today. Places, runs and files stay in the browser;
+     nothing is stored on Tobler's servers except what the person chooses to share with Copy link. No sign-in is
+     needed to try it.
+   - **Signed in:** the account's places, their full run records and pinned answers are kept on Tobler's servers for
+     that account, as made (WGS 84, never simplified), under the account's retention policy, until deleted. Moving
+     work from the browser into the account is offered once, with a yes; never both live. *Not built yet* (accounts
+     steps 5 and 6): sign-in exists on the preview, places don't move yet.
+   - **Files, either way:** read as little as the job needs; a file's bytes are never stored, only the place made from
+     it (its geometry, how it was made, the file's name). GIS files (shapefiles, GeoJSON, KML, a GeoPDF's map) are read
+     in the page; only EPSG codes and registry lookups go to the Worker. **Through MCP** (Rob, 5 Dec) the host passes
+     the file as given (`site_from_file`); Tobler's own reader places and measures it on Tobler's server, and only the
+     site made from it is kept (a file not yet used waits on the key's desk without its bytes). The host never
+     converts or measures it. A **document** (a PDF report) may have its text sent once, with the person's yes, to the
+     model through the Worker's reading route (`js/docread.js`, `POST /v1/read`) to extract the site, what's proposed
+     and what it says, each with its page; what's used is kept with the site, the document and its text nowhere.
+     Geometry from a document is built by code from coordinates checked against the page, never by the model
+     (invariant 3).
+   - **Secured-service data is never stored**, signed in or out.
+   - **Session logs** (while "Share my sessions" is on, the default, said where it's switched): kept 90 days to
+     improve Tobler. They hold what was typed, what the analyst did, and the outlines of the places used, as made;
+     never a file's bytes, a document's text or an API key. Signed in, they carry the account's id, and deleting the
+     account deletes them. *Not built yet:* today's logs keep a shape's box and centre to 4 decimals and carry no
+     account id; the switch still says "the places you look at".
+   - **Deleting an account** deletes its places, records, keys, pinned answers, the share links it made and its
+     session logs. *Not built yet* (accounts step 7).
 8. **One model setting** (*tested*). The model id is set in `js/config.js` and the Worker's environment only.
 9. **Rules live in skills, not prompts.** Expertise goes in `skills/*/SKILL.md`; tools stay deterministic and
    generic. Don't add a rule to fix one evaluation case.
