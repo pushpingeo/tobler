@@ -4,6 +4,14 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 17 Dec 2026 (~07:50): F28 closed: `find_place` says what didn't answer since 9 Dec (Tidy)
+
+- F28 ("`find_place` doesn't say when a layer didn't answer") was fixed 9 Dec ~21:30 (`notAnswered`,
+  `js/placetools.js`; decisions-archive) but never closed. Checked against the logs (tobler-logs `digests/2026-12-10`
+  and `-14` sessions): of the `find_place` calls where a source failed (a Wikidata search, the catalogue's layer search,
+  or catalogue layers failing or too slow), all 18 before the fix carry no `not_answered`, and all 30 after it (10 to 13
+  Dec) do. `test/places.test.mjs` passes (43). No code changed.
+
 ## 17 Dec 2026 (~07:30): F15 closed: runs naming two UK nations are cross-border reach, not a fault (Tidy)
 
 - F15 said runs named more than one UK nation's bodies "before 28 Nov only". Not so: the digest's `mixed_nations`
