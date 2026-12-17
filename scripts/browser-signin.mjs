@@ -125,9 +125,17 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => /on its way/.test(document.getElementById("account-status").textContent), null, { timeout: 5000 });
   check(outbox.length === before + 1 && outbox.at(-1).to === `rob+${label}@example.com`, `${label}: one sign-in email goes to the address typed`);
   await page.screenshot({ path: `/tmp/signin-${label}-sent.png` });
+  const mailView = await ctx.newPage();
+  await mailView.setContent(outbox.at(-1).html);
+  await mailView.screenshot({ path: `/tmp/signin-${label}-email.png`, fullPage: true });
+  await mailView.close();
   const link = /https:\/\/\S+\/auth\/verify\?t=[A-Za-z0-9_-]{43}/.exec(outbox.at(-1).text)[0];
   check(link.startsWith(`${BASE}/auth/verify?t=`), `${label}: the link is to the page's own host`);
   await page.goto(link);
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.screenshot({ path: `/tmp/signin-${label}-verify.png` });
+  check(await page.evaluate(() => getComputedStyle(document.body).fontFamily.includes("Public Sans") && !!document.querySelector("header.bar .brand")),
+    `${label}: the link's page wears Tobler's own look (its stylesheet, font and brand bar)`);
   check(sql.prepare("SELECT COUNT(*) AS c FROM login_tokens WHERE used_at IS NOT NULL").get().c === (label === "desktop" ? 0 : 1), `${label}: opening the link uses nothing`);
   // The button's POST is answered here; Playwright then follows the 303 over the real network, not through these routes,
   // so the check reads the 303 and the cookie, then opens the page itself.

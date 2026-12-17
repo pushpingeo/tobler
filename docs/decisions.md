@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 17 Dec 2026 (~22:55): sign-in, after Rob's first real test (it worked; the email went to spam; the page looked basic)
+
+- The link's page now uses Tobler's own stylesheet, font and brand bar (`/css/base.css`), as the report and briefing
+  pages do; its CSP allows only this origin's styles, fonts and images.
+- The email: subject "Sign in to Tobler", a whole HTML message (one button) with a matching text part, the host named,
+  and the time the link stops working in clock time (UTC). Spam placement is mostly the sending domain's age and
+  reputation, not wording: asktobler.com started sending tonight. Marking it "Not junk" once teaches the inbox.
+- `browser-signin` now screenshots the email and the link's page (32 checks).
+
 ## 17 Dec 2026 (~22:10): accounts, step 3: sign-in on the preview (Rob's yeses ~15:29, R33)
 
 - **Limits per account** (Rob): `screens_per_day` and `calls_per_day` moved from `keys` to `users`; a key holds only

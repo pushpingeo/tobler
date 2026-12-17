@@ -79,17 +79,59 @@ export async function sessionUser(db, request, now = Date.now()) {
   return row ? { id: row.id, email: row.email, subject: `user:${row.id}` } : null;
 }
 
-function linkMail(link, host) {
-  const text = `Use this link to sign in to Tobler (${host}). It works once, for ${LINK_MINUTES} minutes.\n\n${link}\n\nIf you didn't ask for it, ignore this email: nothing happens unless the link is used.\n`;
-  const html = `<p>Use this link to sign in to Tobler (${host}). It works once, for ${LINK_MINUTES} minutes.</p>`
-    + `<p><a href="${link}">Sign in to Tobler</a></p><p>If you didn't ask for it, ignore this email: nothing happens unless the link is used.</p>`;
-  return { subject: "Your Tobler sign-in link", text, html };
+// The email: a plain, well-formed message from the address the link points to, with a text part that matches the HTML.
+// Spam filters weigh the sending domain's age and reputation far more than wording, but they also mark down mail that's
+// HTML-only, a bare link, or shouty; so: full sentences, one link, the host named, no "click here".
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+export function linkMail(link, host, at = Date.now()) {
+  const until = new Date(at + LINK_MINUTES * 60e3).toISOString().slice(11, 16);
+  const subject = "Sign in to Tobler";
+  const text = [
+    "Hello,",
+    "",
+    `Here is the link to sign in to Tobler at ${host}:`,
+    "",
+    link,
+    "",
+    `It works once, until ${until} UTC (${LINK_MINUTES} minutes after you asked for it). It opens a page with a Sign in button.`,
+    "",
+    "If you didn't ask to sign in, you can delete this email. Nothing happens unless the link is used.",
+    "",
+    "Tobler",
+    "https://asktobler.com",
+    "",
+  ].join("\n");
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${subject}</title></head>`
+    + `<body style="margin:0;padding:0;background:#f3f6f6;">`
+    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f6f6;"><tr><td align="center" style="padding:32px 16px;">`
+    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #d6dfe0;border-radius:14px;">`
+    + `<tr><td style="padding:28px 28px 8px;font:16px/1.5 'Public Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#15303c;">`
+    + `<p style="margin:0 0 18px;font-weight:700;font-size:18px;">Tobler</p>`
+    + `<p style="margin:0 0 14px;">Hello,</p>`
+    + `<p style="margin:0 0 22px;">Here is the link to sign in to Tobler at ${esc(host)}.</p>`
+    + `<p style="margin:0 0 22px;"><a href="${esc(link)}" style="display:inline-block;background:#15303c;color:#ffffff;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:10px;">Sign in to Tobler</a></p>`
+    + `<p style="margin:0 0 14px;color:#536a75;font-size:14px;">It works once, until ${until} UTC (${LINK_MINUTES} minutes after you asked for it).</p>`
+    + `<p style="margin:0 0 22px;color:#536a75;font-size:14px;">If you didn't ask to sign in, you can delete this email. Nothing happens unless the link is used.</p>`
+    + `</td></tr></table>`
+    + `<p style="margin:16px 0 0;font:13px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;color:#536a75;">Tobler · <a href="https://asktobler.com" style="color:#2b6a80;">asktobler.com</a></p>`
+    + `</td></tr></table></body></html>`;
+  return { subject, text, html };
 }
 
-const page = (title, body) => new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>`
-  + `<style>body{font:16px/1.5 system-ui,sans-serif;max-width:28rem;margin:4rem auto;padding:0 1rem;color:#1d2430}button{font:inherit;padding:.6rem 1.2rem;border-radius:.4rem;border:0;background:#1d4f91;color:#fff;cursor:pointer}a{color:#1d4f91}</style>`
-  + `<h1 style="font-size:1.3rem">${title}</h1>${body}</html>`, { headers: { "content-type": "text/html; charset=utf-8", ...HEAD,
-    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" } });
+// The pages sign-in shows (the link's page, and what goes wrong): Tobler's own stylesheet and brand bar, as the report
+// and briefing pages have, so they look like the rest of Tobler.
+const page = (title, body) => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">`
+  + `<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex, nofollow">`
+  + `<title>${title} · Tobler</title><link rel="icon" href="/img/tobler.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/base.css">`
+  + `<style>main{min-height:calc(100vh - 60px);display:grid;place-items:center;padding:24px 16px}`
+  + `.card{width:100%;max-width:26rem;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:26px 26px 22px;box-shadow:0 1px 3px rgba(21,48,60,.06)}`
+  + `h1{font-size:20px;margin:0 0 10px}.card p{margin:0 0 14px}.small{font-size:13.5px;color:var(--ink-2)}`
+  + `.card button.primary{width:100%;padding:11px 14px;font-size:15px;font-weight:600}</style></head>`
+  + `<body><header class="bar"><a class="brand" href="/"><img src="/img/tobler.svg" alt="">Tobler</a></header>`
+  + `<main><div class="card"><h1>${title}</h1>${body}</div></main></body></html>`,
+  { headers: { "content-type": "text/html; charset=utf-8", ...HEAD,
+    "content-security-policy": "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'" } });
+const askAgain = `<p class="small">Ask for a new one from Settings in <a href="/">Tobler</a>.</p>`;
 
 export async function handleAuth(request, deps) {
   const url = new URL(request.url);
@@ -119,7 +161,7 @@ export async function handleAuth(request, deps) {
       await sha256hex(token), email, iso(now), iso(now + LINK_MINUTES * 60e3));
     const link = `${url.origin}/auth/verify?t=${token}`;
     try {
-      await mailer.send({ to: email, from, ...linkMail(link, url.host) });
+      await mailer.send({ to: email, from, ...linkMail(link, url.host, now) });
     } catch (e) {
       return json({ error: "The sign-in email couldn't be sent.", code: e?.code || null }, 502);
     }
@@ -128,16 +170,16 @@ export async function handleAuth(request, deps) {
 
   if (path === "/auth/verify" && request.method === "GET") {
     const t = url.searchParams.get("t") || "";
-    if (!TOKEN.test(t)) return page("This sign-in link isn't right", `<p>Ask for a new one from <a href="/">Tobler</a>.</p>`);
-    return page("Sign in to Tobler", `<form method="post" action="/auth/verify"><input type="hidden" name="t" value="${t}"><p><button>Sign in</button></p></form>`
-      + `<p style="color:#5b6470">The link works once, for ${LINK_MINUTES} minutes from when it was sent.</p>`);
+    if (!TOKEN.test(t)) return page("This sign-in link isn't right", `<p>Part of it may have been cut off on the way.</p>${askAgain}`);
+    return page("Sign in to Tobler", `<p>You're signing in on this device.</p><form method="post" action="/auth/verify"><input type="hidden" name="t" value="${t}"><p><button class="primary">Sign in</button></p></form>`
+      + `<p class="small">The link works once, for ${LINK_MINUTES} minutes from when it was sent.</p>`);
   }
 
   if (path === "/auth/verify" && request.method === "POST") {
     if (limiter && !(await limiter.limit({ key: `verify:${ip}` })).success) return page("Too many tries", `<p>Wait a minute and use the link again.</p>`);
     let t = "";
     try { t = String((await request.formData()).get("t") || ""); } catch { /* below */ }
-    const bad = page("This sign-in link has been used or has expired", `<p>Each link works once, for ${LINK_MINUTES} minutes. Ask for a new one from <a href="/">Tobler</a>.</p>`);
+    const bad = page("This sign-in link has been used or has expired", `<p>Each link works once, for ${LINK_MINUTES} minutes.</p>${askAgain}`);
     if (!TOKEN.test(t)) return bad;
     // Used and checked in one statement, so two clicks can't both win.
     const [hit] = await db.all("UPDATE login_tokens SET used_at = ? WHERE hash = ? AND used_at IS NULL AND expires_at > ? RETURNING email",
@@ -145,7 +187,7 @@ export async function handleAuth(request, deps) {
     if (!hit) return bad;
     await db.run("INSERT INTO users (id, email, created_at) VALUES (?, ?, ?) ON CONFLICT (email) DO NOTHING", userId(), hit.email, iso(now));
     const [user] = await db.all("SELECT id FROM users WHERE email = ? AND deleted_at IS NULL", hit.email);
-    if (!user) return page("This account is being deleted", `<p>It can't be signed in to.</p>`);
+    if (!user) return page("This account is being deleted", `<p>It can't be signed in to.</p><p class="small"><a href="/">Go to Tobler</a></p>`);
     const session = randomToken();
     await db.run("INSERT INTO sessions (hash, user_id, created_at, expires_at, last_seen) VALUES (?, ?, ?, ?, ?)",
       await sha256hex(session), user.id, iso(now), iso(now + SESSION_DAYS * 864e5), iso(now));

@@ -58,7 +58,11 @@ await test("asking for a link sends one email; only the token's hash is stored, 
   assert.equal(outbox[0].to, "rob@example.com");
   assert.match(outbox[0].from, /@asktobler\.com>$/);
   token = tokenIn(outbox[0]);
-  assert.ok(outbox[0].text.startsWith("Use this link to sign in to Tobler (beta.asktobler.com)"));
+  assert.equal(outbox[0].subject, "Sign in to Tobler");
+  assert.match(outbox[0].text, /sign in to Tobler at beta\.asktobler\.com:\n\nhttps:\/\/beta\.asktobler\.com\/auth\/verify\?t=/);
+  assert.match(outbox[0].text, /until 20:15 UTC/, "the time it stops working, in clock time");
+  assert.ok(outbox[0].html.startsWith("<!doctype html>") && outbox[0].html.includes(`href="https://beta.asktobler.com/auth/verify?t=${tokenIn(outbox[0])}"`), "a whole HTML message with the same link");
+  assert.equal((outbox[0].html.match(/auth\/verify/g) || []).length, 1, "one link to sign in, not several");
   const rows = sql.prepare("SELECT * FROM login_tokens").all();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].hash, await sha256hex(token));
@@ -72,6 +76,7 @@ await test("opening the link changes nothing: it shows a button (mail scanners o
   assert.equal(r.status, 200);
   const html = await r.text();
   assert.match(html, /<form method="post" action="\/auth\/verify">/);
+  assert.match(html, /<link rel="stylesheet" href="\/css\/base\.css">/, "Tobler's own look");
   assert.equal(sql.prepare("SELECT used_at FROM login_tokens").get().used_at, null);
   assert.match(r.headers.get("content-security-policy"), /form-action 'self'/);
 });
