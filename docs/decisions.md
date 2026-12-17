@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 17 Dec 2026 (~06:55): F18: a pick drops a focus that only repeated the old "what's planned" (Tidy; Rob's call)
+
+- Asked about offices, then picked Housing on the plan card: the held screen kept the analyst's `focus`, so the judge's
+  prompt still read "the person asked especially about: office development". Rob, 17 Dec ~06:40: drop the focus only
+  when it repeats the old "what's planned", so a real concern (flooding) stays. `focusAfterPick` in
+  `js/assetwords.js` (pure, tested), used by the pick in `js/ws/chat.js`.
+- Approximated: "repeats" means sharing a word of four letters or more with the held `planned` words or asset type,
+  plurals as one word, plain words ("site", "development", "building", "proposed"…) left out. A focus mixing the old
+  plan with a real concern goes whole. Can change what the analyst is told.
+- Tested: `npm test`; browser-choice, browser-run-card, browser-ux. Gate `gate-f18-pick-focus` (branch `3608e62`,
+  before the rebase onto F97): 65 of 65, no regressions; the gate makes no picks, so it shows nothing else moved, not
+  the fix. Not run: a browser check of a held screen with a focus and a pick (the three lines in chat.js reviewed).
+  F17 (what's planned as project state) stays with the main chat.
+
 ## 17 Dec 2026 (~07:00): F97 fixed: towns carry their country, not a territory sharing its code
 
 - Every Australian town in the towns layer was labelled "Ashmore and Cartier Is." (1,013 towns, Sydney and

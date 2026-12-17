@@ -17,6 +17,7 @@ import { createLogSharer } from "../sharelog.js";
 import { feedbackRow } from "../feedback.js";
 import { coordinateNote } from "../coords.js";
 import { picksFor, pickMessage } from "../assetpicks.js";
+import { focusAfterPick } from "../assetwords.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
@@ -587,6 +588,9 @@ export async function askAssetType(name, question, { first = [], into = null, ge
       const input = { ...held.input, place: p.name, asset_type: pick?.type || "other", assumed: false };
       delete input.planned; delete input.asset_from;
       if (pick?.planned) input.planned = pick.planned;
+      // A focus that only repeated the old "what's planned" goes with it (F18; js/assetwords.js).
+      const focus = focusAfterPick(held.input.focus, held.input);
+      if (focus) input.focus = focus; else delete input.focus;
       send(m.text, m.text, { name: "screen_site", input });
     } else send(m.text, m.forModel);
   };
