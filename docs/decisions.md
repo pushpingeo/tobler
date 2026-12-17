@@ -4,6 +4,24 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 17 Dec 2026 (~07:00): F97 fixed: towns carry their country, not a territory sharing its code
+
+- Every Australian town in the towns layer was labelled "Ashmore and Cartier Is." (1,013 towns, Sydney and
+  Melbourne included), every French one "Clipperton I.", Brazilian "Brazilian I." and Kazakh "Baikonur".
+  `scripts/build-towns.mjs` mapped ISO alpha-3 codes to Natural Earth names with a Map built from every feature, so
+  the last of several features sharing a code won. The site line then read "nearest town Silverdale (Ashmore and
+  Cartier Is.), 1.9 km", and on 17 Dec the analyst took that as a location conflict and wrote a "confirm the
+  location" gap (run `uzkMSEDtRXfZULcQ998bWw`).
+- Fixed: `scripts/ne-names.mjs` `neNamesByIso3` takes the feature named after its sovereign, else the first, and
+  skips "-99"; the build uses it. The 105 affected packs were corrected in place (only their `countries` entries;
+  rows untouched, checked), which is what the fixed build gives from the same 2 Dec GeoNames download; a rebuild
+  would also bring in a newer GeoNames. `test/towns-country.test.mjs`: the rule, every built pack, and Silverdale's
+  three nearest towns in Australia (fails on the old packs, naming "Brazilian I.").
+- Tested: `npm test` 119 of 119; browser-search-area 48 of 48, browser-sheet clean; gate
+  `f97-town-countries-2026-12-17` (atlas off, branch): 65 of 65, no regressions (UK sites, so no line moves; the
+  change is outside the UK). Not tested: an Australian, French or Brazilian screen end to end after the change (no
+  gate site there).
+
 ## 17 Dec 2026 (~06:40): C20 removed from the list (Rob, Tidy)
 
 - C20 ("suspect OpenStreetMap tags shouldn't make an on-site flag: a leisure pool tagged as a substation") had no site,
