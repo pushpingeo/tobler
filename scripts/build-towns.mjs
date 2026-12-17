@@ -6,6 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync, readFileSync, rmSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { neNamesByIso3 } from "./ne-names.mjs";
 
 const SRC = "https://download.geonames.org/export/dump";
 const inDir = process.argv[2] || "/tmp/geonames";
@@ -25,7 +26,9 @@ for (const f of ["cities1000.zip", "countryInfo.txt"]) {
 // Country names as Natural Earth spells them (the site's own country comes from data/ref/countries.json, and
 // summaryLine compares the two), through ISO 3166 alpha-3; GeoNames' own name where Natural Earth has no code.
 const ne = JSON.parse(readFileSync("data/ref/countries.json", "utf8"));
-const neByIso3 = new Map(ne.features.map((f) => [f.properties.iso, f.properties.name]));
+// One name per ISO 3166 alpha-3 code: the country itself, not an outlying territory that shares its code (fault 97;
+// scripts/ne-names.mjs).
+const neByIso3 = neNamesByIso3(ne.features);
 const countryName = new Map();
 for (const line of readFileSync(join(inDir, "countryInfo.txt"), "utf8").split("\n")) {
   if (!line || line.startsWith("#")) continue;
