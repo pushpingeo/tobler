@@ -4,6 +4,13 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 17 Dec 2026 (~06:40): C20 removed from the list (Rob, Tidy)
+
+- C20 ("suspect OpenStreetMap tags shouldn't make an on-site flag: a leisure pool tagged as a substation") had no site,
+  run or OSM id recorded, so it couldn't be reproduced, and a "suspect tags" rule would have been written for one
+  unseen case (invariant 9's spirit). Rob, 17 Dec ~06:40: remove it. No code changed. If it turns up again, log the
+  run id and the OSM feature first.
+
 ## 17 Dec 2026 (~06:45): F100 closed: NSW bush fire prone land answers (no change made)
 
 - F100 said the NSW layer had "no feature endpoint (image or tile only)", so every NSW screen read "not checked" on a
