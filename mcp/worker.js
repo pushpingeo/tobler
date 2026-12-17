@@ -9,14 +9,15 @@
 // logs the weekly digest reads.
 //
 // Three Durable Objects:
-//   Desk   one per key (named by the key's SHA-256): the key's places and candidates (in R2), its daily counts, and one
+//   Desk   one per key (named by the key's SHA-256): the key's places and candidates (in R2), and one
 //          call at a time, so two calls can't overwrite each other's places
-//   Ledger one per day: spend and screens across every key (the circuit breaker)
+//   Ledger one per day: spend and screens across every key (the circuit breaker), and each account's (or unattached
+//          key's) daily counts, so keys on one account share one allowance
 //   Box    the container that runs Tobler's tools in Node (mcp/server.mjs); started on demand, stopped when idle
 // Runs are stored in the tobler-runs bucket under mcp/<id> (the same share code tobler-web stores under web/<id>), so
 // asktobler.com/report?run=<id> opens them. Rules and replies: mcp/desk.mjs, mcp/replies.mjs.
 import { DurableObject } from "cloudflare:workers";
-import { rpc, keyFrom, whichKey, loggedDeskCall, SERVER, INSTRUCTIONS, MAP_INSTRUCTIONS } from "./desk.mjs";
+import { rpc, keyFrom, whichKey, allowanceOf, loggedDeskCall, SERVER, INSTRUCTIONS, MAP_INSTRUCTIONS } from "./desk.mjs";
 import { checkCode, runIdOf } from "../js/storedruns.js";
 import TOOLS from "./tools.json";
 import KEYS from "./keys.json";
@@ -30,6 +31,15 @@ import VIEW_JS from "../js/vendor/mcp-view.js";
 let MAP_HTML = null, APPS = null;
 const mapPage = () => (MAP_HTML ||= mapHtml(MAP_VIEW, { js: MAPLIBRE_JS, css: MAPLIBRE_CSS, viewJs: VIEW_JS }));
 const apps = async () => (APPS ||= appSet(await mapUri(mapPage())));
+
+// Accounts (step 4, 17 Dec): keys are read from D1 first, then mcp/keys.json (for one release). ACCOUNTS is the D1
+// database tobler-web-beta signs people in with; without it (a local check) only the file is read.
+const d1 = (env) => env.ACCOUNTS ? {
+  all: async (sql, ...p) => (await env.ACCOUNTS.prepare(sql).bind(...p).all()).results || [],
+  run: async (sql, ...p) => (await env.ACCOUNTS.prepare(sql).bind(...p).run()).meta?.changes ?? 0,
+} : null;
+const findKey = (env, k) => whichKey(k, { keys: KEYS.keys, checkSecret: env.ATLAS_MCP_KEY || "", db: d1(env),
+  onDbError: (e) => console.log(`keys: D1 not read, the file instead: ${e.message}`) });
 
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
 const day = () => new Date().toISOString().slice(0, 10);
@@ -49,7 +59,7 @@ export default {
     // against the old ones (9 Dec) or time out on a cold start (228 s) before its first tool call.
     if (request.method === "GET" && url.pathname === "/engine") {
       const bearer = (request.headers.get("authorization") || "").match(/^Bearer\s+(\S+)$/i)?.[1];
-      const key = await whichKey(bearer, { keys: KEYS.keys, checkSecret: env.ATLAS_MCP_KEY || "" });
+      const key = await findKey(env, bearer);
       if (!["deploy-check", "grounding-check"].includes(key?.id)) return json({ error: "not found" }, 404);
       const worker = env.CF_VERSION_METADATA?.id || "";
       try {
@@ -59,7 +69,7 @@ export default {
     }
     const k = keyFrom(request);
     if (!k && url.pathname !== "/mcp" && !url.pathname.startsWith("/k/")) return json({ error: "not found" }, 404);
-    const key = await whichKey(k?.key, { keys: KEYS.keys, checkSecret: env.ATLAS_MCP_KEY || "" });
+    const key = await findKey(env, k?.key);
     if (!key) return json({ error: "A Tobler key is needed. Ask Rob for one." }, 401, { "www-authenticate": "Bearer" });
     if (request.method === "GET") return new Response("Server-sent events are not used by this server.", { status: 405 });
     if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
@@ -99,17 +109,24 @@ export class Desk extends DurableObject {
   async #call(name, args, key, mcpBase, mapOffered) {
     const env = this.env, deskKey = `mcp/desk/${key.hash}.json`;
     const ledger = env.LEDGER.getByName(day());
-    const toLogs = env.LOGS ? (entry) => env.LOGS.get(env.LOGS.idFromName(`logs:${entry.at.slice(0, 10)}`)).add(entry, +env.LOG_RETENTION_DAYS || 90) : null;
+    // A key on an account puts the account's id on each log entry, and the day goes in D1's log_days, so deleting the
+    // account can find and delete its entries (invariant 7).
+    const db = d1(env);
+    const toLogs = env.LOGS ? async (entry) => {
+      const e = key.account ? { ...entry, account: key.account } : entry;
+      if (key.account && db) await db.run("INSERT OR IGNORE INTO log_days (user_id, day) VALUES (?, ?)", key.account, e.at.slice(0, 10));
+      return env.LOGS.get(env.LOGS.idFromName(`logs:${e.at.slice(0, 10)}`)).add(e, +env.LOG_RETENTION_DAYS || 90);
+    } : null;
     return loggedDeskCall(name, args, key, {
       base: env.PUBLIC_BASE || "https://asktobler.com",
       capUsd: +env.SPEND_CAP_USD || 6, capScreens: +env.SCREENS_CAP || 80,
       loadDesk: async () => { const o = await env.RUNS.get(deskKey); return o ? o.json() : { places: [] }; },
       saveDesk: (d) => env.RUNS.put(deskKey, JSON.stringify(d), { httpMetadata: { contentType: "application/json" }, customMetadata: { key: key.id } }),
       engine: (tool, a, d, { code = null, checkOnly = false } = {}) => box(env, { tool, args: a, desk: d, code, ...(checkOnly ? { checkOnly } : {}) }, key.hash),
+      // Counted against the account's allowance (or the key's own, for a key with no account) in the day's Ledger, so
+      // two keys on one account share one count (Rob, 17 Dec ~15:29). Counts kept on this desk before 17 Dec are left.
       count: async (what, by) => {
-        const k = `${what}:${day()}`;
-        const n = ((await this.ctx.storage.get(k)) || 0) + by;
-        await this.ctx.storage.put(k, n);
+        const n = await ledger.bump(`${allowanceOf(key)}:${what}`, by);
         if (by > 0 && what === "screens") await ledger.addScreen(1);
         if (by < 0 && what === "screens") await ledger.addScreen(-1);
         return n;
@@ -135,6 +152,9 @@ export class Ledger extends DurableObject {
   async screens() { return (await this.ctx.storage.get("screens")) || 0; }
   async add(usd) { const v = (await this.spent()) + (+usd || 0); await this.ctx.storage.put("usd", v); return v; }
   async addScreen(by) { const v = Math.max(0, (await this.screens()) + by); await this.ctx.storage.put("screens", v); return v; }
+  // One allowance's count for the day (`user:<id>:calls`, `key:<hash>:screens`…). A get and a put with nothing awaited
+  // between them but storage, so two desks bumping one account's count at once can't both read the old value.
+  async bump(name, by) { const k = `n:${name}`; const v = Math.max(0, ((await this.ctx.storage.get(k)) || 0) + by); await this.ctx.storage.put(k, v); return v; }
 }
 
 // A tool call in the container. Each key keeps to one instance (by its hash), so a person's calls find it warm; keys

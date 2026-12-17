@@ -13,7 +13,8 @@ import * as U from "../units.js";
 import { pickStarts } from "../examples.js";
 import { industryNote } from "../industry.js";
 import { placeRole } from "../siterole.js";
-import { createLogSharer } from "../sharelog.js";
+import { createLogSharer, placesUsed, geometryPrint } from "../sharelog.js";
+import { logsUrl } from "./account.js";
 import { feedbackRow } from "../feedback.js";
 import { coordinateNote } from "../coords.js";
 import { picksFor, pickMessage } from "../assetpicks.js";
@@ -120,6 +121,8 @@ export const sessionLog = [];
 // Each finished turn also goes, trimmed, to Tobler's Worker while "Share my sessions" is on (on unless turned off
 // in settings; the welcome card says so). Read weekly to see what people ask and where the analyst goes wrong.
 export let sharer;
+// Which outline of each place this session's log already holds (id → fingerprint), so each goes once until it changes.
+const sentOutlines = new Map();
 function downloadLog() {
   const blob = new Blob([JSON.stringify({ page: location.href, saved: new Date().toISOString(), turns: sessionLog }, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
@@ -172,6 +175,8 @@ export async function send(text, forModel = text, direct = null) {
   trace.append(save);
   const turnLog = { at: new Date().toISOString(), user: text, ...(forModel !== text ? { sent: forModel } : {}), events: [] };
   sessionLog.push(turnLog);
+  // Each place's outline as the turn starts, so the places it made or changed can be told apart afterwards.
+  const before = new Map([...places.values()].map((p) => [p.id, geometryPrint(p.feature?.geometry)]));
   try {
     const waiting = tools.pendingLines();
     const summary = [await projectSummary(ref, host.places(), W.focusName, viewBounds(), runSummaryLines(), host.loadedFile()), waiting.length ? ["Asked for and waiting:", ...waiting].join("\n") : "", U.unitsNote(), industryNote(W.profile, W.industries)].filter(Boolean).join("\n");
@@ -232,6 +237,7 @@ export async function send(text, forModel = text, direct = null) {
   } finally {
     turnLog.ms = Date.now() - Date.parse(turnLog.at);
     sharer.share(turnLog);
+    if (store.get("shareSessions") !== "no") try { sharer.sharePlaces(placesUsed(places.values(), { before, events: turnLog.events, focus: W.focusName, sent: sentOutlines })); } catch { /* logging never breaks a turn */ }
     stopProgress(null);
     W.busy = false;
     W.pendingReply = null;
@@ -633,7 +639,8 @@ export function initChat() {
     else if (how === "file") $("site-file").click();
   }));
   window.toblerLog = sessionLog;
-  sharer = createLogSharer({ url: CONFIG.proxyUrl && `${CONFIG.proxyUrl}/logs`, enabled: () => store.get("shareSessions") !== "no", release: pageRelease() });
+  // Where accounts are open, tobler-web's own /logs (it adds the account's id from the session); elsewhere tobler-api's.
+  sharer = createLogSharer({ url: () => logsUrl(CONFIG.proxyUrl && `${CONFIG.proxyUrl}/logs`), enabled: () => store.get("shareSessions") !== "no", release: pageRelease() });
   window.toblerSharer = sharer; // for tests
   // When what's planned there isn't known yet, the chip asks with quick picks first (no model call); once a place
   // has been screened, it fills the input as before.

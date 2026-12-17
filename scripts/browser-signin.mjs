@@ -1,9 +1,14 @@
 // Sign-in on the preview (accounts step 3, 17 Dec). The page is served as https://beta.asktobler.com from the repo on
 // disk, and its /auth/* answered by tobler-web's own code (web/accounts/auth.mjs) on the D1 schema in an in-memory
 // SQLite, with the mailer faked (an outbox this check reads). The model and atlas are scripted, as in the other checks.
-//   1. Signed out: the page works as before. A screen runs; the only request to tobler-web that isn't a file is
-//      GET /auth/me; no request to Tobler's servers (tobler-web, the model route, the session log) carries the site's
-//      outline. (The atlas and publishers are asked about the area round the site, as before: that's how checks read.)
+//   1. Signed out, "Share my sessions" off: the page works as before. A screen runs; the only request to tobler-web that
+//      isn't a file is GET /auth/me; no request to Tobler's servers (tobler-web, the model route, the session log)
+//      carries the site's outline. (The atlas and publishers are asked about the area round the site, as before: that's
+//      how checks read.)
+//   1b. Signed out, sharing on (the default; invariant 7 since 17 Dec ~22:28): the session log, and only it, carries
+//      the outline as made, through tobler-web's /logs (web/accounts/logs.mjs, a fake API binding here), with no
+//      account id.
+//   2b. (after sign-in) A turn's log carries the account's id, put there by tobler-web from the session.
 //   2. Sign in from the settings dialog: the link is emailed (faked), opening it shows a button and changes nothing,
 //      the button signs in, the cookie is HttpOnly, Secure and SameSite=Lax, and the dialog says who's signed in.
 //   3. The used link fails. A write from another origin (a form and a fetch on another site) is refused.
@@ -19,6 +24,7 @@ import { headersFor } from "./web-headers.mjs";
 import { goPlan } from "./plan-go.mjs";
 import { cite } from "./scripted-refs.mjs";
 import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
+import { handleLogs } from "../web/accounts/logs.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
@@ -46,11 +52,23 @@ async function auth(route) {
   await route.fulfill({ status: res.status, headers: out, body: Buffer.from(await res.arrayBuffer()) });
 }
 
+// tobler-web's /logs, with tobler-api's Accounts entrypoint faked: what it was given is kept here.
+const apiLogs = [];
+const fakeApi = { log: async (a) => { apiLogs.push(a); return { status: 200, ok: true, day: new Date().toISOString().slice(0, 10) }; } };
+async function logs(route) {
+  const r = route.request();
+  const headers = new Headers(await r.allHeaders());
+  headers.set("cf-connecting-ip", "198.51.100.7");
+  const res = await handleLogs(new Request(r.url(), { method: r.method(), headers, body: r.postDataBuffer() }), { db, api: fakeApi });
+  await route.fulfill({ status: res.status, headers: { "content-type": "application/json" }, body: Buffer.from(await res.arrayBuffer()) });
+}
+
 // The site on disk, served as beta.asktobler.com (as route-local does for localhost:8000).
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm", ".md": "text/markdown", ".geojson": "application/json", ".txt": "text/plain" };
 async function files(route) {
   const u = new URL(route.request().url());
   if (u.pathname.startsWith("/auth/")) return auth(route);
+  if (u.pathname === "/logs") return logs(route);
   let p = decodeURIComponent(u.pathname); if (p.endsWith("/")) p += "index.html";
   try {
     let body = await readFile(ROOT + p);
@@ -94,8 +112,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await ctx.route("https://elsewhere.example/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>another site</title><p>another site</p>" }));
   const panel = () => (label === "phone" ? page.evaluate(() => document.getElementById("panel").classList.remove("collapsed")) : null);
 
-  // 1. Signed out: a screen, as before.
+  // 1. Signed out, sharing off: a screen, as before.
   authAt.length = 0;
+  await page.addInitScript(() => { if (!sessionStorage.getItem("signin-check")) { localStorage.setItem("tobler.shareSessions", "no"); sessionStorage.setItem("signin-check", "1"); } });
   await page.goto(BASE + "/");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
   await panel();
@@ -114,6 +133,20 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(ours.some((r) => /\/v1\/messages/.test(r.url)) && carrying.length === 0,
     `${label}: signed out, a screen ran and none of the ${ours.length} requests to Tobler's servers carries the site's outline (${carrying.map((r) => r.url).join(", ") || "none"})`);
   check(await page.locator(".run").count() > 0, `${label}: the run card is there, as before`);
+
+  // 1b. Signed out, sharing on: a turn naming the site; the session log carries its outline as made, with no account.
+  await page.evaluate(() => localStorage.removeItem("tobler.shareSessions"));
+  const sentBefore = sent.length, logsBefore = apiLogs.length;
+  await page.fill("#say", "Screen Area 1 for a solar farm");
+  await page.click("#ask button[type=submit]");
+  await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 30000 });
+  await page.waitForTimeout(800);
+  const later = sent.slice(sentBefore).filter((r) => r.url.startsWith(BASE) || /tobler-api[^/]*\/(v1\/messages|logs|v1\/read)/.test(r.url));
+  const carriers = later.filter((r) => MARKS.some((m) => (r.url + r.body).includes(m)));
+  const placeLogs = apiLogs.slice(logsBefore).filter((a) => a.log?.place);
+  check(carriers.length > 0 && carriers.every((r) => r.url === `${BASE}/logs`) && placeLogs.length === 1
+    && JSON.stringify(placeLogs[0].log.place.geometry) === JSON.stringify(SITE.geometry) && apiLogs.slice(logsBefore).every((a) => a.account === null),
+    `${label}: signed out, sharing on: only the session log carries the outline, as made (${carriers.length} requests, all to /logs), with no account id`);
 
   // 2. Sign in from the settings dialog.
   const openSettings = async () => { await panel(); await page.click("#gear"); await page.waitForSelector("#settings[open]"); };
@@ -150,6 +183,20 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => !document.querySelector("#account .signed-in").hidden, null, { timeout: 5000 });
   check((await page.locator("#account .who").textContent()) === `rob+${label}@example.com`, `${label}: the dialog says who's signed in`);
   await page.screenshot({ path: `/tmp/signin-${label}-in.png` });
+
+  // 2b. Signed in: a turn's log entries carry the account's id, from the session.
+  await page.keyboard.press("Escape");
+  await panel();
+  const inBefore = apiLogs.length;
+  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Area 2", origin: { method: "drawn" } }), SITE);
+  await page.fill("#say", "What is Area 2?");
+  await page.click("#ask button[type=submit]");
+  await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 30000 });
+  await page.waitForTimeout(800);
+  const uid = sql.prepare("SELECT id FROM users WHERE email = ?").get(`rob+${label}@example.com`).id;
+  const signedIn = apiLogs.slice(inBefore);
+  check(signedIn.length >= 2 && signedIn.every((a) => a.account === uid) && signedIn.some((a) => JSON.stringify(a.log?.place?.geometry) === JSON.stringify(SITE.geometry)),
+    `${label}: signed in, the turn's log and the place's outline carry the account's id (${signedIn.length} entries)`);
 
   // 3. The used link fails; a write from another origin is refused.
   const sessionsBefore = sql.prepare("SELECT COUNT(*) AS c FROM sessions").get().c;

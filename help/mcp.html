@@ -74,7 +74,7 @@
 <ul>
   <li><strong>"Not checked" means not checked.</strong> If a publisher's service is down, or has no data where your site is, Tobler says so. It never turns that into "none found". Outside the UK there are more gaps.</li>
   <li><strong>Every finding names its source and licence.</strong> If Claude quotes a figure without one, it's probably Claude's own working rather than Tobler's. Ask it.</li>
-  <li><strong>Each key has a daily limit</strong> (10 screens at the moment), reset at midnight UTC. Showing a plan doesn't use up a screen.</li>
+  <li><strong>Each key has a daily limit</strong> (10 screens at the moment), reset at midnight UTC. Showing a plan doesn't use up a screen. If your key belongs to a Tobler account, the limit is the account's: two keys on one account share one allowance.</li>
   <li>It's a desk screen. It tells you what published data says about a site and how far away things are. The judgement is still yours.</li>
   <li><strong>Flags say where, not how bad.</strong> How a flag is picked, badged and ordered: <a href="flags.html">how the flags work</a>.</li>
 </ul>
@@ -84,7 +84,7 @@
   <tr><th>What you see</th><th>What to do</th></tr>
   <tr><td>"A Tobler key is needed", or the connector won't connect</td><td>Check the sign-in method is API key, sent as Authorization: Bearer, and that the key was pasted whole (it starts <code>tk_</code>). Still stuck? Email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</td></tr>
   <tr><td>"Tobler's engine is still starting"</td><td>The first call after a quiet spell can take a minute or two. Try again.</td></tr>
-  <tr><td>"…used its 10 screens for today"</td><td>That's the daily limit. Planning and the other tools still work. The screen that was refused isn't counted.</td></tr>
+  <tr><td>"This key (or account) has used its 10 screens for today"</td><td>That's the daily limit. Planning and the other tools still work. The screen that was refused isn't counted.</td></tr>
   <tr><td>"Tobler has reached its spending limit (or its limit of screens) for today, shared by everyone testing it"</td><td>A ceiling across every tester, reset at midnight UTC. Nothing ran and nothing was counted.</td></tr>
   <tr><td>A screen that says "Checks only: the analyst couldn't judge this screen"</td><td>A usage limit stopped the analyst after the checks were measured. Every check's answer is there; the flags need the analyst, so screen again once the limit has reset.</td></tr>
   <tr><td>Claude doesn't seem to use Tobler at all</td><td>Check Tobler is switched on for this chat (<strong>+</strong>, then <strong>Connectors</strong>), or ask Claude to use Tobler by name.</td></tr>
@@ -126,7 +126,7 @@
 <p>This is the most useful thing you can do. When something's wrong or missing, just say so in the chat, for example "that SSSI is further east" or "I expected a flood check here". Claude will offer to pass it on to Tobler, and only sends it if you say yes, in your words. All of it is read. Or email <a href="mailto:hello@asktobler.com">hello@asktobler.com</a>.</p>
 
 <h2>What Tobler keeps</h2>
-<p>Your screens and the sites they ran on, so the report and briefing links work. A record of each request Claude made to Tobler (which tool, what it was asked, how long it took), so we can see where it's slow or failing. Any feedback you choose to send. All of it is deleted after 90 days. If you send a boundary file, Tobler keeps the site it made from it, not the file, and never logs the file's contents. Anyone with a run's link can open it, so share links with care.</p>
+<p>Your screens and the sites they ran on, so the report and briefing links work. A record of each request Claude made to Tobler (which tool, what it was asked, how long it took), so we can see where it's slow or failing, with the outline of each site a request made or changed, as it was made. Any feedback you choose to send. All of it is deleted after 90 days. If your key belongs to a Tobler account, these records carry the account's id. If you send a boundary file, Tobler keeps the site it made from it, not the file, and never logs the file's contents. Anyone with a run's link can open it, so share links with care.</p>
 <p>Tobler never sees your conversation with Claude or ChatGPT, only the requests they make to it.</p>
 
 <p class="next">New to Tobler? Start with <a href="concepts.html">how Tobler works</a>.</p>

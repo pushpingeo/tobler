@@ -2,10 +2,15 @@
 // The settings dialog's Account box appears only where tobler-web says accounts are available; everywhere else (the
 // release, github.io, a local check) the page asks nothing and works exactly as before. Signing in changes nothing else
 // yet: places, runs and files still stay in this browser (invariant 7); nothing here sends a place anywhere.
+// Session logs (js/sharelog.js) go to tobler-web's own /logs where accounts are open (logsUrl), so the server can put
+// the account's id on a signed-in entry from the session cookie; the page never names the account itself.
 import { isWebHost } from "../config.js";
 import { $ } from "./state.js";
 
 let box, status, me = { available: false, signed_in: false };
+
+/** Where session logs go: tobler-web's /logs where accounts are open here, else `fallback` (tobler-api's /logs). */
+export const logsUrl = (fallback) => (me.available ? "/logs" : fallback);
 
 const say = (text) => { status.textContent = text; };
 

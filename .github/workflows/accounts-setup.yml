@@ -6,13 +6,23 @@ name: Accounts setup
 #                  changed column in an existing table needs its own migration), and lists the tables.
 #   email-inspect: changes nothing. Lists what Email Sending says about asktobler.com and the DNS records already at
 #                  the names it would use, so Rob sees exactly what will be added before it is.
+#   keys-import:   (accounts step 4, 17 Dec) every key in mcp/keys.json into D1's keys table (a key already there is
+#                  left as D1 has it), then the key labelled `label` (default rob) attached to `owner_user` ("only": the
+#                  one account in D1, and nothing if there isn't exactly one; or a user id). Prints counts only.
+#   key-add:       one new key by its hash (`node mcp/new-key.mjs <label> --d1`), label and optional owner_user.
+#   key-revoke:    turns the key labelled `label` off at once. No deploy.
+#   key-attach:    attaches the key labelled `label` to owner_user.
+#   (Steps print counts, never emails or keys: Actions logs on a public repo are public.)
 #   email-enable:  onboards asktobler.com as an Email Sending domain (Cloudflare adds the records itself). Needs
 #                  confirm=yes, and Rob's yes to the records email-inspect listed.
 on:
   workflow_dispatch:
     inputs:
-      part: { description: "d1, email-inspect or email-enable", default: "email-inspect" }
+      part: { description: "d1, keys-import, key-add, key-revoke, key-attach, email-inspect or email-enable", default: "email-inspect" }
       confirm: { description: "yes to run email-enable", default: "no" }
+      label: { description: "a key's label (keys-import's owner key, key-add, key-revoke, key-attach)", default: "rob" }
+      key_hash: { description: "key-add: the new key's SHA-256", default: "" }
+      owner_user: { description: "keys-import, key-add, key-attach: only (the one account) or a user id", default: "only" }
 jobs:
   setup:
     runs-on: ubuntu-latest
@@ -21,6 +31,9 @@ jobs:
       CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
       CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
       PART: "${{ github.event.inputs.part }}"
+      LABEL: "${{ github.event.inputs.label }}"
+      KEY_HASH: "${{ github.event.inputs.key_hash }}"
+      OWNER_USER: "${{ github.event.inputs.owner_user }}"
       DOMAIN: asktobler.com
     defaults:
       run:
@@ -39,6 +52,22 @@ jobs:
           npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const d of JSON.parse(s)) if(d.name==="tobler-accounts") console.log("DATABASE_ID="+d.uuid)})'
           npx wrangler d1 execute tobler-accounts --remote --file accounts/schema.sql --yes
           npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT name FROM sqlite_master WHERE type IN ('table','index') ORDER BY name"
+      - name: Keys
+        if: startsWith(env.PART, 'key')
+        run: |
+          [[ "$LABEL" =~ ^[a-z0-9-]{2,40}$ ]] || { echo "label must be a-z, 0-9 and -"; exit 1; }
+          case "$PART" in
+            keys-import) node ../scripts/keys-d1.mjs import --owner-label "$LABEL" --owner-user "$OWNER_USER" > /tmp/keys.sql ;;
+            key-add)     if [ -n "$OWNER_USER" ] && [ "$OWNER_USER" != "none" ]; then node ../scripts/keys-d1.mjs add --label "$LABEL" --hash "$KEY_HASH" --owner-user "$OWNER_USER" > /tmp/keys.sql
+                         else node ../scripts/keys-d1.mjs add --label "$LABEL" --hash "$KEY_HASH" > /tmp/keys.sql; fi ;;
+            key-revoke)  node ../scripts/keys-d1.mjs revoke --label "$LABEL" > /tmp/keys.sql ;;
+            key-attach)  node ../scripts/keys-d1.mjs attach --label "$LABEL" --owner-user "$OWNER_USER" > /tmp/keys.sql ;;
+            *) echo "unknown part $PART"; exit 1 ;;
+          esac
+          echo "statements: $(wc -l < /tmp/keys.sql)"
+          npx wrangler d1 execute tobler-accounts --remote --yes --file /tmp/keys.sql > /dev/null
+          npx wrangler d1 execute tobler-accounts --remote --yes --json --command "SELECT (SELECT COUNT(*) FROM users WHERE deleted_at IS NULL) AS accounts, COUNT(*) AS keys, SUM(user_id IS NOT NULL) AS attached, SUM(revoked_at IS NOT NULL) AS revoked, SUM(label = '$LABEL' AND user_id IS NOT NULL) AS label_attached, SUM(label = '$LABEL' AND revoked_at IS NOT NULL) AS label_revoked FROM keys" \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.stringify(JSON.parse(s)[0].results[0])))'
       - name: Email, looking only
         if: env.PART == 'email-inspect' || env.PART == 'email-enable'
         run: |

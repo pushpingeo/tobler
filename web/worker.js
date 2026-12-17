@@ -10,6 +10,9 @@
 //
 // And /auth/* (accounts step 3, 17 Dec): sign-in links and sessions, web/accounts/auth.mjs.
 //
+// And /logs (accounts step 4, 17 Dec): session logs from the page where accounts are open, passed to tobler-api's
+// Accounts entrypoint over the API service binding with the signed-in account's id (web/accounts/logs.mjs).
+//
 // And /runs (B5, 5 Dec): stored runs in R2 (`tobler-runs`, every object deleted after 90 days by the bucket's rule).
 // POST /runs takes a run's share code (what a long link carries after #), checks it decodes to a run with nothing
 // secured in it, and stores it under an id from its own hash; GET /runs/<id> gives the code back. Writes are limited
@@ -17,6 +20,7 @@
 
 import { checkCode, runIdOf, RUN_ID, MAX_CODE } from "../js/storedruns.js";
 import { handleAuth, fromD1 } from "./accounts/auth.mjs";
+import { handleLogs } from "./accounts/logs.mjs";
 
 const UPSTREAM = "https://data.asktobler.com/";
 const FOLDERS = /^(osm|voice|files)\/[A-Za-z0-9._\-/]+$/;
@@ -136,6 +140,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/auth/")) return handleAuth(request, authDeps(env));
+    if (url.pathname === "/logs") return handleLogs(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, api: env.API || null });
     if (url.pathname.startsWith("/hosted/")) return hosted(request, fetch, env);
     if (url.pathname === "/runs" || url.pathname.startsWith("/runs/")) return runs(request, env);
     return env.ASSETS.fetch(request);

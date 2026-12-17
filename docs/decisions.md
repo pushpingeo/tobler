@@ -4,6 +4,50 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 17 Dec 2026 (~23:30): accounts, step 4: keys in D1, limits per account; the API binding; session logs as invariant 7 says
+
+- **Keys in D1** (`mcp/desk.mjs` `whichKey`): D1's `keys` table first, then `mcp/keys.json`, for one release. A key
+  found in D1 is D1's answer whatever the file says: revoked, or its account deleted, means refused, with no deploy. A
+  D1 key with no account keeps the default limits (10 screens, 500 calls), counted for that key alone (an account of
+  one until attached; my call, since testers have no accounts). **If D1 can't be read, the file answers** (logged): a
+  key revoked only in D1 would work again during a D1 outage. Chosen over failing closed because a D1 hiccup would
+  otherwise stop every MCP user; say if you'd rather fail closed. tobler-mcp binds the same database (`ACCOUNTS`; no
+  new resource).
+- **Limits per account** (Rob, ~15:29): counts moved from each key's Desk to the day's `Ledger`, keyed by
+  `allowanceOf(key)` (`user:<id>` or `key:<hash>`), `bump` a get and put with only storage between, so two desks
+  can't both read the old value. Counts kept on desks before this deploy are left behind: everyone gets a fresh count
+  once on the day it lands.
+- **Moving keys:** `scripts/keys-d1.mjs` writes the SQL (one statement per line) and `accounts-setup.yml` runs it:
+  `keys-import` (every file key, revoked as revoked, `INSERT OR IGNORE` so D1 wins on a re-run; then `rob` attached to
+  `owner_user`, default `only`: the one account, and nothing unless there's exactly one), `key-add`, `key-revoke`,
+  `key-attach`. The workflow prints counts only: a public repo's Actions logs are public, so no emails, and keys are
+  only ever hashes. `node mcp/new-key.mjs <id> --d1` makes a key without touching the file.
+- **The tobler-web → tobler-api binding goes through a named entrypoint** (`Accounts extends WorkerEntrypoint` in
+  `worker/worker.js`; `[[env.beta.services]] API … entrypoint = "Accounts"` in `web/wrangler.toml`). It has no address,
+  so no public request reaches it: the account's id can only come from tobler-web, which reads it from the session.
+  Rejected: a header on a public request (forgeable) and a shared secret (a secret to hold, and forgeable once leaked).
+  The preview only, like `ACCOUNTS`. Its methods are RPC: `log(...)`, `forgetLogs(...)`.
+- **Session logs as invariant 7 now says** (Rob, ~22:28): each place a turn used (made or changed in it, named by its
+  tools, or in focus) goes as its own entry with its outline as made: every vertex, unrounded, WGS 84, once per page
+  session until it changes (`js/sharelog.js`). Turns still summarise any other shape inside them (fetched features are
+  data, not places). Place entries may be up to 1 MB (`LOG_MAX_BODY`); a turn keeps the 120 kB limit. An outline over
+  900k characters goes without its geometry and says so, never cut. **A place from a secured service goes without its
+  shape** (secured-service data is never stored). MCP logs each place a call made or changed the same way
+  (`loggedDeskCall`), and a key's account id on every entry.
+- **The account's id:** where accounts are open the page sends logs to tobler-web's `/logs` (same origin, with the
+  cookie); tobler-web adds the id from the session and calls the entrypoint. Signed out, no id. A public `POST /logs`
+  can't set one, nor choose its visitor id. LogStore gained an `account` column (added in place on each day's object).
+- **Deleting an account's logs** (logs are one Durable Object per day): D1's `log_days (user_id, day)` is written by
+  tobler-web and tobler-mcp when a signed-in entry is stored; `forgetAccountLogs` (`web/accounts/logs.mjs`) reads it,
+  skips days past retention, calls `forgetLogs` (a `DELETE … WHERE account = ?` per day), then clears the rows; a
+  failure keeps them so it can be tried again. Account deletion itself is step 7.
+- **Wording:** "Share my sessions" now says it keeps the outlines of your sites as you made them, never a file's
+  contents, a document's text or your API key, and that signed in they're tied to your account. It doesn't yet say
+  they're deleted with the account, because there's no way to delete one yet (step 7). /help/mcp says the same for
+  MCP, and that two keys on one account share one allowance.
+- **A tension for Rob:** invariant 7's signed-out bullet says nothing is stored except what Copy link shares, but the
+  session-log bullet (on by default) now stores outlines signed out too. The browser check was changed to match the
+  session-log bullet: with sharing off, no request carries a place; with it on, only the session log does.
 ## 17 Dec 2026 (~22:55): sign-in, after Rob's first real test (it worked; the email went to spam; the page looked basic)
 
 - The link's page now uses Tobler's own stylesheet, font and brand bar (`/css/base.css`), as the report and briefing

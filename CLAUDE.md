@@ -145,8 +145,9 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
 6. **No CDN at run time** (*tested*). Pages load only vendored files.
 7. **Signed out, nothing leaves the browser; signed in, the account keeps what it holds** (Rob, 17 Dec ~22:28;
    replaces "the person's files are read as little as the job needs, and kept no longer", 13 Dec). *Tested in part:*
-   I7 (the file readers make no network calls), `test/auth.test.mjs` and `scripts/browser-signin.mjs` (signed out, no
-   request to Tobler's servers carries a place).
+   I7 (the file readers make no network calls), `test/auth.test.mjs`, `test/accountlogs.test.mjs` and
+   `scripts/browser-signin.mjs` (signed out with "Share my sessions" off, no request to Tobler's servers carries a
+   place; with it on, only the session log does, with no account id; signed in, the log carries the account's id).
    - **Signed out (the public tier):** Tobler works in full, as today. Places, runs and files stay in the browser;
      nothing is stored on Tobler's servers except what the person chooses to share with Copy link. No sign-in is
      needed to try it.
@@ -168,8 +169,11 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    - **Session logs** (while "Share my sessions" is on, the default, said where it's switched): kept 90 days to
      improve Tobler. They hold what was typed, what the analyst did, and the outlines of the places used, as made;
      never a file's bytes, a document's text or an API key. Signed in, they carry the account's id, and deleting the
-     account deletes them. *Not built yet:* today's logs keep a shape's box and centre to 4 decimals and carry no
-     account id; the switch still says "the places you look at".
+     account deletes them. *Built 17 Dec:* each place a turn used goes as its own entry, outline as made (`js/sharelog.js`
+     `placesUsed`, `placeEntry`; MCP: `loggedDeskCall`); where accounts are open the page logs through tobler-web's
+     `/logs`, which adds the account's id from the session and hands the entry to tobler-api's `Accounts` entrypoint
+     (`web/accounts/logs.mjs`); D1's `log_days` says which days an account wrote on, and `forgetAccountLogs` deletes them
+     (called by account deletion, step 7, not built). A secured service's place goes without its shape.
    - **Deleting an account** deletes its places, records, keys, pinned answers, the share links it made and its
      session logs. *Not built yet* (accounts step 7).
 8. **One model setting** (*tested*). The model id is set in `js/config.js` and the Worker's environment only.

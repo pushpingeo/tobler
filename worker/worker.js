@@ -19,6 +19,7 @@
 //                      (HISTORICAL_MAPS_API_KEY) added here. The API sends no CORS headers and its key never reaches a page.
 //   POST /logs         A trimmed log of one conversation turn, sent by the page while "Share my sessions" is on
 //                      (on by default; the welcome card says so). Stored for 90 days, one store per day.
+//                      Signed-in visitors' logs come by the Accounts entrypoint instead (below), never this route.
 //   GET  /logs?day=    Reads a day's logs back, for the weekly digest (scripts/log-digest.mjs). Needs the read key:
 //                      sha256("tobler-logs:" + ATLAS_MCP_KEY) in hex, so no new secret is needed in the repo.
 //   GET  /skills       The skills' names, versions and descriptions (never their text), for the page and the gate.
@@ -29,7 +30,7 @@
 // the daily total), not KV: KV refuses more than one write a second to a key, and the page sends ten
 // atlas calls at once. A Durable Object handles its calls one at a time, so the counts are exact.
 
-import { DurableObject } from "cloudflare:workers";
+import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 // Tobler's prompts and the skills the model reads (B3, 5 Dec 2026): the private repo pushpingeo/tobler-skills, checked
 // out here by the deploy (and for local tests) and bundled into the Worker. Never served to a browser.
 import { buildRequest, manifest, RequestError } from "./private/src/index.mjs";
@@ -38,6 +39,8 @@ import { modelLimit } from "../js/modellimit.js";
 
 const ATLAS_TOOLS = new Set(["find_datasets", "get_dataset", "fetch_features", "vocabulary"]);
 const MAX_BODY = 120_000;
+// A session log entry may be one place's outline as made (invariant 7, 17 Dec), which can be larger than a turn.
+const LOG_MAX_BODY = 1_000_000;
 const READ_MAX_BODY = 450_000; // about 110,000 tokens of text at most; the page sends less (js/docread.js)
 // FIRMS sources Tobler may ask for (near real-time; the archive "_SP" ones too, for a date).
 const FIRMS_SOURCES = new Set(["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT", "VIIRS_SNPP_SP", "VIIRS_NOAA20_SP", "MODIS_SP", "LANDSAT_NRT"]);
@@ -129,29 +132,44 @@ export class Counter extends DurableObject {
 
 // Session logs: one object per day. SQLite-backed, so a day's logs can be listed in order and paged.
 // The whole day is deleted 90 days after its first log (LOG_RETENTION_DAYS).
+// `account` (17 Dec, invariant 7): the account's user id (u_…) on a signed-in entry, put there by tobler-web from the
+// session (through the Accounts entrypoint) or by tobler-mcp from the key's account, never by the page. forget()
+// deletes an account's entries from this day; which days to visit is kept in D1 (log_days), so deleting an account
+// visits only the days it wrote on.
 export class LogStore extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, visitor TEXT, session TEXT, seq INTEGER, page TEXT, body TEXT)");
+    const cols = ctx.storage.sql.exec("PRAGMA table_info(logs)").toArray().map((c) => c.name);
+    if (!cols.includes("account")) ctx.storage.sql.exec("ALTER TABLE logs ADD COLUMN account TEXT");
   }
 
   async add(rec, retentionDays) {
-    this.ctx.storage.sql.exec("INSERT INTO logs (at, visitor, session, seq, page, body) VALUES (?, ?, ?, ?, ?, ?)",
-      rec.at, rec.visitor, rec.session, rec.seq, rec.page, rec.body);
+    this.ctx.storage.sql.exec("INSERT INTO logs (at, visitor, session, seq, page, body, account) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      rec.at, rec.visitor, rec.session, rec.seq, rec.page, rec.body, ACCOUNT_ID.test(String(rec.account || "")) ? rec.account : null);
     if ((await this.ctx.storage.getAlarm()) == null) await this.ctx.storage.setAlarm(Date.now() + retentionDays * DAY_MS);
     return { ok: true };
   }
 
   // Oldest first, `limit` at a time after id `after`.
   async list(after = 0, limit = 200) {
-    return this.ctx.storage.sql.exec("SELECT id, at, visitor, session, seq, page, body FROM logs WHERE id > ? ORDER BY id LIMIT ?", after, limit)
-      .toArray().map((r) => ({ ...r, log: JSON.parse(r.body), body: undefined }));
+    return this.ctx.storage.sql.exec("SELECT id, at, visitor, session, seq, page, body, account FROM logs WHERE id > ? ORDER BY id LIMIT ?", after, limit)
+      .toArray().map((r) => ({ ...r, log: JSON.parse(r.body), body: undefined, account: r.account || undefined }));
+  }
+
+  // Deletes every entry of one account from this day. Returns how many went.
+  async forget(account) {
+    if (!ACCOUNT_ID.test(String(account || ""))) return { deleted: 0 };
+    const c = this.ctx.storage.sql.exec("DELETE FROM logs WHERE account = ?", account);
+    return { deleted: c.rowsWritten ?? 0 };
   }
 
   async alarm() {
     await this.ctx.storage.deleteAll();
   }
 }
+// An account's id, as web/accounts/auth.mjs makes it.
+export const ACCOUNT_ID = /^u_[A-Za-z0-9_-]{22}$/;
 
 async function sha256hex(text) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -160,10 +178,33 @@ async function sha256hex(text) {
 export const logReadKey = (atlasKey) => sha256hex(`tobler-logs:${atlasKey}`);
 
 async function visitorId(request) {
-  // Counters are keyed by a hash of the visitor's IP, so no IP is stored.
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  return visitorIdOf(request.headers.get("CF-Connecting-IP") || "unknown");
+}
+// Counters are keyed by a hash of the visitor's IP, so no IP is stored.
+async function visitorIdOf(ip) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(ip || "unknown")));
   return [...new Uint8Array(bytes).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// One session log entry, checked, counted against the visitor's day and stored in the day's LogStore. Shared by the
+// public POST /logs (signed out, or a page off tobler-web) and the Accounts entrypoint (tobler-web, with the account).
+// Returns [status, body].
+export async function storeLog(env, { vid, account = null, session, seq, page, log }) {
+  if (env.LOGS_ENABLED !== "yes") return [200, { ok: false, message: "Session logging is off." }];
+  if (!/^[a-z0-9-]{8,64}$/i.test(String(session || ""))) return [400, { message: "session id missing" }];
+  if (!Number.isInteger(seq) || seq < 0 || seq > 10000) return [400, { message: "seq must be a whole number" }];
+  if (!log || typeof log !== "object") return [400, { message: "log missing" }];
+  if (account != null && !ACCOUNT_ID.test(String(account))) return [400, { message: "account id isn't right" }];
+  const body = JSON.stringify(log);
+  // A turn stays under the old limit; only a place entry (an outline as made) may be larger.
+  if (body.length > (log.place ? LOG_MAX_BODY : MAX_BODY)) return [413, { message: "Log entry too large." }];
+  const day = new Date().toISOString().slice(0, 10);
+  const used = await counter(env, `${day}:${vid}`).hit("logs", +env.LOGS_PER_VISITOR_DAILY || 300);
+  if (!used.ok) return [429, { message: "Log limit reached for today." }];
+  await env.LOGS.get(env.LOGS.idFromName(`logs:${day}`)).add({
+    at: new Date().toISOString(), visitor: vid, session, seq, page: String(page || "").slice(0, 200), body, account,
+  }, +env.LOG_RETENTION_DAYS || 90);
+  return [200, { ok: true, day }];
 }
 
 function counter(env, name) {
@@ -234,7 +275,7 @@ async function handle(request, env) {
     if (!okOrigin) return reply(403, { message: "This endpoint only serves Tobler." });
 
     const raw = await request.text();
-    if (raw.length > (route === "/v1/read" ? READ_MAX_BODY : MAX_BODY)) return reply(413, { message: route === "/v1/read" ? "That document's text is too long to read in one go." : "Conversation too long. Start a new chat." });
+    if (raw.length > (route === "/v1/read" ? READ_MAX_BODY : route === "/logs" ? LOG_MAX_BODY : MAX_BODY)) return reply(413, { message: route === "/v1/read" ? "That document's text is too long to read in one go." : "Conversation too long. Start a new chat." });
     let body;
     try { body = JSON.parse(raw); } catch { return reply(400, { message: "Bad request" }); }
     // A reading becomes a request like any other, with the "read" prompt and the pages as its one message.
@@ -250,19 +291,8 @@ async function handle(request, env) {
     const visitor = counter(env, `${day}:${await visitorId(request)}`);
 
     if (route === "/logs") {
-      if (env.LOGS_ENABLED !== "yes") return reply(200, { ok: false, message: "Session logging is off." });
-      const { session, seq, page, log } = body || {};
-      if (!/^[a-z0-9-]{8,64}$/i.test(String(session || ""))) return reply(400, { message: "session id missing" });
-      if (!Number.isInteger(seq) || seq < 0 || seq > 10000) return reply(400, { message: "seq must be a whole number" });
-      if (!log || typeof log !== "object") return reply(400, { message: "log missing" });
-      const vid = await visitorId(request);
-      const used = await visitor.hit("logs", +env.LOGS_PER_VISITOR_DAILY || 300);
-      if (!used.ok) return reply(429, { message: "Log limit reached for today." });
-      await env.LOGS.get(env.LOGS.idFromName(`logs:${day}`)).add({
-        at: new Date().toISOString(), visitor: vid, session, seq,
-        page: String(page || "").slice(0, 200), body: JSON.stringify(log),
-      }, +env.LOG_RETENTION_DAYS || 90);
-      return reply(200, { ok: true });
+      const [status, out] = await storeLog(env, { session: body?.session, seq: body?.seq, page: body?.page, log: body?.log, vid: await visitorId(request), account: null });
+      return reply(status, out);
     }
 
     if (route === "/firms") {
@@ -413,6 +443,28 @@ async function handle(request, env) {
     const limit = modelLimit(upstream.status, parsed, { ownKey: !!ownKey });
     if (limit) return reply(limit.retry ? 503 : 429, { code: limit.code, message: limit.message, ...(limit.until ? { until: limit.until } : {}) });
     return new Response(text, { status: upstream.status, headers: { ...cors, "content-type": "application/json" } });
+}
+
+// The Accounts entrypoint (accounts step 4, 17 Dec): reached only through a service binding that names it
+// (tobler-web-beta's API binding, web/wrangler.toml), never by a public request, because it has no address. tobler-web
+// reads the session from its cookie and D1, and passes the account's id here; nothing a browser sends can name an
+// account. Methods are RPC calls (Workers RPC), so their arguments are plain values, not requests.
+//   log({ ip, account, session, seq, page, log })  one session log entry, as POST /logs, with the account's id
+//   forgetLogs({ account, days })                  deletes the account's entries from each listed day's LogStore
+export class Accounts extends WorkerEntrypoint {
+  async log({ ip, account = null, session, seq, page, log } = {}) {
+    const [status, body] = await storeLog(this.env, { vid: await visitorIdOf(ip), account, session, seq, page, log });
+    return { status, ...body };
+  }
+  async forgetLogs({ account, days = [] } = {}) {
+    if (!ACCOUNT_ID.test(String(account || ""))) return { ok: false, message: "account id isn't right" };
+    let deleted = 0;
+    for (const day of days) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) continue;
+      deleted += (await this.env.LOGS.get(this.env.LOGS.idFromName(`logs:${day}`)).forget(account)).deleted;
+    }
+    return { ok: true, deleted };
+  }
 }
 
 export default {

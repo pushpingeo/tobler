@@ -459,7 +459,63 @@ try {
     assert.match(forced.out, /FAIL on purpose/);
   });
 
+  await t("Logs: a public request can't name an account; a place entry may be bigger than a turn, a turn may not", async () => {
+    const r = await post("/logs", turn(0, { session: "abc12345-0009", account: "u_AAAAAAAAAAAAAAAAAAAAAA", vid: "chosen" }), { ip: "9.9.8.1" });
+    assert.equal(r.status, 200);
+    const mine = (await (await getLogs(`day=${today}&limit=500`)).json()).entries.filter((e) => e.session === "abc12345-0009");
+    assert.equal(mine.length, 1);
+    assert.equal(mine[0].account, undefined, "no account from a public request");
+    assert.notEqual(mine[0].visitor, "chosen", "the visitor id is the server's");
+    const ring = Array.from({ length: 6000 }, (_, i) => [-3.6 + i * 1e-7, 55.97 + Math.sin(i) * 1e-4]);
+    const place = { place: { id: "p1", name: "Big site", made: "file", geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] } } };
+    assert.ok(JSON.stringify(place).length > 120_000);
+    assert.equal((await post("/logs", turn(1, { session: "abc12345-0009", log: place }), { ip: "9.9.8.1" })).status, 200, "an outline as made, over 120 kB");
+    assert.equal((await post("/logs", turn(2, { session: "abc12345-0009", log: { user: "y".repeat(130_000) } }), { ip: "9.9.8.1" })).status, 413);
+    const back = (await (await getLogs(`day=${today}&limit=500`)).json()).entries.find((e) => e.session === "abc12345-0009" && e.log.place);
+    assert.deepEqual(back.log.place.geometry, place.place.geometry, "stored as sent: every vertex, not rounded");
+  });
+
   console.log(`\n${passed} passed`);
 } finally {
   await mf.dispose();
+}
+
+// The Accounts entrypoint (accounts step 4, 17 Dec): only a Worker bound to it can call it. A stand-in for tobler-web
+// calls it by RPC with an account's id; the entries carry it; forgetLogs deletes them from the listed days.
+{
+  const ACCT = "u_Rob123456789abcdefghij", OTHER = "u_Someone0123456789abcde";
+  const api = { ...OPTIONS, name: "api" };
+  const mf2 = new Miniflare({ workers: [api, {
+    name: "web", modules: true, compatibilityDate: "2026-08-01",
+    script: "export default { async fetch(req, env) { const { m, a } = await req.json(); return Response.json(await env.API[m](a)); } };",
+    serviceBindings: { API: { name: "api", entrypoint: "Accounts" } },
+  }] });
+  try {
+    const web = await mf2.getWorker("web");
+    const call = async (m, a) => (await web.fetch("https://web.example/", { method: "POST", body: JSON.stringify({ m, a }) })).json();
+    const read = async () => {
+      const key = createHash("sha256").update("tobler-logs:atlas-test").digest("hex");
+      const day = new Date().toISOString().slice(0, 10);
+      const r = await mf2.dispatchFetch(`https://tobler-api.example/logs?day=${day}&limit=500`, { headers: { authorization: `Bearer ${key}` } });
+      return (await r.json()).entries;
+    };
+    const entry = (seq, account, log = { user: `turn ${seq}` }) => ({ ip: "203.0.113.5", account, session: "sess-0000-0001", seq, page: "/", log });
+    const out = await call("log", entry(0, ACCT));
+    assert.equal(out.status, 200, JSON.stringify(out));
+    await call("log", entry(1, null));
+    await call("log", entry(2, OTHER));
+    await call("log", entry(3, ACCT, { at: "x", place: { id: "p1", name: "Site", made: "drawn", geometry: { type: "Polygon", coordinates: [[[-3.6, 55.97], [-3.59, 55.97], [-3.59, 55.98], [-3.6, 55.97]]] } } }));
+    assert.equal((await call("log", entry(4, "user:someone"))).status, 400, "an account id must be one");
+    let all = await read();
+    assert.deepEqual(all.map((e) => e.account ?? null), [ACCT, null, OTHER, ACCT], "a signed-in entry carries the account; signed out, none");
+    assert.match(all[1].visitor, /^[0-9a-f]{24}$/, "the visitor id is still worked out from the IP, by tobler-api");
+    const gone = await call("forgetLogs", { account: ACCT, days: [new Date().toISOString().slice(0, 10), "2020-01-01", "nonsense"] });
+    assert.deepEqual(gone, { ok: true, deleted: 2 });
+    all = await read();
+    assert.deepEqual(all.map((e) => e.account ?? null), [null, OTHER], "the account's entries are gone, nobody else's");
+    assert.equal((await call("forgetLogs", { account: "" })).ok, false);
+    // The entrypoint has no address of its own: the public fetch handler answers as before and knows no such route.
+    assert.equal((await mf2.dispatchFetch("https://tobler-api.example/forgetLogs", { method: "POST" })).status, 404);
+    console.log("ok Accounts entrypoint: account on signed-in entries, none signed out, forgetLogs deletes only that account's");
+  } finally { await mf2.dispose(); }
 }

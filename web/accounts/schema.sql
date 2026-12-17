@@ -70,3 +70,12 @@ CREATE TABLE IF NOT EXISTS tuples (
   PRIMARY KEY (object, relation, subject)
 );
 CREATE INDEX IF NOT EXISTS tuples_subject ON tuples (subject, relation);
+
+-- Which days an account wrote session logs on (invariant 7, 17 Dec ~22:28: deleting an account deletes its session
+-- logs). The logs live in tobler-api's LogStore, one Durable Object per day; this lets the deletion visit only those
+-- days (web/accounts/logs.mjs forgetAccountLogs). Written by tobler-web (the page's logs) and tobler-mcp (a key's).
+CREATE TABLE IF NOT EXISTS log_days (
+  user_id     TEXT NOT NULL,
+  day         TEXT NOT NULL,                  -- YYYY-MM-DD, UTC
+  PRIMARY KEY (user_id, day)
+);

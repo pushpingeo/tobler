@@ -1,6 +1,7 @@
 // tobler-mcp's rules, apart from Cloudflare's classes so Node can test them (B6, 5 Dec 2026): who may call (keys), the
 // MCP JSON-RPC exchange, and one tool call on a key's desk with its limits, its stored run and its reply.
 // mcp/worker.js wires these to Durable Objects, R2 and the container; mcp/test/desk.test.mjs runs them with fakes.
+import { placeEntry, geometryPrint } from "../js/sharelog.js";
 import { screenText, planText, briefingText, toolResult, toolError, KEPT_DAYS } from "./replies.mjs";
 import { appCall } from "./apps.mjs";
 import { STILL_WORKS } from "../js/modellimit.js";
@@ -87,11 +88,33 @@ export function callEntry(name, args, key = {}, { result = null, error = null, m
   };
 }
 
-// deskCall, with the call logged afterwards. deps.log(entry) may be missing or fail: logging never changes a reply.
+// A place the call made or changed, as its own log entry: its outline as made (invariant 7, Rob, 17 Dec ~22:28), the
+// same shape the web page sends (js/sharelog.js placeEntry).
+export function placeLogEntry(p, key = {}, at = new Date().toISOString()) {
+  return {
+    at, visitor: `mcp:${key.id}`, session: `mcp-${key.id}-${at.slice(0, 10)}`, seq: Date.parse(at) % 1e9,
+    page: CHECK_KEYS.includes(key.id) ? "deploy-check" : "mcp",
+    body: JSON.stringify({ at, place: placeEntry(p) }),
+  };
+}
+
+// deskCall, with the call logged afterwards, and each place it made or changed (its outline told apart by
+// fingerprint from what the desk held before). deps.log(entry) may be missing or fail: logging never changes a reply.
 export async function loggedDeskCall(name, args, key, deps) {
   const now = deps.now || Date.now, t0 = now(), at = new Date(t0).toISOString();
-  const log = (o) => { if (!deps.log) return; try { Promise.resolve(deps.log(callEntry(name, args, key, { ...o, ms: now() - t0, at }))).catch(() => {}); } catch { /* never mind */ } };
-  try { const result = await deskCall(name, args, key, deps); log({ result }); return result; }
+  const send = (entry) => { if (!deps.log) return; try { Promise.resolve(deps.log(entry)).catch(() => {}); } catch { /* never mind */ } };
+  const log = (o) => send(callEntry(name, args, key, { ...o, ms: now() - t0, at }));
+  let before = null, saved = null;
+  const watched = !deps.log ? deps : {
+    ...deps,
+    loadDesk: async () => { const d = await deps.loadDesk(); before ??= new Map((d?.places || []).map((p) => [p.id, geometryPrint(p?.feature?.geometry)])); return d; },
+    saveDesk: async (d) => { saved = d; return deps.saveDesk(d); },
+  };
+  const outlines = () => {
+    if (!saved || !before) return;
+    for (const p of saved.places || []) if (before.get(p.id) !== geometryPrint(p?.feature?.geometry)) send(placeLogEntry(p, key, at));
+  };
+  try { const result = await deskCall(name, args, key, watched); log({ result }); outlines(); return result; }
   catch (error) { log({ error }); throw error; }
 }
 
@@ -114,19 +137,48 @@ export function keyFrom(request) {
   return x ? { key: x.trim(), path: "/mcp" } : null;
 }
 
-// Which key this is. keys: mcp/keys.json's list ({ id, sha256, screens_per_day, calls_per_day }); a key is stored only
-// as its SHA-256, so the repo holds no key. The deploy check's key is worked out from a secret the Worker already
-// has, as tobler-api's log-reading key is, so no new secret is needed. Returns the key's record or null.
-export async function whichKey(key, { keys = [], checkSecret = "" } = {}) {
+// Which key this is. Two places hold keys, read in this order (accounts step 4, 17 Dec; for one release):
+//   1. D1's `keys` table (web/accounts/schema.sql), through `db` ({ all(sql, ...p) → rows }): a key there acts as the
+//      account it's attached to, and its limits are the account's (users.screens_per_day, calls_per_day; Rob, 17 Dec
+//      ~15:29: limits per account). A key found there and revoked, or whose account is deleted, is refused, whatever the
+//      file says: revoking is a D1 update, with no deploy. A key there with no account keeps the default limits,
+//      counted for that key alone (an account of one, until it's attached).
+//   2. mcp/keys.json ({ id, sha256, screens_per_day, calls_per_day }), for keys not yet in D1, or when D1 can't be
+//      read. A key is stored only as its SHA-256 in both, so neither holds a key.
+// The deploy and grounding checks' keys are worked out from a secret the Worker already has, as tobler-api's
+// log-reading key is, so no new secret is needed. Returns { id, hash, account, from, screens_per_day, calls_per_day }
+// or null. `account` is the user id (u_…) or null; `from` is "d1", "file" or "secret".
+export const DEFAULT_LIMITS = { screens_per_day: 10, calls_per_day: 500 };
+export async function whichKey(key, { keys = [], checkSecret = "", db = null, onDbError = null } = {}) {
   if (!key) return null;
   const h = await sha256hex(key);
+  if (db) {
+    let row = null, read = false;
+    try {
+      [row] = await db.all(`SELECT k.label, k.user_id, k.revoked_at, u.screens_per_day, u.calls_per_day, u.deleted_at
+        FROM keys k LEFT JOIN users u ON u.id = k.user_id WHERE k.hash = ?`, h);
+      read = true;
+    } catch (e) { if (onDbError) onDbError(e); }
+    if (read && row) {
+      if (row.revoked_at || row.deleted_at) return null;
+      if (row.user_id && row.screens_per_day == null) return null; // attached to an account that isn't there
+      const limits = row.user_id ? { screens_per_day: row.screens_per_day, calls_per_day: row.calls_per_day } : DEFAULT_LIMITS;
+      return { id: row.label || `key-${h.slice(0, 8)}`, hash: h, account: row.user_id || null, from: "d1", ...limits };
+    }
+  }
   const k = keys.find((x) => x.sha256 === h && !x.revoked);
-  if (k) return { id: k.id, hash: h, screens_per_day: k.screens_per_day ?? 10, calls_per_day: k.calls_per_day ?? 500 };
-  if (checkSecret && key === await sha256hex(`tobler-mcp-check:${checkSecret}`)) return { id: "deploy-check", hash: h, screens_per_day: 3, calls_per_day: 400 }; // 5 Dec: ten deploys in a day used 100
+  if (k) return { id: k.id, hash: h, account: null, from: "file", screens_per_day: k.screens_per_day ?? 10, calls_per_day: k.calls_per_day ?? 500 };
+  if (checkSecret && key === await sha256hex(`tobler-mcp-check:${checkSecret}`)) return { id: "deploy-check", hash: h, account: null, from: "secret", screens_per_day: 3, calls_per_day: 400 }; // 5 Dec: ten deploys in a day used 100
   // The grounding check (scripts/grounding-check.mjs, 5 Dec): 8 sites x 2 variants = 16 screens a run.
-  if (checkSecret && key === await sha256hex(`tobler-mcp-grounding:${checkSecret}`)) return { id: "grounding-check", hash: h, screens_per_day: 20, calls_per_day: 600 };
+  if (checkSecret && key === await sha256hex(`tobler-mcp-grounding:${checkSecret}`)) return { id: "grounding-check", hash: h, account: null, from: "secret", screens_per_day: 20, calls_per_day: 600 };
   return null;
 }
+
+// Whose allowance a call counts against: the account's when the key has one, so two keys on one account share one
+// daily count (Rob, 17 Dec ~15:29); otherwise the key's own.
+export const allowanceOf = (key) => (key?.account ? `user:${key.account}` : `key:${key?.hash || key?.id || "unknown"}`);
+// "This account" or "This key", for the words at a limit.
+const whose = (key) => (key?.account ? "This account" : "This key");
 
 // What a screen cost, in US dollars, from its token use (Haiku 5.5: $0.10 a million in, $0.50 out; cache reads at
 // $0.01). A call over 100,000 tokens is billed at five times every rate; the run's usage is a total over its calls,
@@ -185,20 +237,21 @@ const day = (now) => new Date(now()).toISOString().slice(0, 10);
 // One tool call on a key's desk. deps (all async unless said):
 //   loadDesk() → desk object; saveDesk(desk)
 //   engine(tool, args, desk, { code }) → { result, desk, code?, usage?, when? }  (the container)
-//   count(name, by) → the new count for today (per key: "screens", "calls")
+//   count(name, by) → the new count for today against the key's allowance (allowanceOf: the account's, or the key's
+//                     own): "screens", "calls", "feedback"
 //   ledger: { spent() → USD today, add(usd), screens() → screens today, all keys }
 //   runs: { put(id, code, meta), get(id) → code or null }
 //   runIdOf(code) → id; checkCode(code) → throws if it isn't a storable run
 //   base: the site's address for links; capUsd, capScreens: today's ceilings across all keys
 export async function deskCall(name, args, key, deps) {
   const { loadDesk, saveDesk, engine, count, ledger, runs, runIdOf, checkCode, base, capUsd = 6, capScreens = 60, now = Date.now } = deps;
-  if (await count("calls", 1) > key.calls_per_day) return toolError(`This key has used its ${key.calls_per_day} calls for today. They reset at midnight UTC.`);
+  if (await count("calls", 1) > key.calls_per_day) return toolError(`${whose(key)} has used its ${key.calls_per_day} calls for today. They reset at midnight UTC.`);
 
   if (name === "send_feedback") {
     if (!deps.feedback) return toolError("Feedback can't be stored right now. Please pass it on to Rob directly.");
     const f = feedbackEntry(args, key, new Date(now()).toISOString());
     if (f.error) return toolError(f.error);
-    if (await count("feedback", 1) > FEEDBACK_PER_DAY) return toolError(`This key has sent ${FEEDBACK_PER_DAY} pieces of feedback today; more can go tomorrow.`);
+    if (await count("feedback", 1) > FEEDBACK_PER_DAY) return toolError(`${whose(key)} has sent ${FEEDBACK_PER_DAY} pieces of feedback today; more can go tomorrow.`);
     await deps.feedback(f.entry);
     return toolResult(`Sent to Tobler, thank you. A person reads it in the weekly review; it doesn't change anything automatically, and it's kept for ${KEPT_DAYS} days. Reference: ${f.ref}.`, { sent: true, ref: f.ref });
   }
@@ -229,7 +282,7 @@ export async function deskCall(name, args, key, deps) {
     const spentOut = (await ledger.spent()) >= capUsd, screensOut = (await ledger.screens()) >= capScreens;
     if (spentOut || screensOut) return (await held()) || toolError(`Tobler has reached its ${spentOut ? "spending limit" : `limit of ${capScreens} screens`} for today, shared by everyone testing it, so this screen didn't run and wasn't counted. It resets at midnight UTC. ${STILL_WORKS.mcp}`);
     const used = await count("screens", 1);
-    if (used > key.screens_per_day) { await count("screens", -1); return (await held()) || toolError(`This key has used its ${key.screens_per_day} screens for today, so this screen didn't run and wasn't counted. They reset at midnight UTC. ${STILL_WORKS.mcp}`); }
+    if (used > key.screens_per_day) { await count("screens", -1); return (await held()) || toolError(`${whose(key)} has used its ${key.screens_per_day} screens for today, so this screen didn't run and wasn't counted. They reset at midnight UTC. ${STILL_WORKS.mcp}`); }
     let out;
     try { out = await engine(name, args, desk, {}); }
     catch (e) { await count("screens", -1); throw e; }
