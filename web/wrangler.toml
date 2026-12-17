@@ -13,8 +13,8 @@ routes = [{ pattern = "asktobler.com/*", zone_name = "asktobler.com" }]
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-# Only /hosted/* and /runs run the Worker; every other path is a static file (free, no Worker request counted).
-run_worker_first = ["/hosted/*", "/runs", "/runs/*"]
+# Only /hosted/*, /runs and /auth/* (sign-in, 17 Dec) run the Worker; every other path is a static file (free, no Worker request counted).
+run_worker_first = ["/hosted/*", "/runs", "/runs/*", "/auth/*"]
 # /report serves report.html, as GitHub Pages and asktobler.com do today.
 html_handling = "auto-trailing-slash"
 # A path with no file gets 404.html with a 404 status (fault 31, 8 Dec); GitHub Pages does the same by itself.
@@ -65,4 +65,28 @@ namespace_id = "5002"
 
   [env.beta.ratelimits.simple]
   limit = 20
+  period = 60
+
+# Accounts (step 3, 17 Dec; Rob's yeses at ~15:29, loose-ends R33): sign-in on the preview only. The release has no
+# ACCOUNTS binding, so /auth/me there says accounts aren't available and the page hides sign-in (web/accounts/auth.mjs).
+# The database was made by .github/workflows/accounts-setup.yml (part d1), in western Europe.
+[[env.beta.d1_databases]]
+binding = "ACCOUNTS"
+database_name = "tobler-accounts"
+database_id = "f2e6bdcb-34b6-40a5-8ae3-bb2064e32c2d"
+
+# Sign-in links by Cloudflare Email Service (no key or secret: the binding is the permission). It may send only as
+# sign-in@asktobler.com; until asktobler.com is onboarded as a sending domain, a send fails and the page says so.
+[[env.beta.send_email]]
+name = "MAILER"
+allowed_sender_addresses = ["sign-in@asktobler.com"]
+
+# Sign-in asks per IP: 5 a minute for links, and 5 a minute for using them (keys link:<ip> and verify:<ip>). Per email
+# is counted in D1 (3 in 15 minutes, 10 a day).
+[[env.beta.ratelimits]]
+name = "AUTH_LIMIT"
+namespace_id = "5003"
+
+  [env.beta.ratelimits.simple]
+  limit = 5
   period = 60

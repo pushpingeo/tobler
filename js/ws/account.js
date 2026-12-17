@@ -1,0 +1,53 @@
+// Sign-in, on the preview only for now (accounts step 3, 17 Dec; tobler-web's /auth/*, web/accounts/auth.mjs).
+// The settings dialog's Account box appears only where tobler-web says accounts are available; everywhere else (the
+// release, github.io, a local check) the page asks nothing and works exactly as before. Signing in changes nothing else
+// yet: places, runs and files still stay in this browser (invariant 7); nothing here sends a place anywhere.
+import { isWebHost } from "../config.js";
+import { $ } from "./state.js";
+
+let box, status, me = { available: false, signed_in: false };
+
+const say = (text) => { status.textContent = text; };
+
+function paint() {
+  box.hidden = !me.available;
+  if (!me.available) return;
+  box.querySelector(".signed-out").hidden = me.signed_in;
+  box.querySelector(".signed-in").hidden = !me.signed_in;
+  if (me.signed_in) box.querySelector(".who").textContent = me.email;
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/auth/me", { credentials: "same-origin", cache: "no-store" });
+    me = r.ok ? await r.json() : { available: false, signed_in: false };
+  } catch { me = { available: false, signed_in: false }; }
+  paint();
+}
+
+async function askLink() {
+  const email = box.querySelector('input[name="accountEmail"]').value.trim();
+  if (!email) { say("Type your email address first."); return; }
+  say("Sending…");
+  try {
+    const r = await fetch("/auth/link", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+    const j = await r.json().catch(() => ({}));
+    say(r.ok ? `A sign-in link is on its way to ${j.sent_to}. It works once, for ${j.minutes} minutes.` : (j.error || `That didn't work (${r.status}).`));
+  } catch { say("That didn't work: Tobler's server didn't answer."); }
+}
+
+async function signOut() {
+  try { await fetch("/auth/signout", { method: "POST", credentials: "same-origin" }); } catch { /* refreshed below */ }
+  say("Signed out.");
+  await refresh();
+}
+
+export function initAccount() {
+  box = $("account");
+  if (!box) return;
+  status = $("account-status");
+  box.querySelector('[data-op="account-link"]').addEventListener("click", askLink);
+  box.querySelector('input[name="accountEmail"]').addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); askLink(); } });
+  box.querySelector('[data-op="account-signout"]').addEventListener("click", signOut);
+  if (isWebHost(location.hostname)) refresh();
+}

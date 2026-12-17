@@ -15,6 +15,7 @@ import { initFind } from "./ws/find.js";
 import { initSheet } from "./ws/sheet.js";
 import { initGuide } from "./ws/guide.js";
 import { initVoicePrefetch } from "./ws/voiceprefetch.js";
+import { initAccount } from "./ws/account.js";
 
 initSettings();
 initReference();
@@ -31,3 +32,4 @@ initFind();
 initSheet();
 initGuide();
 initVoicePrefetch();
+initAccount();

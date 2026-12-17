@@ -4,6 +4,33 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 17 Dec 2026 (~22:10): accounts, step 3: sign-in on the preview (Rob's yeses ~15:29, R33)
+
+- **Limits per account** (Rob): `screens_per_day` and `calls_per_day` moved from `keys` to `users`; a key holds only
+  whose it is and whether it's revoked. Tested (`test/accounts.test.mjs`).
+- **D1** `tobler-accounts`, western Europe (`--location weur`, beside the later UK/EU hosting statement), made by
+  `.github/workflows/accounts-setup.yml` (part `d1`), schema applied (6 tables, 4 indexes). Bound to
+  `tobler-web-beta` only. The schema is `IF NOT EXISTS` throughout: a re-run adds tables, never changes a column, so a
+  later column change needs its own migration.
+- **Email:** the deploy token has no Email Sending or DNS-read permission, so Rob onboarded asktobler.com in the
+  dashboard (21:44): MX ×3, SPF and DKIM on `cf-bounce`, and `_dmarc` `p=reject` (none existed). The binding may send
+  only as `sign-in@asktobler.com`.
+- **Sign-in** (`web/accounts/auth.mjs`, routed by `web/worker.js` `/auth/*`): magic links single use, 15 minutes,
+  stored as SHA-256; limited per IP (rate-limit binding `AUTH_LIMIT`, 5 a minute) and per email in D1 (3 in 15
+  minutes, 10 a day). **The emailed link opens a page with a button; only the button's POST uses the token**, because
+  mail scanners (Outlook Safe Links and others) open links before people do and a GET that used it would burn it. The
+  use is one `UPDATE … WHERE used_at IS NULL AND expires_at > now RETURNING`, so two clicks can't both win. The account
+  is made on first use. Sessions: 30 days (my call; nobody named a length), token in `__Host-tobler_session`
+  (HttpOnly, Secure, SameSite=Lax, path /, this host only), SHA-256 in D1. Sign-out deletes the row. Every write under
+  `/auth` needs Origin equal to the page's and Sec-Fetch-Site same-origin where sent; a missing Origin is refused.
+- **Where accounts aren't bound** (asktobler.com today), `/auth/me` says `available: false` and the page shows and
+  asks nothing more; off tobler-web's hosts the page doesn't ask at all.
+- **Not done in step 3, on purpose:** the service binding from tobler-web to tobler-api. Nothing in tobler-api needs
+  the account yet; when it does (keys in D1, step 4; per-account limits), it goes through a named entrypoint so the
+  account can't be claimed by a public request. An unused proxy route now would be a door with nothing behind it
+  (lesson 12). `/runs` keeps its own, looser origin check (a missing Origin is allowed, for curl).
+- **Tests:** `test/auth.test.mjs` (13), `scripts/browser-signin.mjs` (30, desktop and phone; the mailer faked).
+
 ## 17 Dec 2026 (~15:15): accounts, steps 1 and 2: the D1 schema and can() (Rob: accounts first)
 
 - Rob, ~13:09: accounts come first, with places saved to an account; the architect agreed (four unrelated identities

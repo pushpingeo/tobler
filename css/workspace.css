@@ -557,6 +557,7 @@ a { color: var(--sea); }
 .settings fieldset { border: 0; border-top: 1px solid var(--rule); margin: 0; padding: 10px 0 8px; }
 .settings legend { padding: 0; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); float: left; width: 100%; margin-bottom: 6px; }
 .settings legend + * { clear: both; }
+.settings #account > * { clear: both; } /* its first child is hidden once signed in */
 .settings .switch { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; margin: 0 0 8px; cursor: pointer; }
 .settings .switch input { margin: 3px 0 0; width: 16px; height: 16px; accent-color: var(--ink); }
 .settings .switch b { display: block; font-weight: 650; }
@@ -577,6 +578,9 @@ a { color: var(--sea); }
 .settings .keyrow input { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid var(--rule); border-radius: 8px; font: inherit; font-size: 13.5px; }
 .settings .keyrow button { padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); font: inherit; font-size: 13px; cursor: pointer; }
 .settings .keyrow button:hover { border-color: var(--ink-2); }
+.settings .account-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.settings .who-line { font-size: 13.5px; overflow-wrap: anywhere; }
+.settings .account-in button { padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); font: inherit; font-size: 13px; cursor: pointer; }
 .settings .foot { margin: 6px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--ink-2); }
 
 /* ---- run card: area and surroundings, or inside the area only ---- */

@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=d7b10955">
+<link rel="stylesheet" href="css/workspace.css?v=d9eb09f9">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -132,7 +132,8 @@
   "./js/workflows/index.js": "./js/workflows/index.js?v=fc7011c3",
   "./js/workflows/screen.js": "./js/workflows/screen.js?v=b68a6636",
   "./js/workflows/study.js": "./js/workflows/study.js?v=17fcec55",
-  "./js/workspace.js": "./js/workspace.js?v=a5fd1c3e",
+  "./js/workspace.js": "./js/workspace.js?v=54e41ede",
+  "./js/ws/account.js": "./js/ws/account.js?v=0894d6c3",
   "./js/ws/cards.js": "./js/ws/cards.js?v=48b978be",
   "./js/ws/chat.js": "./js/ws/chat.js?v=871993ca",
   "./js/ws/docreader.js": "./js/ws/docreader.js?v=5df76735",
@@ -320,6 +321,16 @@
 <dialog class="settings" id="settings" aria-labelledby="settings-title">
   <form method="dialog">
     <header><h2 id="settings-title">Settings</h2><button class="close" value="close" title="Close" aria-label="Close settings">×</button></header>
+    <fieldset id="account" hidden>
+      <legend>Account (trial, on the preview)</legend>
+      <div class="signed-out">
+        <div class="keyrow"><label for="account-email" class="sr">Email address</label><input id="account-email" name="accountEmail" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com"><button type="button" data-op="account-link">Email me a link</button></div>
+      </div>
+      <div class="signed-in" hidden>
+        <div class="account-in"><span class="who-line">Signed in as <b class="who"></b></span><button type="button" data-op="account-signout">Sign out</button></div>
+      </div>
+      <p class="hint-line" id="account-status">Signing in is being tried out here. It doesn't change anything yet: your places, runs and files stay in this browser.</p>
+    </fieldset>
     <fieldset>
       <legend>Industry</legend>
       <label for="industry" class="sr">Industry</label>
@@ -525,6 +536,6 @@
   </article>
 </template>
 
-<script type="module" src="js/workspace.js?v=a5fd1c3e"></script>
+<script type="module" src="js/workspace.js?v=54e41ede"></script>
 </body>
 </html>

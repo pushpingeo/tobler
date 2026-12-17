@@ -8,12 +8,15 @@
 // Since 16 Dec the voice folder is Tobler's own bucket, read through a binding (ownVoice, below); OpenStreetMap still
 // comes from the atlas's bucket until Tobler pins its releases (invariant 15 phase 3).
 //
+// And /auth/* (accounts step 3, 17 Dec): sign-in links and sessions, web/accounts/auth.mjs.
+//
 // And /runs (B5, 5 Dec): stored runs in R2 (`tobler-runs`, every object deleted after 90 days by the bucket's rule).
 // POST /runs takes a run's share code (what a long link carries after #), checks it decodes to a run with nothing
 // secured in it, and stores it under an id from its own hash; GET /runs/<id> gives the code back. Writes are limited
 // per visitor (Cloudflare's rate-limiting binding, never KV). It takes nothing else, so it can't be used as a file store.
 
 import { checkCode, runIdOf, RUN_ID, MAX_CODE } from "../js/storedruns.js";
+import { handleAuth, fromD1 } from "./accounts/auth.mjs";
 
 const UPSTREAM = "https://data.asktobler.com/";
 const FOLDERS = /^(osm|voice|files)\/[A-Za-z0-9._\-/]+$/;
@@ -121,9 +124,18 @@ export async function runs(request, env) {
     "cross-origin-resource-policy": "same-origin", "x-robots-tag": "noindex, nofollow" } });
 }
 
+// Sign-in (accounts step 3, 17 Dec; web/accounts/auth.mjs). Only where the ACCOUNTS database is bound (the preview,
+// tobler-web-beta); elsewhere /auth/me says accounts aren't available and the page hides sign-in.
+export const authDeps = (env) => ({
+  db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null,
+  mailer: env.MAILER, limiter: env.AUTH_LIMIT || null, now: Date.now(),
+  ...(env.MAIL_FROM ? { from: env.MAIL_FROM } : {}),
+});
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/auth/")) return handleAuth(request, authDeps(env));
     if (url.pathname.startsWith("/hosted/")) return hosted(request, fetch, env);
     if (url.pathname === "/runs" || url.pathname.startsWith("/runs/")) return runs(request, env);
     return env.ASSETS.fetch(request);

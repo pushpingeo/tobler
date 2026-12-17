@@ -209,7 +209,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "dac8e251f4c4",
+        "CLAUDE.md": "3768c0236768",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -224,7 +224,7 @@
         "js/nativefeatures.js#readLayer": "239e8cd2ac44",
         "catalogue/readable-crs.json": "1fb45a606dc5"
       },
-      "reviewed": "2026-12-16"
+      "reviewed": "2026-12-17"
     }
   },
   "repo": {
@@ -232,10 +232,10 @@
       "sources": {
         "js/run/": "539c22cbb8a3",
         "js/workflows/": "ba82b84099f7",
-        "js/ws/": "435ac76945f3",
+        "js/ws/": "c6e48125c9ab",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
-        "scripts/browser-*.mjs": "e6843d000ba4",
+        "scripts/browser-*.mjs": "a30eeecd7052",
         ".github/workflows/": "f5d75b126474",
         "catalogue/readers.json#default": "c891f35ea89e",
         "catalogue/readers.json#fallback": "30a0924a3360",
