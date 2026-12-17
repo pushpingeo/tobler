@@ -1,7 +1,7 @@
 // What's planned, read from the person's words in code (js/assetwords.js, package E, 27 Nov).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readAsset, readMessage, settleAsset } from "../js/assetwords.js";
+import { readAsset, readMessage, settleAsset, focusAfterPick } from "../js/assetwords.js";
 import { picksFor, pickMessage } from "../js/assetpicks.js";
 
 const table = JSON.parse(readFileSync(new URL("../catalogue/assets.json", import.meta.url)));
@@ -170,4 +170,17 @@ ok("flats and apartments are housing", () => {
   assert.equal(read("a 110-flat scheme in Livingston").planned, "housing development");
   assert.equal(read("screen it for apartments").planned, "housing development");
   assert.equal(read("the site is next to the tidal flats"), null);
+});
+
+ok("a pick drops a focus that repeated the old 'what's planned', and keeps a real concern (F18)", () => {
+  const office = { asset_type: "other", planned: "an office block" };
+  assert.equal(focusAfterPick("office development", office), "");
+  assert.equal(focusAfterPick("the offices' car parking", office), "");
+  assert.equal(focusAfterPick("flooding", office), "flooding");
+  // "building" says nothing about what's built: listed buildings stay a concern after an office building.
+  assert.equal(focusAfterPick("listed buildings nearby", { asset_type: "other", planned: "office building" }), "listed buildings nearby");
+  assert.equal(focusAfterPick("wind turbine noise", { asset_type: "wind-onshore" }), "");
+  assert.equal(focusAfterPick("peat", { asset_type: "wind-onshore" }), "peat");
+  assert.equal(focusAfterPick("", office), "");
+  assert.equal(focusAfterPick(undefined, office), "");
 });

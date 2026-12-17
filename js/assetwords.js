@@ -170,3 +170,19 @@ function saidVerbatim(planned, messages) {
   });
 }
 const differs = (model, read) => (read.asset_type ? model.asset_type !== read.asset_type : model.planned?.toLowerCase() !== read.planned?.toLowerCase());
+
+// A pick changes what's planned; the analyst's `focus` (what the person asked about especially) can repeat the old
+// answer ("office development" after a housing pick; loose-ends F18). Rob, 17 Dec: drop the focus only when it repeats
+// the old "what's planned", so a real concern said with the first ask (flooding) stays. `old`: the held input's
+// `planned` words and `asset_type`. Repeats = shares a word of four letters or more, a plural counting as the same
+// word, leaving out words that say nothing about what's built ("site", "development", "building", "proposed"…).
+const PLAIN_WORDS = new Set(["site", "sites", "development", "developments", "scheme", "project", "proposal", "proposed",
+  "planned", "plan", "building", "buildings", "block", "land", "area", "other", "onshore", "offshore", "with", "from",
+  "near", "around", "about", "some", "this", "that", "their", "small", "large", "scale", "utility", "ground", "mounted"]);
+const wordsOf = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ")
+  .filter((w) => w.length >= 4 && !PLAIN_WORDS.has(w)).map((w) => w.replace(/s$/, "").replace(/e$/, ""));
+export function focusAfterPick(focus, old = {}) {
+  if (!focus) return "";
+  const was = new Set([...wordsOf(old.planned), ...wordsOf(String(old.asset_type || "").replace(/-/g, " "))]);
+  return wordsOf(focus).some((w) => was.has(w)) ? "" : focus;
+}
