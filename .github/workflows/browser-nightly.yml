@@ -62,6 +62,7 @@ jobs:
               n=$(grep -c '^PASS' logs/$c.log || true); f=$(grep -c '^FAIL' logs/$c.log || true)
               echo "- browser-$c: exit $code, $n passed, $f failed (${secs} s)"
               grep '^FAIL' logs/$c.log | head -10 | sed 's/^/    - /'
+              grep '^WARN' logs/$c.log | head -10 | sed 's/^/    - (warning, no issue) /'
               [ "$code" != 0 ] && [ "$f" = 0 ] && tail -3 logs/$c.log | sed 's/^/    | /'
             done < logs/exit.txt
           } | tee logs/summary.md >> "$GITHUB_STEP_SUMMARY"

@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 17 Dec 2026 (~00:30): the voice timing check warns only on a runner (H15; Rob, 16 Dec 23:39)
+
+- `scripts/browser-voice.mjs`: "fresh desktop: it voices as it plays" (4 clips early in playback) goes through a new
+  `timing()` helper. With `GITHUB_ACTIONS=true` a miss prints `WARN` and doesn't fail the script; anywhere else it
+  fails as before. The check that matters to the person on a slow machine (the page waits and says "Waiting for the
+  voice") stays a full check. Why: on GitHub's shared runner only 3 clips arrive by 17 s, a measure of the runner,
+  not the page (passes here 30 of 30).
+- `browser-nightly.yml` lists `WARN` lines in its summary, marked "no issue". Tested: `npm test` 117 of 118 (MCP
+  engine skipped, no private skills); browser-voice here 30 of 30, and with `GITHUB_ACTIONS=true` 30 of 30; with the
+  threshold forced to miss, `GITHUB_ACTIONS=true` gave 29 passed, 1 warned, exit 0, and without it the same line
+  FAILed. Not run: the nightly workflow itself (tonight's 02:17 run is the first). Issue #2 closes once a nightly
+  passes.
+
 ## 16 Dec 2026 (~23:55): one design doc per noun (Tidy, H8 and H10; Rob's go to delete)
 
 - The consolidation's 13 design docs (audit, cold-eyes review, identity pair, query x2, entity x5, statement x2) are

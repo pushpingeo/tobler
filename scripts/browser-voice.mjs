@@ -38,6 +38,11 @@ const BLANK = { version: 8, sources: {}, layers: [{ id: "bg", type: "background"
 const SLUG = "bloco-6";
 const results = [];
 const check = (ok, what) => { results.push(`${ok ? "PASS" : "FAIL"} ${what}`); console.log(results.at(-1)); };
+// A timing check that measures the machine more than the page (H15, Rob 16 Dec 23:39): on a shared GitHub runner it
+// only warns, so the nightly issue isn't opened by the runner's speed; run anywhere else it fails as before. What the
+// person sees on a slow machine (the page waits and says so) stays a full check.
+const ON_RUNNER = process.env.GITHUB_ACTIONS === "true";
+const timing = (ok, what) => ok || !ON_RUNNER ? check(ok, what) : (results.push(`WARN ${what} (runner timing; warns only in CI)`), console.log(results.at(-1)));
 const putProject = (page, project) => page.evaluate((p) => new Promise((res, rej) => { const rq = indexedDB.open("tobler", 1);
   rq.onupgradeneeded = () => rq.result.createObjectStore("projects", { keyPath: "id" });
   rq.onsuccess = () => { const t = rq.result.transaction("projects", "readwrite"); t.objectStore("projects").put(p); t.oncomplete = () => { rq.result.close(); res(); }; t.onerror = () => rej(t.error); };
@@ -130,7 +135,7 @@ const state = (page) => page.evaluate(() => ({ text: document.getElementById("vo
     await page.waitForTimeout(1000);
   }
   const s = await state(page);
-  check(s.v.clips >= 4 && s.t > 3, `fresh desktop: it voices as it plays (${s.v.clips} clips, ${s.t.toFixed(1)} s in)`);
+  timing(s.v.clips >= 4 && s.t > 3, `fresh desktop: it voices as it plays (${s.v.clips} clips, ${s.t.toFixed(1)} s in)`);
   check(held && [...texts].some((x) => /Waiting for the voice|Downloading the voice|Starting the voice/.test(x)), `fresh desktop: it waited for the voice rather than run ahead silent, and said so (${[...texts].slice(0, 4).join(" / ")})`);
   check(/Voicing runs at/.test(s.text), `fresh desktop: the speed on this machine is shown ("${s.text}")`);
   check(!errors.length, `fresh desktop: no page errors${errors.length ? ` (${errors[0]})` : ""}`);
@@ -224,7 +229,8 @@ for (const phone of [false, true]) {
 await browser.close();
 server.close();
 const failed = results.filter((r) => r.startsWith("FAIL")).length;
-console.log(`\n${results.length - failed} of ${results.length} passed`);
+const warned = results.filter((r) => r.startsWith("WARN")).length;
+console.log(`\n${results.length - failed - warned} of ${results.length} passed${warned ? `, ${warned} warned` : ""}`);
 process.exit(failed ? 1 : 0);
 
 // The stand-in: node scripts/voice-copy.mjs /tmp/voice-standin (Tobler's own files, each checked against js/voicefiles.js).
