@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 17 Dec 2026 (~07:30): F15 closed: runs naming two UK nations are cross-border reach, not a fault (Tidy)
+
+- F15 said runs named more than one UK nation's bodies "before 28 Nov only". Not so: the digest's `mixed_nations`
+  count (`scripts/log-checks.mjs`) went on after 28 Nov (12 of 144 screens to 6 Dec, 10 of 197 to 8 Dec, 0 of 55 on
+  9 Dec, 1 of 202 to 13 Dec). Read every example in tobler-logs' `digests/2026-12-07`, `-09` and `-14` sessions: in all
+  25 runs the other nation's lines are landscape and designation checks (National Parks, AONBs, SPAs, NSAs) on wind farm
+  sites with a 45 km reach that crosses the border, and the nearest feature found there is 27 to 44 km away (Solway
+  Coast 30 to 32 km from the Moffat-area sites, Northumberland, Shropshire Hills, Nith Estuary). That's the rule as
+  meant (a source applies where the site grown by the check's reach touches its nation). No code changed.
+- So the digest's count measures border sites with a wide reach, not mistakes. If it's to catch a wrong-nation body,
+  it needs the reach to say which nations it touches; not done (log-only, changes no answer).
+
 ## 17 Dec 2026 (~06:55): F18: a pick drops a focus that only repeated the old "what's planned" (Tidy; Rob's call)
 
 - Asked about offices, then picked Housing on the plan card: the held screen kept the analyst's `focus`, so the judge's
