@@ -9,6 +9,10 @@
 CREATE TABLE IF NOT EXISTS users (
   id          TEXT PRIMARY KEY,               -- 'u_' + 22 base64url characters
   email       TEXT NOT NULL UNIQUE,           -- lower-cased before it's stored
+  -- The account's daily allowance (Rob, 17 Dec ~15:29: limits are per account). Keys, the MCP endpoint and the web
+  -- app all count against these, so a person's allowance is one number however many keys they hold.
+  screens_per_day INTEGER NOT NULL DEFAULT 10,
+  calls_per_day   INTEGER NOT NULL DEFAULT 500,
   created_at  TEXT NOT NULL,
   deleted_at  TEXT                            -- set at deletion; the row goes when the deletion job has run
 );
@@ -33,14 +37,12 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
 
--- MCP keys, stored as their SHA-256 (as mcp/keys.json does today). A key acts as the user it belongs to.
--- Limits stay per key, as now, until Rob decides otherwise.
+-- MCP keys, stored as their SHA-256 (as mcp/keys.json does today). A key acts as the user it belongs to, and counts
+-- against that user's limits: a key holds only whose it is and whether it's revoked (Rob, 17 Dec: limits per account).
 CREATE TABLE IF NOT EXISTS keys (
   hash            TEXT PRIMARY KEY,
   user_id         TEXT REFERENCES users (id),   -- null: not attached to an account yet (owns nothing)
   label           TEXT,
-  screens_per_day INTEGER NOT NULL DEFAULT 10,
-  calls_per_day   INTEGER NOT NULL DEFAULT 500,
   created_at      TEXT NOT NULL,
   revoked_at      TEXT
 );

@@ -236,14 +236,14 @@
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
         "scripts/browser-*.mjs": "e6843d000ba4",
-        ".github/workflows/": "785650ba92ef",
+        ".github/workflows/": "f5d75b126474",
         "catalogue/readers.json#default": "c891f35ea89e",
         "catalogue/readers.json#fallback": "30a0924a3360",
         "catalogue/pins.json#read": "36e0b7062f77",
         "test/invariants.test.mjs": "9988fa58f365",
         "package.json#scripts": "3a70a9b4d6d4"
       },
-      "reviewed": "2026-12-16"
+      "reviewed": "2026-12-17"
     }
   }
 }

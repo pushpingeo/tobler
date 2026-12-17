@@ -1,0 +1,61 @@
+name: Accounts setup
+# Accounts step 3 (H27; Rob's yeses 17 Dec ~15:29, R33): the D1 database for accounts and the email sending domain for
+# sign-in links. By hand only. Each part is safe to run again.
+#   d1:            creates the D1 database `tobler-accounts` (western Europe) if it isn't there, applies
+#                  web/accounts/schema.sql (every statement is IF NOT EXISTS, so a re-run adds new tables only: a
+#                  changed column in an existing table needs its own migration), and lists the tables.
+#   email-inspect: changes nothing. Lists what Email Sending says about asktobler.com and the DNS records already at
+#                  the names it would use, so Rob sees exactly what will be added before it is.
+#   email-enable:  onboards asktobler.com as an Email Sending domain (Cloudflare adds the records itself). Needs
+#                  confirm=yes, and Rob's yes to the records email-inspect listed.
+on:
+  workflow_dispatch:
+    inputs:
+      part: { description: "d1, email-inspect or email-enable", default: "email-inspect" }
+      confirm: { description: "yes to run email-enable", default: "no" }
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
+      CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+      PART: "${{ github.event.inputs.part }}"
+      DOMAIN: asktobler.com
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: D1
+        if: env.PART == 'd1'
+        run: |
+          if npx wrangler d1 info tobler-accounts >/dev/null 2>&1; then echo "tobler-accounts exists"
+          else npx wrangler d1 create tobler-accounts --location weur; fi
+          npx wrangler d1 info tobler-accounts
+          npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const d of JSON.parse(s)) if(d.name==="tobler-accounts") console.log("DATABASE_ID="+d.uuid)})'
+          npx wrangler d1 execute tobler-accounts --remote --file accounts/schema.sql --yes
+          npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT name FROM sqlite_master WHERE type IN ('table','index') ORDER BY name"
+      - name: Email, looking only
+        if: env.PART == 'email-inspect' || env.PART == 'email-enable'
+        run: |
+          echo "--- Email Sending domains in the account"; npx wrangler email sending list || true
+          echo "--- Settings for $DOMAIN"; npx wrangler email sending settings "$DOMAIN" || true
+          echo "--- Records Email Sending wants for $DOMAIN"; npx wrangler email sending dns get "$DOMAIN" || true
+          ZONE=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/zones?name=$DOMAIN" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log(j.result?.[0]?.id||"")})')
+          echo "--- Zone: ${ZONE:-not readable with this token}"
+          if [ -n "$ZONE" ]; then
+            echo "--- DNS records there now at the apex and the names Email Sending uses (type, name, content)"
+            curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records?per_page=500" \
+              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(!j.success){console.log("not readable:",JSON.stringify(j.errors));return}
+                  const D=process.env.DOMAIN;for(const r of j.result) if(r.name===D||/(^|\.)cf-bounce\.|_domainkey\.|^_dmarc\./.test(r.name)) console.log(r.type,r.name,String(r.content).slice(0,120))})'
+          fi
+      - name: Email, onboarding
+        if: env.PART == 'email-enable' && github.event.inputs.confirm == 'yes'
+        run: |
+          npx wrangler email sending enable "$DOMAIN"
+          npx wrangler email sending settings "$DOMAIN"
+          npx wrangler email sending dns get "$DOMAIN"

@@ -13,7 +13,7 @@ const sql = new DatabaseSync(":memory:");
 sql.exec(readFileSync(new URL("../web/accounts/schema.sql", import.meta.url), "utf8"));
 const db = { all: async (q, ...p) => sql.prepare(q).all(...p) };
 const T = "2026-12-17T14:00:00Z";
-const user = (id, email, deleted = null) => sql.prepare("INSERT INTO users VALUES (?, ?, ?, ?)").run(id, email, T, deleted);
+const user = (id, email, deleted = null) => sql.prepare("INSERT INTO users (id, email, created_at, deleted_at) VALUES (?, ?, ?, ?)").run(id, email, T, deleted);
 const place = (id, name, updated = T, deleted = null) => sql.prepare("INSERT INTO places (id, name, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?)").run(id, name, T, updated, deleted);
 const tuple = (object, relation, subject) => sql.prepare("INSERT INTO tuples VALUES (?, ?, ?, ?)").run(object, relation, subject, T);
 const key = (hash, userId, revoked = null) => sql.prepare("INSERT INTO keys (hash, user_id, label, created_at, revoked_at) VALUES (?, ?, ?, ?, ?)").run(hash, userId, "test", T, revoked);
@@ -115,6 +115,16 @@ await test("a user's places: owned and shared, newest first, deleted ones left o
 await test("the schema holds the rules it states: one email per user, relations limited to three", async () => {
   assert.throws(() => user("u_dup00005", "rob@example.com"));
   assert.throws(() => tuple("place:pl_garvary1", "admin", "user:u_ben00003"));
+});
+
+await test("limits belong to the account, not the key (Rob, 17 Dec)", async () => {
+  const cols = (t) => sql.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
+  for (const c of ["screens_per_day", "calls_per_day"]) {
+    assert.ok(cols("users").includes(c), `users.${c}`);
+    assert.ok(!cols("keys").includes(c), `keys has no ${c}`);
+  }
+  const [rob] = sql.prepare("SELECT screens_per_day, calls_per_day FROM users WHERE id = 'u_rob00001'").all();
+  assert.deepEqual({ ...rob }, { screens_per_day: 10, calls_per_day: 500 });
 });
 
 console.log(`${n} accounts tests passed`);
