@@ -1,0 +1,70 @@
+-- Tobler accounts: the D1 schema (step 2 of accounts and places; design: the claude.ai project's
+-- claude/place-model-design-2026-12-17.md, section 10). D1 is SQLite; test/accounts.test.mjs applies this file to an
+-- in-memory SQLite and tests can() against it. Nothing here is deployed until Rob's yes to D1.
+--
+-- One rule for ownership: who may do what to a place lives only in `tuples` (object#relation@subject, the
+-- Zanzibar shape). A place row has no owner column, so there is no second answer to "who owns this?".
+-- Times are ISO 8601 text in UTC. Ids are random, never sequential.
+
+CREATE TABLE IF NOT EXISTS users (
+  id          TEXT PRIMARY KEY,               -- 'u_' + 22 base64url characters
+  email       TEXT NOT NULL UNIQUE,           -- lower-cased before it's stored
+  created_at  TEXT NOT NULL,
+  deleted_at  TEXT                            -- set at deletion; the row goes when the deletion job has run
+);
+
+-- A sign-in link's token, stored hashed (SHA-256), single use, short-lived.
+CREATE TABLE IF NOT EXISTS login_tokens (
+  hash        TEXT PRIMARY KEY,
+  email       TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  expires_at  TEXT NOT NULL,                  -- 15 minutes after created_at
+  used_at     TEXT
+);
+CREATE INDEX IF NOT EXISTS login_tokens_email ON login_tokens (email, created_at);
+
+-- A browser session: the cookie holds the token, the table its hash.
+CREATE TABLE IF NOT EXISTS sessions (
+  hash        TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES users (id),
+  created_at  TEXT NOT NULL,
+  expires_at  TEXT NOT NULL,
+  last_seen   TEXT
+);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
+
+-- MCP keys, stored as their SHA-256 (as mcp/keys.json does today). A key acts as the user it belongs to.
+-- Limits stay per key, as now, until Rob decides otherwise.
+CREATE TABLE IF NOT EXISTS keys (
+  hash            TEXT PRIMARY KEY,
+  user_id         TEXT REFERENCES users (id),   -- null: not attached to an account yet (owns nothing)
+  label           TEXT,
+  screens_per_day INTEGER NOT NULL DEFAULT 10,
+  calls_per_day   INTEGER NOT NULL DEFAULT 500,
+  created_at      TEXT NOT NULL,
+  revoked_at      TEXT
+);
+CREATE INDEX IF NOT EXISTS keys_user ON keys (user_id);
+
+-- A place's index row. Its body (geometry, origin, proposal, layers, run and answer ids) is an R2 object.
+CREATE TABLE IF NOT EXISTS places (
+  id          TEXT PRIMARY KEY,               -- 'pl_' + 22 base64url characters; desk places keep their 'm<n>-…' ids
+  name        TEXT NOT NULL,
+  version     INTEGER NOT NULL DEFAULT 1,     -- compare-and-set: a write names the version it read
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL,
+  deleted_at  TEXT
+);
+
+-- Relationship tuples: <object>#<relation>@<subject>.
+--   object:   'place:<id>'
+--   relation: 'owner' | 'editor' | 'viewer'
+--   subject:  'user:<id>' | 'link' (anyone holding the place's link)
+CREATE TABLE IF NOT EXISTS tuples (
+  object      TEXT NOT NULL,
+  relation    TEXT NOT NULL CHECK (relation IN ('owner', 'editor', 'viewer')),
+  subject     TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY (object, relation, subject)
+);
+CREATE INDEX IF NOT EXISTS tuples_subject ON tuples (subject, relation);

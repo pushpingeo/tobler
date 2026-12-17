@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 17 Dec 2026 (~15:15): accounts, steps 1 and 2: the D1 schema and can() (Rob: accounts first)
+
+- Rob, ~13:09: accounts come first, with places saved to an account; the architect agreed (four unrelated identities
+  today, none can own a place), on three conditions: design Place and tuples before the schema, never gate the
+  showcase (signed out works as now, in the browser), keep ArcGIS sign-in apart from Tobler sign-in. Design and build
+  order: the claude.ai project's `claude/place-model-design-2026-12-17.md`, sections 9 and 10.
+- `web/accounts/schema.sql`: users, login_tokens (hashed, single use), sessions (hashed), keys (SHA-256, per-key
+  limits), places (index row with a version for compare-and-set), tuples (owner/editor/viewer). Ownership lives only
+  in tuples: no owner column.
+- `web/accounts/can.mjs`: `can`, `relationOf`, `placesFor`, `subjectForKey`, `fromD1`. A link is a viewer at most; a
+  key acts as its user; deleted users and places can do nothing; malformed input is refused.
+- Tested: `test/accounts.test.mjs` (12 tests, the schema applied to Node's built-in SQLite, which D1 is); `npm test`
+  120 of 120. Not deployed: no D1 database, no binding, nothing served (`web/` is in build's SKIP). Sign-in (step 3)
+  waits on Rob's yeses: email sending domain, D1, personal data, invariant 7's wording, deletion of share links, limits.
+
 ## 17 Dec 2026 (~07:50): F28 closed: `find_place` says what didn't answer since 9 Dec (Tidy)
 
 - F28 ("`find_place` doesn't say when a layer didn't answer") was fixed 9 Dec ~21:30 (`notAnswered`,
