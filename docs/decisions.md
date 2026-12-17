@@ -37,6 +37,11 @@ Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
 - **The account's id:** where accounts are open the page sends logs to tobler-web's `/logs` (same origin, with the
   cookie); tobler-web adds the id from the session and calls the entrypoint. Signed out, no id. A public `POST /logs`
   can't set one, nor choose its visitor id. LogStore gained an `account` column (added in place on each day's object).
+- **The log store is the release's.** `LogStore` is tobler-api's class; tobler-api-beta and tobler-mcp bind to it. So
+  the `account` column and `forget()` arrive only when a release deploys tobler-api. Until then the id also goes inside
+  each entry's body (the older code keeps the body), and `forget()` matches the column or the body, so entries written
+  on the preview now can still be deleted later. A body's own `account` is always dropped first; only the server's
+  goes in.
 - **Deleting an account's logs** (logs are one Durable Object per day): D1's `log_days (user_id, day)` is written by
   tobler-web and tobler-mcp when a signed-in entry is stored; `forgetAccountLogs` (`web/accounts/logs.mjs`) reads it,
   skips days past retention, calls `forgetLogs` (a `DELETE … WHERE account = ?` per day), then clears the rows; a

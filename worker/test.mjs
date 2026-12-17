@@ -465,6 +465,10 @@ try {
     const mine = (await (await getLogs(`day=${today}&limit=500`)).json()).entries.filter((e) => e.session === "abc12345-0009");
     assert.equal(mine.length, 1);
     assert.equal(mine[0].account, undefined, "no account from a public request");
+    const forged = await post("/logs", turn(5, { session: "abc12345-0009", log: { user: "x", account: "u_AAAAAAAAAAAAAAAAAAAAAA" } }), { ip: "9.9.8.1" });
+    assert.equal(forged.status, 200);
+    const f = (await (await getLogs(`day=${today}&limit=500`)).json()).entries.find((e) => e.session === "abc12345-0009" && e.seq === 5);
+    assert.equal(f.log.account, undefined, "an account named inside the log body is dropped");
     assert.notEqual(mine[0].visitor, "chosen", "the visitor id is the server's");
     const ring = Array.from({ length: 6000 }, (_, i) => [-3.6 + i * 1e-7, 55.97 + Math.sin(i) * 1e-4]);
     const place = { place: { id: "p1", name: "Big site", made: "file", geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] } } };
@@ -509,6 +513,8 @@ try {
     let all = await read();
     assert.deepEqual(all.map((e) => e.account ?? null), [ACCT, null, OTHER, ACCT], "a signed-in entry carries the account; signed out, none");
     assert.match(all[1].visitor, /^[0-9a-f]{24}$/, "the visitor id is still worked out from the IP, by tobler-api");
+    assert.equal(all[0].log.account, ACCT, "in the body too, for a LogStore that predates the column");
+    assert.equal(all[1].log.account, undefined);
     const gone = await call("forgetLogs", { account: ACCT, days: [new Date().toISOString().slice(0, 10), "2020-01-01", "nonsense"] });
     assert.deepEqual(gone, { ok: true, deleted: 2 });
     all = await read();

@@ -160,7 +160,7 @@ export class LogStore extends DurableObject {
   // Deletes every entry of one account from this day. Returns how many went.
   async forget(account) {
     if (!ACCOUNT_ID.test(String(account || ""))) return { deleted: 0 };
-    const c = this.ctx.storage.sql.exec("DELETE FROM logs WHERE account = ?", account);
+    const c = this.ctx.storage.sql.exec("DELETE FROM logs WHERE account = ? OR json_extract(body, '$.account') = ?", account, account);
     return { deleted: c.rowsWritten ?? 0 };
   }
 
@@ -195,7 +195,13 @@ export async function storeLog(env, { vid, account = null, session, seq, page, l
   if (!Number.isInteger(seq) || seq < 0 || seq > 10000) return [400, { message: "seq must be a whole number" }];
   if (!log || typeof log !== "object") return [400, { message: "log missing" }];
   if (account != null && !ACCOUNT_ID.test(String(account))) return [400, { message: "account id isn't right" }];
-  const body = JSON.stringify(log);
+  // The account's id goes in the body as well as its own column: the LogStore class is tobler-api's (the release's), and
+  // until a release brings the column, an entry from the preview is stored by the older code, which keeps only the
+  // body. forget() matches either. A body's own "account" is never kept: only the server's.
+  const clean = { ...log };
+  delete clean.account;
+  if (account) clean.account = account;
+  const body = JSON.stringify(clean);
   // A turn stays under the old limit; only a place entry (an outline as made) may be larger.
   if (body.length > (log.place ? LOG_MAX_BODY : MAX_BODY)) return [413, { message: "Log entry too large." }];
   const day = new Date().toISOString().slice(0, 10);

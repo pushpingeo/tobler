@@ -113,7 +113,8 @@ export class Desk extends DurableObject {
     // account can find and delete its entries (invariant 7).
     const db = d1(env);
     const toLogs = env.LOGS ? async (entry) => {
-      const e = key.account ? { ...entry, account: key.account } : entry;
+      // In the body too, as tobler-api's storeLog does: the LogStore class is the release's, and older code keeps only it.
+      const e = key.account ? { ...entry, account: key.account, body: JSON.stringify({ ...JSON.parse(entry.body), account: key.account }) } : entry;
       if (key.account && db) await db.run("INSERT OR IGNORE INTO log_days (user_id, day) VALUES (?, ?)", key.account, e.at.slice(0, 10));
       return env.LOGS.get(env.LOGS.idFromName(`logs:${e.at.slice(0, 10)}`)).add(e, +env.LOG_RETENTION_DAYS || 90);
     } : null;
