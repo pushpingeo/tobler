@@ -4,6 +4,22 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 17 Dec 2026 (~06:45): F100 closed: NSW bush fire prone land answers (no change made)
+
+- F100 said the NSW layer had "no feature endpoint (image or tile only)", so every NSW screen read "not checked" on a
+  must. Wrong diagnosis: the kept record's MapServer layer 0 is a queryable Feature Layer (Query, JSON/GeoJSON/PBF,
+  2,000 a page). What failed was the atlas's read: its 7 Dec probe has `answer_cut: true`, `returned: null`. The
+  layer's polygons are huge dissolved shapes (4 features in a 2 km box are 5.8 MB, about 143,000 vertices
+  unsimplified), and the atlas cut the answer. Since invariant 15's phase 2 (16 Dec) Tobler reads the publisher
+  itself, simplified on the server, and it answers.
+- Checked 17 Dec: `js/publisherread.js` in Node at Silverdale (site box and 5 km box, native 3857 and WGS 84, 2 to
+  3 s each); a browser page on beta.asktobler.com fetching the same queries (CORS allows asktobler.com and beta;
+  Vegetation Category 1 and 3, about 2 to 3 s); a real screen through MCP (run `uzkMSEDtRXfZULcQ998bWw`, a 25 ha
+  site at Silverdale): "Bush fire prone land covering the site: Vegetation Category 1", NSW Rural Fire Service, CC BY.
+  The 15 Dec proxy probe already had it "browser ok", 87 the same both ways.
+- Left: no gate site is in NSW, so nothing would catch it going back; the AU held-back sites (T13) would. Seen in the
+  same run: F97 (Silverdale labelled "(Ashmore and Cartier Is.)") made the analyst write a location-confidence gap.
+
 ## 17 Dec 2026 (~00:30): the voice timing check warns only on a runner (H15; Rob, 16 Dec 23:39)
 
 - `scripts/browser-voice.mjs`: "fresh desktop: it voices as it plays" (4 clips early in playback) goes through a new
