@@ -159,8 +159,11 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
      (`js/ws/accountsync.js`, `js/accountplaces.js`; signed in, the browser project isn't saved) and MCP keys on an
      account (`mcp/accountdesk.mjs`: the desk is the account's newest 50 places; the old desk copied in once, logged).
      *Built 18 Dec (step 6):* on sign-in the browser's projects are offered in once, in one card (`js/browsermove.js`,
-     `offerMove` in `js/ws/accountsync.js`); moved ones are marked in the browser, never deleted or opened again; a "no"
-     is remembered per account, and Settings → Account asks again.
+     `offerMove` in `js/ws/accountsync.js`); moved ones are marked in the browser and never opened again; a "no"
+     is remembered per account, and Settings → Account asks again. *Step 7 (18 Dec):* a marked copy is deleted from the
+     browser only after a signed-in load has read the account back and found the place and every one of its screens
+     (`cleanMoved` in `js/browsermove.js`, the same SHA-256 the server names a record by); anything not moved or not
+     confirmed stays, and `account-local` is never touched.
    - **Files, either way:** read as little as the job needs; a file's bytes are never stored, only the place made from
      it (its geometry, how it was made, the file's name). GIS files (shapefiles, GeoJSON, KML, a GeoPDF's map) are read
      in the page; only EPSG codes and registry lookups go to the Worker. **Through MCP** (Rob, 5 Dec) the host passes
@@ -183,9 +186,18 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
      `placesUsed`, `placeEntry`; MCP: `loggedDeskCall`); where accounts are open the page logs through tobler-web's
      `/logs`, which adds the account's id from the session and hands the entry to tobler-api's `Accounts` entrypoint
      (`web/accounts/logs.mjs`); D1's `log_days` says which days an account wrote on, and `forgetAccountLogs` deletes them
-     (called by account deletion, step 7, not built). A secured service's place goes without its shape.
+     (called by account deletion). A secured service's place goes without its shape.
    - **Deleting an account** deletes its places, records, keys, pinned answers, the share links it made and its
-     session logs. *Not built yet* (accounts step 7).
+     session logs. *Built 18 Dec (step 7, the preview only; Rob's yes ~11:02):* Settings → Account → Delete my
+     account…, confirmed by typing the email, immediate (`js/ws/accountdelete.js`; tobler-web's `/account/*`,
+     `web/accounts/deleteaccount.mjs`). A job that picks up where it stopped (D1 `account_deletions`, no email; the
+     preview's daily cron finishes it): every R2 object under each owned place (soft-deleted too), tuples and rows;
+     links in D1 `share_links` (noted by `/runs` signed in and by MCP for keys on an account; older MCP links found by
+     the key's name in R2's metadata; older web links can't be traced and expire in 90 days); keys become revoked
+     markers holding only the hash (so `mcp/keys.json` can't revive one); sessions, sign-in tokens, the `users` row.
+     **Session logs wait for the next release** (the release's log store has no `forget()`): until then only the
+     account's `log_days` rows and its deletion row (the random id) remain. The browser keeps what was never confirmed
+     moved, unmarked, and `account-local` as an ordinary project unless the person ticks it away.
 8. **One model setting** (*tested*). The model id is set in `js/config.js` and the Worker's environment only.
 9. **Rules live in skills, not prompts.** Expertise goes in `skills/*/SKILL.md`; tools stay deterministic and
    generic. Don't add a rule to fix one evaluation case.

@@ -581,6 +581,17 @@ a { color: var(--sea); }
 .settings .account-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .settings .who-line { font-size: 13.5px; overflow-wrap: anywhere; }
 .settings .account-in button { padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); font: inherit; font-size: 13px; cursor: pointer; }
+.settings .account-in button.quiet-danger { color: #a3261c; }
+/* deleting an account (accounts step 7) */
+.account-delete .what-goes { margin: 6px 0 6px; font-weight: 600; }
+.account-delete .del-list { margin: 0 0 8px; padding-left: 18px; font-size: 13.5px; }
+.account-delete .del-list li { margin: 2px 0; }
+.account-delete .local-line { margin: 10px 0 4px; }
+.account-delete .confirm-label { display: block; margin: 10px 0 4px; font-size: 13.5px; font-weight: 600; }
+.account-delete input[type=email] { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid var(--rule); border-radius: 8px; font: inherit; font-size: 14px; }
+.account-delete .del-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 12px 0 2px; }
+.account-delete .chip.danger { background: #a3261c; border-color: #a3261c; color: #fff; }
+.account-delete .chip.danger:disabled { opacity: .45; cursor: not-allowed; }
 .settings .foot { margin: 6px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--ink-2); }
 
 /* ---- run card: area and surroundings, or inside the area only ---- */

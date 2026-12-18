@@ -91,3 +91,27 @@ CREATE TABLE IF NOT EXISTS desk_copies (
   places      INTEGER,                        -- how many came across
   skipped     INTEGER                         -- how many couldn't (secured, or not a place)
 );
+
+-- Share links an account made (accounts step 7, 18 Dec: deleting an account removes the share links it made; Rob,
+-- 17 Dec ~15:29). A stored run (R2 tobler-runs, 90 days) is ownerless and named by its own hash, so this is the only
+-- record of who made it. `object` is its key in tobler-runs: web/<id> (tobler-web's /runs, signed in), mcp/<id> or
+-- mcp/img/<id>.png (tobler-mcp, a key on an account). Links made before this table, or signed out, have no row.
+CREATE TABLE IF NOT EXISTS share_links (
+  object      TEXT NOT NULL,
+  user_id     TEXT NOT NULL,
+  made_at     TEXT NOT NULL,
+  PRIMARY KEY (object, user_id)
+);
+CREATE INDEX IF NOT EXISTS share_links_user ON share_links (user_id);
+
+-- An account being deleted (step 7; web/accounts/deleteaccount.mjs). Written first, before anything goes, so a deletion
+-- that stops part-way is finished by the next try (tobler-web's daily run). No email: only the random id and what's
+-- left. The row goes when nothing is left; until the release's log store can forget, `logs` stays 'waiting'.
+CREATE TABLE IF NOT EXISTS account_deletions (
+  user_id     TEXT PRIMARY KEY,
+  started_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL,
+  key_labels  TEXT,                           -- JSON: the account's keys' labels, kept to find their older MCP links
+  logs        TEXT NOT NULL DEFAULT 'to do',  -- 'to do' | 'waiting' (the log store can't forget yet) | 'done'
+  last_error  TEXT
+);

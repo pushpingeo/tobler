@@ -27,6 +27,8 @@ const tx = async (mode, fn, idb) => {
 
 export const saveProject = (project, idb) => tx("readwrite", (s) => s.put(project), idb);
 export const loadProject = (id, idb) => tx("readonly", (s) => s.get(id), idb);
+/** Remove a project from this browser (step 7: a moved project once the account is read back; Rob, 18 Dec ~10:28). */
+export const deleteProject = (id, idb) => tx("readwrite", (s) => s.delete(id), idb);
 /** Every project, in full (accounts step 6 reads them to offer a move into the account). */
 export const allProjects = async (idb) => (await tx("readonly", (s) => s.getAll(), idb)) || [];
 // The signed-in page's own browser store (js/browsermove.js LOCAL, accounts step 5): never listed or offered signed out.

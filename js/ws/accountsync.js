@@ -13,8 +13,8 @@
 //   says so, and that place stops saving until a reload shows the kept version. Nothing merges.
 // - Deleting a place on the page removes it from the account's list (soft: kept until the account is deleted).
 import { placeApi, createTracker } from "../accountplaces.js";
-import { placeSnapshot, saveProject, loadProject, allProjects } from "../projectstore.js";
-import { toAsk, pending, summarise, moveProject, markOffered, LOCAL as MOVE_LOCAL } from "../browsermove.js";
+import { placeSnapshot, saveProject, loadProject, allProjects, deleteProject } from "../projectstore.js";
+import { toAsk, pending, summarise, moveProject, markOffered, cleanMoved, LOCAL as MOVE_LOCAL } from "../browsermove.js";
 import { accountId } from "./account.js";
 import { holdsSecured } from "../storedruns.js";
 import { $, places, runs } from "./state.js";
@@ -107,11 +107,14 @@ async function syncOnce() {
     // with their hashes if they changed.
     let out = await T.save(api, p.id, { ...snap, runs: T.lastRuns(p.id) });
     if (!handle(p, out)) continue;
-    const hashes = [];
+    // Start from what the account already lists for this place: a screen the page didn't load (a restore that stopped
+    // part-way) is never dropped from the account by a save. The page has no way to remove a screen, so a list only
+    // grows (step 7, 18 Dec: once moved copies leave the browser, a dropped screen would be lost for good).
+    const hashes = [...T.lastRuns(p.id)];
     for (const rec of byPlace.get(p.id) || []) {
       if (holdsSecured(rec)) { local.runs.push(rec); tellOnce(`run-secured:${p.id}`, `A screen of ${p.name} read a secured layer, so it stays in this browser, not in your account.`); continue; }
       const h = await T.saveRun(api, p.id, rec);
-      if (h) hashes.push(h);
+      if (h && !hashes.includes(h)) hashes.push(h);
     }
     out = await T.save(api, p.id, { ...snap, runs: hashes });
     handle(p, out);
@@ -140,8 +143,13 @@ function handle(p, out) {
   return false;
 }
 
+// Once the account is deleted (step 7), this page sends nothing more to it before it reloads.
+let halted = false;
+export const haltSync = () => { halted = true; };
+
 /** Save what changed to the account. Calls made while a save runs are folded into one more save after it. */
 export function syncAccount() {
+  if (halted) return Promise.resolve();
   if (busy) { again = true; return busy; }
   busy = (async () => {
     try { await syncOnce(); }
@@ -266,4 +274,27 @@ async function keepLocal({ places: ps, runs: rs }) {
   await saveProject({ id: LOCAL, name: "Kept in this browser while signed in", created_at: cur?.created_at || t, updated_at: t, counts: cur?.counts || {},
     places: [...(cur?.places || []), ...ps.filter((p) => !have.has(p.id)).map(({ moved_at, moved_to, ...p }) => p)],
     runs: [...(cur?.runs || []), ...rs.filter((r) => !runText.has(JSON.stringify(r)))] });
+}
+
+// ---- step 7: the browser's moved copies leave once the account is read back (js/browsermove.js cleanMoved) --------
+// Run after the account's places have opened, signed in only. Quiet: nothing is asked and nothing is said unless
+// something couldn't be confirmed (then it stays, as it was). Returns what was done, for the browser check.
+export async function cleanMovedCopies() {
+  const account = accountId();
+  if (!account) return { cleared: 0, deleted: 0, kept: [] };
+  let projects, local = null;
+  try { projects = await allProjects(); local = await loadProject(LOCAL); } catch { return { cleared: 0, deleted: 0, kept: [] }; }
+  const done = { cleared: 0, deleted: 0, kept: [] };
+  let plan = [];
+  try { plan = await cleanMoved(projects, { api, account, local }); } catch (e) { console.warn("Moved copies not checked:", e); return done; }
+  for (const x of plan) {
+    done.kept.push(...x.kept);
+    try {
+      if (x.action === "delete") { await deleteProject(x.project.id); done.deleted++; done.cleared += x.cleared; }
+      else if (x.action === "put") { await saveProject(x.project); done.cleared += x.cleared; }
+    } catch { /* no browser store: left as it was */ }
+  }
+  if (done.cleared) console.info(`Moved copies cleared from this browser: ${done.cleared} site(s), ${done.deleted} project(s) emptied.`);
+  if (done.kept.length) console.info(`Moved copies kept in this browser until the account confirms them: ${done.kept.map((k) => `${k.name} (${k.why})`).join("; ")}`);
+  return done;
 }

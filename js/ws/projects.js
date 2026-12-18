@@ -10,7 +10,7 @@ import { el, note } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import { CHANNEL } from "../runnav.js";
 import { accountState, signedIn } from "./account.js";
-import { restoreAccount, syncAccount, baselineRestored, offerMove } from "./accountsync.js";
+import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies } from "./accountsync.js";
 
 // ---- projects kept in this browser (js/projectstore.js) ---------------------------------------------------------
 // The places and screens are saved as they change and put back on reload. Signed out, nothing leaves the browser. A
@@ -76,7 +76,9 @@ async function restoreFromAccount() {
     applyRestore(saved, { where: `from your account${more}` });
     baselineRestored();
   } else paintTree();
-  offerMove();
+  // The browser's copies of what was moved in leave once the account is read back (step 7), before the offer counts
+  // what's still here.
+  project.cleaned = cleanMovedCopies().catch(() => null).finally(() => offerMove());
 }
 function offerResume(saved) {
   const nSites = saved.places?.length || 0, nRuns = saved.runs?.length || 0;

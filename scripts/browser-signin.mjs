@@ -20,8 +20,15 @@
 //      browser" moves nothing (no request names its place) and isn't asked again after a reload; Settings → Account
 //      still lists it and asks again. A yes moves it: after a reload it opens from the account with its screen, the
 //      browser keeps it marked (not deleted), and a secured place in it, without its own yes, stays in this browser.
+//   2e. (accounts step 7, 18 Dec) The browser's moved copies leave only once read back: after the move's reload the moved
+//      project is gone from this browser, while a marked project holding a site the account doesn't have, and a site
+//      whose screen the account doesn't have, stays as it was.
 //   4. Sign out ends it, and the page reloads without the account's places; signed out, no request goes to /places.
-//      Desktop and phone screenshots of the dialog in /tmp.
+//   5. (accounts step 7) Sign in again and delete the account from Settings → Account: the dialog asks for the email,
+//      the delete signs the page out, D1 and R2 hold nothing of the account (but its log days and deletion row, waiting
+//      for the release's log store), a reload shows the signed-out page with nothing from the account, and what this
+//      browser kept for it (the box left unticked) is an ordinary project again.
+//      Desktop and phone screenshots of the dialogs in /tmp.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-signin.mjs [chrome path]
 import { chromium } from "playwright-core";
 import { readFile } from "node:fs/promises";
@@ -35,6 +42,7 @@ import { cite } from "./scripted-refs.mjs";
 import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
 import { handleLogs } from "../web/accounts/logs.mjs";
 import { handlePlaces } from "../web/accounts/places.mjs";
+import { handleAccount } from "../web/accounts/deleteaccount.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
@@ -64,7 +72,9 @@ async function auth(route) {
 
 // tobler-web's /logs, with tobler-api's Accounts entrypoint faked: what it was given is kept here.
 const apiLogs = [];
-const fakeApi = { log: async (a) => { apiLogs.push(a); return { status: 200, ok: true, day: new Date().toISOString().slice(0, 10) }; } };
+const fakeApi = { log: async (a) => { apiLogs.push(a); return { status: 200, ok: true, day: new Date().toISOString().slice(0, 10) }; },
+  // As the release's log store answers until it has forget() (accounts step 7: the deletion waits for it).
+  forgetLogs: async () => { throw new Error('The RPC receiver does not implement the method "forget".'); } };
 async function logs(route) {
   const r = route.request();
   const headers = new Headers(await r.allHeaders());
@@ -86,6 +96,24 @@ async function placesRoute(route) {
   const res = await handlePlaces(new Request(r.url(), { method: r.method(), headers, body }), { db, bucket });
   await route.fulfill({ status: res.status, headers: { "content-type": "application/json" }, body: Buffer.from(await res.arrayBuffer()) });
 }
+// tobler-web's /account on the same D1 and R2, with stored runs as another Map.
+const runObjects = new Map();
+const runsBucket = {
+  get: async (k) => (runObjects.has(k) ? { text: async () => runObjects.get(k) } : null), put: async (k, v) => { runObjects.set(k, String(v)); },
+  delete: async (k) => { for (const x of [].concat(k)) runObjects.delete(x); },
+  list: async ({ prefix = "" } = {}) => ({ objects: [...runObjects.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key, customMetadata: {} })), truncated: false }),
+};
+bucket.list = async ({ prefix = "" } = {}) => ({ objects: [...objects.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false });
+async function accountRoute(route) {
+  const r = route.request();
+  const headers = new Headers(await r.allHeaders());
+  const body = ["GET", "HEAD"].includes(r.method()) ? undefined : r.postDataBuffer();
+  const res = await handleAccount(new Request(r.url(), { method: r.method(), headers, body }), { db, places: bucket, runs: runsBucket, api: fakeApi });
+  const out = { "content-type": "application/json" };
+  const cookies = res.headers.getSetCookie();
+  if (cookies.length) out["set-cookie"] = cookies.join("\n");
+  await route.fulfill({ status: res.status, headers: out, body: Buffer.from(await res.arrayBuffer()) });
+}
 const accountPlaces = (uid) => sql.prepare(`SELECT p.id, p.name, p.version, p.body_key FROM places p JOIN tuples t ON t.object = 'place:' || p.id
   WHERE t.subject = ? AND p.deleted_at IS NULL ORDER BY p.created_at`).all(`user:${uid}`);
 const bodyOf = (row) => JSON.parse(objects.get(row.body_key));
@@ -97,6 +125,7 @@ async function files(route) {
   if (u.pathname.startsWith("/auth/")) return auth(route);
   if (u.pathname === "/logs") return logs(route);
   if (u.pathname === "/places" || u.pathname.startsWith("/places/")) return placesRoute(route);
+  if (u.pathname.startsWith("/account/")) return accountRoute(route);
   let p = decodeURIComponent(u.pathname); if (p.endsWith("/")) p += "index.html";
   try {
     let body = await readFile(ROOT + p);
@@ -128,6 +157,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
   const errors = [];
+  const consoleLines = [];
+  page.on("console", (m) => { if (/Moved copies/.test(m.text())) consoleLines.push(m.text()); });
   page.on("pageerror", (e) => errors.push(e.message + " @ " + (e.stack || "").split("\n").slice(1, 3).join(" ")));
   const sent = []; // every request leaving the page, with its body
   page.on("request", (r) => sent.push({ url: r.url(), method: r.method(), body: r.postData() || "" }));
@@ -197,7 +228,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.screenshot({ path: `/tmp/signin-${label}-verify.png` });
   check(await page.evaluate(() => getComputedStyle(document.body).fontFamily.includes("Public Sans") && !!document.querySelector("header.bar .brand")),
     `${label}: the link's page wears Tobler's own look (its stylesheet, font and brand bar)`);
-  check(sql.prepare("SELECT COUNT(*) AS c FROM login_tokens WHERE used_at IS NOT NULL").get().c === (label === "desktop" ? 0 : 1), `${label}: opening the link uses nothing`);
+  check(sql.prepare("SELECT COUNT(*) AS c FROM login_tokens WHERE email = ? AND used_at IS NOT NULL").get(`rob+${label}@example.com`).c === 0, `${label}: opening the link uses nothing`);
   // The button's POST is answered here; Playwright then follows the 303 over the real network, not through these routes,
   // so the check reads the 303 and the cookie, then opens the page itself.
   const [resp] = await Promise.all([page.waitForResponse((r) => r.url() === `${BASE}/auth/verify` && r.request().method() === "POST"), page.click("button")]);
@@ -310,6 +341,17 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.screenshot({ path: `/tmp/signin-${label}-move-again.png` });
   await page.locator(".move-offer").screenshot({ path: `/tmp/signin-${label}-move-again-card.png` }).catch(() => {});
   check(!securedBox && /secured service/.test(await page.locator(".move-offer").textContent()), `${label}: asked again from Settings, the secured place has its own yes, unticked`);
+  // 2e, set up: a project this account moved earlier, holding a site the account doesn't have and a copy of Area 2 with
+  // a screen the account doesn't have. Neither can be confirmed, so the cleanup must leave both.
+  const area2Id = accountPlaces(uid).find((r) => r.name === "Area 2").id;
+  const area2Body = bodyOf(accountPlaces(uid).find((r) => r.name === "Area 2"));
+  const ghostId = "00000000-0000-4000-8000-0000000000bb";
+  const unconfirmed = { id: "p-unconfirmed", name: "Unconfirmed", created_at: "2026-12-18T09:00:00Z", updated_at: "2026-12-18T09:00:00Z", counts: {},
+    places: [{ id: ghostId, name: "Never arrived", alias: "Area 9", feature: SITE, status: "accepted", edits: [], origin: { method: "drawn" }, moved_at: "2026-12-18T09:00:00Z", moved_to: "account" },
+      { id: area2Id, name: "Area 2", feature: area2Body.feature, status: "accepted", edits: [], origin: { method: "drawn" }, moved_at: "2026-12-18T09:00:00Z", moved_to: "account" }],
+    runs: [{ tobler_run: { place_id: area2Id, note: "a screen the account never got" } }],
+    moved: { at: "2026-12-18T09:00:00Z", account: `user:${uid}`, places: 2, stayed: [] } };
+  await page.evaluate((pr) => new Promise((ok) => { const q = indexedDB.open("tobler"); q.onsuccess = () => { q.result.transaction("projects", "readwrite").objectStore("projects").put(pr).onsuccess = () => ok(); }; }), unconfirmed);
   await Promise.all([page.waitForEvent("load", { timeout: 20000 }), page.click('[data-op="move-yes"]')]);
   await page.waitForFunction(() => window.__ws?.draw && [...window.__ws.places.values()].some((p) => p.name === "Area 1"), null, { timeout: 40000 });
   await page.waitForTimeout(1200);
@@ -318,9 +360,18 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const onPage = await page.evaluate(() => ({ names: [...window.__ws.places.values()].map((p) => p.name), runs: [...window.__ws.runs.values()].map((e) => e.record.tobler_run?.place_id) }));
   check(moved1 && JSON.stringify(movedBody.feature.geometry) === JSON.stringify(SITE.geometry) && movedBody.runs.length >= 1 && onPage.runs.includes(area1Id),
     `${label}: after the yes and a reload, the moved site opens from the account with its screen (${onPage.names.join(", ")}; ${movedBody?.runs?.length} screen kept)`);
-  const marked = (await projOf()).find((p) => p.id === browserProj.id);
-  check(marked && marked.moved?.at && marked.places.length === browserProj.places.length + 1 && marked.places.every((p) => p.moved_at),
-    `${label}: the browser keeps the project, marked as moved, nothing deleted (${marked?.places.length} places)`);
+  // 2e. The moved copy leaves this browser once the account is read back; what can't be confirmed stays.
+  const cleanStart = Date.now();
+  while (Date.now() - cleanStart < 20000 && (await projOf().catch(() => [])).some((p) => p.id === browserProj.id) && !consoleLines.length) await page.waitForTimeout(400);
+  await page.waitForTimeout(300);
+  const afterClean = await projOf();
+  const readBack = sent.filter((r) => r.method === "GET" && r.url.includes(`/places/${area1Id}`));
+  check(!afterClean.some((p) => p.id === browserProj.id) && readBack.some((r) => r.url.includes("/runs/")),
+    `${label}: once the account was read back (the site and its screen), the moved project is deleted from this browser (${afterClean.map((p) => p.id).join(", ")}${afterClean.some((p) => p.id === browserProj.id) ? `; left: ${JSON.stringify(afterClean.find((p) => p.id === browserProj.id).places.map((p) => [p.name, p.moved_at, p.moved_to]))} runs ${afterClean.find((p) => p.id === browserProj.id).runs.map((r) => r.tobler_run?.place_id?.slice(0, 6)).join(",")} account ${JSON.stringify(bodyOf(accountPlaces(uid).find((r) => r.id === area1Id)).runs)} console ${consoleLines.join(" | ")} after ${Date.now() - cleanStart} ms` : ""})`);
+  const still = afterClean.find((p) => p.id === "p-unconfirmed");
+  check(still && still.places.length === 2 && still.runs.length === 1 && still.moved && still.places.every((p) => p.moved_at),
+    `${label}: a moved site the account doesn't hold, and one whose screen it doesn't hold, stay in this browser as they were`);
+  check(((await projOf()).find((p) => p.id === "account-local")?.places || []).some((p) => p.name === "Org browser"), `${label}: account-local is untouched`);
   check(!accountPlaces(uid).some((r) => r.name === "Org browser") && onPage.names.includes("Org browser")
     && ((await projOf()).find((p) => p.id === "account-local")?.places || []).some((p) => p.name === "Org browser"),
     `${label}: the secured place without its yes stays in this browser (shown, not in the account)`);
@@ -371,6 +422,74 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const listed = await page.evaluate(() => [...document.querySelectorAll(".open-project")].map((b) => ({ text: b.textContent, disabled: b.disabled })));
   check(offerBack === 0 && listed.some((b) => /In your account since/.test(b.text) && b.disabled),
     `${label}: signed out, the moved project isn't offered back and is listed as in the account, not openable (${listed.map((b) => b.text).join(" | ") || "nothing listed"})`);
+  // 5. Sign in again and delete the account.
+  await openSettings();
+  await page.fill("#account-email", `rob+${label}@example.com`);
+  const before5 = outbox.length;
+  await page.click('[data-op="account-link"]');
+  await page.waitForFunction(() => /on its way/.test(document.getElementById("account-status").textContent), null, { timeout: 5000 });
+  const link5 = /https:\/\/\S+\/auth\/verify\?t=[A-Za-z0-9_-]{43}/.exec(outbox[before5].text)[0];
+  await page.goto(link5);
+  await Promise.all([page.waitForResponse((r) => r.url() === `${BASE}/auth/verify` && r.request().method() === "POST"), page.click("button")]);
+  await page.goto(BASE + "/");
+  await page.waitForFunction(() => window.__ws?.draw && [...window.__ws.places.values()].some((p) => p.name === "Area 2"), null, { timeout: 40000 });
+  await page.waitForTimeout(1200);
+  // A share link the account made, as tobler-web's /runs notes it when signed in.
+  runObjects.set("web/sharedbyrob", "code");
+  sql.prepare("INSERT INTO share_links (object, user_id, made_at) VALUES (?, ?, ?)").run("web/sharedbyrob", uid, new Date().toISOString());
+  // Another account's place and link, which must be untouched.
+  sql.prepare("INSERT OR IGNORE INTO users (id, email, created_at) VALUES ('u_other000000000000000001', 'other@example.com', '2026-12-18T00:00:00Z')").run();
+  sql.prepare("INSERT OR IGNORE INTO places (id, name, version, body_key, created_at, updated_at) VALUES ('pl_other00000000000000001', 'Other', 1, 'p/pl_other00000000000000001/v1-x.json', '2026-12-18T00:00:00Z', '2026-12-18T00:00:00Z')").run();
+  sql.prepare("INSERT OR IGNORE INTO tuples (object, relation, subject, created_at) VALUES ('place:pl_other00000000000000001', 'owner', 'user:u_other000000000000000001', '2026-12-18T00:00:00Z')").run();
+  objects.set("p/pl_other00000000000000001/v1-x.json", "{}");
+  runObjects.set("web/sharedbyother", "code");
+  sql.prepare("INSERT OR IGNORE INTO share_links (object, user_id, made_at) VALUES ('web/sharedbyother', 'u_other000000000000000001', '2026-12-18T00:00:00Z')").run();
+  await openSettings();
+  await page.click('[data-op="account-delete"]');
+  await page.waitForSelector("#account-delete[open]");
+  await page.waitForFunction(() => /1 share link/.test(document.querySelector("#account-delete .del-links").textContent), null, { timeout: 5000 }).catch(() => {});
+  const dlgText = await page.locator("#account-delete").textContent();
+  const goBtn = page.locator('[data-op="account-delete-go"]');
+  check(/can't be undone/.test(dlgText) && /3 sites/.test(dlgText) && /1 share link/.test(dlgText) && await goBtn.isDisabled()
+    && await page.locator("#account-delete .local-line").isVisible() && !(await page.locator('#account-delete input[name="clearLocal"]').isChecked()),
+    `${label}: the dialog says what goes (${(/Your [^.]*sites[^.]*\./.exec(dlgText) || [""])[0]}), shows the browser's own copy unticked, and waits for the email`);
+  await page.screenshot({ path: `/tmp/signin-${label}-delete.png` });
+  await page.fill("#account-delete-email", "someone@else.com");
+  check(await goBtn.isDisabled(), `${label}: another email doesn't enable the delete`);
+  await page.fill("#account-delete-email", `ROB+${label}@example.com`);
+  const delAt = sent.length;
+  await Promise.all([page.waitForEvent("load", { timeout: 20000 }), goBtn.click()]);
+  await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
+  await page.waitForTimeout(1500);
+  const me5 = await page.evaluate(() => fetch("/auth/me").then((r) => r.json()));
+  const cookie5 = (await ctx.cookies(BASE)).find((x) => x.name === COOKIE);
+  check(me5.signed_in === false && !cookie5, `${label}: deleting the account signs the page out and clears the cookie`);
+  // Nothing of the account in D1 or R2 but its log days and the deletion row (the logs wait for the release's store).
+  const tables = sql.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((r) => r.name);
+  const marks = [uid, `rob+${label}@example.com`, area1Id, area2Id, org?.id].filter(Boolean);
+  const leftRows = [];
+  for (const t of tables) for (const row of sql.prepare(`SELECT * FROM ${t}`).all()) if (marks.some((m) => JSON.stringify(row).includes(m))) leftRows.push(t);
+  const leftR2 = [...objects.keys()].filter((k) => marks.some((m) => k.includes(m))).concat(runObjects.has("web/sharedbyrob") ? ["web/sharedbyrob"] : []);
+  check(leftR2.length === 0 && leftRows.length && leftRows.every((t) => t === "log_days" || t === "account_deletions"),
+    `${label}: nothing of the account in R2, and in D1 only its log days and deletion row, waiting for the log store (${[...new Set(leftRows)].join(", ")}; R2 ${leftR2.length})`);
+  check(objects.has("p/pl_other00000000000000001/v1-x.json") && runObjects.has("web/sharedbyother") && sql.prepare("SELECT 1 FROM tuples WHERE object = 'place:pl_other00000000000000001'").get(),
+    `${label}: another account's place and link are untouched`);
+  const shown5 = await page.evaluate(() => ({ names: [...window.__ws.places.values()].map((p) => p.name), notes: [...document.querySelectorAll(".msg.note")].map((n) => n.textContent).join(" ") }));
+  check(!shown5.names.some((n) => ["Area 1", "Area 2", "Org site", "Org browser"].includes(n)) && /account was deleted/.test(shown5.notes)
+    && !sent.slice(delAt).some((r) => r.url.startsWith(`${BASE}/places`)),
+    `${label}: after the reload the page is signed out, with nothing from the account on it and one line saying so (${shown5.names.join(", ") || "no places"}; ${shown5.notes.slice(0, 160)})`);
+  await page.screenshot({ path: `/tmp/signin-${label}-deleted.png` });
+  const projs5 = await projOf();
+  const kept5 = projs5.find((p) => p.name === "Kept from your deleted account");
+  const unc5 = projs5.find((p) => p.id === "p-unconfirmed");
+  check(kept5 && kept5.places.some((p) => p.name === "Org browser") && !projs5.some((p) => p.id === "account-local")
+    && unc5 && !unc5.moved && unc5.places.every((p) => !p.moved_at) && projs5.every((p) => !p.offered?.[`user:${uid}`]),
+    `${label}: what this browser kept for the account is an ordinary project now, and the unconfirmed copy is unmarked (${projs5.map((p) => p.name).join(", ")})`);
+  await page.reload();
+  await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
+  await page.waitForTimeout(800);
+  const again5 = await page.evaluate(() => ({ names: [...window.__ws.places.values()].map((p) => p.name), note: [...document.querySelectorAll(".msg.note")].some((n) => /account was deleted/.test(n.textContent)) }));
+  check(!again5.names.length && !again5.note, `${label}: another reload: still signed out, nothing from the account, the line said once`);
   check(errors.length === 0, `${label}: no page errors (${errors.join(" | ") || "none"})`);
   await ctx.close();
 }

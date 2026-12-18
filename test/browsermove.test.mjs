@@ -5,9 +5,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { putPlace, getPlace, listPlaces, putRun } from "../web/accounts/places.mjs";
+import { putPlace, getPlace, listPlaces, putRun, getRun, runHashOf } from "../web/accounts/places.mjs";
 import { placeApi, createTracker } from "../js/accountplaces.js";
-import { pending, toAsk, summarise, moveProject, markOffered, LOCAL } from "../js/browsermove.js";
+import { pending, toAsk, summarise, moveProject, markOffered, cleanMoved, runHash, LOCAL } from "../js/browsermove.js";
 
 let n = 0;
 const test = async (name, fn) => { await fn(); n++; console.log(`ok ${name}`); };
@@ -36,6 +36,7 @@ function apiAs(subject) {
     let status = 200, body;
     if (parts.length === 2 && m === "GET") { body = await getPlace(S, subject, id); if (!body) { status = 404; body = { error: "no" }; } }
     else if (parts.length === 2 && m === "PUT") { const b = JSON.parse(opts.body); const o = await putPlace(S, subject, id, b); status = o.ok ? 200 : o.status; body = o; }
+    else if (parts.length === 4 && sub === "runs" && m === "GET") { const t = await getRun(S, subject, id, hash); if (t == null) { status = 404; body = {}; } else body = JSON.parse(t); }
     else if (parts.length === 3 && sub === "runs") { const o = await putRun(S, subject, id, opts.body); status = o.ok ? 200 : o.status; body = o; }
     else { status = 404; body = {}; }
     return { status, json: async () => body };
@@ -136,6 +137,46 @@ await test("a place id the account already has: same site means a move cut short
   assert.deepEqual(out2.stayed.map((s) => s.name), ["Mine"]);
   assert.equal((await getPlace(S, ANA, anas.id)).body.name, "Ana's", "the other account's place is untouched");
   assert.equal((await listPlaces(db, ROB)).some((r) => r.id === anas.id), false);
+});
+
+await test("step 7: a moved copy leaves the browser only once the account holds the place and every screen", async () => {
+  const api = apiAs(ROB);
+  const sq = (x) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[x, 55], [x + 0.01, 55], [x + 0.01, 55.01], [x, 55.01], [x, 55]]] } });
+  const mk = (id, name, x) => ({ id, name, feature: sq(x), status: "accepted", origin: { method: "drawn" } });
+  const ids = ["10000000-0000-4000-8000-000000000001", "10000000-0000-4000-8000-000000000002", "10000000-0000-4000-8000-000000000003"];
+  const runA = { tobler_run: { place_id: ids[0], n: 1 } }, runB = { tobler_run: { place_id: ids[1], n: 1 } };
+  const pr = { id: "p-clean", name: "Clean", places: [mk(ids[0], "A", -3), mk(ids[1], "B", -3.1), mk(ids[2], "C", -3.2)], runs: [runA, runB], counts: {} };
+  // The page's fingerprint is the server's.
+  assert.equal(await runHash(runA), await runHashOf(JSON.stringify(runA)));
+  const moved = await moveProject({ ...pr, places: pr.places.slice(0, 2) }, { api, tracker: createTracker(), now: "2026-12-18T11:00:00Z", account: ROB });
+  // C wasn't moved (it was added later); B's screen goes missing from the account (as a restore cut short might do).
+  const marked = { ...moved.project, places: [...moved.project.places, mk(ids[2], "C", -3.2)], runs: [runA, runB] };
+  const b = await getPlace(S, ROB, ids[1]);
+  assert.ok((await putPlace(S, ROB, ids[1], { version: b.version, body: { ...b.body, runs: [] } })).ok);
+  let plan = await cleanMoved([marked], { api, account: ROB });
+  assert.equal(plan[0].action, "put");
+  assert.deepEqual(plan[0].project.places.map((p) => p.name), ["B", "C"], "A goes; B (a screen not in the account) and C (not moved) stay");
+  assert.deepEqual(plan[0].project.runs, [runB]);
+  assert.deepEqual(plan[0].kept, [{ name: "B", why: "a screen isn't in the account" }]);
+  assert.ok(plan[0].project.moved || plan[0].project.partly_moved, "B is still marked, so the project stays marked");
+  // Another account can't clear it, and nothing is read for it.
+  assert.deepEqual(await cleanMoved([marked], { api: apiAs(ANA), account: ANA }), []);
+  // Once B's screen is back, B goes too; C is left as an ordinary project.
+  const b2 = await getPlace(S, ROB, ids[1]);
+  assert.ok((await putPlace(S, ROB, ids[1], { version: b2.version, body: { ...b2.body, runs: [await runHash(runB)] } })).ok);
+  plan = await cleanMoved([plan[0].project], { api, account: ROB });
+  assert.equal(plan[0].action, "put");
+  assert.deepEqual(plan[0].project.places.map((p) => p.name), ["C"]);
+  assert.ok(!plan[0].project.moved && !plan[0].project.partly_moved, "nothing marked is left: an ordinary project again");
+  // A project whose every place is confirmed is deleted; a place the account doesn't hold stays.
+  const whole = { ...marked, places: marked.places.slice(0, 1), runs: [runA] };
+  assert.equal((await cleanMoved([whole], { api, account: ROB }))[0].action, "delete");
+  const ghost = { ...whole, places: [{ ...mk("10000000-0000-4000-8000-0000000000ff", "Ghost", -4), moved_at: "x", moved_to: "account" }], runs: [] };
+  assert.equal((await cleanMoved([ghost], { api, account: ROB }))[0].action, "keep");
+  // Moved to this browser's signed-in store: goes only when LOCAL has an identical copy.
+  const toLocal = { ...whole, places: [{ ...mk(ids[2], "C", -3.2), moved_at: "x", moved_to: "browser" }], runs: [] };
+  assert.equal((await cleanMoved([toLocal], { api, account: ROB, local: { places: [] } }))[0].action, "keep");
+  assert.equal((await cleanMoved([toLocal], { api, account: ROB, local: { id: LOCAL, places: [mk(ids[2], "C", -3.2)], runs: [] } }))[0].action, "delete");
 });
 
 console.log(`${n} tests passed`);

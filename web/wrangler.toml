@@ -13,8 +13,8 @@ routes = [{ pattern = "asktobler.com/*", zone_name = "asktobler.com" }]
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-# Only /hosted/*, /runs, /auth/* (sign-in, 17 Dec), /logs (session logs where accounts are open, 17 Dec) and /places (accounts' places, 18 Dec) run the Worker; every other path is a static file (free, no Worker request counted).
-run_worker_first = ["/hosted/*", "/runs", "/runs/*", "/auth/*", "/logs", "/places", "/places/*"]
+# Only /hosted/*, /runs, /auth/* (sign-in, 17 Dec), /logs (session logs where accounts are open, 17 Dec), /places (accounts' places, 18 Dec) and /account/* (deleting an account, 18 Dec) run the Worker; every other path is a static file (free, no Worker request counted).
+run_worker_first = ["/hosted/*", "/runs", "/runs/*", "/auth/*", "/logs", "/places", "/places/*", "/account/*"]
 # /report serves report.html, as GitHub Pages and asktobler.com do today.
 html_handling = "auto-trailing-slash"
 # A path with no file gets 404.html with a 404 status (fault 31, 8 Dec); GitHub Pages does the same by itself.
@@ -104,3 +104,9 @@ entrypoint = "Accounts"
 [[env.beta.r2_buckets]]
 binding = "PLACES"
 bucket_name = "tobler-places"
+
+# Once a day, 03:41 UTC (accounts step 7, 18 Dec): finish any account deletion that stopped part-way, or that waits for
+# the release's log store to forget (web/accounts/deleteaccount.mjs finishPending). Free; the preview only. Applied by
+# `wrangler triggers deploy` in scripts/staged-deploy.sh.
+[env.beta.triggers]
+crons = ["41 3 * * *"]

@@ -211,7 +211,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "5606b0c88dba",
+        "CLAUDE.md": "d82022ac749b",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -234,7 +234,7 @@
       "sources": {
         "js/run/": "539c22cbb8a3",
         "js/workflows/": "ba82b84099f7",
-        "js/ws/": "dd4a2cf827ea",
+        "js/ws/": "d80c5c0707ee",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
         "scripts/browser-*.mjs": "a30eeecd7052",

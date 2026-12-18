@@ -4,6 +4,62 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 18 Dec 2026 (~12:00): accounts, step 7: deleting an account; the browser's moved copies deleted once read back (Rob's yes, 11:02)
+
+- **The browser's moved copies** (Rob, 10:28): on every signed-in load, after the account's places open,
+  `cleanMovedCopies` (`js/ws/accountsync.js`) runs `cleanMoved` (`js/browsermove.js`) over the projects this account
+  moved. A moved place, and its screens, leave the marked copy only when the account answers for the place and lists
+  every screen's fingerprint (the page works it out as the server does: SHA-256 of the record's text, first 16 bytes)
+  and each record loads. Moved "to the browser" (secured, no yes) and secured screens leave only when `account-local`
+  holds an identical copy. Not moved, or not confirmed: stays. A project with nothing left is deleted; one whose
+  marked places have all gone is an ordinary project again (openable signed out, offered in from Settings). Quiet:
+  nothing is said on the page; the console says what was kept and why. Signed out it never runs.
+- **Fixed first (step 5's found fault):** `syncOnce` now starts each place's screen list from what the account already
+  lists and only adds, so a restore that stopped part-way can't drop a screen from the account. The page has no way to
+  remove a screen, so nothing is lost by only adding. Mattered now because the browser copy may be gone.
+- **Deleting an account:** Settings → Account → Delete my account… opens a dialog that says what goes (counts from
+  `GET /account/summary`), what can't be traced (web links before today), that logs follow within days, and asks for
+  the email typed. Immediate (Rob's yes): no grace period, no emailed confirmation. `POST /account/delete`
+  (`web/accounts/deleteaccount.mjs`, same origin, session) clears the cookie.
+- **A job that picks up where it stopped:** `account_deletions` (D1; the random id, the keys' names, the logs' state;
+  no email) is written first, then the user is marked deleted (`can()`, `whichKey` and sign-in refuse it at once) and
+  its sessions end. Each step is safe twice. One request spends up to 600 storage calls; the rest, and anything that
+  failed, is finished by tobler-web-beta's new daily cron (03:41 UTC, `finishPending`; free).
+- **What goes:** every R2 object under each owned place's `p/<id>/` (bodies, bodies left behind, run records;
+  soft-deleted places too), then the row, then its tuples (a place with no row is nothing to `can()`, so a stop
+  between leaves nothing reachable). A place another account also owns: only this account's tuple (none today). Its
+  viewer or editor tuples on others' places. Share links in the new `share_links` table, unless another account noted
+  the same link (a run's link is its own hash). Older links its MCP keys made, found by listing `mcp/` in tobler-runs
+  for the key's name in R2's metadata (only names no other key has). Each key's old desk and `desk_copies` row; the
+  key row becomes a revoked marker (hash only, no account, no name), because `mcp/keys.json` still answers for a key D1
+  doesn't know. Sessions, sign-in tokens for its email, the `users` row (the email can sign up again as a new account).
+- **Share links noted from now on:** tobler-web's `POST /runs` signed in, and tobler-mcp's stored runs and map pictures
+  for a key on an account, insert into `share_links`. A failure there never stops the link. **Web links made before
+  today, or signed out, can't be traced** to anyone: they expire 90 days after they were made; the dialog says so.
+- **Session logs wait for the next release.** The release's log store (v2) has no `forget()`, so `forgetAccountLogs`
+  fails there; the deletion records `logs = 'waiting'` and keeps only the account's `log_days` rows and its deletion
+  row (the random id). The daily run tries again; after the release it deletes the entries (they carry the id in their
+  body) and those last rows.
+- **Left on purpose:** MCP's day ledgers (Durable Objects, not D1 or R2) keep their counts under `user:<id>`, a random
+  id that names no one once the account is gone. A key's MCP answer is now "This Tobler key doesn't work: it isn't
+  known, has been turned off, or its account was deleted".
+- **The browser afterwards:** this account's "asked about" marks come off every project; a copy it moved but never
+  confirmed is unmarked (an ordinary project again); `account-local` becomes "Kept from your deleted account", an
+  ordinary project, unless the person ticked the box (unticked by default, Rob's yes). The page reloads signed out and
+  says once that the account was deleted.
+- **Judgement calls:** the danger button is a dark red in the dialog only (not the map, where red is the site's).
+  Places the account views but doesn't own lose only its tuple; places others view lose the viewer when the owner
+  deletes (the sharing step must warn an owner first). Older MCP links are matched by key name only when the name is
+  unique among keys.
+- **Tested:** `test/accountdelete.test.mjs` (4: nothing of the user left in D1 or R2 but log days and the deletion row
+  while logs wait, then nothing at all; another account's places, links, key, session and logs untouched; a stopped
+  deletion carried on and run twice; the email signs up again as a new account; `/account` same-origin, signed in,
+  typed email, cookie cleared), `test/browsermove.test.mjs` (+1, the cleanup's rules), `scripts/browser-signin.mjs`
+  96 of 96 on desktop and phone (the moved copy deleted only after read-back, an unconfirmed site and a site missing a
+  screen kept, `account-local` untouched; the delete dialog, sign-out, nothing left, a reload signed out with nothing
+  from the account, the browser's own copy kept as an ordinary project), `browser-outofdate`, `browser-fixtures`,
+  `npm test` 127 of 127, `web/` tests, the web Worker's dry run. Live: below once deployed.
+
 ## 18 Dec 2026 (~09:00): accounts, step 6: the browser's projects offered into the account (Rob's go, 08:09)
 
 - **When:** on a signed-in load, after the account's places open, one card lists the browser projects this account

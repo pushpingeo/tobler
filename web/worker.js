@@ -16,15 +16,19 @@
 // And /places (accounts step 5, 18 Dec): a signed-in account's places and full run records, D1's index and R2's
 // tobler-places (web/accounts/places.mjs). Signed out, it answers 401 and the page never calls it.
 //
+// And /account/* (accounts step 7, 18 Dec): the dialog's summary and deleting the account (web/accounts/deleteaccount.mjs),
+// with a daily run that finishes any deletion left part-way.
+//
 // And /runs (B5, 5 Dec): stored runs in R2 (`tobler-runs`, every object deleted after 90 days by the bucket's rule).
 // POST /runs takes a run's share code (what a long link carries after #), checks it decodes to a run with nothing
 // secured in it, and stores it under an id from its own hash; GET /runs/<id> gives the code back. Writes are limited
 // per visitor (Cloudflare's rate-limiting binding, never KV). It takes nothing else, so it can't be used as a file store.
 
 import { checkCode, runIdOf, RUN_ID, MAX_CODE } from "../js/storedruns.js";
-import { handleAuth, fromD1 } from "./accounts/auth.mjs";
+import { handleAuth, fromD1, sessionUser } from "./accounts/auth.mjs";
 import { handleLogs } from "./accounts/logs.mjs";
 import { handlePlaces } from "./accounts/places.mjs";
+import { handleAccount, finishPending } from "./accounts/deleteaccount.mjs";
 
 const UPSTREAM = "https://data.asktobler.com/";
 const FOLDERS = /^(osm|voice|files)\/[A-Za-z0-9._\-/]+$/;
@@ -118,6 +122,8 @@ export async function runs(request, env) {
     try { await checkCode(code); } catch (e) { return json({ error: `Not stored: ${e.message}.` }, 400); }
     const id = await runIdOf(code);
     await env.RUNS.put(`web/${id}`, code, { httpMetadata: { contentType: "text/plain; charset=utf-8" }, customMetadata: { stored: new Date().toISOString() } });
+    // Signed in, the link is noted against the account, so deleting the account removes it (accounts step 7).
+    await noteShareLink(request, env, `web/${id}`);
     return json({ id, kept_days: 90 });
   }
   const id = url.pathname.slice("/runs/".length);
@@ -132,6 +138,17 @@ export async function runs(request, env) {
     "cross-origin-resource-policy": "same-origin", "x-robots-tag": "noindex, nofollow" } });
 }
 
+// Which account made a share link (accounts step 7, 18 Dec): D1's share_links, where accounts are open and someone is
+// signed in. Signed out, nothing is noted (the link stays ownerless, as before). A failure here never stops the link.
+async function noteShareLink(request, env, object) {
+  if (!env.ACCOUNTS) return;
+  try {
+    const db = fromD1(env.ACCOUNTS);
+    const user = await sessionUser(db, request);
+    if (user) await db.run("INSERT OR IGNORE INTO share_links (object, user_id, made_at) VALUES (?, ?, ?)", object, user.id, new Date().toISOString());
+  } catch (e) { console.log(`share link not noted: ${e.message}`); }
+}
+
 // Sign-in (accounts step 3, 17 Dec; web/accounts/auth.mjs). Only where the ACCOUNTS database is bound (the preview,
 // tobler-web-beta); elsewhere /auth/me says accounts aren't available and the page hides sign-in.
 export const authDeps = (env) => ({
@@ -140,11 +157,21 @@ export const authDeps = (env) => ({
   ...(env.MAIL_FROM ? { from: env.MAIL_FROM } : {}),
 });
 
+// Deleting an account (accounts step 7, 18 Dec; web/accounts/deleteaccount.mjs). The preview only, like ACCOUNTS.
+export const accountDeps = (env) => ({ db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, places: env.PLACES || null, runs: env.RUNS || null, api: env.API || null, now: Date.now() });
+
 export default {
+  // Once a day (the preview's cron, web/wrangler.toml): finish any account deletion that stopped part-way or is
+  // waiting for the release's log store to be able to forget.
+  async scheduled(event, env, ctx) {
+    if (!env.ACCOUNTS) return;
+    ctx.waitUntil(finishPending(accountDeps(env)).then((out) => { for (const x of out) console.log(`account deletion ${x.user_id.slice(0, 6)}…: ${x.finished ? "finished" : "not finished"}, logs ${x.logs}${x.error ? `, ${x.error}` : ""}`); }));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/auth/")) return handleAuth(request, authDeps(env));
     if (url.pathname === "/places" || url.pathname.startsWith("/places/")) return handlePlaces(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, bucket: env.PLACES || null });
+    if (url.pathname.startsWith("/account/")) return handleAccount(request, accountDeps(env));
     if (url.pathname === "/logs") return handleLogs(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, api: env.API || null });
     if (url.pathname.startsWith("/hosted/")) return hosted(request, fetch, env);
     if (url.pathname === "/runs" || url.pathname.startsWith("/runs/")) return runs(request, env);

@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=30e4d830">
+<link rel="stylesheet" href="css/workspace.css?v=7b1349ed">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -27,7 +27,7 @@
   "./js/basemaplabels.js": "./js/basemaplabels.js?v=582d4096",
   "./js/boundaries.js": "./js/boundaries.js?v=8fb96381",
   "./js/bringin.js": "./js/bringin.js?v=5cb822c2",
-  "./js/browsermove.js": "./js/browsermove.js?v=03f8eaab",
+  "./js/browsermove.js": "./js/browsermove.js?v=f802fddf",
   "./js/checks.js": "./js/checks.js?v=d7987c2a",
   "./js/claude.js": "./js/claude.js?v=1740d084",
   "./js/collect.js": "./js/collect.js?v=b954b5ee",
@@ -88,7 +88,7 @@
   "./js/placetools.js": "./js/placetools.js?v=e234cda0",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
   "./js/presentation.js": "./js/presentation.js?v=7cb1eeb5",
-  "./js/projectstore.js": "./js/projectstore.js?v=a722e99d",
+  "./js/projectstore.js": "./js/projectstore.js?v=784dec80",
   "./js/publisherread.js": "./js/publisherread.js?v=7537ef34",
   "./js/query.js": "./js/query.js?v=02be0e10",
   "./js/reach.js": "./js/reach.js?v=0b972936",
@@ -134,9 +134,10 @@
   "./js/workflows/index.js": "./js/workflows/index.js?v=fc7011c3",
   "./js/workflows/screen.js": "./js/workflows/screen.js?v=b68a6636",
   "./js/workflows/study.js": "./js/workflows/study.js?v=17fcec55",
-  "./js/workspace.js": "./js/workspace.js?v=54e41ede",
+  "./js/workspace.js": "./js/workspace.js?v=432f3e21",
   "./js/ws/account.js": "./js/ws/account.js?v=8f586436",
-  "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=c41eb065",
+  "./js/ws/accountdelete.js": "./js/ws/accountdelete.js?v=aec6fb2f",
+  "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=374da280",
   "./js/ws/cards.js": "./js/ws/cards.js?v=48b978be",
   "./js/ws/chat.js": "./js/ws/chat.js?v=ae43b809",
   "./js/ws/docreader.js": "./js/ws/docreader.js?v=5df76735",
@@ -146,7 +147,7 @@
   "./js/ws/map.js": "./js/ws/map.js?v=bf556b73",
   "./js/ws/places.js": "./js/ws/places.js?v=905b2109",
   "./js/ws/progress.js": "./js/ws/progress.js?v=360f94dc",
-  "./js/ws/projects.js": "./js/ws/projects.js?v=fbfd5e5b",
+  "./js/ws/projects.js": "./js/ws/projects.js?v=fc44c7e5",
   "./js/ws/runcard.js": "./js/ws/runcard.js?v=8627ea30",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=de6a5edb",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=8fa35f75",
@@ -332,8 +333,9 @@
       <div class="signed-in" hidden>
         <div class="account-in"><span class="who-line">Signed in as <b class="who"></b></span><button type="button" data-op="account-signout">Sign out</button></div>
         <div class="account-in move-line" hidden><span class="move-count"></span><button type="button" data-op="account-move">Move them in…</button></div>
+        <div class="account-in delete-line"><button type="button" data-op="account-delete" class="quiet-danger">Delete my account…</button></div>
       </div>
-      <p class="hint-line" id="account-status">Signing in is being tried out here. Signed in, the sites you make and their screens are kept in your account, with the sites made through Claude or ChatGPT on a key of yours. Signed out, they stay in this browser. Signing in offers, once, to move the sites already in this browser into your account; you can do it later from here. Files are never kept, only the sites made from them.</p>
+      <p class="hint-line" id="account-status">Signing in is being tried out here. Signed in, the sites you make and their screens are kept in your account, with the sites made through Claude or ChatGPT on a key of yours. Signed out, they stay in this browser. Signing in offers, once, to move the sites already in this browser into your account; you can do it later from here. Files are never kept, only the sites made from them. Deleting your account deletes what it keeps.</p>
     </fieldset>
     <fieldset>
       <legend>Industry</legend>
@@ -384,7 +386,7 @@
     </fieldset>
     <fieldset>
       <legend>Helping improve Tobler</legend>
-      <label class="switch"><input type="checkbox" name="shareSessions"> <span><b>Share my sessions</b>Saves what you type, what the analyst did and the outlines of your sites as you made them, so we can see what people ask and where it goes wrong. Kept for 90 days. Never a file's contents, a document's text or your own API key. If you're signed in, they're tied to your account.</span></label>
+      <label class="switch"><input type="checkbox" name="shareSessions"> <span><b>Share my sessions</b>Saves what you type, what the analyst did and the outlines of your sites as you made them, so we can see what people ask and where it goes wrong. Kept for 90 days. Never a file's contents, a document's text or your own API key. If you're signed in, they're tied to your account and deleted with it.</span></label>
     </fieldset>
     </details>
     <fieldset>
@@ -393,6 +395,25 @@
       <p class="about" id="release-line"></p>
     </fieldset>
     <p class="foot">Settings are saved in this browser only.</p>
+  </form>
+</dialog>
+
+<dialog class="settings account-delete" id="account-delete" aria-labelledby="account-delete-title">
+  <form method="dialog">
+    <header><h2 id="account-delete-title">Delete your account</h2><button class="close" value="close" title="Close" aria-label="Close">×</button></header>
+    <p class="what-goes">This deletes your account straight away. It can't be undone.</p>
+    <ul class="del-list">
+      <li class="del-counts">Your sites and their screens, kept in your account.</li>
+      <li>Your keys for Claude and ChatGPT: they stop working at once.</li>
+      <li class="del-links">The share links you made while signed in.</li>
+      <li>Your session logs, within days: the store that holds them can delete them from Tobler's next release.</li>
+    </ul>
+    <p class="hint-line">Share links made before 18 December, or while signed out, can't be traced to you; they expire 90 days after they were made. Anyone you sent a link to loses it.</p>
+    <label class="switch local-line" hidden><input type="checkbox" name="clearLocal"> <span><b>Also remove what this browser kept for you</b><span class="local-count"></span></span></label>
+    <label for="account-delete-email" class="confirm-label">Type your email address to confirm</label>
+    <input id="account-delete-email" name="confirmEmail" type="email" autocomplete="off" spellcheck="false">
+    <p class="hint-line" id="account-delete-status" role="status"></p>
+    <div class="del-buttons"><button value="close" class="chip">Keep my account</button><button type="button" data-op="account-delete-go" class="chip danger" disabled>Delete my account</button></div>
   </form>
 </dialog>
 
@@ -540,6 +561,6 @@
   </article>
 </template>
 
-<script type="module" src="js/workspace.js?v=54e41ede"></script>
+<script type="module" src="js/workspace.js?v=432f3e21"></script>
 </body>
 </html>

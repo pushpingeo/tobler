@@ -73,7 +73,9 @@ export default {
     const k = keyFrom(request);
     if (!k && url.pathname !== "/mcp" && !url.pathname.startsWith("/k/")) return json({ error: "not found" }, 404);
     const key = await findKey(env, k?.key);
-    if (!key) return json({ error: "A Tobler key is needed. Ask Rob for one." }, 401, { "www-authenticate": "Bearer" });
+    // A key that's unknown, turned off, or whose account was deleted (accounts step 7) is refused the same way: D1 keeps a
+    // deleted account's keys only as revoked markers, so the file fallback can't bring one back.
+    if (!key) return json({ error: k?.key ? "This Tobler key doesn't work: it isn't known, has been turned off, or its account was deleted. Ask Rob for a new one." : "A Tobler key is needed. Ask Rob for one." }, 401, { "www-authenticate": "Bearer" });
     if (request.method === "GET") return new Response("Server-sent events are not used by this server.", { status: 405 });
     if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
     let body;
@@ -121,6 +123,13 @@ export class Desk extends DurableObject {
       if (key.account && db) await db.run("INSERT OR IGNORE INTO log_days (user_id, day) VALUES (?, ?)", key.account, e.at.slice(0, 10));
       return env.LOGS.get(env.LOGS.idFromName(`logs:${e.at.slice(0, 10)}`)).add(e, +env.LOG_RETENTION_DAYS || 90);
     } : null;
+    // A link a key on an account makes is noted against the account (accounts step 7, 18 Dec), so deleting the account
+    // removes it. A failure here never stops the link.
+    const noteLink = async (object) => {
+      if (!key.account || !db) return;
+      try { await db.run("INSERT OR IGNORE INTO share_links (object, user_id, made_at) VALUES (?, ?, ?)", object, key.account, new Date().toISOString()); }
+      catch (e) { console.log(`share link not noted: ${e.message}`); }
+    };
     const oldDesk = {
       get: async () => { const o = await env.RUNS.get(deskKey); return o ? o.json() : null; },
       put: (d) => env.RUNS.put(deskKey, JSON.stringify(d), { httpMetadata: { contentType: "application/json" }, customMetadata: { key: key.id } }),
@@ -152,11 +161,11 @@ export class Desk extends DurableObject {
       },
       ledger: { spent: () => ledger.spent(), screens: () => ledger.screens(), add: (usd) => ledger.add(usd) },
       runs: {
-        put: (id, code, meta) => env.RUNS.put(`mcp/${id}`, code, { httpMetadata: { contentType: "text/plain; charset=utf-8" }, customMetadata: meta }),
+        put: async (id, code, meta) => { await env.RUNS.put(`mcp/${id}`, code, { httpMetadata: { contentType: "text/plain; charset=utf-8" }, customMetadata: meta }); await noteLink(`mcp/${id}`); },
         get: async (id) => { const o = (await env.RUNS.get(`mcp/${id}`)) || (await env.RUNS.get(`web/${id}`)); return o ? (await o.text()).trim() : null; },
       },
       runIdOf, checkCode, mcpBase, mapOffered,
-      pictures: { put: (id, bytes, meta) => env.RUNS.put(`mcp/img/${id}.png`, bytes, { httpMetadata: { contentType: "image/png" }, customMetadata: meta }) },
+      pictures: { put: async (id, bytes, meta) => { await env.RUNS.put(`mcp/img/${id}.png`, bytes, { httpMetadata: { contentType: "image/png" }, customMetadata: meta }); await noteLink(`mcp/img/${id}.png`); } },
       // Feedback goes into tobler-api's session logs (its LogStore, one object per day), so the digest reads it.
       feedback: toLogs,
       // Every call, written after its reply is made (waitUntil), so a slow or failed write never holds the reply.
