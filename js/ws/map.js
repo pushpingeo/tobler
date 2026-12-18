@@ -870,7 +870,7 @@ export function setFocus(ids, owner = null) {
 // Outline a set of findings on the map (a check's, or a key row's) and fit to them with the site. A wide area the
 // site merely lies within (a zone round it, a sea) is left out of the fit, so the map doesn't zoom out to it.
 export function showFeatureSet(record, idsOrFids, { fit = true, ids = false } = {}) {
-  if (record && W.shownRun !== record.tobler_run.id) showRunOnMap(record, { fit: false });
+  if (record) chooseRun(record, { fit: false });
   const keys = ids ? idsOrFids : idsOrFids.map((fid) => `${record.tobler_run.id}:${fid}`);
   const feats = keys.map((k) => findings.get(k)).filter(Boolean);
   setHl(feats);
@@ -882,7 +882,7 @@ export function showFeatureSet(record, idsOrFids, { fit = true, ids = false } = 
 // One feature: fly to it, outline it and open its popup. On a phone the sheet lowers so the map shows.
 function flyToFinding(id, record) {
   if (!id) return;
-  if (record && W.shownRun !== record.tobler_run.id) showRunOnMap(record, { fit: false });
+  if (record) chooseRun(record, { fit: false });
   const f = findings.get(id);
   if (!f) return;
   if (innerWidth <= 720) setSheet(false);
@@ -911,6 +911,14 @@ export function initKey() {
 }
 
 // Put a run's evidence on the map (replacing other findings), up to the card's slider.
+// A screen chosen by the person (its card, its report, a finding in it): on the map if it isn't already, and its site
+// in focus either way, so the tabs show it (js/tabrules.js runForTabs).
+export function chooseRun(record, opts = {}) {
+  if (W.shownRun !== record.tobler_run.id) return showRunOnMap(record, opts);
+  const p = record.tobler_run.place_id != null ? places.get(record.tobler_run.place_id) : null;
+  if (p && W.focusName !== p.name) focusPlace(p, { scroll: false });
+  else paintTabs();
+}
 // keepFocus: put on the map without moving the site in focus (a run landing, a project restored, a layer brought in):
 // only a person choosing a screen moves it.
 export function showRunOnMap(record, { fit = true, instant = false, staged = false, keepFocus = false } = {}) {

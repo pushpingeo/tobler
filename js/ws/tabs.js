@@ -20,7 +20,7 @@ import { sameRun } from "../runsource.js";
 import { outOfDateText } from "../outofdate.js";
 import * as U from "../units.js";
 import { setSheet } from "./sheet.js";
-import { showRunOnMap } from "./map.js";
+import { showRunOnMap, chooseRun } from "./map.js";
 import { el, note } from "./chat.js";
 
 const phone = () => innerWidth <= 720;
@@ -179,7 +179,7 @@ function choose(id) {
 
 /** Open a tab, optionally on a run (the run card's Report button). */
 export async function openTab(id, runId = null) {
-  if (runId && runId !== W.shownRun && runs.has(runId)) showRunOnMap(runs.get(runId).record);
+  if (runId && runs.has(runId)) chooseRun(runs.get(runId).record);
   choose(id);
 }
 

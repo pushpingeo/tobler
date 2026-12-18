@@ -28,7 +28,7 @@ import { copyRunLink } from "../copylink.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js";
 import { buildTree } from "../sitetree.js";
 import { W, $, places, runs } from "./state.js";
-import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, paintMask, highlight, fitTo, showHighlight } from "./map.js";
+import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, chooseRun, paintMask, highlight, fitTo, showHighlight } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
 import { project, saveSoon, newProject, openProject } from "./projects.js";
 import { host, screenSkill } from "./host.js";
@@ -176,7 +176,7 @@ export function showRun(record, { interim = false } = {}) {
     paintReach(entry);
     // The slider always works on the map: a run that isn't the one shown is put there first (the scope buttons did).
     if (W.shownRun !== r.id) showRunOnMap(record, { fit: false });
-    else { W.findingLimit = km; drawFindings(); paintMask(); }
+    else { W.findingLimit = km; drawFindings(); paintMask(); chooseRun(record); }
   };
   slider.addEventListener("input", () => setKm(steps[+slider.value] ?? 0));
   // Screened inside the area only: say so. Otherwise the slider's first stop is the site itself (was two scope buttons).
@@ -435,7 +435,7 @@ export function paintRun(entry) {
     body.append(ev);
     if (!f.evidence.length) body.append(el("p", "No evidence items given.", "note"));
     d.append(s, body);
-    d.addEventListener("toggle", () => { if (d.open) { if (W.shownRun !== r.id) showRunOnMap(record, { fit: false }); highlight(record, f.fids); } });
+    d.addEventListener("toggle", () => { if (d.open) { chooseRun(record, { fit: false }); highlight(record, f.fids); } });
     li.append(d);
     return li;
   }));
@@ -592,7 +592,7 @@ function paintBudget(entry) {
     d.append(head, x.body);
     d.addEventListener("toggle", () => {
       if (!d.open) return;
-      if (W.shownRun !== r.id) showRunOnMap(record, { fit: false });
+      chooseRun(record, { fit: false });
       const g = x.shape;
       showHighlight(g ? [g] : []);
       if (g && !phone) fitTo(turf.featureCollection([g, record.features.find((f) => f.properties.role === "site")]), { maxZoom: 16 });

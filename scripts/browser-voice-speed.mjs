@@ -108,7 +108,8 @@ const desk = await context();
   const r = await page.evaluate(() => window.__voicePrefetch);
   const inCache = await page.evaluate(() => caches.open("tobler-voice").then((c) => c.keys()).then((k) => k.map((x) => x.url.split("/").slice(-2).join("/"))));
   check(r.fetched && modelFetches() === before + 1 && inCache.some((x) => /model_quantized/.test(x)) && inCache.length >= 4, `workspace: the voice model was fetched ahead and kept (${JSON.stringify(r)}; cache: ${inCache.join(", ")})`);
-  check(!(await page.evaluate(() => crossOriginIsolated)), "workspace: the workspace itself isn't isolated (nothing changes there)");
+  // Since 18 Dec the workspace is isolated too (COEP credentialless, web/_headers), so the Briefing tab's voice gets threads.
+  check(await page.evaluate(() => crossOriginIsolated), "workspace: the workspace is cross-origin isolated (credentialless), so the briefing in its tab can use threads");
   await page.goto(`${SITEURL}/index.html?prefetchAfter=500`);
   await page.waitForFunction(() => window.__voicePrefetch?.state === "done", null, { timeout: 60000 });
   const r2 = await page.evaluate(() => window.__voicePrefetch);

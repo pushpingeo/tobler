@@ -139,7 +139,8 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
     const lastPlace = [...places.values()].at(-1);
     const back = () => {
       if (project.openPlace && showPlace(project.openPlace, { instant: true })) return;
-      if (last) showRunOnMap(last.record, { instant: true, keepFocus: true });
+      // The newest screen goes back on the map with its site in focus, so the tabs show it (18 Dec).
+      if (last) showRunOnMap(last.record, { instant: true });
       else if (lastPlace) fitTo(lastPlace.feature, { maxZoom: 14, instant: true });
     };
     back();
