@@ -12,17 +12,21 @@ name: Accounts setup
 #   key-add:       one new key by its hash (`node mcp/new-key.mjs <label> --d1`), label and optional owner_user.
 #   key-revoke:    turns the key labelled `label` off at once. No deploy.
 #   key-attach:    attaches the key labelled `label` to owner_user.
+#   test-account:  (accounts step 7, 18 Dec) a throwaway account for the live deletion check: owner_user u_dc…, email
+#                  delete-check+<id>@example.invalid, and a 2-hour session whose token's SHA-256 is key_hash.
+#   test-count:    what of that account is left: rows naming it in D1, by table, and R2 objects under the names in
+#                  `label` (place ids, web-<stored run id>). Counts only.
 #   (Steps print counts, never emails or keys: Actions logs on a public repo are public.)
 #   email-enable:  onboards asktobler.com as an Email Sending domain (Cloudflare adds the records itself). Needs
 #                  confirm=yes, and Rob's yes to the records email-inspect listed.
 on:
   workflow_dispatch:
     inputs:
-      part: { description: "d1, keys-import, key-add, key-revoke, key-attach, email-inspect or email-enable", default: "email-inspect" }
+      part: { description: "d1, keys-import, key-add, key-revoke, key-attach, email-inspect, email-enable, test-account or test-count", default: "email-inspect" }
       confirm: { description: "yes to run email-enable", default: "no" }
-      label: { description: "a key's label (keys-import's owner key, key-add, key-revoke, key-attach)", default: "rob" }
-      key_hash: { description: "key-add: the new key's SHA-256", default: "" }
-      owner_user: { description: "keys-import, key-add, key-attach: only (the one account) or a user id", default: "only" }
+      label: { description: "a key's label (keys-import's owner key, key-add, key-revoke, key-attach); test-count: the place ids and web-<run id>, spaces between", default: "rob" }
+      key_hash: { description: "key-add: the new key's SHA-256; test-account: the session token's SHA-256", default: "" }
+      owner_user: { description: "keys-import, key-add, key-attach: only (the one account) or a user id; test-account, test-count: the test account's id", default: "only" }
 jobs:
   setup:
     runs-on: ubuntu-latest
@@ -72,6 +76,46 @@ jobs:
           npx wrangler d1 execute tobler-accounts --remote --yes --file /tmp/keys.sql > /dev/null
           npx wrangler d1 execute tobler-accounts --remote --yes --json --command "SELECT (SELECT COUNT(*) FROM users WHERE deleted_at IS NULL) AS accounts, COUNT(*) AS keys, SUM(user_id IS NOT NULL) AS attached, SUM(revoked_at IS NOT NULL) AS revoked, SUM(label = '$LABEL' AND user_id IS NOT NULL) AS label_attached, SUM(label = '$LABEL' AND revoked_at IS NOT NULL) AS label_revoked FROM keys" \
             | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.stringify(JSON.parse(s)[0].results[0])))'
+      # Accounts step 7's live check (18 Dec): a throwaway account for deleting, never a real one. test-account makes it
+      # (email delete-check+<id>@example.invalid, which can't receive mail) with a session whose token only the person
+      # running the check holds: this gets its SHA-256, which can't be used as a cookie. test-count says what of it is
+      # left in D1 (rows naming the id, by table) and in R2 (objects under its places and its share links), counts only.
+      - name: Test account
+        if: env.PART == 'test-account' || env.PART == 'test-count'
+        run: |
+          [[ "$OWNER_USER" =~ ^u_dc[A-Za-z0-9_-]{20}$ ]] || { echo "a test account's id is u_dc + 20 characters"; exit 1; }
+          if [ "$PART" = test-account ]; then
+            [[ "$KEY_HASH" =~ ^[0-9a-f]{64}$ ]] || { echo "key_hash must be the session token's SHA-256"; exit 1; }
+            NOW=$(date -u +%Y-%m-%dT%H:%M:%S.000Z); END=$(date -u -d '+2 hours' +%Y-%m-%dT%H:%M:%S.000Z)
+            npx wrangler d1 execute tobler-accounts --remote --yes --command "INSERT INTO users (id, email, created_at) VALUES ('$OWNER_USER', 'delete-check+$OWNER_USER@example.invalid', '$NOW'); INSERT INTO sessions (hash, user_id, created_at, expires_at) VALUES ('$KEY_HASH', '$OWNER_USER', '$NOW', '$END')" > /dev/null
+            echo "test account made, session until $END"
+          fi
+          npx wrangler d1 execute tobler-accounts --remote --yes --json --command "SELECT
+            (SELECT COUNT(*) FROM users WHERE id = '$OWNER_USER') AS users,
+            (SELECT COUNT(*) FROM sessions WHERE user_id = '$OWNER_USER') AS sessions,
+            (SELECT COUNT(*) FROM login_tokens WHERE email = 'delete-check+$OWNER_USER@example.invalid') AS login_tokens,
+            (SELECT COUNT(*) FROM tuples WHERE subject = 'user:$OWNER_USER') AS tuples,
+            (SELECT COUNT(*) FROM places p WHERE EXISTS (SELECT 1 FROM tuples t WHERE t.object = 'place:' || p.id AND t.subject = 'user:$OWNER_USER')) AS places,
+            (SELECT COUNT(*) FROM keys WHERE user_id = '$OWNER_USER') AS keys,
+            (SELECT COUNT(*) FROM share_links WHERE user_id = '$OWNER_USER') AS share_links,
+            (SELECT COUNT(*) FROM desk_copies WHERE user_id = '$OWNER_USER') AS desk_copies,
+            (SELECT COUNT(*) FROM log_days WHERE user_id = '$OWNER_USER') AS log_days,
+            (SELECT COUNT(*) FROM account_deletions WHERE user_id = '$OWNER_USER') AS account_deletions,
+            (SELECT logs FROM account_deletions WHERE user_id = '$OWNER_USER') AS deletion_logs" \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log("D1:",JSON.stringify(JSON.parse(s)[0].results[0])))'
+          if [ "$PART" = test-count ]; then
+            # R2: the objects the check made, by the names it was given (place ids, and the stored run's id), counts only.
+            for P in $LABEL; do
+              [[ "$P" =~ ^[a-z0-9-]{8,64}$|^web-[A-Za-z0-9_-]{8,64}$ ]] || { echo "bad name"; exit 1; }
+              case "$P" in
+                web-*) B=tobler-runs; PREFIX="web/${P#web-}" ;;
+                *) B=tobler-places; PREFIX="p/$P/" ;;
+              esac
+              N=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/$B/objects?prefix=$PREFIX&per_page=100" \
+                | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log(j.success?String((j.result||[]).length):"not readable: "+JSON.stringify(j.errors))})')
+              echo "R2 $B ${PREFIX%%/*}/…: $N"
+            done
+          fi
       - name: Email, looking only
         if: env.PART == 'email-inspect' || env.PART == 'email-enable'
         run: |
