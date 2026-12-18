@@ -177,12 +177,23 @@ async function sha256hex(text) {
 }
 export const logReadKey = (atlasKey) => sha256hex(`tobler-logs:${atlasKey}`);
 
-async function visitorId(request) {
-  return visitorIdOf(request.headers.get("CF-Connecting-IP") || "unknown");
+async function visitorId(request, env) {
+  return visitorIdOf(request.headers.get("CF-Connecting-IP") || "unknown", env);
 }
-// Counters are keyed by a hash of the visitor's IP, so no IP is stored.
-async function visitorIdOf(ip) {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(ip || "unknown")));
+// Counters and session logs know a visitor by a hash of their IP, so no IP is stored. Since 18 Dec the hash is an
+// HMAC-SHA256 keyed with the secret LOG_SALT (Rob's yes, 18 Dec ~06:02): a plain hash of an IPv4 address can be undone by
+// hashing all 4.3 billion of them, a keyed one can't without the secret. One fixed salt, so the digest can still tell a
+// visitor across days. Without LOG_SALT (local tests, or before the secret is set) it falls back to the plain hash.
+const saltKeys = new Map();
+async function visitorIdOf(ip, env = {}) {
+  const data = new TextEncoder().encode(String(ip || "unknown"));
+  let bytes;
+  if (env?.LOG_SALT) {
+    if (!saltKeys.has(env.LOG_SALT)) saltKeys.set(env.LOG_SALT, crypto.subtle.importKey("raw", new TextEncoder().encode(env.LOG_SALT), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]));
+    bytes = await crypto.subtle.sign("HMAC", await saltKeys.get(env.LOG_SALT), data);
+  } else {
+    bytes = await crypto.subtle.digest("SHA-256", data);
+  }
   return [...new Uint8Array(bytes).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -262,7 +273,7 @@ async function handle(request, env) {
       const target = arcgisTarget(url.searchParams.get("url"));
       if (target.error) return reply(400, { message: target.error });
       const day = new Date().toISOString().slice(0, 10);
-      const used = await counter(env, `${day}:${await visitorId(request)}`).hit("arcgis", +env.ARCGIS_PER_VISITOR_DAILY || 3000);
+      const used = await counter(env, `${day}:${await visitorId(request, env)}`).hit("arcgis", +env.ARCGIS_PER_VISITOR_DAILY || 3000);
       if (!used.ok) return reply(429, { message: "You've reached today's limit for reading map services through Tobler." });
       let r;
       try { r = await fetch(target.url, { headers: { accept: "application/json, image/png, */*" }, redirect: "manual", cf: { cacheTtl: 300 } }); }
@@ -294,10 +305,10 @@ async function handle(request, env) {
     }
 
     const day = new Date().toISOString().slice(0, 10);
-    const visitor = counter(env, `${day}:${await visitorId(request)}`);
+    const visitor = counter(env, `${day}:${await visitorId(request, env)}`);
 
     if (route === "/logs") {
-      const [status, out] = await storeLog(env, { session: body?.session, seq: body?.seq, page: body?.page, log: body?.log, vid: await visitorId(request), account: null });
+      const [status, out] = await storeLog(env, { session: body?.session, seq: body?.seq, page: body?.page, log: body?.log, vid: await visitorId(request, env), account: null });
       return reply(status, out);
     }
 
@@ -459,7 +470,7 @@ async function handle(request, env) {
 //   forgetLogs({ account, days })                  deletes the account's entries from each listed day's LogStore
 export class Accounts extends WorkerEntrypoint {
   async log({ ip, account = null, session, seq, page, log } = {}) {
-    const [status, body] = await storeLog(this.env, { vid: await visitorIdOf(ip), account, session, seq, page, log });
+    const [status, body] = await storeLog(this.env, { vid: await visitorIdOf(ip, this.env), account, session, seq, page, log });
     return { status, ...body };
   }
   async forgetLogs({ account, days = [] } = {}) {

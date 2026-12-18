@@ -42,10 +42,11 @@ jobs:
           ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}"
           FIRMS_MAP_KEY: "${{ secrets.FIRMS_MAP_KEY }}"
           HISTORICAL_MAPS_API_KEY: "${{ secrets.HISTORICAL_MAPS_API_KEY }}"
+          LOG_SALT: "${{ secrets.LOG_SALT }}"
         run: |
           # Only secrets that are set in the repo: an empty one would overwrite a key set some other way.
           umask 077
-          jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, ATLAS_MCP_KEY: env.ATLAS_MCP_KEY, FIRMS_MAP_KEY: env.FIRMS_MAP_KEY, HISTORICAL_MAPS_API_KEY: env.HISTORICAL_MAPS_API_KEY} | with_entries(select(.value != ""))' > /tmp/secrets.json
+          jq -n '{ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, ATLAS_MCP_KEY: env.ATLAS_MCP_KEY, FIRMS_MAP_KEY: env.FIRMS_MAP_KEY, HISTORICAL_MAPS_API_KEY: env.HISTORICAL_MAPS_API_KEY, LOG_SALT: env.LOG_SALT} | with_entries(select(.value != ""))' > /tmp/secrets.json
           echo "Loading: $(jq -r 'keys | join(", ")' /tmp/secrets.json)"
           echo "SKILLS_SHA=$(git -C private rev-parse --short HEAD)" >> "$GITHUB_ENV"
       # The preview (tobler-api-beta; H6 step 2, 14 Dec). It shares the release's counters and logs.

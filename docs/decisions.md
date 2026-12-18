@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 18 Dec 2026 (~06:15): the visitor id is keyed with a secret salt (Rob's yes, 06:02)
+
+- tobler-api's visitor id (counters and session logs) is now HMAC-SHA256 of the IP keyed with `LOG_SALT`, first 12
+  bytes, instead of a plain SHA-256: a plain hash of an IPv4 address is undone by hashing all 4.3 billion. One fixed
+  salt, not a daily one, so the digest can still tell a visitor across days (Rob: "we want it to be useful"). Without
+  the secret the Worker falls back to the plain hash (local tests; or before the secret is set).
+- `LOG_SALT` is a GitHub secret loaded by `worker-deploy.yml` and `release.yml` with the others, and listed in
+  `worker-secrets-check.yml`. Rob sets it (this workspace can't write Actions secrets). Ids before and after the switch
+  don't match, and each visitor's day counters start again once, on the preview now and on asktobler.com at the next
+  release (Rob: no need to wait for midnight).
+
 ## 17 Dec 2026 (~23:30): accounts, step 4: keys in D1, limits per account; the API binding; session logs as invariant 7 says
 
 - **Keys in D1** (`mcp/desk.mjs` `whichKey`): D1's `keys` table first, then `mcp/keys.json`, for one release. A key

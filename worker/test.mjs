@@ -488,7 +488,7 @@ try {
 // calls it by RPC with an account's id; the entries carry it; forgetLogs deletes them from the listed days.
 {
   const ACCT = "u_Rob123456789abcdefghij", OTHER = "u_Someone0123456789abcde";
-  const api = { ...OPTIONS, name: "api" };
+  const api = { ...OPTIONS, name: "api", bindings: { ...OPTIONS.bindings, LOG_SALT: "test-salt-not-the-real-one" } };
   const mf2 = new Miniflare({ workers: [api, {
     name: "web", modules: true, compatibilityDate: "2026-08-01",
     script: "export default { async fetch(req, env) { const { m, a } = await req.json(); return Response.json(await env.API[m](a)); } };",
@@ -513,6 +513,9 @@ try {
     let all = await read();
     assert.deepEqual(all.map((e) => e.account ?? null), [ACCT, null, OTHER, ACCT], "a signed-in entry carries the account; signed out, none");
     assert.match(all[1].visitor, /^[0-9a-f]{24}$/, "the visitor id is still worked out from the IP, by tobler-api");
+    const { createHmac } = await import("node:crypto");
+    assert.equal(all[1].visitor, createHmac("sha256", "test-salt-not-the-real-one").update("203.0.113.5").digest("hex").slice(0, 24), "keyed with LOG_SALT");
+    assert.notEqual(all[1].visitor, createHash("sha256").update("203.0.113.5").digest("hex").slice(0, 24), "not the plain hash anyone could rebuild");
     assert.equal(all[0].log.account, ACCT, "in the body too, for a LogStore that predates the column");
     assert.equal(all[1].log.account, undefined);
     const gone = await call("forgetLogs", { account: ACCT, days: [new Date().toISOString().slice(0, 10), "2020-01-01", "nonsense"] });
