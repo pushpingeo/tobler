@@ -250,9 +250,12 @@ function start() {
   // get in the way of the site). Everything under the tap goes in one popup that steps through them (Rob, 8 Dec).
   map.on("click", findingPopup);
   map.on("mousemove", (e) => {
-    if (W.draw && W.draw.getMode() !== "select") return;
+    if (W.draw && W.draw.getMode() !== "select") { if (overFinding) { overFinding = false; map.getCanvasContainer().classList.remove("over-finding"); } return; }
+    // The pointer goes on the map's container as a class, not on the canvas: Terra Draw's select mode clears the
+    // canvas's own cursor on every move, which wiped a pointer set there (Rob, 18 Dec). The canvas inherits it, and
+    // a drawing mode's own cursor on the canvas still wins.
     const over = findingsAt(e.point).length > 0 || clusterAt(e.point) != null;
-    if (over !== overFinding) { overFinding = over; map.getCanvas().style.cursor = over ? "pointer" : ""; }
+    if (over !== overFinding) { overFinding = over; map.getCanvasContainer().classList.toggle("over-finding", over); }
   });
   if (map.getStyle().glyphs) {
     const text = { "text-size": 12, "text-font": ["Noto Sans Bold"], "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true };
@@ -748,7 +751,10 @@ function openPopup(props, lngLat) {
   popup = new maplibregl.Popup({ closeButton: true, maxWidth: "280px" }).setLngLat(lngLat).setDOMContent(box).addTo(map);
 }
 function popupBody(p) {
-  const name = document.createElement("b"); name.textContent = p.label || "Unnamed feature";
+  // The heading carries the topic's swatch, the same square as the map key and the run card's flags (Rob, 18 Dec).
+  const name = document.createElement("b");
+  const sw = el("span", null, "swatch"); sw.style.background = topicInfo(p.theme).colour; sw.setAttribute("aria-hidden", "true");
+  name.append(sw, document.createTextNode(p.label || "Unnamed feature"));
   const what = document.createElement("span");
   const km = p.surrounds ? "around the site (a wide area it lies within) · " : p.in_search_area ? `${whereText(p)} · ` : p.distance_km == null || p.distance_km === "null" ? "" : whereWords({ ...p, distance_km: +p.distance_km }, U.dist) ? `${whereWords({ ...p, distance_km: +p.distance_km }, U.dist)} · ` : isOnSite({ distance_km: +p.distance_km }) ? "on site · " : `${U.dist(+p.distance_km)} from the site · `;
   // The publisher only when the layer's title doesn't already name it ("... (JNCC)").

@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 18 Dec 2026 (~17:20): popups, the pointer over a finding and the topic's swatch (Rob, 17:07)
+
+- **Pointer:** the hover pointer over findings (`ws/map.js`, since 8 Dec) never showed: Terra Draw's select mode
+  clears the canvas's own cursor on every move. It's now a class on the map's container (`over-finding`), which the
+  canvas inherits; a drawing mode's cursor on the canvas still wins, and a drag still shows the grab hand. Cost: one
+  class toggle when the answer changes; the hit test on each move was already there.
+- **Swatch:** the popup's heading starts with the topic's swatch, the same 12 px square as the map key and the run
+  card's flags (`topicInfo(theme).colour`), so colour reads the same in all three. Hidden from screen readers; the
+  topic is still said in words on the next line (colour never carries meaning alone).
+- **Tested:** `browser-popups` (cursor on and off, swatch colour, size and match with the key; desktop and phone; the
+  old code fails both), `browser-draw`, `browser-cluster`, `browser-run-card`, `npm test`.
+- **Not changed:** the site-file picker's own pointer (`ws/map.js`, `sitefile-*` layers) still sets the canvas's
+  cursor, so it may have the same fault; not checked.
+
 ## 18 Dec 2026 (~15:45): the shell, step 1: the tabs beside the map (Rob's go, 14:21)
 
 - **What:** Map | Report | Briefing | Data | Answers beside the map (`claude/place-model-design-2026-12-17.md`, section

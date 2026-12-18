@@ -85,7 +85,9 @@ a { color: var(--sea); }
 .key .count { color: var(--ink-2); margin-left: auto; padding-left: 8px; }
 .key button { margin-top: 2px; padding: 0; border: 0; background: none; color: var(--sea); font: inherit; text-decoration: underline; cursor: pointer; }
 .finding-pop { font: 12.5px/1.4 var(--font); color: var(--ink); }
-.finding-pop b { display: block; }
+.finding-pop b { display: flex; align-items: center; gap: 6px; }
+.finding-pop b .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; color: inherit; }
+.maplibregl-canvas-container.maplibregl-interactive.over-finding:not(:active) { cursor: pointer; }
 .finding-pop span { color: var(--ink-2); }
 .finding-pop span.counted { display: block; margin-top: 3px; color: var(--ink); }
 /* Several findings under one tap: step through them (8 Dec). */

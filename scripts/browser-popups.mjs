@@ -62,8 +62,32 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   });
   const tap = async (x, y) => { if (label === "phone") await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await page.waitForTimeout(400); };
 
+  // Hovering a finding shows the pointer, after Terra Draw's own handler has run on the same moves (it clears the
+  // canvas's cursor in select mode); moving off puts it back (Rob, 18 Dec).
+  if (label === "desktop") {
+    const cursor = () => page.evaluate(() => getComputedStyle(window.__ws.map.getCanvas()).cursor);
+    await page.mouse.move(at.x - 300, at.y + 200); await page.waitForTimeout(150);
+    for (const d of [3, 1, 0]) { await page.mouse.move(at.x + d, at.y); await page.waitForTimeout(120); }
+    const on = await cursor();
+    await page.mouse.move(at.x - 300, at.y + 200); await page.waitForTimeout(150);
+    await page.mouse.move(at.x - 301, at.y + 200); await page.waitForTimeout(150);
+    const offCursor = await cursor();
+    check(on === "pointer" && offCursor !== "pointer", `${label}: the pointer shows over a finding and goes off it (${on} → ${offCursor})`);
+  }
+
   await tap(at.x, at.y);
   const first = await pop();
+  // The heading's swatch is the topic's colour, the same as the map key's swatch for that topic.
+  const sw = await page.evaluate(async () => {
+    const { topicInfo } = await import("/js/findings.js");
+    const s = document.querySelector(".maplibregl-popup .finding-pop b .swatch");
+    const want = document.createElement("span"); want.style.background = topicInfo("material-assets").colour; document.body.append(want);
+    const keySw = [...document.querySelectorAll(".key .swatch")].map((k) => getComputedStyle(k).backgroundColor);
+    const r = s && { colour: getComputedStyle(s).backgroundColor, want: getComputedStyle(want).backgroundColor, w: s.getBoundingClientRect().width, h: s.getBoundingClientRect().height, radius: getComputedStyle(s).borderRadius, keySw };
+    want.remove(); return r;
+  });
+  check(sw && sw.colour === sw.want && Math.round(sw.w) === 12 && Math.round(sw.h) === 12 && sw.radius === "3px", `${label}: the popup's heading has the topic's 12 px swatch (${JSON.stringify(sw && { colour: sw.colour, want: sw.want, w: sw.w, radius: sw.radius })})`);
+  check(!sw?.keySw.length || sw.keySw.includes(sw.colour), `${label}: the swatch matches the map key's for that topic (${sw?.keySw.length} key swatches)`);
   check(first?.name === "Turbine 1" && first.count === "1 of 3 here", `${label}: a tap on a point inside two areas opens one popup, the point first (${JSON.stringify(first)})`);
   await page.screenshot({ path: `${SHOTS}/popups-${label}-stack.png` });
   const seq = [first?.name];
