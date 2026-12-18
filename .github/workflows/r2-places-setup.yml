@@ -1,0 +1,32 @@
+name: R2 places bucket setup
+# Accounts step 5 (18 Dec 2026, Rob's yes 06:42): creates the R2 bucket `tobler-places`, where a signed-in account's
+# places and their full run records are kept (web/accounts/places.mjs). Western Europe, like the D1 database. No expiry
+# rule, on purpose: invariant 7 keeps an account's places until they or the account are deleted (the runs bucket's
+# 90-day rule covers its whole bucket, which is why places have their own). No public address: tobler-web-beta and
+# tobler-mcp read and write it through bindings only.
+# By hand only. Safe to run again: an existing bucket is left as it is, and the end lists what's there.
+on:
+  workflow_dispatch:
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
+      CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: The bucket
+        run: |
+          if npx wrangler r2 bucket info tobler-places >/dev/null 2>&1; then echo "tobler-places exists"; else npx wrangler r2 bucket create tobler-places --location weur; fi
+      - name: What's there
+        run: |
+          npx wrangler r2 bucket info tobler-places
+          echo "--- lifecycle rules (expected: none)"
+          npx wrangler r2 bucket lifecycle list tobler-places || true
