@@ -292,6 +292,44 @@ export async function lookUpServices(sources, atlas, { n = 6, timeoutMs = 15000,
 
 // ---- the pack ----------------------------------------------------------------------------------------------------
 
+// The checks table (checks.csv and the GeoPackage's checks), one row per check, worded as the report words it. Also the
+// workspace's Data tab (js/ws/datatab.js), so the tab and the pack can't say different things.
+export function checkTableRows(record) {
+  const r = record.tobler_run;
+  const topicLabel = (t) => r.topic_labels?.[t] || topicInfo(t)?.label || t;
+  const cv = checksView(r) || { groups: [] };
+  const lineOf = new Map(cv.groups.flatMap((g) => g.items.map((i) => [i.id, i.line])));
+  return (r.checks || []).map((c) => ({
+    check_id: c.id, topic: topicLabel(c.topic), check: c.label, must: !!c.must, result: lineOf.has(c.id) ? statementLine(statementOf(c), { caveat: true }) : "",
+    ...((x) => ({ state: c.state === "not_checked" ? "not checked" : c.state, count: c.count ?? null, count_is: x.count_is, nearest: x.nearest, nearest_m: km2m(x.nearest_km), qualifiers: x.qualifiers, query_completeness: x.query_completeness, query_reason: x.query_reason, service_limit: x.service_limit, whole_within_m: x.whole_within_m, present_in_bands: x.present_in_bands }))(cellsOf(statementOf(c))),
+    looked_out_to_m: km2m(c.reach_km), reach_set_by: c.reach_from || (c.reach_km != null ? "the check's default" : ""),
+    why_not_checked: c.state === "not_checked" ? whyOf(statementOf(c)) : "",
+    source: (c.sources?.length ? c.sources : c.source ? [c.source] : []).map((s) => s.dataset).filter(Boolean).join("; "),
+  }));
+}
+
+// The sources table (sources.csv): one row per layer the run read. sources and rule as buildPack works them out (the
+// Data tab passes neither); services: the publishers' service records, by atlas id, where looked up.
+export function sourceTableRows(record, { sources = sourcesOfRun(record), more = false, services = new Map(), rule = null } = {}) {
+  const J = runJoins(record);
+  rule ||= new Map(sources.map((s) => [J.layerKey(s), copyRule(s.licence, { more })]));
+  return sources.map((s) => {
+    const lr = rule.get(J.layerKey(s));
+    const svc = s.atlas_id ? services.get(s.atlas_id) : null;
+    const osm = /^OpenStreetMap\b/i.test(s.dataset);
+    return { layer: s.dataset, publisher: s.publisher, licence: s.licence || "not stated", licence_class: lr.class, attribution: svc?.attribution || "",
+      features_copied: lr.copy ? "yes" : "no", why_not_copied: lr.copy ? "" : lr.why,
+      service_url: svc?.url || (osm ? "https://www.openstreetmap.org" : ""), service_type: svc?.protocol ? SERVICE_WORDS[svc.protocol] || svc.protocol : osm ? "Tobler's copy of OpenStreetMap (no live service)" : "",
+      service_layer: svc?.layer ?? "", catalogue_page: svc?.catalogue_page || "", atlas_id: s.atlas_id, queried: s.queried,
+      // The CRS the layer was read in, from the run's own record (phase B); the atlas's get_dataset only where the run
+      // didn't read natively. How its positions reached WGS 84: positions, its accuracy and the operation.
+      service_crs: s.positions?.native_crs || (svc?.native_crs ? `EPSG:${svc.native_crs}` : ""),
+      positions: s.positions?.status || "", positions_accuracy_m: s.positions?.accuracy_m ?? null,
+      positions_operation: s.positions?.operation ? `${s.positions.operation.name} (EPSG:${s.positions.operation.code})` : "",
+      used_by_checks: s.checks.join("; "), service_lookup: svc?.error || (s.atlas_id ? "" : s.tool ? `Tobler's own tool (${s.tool})` : osm ? "" : "no atlas id in the run") };
+  });
+}
+
 // Everything but the zip itself: { name, files: { path: string|Uint8Array }, summary }.
 // opts: { full, SQL, projector (or null), why_no_projector, grids (catalogue/grids.json), services (Map from
 //   lookUpServices), more, now }
@@ -414,36 +452,14 @@ export function buildPack(record, opts) {
     [["part", "TEXT"], ["label", "TEXT"], ["kind", "TEXT"], ["ha", "REAL"], ["net_bound", "TEXT"]], budget.map((f) => ({ geom: proj(f.geometry), props: { part: f.properties.part, label: f.properties.label, kind: f.properties.kind, ha: f.properties.ha, net_bound: f.properties.net_bound ?? null } })));
 
   // The tables.
-  const cv = checksView(r) || { groups: [] };
-  const lineOf = new Map(cv.groups.flatMap((g) => g.items.map((i) => [i.id, i.line])));
-  const checkRows = (r.checks || []).map((c) => ({
-    check_id: c.id, topic: topicLabel(c.topic), check: c.label, must: !!c.must, result: lineOf.has(c.id) ? statementLine(statementOf(c), { caveat: true }) : "",
-    ...((x) => ({ state: c.state === "not_checked" ? "not checked" : c.state, count: c.count ?? null, count_is: x.count_is, nearest: x.nearest, nearest_m: km2m(x.nearest_km), qualifiers: x.qualifiers, query_completeness: x.query_completeness, query_reason: x.query_reason, service_limit: x.service_limit, whole_within_m: x.whole_within_m, present_in_bands: x.present_in_bands }))(cellsOf(statementOf(c))),
-    looked_out_to_m: km2m(c.reach_km), reach_set_by: c.reach_from || (c.reach_km != null ? "the check's default" : ""),
-    why_not_checked: c.state === "not_checked" ? whyOf(statementOf(c)) : "",
-    source: (c.sources?.length ? c.sources : c.source ? [c.source] : []).map((s) => s.dataset).filter(Boolean).join("; "),
-  }));
+  const checkRows = checkTableRows(record);
   const findingRows = (r.flags || []).map((fl) => {
     const near = (fl.evidence || []).filter((e) => e.distance_km != null).sort((a, b) => a.distance_km - b.distance_km)[0];
     return { finding: fl.id, topic: topicLabel(topicOf(fl.theme)), class: CLASSES[fl.relevance?.class]?.badge || "",
       line: findingLine(fl), what_the_analyst_wrote: fl.analyst_words ?? fl.risk ?? "", closest: near?.name || "", closest_m: km2m(near?.distance_km),
       cites: [...new Set([...(fl.fids || []), ...(fl.evidence || []).map((e) => e.fid || e.check).filter(Boolean)])].join("; ") };
   });
-  const sourceRows = sources.map((s) => {
-    const lr = rule.get(J.layerKey(s));
-    const svc = s.atlas_id ? services.get(s.atlas_id) : null;
-    const osm = /^OpenStreetMap\b/i.test(s.dataset);
-    return { layer: s.dataset, publisher: s.publisher, licence: s.licence || "not stated", licence_class: lr.class, attribution: svc?.attribution || "",
-      features_copied: lr.copy ? "yes" : "no", why_not_copied: lr.copy ? "" : lr.why,
-      service_url: svc?.url || (osm ? "https://www.openstreetmap.org" : ""), service_type: svc?.protocol ? SERVICE_WORDS[svc.protocol] || svc.protocol : osm ? "Tobler's copy of OpenStreetMap (no live service)" : "",
-      service_layer: svc?.layer ?? "", catalogue_page: svc?.catalogue_page || "", atlas_id: s.atlas_id, queried: s.queried,
-      // The CRS the layer was read in, from the run's own record (phase B); the atlas's get_dataset only where the run
-      // didn't read natively. How its positions reached WGS 84: positions, its accuracy and the operation.
-      service_crs: s.positions?.native_crs || (svc?.native_crs ? `EPSG:${svc.native_crs}` : ""),
-      positions: s.positions?.status || "", positions_accuracy_m: s.positions?.accuracy_m ?? null,
-      positions_operation: s.positions?.operation ? `${s.positions.operation.name} (EPSG:${s.positions.operation.code})` : "",
-      used_by_checks: s.checks.join("; "), service_lookup: svc?.error || (s.atlas_id ? "" : s.tool ? `Tobler's own tool (${s.tool})` : osm ? "" : "no atlas id in the run") };
-  });
+  const sourceRows = sourceTableRows(record, { sources, rule, services });
   const partial = full ? "" : "From a shared link: only the features the findings cite. Open the run in Tobler, where it was screened, for everything found.";
   const crsLine = grid ? `Features: WGS 84 (EPSG:4326), as the run stores them. QGIS project: ${presentationLine(pc)}`
     : `Features and QGIS project: WGS 84 (EPSG:4326). The run's map coordinate system couldn't be used: ${opts.why_no_projector || "this run has no presentation coordinate system"}.`;

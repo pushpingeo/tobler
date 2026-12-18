@@ -1,14 +1,25 @@
-// Where an output page gets its run (the sheet and the map series). The link's # part holds the run slimmed: only the
-// shapes the findings cite (js/share.js). Opened from the run in Tobler (?p=<project>), the page reads the whole run
-// as this browser keeps it (IndexedDB, js/projectstore.js): every feature found, full shapes. Nothing leaves the
-// browser (invariant 7). The stored run must be the same one as the link's: id, start time and presentation CRS.
+// Where an output page gets its run (the report, the briefing, the map series and the sheet). The link's # part holds
+// the run slimmed: only the shapes the findings cite (js/share.js). Opened from Tobler, the page reads the whole run:
+//   - inside the workspace (the Report tab, report.html?embed=1): from the workspace itself, which holds it;
+//   - from a run's place (?place=<id>, since 18 Dec, the shell's tabs): signed in, from the account (tobler-web's
+//     /places); signed out, from this browser's projects (IndexedDB, js/projectstore.js). Signed out nothing leaves
+//     the browser (invariant 7): the account is asked only once /auth/me says someone is signed in;
+//   - older links (?p=<project>): from that browser project.
+// The stored run must be the same one as the link's: id, start time and presentation CRS.
 import { decodeRun } from "./share.js";
-import { loadProject } from "./projectstore.js";
+import { loadProject, allProjects } from "./projectstore.js";
 import { linkedCode } from "./storedruns.js";
 
 // This page's run code: the link's # part, or the stored run its ?run= names (B5, 5 Dec). Read once per page.
 let codeOnce = null;
 export function pageCode() { return (codeOnce ||= linkedCode(globalThis.location)); }
+
+// Where this page's run came from in Tobler: { place, project, embedded }. Ids only, never the place itself.
+export function pageRef(search = globalThis.location?.search || "") {
+  const q = new URLSearchParams(search);
+  const id = (v) => (v && /^[\w-]{1,80}$/.test(v) ? v : null);
+  return { place: id(q.get("place")), project: id(q.get("p")), embedded: q.get("embed") === "1" };
+}
 
 export function sameRun(stored, linked) {
   const a = linked?.tobler_run, b = stored?.tobler_run;
@@ -16,13 +27,57 @@ export function sameRun(stored, linked) {
     && !!stored.features?.some((f) => f.properties?.role === "site");
 }
 
-// { record, full }: full is true when the whole run was found in this browser.
-export async function openRun(hash, projectId, { load = loadProject } = {}) {
-  const linked = await decodeRun(String(hash || "").replace(/^#/, ""));
-  if (!projectId) return { record: linked, full: false };
+// The workspace around an embedded page (same origin): its full record for the linked run, or null.
+function fromWorkspace(linked) {
   try {
-    const project = await load(projectId);
-    const hit = (project?.runs || []).find((x) => sameRun(x, linked));
-    return hit ? { record: hit, full: true } : { record: linked, full: false };
-  } catch { return { record: linked, full: false }; }
+    const w = globalThis.parent;
+    if (!w || w === globalThis || typeof w.__toblerRunFor !== "function") return null;
+    return w.__toblerRunFor(linked) || null;
+  } catch { return null; } // another origin: nothing
+}
+
+// Signed in: the place's kept runs, read until the linked one is found. Signed out: null, having sent only /auth/me.
+export async function fromAccount(placeId, linked, fetchFn = (...a) => fetch(...a)) {
+  const get = async (path) => { const r = await fetchFn(path, { credentials: "same-origin", cache: "no-store" }); return r.ok ? r.json() : null; };
+  const me = await get("/auth/me").catch(() => null);
+  if (!me?.signed_in) return null;
+  const place = await get(`/places/${encodeURIComponent(placeId)}`).catch(() => null);
+  for (const h of (place?.body?.runs || []).slice().reverse()) {
+    const rec = await get(`/places/${encodeURIComponent(placeId)}/runs/${encodeURIComponent(h)}`).catch(() => null);
+    if (sameRun(rec, linked)) return rec;
+  }
+  return null;
+}
+
+// Signed out (or a run kept in this browser while signed in, such as one that read a secured layer): any browser
+// project holding a run of that place that is the linked one.
+export async function fromBrowser(placeId, linked, all = allProjects) {
+  for (const p of await all()) {
+    const hit = (p.runs || []).find((x) => x?.tobler_run?.place_id === placeId && sameRun(x, linked));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+// { record, full, from }: full is true when the whole run was found. ref: pageRef(), or (older callers) a project id.
+export async function openRun(hash, ref = null, { load = loadProject, all = allProjects, fetchFn } = {}) {
+  const linked = await decodeRun(String(hash || "").replace(/^#/, ""));
+  const r = typeof ref === "string" ? { project: ref } : ref || {};
+  const found = (record, from) => ({ record, full: true, from });
+  try {
+    const w = fromWorkspace(linked);
+    if (w) return found(w, "workspace");
+    if (r.place) {
+      const kept = await fromBrowser(r.place, linked, all).catch(() => null);
+      if (kept) return found(kept, "browser");
+      const acc = await fromAccount(r.place, linked, fetchFn);
+      if (acc) return found(acc, "account");
+    }
+    if (r.project) {
+      const project = await load(r.project);
+      const hit = (project?.runs || []).find((x) => sameRun(x, linked));
+      if (hit) return found(hit, "browser");
+    }
+  } catch { /* fall back to the link's run */ }
+  return { record: linked, full: false, from: "link" };
 }

@@ -38,6 +38,7 @@ import { DatabaseSync } from "node:sqlite";
 import * as turf from "@turf/turf";
 import { headersFor } from "./web-headers.mjs";
 import { goPlan } from "./plan-go.mjs";
+import { openReport, closeReport } from "./report-tab.mjs";
 import { cite } from "./scripted-refs.mjs";
 import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
 import { handleLogs } from "../web/accounts/logs.mjs";
@@ -184,7 +185,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForSelector(".run", { timeout: 30000 });
   await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 30000 });
   await page.waitForTimeout(500);
-  const ownNonFile = sent.filter((r) => r.url.startsWith(BASE) && (r.method !== "GET" || r.url.includes("/auth/") || r.url.includes("/runs")));
+  const ownNonFile = sent.filter((r) => r.url.startsWith(BASE) && (r.method !== "GET" || r.url.includes("/auth/") || /\/runs(\/|\?|$)/.test(new URL(r.url).pathname)));
   check(ownNonFile.length === 1 && ownNonFile[0].method === "GET" && ownNonFile[0].url === `${BASE}/auth/me` && !ownNonFile[0].body,
     `${label}: signed out, the only request to tobler-web that isn't a file is GET /auth/me, with no body (${ownNonFile.map((r) => `${r.method} ${new URL(r.url).pathname}`).join(", ")})`);
   const ours = sent.filter((r) => r.url.startsWith(BASE) || /tobler-api[^/]*\/(v1\/messages|logs|v1\/read)/.test(r.url));
@@ -298,12 +299,25 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(org && bodyOf(org).origin.service.layer === "Sites" && !objects.get(org.body_key).includes("SECRETORG") && bodyOf(org).origin.service.kept_yes_at,
     `${label}: after the yes it's kept, with the layer's name and without the service's address`);
   // A reload opens the account's places and the screen.
+  const sentAtReload = sent.length;
   await page.reload();
   await page.waitForFunction(() => window.__ws?.draw && window.__ws.places.size >= 2, null, { timeout: 40000 });
   await page.waitForTimeout(800);
   const back = await page.evaluate(() => ({ names: [...window.__ws.places.values()].map((p) => p.name), runs: window.__ws.runs.size, note: [...document.querySelectorAll(".msg.note")].map((n) => n.textContent).join(" ") }));
   check(back.names.includes("Area 2") && back.names.includes("Org site") && back.runs >= 1 && /from your account/.test(back.note),
     `${label}: a reload opens the account's places and screen (${back.names.join(", ")}; ${back.runs} run)`);
+  // One request opens the account (the shell's tabs, 18 Dec: GET /places?open=1), not one per place and run.
+  const opens = sent.slice(sentAtReload).filter((r) => r.url.startsWith(`${BASE}/places`) && r.method === "GET");
+  check(opens.filter((r) => r.url === `${BASE}/places?open=1`).length === 1, `${label}: the reload opens the account with one request, GET /places?open=1 (then: ${opens.map((r) => r.url.slice(BASE.length)).join(", ")})`);
+  // The Report tab, signed in: the page inside reads the whole run from the workspace, which had it from the account.
+  if (await page.locator('.run [data-op="report"]').count()) {
+    if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
+    const rp = await openReport(page);
+    const rep = await rp.evaluate(() => ({ full: window.__report?.full, error: window.__report?.error || "", h1: document.querySelector("main h1")?.textContent || "" }));
+    check(rep.full === true && !rep.error && /Area 2/.test(rep.h1), `${label}: signed in, the Report tab shows the account's screen with the whole run (full ${rep.full}; ${rep.error || rep.h1})`);
+    await page.screenshot({ path: `/tmp/signin-${label}-report-tab.png` });
+    await closeReport(page);
+  }
   const versionsBefore = JSON.stringify(accountPlaces(uid).map((r) => r.version));
   await page.waitForTimeout(1500);
   check(JSON.stringify(accountPlaces(uid).map((r) => r.version)) === versionsBefore, `${label}: opening the account's places writes nothing back`);
@@ -477,7 +491,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const shown5 = await page.evaluate(() => ({ names: [...window.__ws.places.values()].map((p) => p.name), notes: [...document.querySelectorAll(".msg.note")].map((n) => n.textContent).join(" ") }));
   check(!shown5.names.some((n) => ["Area 1", "Area 2", "Org site", "Org browser"].includes(n)) && /account was deleted/.test(shown5.notes)
     && !sent.slice(delAt).some((r) => r.url.startsWith(`${BASE}/places`)),
-    `${label}: after the reload the page is signed out, with nothing from the account on it and one line saying so (${shown5.names.join(", ") || "no places"}; ${shown5.notes.slice(0, 160)})`);
+    `${label}: after the reload the page is signed out, with nothing from the account on it and one line saying so (${shown5.names.join(", ") || "no places"}; ${shown5.notes.slice(0, 160)}${sent.slice(delAt).filter((r) => r.url.startsWith(`${BASE}/places`)).map((r) => `; ${r.method} ${r.url.slice(BASE.length)}`).join("")})`);
   await page.screenshot({ path: `/tmp/signin-${label}-deleted.png` });
   const projs5 = await projOf();
   const kept5 = projs5.find((p) => p.name === "Kept from your deleted account");

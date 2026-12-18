@@ -55,8 +55,9 @@ export function briefingLines(skill) {
 }
 export const skillVersion = (skill) => String(skill?.body ?? skill ?? "").match(/^version:\s*(\S+)/m)?.[1] || null;
 
-// A briefing is for a constraints screen ordered by relevance. Not an area budget, a study or a run from before 27 Nov.
-export const canBrief = (record) => { const r = record?.tobler_run; return !!r && isRelevanceRun(r) && !r.budget && r.kind !== "budget" && Array.isArray(r.flags) && !!r.site; };
+// Whether a run has a briefing: js/briefable.js (its own file since 18 Dec, so the workspace's tabs don't load this one).
+import { canBrief } from "./briefable.js";
+export { canBrief };
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 // Wordings (Rob, 2 Dec, evening: "a bit of warmth"). A line in the skill may be a list of wordings with the same

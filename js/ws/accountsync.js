@@ -36,21 +36,22 @@ const tellOnce = (k, text) => { if (!told.has(k)) { told.add(k); note(text); } }
 /** The account's places and runs, plus what this browser keeps beside them: { places, runs, counts, shown, total }. */
 export async function restoreAccount() {
   const out = { places: [], runs: [], counts: { Point: 0, Line: 0, Area: 0 }, shown: 0, total: 0 };
-  const { status, body } = await api.list();
-  if (status !== 200) throw new Error(body?.error || `the account's places didn't load (HTTP ${status})`);
-  const list = body.places || [];
-  out.total = list.length;
-  for (const row of list.slice(0, DESK).reverse()) {
-    const got = await api.get(row.id);
-    if (got.status !== 200) continue;
-    const { schema, runs: hashes = [], ...snap } = got.body.body;
-    T.loaded(row.id, got.body.version, got.body.body);
-    out.places.push(snap);
-    for (const h of hashes) {
-      const r = await api.getRun(row.id, h);
-      if (r.status === 200 && r.body) { T.runSent(r.body, h); out.runs.push(r.body); }
+  // One request (tobler-web's openLines): the newest DESK places, newest first, each followed by its full runs. The
+  // page puts places back oldest first, as before.
+  const got = [];
+  let cur = null;
+  for await (const line of api.open()) {
+    if (line.total != null) { out.total = line.total; continue; }
+    if (line.place) {
+      const { schema, runs: hashes = [], ...snap } = line.place.body;
+      T.loaded(line.place.id, line.place.version, line.place.body);
+      cur = { snap, runs: [] };
+      got.push(cur);
+      continue;
     }
+    if (line.run && line.record && cur && line.run.place === cur.snap.id) { T.runSent(line.record, line.run.hash); cur.runs.push(line.record); }
   }
+  for (const g of got.reverse()) { out.places.push(g.snap); out.runs.push(...g.runs); }
   out.shown = out.places.length;
   // What a signed-in page kept in this browser (secured places without a yes, and their runs).
   try {

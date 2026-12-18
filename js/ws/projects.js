@@ -1,5 +1,5 @@
 // Projects kept in this browser (js/projectstore.js): saving, picking up where the person left off, starting new.
-import { saveProject, loadProject, listProjects, placeSnapshot, projectName, newProjectId, movedOut } from "../projectstore.js";
+import { saveProject, loadProject, listProjects, allProjects, placeSnapshot, projectName, newProjectId, movedOut } from "../projectstore.js";
 import { $, store, places, counts, runs } from "./state.js";
 import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
 import { splitParts, newPlace, addShape } from "./places.js";
@@ -44,6 +44,13 @@ export function saveSoon() {
 }
 export async function restoreProject() {
   if ((await accountState()).signed_in) { project.account = true; return restoreFromAccount(); }
+  // ?place= (a report's or briefing's Map, js/runnav.js): the browser project holding that place, opened at once.
+  if (project.openPlace) {
+    let holder = null;
+    try { holder = (await allProjects()).find((p) => !movedOut(p) && p.id !== "account-local" && (p.places || []).some((x) => x.id === project.openPlace)); } catch { /* no store */ }
+    if (holder) { project.id = holder.id; project.openNow = true; store.set("project", holder.id); }
+    else note("That site isn't kept in this browser. Sign in if it's in your account.");
+  }
   try { project.earlier = (await listProjects()).filter((p) => p.id !== project.id); } catch { project.earlier = []; }
   if (!project.id) { paintTree(); return; }
   let saved = null;
@@ -131,6 +138,7 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
     const last = [...runs.values()].at(-1);
     const lastPlace = [...places.values()].at(-1);
     const back = () => {
+      if (project.openPlace && showPlace(project.openPlace, { instant: true })) return;
       if (last) showRunOnMap(last.record, { instant: true });
       else if (lastPlace) fitTo(lastPlace.feature, { maxZoom: 14, instant: true });
     };
@@ -156,12 +164,29 @@ export function openProject(id) {
   location.reload();
 }
 
-// The report and briefing pages ask, over a BroadcastChannel, whether a workspace holds their run's project, so
-// their Map tab can go back to this tab rather than open a second workspace (js/runnav.js; Rob, 4 Dec).
+// A place on the map: its newest screen, or the place itself. False when the page doesn't hold it.
+function showPlace(id, { instant = false } = {}) {
+  const run = [...runs.values()].reverse().find((e) => e.record.tobler_run.place_id === id && !e.record.tobler_run.interim);
+  if (run) { showRunOnMap(run.record, { instant }); return true; }
+  const p = places.get(id);
+  if (p) { fitTo(p.feature, { maxZoom: 14, instant }); return true; }
+  return false;
+}
+
+// The report and briefing pages ask, over a BroadcastChannel, whether a workspace holds their run's place, so their
+// Map tab can go back to this tab rather than open a second workspace (js/runnav.js; Rob, 4 Dec; by place since the
+// shell's tabs, 18 Dec). The tab that answers shows the place. An older page asks by project.
 function answerViews() {
   try {
     const ch = new BroadcastChannel(CHANNEL);
-    ch.onmessage = (e) => { const m = e.data; if (m?.ask === "map" && m.id && (!m.project || m.project === project.id)) ch.postMessage({ mapFor: m.id }); };
+    ch.onmessage = (e) => {
+      const m = e.data;
+      if (m?.ask !== "map" || !m.id) return;
+      if (m.place ? places.has(m.place) : (!m.project || m.project === project.id)) {
+        ch.postMessage({ mapFor: m.id });
+        if (m.place) showPlace(m.place);
+      }
+    };
   } catch { /* no BroadcastChannel: the Map tab opens the workspace instead */ }
 }
 
@@ -170,9 +195,14 @@ export function initProjects() {
   project = { id: store.get("project") || null, created_at: null, restoring: false, earlier: [] };
   // ?open=<project>: the Map tab of a report or briefing (js/runnav.js) asks for its run's project back, at once. The
   // address is put back without it, so a reload doesn't ask again.
-  const open = new URLSearchParams(location.search).get("open");
+  const q = new URLSearchParams(location.search);
+  const open = q.get("open");
   if (open && /^[\w-]{1,80}$/.test(open)) {
     project.id = open; project.openNow = true; store.set("project", open);
-    const u = new URL(location.href); u.searchParams.delete("open"); history.replaceState(history.state, "", u.href);
   }
+  // ?place=<id> (since 18 Dec): the place a report's Map tab asked for. Opened from the account signed in, or from
+  // the browser project holding it signed out (restoreProject), then shown on the map.
+  const place = q.get("place");
+  if (place && /^[\w-]{1,80}$/.test(place)) project.openPlace = place;
+  if (open || place) { const u = new URL(location.href); u.searchParams.delete("open"); u.searchParams.delete("place"); history.replaceState(history.state, "", u.href); }
 }

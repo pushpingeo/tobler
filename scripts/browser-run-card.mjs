@@ -4,6 +4,7 @@
 // back, an inside-only screen, and the settings gear (units, shape colour, licence switches). Screenshots at desktop
 // and phone sizes.
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-run-card.mjs [chrome path].
+import { openReport, closeReport } from "./report-tab.mjs";
 import { chromium } from "playwright-core";
 import { cite } from "./scripted-refs.mjs";
 import * as turf from "@turf/turf";
@@ -345,9 +346,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(after.z > 5 && Math.abs(after.c[0] - runCentre[0]) < 0.3 && Math.abs(after.c[1] - runCentre[1]) < 0.3, `${label}: Zoom to this run brings the map back to the run (zoom ${after.z.toFixed(1)}, centre ${after.c.map((v) => v.toFixed(2))})`);
   // The report (and share link): opens in a new tab from the run's link, draws both maps, prints to A4.
   await page.context().route(/openfreemap/, (r) => r.abort());
-  const [rp] = await Promise.all([page.waitForEvent("popup"), page.click('.run [data-op="report"]')]);
   const repErrors = [];
-  rp.on("pageerror", (e) => repErrors.push(e.message));
+  page.on("pageerror", (e) => repErrors.push(e.message)); // the report's frame's errors are the page's
+  const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
   await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
   const rep = await rp.evaluate(() => ({
     url: location.href.length, h1: `${document.querySelector(".kicker")?.textContent}|${document.querySelector("h1")?.textContent}`, error: window.__report?.error || "",
@@ -375,12 +376,20 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // Rob, 29 Nov: one entry per publisher and licence, layer names whole (brackets balanced).
   check(new Set(rep.srcs.map((t) => t.replace(/^[^:]*: .*?\. /, ""))).size >= 1 && new Set(rep.srcs).size === rep.srcs.length && rep.srcs.every((t) => (t.match(/\(/g) || []).length === (t.match(/\)/g) || []).length),
     `${label}: the sources appendix has one entry per publisher and licence (${rep.srcs.length}; ${rep.srcs.slice(0, 2).join(" | ")})`);
-  check(/^\?u=metric&p=p-[\w-]+$/.test(rep.search) && /^Distances in metres and kilometres/.test(rep.units), `${label}: the report link carries its units and this browser's project (for the whole-run map sheet), and the report says which units it shows (${rep.search} "${rep.units.slice(0, 40)}")`);
+  check(/^\?embed=1&u=metric&place=[\w-]+$/.test(rep.search) && /^Distances in metres and kilometres/.test(rep.units), `${label}: the Report tab's page carries its units and the run's place (for the whole-run map sheet), and the report says which units it shows (${rep.search} "${rep.units.slice(0, 40)}")`);
   check(rep.crossing, `${label}: the report says the flowline crosses the site's edge, with its length on the site (package B) (${rep.flowline.join(" | ").slice(0, 300)})`);
   check(!repErrors.length, `${label}: no errors on the report page${repErrors.length ? `: ${repErrors.join(" | ").slice(0, 200)}` : ""}`);
-  await rp.screenshot({ path: `/tmp/report-${label}.png`, fullPage: true });
-  if (label === "desktop") { await rp.emulateMedia({ media: "print" }); await rp.pdf({ path: "/tmp/report.pdf", format: "A4", printBackground: true, preferCSSPageSize: true }); }
-  await rp.close();
+  await page.screenshot({ path: `/tmp/report-${label}.png` });
+  // Its own page (the tab's "Open as a page"): the whole run, found by place in this browser, and the PDF from it.
+  if (label === "desktop") {
+    const [own] = await Promise.all([page.waitForEvent("popup"), page.click("#tabview .tv-open")]);
+    await own.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
+    const o = await own.evaluate(() => ({ search: location.search, full: window.__report.full, views: !!document.querySelector("#views .view") }));
+    check(/^\?u=metric&place=[\w-]+$/.test(o.search) && o.full && o.views, `${label}: "Open as a page" opens the report on its own with the whole run, by place, and its Map · Report · Briefing (${o.search}; full ${o.full})`);
+    await own.emulateMedia({ media: "print" }); await own.pdf({ path: "/tmp/report.pdf", format: "A4", printBackground: true, preferCSSPageSize: true });
+    await own.close();
+  }
+  await closeReport(page);
   // Without clipboard permission (Rob's desktop app refused it, 20 Nov): the older copy command, or the link shown selected.
   await page.context().clearPermissions();
   await page.click('.run [data-op="share"]');

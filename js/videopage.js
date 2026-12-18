@@ -9,7 +9,7 @@
 // The map here is a display, not an output (Rob, 2 Dec; docs/decisions.md): Web Mercator like the workspace map,
 // with no coordinates, grid, ticks or scale. If any of those is ever wanted, it goes through the run's presentation
 // CRS (invariant 10) like the map sheets. A test keeps this file free of them.
-import { openRun, pageCode } from "./runsource.js";
+import { openRun, pageCode, pageRef } from "./runsource.js";
 import * as U from "./units.js";
 import { canBrief, timeline } from "./briefing.js";
 import { makeBriefing, sentencesOf } from "./briefingsource.js";
@@ -49,7 +49,7 @@ const grow = (b, k, min = 0.004) => { const dx = Math.max((b[2] - b[0]) * k, min
 async function main() {
   const code = await pageCode();
   if (!code) throw new Error("This page plays a briefing of a screen, from a run link. Open a report in Tobler and choose Briefing.");
-  const { record, full } = await openRun(code, P.get("p"));
+  const { record, full } = await openRun(code, pageRef());
   const r = record.tobler_run;
   const units = U.setUnits(P.get("u") || store("units") || "metric");
   paintRunBar({ current: "briefing", record }); // the run bar, as on the report (Rob, 4 Dec)

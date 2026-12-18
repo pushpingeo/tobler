@@ -1,0 +1,211 @@
+// The tabs beside the map (the shell, step 1; 18 Dec; claude/place-model-design-2026-12-17.md, sections 6 and 8). A
+// drawn square near Linlithgow is screened (model and atlas scripted, no network, no cost), signed out, desktop and
+// phone. The basemap's style loads but its tiles never answer, so the map is still loading tiles throughout.
+//   1. Before a screen, no tab strip (a strip of one tab, Map, isn't drawn).
+//   2. After it: Map, Report, Briefing and Data; Answers isn't shown (nothing can be pinned yet).
+//   3. Test 6: the card's Open report draws the report in the Report tab while the map is still loading tiles; the page
+//      inside reads the whole run from the workspace (not the link's slimmed copy), and the map is still loaded under it.
+//   4. The Data tab: one row per check, the same rows as the data pack's checks.csv, and every layer read; its Download
+//      data saves the pack.
+//   5. Briefing opens video.html in a new browser tab, on the same run and place.
+//   6. Out of date: after the site is edited the Report and Data tabs say so at the top, with the card's words and a
+//      re-run; the report inside says so too (for print).
+//   7. Two screens of one site: a picker; choosing R1 puts R1 on the map and in the tab.
+//   8. Map goes back to the map. On a phone the tabs run across the top and the chat drops while a view is open.
+//   9. "Open as a page": the report on its own, the whole run found by place in this browser; its Map tab finds this
+//      workspace by place over the BroadcastChannel and closes.
+//  10. Signed out, nothing in all this goes to /places or the account; no page errors.
+// Screenshots in /tmp/tabs-*.png.
+// Run: node --import ./scripts/route-local.mjs scripts/browser-tabs.mjs [chrome path]
+import { chromium } from "playwright-core";
+import { cite } from "./scripted-refs.mjs";
+import * as turf from "@turf/turf";
+import { goPlan } from "./plan-go.mjs";
+
+const CHROME = process.argv[2] || "/usr/bin/google-chrome";
+const CENTRE = [-3.6, 55.98];
+const r7 = (v) => Math.round(v * 1e7) / 1e7;
+const sq = turf.bboxPolygon(turf.bbox(turf.buffer(turf.point(CENTRE), 0.5, { units: "kilometers" })));
+const SITE = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [sq.geometry.coordinates[0].map((c) => c.map(r7))] } };
+const shift = (f, km, bearing) => {
+  const t = turf.transformTranslate(f, km, bearing, { units: "kilometers" });
+  return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [t.geometry.coordinates[0].map((c) => c.map(r7))] } };
+};
+const SSSI = turf.destination(CENTRE, 0.9, 45).geometry.coordinates;
+function atlas(tool, args) {
+  if (tool === "find_datasets") return { matches: 0, results: [] };
+  if (tool === "fetch_features" && args.id === "c6e90f0435ff9097") return { returned: 1, features: [{ type: "Feature", geometry: turf.circle(SSSI, 0.2, { units: "kilometers", steps: 16 }).geometry, properties: { NAME: "Linlithgow Loch SSSI" } }] };
+  return { matches: 0, results: [], returned: 0, features: [] };
+}
+const json = (s) => "```json\n" + JSON.stringify(s) + "\n```";
+const result = () => "Screened as solar.\n\n" + json({ decision: "progress", decision_why: "An SSSI nearby.", flags: [
+  { risk: "SSSI close to the site", topic: "biodiversity", severity: "medium", confidence: "high", next_step: "Ecology walkover", why: "Drainage and disturbance.", evidence: [{ name: "Linlithgow Loch SSSI" }] },
+], checked: [], data_gaps: [] });
+const toolUse = (...u) => ({ id: "m", type: "message", role: "assistant", stop_reason: "tool_use", content: u.map(([name, input], i) => ({ type: "tool_use", id: `t${Date.now()}${i}`, name, input })), usage: { input_tokens: 100, output_tokens: 10 } });
+const text = (t) => ({ id: "m", type: "message", role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: t }], usage: { input_tokens: 100, output_tokens: 10 } });
+function model(body) {
+  const sys = body.prompt ? `prompt:${body.prompt.kind} ${body.prompt.skill?.name || ""}` : "";
+  if (/prompt:screen/.test(sys)) return text(cite(result(), body));
+  const last = body.messages.at(-1);
+  if (Array.isArray(last.content) && last.content.some((b) => b.type === "tool_result")) return text("Screened Area 1.");
+  return toolUse(["screen_site", { place: "Area 1", asset_type: "solar", stage: "concept" }]);
+}
+// A basemap style that loads, whose tiles never answer: the map is still loading tiles for as long as the check runs.
+const STYLE = { version: 8, sources: { openmaptiles: { type: "vector", tiles: ["https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf"], maxzoom: 14 } },
+  layers: [{ id: "bg", type: "background", paint: { "background-color": "#eef2f2" } }, { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": "#cfe0e6" } }] };
+
+const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+const results = [];
+const check = (ok, what) => { results.push(`${ok ? "PASS" : "FAIL"} ${what}`); console.log(results.at(-1)); };
+for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["phone", { width: 390, height: 844 }]]) {
+  const ctx = await browser.newContext({ viewport, acceptDownloads: true, ...(label === "phone" ? { isMobile: true, hasTouch: true } : {}) });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|tiles|openfreemap|ERR_/i.test(m.text())) errors.push(m.text()); });
+  const sent = [];
+  ctx.on("request", (r) => sent.push({ url: r.url(), method: r.method() }));
+  const hung = [];
+  // The workspace's map gets the style whose tiles hang; the report's own maps (inside its frame) get tiles that fail
+  // at once, so the report finishes as it does when the basemap can't be reached.
+  const mainFrame = (r) => { try { return r.request().frame() === page.mainFrame(); } catch { return false; } };
+  await ctx.route(/tiles\.openfreemap\.org\/styles\//, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+    body: JSON.stringify(mainFrame(r) ? STYLE : { ...STYLE, sources: { openmaptiles: { ...STYLE.sources.openmaptiles, tiles: ["https://tiles.openfreemap.org/planet/fail/{z}/{x}/{y}.pbf"] } } }) }));
+  await ctx.route(/tiles\.openfreemap\.org\/planet\/test\//, (r) => { hung.push(r); }); // never answered
+  await ctx.route(/tiles\.openfreemap\.org\/(planet\/fail|fonts)\//, (r) => r.abort());
+  await ctx.route(/nominatim|wikidata|overpass/, (r) => r.abort());
+  await ctx.route(/tobler-api.*\/v1\/messages/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(model(JSON.parse(r.request().postData()))) }));
+  await ctx.route(/tobler-api.*\/(epsg|v1\/epsg)/, (r) => r.abort());
+  await ctx.route(/gis\.ngdc\.noaa\.gov/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ samples: [60, 70, 80].map((v) => ({ value: String(v), resolution: 0.004 })) }) }));
+  await ctx.route(/emodnet-humanactivities/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ features: [] }) }));
+  await ctx.route(/tobler-api.*\/atlas/, async (r) => { const b = JSON.parse(r.request().postData()); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: atlas(b.params.name, b.params.arguments) } }) }); });
+  await page.goto("http://localhost:8000/");
+  await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
+  const tabs = () => page.evaluate(() => window.__toblerTabs.state());
+  const raise = () => (label === "phone" ? page.evaluate(() => document.getElementById("panel").classList.remove("collapsed")) : null);
+
+  // 1. Nothing to show yet.
+  let t = await tabs();
+  check(t.stripHidden && t.visible.join() === "map", `${label}: before a screen there's no tab strip (${t.visible.join()})`);
+
+  await raise();
+  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Area 1", origin: { method: "drawn" } }), SITE);
+  await page.fill("#say", "Screen Area 1 for a solar farm");
+  await page.click("#ask button[type=submit]");
+  await goPlan(page, { timeout: 15000 });
+  await page.waitForSelector(".run .flag", { timeout: 30000 });
+  await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 20000 });
+  await raise();
+
+  // 2. The tabs a finished screen has.
+  t = await tabs();
+  check(!t.stripHidden && t.visible.join() === "map,report,briefing,data", `${label}: after a screen: Map, Report, Briefing and Data; no Answers (${t.visible.join()})`);
+  const box = await page.locator("#tabs").boundingBox();
+  check(label === "phone" ? box.y < 20 && box.width > 300 : box.x >= 430 && box.y < 30, `${label}: the tabs sit ${label === "phone" ? "across the top of the screen" : "across the top of the map, right of the panel"} (${Math.round(box.x)}, ${Math.round(box.y)}, ${Math.round(box.width)} wide)`);
+  await page.screenshot({ path: `/tmp/tabs-${label}-1-strip.png` });
+
+  // 3. Test 6: the Report tab draws while the map is still loading tiles.
+  const placesBefore = sent.filter((r) => /\/places|\/auth\//.test(r.url)).length;
+  const t0 = Date.now();
+  await page.locator('.run [data-op="report"]').last().click();
+  const frameEl = await page.waitForSelector("#tabview .tv-report:not([hidden])", { timeout: 10000 });
+  await page.waitForFunction(() => /report\.html\?embed=1/.test(document.querySelector("#tabview .tv-report").getAttribute("src") || ""), null, { timeout: 20000 });
+  const frame = await frameEl.contentFrame();
+  // Drawn: the report's heading and its findings are on the page (its own maps may still be coming).
+  await frame.waitForFunction(() => /embed=1/.test(location.search) && document.querySelector("main h1") && document.querySelector(".findings"), null, { timeout: 30000 }).catch(() => {});
+  const drawnMs = Date.now() - t0;
+  const mapState = await page.evaluate(() => ({ tilesLoaded: window.__ws.map.areTilesLoaded(), loaded: window.__ws.map.loaded() }));
+  await frame.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
+  const rep = await frame.evaluate(() => ({ ready: !!window.__report?.ready, full: window.__report?.full, embedded: window.__report?.embedded, error: window.__report?.error || "",
+    h1: document.querySelector("h1")?.textContent || "", views: !!document.querySelector("#views .view"), brand: getComputedStyle(document.querySelector(".bar .brand")).display, search: location.search }));
+  check(drawnMs < 30000 && !rep.error && /Area 1/.test(rep.h1) && hung.length > 0 && !mapState.tilesLoaded && rep.ready,
+    `${label}: test 6: the Report tab draws while the map is still loading tiles (drawn in ${drawnMs} ms; ${hung.length} of the map's tile requests unanswered; tiles loaded ${mapState.tilesLoaded}; ${rep.error || rep.h1})`);
+  check(rep.full === true && rep.embedded && !rep.views && rep.brand === "none" && /^\?embed=1&u=metric&place=[\w-]+$/.test(rep.search),
+    `${label}: the page inside reads the whole run from the workspace, without its own Map · Report · Briefing or brand (full ${rep.full}; ${rep.search})`);
+  const under = await page.evaluate(() => ({ tab: window.__toblerTabs.state().current, map: !!window.__ws.map.getStyle(), open: document.body.classList.contains("tab-open"), sheet: document.getElementById("panel").classList.contains("collapsed") }));
+  check(under.tab === "report" && under.map && under.open && (label !== "phone" || under.sheet), `${label}: the map stays loaded under the report${label === "phone" ? ", and the chat drops to its lowest" : ""} (${JSON.stringify(under)})`);
+  await page.screenshot({ path: `/tmp/tabs-${label}-2-report.png` });
+
+  // 4. The Data tab.
+  await page.click('#tabs [data-tab="data"]');
+  await page.waitForSelector("#tabview .tv-data:not([hidden]) table", { timeout: 10000 });
+  const data = await page.evaluate(() => {
+    const e = [...window.__ws.runs.values()].at(-1).record.tobler_run;
+    return { rows: document.querySelectorAll("#tabview .dt-checks tbody tr").length, checks: (e.checks || []).length,
+      layers: document.querySelectorAll("#tabview .dt-sources tbody tr").length, intro: document.querySelector("#tabview .dt-intro p")?.textContent || "",
+      head: [...document.querySelectorAll("#tabview .dt-checks th")].map((th) => th.textContent).join("|"),
+      complete: [...document.querySelectorAll("#tabview .dt-checks tbody td:nth-child(4)")].map((td) => td.textContent).filter(Boolean).length };
+  });
+  check(data.rows === data.checks && data.rows > 0 && data.layers > 0 && /^Checks: \d+/.test(data.intro) && /Was the answer everything\?/.test(data.head),
+    `${label}: the Data tab lists every check (${data.rows} of ${data.checks}), whether each answer was everything (${data.complete} said), and every layer read (${data.layers}) (${data.intro.slice(0, 80)})`);
+  if (label === "desktop") {
+    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }).catch(() => null), page.click('#tabview [data-op="data-download"]')]);
+    const st = await page.evaluate(() => document.querySelector("#tabview .dt-status")?.textContent || "");
+    check(!!dl && /^tobler-R1-.*-data\.zip$/.test(dl.suggestedFilename()), `${label}: the Data tab's Download data saves the run's pack (${dl?.suggestedFilename() || "no download"}; ${st.slice(0, 100)})`);
+  }
+  await page.screenshot({ path: `/tmp/tabs-${label}-3-data.png` });
+
+  // 5. Briefing: its own page, in a new tab.
+  const [bp] = await Promise.all([ctx.waitForEvent("page", { timeout: 15000 }), page.click('#tabs [data-tab="briefing"]')]);
+  await bp.waitForURL(/video\.html/, { timeout: 15000 }).catch(() => {});
+  check(/\/video\.html\?u=metric&place=[\w-]+#/.test(bp.url()) && (await tabs()).current === "data", `${label}: Briefing opens its own page in a new tab, on this run and place, and the workspace stays on its tab (${bp.url().slice(0, 90)}…)`);
+  await bp.close();
+
+  // 6. Out of date.
+  await page.evaluate((f) => window.__ws.host.updatePlace("Area 1", f, "moved 0.6 km east"), shift(SITE, 0.6, 90));
+  await page.waitForTimeout(300);
+  const od = await page.evaluate(() => ({ text: document.querySelector("#tabview .tv-outdated span")?.textContent || "", btn: document.querySelector('#tabview [data-op="tab-rerun"]')?.textContent || "" }));
+  check(/^Out of date: the site was edited after this screen \(moved 0\.6 km east\)/.test(od.text) && od.btn === "Re-run on the edited site", `${label}: the Data tab says the screen is out of date, with what changed, and offers the re-run (${od.text.slice(0, 70)})`);
+  await page.click('#tabs [data-tab="report"]');
+  await page.waitForFunction(() => /moved 0\.6 km east/.test(document.querySelector("#tabview .tv-outdated")?.textContent || ""), null, { timeout: 5000 }).catch(() => {});
+  const f2 = await (await page.$("#tabview .tv-report")).contentFrame();
+  await f2.waitForFunction(() => window.__report?.ready && !!document.querySelector(".outdated-note"), null, { timeout: 45000 }).catch(() => {});
+  const inner = await f2.evaluate(() => { const n = document.querySelector(".outdated-note"); return { text: n?.textContent || "", shown: n ? getComputedStyle(n).display !== "none" : null }; });
+  check(/^Out of date: the site was edited after this screen \(moved 0\.6 km east\)/.test(inner.text) && inner.shown === false,
+    `${label}: the report inside says so too (kept for print, not shown twice on screen) (${inner.text.slice(0, 60)}; shown ${inner.shown})`);
+  await page.screenshot({ path: `/tmp/tabs-${label}-4-outdated.png` });
+
+  // 7. Re-run from the tab: R2 beside R1; the picker lists both and picks R1.
+  await page.click('#tabview [data-op="tab-rerun"]');
+  await page.waitForFunction(() => window.__ws.runs.has("R2") && !document.querySelector("#ask.busy"), null, { timeout: 30000 });
+  t = await tabs();
+  check(t.current === "map", `${label}: the tab's re-run goes back to the map to show it running (${t.current})`);
+  await page.click('#tabs [data-tab="report"]');
+  await page.waitForSelector("#tabview .tv-pick", { timeout: 5000 }).catch(() => {});
+  const pick = await page.evaluate(() => [...document.querySelectorAll("#tabview .tv-pick option")].map((o) => `${o.value}${o.selected ? "*" : ""}`));
+  check(pick.join() === "R1,R2*", `${label}: two screens of the site: a picker, on the newest (${pick.join()})`);
+  await page.selectOption("#tabview .tv-pick", "R1");
+  await page.waitForFunction(() => window.__toblerTabs.state().shown === "R1", null, { timeout: 5000 }).catch(() => {});
+  const f3 = await (await page.$("#tabview .tv-report")).contentFrame();
+  await f3.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
+  const r1 = await page.evaluate(() => ({ shown: window.__ws.map && document.querySelector("#tabview .tv-pick")?.value, onMap: window.__toblerTabs.state().shown, replaced: document.querySelector("#tabview .tv-outdated")?.textContent || "" }));
+  const r1in = await f3.evaluate(() => document.querySelector(".meta")?.textContent || "");
+  check(r1.onMap === "R1" && /run R1/.test(r1in) && /^Replaced by R2/.test(r1.replaced), `${label}: choosing R1 puts it on the map and in the tab, which says it was replaced (${r1in.slice(-30)}; ${r1.replaced.slice(0, 40)})`);
+  await page.screenshot({ path: `/tmp/tabs-${label}-5-picker.png` });
+
+  // 8. Back to the map.
+  await page.click('#tabs [data-tab="map"]');
+  const back = await page.evaluate(() => ({ view: document.getElementById("tabview").hidden, open: document.body.classList.contains("tab-open") }));
+  check(back.view && !back.open, `${label}: Map closes the view and shows the map`);
+
+  // 9. "Open as a page": on its own, by place; its Map finds this workspace and closes.
+  await page.waitForTimeout(1000); // the browser project is saved 0.7 s after a change
+  await page.click('#tabs [data-tab="report"]');
+  const [own] = await Promise.all([ctx.waitForEvent("page", { timeout: 15000 }), page.click("#tabview .tv-open")]);
+  await own.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
+  const o = await own.evaluate(() => ({ search: location.search, full: window.__report?.full, views: [...document.querySelectorAll("#views .view")].map((a) => a.dataset.view).join() }));
+  check(/^\?u=metric&place=[\w-]+$/.test(o.search) && o.full === true && o.views === "map,report,briefing", `${label}: "Open as a page" shows the report on its own with the whole run, found by place in this browser (${o.search}; full ${o.full}; ${o.views})`);
+  await Promise.all([own.waitForEvent("close", { timeout: 5000 }).catch(() => {}), own.click('#views [data-view="map"]')]);
+  check(own.isClosed(), `${label}: its Map tab finds this workspace by place and closes, rather than opening a second one`);
+
+  // 10. Signed out, nothing went to the account.
+  const acct = sent.filter((r) => /\/places|\/auth\//.test(r.url)).length - placesBefore;
+  check(acct === 0, `${label}: signed out, no request went to /places or /auth while using the tabs (${acct})`);
+  check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.join(" | ").slice(0, 300)}` : ""}`);
+  for (const r of hung) r.abort().catch(() => {});
+  await ctx.close();
+}
+await browser.close();
+const failed = results.filter((r) => r.startsWith("FAIL"));
+console.log(`\n${results.length - failed.length} of ${results.length} passed`);
+process.exit(failed.length ? 1 : 0);

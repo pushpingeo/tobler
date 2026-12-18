@@ -4,6 +4,7 @@
 // the share covered instead of "on site", caps the confidence of findings covering under 10% of it, and leaves out the onshore "At sea" row. The report
 // says the same and draws the outline dashed. Desktop and phone.
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-search-area.mjs [chrome path].
+import { openReport, closeReport } from "./report-tab.mjs";
 import { chromium } from "playwright-core";
 import { cite } from "./scripted-refs.mjs";
 import * as turf from "@turf/turf";
@@ -143,7 +144,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.screenshot({ path: `/tmp/search-${label}-card.png` });
   await page.locator(".run .flags").screenshot({ path: `/tmp/search-${label}-flags.png` }).catch(() => {});
   // The report: the same line, a dashed outline, "in the search area".
-  const [rp] = await Promise.all([page.waitForEvent("popup"), page.click('.run [data-op="report"]')]);
+  const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
   await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 40000 });
   const rep = await rp.evaluate(() => ({
     note: document.querySelector(".search-note")?.textContent || "",
@@ -159,8 +160,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(rep.key.includes("The search area") && rep.dash === "[3,2]", `${label}: report draws and keys the search area dashed`);
   check(rep.nearest.every((t) => t === "in the search area") && /in the search area \(covers/.test(rep.ev) && /^Search area/.test(rep.rating) && !/[Cc]onfidence|[Ss]everity/.test(rep.rating), `${label}: report rows say "in the search area", with the share, and the class in place of a rating (${rep.rating.slice(0, 60)})`);
   check(!rep.atSea, `${label}: report has no "At sea" row for an onshore site`);
-  await rp.screenshot({ path: `/tmp/search-${label}-report.png`, fullPage: true });
-  await rp.close();
+  await page.screenshot({ path: `/tmp/search-${label}-report.png` });
+  await closeReport(page);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await page.close();
 }

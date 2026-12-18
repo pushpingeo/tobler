@@ -8,7 +8,7 @@
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/help.css">
-<!-- Report, briefing and data pack (9 Dec 2026). Written from js/reportpage.js (the report's parts), js/report.js (page one, the headline), skills/video-briefing/SKILL.md and js/briefing.js, skills/cartography/SKILL.md and js/mapsheet.js (seriesSheets), js/datapack.js (the files and the licence rule), js/runbar.js, js/copylink.js and js/storedruns.js. What it was written from, and when it was last read against it: help/watch.json. -->
+<!-- Report, briefing and data pack (9 Dec 2026). Written from js/reportpage.js (the report's parts), js/report.js (page one, the headline), skills/video-briefing/SKILL.md and js/briefing.js, skills/cartography/SKILL.md and js/mapsheet.js (seriesSheets), js/datapack.js (the files and the licence rule), js/runbar.js, js/copylink.js and js/storedruns.js; the tabs beside the map from js/tabrules.js and js/ws/tabs.js (18 Dec). What it was written from, and when it was last read against it: help/watch.json. -->
 </head>
 <body>
 <header class="bar"><a class="brand" href="../"><img src="../img/tobler.svg" alt=""> Tobler</a></header>
@@ -27,6 +27,7 @@
   <tr><td><a href="#pack">Data pack</a></td><td>Your own GIS.</td><td>Code only</td></tr>
   <tr><td><a href="#link">Link</a></td><td>Sending a run to someone else.</td><td></td></tr>
 </table></div>
+<p><strong>Beside the map</strong>, once a screen has finished, tabs switch what you're looking at: <strong>Map</strong>, <strong>Report</strong>, <strong>Briefing</strong> and <strong>Data</strong>, each shown only once it has something for the screen on the map. The report opens in its tab without leaving the workspace (<strong>Open as a page</strong> gives it a tab of its own, for printing on a phone). The briefing opens in a new browser tab, because its voice needs a page to itself. <strong>Data</strong> lists every check with its result and whether the answer was everything the service held, then every layer read with its publisher and licence: the same rows as <code>checks.csv</code> and <code>sources.csv</code> in the <a href="#pack">data pack</a>, which it downloads. When the site has more than one screen, a list at the top picks which. If the site was edited after the screen, a line at the top says so, with what changed, and offers the re-run. On a phone the tabs run across the top of the screen and the chat drops to its lowest height while you read.</p>
 <p>The bar at the top of the report and the briefing is the same on both: <strong>Map</strong>, <strong>Report</strong> and <strong>Briefing</strong> switch between the views of one run, and <strong>Map series</strong>, <strong>Copy link</strong>, <strong>Download data</strong> and <strong>Save as PDF</strong> sit beside them.</p>
 
 <h2 id="report">The report</h2>

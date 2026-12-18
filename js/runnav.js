@@ -5,8 +5,11 @@
 // "Map" goes back to the workspace. The report opens in a new tab from a run card, so the workspace is usually
 // still open in the tab it came from. The two pages can't see each other directly (the report and the briefing are
 // cross-origin isolated, which cuts the link to the tab that opened them), so they ask over a BroadcastChannel:
-// if a workspace holding this run's project answers, this tab closes and the browser goes back to it. Otherwise
-// this tab opens the workspace on the project (?open=, read by js/ws/projects.js, which restores it at once).
+// if a workspace holding this run's place answers, this tab closes and the browser goes back to it. Otherwise this
+// tab opens the workspace on the place (?place=, read by js/ws/projects.js, which opens it at once). Since the shell's
+// tabs (18 Dec) a run's pages are found by its place, not by the browser project: signed in, the account holds the
+// place and there is no browser project. Older links carry ?p=<project> and still work (?open=).
+// Inside the workspace (report.html?embed=1, the Report tab) the switch isn't drawn: the workspace's own tabs are it.
 
 export const CHANNEL = "tobler-views";
 
@@ -14,13 +17,14 @@ export const CHANNEL = "tobler-views";
 // serves them). The run's code (#), units and project (?p) travel with Report and Briefing.
 export function viewLinks(href) {
   const u = new URL(href);
-  const at = (name) => { const v = new URL(u.href); v.pathname = v.pathname.replace(/(report|video|series|sheet)(\.html)?$/, name); v.searchParams.delete("kind"); v.searchParams.delete("topic"); v.searchParams.delete("voice"); return v.href; };
+  const at = (name) => { const v = new URL(u.href); v.pathname = v.pathname.replace(/(report|video|series|sheet)(\.html)?$/, name); for (const k of ["kind", "topic", "voice", "embed"]) v.searchParams.delete(k); return v.href; };
   const map = new URL(u.href); map.pathname = map.pathname.replace(/(report|video|series|sheet)(\.html)?$/, ""); map.search = ""; map.hash = "";
-  return { map: map.href, report: at("report.html"), briefing: at("video.html"), project: u.searchParams.get("p") || null };
+  return { map: map.href, report: at("report.html"), briefing: at("video.html"), place: u.searchParams.get("place") || null, project: u.searchParams.get("p") || null };
 }
 
-// Ask the workspace tabs whether one holds this project; resolves true if one answers within `ms`.
-export function askForMap(project, ms = 300) {
+// Ask the workspace tabs whether one holds this place (or, from an older link, this project); resolves true if one
+// answers within `ms`. The one that answers shows the place.
+export function askForMap({ place = null, project = null } = {}, ms = 300) {
   return new Promise((resolve) => {
     let ch;
     try { ch = new BroadcastChannel(CHANNEL); } catch { resolve(false); return; }
@@ -28,13 +32,14 @@ export function askForMap(project, ms = 300) {
     const done = (v) => { clearTimeout(t); ch.close(); resolve(v); };
     const t = setTimeout(() => done(false), ms);
     ch.onmessage = (e) => { if (e.data?.mapFor === id) done(true); };
-    ch.postMessage({ ask: "map", project, id });
+    ch.postMessage({ ask: "map", place, project, id });
   });
 }
 
 // Draw the switch into `nav` (a <nav> in the bar). `current` is "report" or "briefing"; `briefing` says whether the
 // run has one (an area budget doesn't), so its tab isn't offered where it would only say no.
 export function paintViews(nav, { current, briefing = true, note } = {}) {
+  if (new URLSearchParams(location.search).get("embed") === "1") { nav.hidden = true; nav.replaceChildren(); return; }
   const L = viewLinks(location.href);
   const tab = (key, label, short, icon, href) => {
     const a = document.createElement("a");
@@ -47,13 +52,13 @@ export function paintViews(nav, { current, briefing = true, note } = {}) {
   map.title = "Back to the map in Tobler";
   map.addEventListener("click", async (ev) => {
     ev.preventDefault();
-    if (await askForMap(L.project)) {
+    if (await askForMap(L)) {
       window.close(); // works for a tab Tobler opened; the browser then shows the tab it came from
       setTimeout(() => { if (note) { note.hidden = false; note.textContent = "The map is open in your other Tobler tab."; } }, 300);
       return;
     }
-    // ?open: sessionStorage doesn't survive the move out of an isolated page, so the project goes in the address.
-    location.href = L.project ? `${L.map}?open=${encodeURIComponent(L.project)}` : L.map;
+    // In the address: sessionStorage doesn't survive the move out of an isolated page. The place where there is one.
+    location.href = L.place ? `${L.map}?place=${encodeURIComponent(L.place)}` : L.project ? `${L.map}?open=${encodeURIComponent(L.project)}` : L.map;
   });
   const items = [map, tab("report", "Report", "Report", "ic-report", L.report)];
   // "pending": the run isn't read yet, so the tab holds its place unseen and nothing moves when it's settled.

@@ -2,6 +2,7 @@
 // map, and what the rest of the page may ask of it (fitTo, flyToPoint, showHighlight… near the end). MapLibre and
 // Terra Draw are called here and in the drawing functions of ws/places.js; nowhere else, bar the list in
 // docs/decisions.md ("Step 5", under work package R).
+import { paintTabs } from "./tabs.js";
 import { latinLabels } from "../basemaplabels.js";
 import { sameFeatureInParts, siteOnlyFids } from "../joins.js";
 import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
@@ -638,7 +639,7 @@ export function clearFindings() {
   stopBuild();
   setFocus(null);
   findings.clear(); hiddenThemes.clear(); ringsAround = null; W.findingLimit = Infinity;
-  W.shownRun = null; paintMask();
+  W.shownRun = null; paintMask(); paintTabs();
   map.getSource("hl")?.setData(turf.featureCollection([])); hlIds = new Set();
   map.getSource("rings")?.setData(turf.featureCollection([]));
   drawFindings();
@@ -925,6 +926,7 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
     } });
   }
   W.shownRun = r.id;
+  paintTabs();
   const site = record.features.find((f) => f.properties.role === "site");
   map.getSource("budget")?.setData(turf.featureCollection(record.features.filter((f) => f.properties.role === "budget")));
   W.findingLimit = runs.get(r.id)?.km ?? r.assessed_within_km;

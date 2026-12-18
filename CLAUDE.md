@@ -97,6 +97,13 @@ isn't built.
   need has no such function, add one to `ws/map.js` rather than reaching for the map. What still reaches the engine
   directly is listed in `docs/decisions.md` ("Step 5", under work package R); keep that list current. A map library only draws what
   code has already transformed (invariant 1).
+- **The tabs beside the map** (the shell, step 1; 18 Dec): Map | Report | Briefing | Data | Answers, each shown once it
+  has something. Which tabs a run has, and which run they show (the one on the map), is `js/tabrules.js`; `ws/tabs.js`
+  draws them; the Data tab is `ws/datatab.js`, from the data pack's own rows (`checkTableRows`, `sourceTableRows`). The
+  Report tab is `report.html?embed=1`, which asks the workspace for the whole record (`window.__toblerRunFor`); a run's
+  pages are found by its place (`?place=`, `js/runsource.js`: the workspace, this browser's projects, then the account
+  once `/auth/me` says signed in), older `?p=` links still work. The briefing keeps its own page. Signed in, the page
+  opens the account in one request (`GET /places?open=1`, full records; slim-first waits on measurements, Rob 18 Dec).
 - **A place is in the drawing tool only while it's drawn or adjusted** (1 Dec). Terra Draw redraws everything it holds
   on every pointer move, so places at rest are "parked": drawn by Tobler's own `aoi` layer from `p.feature` (the
   record of a place's geometry), put back by Adjust (`park`, `unpark` in `ws/places.js`). The shape being drawn has

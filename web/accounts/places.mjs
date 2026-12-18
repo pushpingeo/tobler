@@ -194,6 +194,41 @@ export async function getRun({ db, bucket }, subject, id, hash) {
   return obj ? obj.text() : null;
 }
 
+// ---- opening the account on the page (the shell's tabs, 18 Dec) --------------------------------------------------
+
+/**
+ * Everything the page needs to open the account, as lines of JSON: one request instead of one per place and one per
+ * run. First `{"total":n,"shown":m}`; then, for each of the newest `limit` places the subject may view, newest first,
+ * `{"place":{id,version,updated_at,body}}` followed by `{"run":{"place":id,"hash":h},"record":<record>}` for each run
+ * it lists that's kept. Full records, as made (Rob, 18 Dec 14:21: full on open; slim records wait on measurements).
+ * A record is copied as stored, never parsed here, so the Worker holds only a few at a time however big the account
+ * is; raw line breaks (in valid JSON only ever whitespace between tokens) become spaces so each record stays on its
+ * line. `ahead` places, and `ahead` runs of a place, are read at once.
+ */
+export async function* openLines({ db, bucket }, subject, { limit = 50, ahead = 4 } = {}) {
+  const list = await listPlaces(db, subject);
+  const rows = list.slice(0, limit);
+  yield JSON.stringify({ total: list.length, shown: rows.length });
+  for (let i = 0; i < rows.length; i += ahead) {
+    const got = await Promise.all(rows.slice(i, i + ahead).map((r) => getPlace({ db, bucket }, subject, r.id)));
+    for (const g of got) {
+      if (!g) continue;
+      yield JSON.stringify({ place: { id: g.id, version: g.version, updated_at: g.updated_at, body: g.body } });
+      const hashes = [...new Set((Array.isArray(g.body?.runs) ? g.body.runs : []).filter((h) => RUN_HASH.test(String(h))))];
+      for (let j = 0; j < hashes.length; j += ahead) {
+        const texts = await Promise.all(hashes.slice(j, j + ahead).map(async (h) => {
+          const obj = await bucket.get(runKey(g.id, h));
+          return obj ? obj.text() : null;
+        }));
+        for (let k = 0; k < texts.length; k++) {
+          if (texts[k] == null) continue;
+          yield `{"run":${JSON.stringify({ place: g.id, hash: hashes[j + k] })},"record":${texts[k].replace(/[\r\n]+/g, " ")}}`;
+        }
+      }
+    }
+  }
+}
+
 // ---- MCP desks (tobler-mcp's Desk, for a key on an account) ------------------------------------------------------
 
 /** The account's newest places as desk places, with the versions read: { places, versions: Map(id → version) }. */
@@ -239,6 +274,7 @@ export async function copyDeskOnce({ db, bucket, now = Date.now() }, subject, ke
 
 // ---- tobler-web's /places (the page, signed in) -------------------------------------------------------------------
 //   GET  /places                       the account's places: [{ id, name, version, updated_at, relation }]
+//   GET  /places?open=1                the newest 50 places with their full runs, as lines of JSON (openLines)
 //   GET  /places/<id>                  { id, name, version, updated_at, body }
 //   PUT  /places/<id>                  { version, body } → { version } · 409 { error, current } · 400 { error, reason? }
 //   DELETE /places/<id>                removed from the account's list (soft: kept until the account is deleted)
@@ -258,6 +294,22 @@ export async function handlePlaces(request, { db, bucket, now = Date.now() }) {
   const parts = new URL(request.url).pathname.split("/").filter(Boolean); // ["places", id?, "runs"?, hash?]
   const [, id, sub, hash] = parts;
   const m = request.method;
+  if (parts.length === 1 && m === "GET" && new URL(request.url).searchParams.get("open") === "1") {
+    const it = openLines(deps, user.subject);
+    const enc = new TextEncoder();
+    const stream = new ReadableStream({
+      async pull(c) {
+        try {
+          const { value, done } = await it.next();
+          if (done) c.close(); else c.enqueue(enc.encode(value + "\n"));
+        } catch (e) { c.enqueue(enc.encode(JSON.stringify({ error: String(e?.message || e) }) + "\n")); c.close(); }
+      },
+      cancel() { it.return?.(); },
+    });
+    // text/plain, not application/x-ndjson: Cloudflare compresses text/plain and application/json on the way out but
+    // not ndjson, and a UK screen's full record is about 1.1 MB raw and 75 KB compressed (R1, 9 Dec).
+    return new Response(stream, { headers: { ...HEAD, "content-type": "text/plain; charset=utf-8" } });
+  }
   if (parts.length === 1 && m === "GET") return reply({ places: await listPlaces(db, user.subject) });
   if (parts.length === 2 && m === "GET") {
     const got = await getPlace(deps, user.subject, id);

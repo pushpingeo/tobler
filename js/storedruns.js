@@ -46,7 +46,7 @@ export async function checkCode(code) {
 // project) left off, as the long link leaves it off.
 export function shortLink(href, id) {
   const u = new URL(href);
-  u.hash = ""; u.searchParams.delete("p"); u.searchParams.set("run", id);
+  u.hash = ""; for (const k of ["p", "place", "embed"]) u.searchParams.delete(k); u.searchParams.set("run", id);
   return u.href;
 }
 

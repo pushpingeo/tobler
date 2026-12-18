@@ -4,6 +4,7 @@
 // what was taken off, and the report opens with the budget table. Atlas, OpenStreetMap and the model are scripted: no
 // network, no cost. Screenshots at desktop and phone sizes.
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-budget.mjs [chrome path].
+import { openReport, closeReport } from "./report-tab.mjs";
 import { chromium } from "playwright-core";
 import * as turf from "@turf/turf";
 import { goPlan } from "./plan-go.mjs";
@@ -118,13 +119,13 @@ for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...
     await page.waitForTimeout(300);
     await page.locator(".run").screenshot({ path: `/tmp/budget-card-${slug}.png` });
     if (/^desktop/.test(label)) {
-      const [rp] = await Promise.all([page.waitForEvent("popup"), page.click('.run [data-op="report"]')]);
+      const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
       await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
       const rep = await rp.evaluate(() => ({ error: window.__report?.error || "", decision: document.querySelector(".decision")?.textContent || "", net: [...document.querySelectorAll("table.budget tr.net td")].map((td) => td.textContent), key: [...document.querySelectorAll("figure .key li")].map((li) => li.textContent) }));
       if (mode === "osm-down") check(!rep.error && /^Net developable: at most [\d.,]+ ha of [\d.,]+ ha\. \d+ of \d+ deductions not checked\./.test(rep.decision) && /^at most/.test(rep.net[1] || "") && rep.key.includes("Net developable area (at most)"), `${label}: the report's headline, table and map key read at most (${rep.error || rep.decision.slice(0, 90)} | ${rep.net.slice(0, 3).join(" | ")} | ${rep.key.join(", ")})`);
       else check(!rep.error && /^Net developable: not worked out\. Gross [\d.,]+ ha\./.test(rep.decision) && rep.net[1] === "not worked out" && !rep.key.some((k) => /Net developable/.test(k)), `${label}: the report reads not worked out, with no net in the key (${rep.error || rep.decision.slice(0, 90)} | ${rep.net.slice(0, 3).join(" | ")} | ${rep.key.join(", ")})`);
-      await rp.screenshot({ path: `/tmp/budget-report-${slug}.png`, fullPage: true });
-      await rp.close();
+      await page.screenshot({ path: `/tmp/budget-report-${slug}.png` });
+      await closeReport(page);
     }
     check(errors.length === 0, `${label}: no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);
     await page.close();
@@ -154,12 +155,12 @@ for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...
   await page.screenshot({ path: `/tmp/budget-${label}.png`, fullPage: false });
   await page.locator(".run").screenshot({ path: `/tmp/budget-card-${label}.png` });
   if (label === "desktop") {
-    const [rp] = await Promise.all([page.waitForEvent("popup"), page.click('.run [data-op="report"]')]);
+    const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
     await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
     const rep = await rp.evaluate(() => ({ h1: document.querySelector("h1")?.textContent, error: window.__report?.error || "", body: document.body.textContent, rows: document.querySelectorAll("table.budget tbody tr").length }));
     check(!rep.error && rep.h1 === "Developable areaArea 1", `report opens with the skill's title (${rep.error || rep.h1})`);
     check(/Net developable: /.test(rep.body) && rep.rows >= 6 && /Not checked:.*steep ground/.test(rep.body), `the report has the budget table and what wasn't checked (${rep.rows} rows)`);
-    await rp.screenshot({ path: "/tmp/budget-report.png", fullPage: true });
+    await page.screenshot({ path: "/tmp/budget-report.png" });
   }
   check(errors.length === 0, `${label}: no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);
   await page.close();

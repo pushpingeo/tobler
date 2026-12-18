@@ -22,8 +22,17 @@ test("without .html (as asktobler.com serves pages) and under a folder (github.i
   assert.equal(G.report, "https://pushpingeo.github.io/tobler/report.html?p=q#X");
 });
 
-test("a shared link has no project", () => {
-  assert.equal(viewLinks("https://asktobler.com/report.html#X").project, null);
+test("a shared link has no project and no place", () => {
+  const L = viewLinks("https://asktobler.com/report.html#X");
+  assert.equal(L.project, null);
+  assert.equal(L.place, null);
+});
+
+test("since the tabs (18 Dec): a run's pages carry its place; the embedded report's links leave embed behind", () => {
+  const L = viewLinks("https://beta.asktobler.com/report.html?embed=1&u=metric&place=pl_abc#CODE");
+  assert.equal(L.place, "pl_abc");
+  assert.equal(L.briefing, "https://beta.asktobler.com/video.html?u=metric&place=pl_abc#CODE");
+  assert.equal(L.report, "https://beta.asktobler.com/report.html?u=metric&place=pl_abc#CODE");
 });
 
 console.log(`${passed} passed`);

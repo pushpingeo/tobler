@@ -196,7 +196,7 @@ export function sheetLink(href) {
   const u = new URL(href);
   u.pathname = u.pathname.replace(/report(\.html)?$/, "sheet.html");
   if (!/sheet\.html$/.test(u.pathname)) u.pathname = u.pathname.replace(/\/?$/, "/sheet.html");
-  u.searchParams.set("kind", "around");
+  u.searchParams.set("kind", "around"); u.searchParams.delete("embed");
   return u.href;
 }
 
@@ -205,7 +205,7 @@ export function seriesLink(href) {
   const u = new URL(href);
   u.pathname = u.pathname.replace(/(report|sheet|video)(\.html)?$/, "series.html");
   if (!/series\.html$/.test(u.pathname)) u.pathname = u.pathname.replace(/\/?$/, "/series.html");
-  u.searchParams.delete("kind"); u.searchParams.delete("topic"); u.searchParams.delete("voice");
+  for (const k of ["kind", "topic", "voice", "embed"]) u.searchParams.delete(k);
   return u.href;
 }
 
@@ -214,6 +214,6 @@ export function videoLink(href) {
   const u = new URL(href);
   u.pathname = u.pathname.replace(/(report|sheet|series)(\.html)?$/, "video.html");
   if (!/video\.html$/.test(u.pathname)) u.pathname = u.pathname.replace(/\/?$/, "/video.html");
-  u.searchParams.delete("kind"); u.searchParams.delete("topic");
+  for (const k of ["kind", "topic", "embed"]) u.searchParams.delete(k);
   return u.href;
 }

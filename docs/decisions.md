@@ -4,6 +4,62 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 18 Dec 2026 (~15:45): the shell, step 1: the tabs beside the map (Rob's go, 14:21)
+
+- **What:** Map | Report | Briefing | Data | Answers beside the map (`claude/place-model-design-2026-12-17.md`, section
+  6), each shown once it has something. `js/tabrules.js` decides which tabs a run has and which run they show (the
+  one on the map; else the newest finished run of its place; else the newest); `js/ws/tabs.js` draws them;
+  `js/ws/datatab.js` is the Data tab, loaded the first time it opens.
+- **What "has something" means:** Map always (a strip of Map alone isn't drawn); Report, a finished run (not the early
+  card); Briefing, a finished run that `canBrief` (now `js/briefable.js`, so the workspace doesn't load the briefing's
+  writer); Data, a finished run that read at least one layer; Answers, a pinned answer, and nothing can be pinned until
+  ad-hoc questions exist, so it isn't shown (Rob's choice offered: hidden). No tab is ever shown empty; a tab whose
+  run goes goes back to Map and says why once.
+- **Report:** `report.html?embed=1` in an iframe. The page asks the workspace for the whole record
+  (`window.__toblerRunFor`, `fromWorkspace` in `js/runsource.js`), so it shows everything found, signed in or out; its
+  own Map · Report · Briefing and brand are hidden, and it doesn't make the voice ahead (an iframe can't be cross-origin
+  isolated unless the workspace is). Its link (Copy link) drops `embed` and `place`. A record changed in place (out of
+  date, re-assessed) changes only the # part, which doesn't reload a page, so the tab reloads it. "Open as a page"
+  opens it on its own (for printing on a phone, where Save as PDF is hidden inside the tab). The card's Open report
+  opens the tab now, not a new browser tab.
+- **Briefing:** keeps its own page (design, section 6), opened in a new browser tab on the same run and place.
+- **Data:** the data pack's own rows: `checkTableRows` and `sourceTableRows` were taken out of `buildPack` unchanged
+  (`test/datapack.test.mjs` and `gridlabels` pass), so the tab, `checks.csv` and `sources.csv` can't differ. Download
+  data is `savePack` from `js/runbar.js` (taken out of the report's dialog, unchanged). No count of layers in its
+  intro: the card's "Sources read" counts reads and this table layers, and two different numbers would look wrong.
+- **Out of date:** a strip at the top of the Report and Data views with the run card's words (`outOfDateText`) and the
+  card's own re-run (or "Show R2" when replaced). The report inside keeps its own note for print but hides it on
+  screen, so it isn't said twice. (I'd said the printed PDF would leave it out; it already printed it, which is right:
+  the record carries `out_of_date`.) Proposal changes and newer data wait (F17; a later step).
+- **Phone:** the tabs across the top of the screen (short labels, Brief for Briefing); a view fills the screen above the
+  chat sheet, which drops to its lowest height and returns to the height it had when Map is pressed. Key and hint move
+  down under the strip.
+- **By place, not project:** a run's pages carry `?place=<id>` (was `?p=<project>`; older links still work). The full
+  record is found from the workspace, then any browser project holding that run, then the account once `/auth/me` says
+  signed in, so signed out the only request is `/auth/me`, which carries no place. The Map tab of a page asks the
+  workspace tabs by place over the BroadcastChannel; the one that answers shows the place; otherwise
+  `/?place=<id>` opens it (from the account signed in, from the browser project holding it signed out). Judgement call:
+  the place id travels in the query string as the project id did, so tobler-web sees a random id in a page request; it
+  carries nothing of the place. Moving it into the # part would change every link builder; not done.
+- **Opening the account in one request** (Rob, 14:21: full on open, slim-first waits on measurements): `GET
+  /places?open=1` (`openLines` in `web/accounts/places.mjs`) streams the newest 50 places with their full runs as lines
+  of JSON, records copied as stored, never parsed, a few read at once. Replaces 1 + 50 + one request per run. Sent as
+  `text/plain`: Cloudflare compresses that and `application/json`, not `application/x-ndjson`.
+  **Measured, not in a browser:** a UK screen's full record (replay R1, 9 Dec) is 1.09 MB raw, 75 KB gzipped; its
+  slimmed copy 214 KB, 26 KB gzipped. So an account of 50 screened places is about 54 MB of records to parse and
+  about 3.7 MB on the wire, in one request. Before this change it was the same bytes in about 101 requests. Not
+  measured: the open on a real phone. It's why slim-first may come back sooner than "if it's slow".
+- **Bundle:** the workspace's first load is 1,593,508 bytes in 9 files (was 1,582,676 in 8): +11 KB for the tabs.
+- **Tested:** `test/placestore.test.mjs` (+1: one request, newest first, each run after its place, a missing run left
+  out, signed out 401), `test/runnav.test.mjs` (+1), `npm test`, `web/` tests; browser checks, desktop and phone:
+  `browser-tabs` (new, 37 of 37; also against the built bundles), `browser-signin` (100 of 100: the reload opens the
+  account with one request; signed in, the Report tab shows the account's screen with the whole run),
+  `browser-outofdate`, `browser-run-card` (Open as a page and the PDF from it), `browser-budget`,
+  `browser-search-area`, `browser-study` (all read the report from the tab now; `scripts/report-tab.mjs`).
+  Test 6 of section 8 (`browser-tabs`): the workspace's tiles never answer; the report was drawn in 0.3 s (desktop) and
+  0.5 s (phone) with the map still loading tiles. **Not tested:** a real phone; Safari; printing from inside the tab;
+  the open against the real D1 and R2 with a big account.
+
 ## 18 Dec 2026 (~12:00): accounts, step 7: deleting an account; the browser's moved copies deleted once read back (Rob's yes, 11:02)
 
 - **The browser's moved copies** (Rob, 10:28): on every signed-in load, after the account's places open,

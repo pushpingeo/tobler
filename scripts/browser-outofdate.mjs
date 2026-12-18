@@ -4,6 +4,7 @@
 // is told; the report made now says so; a re-run makes R2 beside R1, which says it was replaced; deleting the site
 // says so with no re-run. Desktop and phone.
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-outofdate.mjs [chrome path].
+import { openReport, closeReport } from "./report-tab.mjs";
 import { chromium } from "playwright-core";
 import { cite } from "./scripted-refs.mjs";
 import * as turf from "@turf/turf";
@@ -122,11 +123,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await open();
   check(/Screening runs:.*R1: Area 1.*OUT OF DATE: moved 0\.6 km east/.test(asked.at(-1) || ""), `${label}: the analyst's project summary says R1 is out of date`);
   // The report made now says so.
-  const [rp] = await Promise.all([page.waitForEvent("popup"), page.click('.run [data-op="report"]')]);
+  const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
   await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 40000 });
   const note = await rp.evaluate(() => document.querySelector(".outdated-note")?.textContent || "");
   check(/^Out of date: the site was edited after this screen \(moved 0\.6 km east\)/.test(note), `${label}: the report says it's out of date (${note.slice(0, 60)})`);
-  await rp.close();
+  await closeReport(page);
 
   // Re-run from the card: R2 beside R1, with the same settings.
   await page.click('.run [data-op="rerun"]');

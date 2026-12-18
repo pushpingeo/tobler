@@ -19,7 +19,7 @@ import { relevanceLine, isRelevanceRun, inSentence, shortLabel } from "./relevan
 import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages, reportHeadline, sourceGroups } from "./report.js";
 import { distanceNote, netWords } from "./developable.js";
 import { presentationLine } from "./presentation.js";
-import { openRun, pageCode } from "./runsource.js";
+import { openRun, pageCode, pageRef } from "./runsource.js";
 import { projectorFor } from "./presentation.js";
 import { epsgViaWorker, atlasViaWorker } from "./atlasclient.js";
 import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
@@ -56,8 +56,12 @@ const km = (v) => (v == null ? "" : v === 0 ? "on site" : U.dist(v));
 const when = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? "" : d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); };
 
 const main = $("report");
+// Inside the workspace (the Report tab, report.html?embed=1; 18 Dec): the workspace's tabs are the views and its strip
+// says when the run is out of date, so the page drops its own switch and on-screen note (both still print).
+const EMBED = pageRef().embedded;
+if (EMBED) document.documentElement.classList.add("embed");
 const pending = [];
-window.__report = { ready: false, maps: [] };
+window.__report = { ready: false, maps: [], embedded: EMBED };
 
 // Maps in a hidden tab don't draw until it's shown, so any picture still missing is taken just before printing.
 const captures = [];
@@ -84,7 +88,7 @@ try {
   const code = await pageCode();
   if (!code) throw new Error("This page shows a screening report from a link. Open a run card in Tobler and choose Report.");
   // The whole run when opened from Tobler (?p), else the link's run (js/runsource.js), as the sheets and the download.
-  const { record, full } = await openRun(code, new URLSearchParams(location.search).get("p"));
+  const { record, full } = await openRun(code, pageRef());
   window.__report.full = full;
   render(record);
   // The map series (step 2c) opens from here, not the run card (Rob, 29 Nov): for screens that recorded a presentation
@@ -92,7 +96,9 @@ try {
   // The run bar (Rob, 4 Dec): Map · Report · Briefing, then Map series, Copy link, Download data, the same on the
   // report and the briefing so nothing moves between them; Save as PDF is the report's own, last.
   paintRunBar({ current: "report", record });
-  if (canBrief(record)) voiceAhead(record);
+  // The voice is made ahead only on a page of its own: inside the workspace the page isn't cross-origin isolated (an
+  // iframe can't be unless the workspace is), and the workspace fetches the voice ahead itself (js/ws/voiceprefetch.js).
+  if (canBrief(record) && !EMBED) voiceAhead(record);
 } catch (e) {
   try { paintRunBar({ current: "report", record: null }); } catch { /* the bar is optional here */ }
   main.replaceChildren(el("p", e.message || String(e), "error"), Object.assign(el("a", "Go to Tobler"), { href: "./" }));

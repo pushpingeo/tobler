@@ -204,4 +204,31 @@ await test("/places: save, list, reopen, a stale save, and a run", async () => {
   assert.equal(objects.size, kept);
 });
 
+await test("/places?open=1: one request opens the newest places with their full runs; signed out, nothing", async () => {
+  const { readLines } = await import("../js/accountplaces.js");
+  const id = newPlaceId();
+  await call(req(`/places/${id}`, { method: "PUT", body: { version: 0, body: pagePlace(id) } }));
+  // A record kept with a line break between tokens (as a pretty-printed one would be) still arrives on its own line.
+  const record = { tobler_run: { id: "R1", place_id: id }, flags: [], note: "a\nb" };
+  const text = JSON.stringify(record, null, 1);
+  const { hash } = await putRun(S, ROB, id, text);
+  await putPlace(S, ROB, id, { version: 1, body: { ...pagePlace(id), runs: [hash, "missingmissingmissing12"] } });
+  const res = await handlePlaces(req("/places?open=1"), S);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /^text\/plain/, "a type Cloudflare compresses");
+  const lines = [];
+  for await (const l of readLines(res.body)) lines.push(l);
+  const listed = await listPlaces(db, ROB);
+  assert.deepEqual(lines[0], { total: listed.length, shown: Math.min(50, listed.length) });
+  const places = lines.filter((l) => l.place);
+  assert.deepEqual(places.map((l) => l.place.id), listed.slice(0, 50).map((r) => r.id), "newest first, as the list");
+  const at = lines.findIndex((l) => l.place?.id === id);
+  assert.deepEqual(lines[at + 1], { run: { place: id, hash }, record }, "its run follows it, whole");
+  assert.ok(!lines[at + 2]?.run, "a run the store doesn't hold is left out, not invented");
+  assert.equal(lines.filter((l) => l.run).length, 1);
+  // Signed out: nothing. (Reads from another site are left to the browser, as for every GET here: no CORS header.)
+  assert.equal((await handlePlaces(req("/places?open=1", { cookie: false }), S)).status, 401);
+  assert.equal(res.headers.get("access-control-allow-origin"), null);
+});
+
 console.log(`${n} place store tests passed`);

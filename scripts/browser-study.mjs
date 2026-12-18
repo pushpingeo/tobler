@@ -4,6 +4,7 @@
 // sources, pathways and receptors, and what a full desk study would add. The report opens with the study's title.
 // Screenshots at desktop and phone sizes.
 // Run: python3 -m http.server 8000 (in the repo), then node scripts/browser-study.mjs [chrome path].
+import { openReport, closeReport } from "./report-tab.mjs";
 import { chromium } from "playwright-core";
 import { cite } from "./scripted-refs.mjs";
 import * as turf from "@turf/turf";
@@ -106,12 +107,12 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.screenshot({ path: `/tmp/study-${label}.png`, fullPage: false });
   await page.locator(".run").screenshot({ path: `/tmp/study-card-${label}.png` });
   if (label === "desktop") {
-    const [rp] = await Promise.all([page.waitForEvent("popup"), page.click('.run [data-op="report"]')]);
+    const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
     await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
     const rep = await rp.evaluate(() => ({ h1: `${document.querySelector(".kicker")?.textContent}|${document.querySelector("h1")?.textContent}`, error: window.__report?.error || "", body: document.body.textContent }));
     check(!rep.error && rep.h1 === "Site screening · contamination desk study|Area 1", `report opens with the study's title (${rep.error || rep.h1})`);
     check(/Source: Station Road tip/.test(rep.body) && /What a full desk study would add/.test(rep.body), "the report shows the linkage and what a full desk study would add");
-    await rp.screenshot({ path: "/tmp/study-report.png", fullPage: true });
+    await page.screenshot({ path: "/tmp/study-report.png" });
   }
   check(errors.length === 0, `${label}: no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);
   await page.close();

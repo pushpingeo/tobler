@@ -17,6 +17,7 @@ import { initGuide } from "./ws/guide.js";
 import { initVoicePrefetch } from "./ws/voiceprefetch.js";
 import { initAccount } from "./ws/account.js";
 import { initAccountDelete } from "./ws/accountdelete.js";
+import { initTabs } from "./ws/tabs.js";
 
 initSettings();
 initReference();
@@ -35,3 +36,4 @@ initGuide();
 initVoicePrefetch();
 initAccount();
 initAccountDelete();
+initTabs();

@@ -1,5 +1,6 @@
 // Run cards: a screening run with its flags first, the tree of sites and screens, out-of-date runs, the developable
 // area's budget, the reach, re-run and share.
+import { paintTabs, openTab } from "./tabs.js";
 import * as turf from "../vendor/turf.js";
 import { signedIn } from "./account.js";
 import { runReply, runShown } from "../runreply.js";
@@ -213,22 +214,17 @@ export function showRun(record, { interim = false } = {}) {
   });
   card.querySelector('[data-op="show"]').addEventListener("click", () => { slider.value = String(stepOf(entry.km)); showRunOnMap(record); });
   // Zoom to this run: its findings back on the map at its own distance (was "Show on map" in More; icon in the header).
-  // The report and the share link are the same page: the run, slimmed and compressed into the link (js/share.js).
-  // Nothing is stored. The report opens in a new tab, where "Save as PDF" prints it.
+  // The share link is the report page with the run, slimmed and compressed into the link (js/share.js).
   const shareNote = card.querySelector(".share-note");
-  card.querySelector('[data-op="report"]').addEventListener("click", async () => {
-    const w = window.open("about:blank", "_blank"); // opened now, while it's still a click, so it isn't blocked
-    try {
-      const s = entry.shareReady || await entry.share;
-      // ?p: this browser's project, so the report's map sheet can draw the whole run from here (js/sheetpage.js).
-      // The copied share link doesn't carry it.
-      const u = new URL(s.url); if (project.id) u.searchParams.set("p", project.id);
-      if (w) w.location.href = u.href; else location.assign(u.href);
-      sessionLog.push({ at: new Date().toISOString(), report: r.id, chars: s.chars });
-    } catch (e) { w?.close(); shareNote.hidden = false; shareNote.textContent = `The report couldn't be made: ${e.message}`; }
+  // The report opens in the Report tab beside the map (the shell's tabs, 18 Dec; js/ws/tabs.js), on this run. Its own
+  // page, for printing on a phone or keeping open, is the tab's "Open as a page".
+  card.querySelector('[data-op="report"]').addEventListener("click", () => {
+    openTab("report", r.id);
+    sessionLog.push({ at: new Date().toISOString(), report: r.id, in: "tab" });
   });
   // The map series and the data download open from the report's toolbar, not the card (Rob, 29 Nov): one way out
-  // of the chat. Copy share link is the card's only other button, an icon (More had nothing else left in it). The report carries ?p, so they draw the whole run from this browser's project.
+  // of the chat. Copy share link is the card's only other button, an icon (More had nothing else left in it). The report's pages carry
+  // ?place, so they draw the whole run from the workspace, the account or this browser (js/runsource.js).
   card.querySelector('[data-op="share"]').addEventListener("click", async () => {
     shareNote.hidden = false;
     try {
@@ -300,7 +296,7 @@ export function checkRuns() {
     }
     prepShare(entry);
   }
-  if (moved) paintTree();
+  if (moved) { paintTree(); paintTabs(); }
 }
 export function runSummaryLines() {
   const list = [...runs.values()];
@@ -573,6 +569,7 @@ export function paintRun(entry) {
   }
   card.querySelector('input[type="range"]').value = String(entry.km);
   paintReach(entry);
+  paintTabs(); // the tabs show this run's report and data; a re-assessment or a units switch redraws them
 }
 
 // The area budget (the developable area, 25 Nov): gross, each deduction with its hectares and share, the net, the soft

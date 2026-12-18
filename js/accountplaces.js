@@ -16,12 +16,42 @@ export function placeApi(fetchFn = (...a) => fetch(...a)) {
   };
   return {
     list: () => go("/places"),
+    /** The newest 50 places and their full runs in one request (tobler-web's openLines): yields each line, parsed. */
+    async *open() {
+      const r = await fetchFn("/places?open=1", { credentials: "same-origin", cache: "no-store" });
+      if (r.status !== 200) {
+        const body = await r.json().catch(() => null);
+        throw Object.assign(new Error(body?.error || `the account's places didn't load (HTTP ${r.status})`), { status: r.status });
+      }
+      yield* readLines(r.body);
+    },
     get: (id) => go(`/places/${encodeURIComponent(id)}`),
     put: (id, version, body) => go(`/places/${encodeURIComponent(id)}`, { method: "PUT", headers: J, body: JSON.stringify({ version, body }) }),
     remove: (id) => go(`/places/${encodeURIComponent(id)}`, { method: "DELETE" }),
     putRun: (id, text) => go(`/places/${encodeURIComponent(id)}/runs`, { method: "POST", headers: J, body: text }),
     getRun: (id, hash) => go(`/places/${encodeURIComponent(id)}/runs/${encodeURIComponent(hash)}`),
   };
+}
+
+// Lines of JSON from a stream, each parsed as it completes. A line `{ error }` is the server stopping part-way.
+export async function* readLines(body) {
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (value) buf += dec.decode(value, { stream: !done });
+    let nl;
+    while ((nl = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+      if (!line.trim()) continue;
+      const o = JSON.parse(line);
+      if (o?.error && Object.keys(o).length === 1) throw new Error(o.error);
+      yield o;
+    }
+    if (done) break;
+  }
+  if (buf.trim()) yield JSON.parse(buf);
 }
 
 export function createTracker() {

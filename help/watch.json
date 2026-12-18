@@ -198,9 +198,11 @@
         "js/report.js#reportHeadline": "6c6a976c109d",
         "skills/video-briefing/SKILL.md#version": "cc7af3f82854",
         "skills/cartography/SKILL.md#version": "3223af4efb01",
-        "js/units.js#unitsFor": "d9ac70862f38"
+        "js/units.js#unitsFor": "d9ac70862f38",
+        "js/tabrules.js#tabsFor": "00c7cadb8aa7",
+        "js/tabrules.js#TABS": "70a164fe333b"
       },
-      "reviewed": "2026-12-13"
+      "reviewed": "2026-12-18"
     },
     "mcp.html": {
       "sources": {
@@ -211,7 +213,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "d82022ac749b",
+        "CLAUDE.md": "13f58887a3a6",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -234,10 +236,10 @@
       "sources": {
         "js/run/": "539c22cbb8a3",
         "js/workflows/": "ba82b84099f7",
-        "js/ws/": "d80c5c0707ee",
+        "js/ws/": "9c599851a31a",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
-        "scripts/browser-*.mjs": "a30eeecd7052",
+        "scripts/browser-*.mjs": "c0c3a16cf76d",
         ".github/workflows/": "1ec28f22bbac",
         "catalogue/readers.json#default": "c891f35ea89e",
         "catalogue/readers.json#fallback": "30a0924a3360",
