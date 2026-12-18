@@ -139,10 +139,13 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
     const lastPlace = [...places.values()].at(-1);
     const back = () => {
       if (project.openPlace && showPlace(project.openPlace, { instant: true })) return;
-      // The newest screen goes back on the map with its site in focus, so the tabs show it (18 Dec).
-      if (last) showRunOnMap(last.record, { instant: true });
+      if (last) showRunOnMap(last.record, { instant: true, keepFocus: true });
       else if (lastPlace) fitTo(lastPlace.feature, { maxZoom: 14, instant: true });
     };
+    // The newest screen's site comes into focus with it, so the tabs show it (18 Dec); set while restoring, so it
+    // isn't taken for an edit.
+    const lastSite = last?.record.tobler_run.place_id != null ? places.get(last.record.tobler_run.place_id) : null;
+    if (lastSite && !project.openPlace) focusPlace(lastSite, { scroll: false });
     back();
     whenMapIdle(back);
     const nSites = saved.places?.length || 0, nRuns = saved.runs?.length || 0;

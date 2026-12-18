@@ -44,6 +44,7 @@ const wireMs = 150 * 2 + (gz * 8) / 1.6e6 * 1000;
 
 async function files(route) {
   const req = route.request(), u = new URL(req.url());
+  if (process.env.DEBUG && req.method() === "PUT") { const b = JSON.parse(req.postData() || "{}").body || {}; delete b.feature; console.error("put body:", JSON.stringify(b).slice(0, 400)); }
   if (process.env.DEBUG && !/\.(js|css|json|svg|woff2|png|html|wasm|geojson)$/.test(u.pathname)) console.error("req:", req.method(), u.pathname + u.search);
   if (u.pathname === "/auth/me") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ available: true, signed_in: true, email: "measure@example.com", id: "u_measure" }) });
   if (u.pathname === "/places" && u.searchParams.get("open") === "1") return route.fulfill({ status: 200, contentType: "text/plain", body: OPEN });
