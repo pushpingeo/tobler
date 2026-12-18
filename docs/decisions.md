@@ -58,7 +58,17 @@ Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   96 of 96 on desktop and phone (the moved copy deleted only after read-back, an unconfirmed site and a site missing a
   screen kept, `account-local` untouched; the delete dialog, sign-out, nothing left, a reload signed out with nothing
   from the account, the browser's own copy kept as an ordinary project), `browser-outofdate`, `browser-fixtures`,
-  `npm test` 127 of 127, `web/` tests, the web Worker's dry run. Live: below once deployed.
+  `npm test` 127 of 127, `web/` tests, the web Worker's dry run.
+- **Live on beta (12:20), a throwaway account** made by `accounts-setup.yml` `test-account` (`delete-check+…@example.invalid`,
+  a session whose token only the check held): through the live preview it kept 2 places (one then soft-deleted: 3 R2
+  objects), a screen, a stored-run link (noted in `share_links`) and a log entry. `POST /account/delete` answered
+  `{ deleted, finished, logs: "waiting" }` and cleared the cookie; the old cookie then read signed out and `/places`
+  401; the link 404. `test-count` afterwards: D1 users 0, sessions 0, tuples 0, places 0, share_links 0; R2 objects
+  under both places 0, the link 0; only `log_days` 1 and the deletion row (`waiting`) left, as designed. The first try
+  refused the right email: the test row's email wasn't lower-cased (sign-in always lower-cases), so the comparison
+  now normalises both sides (`feaeb40`). The daily cron is in the deploy (`41 3 * * *`); not yet seen firing.
+  Not tested live: the page's dialog against the real Worker (the browser check uses tobler-web's own code on a local
+  D1), a key on a deleted account through MCP, older MCP links by key name in real R2 metadata.
 
 ## 18 Dec 2026 (~09:00): accounts, step 6: the browser's projects offered into the account (Rob's go, 08:09)
 
