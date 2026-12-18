@@ -195,7 +195,9 @@ export async function handleAccount(request, { db, places, runs, api = null, now
     if (!places || !runs) return reply({ error: "Accounts can't be deleted here." }, 404);
     let body = null;
     try { body = await request.json(); } catch { /* below */ }
-    if (normalEmail(body?.email) !== user.email) return reply({ error: "Type your account's email address exactly to confirm." }, 400);
+    // Both sides normalised: sign-in stores emails lower-cased, but a row made another way (the live check's) may not be.
+    const typed = normalEmail(body?.email);
+    if (!typed || typed !== normalEmail(user.email)) return reply({ error: "Type your account's email address exactly to confirm." }, 400);
     await startDeletion({ db, now }, user.id);
     const out = await runDeletion({ db, places, runs, api, now, budget }, user.id);
     return reply({ deleted: true, finished: !!out.finished, logs: out.logs || "to do" }, 200,

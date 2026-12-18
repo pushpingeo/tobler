@@ -192,7 +192,8 @@ await test("/account: same origin, signed in, the typed email must match; the co
   assert.equal((await handleAccount(req("/account/delete", { method: "POST", body: { email: "ana@example.com" } }), deps)).status, 400);
   assert.equal((await handleAccount(req("/account/delete", { method: "POST", body: {} }), deps)).status, 400);
   assert.ok(f.sql.prepare("SELECT 1 FROM users WHERE id = ? AND deleted_at IS NULL").get(ROB), "a refused confirmation deletes nothing");
-  const res = await handleAccount(req("/account/delete", { method: "POST", body: { email: " Rob@Example.com " } }), deps);
+  f.sql.prepare("UPDATE users SET email = 'Rob@Example.com' WHERE id = ?").run(ROB); // a row not made by sign-in
+  const res = await handleAccount(req("/account/delete", { method: "POST", body: { email: " rob@example.COM " } }), deps);
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { deleted: true, finished: true, logs: "waiting" });
   assert.match(res.headers.get("set-cookie"), new RegExp(`^${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`));
