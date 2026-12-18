@@ -90,7 +90,9 @@ await test("the button signs in: an account is made, a session starts, the cooki
   for (const part of ["Path=/", "HttpOnly", "Secure", "SameSite=Lax", `Max-Age=${30 * 86400}`]) assert.ok(set.includes(part), part);
   assert.ok(!/Domain=/i.test(set), "host-only cookie");
   cookie = cookieOf(r);
-  assert.deepEqual(await me(cookie), { available: true, signed_in: true, email: "rob@example.com" });
+  const who = await me(cookie);
+  assert.deepEqual({ ...who, id: undefined }, { available: true, signed_in: true, email: "rob@example.com", id: undefined });
+  assert.match(who.id, /^[A-Za-z0-9_-]{4,64}$/, "/auth/me names the account's id (step 6)");
   const s = sql.prepare("SELECT * FROM sessions").all();
   assert.equal(s.length, 1);
   assert.equal(s[0].hash, await sha256hex(cookie.split("=")[1]), "only the session's hash is kept");

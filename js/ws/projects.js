@@ -1,5 +1,5 @@
 // Projects kept in this browser (js/projectstore.js): saving, picking up where the person left off, starting new.
-import { saveProject, loadProject, listProjects, placeSnapshot, projectName, newProjectId } from "../projectstore.js";
+import { saveProject, loadProject, listProjects, placeSnapshot, projectName, newProjectId, movedOut } from "../projectstore.js";
 import { $, store, places, counts, runs } from "./state.js";
 import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
 import { splitParts, newPlace, addShape } from "./places.js";
@@ -10,7 +10,7 @@ import { el, note } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import { CHANNEL } from "../runnav.js";
 import { accountState, signedIn } from "./account.js";
-import { restoreAccount, syncAccount, baselineRestored } from "./accountsync.js";
+import { restoreAccount, syncAccount, baselineRestored, offerMove } from "./accountsync.js";
 
 // ---- projects kept in this browser (js/projectstore.js) ---------------------------------------------------------
 // The places and screens are saved as they change and put back on reload. Signed out, nothing leaves the browser. A
@@ -48,6 +48,13 @@ export async function restoreProject() {
   if (!project.id) { paintTree(); return; }
   let saved = null;
   try { saved = await loadProject(project.id); } catch { /* no store: start empty */ }
+  // Moved into an account (step 6): the browser copy is marked, never opened or saved over (never both live). The page
+  // starts a new project instead.
+  if (movedOut(saved)) {
+    project.id = null; store.set("project", null);
+    try { project.earlier = await listProjects(); } catch { /* as above */ }
+    paintTree(); return;
+  }
   if (!saved || (!saved.places?.length && !saved.runs?.length)) { paintTree(); return; }
   // Ask first (Rob, 24 Nov): restored run cards without their conversation looked like stray old runs. The page opens
   // empty, with one line offering the last project back.
@@ -58,16 +65,18 @@ export async function restoreProject() {
   paintTree();
 }
 // Signed in: the account's places and runs, opened at once (they're the account's, not a choice between projects).
-// Work kept in the browser from before signing in isn't shown here; step 6 offers to move it in.
+// Work kept in the browser from before signing in isn't shown here: offerMove (step 6) asks, once, whether to move it in.
 async function restoreFromAccount() {
   project.earlier = [];
   let saved;
   try { saved = await restoreAccount(); }
   catch (e) { note(`Your account's places didn't load: ${e.message}. Reload to try again; places made now are saved to your account.`); paintTree(); return; }
-  if (!saved.places.length && !saved.runs.length) { paintTree(); return; }
-  const more = saved.total > saved.shown ? ` (the newest ${saved.shown} of ${saved.total})` : "";
-  applyRestore(saved, { where: `from your account${more}` });
-  baselineRestored();
+  if (saved.places.length || saved.runs.length) {
+    const more = saved.total > saved.shown ? ` (the newest ${saved.shown} of ${saved.total})` : "";
+    applyRestore(saved, { where: `from your account${more}` });
+    baselineRestored();
+  } else paintTree();
+  offerMove();
 }
 function offerResume(saved) {
   const nSites = saved.places?.length || 0, nRuns = saved.runs?.length || 0;
@@ -138,6 +147,7 @@ export function newProject() {
   location.reload();
 }
 export function openProject(id) {
+  if (project.earlier?.find((p) => p.id === id)?.moved_at) return; // in an account now: never opened from the browser
   store.set("project", id);
   // Opened from the list on purpose: restore it at once, without asking (offerResume, above).
   try { sessionStorage.setItem("tobler-open-project", id); } catch { /* private mode: it asks instead */ }

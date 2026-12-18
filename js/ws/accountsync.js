@@ -4,7 +4,8 @@
 //
 // - The account's places and their full run records are the page's places and runs (newest 50 places).
 // - Never both live: signed in, the page doesn't save the browser project. Work from before signing in stays in the
-//   browser, untouched, until step 6 offers to move it.
+//   browser until the person says yes to moving it in (offerMove, step 6, js/browsermove.js); moved, it's marked there
+//   and never opened from the browser again.
 // - A place from a secured service is kept in the account only with a yes, asked once on the page; the server keeps
 //   its outline and the service's name, never its address. Without a yes it stays in this browser (LOCAL, below).
 //   A run with data from a secured service always stays in this browser.
@@ -12,14 +13,16 @@
 //   says so, and that place stops saving until a reload shows the kept version. Nothing merges.
 // - Deleting a place on the page removes it from the account's list (soft: kept until the account is deleted).
 import { placeApi, createTracker } from "../accountplaces.js";
-import { placeSnapshot, saveProject, loadProject } from "../projectstore.js";
+import { placeSnapshot, saveProject, loadProject, allProjects } from "../projectstore.js";
+import { toAsk, pending, summarise, moveProject, markOffered, LOCAL as MOVE_LOCAL } from "../browsermove.js";
+import { accountId } from "./account.js";
 import { holdsSecured } from "../storedruns.js";
 import { $, places, runs } from "./state.js";
 import { el, note } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 
 export const DESK = 50; // the newest places opened, as MCP's desk
-const LOCAL = "account-local"; // this browser's project for what a signed-in page keeps here (secured, no yes)
+const LOCAL = MOVE_LOCAL; // this browser's project for what a signed-in page keeps here (secured, no yes)
 const api = placeApi();
 const T = createTracker();
 const asking = new Set(); // secured places with a question on the page
@@ -149,4 +152,118 @@ export function syncAccount() {
     }
   })();
   return busy;
+}
+
+// ---- step 6: the browser's projects offered into the account (js/browsermove.js says what moves and how) ----------
+// On the first signed-in load with browser projects this account hasn't been asked about, one card asks, with a yes.
+// A "no" is remembered per account on each project and not asked again; Settings → Account keeps a line with the
+// projects still in this browser and a button that asks again (Rob's points, 18 Dec ~08:00).
+let moveCard = null, moveWired = false;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+function paintMoveLine(n) {
+  const line = document.querySelector("#account .move-line");
+  if (!line) return;
+  if (!moveWired) {
+    moveWired = true;
+    line.querySelector('[data-op="account-move"]').addEventListener("click", () => { document.getElementById("settings")?.close?.(); offerMove({ all: true }); });
+  }
+  line.hidden = !n;
+  line.querySelector(".move-count").textContent = n ? `${plural(n, "project")} in this browser ${n === 1 ? "isn't" : "aren't"} in your account.` : "";
+}
+
+/** Offer the browser's projects into the account. all: every project not moved yet (Settings), else only new ones. */
+export async function offerMove({ all = false } = {}) {
+  const account = accountId();
+  if (!account) return;
+  let projects;
+  try { projects = await allProjects(); } catch { return; }
+  paintMoveLine(pending(projects).length);
+  const list = all ? pending(projects) : toAsk(projects, account);
+  if (moveCard) { moveCard.scrollIntoView({ block: "nearest" }); return; }
+  if (!list.length) return;
+  const sums = list.map(summarise);
+  const sites = sums.reduce((a, x) => a + x.sites, 0), screens = sums.reduce((a, x) => a + x.screens, 0);
+  const card = el("div", null, "msg analyst move-offer");
+  moveCard = card;
+  card.append(el("p", `This browser holds ${list.length === 1 ? "a project" : plural(list.length, "project")} from before you signed in (${plural(sites, "site")}${screens ? `, ${plural(screens, "screen")}` : ""}). Move ${list.length === 1 ? "it" : "them"} into your account? ${list.length === 1 ? "It" : "They"}'ll open from your account wherever you sign in. This browser keeps a marked copy and stops using it.`));
+  const box = el("div", null, "move-list");
+  for (const x of sums) {
+    const lab = el("label", null, "move-project");
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = true; cb.dataset.project = x.id;
+    lab.append(cb, el("span", `${x.name}: ${plural(x.sites, "site")}${x.screens ? `, ${plural(x.screens, "screen")}` : ""}`));
+    box.append(lab);
+    for (const s of x.secured) {
+      const sl = el("label", null, "move-secured");
+      const sc = document.createElement("input"); sc.type = "checkbox"; sc.checked = false; sc.dataset.secured = s.id; sc.dataset.project = x.id;
+      sl.append(sc, el("span", `Keep ${s.name} in my account too. It came from your organisation's secured service (${s.layer}): Tobler keeps its outline and the layer's name, never the service's address. Unticked, it stays in this browser.`));
+      box.append(sl);
+    }
+  }
+  card.append(box);
+  if (sums.some((x) => x.secured.length)) card.append(el("p", "Screens that read secured layers stay in this browser either way.", "hint-line"));
+  const row = el("div", null, "picks");
+  const yes = el("button", "Move into my account", "chip primary"); yes.type = "button"; yes.dataset.op = "move-yes";
+  const no = el("button", "Keep them in this browser", "chip"); no.type = "button"; no.dataset.op = "move-no";
+  row.append(yes, no);
+  card.append(row);
+  const now = () => new Date().toISOString();
+  const finish = () => { card.remove(); moveCard = null; };
+  no.addEventListener("click", async () => {
+    yes.disabled = no.disabled = true;
+    const at = now();
+    for (const pr of list) { try { await saveProject(markOffered(pr, account, "no", at)); } catch { /* no browser store */ } }
+    finish();
+    note(`${list.length === 1 ? "It stays" : "They stay"} in this browser, not shown while you're signed in. Settings → Account can move ${list.length === 1 ? "it" : "them"} in later.`);
+    paintMoveLine(list.length);
+  });
+  yes.addEventListener("click", async () => {
+    yes.disabled = no.disabled = true;
+    yes.textContent = "Moving…";
+    const ticked = new Set([...box.querySelectorAll("input[data-project]:not([data-secured])")].filter((c) => c.checked).map((c) => c.dataset.project));
+    const yesSecured = new Set([...box.querySelectorAll("input[data-secured]")].filter((c) => c.checked && ticked.has(c.dataset.project)).map((c) => c.dataset.secured));
+    const at = now();
+    const aliases = new Set([...places.values()].map((p) => p.alias).filter(Boolean));
+    const tracker = createTracker();
+    const local = { places: [], runs: [] };
+    const moved = [], stayed = [];
+    let runsMoved = 0, runsStayed = 0, failed = null;
+    for (const pr of list) {
+      if (!ticked.has(pr.id)) { try { await saveProject(markOffered(pr, account, "no", at)); } catch { /* no store */ } continue; }
+      try {
+        const out = await moveProject(pr, { api, tracker, now: at, account, yesSecured, aliasesInUse: aliases });
+        local.places.push(...out.local.places); local.runs.push(...out.local.runs);
+        moved.push(...out.moved); stayed.push(...out.stayed); runsMoved += out.runsMoved; runsStayed += out.runsStayed;
+        // The browser keeps its place on the side (LOCAL) before this project's copy is marked: nothing is lost.
+        if (out.local.places.length || out.local.runs.length) await keepLocal(out.local);
+        await saveProject(out.project);
+      } catch (e) { failed = e.message; break; }
+    }
+    finish();
+    const parts = [];
+    if (moved.length) parts.push(`Moved ${plural(moved.length, "site")}${runsMoved ? ` and ${plural(runsMoved, "screen")}` : ""} into your account.`);
+    for (const s of stayed) parts.push(`${s.name} stays in this browser (${s.why}).`);
+    if (runsStayed) parts.push(`${plural(runsStayed, "screen")} stayed in this browser.`);
+    if (failed) parts.push(`The move stopped: ${failed}. What moved is in your account; the rest stays here, and Settings → Account can try again.`);
+    note(parts.join(" ") || "Nothing needed moving.");
+    // Reload so the page shows what the account and this browser now hold (and step 5's sync, which rewrites LOCAL from
+    // the page, starts from all of it).
+    if (moved.length || local.places.length || local.runs.length) { note("Reloading to open them…"); setTimeout(() => location.reload(), 1200); }
+  });
+  // First, above the welcome card, as "Pick up where you left off?" is: the question needs to be seen.
+  $("conversation").prepend(card);
+  expandSheet();
+  card.scrollIntoView({ block: "start" });
+}
+
+// Add to the signed-in page's own browser store (step 5's LOCAL), keeping what's there.
+async function keepLocal({ places: ps, runs: rs }) {
+  let cur = null;
+  try { cur = await loadProject(LOCAL); } catch { /* none yet */ }
+  const have = new Set((cur?.places || []).map((p) => p.id));
+  const runText = new Set((cur?.runs || []).map((r) => JSON.stringify(r)));
+  const t = new Date().toISOString();
+  await saveProject({ id: LOCAL, name: "Kept in this browser while signed in", created_at: cur?.created_at || t, updated_at: t, counts: cur?.counts || {},
+    places: [...(cur?.places || []), ...ps.filter((p) => !have.has(p.id)).map(({ moved_at, moved_to, ...p }) => p)],
+    runs: [...(cur?.runs || []), ...rs.filter((r) => !runText.has(JSON.stringify(r)))] });
 }

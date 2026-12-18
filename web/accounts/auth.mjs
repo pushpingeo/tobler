@@ -6,8 +6,9 @@
 //   GET  /auth/verify   ?t=… → a page with one button. The link itself changes nothing: mail scanners open links
 //                       before people do, and a GET that used the token would burn it.
 //   POST /auth/verify   the button: uses the token, finds or makes the account, starts a session, sets the cookie.
-//   GET  /auth/me       { available, signed_in, email }. available: false where accounts aren't connected (the
-//                       release today), so the page hides sign-in there and works exactly as before.
+//   GET  /auth/me       { available, signed_in, email, id }. available: false where accounts aren't connected (the
+//                       release today), so the page hides sign-in there and works exactly as before. id: the account's
+//                       random id (step 6: the page remembers per account which browser projects it was asked about).
 //   POST /auth/signout  ends the session and clears the cookie.
 //
 // The session: a random token in an HttpOnly, Secure, SameSite=Lax cookie with the __Host- prefix (this host only,
@@ -143,7 +144,7 @@ export async function handleAuth(request, deps) {
 
   if (path === "/auth/me" && request.method === "GET") {
     const u = await sessionUser(db, request, now);
-    return json({ available: true, signed_in: !!u, ...(u ? { email: u.email } : {}) });
+    return json({ available: true, signed_in: !!u, ...(u ? { email: u.email, id: u.id } : {}) });
   }
 
   if (path === "/auth/link" && request.method === "POST") {

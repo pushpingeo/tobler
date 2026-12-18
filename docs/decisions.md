@@ -4,6 +4,50 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 18 Dec 2026 (~09:00): accounts, step 6: the browser's projects offered into the account (Rob's go, 08:09)
+
+- **When:** on a signed-in load, after the account's places open, one card lists the browser projects this account
+  hasn't been asked about (`toAsk` in `js/browsermove.js`; `offerMove` in `js/ws/accountsync.js`). It goes first in
+  the conversation, as "Pick up where you left off?" does. Each project has a tick, all ticked; one yes moves the
+  ticked ones, and the page reloads so everything shown comes from the account. Signed out, nothing here runs.
+- **What the browser keeps:** the project, unchanged except for marks: each moved place `moved_at` and `moved_to`, the
+  project `moved: { at, account, places, stayed }` (or `partly_moved` while some places couldn't move), and
+  `offered[<account>]`. Nothing is deleted (Rob: ask first). A moved or partly moved project is never opened from the
+  browser again: signed out it isn't offered back, the page starts a new project, and Sites and screens lists it as
+  "In your account since …; sign in to open it", not clickable. That is "never both live".
+- **A "no"** is recorded per account on each project (`offered[user:<id>]`) and not asked again; a project made later
+  is new and is asked at the next sign-in. Settings → Account shows "N projects in this browser aren't in your
+  account" with **Move them in…**, which asks again for every project not moved. Another account on the same browser
+  is asked afresh. For this, `/auth/me` now also returns the account's random id.
+- **Secured-service places:** each is its own line in the card with its own tick, unticked by default, in step 5's
+  words. With a yes it moves as `keptSecured` leaves it (`kept_yes_at` set to the move's time). Without one it goes to
+  the signed-in page's browser store (`account-local`) with its screens, and is marked in its project as
+  `moved_to: "browser"`. A screen that read a secured layer always goes to `account-local`.
+- **A place id the account already has:** the same name and outline count as moved before (a move cut short); only the
+  missing screens are added. Anything else, including another account's place (the store's 409), isn't moved: it
+  stays in its project, which is then partly moved, and the card's result says why. Ids are never changed, because
+  the run records name them and are immutable.
+- **`account-local`** is never offered and never listed or offered back signed out (`listProjects` leaves it out); it
+  belongs to the signed-in page.
+- **Judgement calls:** the project becomes a tag on each place (`tags: ["<project name>"]`, plain strings; design
+  section 2, "project is a tag"). A short name the account's places already use ("Area 1") takes the next free number,
+  across all projects moved at once, so the analyst's "Area 1" means one site. A moved place's `created_at` in D1 is
+  the move's time, not when it was drawn. Runs whose place isn't in the project (none seen) aren't moved and stay in
+  the marked copy. A browser place with no `origin.method` (from before invariant 5) is refused by the store and
+  stays, with the store's reason.
+- **Found, not fixed (step 5's, no answer changes):** `syncOnce` sends a place's run list from what's on the page, so a
+  page whose restore stopped part-way would save a place with fewer screens than the account holds (seen once here
+  when a test place was malformed). And it rewrites `account-local` only when something is local, so deleting the
+  last such place on the page doesn't remove it there.
+- **Tested:** `test/browsermove.test.mjs` (5, against the real store through the page's client), `test/auth.test.mjs`
+  (13; `/auth/me` names the id), `scripts/browser-signin.mjs` 76 of 76 on desktop and phone: signed out, no request
+  carries a place; the card on sign-in; "no" sends nothing naming the place, keeps the project whole, isn't asked
+  again after a reload; Settings asks again, with the secured place unticked; the yes moves it and after a reload it
+  opens from the account with its screen; the browser keeps it marked; the secured place stays in the browser;
+  signed out it's listed as in the account and not opened. `npm test`, `web/` tests.
+  Not tested: against the real D1 and R2 before the deploy, a real browser with Rob's own earlier projects, many
+  projects at once (the card lists them all; not tried past three).
+
 ## 18 Dec 2026 (~08:00): accounts, step 5: the place store under accounts (Rob's yeses 06:42 and 06:44)
 
 - **LOG_SALT is live on the preview** (06:40). `worker-secrets-check.yml` read 20 secrets and named LOG_SALT 21st, so

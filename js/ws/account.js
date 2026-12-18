@@ -17,6 +17,8 @@ export function accountState() {
 }
 /** Signed in on this page (as last asked). */
 export const signedIn = () => !!(me.available && me.signed_in);
+/** The signed-in account's id (step 6 records per account which browser projects it was asked about), or null. */
+export const accountId = () => (signedIn() && me.id ? `user:${me.id}` : null);
 
 /** Where session logs go: tobler-web's /logs where accounts are open here, else `fallback` (tobler-api's /logs). */
 export const logsUrl = (fallback) => (me.available ? "/logs" : fallback);

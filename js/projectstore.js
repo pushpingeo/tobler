@@ -27,10 +27,18 @@ const tx = async (mode, fn, idb) => {
 
 export const saveProject = (project, idb) => tx("readwrite", (s) => s.put(project), idb);
 export const loadProject = (id, idb) => tx("readonly", (s) => s.get(id), idb);
-// Newest first, without the heavy parts: for the list of earlier projects.
+/** Every project, in full (accounts step 6 reads them to offer a move into the account). */
+export const allProjects = async (idb) => (await tx("readonly", (s) => s.getAll(), idb)) || [];
+// The signed-in page's own browser store (js/browsermove.js LOCAL, accounts step 5): never listed or offered signed out.
+const SIGNED_IN_LOCAL = "account-local";
+/** A project moved into an account, in whole or in part (step 6): its browser copy is marked and never opened again. */
+export const movedOut = (p) => !!(p?.moved || p?.partly_moved);
+// Newest first, without the heavy parts: for the list of earlier projects. A moved one says so and can't be opened.
 export async function listProjects(idb) {
   const all = await tx("readonly", (s) => s.getAll(), idb);
-  return (all || []).map((p) => ({ id: p.id, name: p.name, updated_at: p.updated_at, sites: p.places?.length || 0, screens: p.runs?.length || 0 }))
+  return (all || []).filter((p) => p.id !== SIGNED_IN_LOCAL)
+    .map((p) => ({ id: p.id, name: p.name, updated_at: p.updated_at, sites: p.places?.length || 0, screens: p.runs?.length || 0,
+      ...(movedOut(p) ? { moved_at: (p.moved || p.partly_moved).at, in_part: !p.moved } : {}) }))
     .sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
 }
 

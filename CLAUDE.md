@@ -158,7 +158,9 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
      for bodies and full run records (made by `r2-places-setup.yml`), compare-and-set on the version; tobler-web's `/places`), the page signed in
      (`js/ws/accountsync.js`, `js/accountplaces.js`; signed in, the browser project isn't saved) and MCP keys on an
      account (`mcp/accountdesk.mjs`: the desk is the account's newest 50 places; the old desk copied in once, logged).
-     *Not built yet* (step 6): moving the browser project in on sign-in.
+     *Built 18 Dec (step 6):* on sign-in the browser's projects are offered in once, in one card (`js/browsermove.js`,
+     `offerMove` in `js/ws/accountsync.js`); moved ones are marked in the browser, never deleted or opened again; a "no"
+     is remembered per account, and Settings → Account asks again.
    - **Files, either way:** read as little as the job needs; a file's bytes are never stored, only the place made from
      it (its geometry, how it was made, the file's name). GIS files (shapefiles, GeoJSON, KML, a GeoPDF's map) are read
      in the page; only EPSG codes and registry lookups go to the Worker. **Through MCP** (Rob, 5 Dec) the host passes

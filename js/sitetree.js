@@ -87,10 +87,13 @@ function projectFoot({ earlier = [], onNew, onOpen }) {
       const li = document.createElement("li");
       const b = Object.assign(document.createElement("button"), { type: "button", className: "open-project" });
       b.dataset.project = p.id;
-      const when = p.updated_at ? new Date(p.updated_at).toLocaleDateString([], { day: "numeric", month: "short" }) : "";
+      const day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }) : "");
+      // Moved into an account (accounts step 6): listed so it isn't a mystery, never opened from the browser.
+      const moved = p.moved_at ? `${p.in_part ? "Partly in your account" : "In your account"} since ${day(p.moved_at)}; sign in to open it` : "";
       b.append(Object.assign(document.createElement("span"), { className: "name", textContent: p.name }),
-        Object.assign(document.createElement("span"), { className: "time", textContent: [plural(p.sites, "site"), p.screens ? plural(p.screens, "screen") : "", when].filter(Boolean).join(" · ") }));
-      b.addEventListener("click", () => onOpen?.(p.id));
+        Object.assign(document.createElement("span"), { className: "time", textContent: moved || [plural(p.sites, "site"), p.screens ? plural(p.screens, "screen") : "", day(p.updated_at)].filter(Boolean).join(" · ") }));
+      if (moved) { b.disabled = true; b.classList.add("moved"); }
+      else b.addEventListener("click", () => onOpen?.(p.id));
       li.append(b);
       ol.append(li);
     }

@@ -16,6 +16,10 @@
 //      in-memory D1 and a fake R2): a site made now is saved with its outline as made, its screen as a full record; the
 //      browser project from before signing in isn't sent and isn't saved over (never both live); a reload opens the
 //      account's places and runs; a site from a secured service is kept only after the yes, without its address.
+//   2d. (accounts step 6, 18 Dec) On sign-in, the browser project is offered once, in one card. "Keep them in this
+//      browser" moves nothing (no request names its place) and isn't asked again after a reload; Settings → Account
+//      still lists it and asks again. A yes moves it: after a reload it opens from the account with its screen, the
+//      browser keeps it marked (not deleted), and a secured place in it, without its own yes, stays in this browser.
 //   4. Sign out ends it, and the page reloads without the account's places; signed out, no request goes to /places.
 //      Desktop and phone screenshots of the dialog in /tmp.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-signin.mjs [chrome path]
@@ -124,7 +128,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) => errors.push(e.message + " @ " + (e.stack || "").split("\n").slice(1, 3).join(" ")));
   const sent = []; // every request leaving the page, with its body
   page.on("request", (r) => sent.push({ url: r.url(), method: r.method(), body: r.postData() || "" }));
   await ctx.route(/openfreemap|nominatim|wikidata|overpass/, (r) => r.abort());
@@ -200,6 +204,12 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(resp.status() === 303 && (await resp.allHeaders()).location === "/", `${label}: the button signs in and goes back to the workspace (${resp.status()})`);
   await page.goto(BASE + "/");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
+  await panel();
+  const offered = await page.waitForSelector(".move-offer", { timeout: 15000 }).then(() => page.locator(".move-offer").textContent()).catch(() => "");
+  check(/from before you signed in/.test(offered) && /Area 1|Project/.test(offered) && /1 site/.test(offered),
+    `${label}: signed in, the browser project is offered into the account in one card (${offered.slice(0, 90)}…)`);
+  await page.screenshot({ path: `/tmp/signin-${label}-move-offer.png` });
+  await page.locator(".move-offer").screenshot({ path: `/tmp/signin-${label}-move-card.png` }).catch(() => {});
   const c = (await ctx.cookies(BASE)).find((x) => x.name === COOKIE);
   check(c && c.httpOnly && c.secure && c.sameSite === "Lax" && c.path === "/" && c.domain === "beta.asktobler.com" && !(await page.evaluate(() => document.cookie)).includes("tobler_session"),
     `${label}: the cookie is ${COOKIE}: HttpOnly (the page's script can't read it), Secure, SameSite=Lax, this host only`);
@@ -267,6 +277,55 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(1500);
   check(JSON.stringify(accountPlaces(uid).map((r) => r.version)) === versionsBefore, `${label}: opening the account's places writes nothing back`);
 
+  // 2d. Step 6: "no" moves nothing and isn't asked again; Settings asks again; a yes moves it, marked in the browser.
+  const projOf = () => page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("tobler"); q.onsuccess = () => { const t = q.result.transaction("projects").objectStore("projects").getAll(); t.onsuccess = () => ok(t.result); }; }));
+  const browserProj = (await projOf()).find((p) => p.id !== "account-local" && p.places.some((x) => x.name === "Area 1"));
+  const area1Id = browserProj?.places.find((x) => x.name === "Area 1")?.id;
+  await panel();
+  await page.waitForSelector('[data-op="move-no"]', { timeout: 15000 });
+  const noAt = sent.length;
+  await page.click('[data-op="move-no"]');
+  await page.waitForTimeout(1200);
+  const afterNo = (await projOf()).find((p) => p.id === browserProj.id);
+  check(area1Id && !sent.slice(noAt).some((r) => r.url.includes("/places") && (r.url + r.body).includes(area1Id)) && !accountPlaces(uid).some((r) => r.id === area1Id)
+    && afterNo.places.length === browserProj.places.length && afterNo.offered?.[`user:${uid}`]?.answer === "no" && !afterNo.moved,
+    `${label}: "Keep them in this browser" moves nothing, keeps the project whole and remembers the answer for this account`);
+  await page.reload();
+  await page.waitForFunction(() => window.__ws?.draw && window.__ws.places.size >= 2, null, { timeout: 40000 });
+  await page.waitForTimeout(1500);
+  check(await page.locator(".move-offer").count() === 0, `${label}: after a "no", a reload doesn't ask again`);
+  // A secured place in the browser project, to be moved without its yes (it must stay in this browser).
+  await page.evaluate(({ id, f }) => new Promise((ok) => { const q = indexedDB.open("tobler"); q.onsuccess = () => { const st = q.result.transaction("projects", "readwrite").objectStore("projects"); const g = st.get(id); g.onsuccess = () => { const pr = g.result; pr.places.push({ id: "00000000-0000-4000-8000-0000000000aa", name: "Org browser", alias: "Area 7", feature: f, status: "accepted", edits: [], origin: { method: "service", features: [{ label: "Site 9" }], service: { url: "https://services.arcgis.com/SECRETORG/arcgis/rest/services/S/FeatureServer/0", host: "services.arcgis.com", layer: "Sites", secured: true } } }); st.put(pr).onsuccess = () => ok(); }; }; }), { id: browserProj.id, f: SITE });
+  await openSettings();
+  const line = await page.locator("#account .move-line").textContent().catch(() => "");
+  check(await page.locator("#account .move-line").isVisible() && /1 project in this browser isn't in your account/.test(line),
+    `${label}: Settings → Account says what's still in this browser (${line.trim()})`);
+  await page.click('[data-op="account-move"]');
+  await panel();
+  await page.waitForSelector(".move-offer [data-secured]", { timeout: 10000 });
+  const securedBox = await page.locator(".move-offer [data-secured]").isChecked();
+  await page.waitForTimeout(600);
+  const seen = await page.evaluate(() => { const r = document.querySelector(".move-offer").getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
+  check(seen, `${label}: asked again, the card is in view`);
+  await page.screenshot({ path: `/tmp/signin-${label}-move-again.png` });
+  await page.locator(".move-offer").screenshot({ path: `/tmp/signin-${label}-move-again-card.png` }).catch(() => {});
+  check(!securedBox && /secured service/.test(await page.locator(".move-offer").textContent()), `${label}: asked again from Settings, the secured place has its own yes, unticked`);
+  await Promise.all([page.waitForEvent("load", { timeout: 20000 }), page.click('[data-op="move-yes"]')]);
+  await page.waitForFunction(() => window.__ws?.draw && [...window.__ws.places.values()].some((p) => p.name === "Area 1"), null, { timeout: 40000 });
+  await page.waitForTimeout(1200);
+  const moved1 = accountPlaces(uid).find((r) => r.id === area1Id);
+  const movedBody = moved1 && bodyOf(moved1);
+  const onPage = await page.evaluate(() => ({ names: [...window.__ws.places.values()].map((p) => p.name), runs: [...window.__ws.runs.values()].map((e) => e.record.tobler_run?.place_id) }));
+  check(moved1 && JSON.stringify(movedBody.feature.geometry) === JSON.stringify(SITE.geometry) && movedBody.runs.length >= 1 && onPage.runs.includes(area1Id),
+    `${label}: after the yes and a reload, the moved site opens from the account with its screen (${onPage.names.join(", ")}; ${movedBody?.runs?.length} screen kept)`);
+  const marked = (await projOf()).find((p) => p.id === browserProj.id);
+  check(marked && marked.moved?.at && marked.places.length === browserProj.places.length + 1 && marked.places.every((p) => p.moved_at),
+    `${label}: the browser keeps the project, marked as moved, nothing deleted (${marked?.places.length} places)`);
+  check(!accountPlaces(uid).some((r) => r.name === "Org browser") && onPage.names.includes("Org browser")
+    && ((await projOf()).find((p) => p.id === "account-local")?.places || []).some((p) => p.name === "Org browser"),
+    `${label}: the secured place without its yes stays in this browser (shown, not in the account)`);
+  check(await page.locator(".move-offer").count() === 0 && !(await page.locator("#account .move-line").isVisible()), `${label}: once moved, nothing more is offered`);
+
   // 3. The used link fails; a write from another origin is refused.
   const sessionsBefore = sql.prepare("SELECT COUNT(*) AS c FROM sessions").get().c;
   const again = await page.evaluate(async (t) => {
@@ -303,11 +362,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
   const outAt = sent.length;
   await panel();
-  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Area 3", origin: { method: "drawn" } }), SITE);
+  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Area 3", status: "accepted", origin: { method: "drawn" } }), SITE);
   await page.waitForTimeout(1500);
   const afterOut = await page.evaluate(() => [...window.__ws.places.values()].map((p) => p.name));
-  check(!afterOut.includes("Area 2") && !sent.slice(outAt).some((r) => r.url.includes("/places")),
+  check(!afterOut.includes("Area 2") && !afterOut.includes("Area 1") && !sent.slice(outAt).some((r) => r.url.includes("/places")),
     `${label}: signed out again, the account's places leave the page and nothing goes to /places (${afterOut.join(", ") || "no places"})`);
+  const offerBack = await page.locator(".resume").count();
+  const listed = await page.evaluate(() => [...document.querySelectorAll(".open-project")].map((b) => ({ text: b.textContent, disabled: b.disabled })));
+  check(offerBack === 0 && listed.some((b) => /In your account since/.test(b.text) && b.disabled),
+    `${label}: signed out, the moved project isn't offered back and is listed as in the account, not openable (${listed.map((b) => b.text).join(" | ") || "nothing listed"})`);
   check(errors.length === 0, `${label}: no page errors (${errors.join(" | ") || "none"})`);
   await ctx.close();
 }

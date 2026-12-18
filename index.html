@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=d9eb09f9">
+<link rel="stylesheet" href="css/workspace.css?v=30e4d830">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -27,6 +27,7 @@
   "./js/basemaplabels.js": "./js/basemaplabels.js?v=582d4096",
   "./js/boundaries.js": "./js/boundaries.js?v=8fb96381",
   "./js/bringin.js": "./js/bringin.js?v=5cb822c2",
+  "./js/browsermove.js": "./js/browsermove.js?v=03f8eaab",
   "./js/checks.js": "./js/checks.js?v=d7987c2a",
   "./js/claude.js": "./js/claude.js?v=1740d084",
   "./js/collect.js": "./js/collect.js?v=b954b5ee",
@@ -87,7 +88,7 @@
   "./js/placetools.js": "./js/placetools.js?v=e234cda0",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
   "./js/presentation.js": "./js/presentation.js?v=7cb1eeb5",
-  "./js/projectstore.js": "./js/projectstore.js?v=c0e11ae3",
+  "./js/projectstore.js": "./js/projectstore.js?v=a722e99d",
   "./js/publisherread.js": "./js/publisherread.js?v=7537ef34",
   "./js/query.js": "./js/query.js?v=02be0e10",
   "./js/reach.js": "./js/reach.js?v=0b972936",
@@ -110,7 +111,7 @@
   "./js/share.js": "./js/share.js?v=d426f2f3",
   "./js/sharelog.js": "./js/sharelog.js?v=d6dd71a9",
   "./js/siterole.js": "./js/siterole.js?v=5b3822fd",
-  "./js/sitetree.js": "./js/sitetree.js?v=c53a8072",
+  "./js/sitetree.js": "./js/sitetree.js?v=8dd79f03",
   "./js/skillref.js": "./js/skillref.js?v=758f9a50",
   "./js/speechtext.js": "./js/speechtext.js?v=9c3c9b68",
   "./js/startview.js": "./js/startview.js?v=557e6820",
@@ -134,8 +135,8 @@
   "./js/workflows/screen.js": "./js/workflows/screen.js?v=b68a6636",
   "./js/workflows/study.js": "./js/workflows/study.js?v=17fcec55",
   "./js/workspace.js": "./js/workspace.js?v=54e41ede",
-  "./js/ws/account.js": "./js/ws/account.js?v=e2d66c88",
-  "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=2f891936",
+  "./js/ws/account.js": "./js/ws/account.js?v=8f586436",
+  "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=c41eb065",
   "./js/ws/cards.js": "./js/ws/cards.js?v=48b978be",
   "./js/ws/chat.js": "./js/ws/chat.js?v=ae43b809",
   "./js/ws/docreader.js": "./js/ws/docreader.js?v=5df76735",
@@ -145,7 +146,7 @@
   "./js/ws/map.js": "./js/ws/map.js?v=bf556b73",
   "./js/ws/places.js": "./js/ws/places.js?v=905b2109",
   "./js/ws/progress.js": "./js/ws/progress.js?v=360f94dc",
-  "./js/ws/projects.js": "./js/ws/projects.js?v=3d4e5a33",
+  "./js/ws/projects.js": "./js/ws/projects.js?v=fbfd5e5b",
   "./js/ws/runcard.js": "./js/ws/runcard.js?v=8627ea30",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=de6a5edb",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=8fa35f75",
@@ -330,8 +331,9 @@
       </div>
       <div class="signed-in" hidden>
         <div class="account-in"><span class="who-line">Signed in as <b class="who"></b></span><button type="button" data-op="account-signout">Sign out</button></div>
+        <div class="account-in move-line" hidden><span class="move-count"></span><button type="button" data-op="account-move">Move them in…</button></div>
       </div>
-      <p class="hint-line" id="account-status">Signing in is being tried out here. Signed in, the sites you make and their screens are kept in your account, with the sites made through Claude or ChatGPT on a key of yours. Signed out, they stay in this browser. Sites from before you signed in stay in this browser for now. Files are never kept, only the sites made from them.</p>
+      <p class="hint-line" id="account-status">Signing in is being tried out here. Signed in, the sites you make and their screens are kept in your account, with the sites made through Claude or ChatGPT on a key of yours. Signed out, they stay in this browser. Signing in offers, once, to move the sites already in this browser into your account; you can do it later from here. Files are never kept, only the sites made from them.</p>
     </fieldset>
     <fieldset>
       <legend>Industry</legend>

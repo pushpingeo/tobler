@@ -112,6 +112,8 @@
         "js/fileimport.js#ACCEPT": "06deceb79c10",
         "js/fileimport.js#MAX_VERTICES": "eb431f9b68de",
         "js/servicesite.js#BUFFERS_M": "574ba43ddc67",
+        "js/browsermove.js#moveProject": "0c273d8414ec",
+        "js/browsermove.js#pending": "d683ec03a8ad",
         "private:skills/place-finding/SKILL.md#version": "a767288f7354",
         "js/reference.js#landFromRegions": "9598e357247a",
         "js/nativeread.js#projectionFor": "cc5f061b1b94",
@@ -122,7 +124,7 @@
         "js/filepick.js#siteLayers": "c60b31562de8",
         "js/filepick.js#firstPick": "86b5cb632f4d"
       },
-      "reviewed": "2026-12-15"
+      "reviewed": "2026-12-18"
     },
     "constraints-screen.html": {
       "sources": {
@@ -209,7 +211,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "319120302289",
+        "CLAUDE.md": "5606b0c88dba",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",

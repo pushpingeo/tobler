@@ -644,6 +644,15 @@ a { color: var(--sea); }
 /* The offer to pick up the last project (24 Nov): Resume is the main action. */
 .resume .picks { display: flex; gap: 6px; }
 .resume .chip.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+/* Accounts step 6: the browser's projects offered into the account. */
+.move-offer .move-list { display: grid; gap: 6px; margin: 8px 0; }
+.move-offer label { display: flex; gap: 8px; align-items: flex-start; line-height: 1.35; }
+.move-offer label input { margin-top: 3px; flex: none; }
+.move-offer .move-secured { margin-left: 24px; font-size: 13px; opacity: .85; }
+.move-offer .picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.move-offer .chip.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.settings .move-line .move-count { font-size: 13px; }
+.open-project.moved { opacity: .6; cursor: default; }
 /* The area budget (the developable area, 25 Nov): a table of hectares, the net in bold, soft constraints indented. */
 .run.is-budget .reach, .run.is-budget details.dists, .run.is-budget .flags { display: none; }
 .run .budget { margin: 0 0 10px; }
