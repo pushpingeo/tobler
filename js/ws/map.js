@@ -911,7 +911,9 @@ export function initKey() {
 }
 
 // Put a run's evidence on the map (replacing other findings), up to the card's slider.
-export function showRunOnMap(record, { fit = true, instant = false, staged = false } = {}) {
+// keepFocus: put on the map without moving the site in focus (a run landing, a project restored, a layer brought in):
+// only a person choosing a screen moves it.
+export function showRunOnMap(record, { fit = true, instant = false, staged = false, keepFocus = false } = {}) {
   const r = record.tobler_run;
   if (W.shownRun !== r.id) setFocus(null);
   findings.clear(); hiddenThemes.clear();
@@ -932,6 +934,10 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
     } });
   }
   W.shownRun = r.id;
+  // A screen on the map is about its site: choosing its card (or opening its report) puts that site in focus, so the
+  // tabs show it (Rob, 18 Dec ~16:13; js/tabrules.js runForTabs). Without scrolling the chat to the site's card.
+  const placeOf = r.place_id != null ? places.get(r.place_id) : null;
+  if (placeOf && !keepFocus && W.focusName !== placeOf.name) focusPlace(placeOf, { scroll: false });
   paintTabs();
   const site = record.features.find((f) => f.properties.role === "site");
   map.getSource("budget")?.setData(turf.featureCollection(record.features.filter((f) => f.properties.role === "budget")));

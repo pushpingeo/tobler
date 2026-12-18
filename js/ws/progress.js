@@ -101,7 +101,7 @@ async function showInterim(ev, p) {
     setStep(p, "read", "done", `${interimWords(record)}.${early ? " Each check is in the card above." : ""}`);
     setStep(p, "draw", "on");
     const n = findingCount(record);
-    showRunOnMap(record, { staged: (st) => {
+    showRunOnMap(record, { keepFocus: true, staged: (st) => {
       if (W.progress !== p) return;
       if (st.done) { setStep(p, "draw", "done", n ? `${n} finding${n === 1 ? "" : "s"} on the map.` : "Nothing found to put on the map."); setStep(p, "judge", "on"); }
       else setStep(p, "draw", "on", `Putting what was found on the map: within ${U.dist(st.km)}`);

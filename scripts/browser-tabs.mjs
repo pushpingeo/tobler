@@ -7,7 +7,9 @@
 //      inside reads the whole run from the workspace (not the link's slimmed copy), and the map is still loaded under it.
 //   4. The Data tab: one row per check, the same rows as the data pack's checks.csv, and every layer read; its Download
 //      data saves the pack.
-//   5. Briefing opens video.html in a new browser tab, on the same run and place.
+//   5. Briefing plays inside its tab (video.html?embed=1; Rob, 18 Dec ~16:13), reading the whole run from the workspace,
+//      without its own brand or views; leaving the tab pauses it. The workspace is cross-origin isolated (web/_headers:
+//      credentialless), so the briefing inside it is too, and its voice can use threads.
 //   6. Out of date: after the site is edited the Report and Data tabs say so at the top, with the card's words and a
 //      re-run; the report inside says so too (for print).
 //   7. Two screens of one site: a picker; choosing R1 puts R1 on the map and in the tab.
@@ -15,6 +17,8 @@
 //   9. "Open as a page": the report on its own, the whole run found by place in this browser; its Map tab finds this
 //      workspace by place over the BroadcastChannel and closes.
 //  10. Signed out, nothing in all this goes to /places or the account; no page errors.
+//  11. A second site (Rob, 18 Dec ~16:13): drawing it leaves only Map (no "newest screen of any site"), and an open view
+//      goes back to the map saying why; choosing the first site's screen card brings its tabs back; Clear leaves Map.
 // Screenshots in /tmp/tabs-*.png.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-tabs.mjs [chrome path]
 import { chromium } from "playwright-core";
@@ -62,18 +66,21 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|tiles|openfreemap|ERR_/i.test(m.text())) errors.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|tiles|openfreemap|ERR_/i.test(m.text())) errors.push(`${m.text()} @ ${m.location()?.url || ""}:${m.location()?.lineNumber}`); });
   const sent = [];
   ctx.on("request", (r) => sent.push({ url: r.url(), method: r.method() }));
   const hung = [];
   // The workspace's map gets the style whose tiles hang; the report's own maps (inside its frame) get tiles that fail
   // at once, so the report finishes as it does when the basemap can't be reached.
-  const mainFrame = (r) => { try { return r.request().frame() === page.mainFrame(); } catch { return false; } };
+  // The briefing's map (inside its tab) gets the hanging tiles too: MapLibre logs each failed tile as an error.
+  const mainFrame = (r) => { try { const f = r.request().frame(); return f === page.mainFrame() || /video\.html/.test(f.url()); } catch { return false; } };
   await ctx.route(/tiles\.openfreemap\.org\/styles\//, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
     body: JSON.stringify(mainFrame(r) ? STYLE : { ...STYLE, sources: { openmaptiles: { ...STYLE.sources.openmaptiles, tiles: ["https://tiles.openfreemap.org/planet/fail/{z}/{x}/{y}.pbf"] } } }) }));
   await ctx.route(/tiles\.openfreemap\.org\/planet\/test\//, (r) => { hung.push(r); }); // never answered
   await ctx.route(/tiles\.openfreemap\.org\/(planet\/fail|fonts)\//, (r) => r.abort());
   await ctx.route(/nominatim|wikidata|overpass/, (r) => r.abort());
+  // The briefing's voice files (Tobler's own, on tobler-web): not fetched here (browser-video and browser-voice cover them).
+  await ctx.route(/^https:\/\/[^/]+\/hosted\/voice\//, (r) => r.abort());
   await ctx.route(/tobler-api.*\/v1\/messages/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(model(JSON.parse(r.request().postData()))) }));
   await ctx.route(/tobler-api.*\/(epsg|v1\/epsg)/, (r) => r.abort());
   await ctx.route(/gis\.ngdc\.noaa\.gov/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ samples: [60, 70, 80].map((v) => ({ value: String(v), resolution: 0.004 })) }) }));
@@ -145,11 +152,28 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   }
   await page.screenshot({ path: `/tmp/tabs-${label}-3-data.png` });
 
-  // 5. Briefing: its own page, in a new tab.
-  const [bp] = await Promise.all([ctx.waitForEvent("page", { timeout: 15000 }), page.click('#tabs [data-tab="briefing"]')]);
-  await bp.waitForURL(/video\.html/, { timeout: 15000 }).catch(() => {});
-  check(/\/video\.html\?u=metric&place=[\w-]+#/.test(bp.url()) && (await tabs()).current === "data", `${label}: Briefing opens its own page in a new tab, on this run and place, and the workspace stays on its tab (${bp.url().slice(0, 90)}…)`);
-  await bp.close();
+  // 5. Briefing: inside its tab, isolated, paused when the tab is left.
+  const iso = await page.evaluate(() => crossOriginIsolated);
+  await page.click('#tabs [data-tab="briefing"]');
+  const bfEl = await page.waitForSelector("#tabview .tv-briefing:not([hidden])", { timeout: 10000 });
+  await page.waitForFunction(() => /video\.html\?embed=1/.test(document.querySelector("#tabview .tv-briefing").getAttribute("src") || ""), null, { timeout: 20000 });
+  const bf = await bfEl.contentFrame();
+  await bf.waitForFunction(() => window.__video?.ready && window.__video.briefing, null, { timeout: 45000 }).catch(() => {});
+  const vid = await bf.evaluate(() => ({ error: window.__video?.error || "", full: window.__video?.full, embedded: window.__video?.embedded, iso: crossOriginIsolated,
+    brand: getComputedStyle(document.querySelector(".bar .brand")).display, views: getComputedStyle(document.getElementById("views")).display, search: location.search,
+    stage: document.getElementById("stage")?.getBoundingClientRect().width || 0 }));
+  check(!vid.error && vid.full === true && vid.embedded && vid.brand === "none" && vid.views === "none" && /^\?embed=1&u=metric&place=[\w-]+$/.test(vid.search) && vid.stage > 200 && ctx.pages().length === 1,
+    `${label}: Briefing plays inside its tab, from the whole run in the workspace, without its own brand or views, and no new browser tab (${vid.error || vid.search}; stage ${Math.round(vid.stage)} px; ${ctx.pages().length} page)`);
+  check(iso && vid.iso, `${label}: the workspace and the briefing inside it are cross-origin isolated, so the voice can use threads (workspace ${iso}, briefing ${vid.iso})`);
+  await page.screenshot({ path: `/tmp/tabs-${label}-3b-briefing.png` });
+  await bf.evaluate(() => window.__video.play?.());
+  await page.waitForTimeout(400);
+  await page.click('#tabs [data-tab="data"]');
+  await page.waitForTimeout(300);
+  const t1 = await bf.evaluate(() => window.__video.time?.() ?? -1);
+  await page.waitForTimeout(800);
+  const t2 = await bf.evaluate(() => window.__video.time?.() ?? -1);
+  check(t1 >= 0 && t2 === t1, `${label}: leaving the Briefing tab pauses it (at ${t1.toFixed?.(2)} s, then ${t2.toFixed?.(2)} s)`);
 
   // 6. Out of date.
   await page.evaluate((f) => window.__ws.host.updatePlace("Area 1", f, "moved 0.6 km east"), shift(SITE, 0.6, 90));
@@ -197,6 +221,29 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(/^\?u=metric&place=[\w-]+$/.test(o.search) && o.full === true && o.views === "map,report,briefing", `${label}: "Open as a page" shows the report on its own with the whole run, found by place in this browser (${o.search}; full ${o.full}; ${o.views})`);
   await Promise.all([own.waitForEvent("close", { timeout: 5000 }).catch(() => {}), own.click('#views [data-view="map"]')]);
   check(own.isClosed(), `${label}: its Map tab finds this workspace by place and closes, rather than opening a second one`);
+
+  // 11. A second site leaves only Map; the first site's screen card brings its tabs back; Clear leaves Map.
+  await page.click('#tabs [data-tab="report"]');
+  await page.waitForSelector("#tabview .tv-report:not([hidden])", { timeout: 5000 });
+  await raise();
+  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Area 2", origin: { method: "drawn" } }), shift(SITE, 20, 180));
+  await page.waitForTimeout(400);
+  t = await tabs();
+  const said = await page.evaluate(() => [...document.querySelectorAll("#conversation .note")].map((n) => n.textContent).filter((x) => /closed:/.test(x)).at(-1) || "");
+  check(t.stripHidden && t.visible.join() === "map" && t.current === "map" && /Report closed: Area 2 hasn't been screened yet/.test(said),
+    `${label}: drawing a second site leaves only Map, and the open report goes back to the map saying why (${t.visible.join()}; ${said.slice(0, 60)})`);
+  await page.screenshot({ path: `/tmp/tabs-${label}-6-second-site.png` });
+  await raise();
+  await page.evaluate(() => [...document.querySelectorAll('.run [data-op="show"]')].at(-1).click());
+  await page.waitForTimeout(400);
+  t = await tabs();
+  const focus = await page.evaluate(() => [...window.__ws.places?.values?.() || []].length ? document.querySelector(".active h2 .name")?.textContent || "" : document.querySelector(".active h2 .name")?.textContent || "");
+  check(!t.stripHidden && t.visible.join() === "map,report,briefing,data" && /^R\d$/.test(t.shown || "") && focus === "Area 1", `${label}: choosing Area 1's screen card brings its tabs back, and Area 1 into focus (${t.visible.join()}; ${t.shown}; ${focus})`);
+  await page.evaluate(() => document.getElementById("key-clear")?.click());
+  await page.waitForTimeout(300);
+  t = await tabs();
+  check(t.stripHidden && t.visible.join() === "map", `${label}: Clear on the key leaves only Map (${t.visible.join()})`);
+  await page.screenshot({ path: `/tmp/tabs-${label}-7-back.png` });
 
   // 10. Signed out, nothing went to the account.
   const acct = sent.filter((r) => /\/places|\/auth\//.test(r.url)).length - placesBefore;

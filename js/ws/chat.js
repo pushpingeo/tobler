@@ -454,7 +454,7 @@ function runChanged(record) {
   const entry = runs.get(r.id);
   if (entry) paintAdded(entry);
   // What came in shows with the run (it replaces the plain search results the fetch put on the map).
-  if (r.added?.length && entry) showRunOnMap(record, { fit: false });
+  if (r.added?.length && entry) showRunOnMap(record, { fit: false, keepFocus: true });
   const card = offerCards.get(r.id);
   if (card && !r.offer?.items?.some((x) => x.state === "offered")) { card.classList.add("done"); card.querySelectorAll("button").forEach((b) => { b.disabled = true; }); }
   else if (card) card.querySelectorAll("button").forEach((b) => { const x = r.offer.items.find((y) => b.textContent === y.dataset.title); if (x && x.state !== "offered") b.disabled = true; });

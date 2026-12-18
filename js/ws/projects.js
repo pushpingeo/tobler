@@ -2,7 +2,7 @@
 import { saveProject, loadProject, listProjects, allProjects, placeSnapshot, projectName, newProjectId, movedOut } from "../projectstore.js";
 import { $, store, places, counts, runs } from "./state.js";
 import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
-import { splitParts, newPlace, addShape } from "./places.js";
+import { splitParts, newPlace, addShape, focusPlace } from "./places.js";
 import { host } from "./host.js";
 import { paintTree, showRun, checkRuns } from "./runcard.js";
 import { paintStatus, refreshCard } from "./cards.js";
@@ -139,7 +139,7 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
     const lastPlace = [...places.values()].at(-1);
     const back = () => {
       if (project.openPlace && showPlace(project.openPlace, { instant: true })) return;
-      if (last) showRunOnMap(last.record, { instant: true });
+      if (last) showRunOnMap(last.record, { instant: true, keepFocus: true });
       else if (lastPlace) fitTo(lastPlace.feature, { maxZoom: 14, instant: true });
     };
     back();
@@ -167,9 +167,10 @@ export function openProject(id) {
 // A place on the map: its newest screen, or the place itself. False when the page doesn't hold it.
 function showPlace(id, { instant = false } = {}) {
   const run = [...runs.values()].reverse().find((e) => e.record.tobler_run.place_id === id && !e.record.tobler_run.interim);
+  // Asked for by place (a report's Map tab, ?place=): that site comes into focus, so its tabs show.
   if (run) { showRunOnMap(run.record, { instant }); return true; }
   const p = places.get(id);
-  if (p) { fitTo(p.feature, { maxZoom: 14, instant }); return true; }
+  if (p) { focusPlace(p, { scroll: false }); fitTo(p.feature, { maxZoom: 14, instant }); return true; }
   return false;
 }
 

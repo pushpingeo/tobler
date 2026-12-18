@@ -11,6 +11,7 @@ import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
 import { activity, remember, paintChips } from "./chat.js";
+import { paintTabs } from "./tabs.js";
 import * as M from "../measure.js";
 
 const kindOf = (geom) => (geom.type === "Point" ? "Point" : /LineString/.test(geom.type) ? "Line" : "Area");
@@ -105,6 +106,7 @@ export function newPlace(id, feature, { status = "drawn", origin = { method: "dr
   paintChips();
   p.card = makeCard(p);
   W.focusName = p.name;
+  paintTabs(); // a new site: the last site's screen leaves the tabs (js/tabrules.js runForTabs)
   refreshCard(p);
   scheduleRefresh();
   // Out of the drawing tool once whatever made it has finished (a microtask: never inside the tool's own callback).
@@ -192,11 +194,14 @@ export function endAdjust() {
   if (p) setTimeout(() => { if (places.has(p.id) && W.adjustingId !== p.id) park(p); }, 0);
 }
 // The place being talked about: its card lights up and the Screen chip names it.
-export function focusPlace(p) {
+// scroll: false when a screen's card was chosen (its place follows it without the chat jumping to the place's card).
+export function focusPlace(p, { scroll = true } = {}) {
+  const moved = W.focusName !== p.name;
   W.focusName = p.name;
   places.forEach((q) => q.card.classList.toggle("active", q === p));
-  p.card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (scroll) p.card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   paintChips();
+  if (moved) paintTabs();
 }
 
 // The drawing tools sit in a tray above the input, opened by the Draw button beside it.

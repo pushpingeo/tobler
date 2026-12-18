@@ -6,12 +6,13 @@ import { canBrief } from "./briefable.js";
 export const TABS = [
   { id: "map", label: "Map", short: "Map" },
   { id: "report", label: "Report", short: "Report" },
-  { id: "briefing", label: "Briefing", short: "Brief", page: true }, // its own page (video.html), opened in a new tab
+  { id: "briefing", label: "Briefing", short: "Brief" }, // video.html?embed=1 in the tab (Rob, 18 Dec ~16:13: was a new browser tab)
   { id: "data", label: "Data", short: "Data" },
   { id: "answers", label: "Answers", short: "Answers" },
 ];
 
-// A run the views can show: finished and judged (not the early card drawn while the model judges).
+// A run the views can show: finished and judged (not the early card drawn while the model judges, W.interim, which the
+// page passes in with its runs so a re-run still being judged keeps its site's last screen in the tabs).
 export const finished = (record) => { const r = record?.tobler_run; return !!r && !r.interim && Array.isArray(r.flags); };
 
 /**
@@ -35,17 +36,22 @@ export function tabsFor(record, { pinned = 0 } = {}) {
 }
 
 /**
- * The run the tabs show: the one on the map when it's finished; else the newest finished run of the place the map's
- * run (or, failing that, the last run) is about; else the newest finished run. entries: the page's runs, oldest first.
+ * The run the tabs show (Rob, 18 Dec ~16:13: "you should have to select the card"): only a run of the site being worked
+ * on. That's the run on the map when it's finished, else (a re-run still being judged) the newest finished run of the
+ * same place; and either only when its place is the site in focus (focusPlaceId; null when no site is in focus, or a
+ * run made before places had ids). Nothing on the map, or a different site in focus (a new site drawn, another card
+ * chosen): no run, so only Map shows. There is no "newest run of any site": that kept the last site's report up while
+ * a new site was being drawn. entries: the page's runs, oldest first.
  */
-export function runForTabs(entries, shownId = null) {
-  const list = [...entries].filter((e) => finished(e.record));
-  const shown = list.find((e) => e.record.tobler_run.id === shownId);
-  if (shown) return shown;
-  const any = entries.find((e) => e.record.tobler_run.id === shownId);
-  const place = any?.record.tobler_run.place_id;
-  const same = place != null ? list.filter((e) => e.record.tobler_run.place_id === place) : [];
-  return same.at(-1) || list.at(-1) || null;
+export function runForTabs(entries, shownId = null, focusPlaceId = null) {
+  if (shownId == null) return null;
+  const any = [...entries].find((e) => e.record.tobler_run.id === shownId);
+  if (!any) return null;
+  const place = any.record.tobler_run.place_id;
+  if (focusPlaceId != null && place != null && place !== focusPlaceId) return null;
+  if (finished(any.record)) return any;
+  if (place == null) return null;
+  return [...entries].filter((e) => finished(e.record) && e.record.tobler_run.place_id === place).at(-1) || null;
 }
 
 // The other finished runs of the same place, oldest first: the views' picker.

@@ -19,6 +19,19 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
 
+# The workspace (Rob, 18 Dec ~16:13: the briefing in a tab beside the map, not a new browser tab). Isolated too, so the
+# briefing inside it can give the voice threads; "credentialless", not require-corp: outside files (basemap tiles,
+# publishers' layers, images) load as before but without cookies, and none of them needs a header of its own. Safari
+# ignores credentialless (not isolated: the voice on one thread there, as it always is in Safari). Cutting the link to
+# popups is fine: the ArcGIS sign-in comes back over a BroadcastChannel (oauth.html), and a report opened as a page
+# finds the workspace the same way (js/runnav.js).
+/
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+/index.html
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+
 # The voice's worker scripts, inside an isolated page (Firefox wants COEP on the worker too).
 /js/voiceworker.js
   Cross-Origin-Embedder-Policy: require-corp

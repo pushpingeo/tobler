@@ -3,8 +3,10 @@
 // which run). The map stays loaded under the other views, so going back to it is instant.
 //   - Report: the run's report page inside the workspace (report.html?embed=1). The page asks the workspace for the
 //     run's full record (window.__toblerRunFor, js/runsource.js), so it shows everything found, signed in or out.
-//   - Briefing: its own page (video.html), opened in a new tab: the voice needs a cross-origin isolated page, and
-//     isolating the workspace would put every basemap tile and publisher read under require-corp (design, section 6).
+//   - Briefing: the run's briefing page inside the workspace (video.html?embed=1; Rob, 18 Dec ~16:13: a new browser tab
+//     was "a very ugly user experience"). Like the report, it reads the whole record from the workspace. Its voice uses
+//     threads only where the workspace is cross-origin isolated (see web/_headers); otherwise one thread, as Safari
+//     always does. Leaving the tab pauses it.
 //   - Data: what the run read, drawn here (js/ws/datatab.js), with the data pack's download.
 //   - Answers: pinned answers. None can be pinned until ad-hoc questions exist, so it isn't shown (Rob, 18 Dec).
 // On a phone the tabs sit across the top of the screen; a view fills the screen above the chat, which drops to its
@@ -12,29 +14,36 @@
 // Out of date (js/outofdate.js, as the run card says it): a strip at the top of the Report and Data views, with the
 // re-run. The report's own note says the same in print.
 import { W, $, runs } from "./state.js";
+import { placeByName } from "./places.js";
 import { TABS, tabsFor, runForTabs, runsOfPlace, viewKey } from "../tabrules.js";
 import { sameRun } from "../runsource.js";
 import { outOfDateText } from "../outofdate.js";
-import { videoLink } from "../share.js";
 import * as U from "../units.js";
 import { setSheet } from "./sheet.js";
 import { showRunOnMap } from "./map.js";
 import { el, note } from "./chat.js";
 
 const phone = () => innerWidth <= 720;
-const T = { current: "map", shown: null, frameKey: "", dataKey: "", headKey: "" };
-let strip, view, head, frame, dataBox;
+const T = { current: "map", shown: null, frameKey: "", briefKey: "", dataKey: "", headKey: "" };
+let strip, view, head, frame, briefFrame, dataBox;
 
-// The run's pages, by place (js/runnav.js): embed for the Report tab, without it for a page of its own.
-async function pageUrl(entry, { embed = false } = {}) {
+// The run's pages, by place (js/runnav.js): embed for the Report and Briefing tabs, without it for a page of its own.
+async function pageUrl(entry, { embed = false, page = "report" } = {}) {
   const s = entry.shareReady || await entry.share;
   const r = entry.record.tobler_run;
-  const u = new URL(`report.html${embed ? "?embed=1&" : "?"}u=${U.getUnits()}#${s.code}`, location.href);
+  const u = new URL(`${page}.html${embed ? "?embed=1&" : "?"}u=${U.getUnits()}#${s.code}`, location.href);
   if (r.place_id) u.searchParams.set("place", r.place_id);
   return u.href;
 }
 
-function entryNow() { return runForTabs([...runs.values()], W.shownRun); }
+// The site in focus (the one the chat is about: a new site, or the card last chosen) and the run on the map. A re-run
+// still being judged (W.interim) is passed in so its site's last screen stays in the tabs meanwhile.
+const focusPlace = () => (W.focusName ? placeByName(W.focusName) : null);
+function entryNow() {
+  const entries = [...runs.values()];
+  if (W.interim?.record && !runs.has(W.interim.record.tobler_run.id)) entries.push(W.interim);
+  return runForTabs(entries, W.shownRun, focusPlace()?.id ?? null);
+}
 
 // Which tabs are drawn, which is chosen, and what the open view shows. Called whenever the run on the map, a run's
 // record or its out-of-date state changes (map.js, runcard.js), and on a units switch.
@@ -55,11 +64,12 @@ export function paintTabs() {
   if (T.current !== "map" && !has[T.current]) {
     const was = TABS.find((t) => t.id === T.current)?.label;
     choose("map");
-    note(`${was} closed: ${entry ? "this screen has none" : "there's no screen to show any more"}.`);
+    const site = focusPlace();
+    note(`${was} closed: ${entry ? "this screen has none" : site && W.shownRun ? `${site.name} hasn't been screened yet` : site ? `choose a screen of ${site.name} to see its ${was.toLowerCase()}` : "there's no screen to show any more"}.`);
     return;
   }
   T.shown = entry ? entry.record.tobler_run.id : null;
-  if (T.current === "report" || T.current === "data") paintView(entry);
+  if (T.current !== "map") paintView(entry);
 }
 
 function paintHead(entry) {
@@ -81,13 +91,14 @@ function paintHead(entry) {
     pick.addEventListener("change", () => showRunFor(pick.value));
     row.append(pick);
   } else row.append(el("p", `${r.id} · ${r.site?.name || "site"}`, "tv-title"));
-  if (T.current === "report") {
+  if (T.current === "report" || T.current === "briefing") {
+    const kind = T.current === "briefing" ? "video" : "report";
     const open = el("a", "Open as a page", "tv-open");
     open.target = "_blank"; open.rel = "noopener"; open.href = "#";
     open.addEventListener("click", async (ev) => {
       ev.preventDefault();
       const w = window.open("about:blank", "_blank"); // opened inside the click, so it isn't blocked
-      try { const u = await pageUrl(entry); if (w) w.location.href = u; else location.assign(u); } catch (e) { w?.close(); note(`The report couldn't be opened: ${e.message}`); }
+      try { const u = await pageUrl(entry, { page: kind }); if (w) w.location.href = u; else location.assign(u); } catch (e) { w?.close(); note(`The ${kind === "video" ? "briefing" : "report"} couldn't be opened: ${e.message}`); }
     });
     row.append(open);
   }
@@ -115,19 +126,22 @@ async function paintView(entry) {
   view.dataset.view = T.current;
   paintHead(entry);
   frame.hidden = T.current !== "report";
+  briefFrame.hidden = T.current !== "briefing";
   dataBox.hidden = T.current !== "data";
-  if (T.current === "report") {
+  if (T.current === "report" || T.current === "briefing") {
+    const brief = T.current === "briefing";
+    const f = brief ? briefFrame : frame, slot = brief ? "briefKey" : "frameKey";
     const key = `${viewKey(entry)}|${U.getUnits()}`;
-    if (key === T.frameKey) return;
-    T.frameKey = key;
+    if (key === T[slot]) return;
+    T[slot] = key;
     try {
-      const url = await pageUrl(entry, { embed: true });
-      const was = frame.getAttribute("src") || "";
-      frame.src = url;
+      const url = await pageUrl(entry, { embed: true, page: brief ? "video" : "report" });
+      const was = f.getAttribute("src") || "";
+      f.src = url;
       // Only the # part changed (the same run, re-assessed or now out of date): that alone doesn't reload a page.
-      if (was && was.split("#")[0] === url.split("#")[0]) frame.contentWindow?.location.reload();
+      if (was && was.split("#")[0] === url.split("#")[0]) f.contentWindow?.location.reload();
     }
-    catch (e) { T.frameKey = ""; dataBox.hidden = false; dataBox.replaceChildren(el("p", `The report couldn't be made: ${e.message}`, "tv-error")); }
+    catch (e) { T[slot] = ""; dataBox.hidden = false; dataBox.replaceChildren(el("p", `The ${brief ? "briefing" : "report"} couldn't be made: ${e.message}`, "tv-error")); }
   } else {
     const key = `${viewKey(entry)}|${U.getUnits()}`;
     if (key === T.dataKey) return;
@@ -148,6 +162,8 @@ function showRunFor(id) {
 
 function choose(id) {
   const from = T.current;
+  // A briefing left playing behind another view would go on talking: leaving its tab pauses it.
+  if (from === "briefing" && id !== "briefing") { try { briefFrame.contentWindow?.__video?.pause?.(); } catch { /* not loaded */ } }
   T.current = id;
   document.body.classList.toggle("tab-open", id !== "map");
   view.hidden = id === "map";
@@ -161,26 +177,17 @@ function choose(id) {
   paintTabs();
 }
 
-/** Open a tab, optionally on a run (the run card's Report button). The Briefing opens its page in a new tab. */
+/** Open a tab, optionally on a run (the run card's Report button). */
 export async function openTab(id, runId = null) {
   if (runId && runId !== W.shownRun && runs.has(runId)) showRunOnMap(runs.get(runId).record);
-  if (id === "briefing") return openBriefing();
   choose(id);
-}
-
-async function openBriefing() {
-  const entry = entryNow();
-  if (!entry) return;
-  const w = window.open("about:blank", "_blank"); // inside the click
-  try { const u = videoLink(await pageUrl(entry)); if (w) w.location.href = u; else location.assign(u); }
-  catch (e) { w?.close(); note(`The briefing couldn't be opened: ${e.message}`); }
 }
 
 export const tabNow = () => T.current;
 
 export function initTabs() {
   strip = $("tabs"); view = $("tabview");
-  head = view.querySelector(".tv-head"); frame = view.querySelector(".tv-report"); dataBox = view.querySelector(".tv-data");
+  head = view.querySelector(".tv-head"); frame = view.querySelector(".tv-report"); briefFrame = view.querySelector(".tv-briefing"); dataBox = view.querySelector(".tv-data");
   strip.replaceChildren(...TABS.map((t) => {
     const b = el("button", null, `tab${t.page ? " page" : ""}`);
     b.type = "button"; b.dataset.tab = t.id; b.setAttribute("role", "tab"); b.hidden = t.id !== "map";

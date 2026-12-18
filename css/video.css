@@ -142,3 +142,13 @@ main { margin: 0 auto; padding: 18px 18px 60px; }
 #inset svg { display: block; background: rgba(255,255,255,.94); border-radius: 12px 12px 0 0; padding: 12px 12px 4px; box-sizing: content-box; box-shadow: 0 2px 14px rgba(21,48,60,.12); }
 #inset span { display: block; background: rgba(255,255,255,.94); border-radius: 0 0 12px 12px; padding: 4px 16px 12px; font-size: 18px; font-weight: 600; color: var(--muted); }
 @media (max-width: 600px) { #voice-progress { flex: 1 1 100%; order: 3; } #voice-state { order: 4; flex-basis: 100%; } }
+
+/* Inside the workspace (the Briefing tab, video.html?embed=1; 18 Dec): the workspace's tabs are the views, so the bar
+   keeps only the run's actions, as the report's does (css/report.css). */
+@media screen {
+  html.embed .bar .brand, html.embed #views, html.embed #views-note { display: none !important; }
+  html.embed .bar { justify-content: flex-end; }
+}
+@media screen and (max-width: 720px) {
+  html.embed body { padding-bottom: 150px; } /* the chat sheet sits over the foot of the tab, as on the report */
+}

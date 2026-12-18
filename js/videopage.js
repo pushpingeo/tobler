@@ -32,7 +32,11 @@ const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const ramp = (t, start, len) => ease(clamp((t - start) / len));
 const lerp = (a, b, k) => a + (b - a) * k;
 const W = 1920, H = 1080, PANEL = 700;
-window.__video = { ready: false };
+// Inside the workspace (the Briefing tab, video.html?embed=1; Rob, 18 Dec ~16:13): the workspace's tabs are the views,
+// so the page drops its own brand and Map · Report · Briefing, as the report does.
+const EMBED = pageRef().embedded;
+if (EMBED) document.documentElement.classList.add("embed");
+window.__video = { ready: false, embedded: EMBED };
 // Copy link, Download data and the views, before the run is read (js/runbar.js; the same bar as the report, 4 Dec).
 wireActions({ asset: (p) => get(p).then((r) => r.json()), page: window.__video, current: "briefing" });
 
