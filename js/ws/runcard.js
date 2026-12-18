@@ -1,6 +1,7 @@
 // Run cards: a screening run with its flags first, the tree of sites and screens, out-of-date runs, the developable
 // area's budget, the reach, re-run and share.
 import * as turf from "../vendor/turf.js";
+import { signedIn } from "./account.js";
 import { runReply, runShown } from "../runreply.js";
 import { offerSummary } from "../bringin.js";
 import { callClaude, LimitReached } from "../claude.js";
@@ -75,7 +76,9 @@ export function paintTree() {
   if (!slot) return;
   const model = treeModel();
   slot.hidden = !model.length;
-  if (!model.length) { slot.replaceChildren(); return; }
+  // Signed in, an emptied page is still a change for the account (the last site deleted); signed out, an empty
+  // tree saves nothing, as before (a pending "Pick up where you left off?" must stay offered).
+  if (!model.length) { slot.replaceChildren(); if (signedIn()) saveSoon(); return; }
   saveSoon();
   const tree = buildTree(model, {
     site: (id) => {

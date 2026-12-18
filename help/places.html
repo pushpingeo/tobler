@@ -84,7 +84,7 @@
 <h2 id="services">Sites from a map service</h2>
 <ul>
   <li><strong>Public ArcGIS REST services:</strong> paste the address, pick a layer, click the feature.</li>
-  <li><strong>Secured services:</strong> sign in with ArcGIS. The sign-in stays in the browser tab, isn't saved, and goes only to ArcGIS. The address never reaches Tobler's server, the catalogue or the AI.</li>
+  <li><strong>Secured services:</strong> sign in with ArcGIS. The sign-in stays in the browser tab, isn't saved, and goes only to ArcGIS. The address never reaches Tobler's server, the catalogue or the AI. If you're signed in to Tobler (on the preview for now), it asks once whether to keep a site made from a secured service in your account: only its outline and the layer's name, never the service's address. Say no and it stays in this browser. A screen that read a secured layer always stays in this browser.</li>
   <li><strong>Tobler converts the coordinates.</strong> The feature is fetched in the service's own coordinate system and goes through the same steps as a dropped file: the datum transformation is chosen from the EPSG registry for where the site is, never the server's. That works for WGS 84, Web Mercator, British National Grid, the Irish grids, UTM, and the national grids Tobler shows outputs in (Dutch RD, Australia's MGA2020). For any other system the server's own WGS 84 is used instead, and the site says so. The site records the service's own coordinate system so you can check.</li>
   <li><strong>A point or line feature</strong> is given a width you choose.</li>
 </ul>

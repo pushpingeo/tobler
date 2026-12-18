@@ -33,6 +33,12 @@ binding = "CF_VERSION_METADATA"
 binding = "RUNS"
 bucket_name = "tobler-runs"
 
+# Accounts' places (step 5, 18 Dec; Rob's yes 06:42): a key on an account keeps its sites in the account, shared with
+# the web app (mcp/accountdesk.mjs, web/accounts/places.mjs). Made by .github/workflows/r2-places-setup.yml.
+[[r2_buckets]]
+binding = "PLACES"
+bucket_name = "tobler-places"
+
 # Accounts (step 4, 17 Dec): MCP keys are read from D1's keys table first, then mcp/keys.json (for one release), and a
 # key's limits are its account's. The same database tobler-web-beta signs people in with; no new resource.
 [[d1_databases]]

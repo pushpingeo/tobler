@@ -98,6 +98,9 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     // The newest 50 sites are kept for a key (Rob, 10 Dec): a key's sites grew without end (the deploy check's reached
     // 190, and list_places took 16 s), and a store rewritten on every call never ages out. Until accounts and projects
     // own a person's sites, the oldest drop off. Runs are stored apart and aren't touched.
+    // A key on an account (accounts step 5, 18 Dec): its sites are the account's, kept until deleted (invariant 7), and
+    // the desk holds only the newest 50 of them (mcp/accountdesk.mjs), so nothing here drops one.
+    if (desk.account) return;
     if (desk.places.length > PLACES_KEPT) desk.places = desk.places.slice(-PLACES_KEPT);
     // And a site the desk has held longer than its runs are kept (90 days; Rob, 14 Dec, R16) drops off too: its runs
     // have gone, and on the draw map it's only clutter. A site is dated when the desk first keeps it.

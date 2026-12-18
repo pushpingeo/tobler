@@ -12,7 +12,12 @@
 //   2. Sign in from the settings dialog: the link is emailed (faked), opening it shows a button and changes nothing,
 //      the button signs in, the cookie is HttpOnly, Secure and SameSite=Lax, and the dialog says who's signed in.
 //   3. The used link fails. A write from another origin (a form and a fetch on another site) is refused.
-//   4. Sign out ends it. Desktop and phone screenshots of the dialog in /tmp.
+//   2c. (accounts step 5, 18 Dec) Signed in, the account keeps the page's places (tobler-web's /places on the same
+//      in-memory D1 and a fake R2): a site made now is saved with its outline as made, its screen as a full record; the
+//      browser project from before signing in isn't sent and isn't saved over (never both live); a reload opens the
+//      account's places and runs; a site from a secured service is kept only after the yes, without its address.
+//   4. Sign out ends it, and the page reloads without the account's places; signed out, no request goes to /places.
+//      Desktop and phone screenshots of the dialog in /tmp.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-signin.mjs [chrome path]
 import { chromium } from "playwright-core";
 import { readFile } from "node:fs/promises";
@@ -25,6 +30,7 @@ import { goPlan } from "./plan-go.mjs";
 import { cite } from "./scripted-refs.mjs";
 import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
 import { handleLogs } from "../web/accounts/logs.mjs";
+import { handlePlaces } from "../web/accounts/places.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
@@ -63,12 +69,30 @@ async function logs(route) {
   await route.fulfill({ status: res.status, headers: { "content-type": "application/json" }, body: Buffer.from(await res.arrayBuffer()) });
 }
 
+// tobler-web's /places on the same D1, with R2 as a Map.
+const objects = new Map();
+const bucket = {
+  get: async (k) => (objects.has(k) ? { text: async () => objects.get(k), json: async () => JSON.parse(objects.get(k)) } : null),
+  head: async (k) => (objects.has(k) ? {} : null), put: async (k, v) => { objects.set(k, String(v)); }, delete: async (k) => { for (const x of [].concat(k)) objects.delete(x); },
+};
+async function placesRoute(route) {
+  const r = route.request();
+  const headers = new Headers(await r.allHeaders());
+  const body = ["GET", "HEAD"].includes(r.method()) ? undefined : r.postDataBuffer();
+  const res = await handlePlaces(new Request(r.url(), { method: r.method(), headers, body }), { db, bucket });
+  await route.fulfill({ status: res.status, headers: { "content-type": "application/json" }, body: Buffer.from(await res.arrayBuffer()) });
+}
+const accountPlaces = (uid) => sql.prepare(`SELECT p.id, p.name, p.version, p.body_key FROM places p JOIN tuples t ON t.object = 'place:' || p.id
+  WHERE t.subject = ? AND p.deleted_at IS NULL ORDER BY p.created_at`).all(`user:${uid}`);
+const bodyOf = (row) => JSON.parse(objects.get(row.body_key));
+
 // The site on disk, served as beta.asktobler.com (as route-local does for localhost:8000).
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm", ".md": "text/markdown", ".geojson": "application/json", ".txt": "text/plain" };
 async function files(route) {
   const u = new URL(route.request().url());
   if (u.pathname.startsWith("/auth/")) return auth(route);
   if (u.pathname === "/logs") return logs(route);
+  if (u.pathname === "/places" || u.pathname.startsWith("/places/")) return placesRoute(route);
   let p = decodeURIComponent(u.pathname); if (p.endsWith("/")) p += "index.html";
   try {
     let body = await readFile(ROOT + p);
@@ -188,7 +212,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.keyboard.press("Escape");
   await panel();
   const inBefore = apiLogs.length;
-  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Area 2", origin: { method: "drawn" } }), SITE);
+  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Area 2", status: "accepted", origin: { method: "drawn" } }), SITE);
   await page.fill("#say", "What is Area 2?");
   await page.click("#ask button[type=submit]");
   await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 30000 });
@@ -197,6 +221,51 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const signedIn = apiLogs.slice(inBefore);
   check(signedIn.length >= 2 && signedIn.every((a) => a.account === uid) && signedIn.some((a) => JSON.stringify(a.log?.place?.geometry) === JSON.stringify(SITE.geometry)),
     `${label}: signed in, the turn's log and the place's outline carry the account's id (${signedIn.length} entries)`);
+
+  // 2c. Signed in, the account keeps the page's places (accounts step 5).
+  const idb = () => page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("tobler"); q.onsuccess = () => { const t = q.result.transaction("projects").objectStore("projects").getAll(); t.onsuccess = () => ok(t.result.map((p) => ({ id: p.id, updated_at: p.updated_at, names: p.places.map((x) => x.name) }))); }; q.onerror = () => ok([]); }));
+  await page.waitForFunction(() => window.__ws.places.size >= 1, null, { timeout: 5000 });
+  await page.waitForTimeout(1500);
+  let rows = accountPlaces(uid);
+  const area2 = rows.find((r) => r.name === "Area 2");
+  check(area2 && JSON.stringify(bodyOf(area2).feature.geometry) === JSON.stringify(SITE.geometry) && bodyOf(area2).origin.method === "drawn",
+    `${label}: signed in, a site made now is kept in the account, outline as made (${rows.map((r) => r.name).join(", ") || "none"}; ${sent.filter((r) => r.url.includes("/places")).map((r) => `${r.method} ${new URL(r.url).pathname.slice(0, 20)}`).join(", ")})`);
+  check(!rows.some((r) => r.name === "Area 1") && !(await page.evaluate(() => [...window.__ws.places.values()].some((p) => p.name === "Area 1"))),
+    `${label}: the browser project from before signing in isn't sent to the account or opened (step 6 will offer it)`);
+  const idbBefore = JSON.stringify(await idb());
+  await page.fill("#say", "Screen Area 2 for a solar farm");
+  await page.click("#ask button[type=submit]");
+  await goPlan(page, { timeout: 15000 });
+  await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 30000 });
+  await page.waitForTimeout(2000);
+  rows = accountPlaces(uid);
+  const kept2 = bodyOf(rows.find((r) => r.name === "Area 2"));
+  const runKeys = [...objects.keys()].filter((k) => k.startsWith(`p/${kept2.id}/runs/`));
+  check(kept2.runs.length >= 1 && runKeys.length >= 1 && JSON.parse(objects.get(runKeys[0])).tobler_run?.place_id === kept2.id,
+    `${label}: signed in, the screen is kept as a full record and the place lists it (${kept2.runs.length} run, ${runKeys.length} object)`);
+  check(JSON.stringify(await idb()) === idbBefore, `${label}: signed in, the browser project isn't saved (never both live)`);
+  // A site from a secured service: asked first; kept after the yes, without the service's address.
+  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Org site", status: "accepted",
+    origin: { method: "service", features: [{ label: "Site 7" }], service: { url: "https://services.arcgis.com/SECRETORG/arcgis/rest/services/S/FeatureServer/0", host: "services.arcgis.com", layer: "Sites", secured: true, licence: "your own or your organisation's data" } } }), SITE);
+  await page.waitForSelector('[data-op="secured-keep"]', { timeout: 5000 });
+  await page.waitForTimeout(1200);
+  check(!accountPlaces(uid).some((r) => r.name === "Org site"), `${label}: a site from a secured service isn't kept before the yes`);
+  await page.screenshot({ path: `/tmp/signin-${label}-secured.png` });
+  await page.click('[data-op="secured-keep"]');
+  await page.waitForTimeout(1500);
+  const org = accountPlaces(uid).find((r) => r.name === "Org site");
+  check(org && bodyOf(org).origin.service.layer === "Sites" && !objects.get(org.body_key).includes("SECRETORG") && bodyOf(org).origin.service.kept_yes_at,
+    `${label}: after the yes it's kept, with the layer's name and without the service's address`);
+  // A reload opens the account's places and the screen.
+  await page.reload();
+  await page.waitForFunction(() => window.__ws?.draw && window.__ws.places.size >= 2, null, { timeout: 40000 });
+  await page.waitForTimeout(800);
+  const back = await page.evaluate(() => ({ names: [...window.__ws.places.values()].map((p) => p.name), runs: window.__ws.runs.size, note: [...document.querySelectorAll(".msg.note")].map((n) => n.textContent).join(" ") }));
+  check(back.names.includes("Area 2") && back.names.includes("Org site") && back.runs >= 1 && /from your account/.test(back.note),
+    `${label}: a reload opens the account's places and screen (${back.names.join(", ")}; ${back.runs} run)`);
+  const versionsBefore = JSON.stringify(accountPlaces(uid).map((r) => r.version));
+  await page.waitForTimeout(1500);
+  check(JSON.stringify(accountPlaces(uid).map((r) => r.version)) === versionsBefore, `${label}: opening the account's places writes nothing back`);
 
   // 3. The used link fails; a write from another origin is refused.
   const sessionsBefore = sql.prepare("SELECT COUNT(*) AS c FROM sessions").get().c;
@@ -230,6 +299,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => !document.querySelector("#account .signed-out").hidden, null, { timeout: 5000 });
   const after = await page.evaluate(() => fetch("/auth/me").then((r) => r.json()));
   check(after.signed_in === false && after.available === true, `${label}: signing out ends the session`);
+  await page.waitForEvent("load", { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
+  const outAt = sent.length;
+  await panel();
+  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Area 3", origin: { method: "drawn" } }), SITE);
+  await page.waitForTimeout(1500);
+  const afterOut = await page.evaluate(() => [...window.__ws.places.values()].map((p) => p.name));
+  check(!afterOut.includes("Area 2") && !sent.slice(outAt).some((r) => r.url.includes("/places")),
+    `${label}: signed out again, the account's places leave the page and nothing goes to /places (${afterOut.join(", ") || "no places"})`);
   check(errors.length === 0, `${label}: no page errors (${errors.join(" | ") || "none"})`);
   await ctx.close();
 }

@@ -15,6 +15,7 @@
 <script type="importmap">
 {
  "imports": {
+  "./js/accountplaces.js": "./js/accountplaces.js?v=d611fec7",
   "./js/arcgisauth.js": "./js/arcgisauth.js?v=64df2845",
   "./js/areabudget.js": "./js/areabudget.js?v=af0a9a4c",
   "./js/arrays.js": "./js/arrays.js?v=11a60c17",
@@ -133,7 +134,8 @@
   "./js/workflows/screen.js": "./js/workflows/screen.js?v=b68a6636",
   "./js/workflows/study.js": "./js/workflows/study.js?v=17fcec55",
   "./js/workspace.js": "./js/workspace.js?v=54e41ede",
-  "./js/ws/account.js": "./js/ws/account.js?v=d1dbacb9",
+  "./js/ws/account.js": "./js/ws/account.js?v=e2d66c88",
+  "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=2f891936",
   "./js/ws/cards.js": "./js/ws/cards.js?v=48b978be",
   "./js/ws/chat.js": "./js/ws/chat.js?v=ae43b809",
   "./js/ws/docreader.js": "./js/ws/docreader.js?v=5df76735",
@@ -143,8 +145,8 @@
   "./js/ws/map.js": "./js/ws/map.js?v=bf556b73",
   "./js/ws/places.js": "./js/ws/places.js?v=905b2109",
   "./js/ws/progress.js": "./js/ws/progress.js?v=360f94dc",
-  "./js/ws/projects.js": "./js/ws/projects.js?v=5be29e85",
-  "./js/ws/runcard.js": "./js/ws/runcard.js?v=ddfe9f33",
+  "./js/ws/projects.js": "./js/ws/projects.js?v=3d4e5a33",
+  "./js/ws/runcard.js": "./js/ws/runcard.js?v=8627ea30",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=de6a5edb",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=8fa35f75",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=1aa14bf8",
@@ -329,7 +331,7 @@
       <div class="signed-in" hidden>
         <div class="account-in"><span class="who-line">Signed in as <b class="who"></b></span><button type="button" data-op="account-signout">Sign out</button></div>
       </div>
-      <p class="hint-line" id="account-status">Signing in is being tried out here. It doesn't change anything yet: your places, runs and files stay in this browser.</p>
+      <p class="hint-line" id="account-status">Signing in is being tried out here. Signed in, the sites you make and their screens are kept in your account, with the sites made through Claude or ChatGPT on a key of yours. Signed out, they stay in this browser. Sites from before you signed in stay in this browser for now. Files are never kept, only the sites made from them.</p>
     </fieldset>
     <fieldset>
       <legend>Industry</legend>

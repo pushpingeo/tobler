@@ -1,0 +1,291 @@
+// The place store under accounts (accounts step 5, H27; design: the claude.ai project's
+// claude/place-model-design-2026-12-17.md, sections 2, 3 and 9). One store for the web app and MCP alike.
+//
+// Where things are:
+//   D1 `places`   the index row: id, name, version (compare-and-set), body_key, timestamps, deleted_at.
+//   D1 `tuples`   who owns, edits or views it (`place:<id>#owner@user:<id>`); can.mjs is the one judge of that.
+//   R2 `tobler-places` (binding PLACES; western Europe, no expiry: invariant 7 keeps an account's places until deleted)
+//     p/<place>/v<n>-<rand>.json   the place body, one object per version. D1's body_key says which is current.
+//     p/<place>/runs/<hash>.json   a full run record, named by the hash of its text, never rewritten.
+//
+// Compare-and-set: a write names the version it read. The new body goes to a new object first, then D1 moves the
+// version on only if it still holds the one read (one UPDATE … WHERE version = ?). If another write got there first,
+// D1 changes nothing, the new object is removed and the caller gets the current version back. D1 and R2 can't share
+// a transaction, so the order is what makes it safe: the object is written before the pointer moves, and each object
+// name is new, so two writers never overwrite each other's object. The server wins; nothing here merges.
+//
+// What isn't kept (invariant 7): a run with anything from a secured service (holdsSecured, the same test stored runs
+// use); a place from a secured service without the person's yes, or with more of the service than its name; a body
+// with no outline or no `origin.method` (invariant 5); outlines outside WGS 84 longitude and latitude.
+//
+// deps: { db, bucket, now } — db: { all(sql, ...p) → rows, run(sql, ...p) → { changes } } (auth.mjs fromD1, or
+// node:sqlite in tests); bucket: R2's binding shape (get → { text(), json() } | null, put, delete). Pure otherwise.
+import { can, placesFor } from "./can.mjs";
+import { holdsSecured } from "../../js/storedruns.js";
+
+// A place keeps the id it was made with, so its runs (tobler_run.place_id) still point at it: the page's are UUIDs
+// (js/ws/host.js, Terra Draw), MCP's desk's `m<n>-…`, and new ones made here `pl_…`.
+export const PLACE_ID = /^(pl_[A-Za-z0-9_-]{22}|m\d{1,6}-[a-z0-9]{4,16}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+export const RUN_HASH = /^[A-Za-z0-9_-]{22}$/;
+export const LIMITS = { body_bytes: 10 * 1024 * 1024, run_bytes: 25 * 1024 * 1024, places_per_account: 2000 };
+const USER = /^user:([A-Za-z0-9_-]{4,64})$/;
+
+// What a place body holds. The page's snapshot (js/projectstore.js PLACE_KEYS) and the MCP desk's place are both
+// subsets, so either loads as one Place. Later parts (proposal, layers, answers, tags) are carried when present.
+export const BODY_KEYS = ["id", "name", "alias", "given", "former", "kind", "feature", "status", "origin", "edits", "scale",
+  "scaleFrom", "extraParts", "proposal", "layers", "runs", "answers", "tags", "desk_at"];
+export const SCHEMA = 1;
+
+const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export const newPlaceId = () => "pl_" + b64url(crypto.getRandomValues(new Uint8Array(16))).slice(0, 22);
+const rand = () => b64url(crypto.getRandomValues(new Uint8Array(6)));
+export async function runHashOf(text) {
+  return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))).subarray(0, 16));
+}
+const iso = (ms) => new Date(ms).toISOString();
+const bodyKey = (id, version) => `p/${id}/v${version}-${rand()}.json`;
+export const runKey = (id, hash) => `p/${id}/runs/${hash}.json`;
+
+/** A page snapshot or a desk place → a place body (a plain copy of the kept keys, deep-copied). */
+export function placeBody(p = {}) {
+  const out = { schema: SCHEMA };
+  for (const k of BODY_KEYS) if (p[k] !== undefined) out[k] = p[k];
+  if (!Array.isArray(out.runs)) out.runs = [];
+  return JSON.parse(JSON.stringify(out));
+}
+
+// Every coordinate a finite WGS 84 longitude and latitude (invariant 2: places are stored as WGS 84).
+function coordsOk(c, depth = 0) {
+  if (!Array.isArray(c) || depth > 6) return false;
+  if (typeof c[0] === "number") return c.length >= 2 && c.every(Number.isFinite) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90;
+  return c.length > 0 && c.every((x) => coordsOk(x, depth + 1));
+}
+const GEOMS = new Set(["Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon"]);
+
+/** Why a body can't be kept, or null. */
+export function refuseBody(body, id) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return "the place is missing";
+  if (body.id !== id) return "the place's id doesn't match its address";
+  if (typeof body.name !== "string" || !body.name.trim() || body.name.length > 200) return "the place needs a name";
+  const g = body.feature?.geometry;
+  if (body.feature?.type !== "Feature" || !g || !GEOMS.has(g.type) || !coordsOk(g.coordinates)) return "the place's outline isn't WGS 84 longitude and latitude";
+  if (!body.origin || typeof body.origin.method !== "string") return "the place doesn't say how it was made";
+  // A place from a secured service is kept only with the person's yes, and only as keptSecured leaves it (Rob, 18 Dec
+  // 06:44, invariant 7): anything else secured in the body still refuses it.
+  if (holdsSecured(body)) {
+    const s = body.origin?.service;
+    const rest = { ...body, origin: { ...body.origin, service: undefined } };
+    if (!(body.origin.method === "service" && s?.secured === true && s.kept_yes_at && !holdsSecured(rest))) return "secured";
+  }
+  return null;
+}
+
+// What of a secured service a kept place may hold (Rob, 18 Dec 06:44): its outline, how it was made and the service's
+// name; never its address or a token. The page asks the yes and records when (`kept_yes_at`).
+const SECURED_KEEP = ["layer", "kind", "secured", "licence", "retrieved_at", "native_wkid", "converted_by", "kept_yes_at"];
+export function keptSecured(body) {
+  const s = body?.origin?.service;
+  if (body?.origin?.method !== "service" || s?.secured !== true) return body;
+  const service = {};
+  for (const k of SECURED_KEEP) if (s[k] !== undefined) service[k] = s[k];
+  return { ...body, origin: { ...body.origin, service } };
+}
+
+const ownerOf = (subject) => USER.test(String(subject));
+
+/** The places a signed-in subject can see, newest first: { id, name, version, updated_at, relation }. */
+export const listPlaces = (db, subject) => placesFor(db, subject);
+
+/** One place, if the subject may view it: { id, name, version, updated_at, relation, body } or null. */
+export async function getPlace({ db, bucket }, subject, id) {
+  if (!PLACE_ID.test(String(id)) || !(await can(db, subject, "view", `place:${id}`))) return null;
+  const [row] = await db.all("SELECT id, name, version, body_key, updated_at FROM places WHERE id = ? AND deleted_at IS NULL", id);
+  if (!row?.body_key) return null;
+  const obj = await bucket.get(row.body_key);
+  if (!obj) return null;
+  return { id: row.id, name: row.name, version: row.version, updated_at: row.updated_at, body: await obj.json() };
+}
+
+/**
+ * Save a place: `version` is the version read (0 for a new place). Returns
+ *   { ok: true, version }                          saved
+ *   { ok: false, status: 409, current: { … } }    someone else saved first (current is the stored place, or null)
+ *   { ok: false, status, error }                   refused (400, 403, 404, 413)
+ */
+export async function putPlace({ db, bucket, now = Date.now() }, subject, id, { version, body } = {}) {
+  if (!ownerOf(subject)) return { ok: false, status: 403, error: "Sign in to keep places." };
+  if (!PLACE_ID.test(String(id))) return { ok: false, status: 400, error: "That isn't a place id." };
+  if (!Number.isInteger(version) || version < 0) return { ok: false, status: 400, error: "A save needs the version it read (0 for a new place)." };
+  const clean = keptSecured(placeBody(body));
+  const why = refuseBody(clean, id);
+  if (why === "secured") return { ok: false, status: 400, error: "A place from a secured service is kept only with your yes.", reason: "secured" };
+  if (why) return { ok: false, status: 400, error: `Not kept: ${why}.` };
+  const text = JSON.stringify(clean);
+  if (text.length > LIMITS.body_bytes) return { ok: false, status: 413, error: "This place is too big to keep." };
+
+  const conflict = async () => ({ ok: false, status: 409, error: "This place was changed somewhere else since it was read.",
+    current: await getPlace({ db, bucket }, subject, id) });
+  const t = iso(now);
+
+  if (version === 0) {
+    const [exists] = await db.all("SELECT 1 AS x FROM places WHERE id = ?", id);
+    if (exists) return conflict();
+    const [{ n }] = await db.all("SELECT COUNT(*) AS n FROM tuples WHERE subject = ? AND relation = 'owner'", subject);
+    if (n >= LIMITS.places_per_account) return { ok: false, status: 413, error: `An account keeps up to ${LIMITS.places_per_account} places.` };
+    const key = bodyKey(id, 1);
+    await bucket.put(key, text, { httpMetadata: { contentType: "application/json" } });
+    let made = 0;
+    try {
+      ({ changes: made } = await db.run(
+        "INSERT INTO places (id, name, version, body_key, created_at, updated_at) VALUES (?, ?, 1, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+        id, clean.name, key, t, t));
+    } catch (e) { await bucket.delete(key); throw e; }
+    if (!made) { await bucket.delete(key); return conflict(); }
+    // The place first, then its owner: an owner tuple is never written for a place someone else made.
+    await db.run("INSERT OR IGNORE INTO tuples (object, relation, subject, created_at) VALUES (?, 'owner', ?, ?)", `place:${id}`, subject, t);
+    return { ok: true, version: 1 };
+  }
+
+  if (!(await can(db, subject, "edit", `place:${id}`))) return { ok: false, status: 404, error: "No such place in this account." };
+  const [row] = await db.all("SELECT version, body_key FROM places WHERE id = ? AND deleted_at IS NULL", id);
+  if (!row || row.version !== version) return conflict();
+  const key = bodyKey(id, version + 1);
+  await bucket.put(key, text, { httpMetadata: { contentType: "application/json" } });
+  const { changes } = await db.run(
+    "UPDATE places SET version = version + 1, name = ?, body_key = ?, updated_at = ? WHERE id = ? AND version = ? AND deleted_at IS NULL",
+    clean.name, key, t, id, version);
+  if (!changes) { await bucket.delete(key); return conflict(); }
+  // The body it replaced is no longer read by anything. Kept versions would be history nobody asked for yet.
+  if (row.body_key && row.body_key !== key) await bucket.delete(row.body_key);
+  return { ok: true, version: version + 1 };
+}
+
+/**
+ * Remove a place from the account's list (the person deleted it on the page). Soft: D1 marks it deleted and can()
+ * then refuses everything about it; its body and runs stay in R2 until the account's deletion (step 7) erases them.
+ */
+export async function removePlace({ db, now = Date.now() }, subject, id) {
+  if (!PLACE_ID.test(String(id)) || !(await can(db, subject, "delete", `place:${id}`))) return { ok: false, status: 404, error: "No such place in this account." };
+  await db.run("UPDATE places SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL", iso(now), iso(now), id);
+  return { ok: true };
+}
+
+/** Keep a full run record for a place the subject may edit. Immutable: the same record twice is one object. */
+export async function putRun({ db, bucket }, subject, id, text) {
+  if (!ownerOf(subject)) return { ok: false, status: 403, error: "Sign in to keep runs." };
+  if (!PLACE_ID.test(String(id)) || !(await can(db, subject, "edit", `place:${id}`))) return { ok: false, status: 404, error: "No such place in this account." };
+  text = String(text ?? "");
+  if (text.length > LIMITS.run_bytes) return { ok: false, status: 413, error: "This run is too big to keep." };
+  let record;
+  try { record = JSON.parse(text); } catch { return { ok: false, status: 400, error: "That isn't a run record." }; }
+  if (!record || typeof record !== "object" || Array.isArray(record)) return { ok: false, status: 400, error: "That isn't a run record." };
+  if (holdsSecured(record)) return { ok: false, status: 400, error: "A run with data from a secured service stays in this browser.", reason: "secured" };
+  const hash = await runHashOf(text);
+  const key = runKey(id, hash);
+  if (!(await bucket.head?.(key))) await bucket.put(key, text, { httpMetadata: { contentType: "application/json" } });
+  return { ok: true, hash };
+}
+
+/** A kept run record's text, if the subject may view its place. */
+export async function getRun({ db, bucket }, subject, id, hash) {
+  if (!PLACE_ID.test(String(id)) || !RUN_HASH.test(String(hash))) return null;
+  if (!(await can(db, subject, "view", `place:${id}`))) return null;
+  const obj = await bucket.get(runKey(id, hash));
+  return obj ? obj.text() : null;
+}
+
+// ---- MCP desks (tobler-mcp's Desk, for a key on an account) ------------------------------------------------------
+
+/** The account's newest places as desk places, with the versions read: { places, versions: Map(id → version) }. */
+export async function deskPlaces({ db, bucket }, subject, { limit = 50 } = {}) {
+  const list = (await listPlaces(db, subject)).slice(0, limit);
+  const versions = new Map();
+  const places = [];
+  for (const row of list.reverse()) { // the desk keeps oldest first, as the engine expects
+    const got = await getPlace({ db, bucket }, subject, row.id);
+    if (!got) continue;
+    const { schema, runs, ...place } = got.body;
+    places.push({ ...place, runs });
+    versions.set(row.id, got.version);
+  }
+  return { places, versions };
+}
+
+/**
+ * Copy a key's old R2 desk into its account, once (design section 9: "desks copy into the account's places once,
+ * logged"). D1's desk_copies holds the key's hash once it's done, so a second call copies nothing. A desk place keeps
+ * its `m<n>-…` id unless another place has it, when it gets a new id. Secured places are left out, as they are
+ * everywhere (invariant 7). Returns { copied, skipped, already } for the log line.
+ */
+export async function copyDeskOnce({ db, bucket, now = Date.now() }, subject, keyHash, desk) {
+  const u = USER.exec(String(subject));
+  if (!u || !/^[0-9a-f]{64}$/.test(String(keyHash))) return { copied: 0, skipped: 0, already: false, error: "not an account key" };
+  const { changes } = await db.run("INSERT OR IGNORE INTO desk_copies (key_hash, user_id, copied_at) VALUES (?, ?, ?)", keyHash, u[1], iso(now));
+  if (!changes) return { copied: 0, skipped: 0, already: true };
+  let copied = 0, skipped = 0;
+  // Each a millisecond after the last, so the account lists them in the desk's order (oldest first on the desk).
+  let i = 0;
+  for (const p of desk?.places || []) {
+    i++;
+    let id = PLACE_ID.test(String(p?.id)) ? p.id : newPlaceId();
+    const [taken] = await db.all("SELECT 1 AS x FROM places WHERE id = ?", id);
+    if (taken) id = newPlaceId();
+    const out = await putPlace({ db, bucket, now: now + i }, subject, id, { version: 0, body: { ...p, id } });
+    if (out.ok) copied++; else skipped++;
+  }
+  await db.run("UPDATE desk_copies SET places = ?, skipped = ? WHERE key_hash = ?", copied, skipped, keyHash);
+  return { copied, skipped, already: false };
+}
+
+// ---- tobler-web's /places (the page, signed in) -------------------------------------------------------------------
+//   GET  /places                       the account's places: [{ id, name, version, updated_at, relation }]
+//   GET  /places/<id>                  { id, name, version, updated_at, body }
+//   PUT  /places/<id>                  { version, body } → { version } · 409 { error, current } · 400 { error, reason? }
+//   DELETE /places/<id>                removed from the account's list (soft: kept until the account is deleted)
+//   POST /places/<id>/runs             a full run record (JSON) → { hash }
+//   GET  /places/<id>/runs/<hash>      the record
+// Signed out, every route answers 401 and the page sends nothing (invariant 7). Writes must be same-origin (auth.mjs).
+import { sameOrigin, sessionUser } from "./auth.mjs";
+const HEAD = { "content-type": "application/json", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
+const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: HEAD });
+
+export async function handlePlaces(request, { db, bucket, now = Date.now() }) {
+  if (!db || !bucket) return reply({ error: "Not found" }, 404);
+  if (!sameOrigin(request)) return reply({ error: "Places are saved from Tobler's own pages." }, 403);
+  const user = await sessionUser(db, request, now);
+  if (!user) return reply({ error: "Sign in to keep places." }, 401);
+  const deps = { db, bucket, now };
+  const parts = new URL(request.url).pathname.split("/").filter(Boolean); // ["places", id?, "runs"?, hash?]
+  const [, id, sub, hash] = parts;
+  const m = request.method;
+  if (parts.length === 1 && m === "GET") return reply({ places: await listPlaces(db, user.subject) });
+  if (parts.length === 2 && m === "GET") {
+    const got = await getPlace(deps, user.subject, id);
+    return got ? reply(got) : reply({ error: "No such place in this account." }, 404);
+  }
+  if (parts.length === 2 && m === "PUT") {
+    const len = Number(request.headers.get("content-length") || 0);
+    if (len > LIMITS.body_bytes + 4096) return reply({ error: "This place is too big to keep." }, 413);
+    let b;
+    try { b = await request.json(); } catch { return reply({ error: "That isn't a place." }, 400); }
+    const out = await putPlace(deps, user.subject, id, { version: b?.version, body: b?.body });
+    const { ok, status, ...rest } = out;
+    return reply(rest, ok ? 200 : status);
+  }
+  if (parts.length === 2 && m === "DELETE") {
+    const { ok, status, ...rest } = await removePlace(deps, user.subject, id);
+    return reply(rest, ok ? 200 : status);
+  }
+  if (parts.length === 3 && sub === "runs" && m === "POST") {
+    const len = Number(request.headers.get("content-length") || 0);
+    if (len > LIMITS.run_bytes) return reply({ error: "This run is too big to keep." }, 413);
+    const out = await putRun(deps, user.subject, id, await request.text());
+    const { ok, status, ...rest } = out;
+    return reply(rest, ok ? 200 : status);
+  }
+  if (parts.length === 4 && sub === "runs" && m === "GET") {
+    const text = await getRun(deps, user.subject, id, hash);
+    return text == null ? reply({ error: "No such run." }, 404) : new Response(text, { headers: HEAD });
+  }
+  return reply({ error: "Not found" }, 404);
+}

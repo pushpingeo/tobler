@@ -153,8 +153,12 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
      needed to try it.
    - **Signed in:** the account's places, their full run records and pinned answers are kept on Tobler's servers for
      that account, as made (WGS 84, never simplified), under the account's retention policy, until deleted. Moving
-     work from the browser into the account is offered once, with a yes; never both live. *Not built yet* (accounts
-     steps 5 and 6): sign-in exists on the preview, places don't move yet.
+     work from the browser into the account is offered once, with a yes; never both live. *Built 18 Dec (step 5, the
+     preview only):* the place store (`web/accounts/places.mjs`: D1's `places` index and `tuples`, R2 `tobler-places`
+     for bodies and full run records (made by `r2-places-setup.yml`), compare-and-set on the version; tobler-web's `/places`), the page signed in
+     (`js/ws/accountsync.js`, `js/accountplaces.js`; signed in, the browser project isn't saved) and MCP keys on an
+     account (`mcp/accountdesk.mjs`: the desk is the account's newest 50 places; the old desk copied in once, logged).
+     *Not built yet* (step 6): moving the browser project in on sign-in.
    - **Files, either way:** read as little as the job needs; a file's bytes are never stored, only the place made from
      it (its geometry, how it was made, the file's name). GIS files (shapefiles, GeoJSON, KML, a GeoPDF's map) are read
      in the page; only EPSG codes and registry lookups go to the Worker. **Through MCP** (Rob, 5 Dec) the host passes
@@ -165,7 +169,11 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
      and what it says, each with its page; what's used is kept with the site, the document and its text nowhere.
      Geometry from a document is built by code from coordinates checked against the page, never by the model
      (invariant 3).
-   - **Secured-service data is never stored**, signed in or out.
+   - **Secured-service data is never stored, signed in or out, with one exception** (Rob, 18 Dec 06:44): signed in, a
+     place made from a secured service is kept in the account (its outline, how it was made, the service's name, never
+     its address or token) once the person says yes. Runs that read a secured layer stay in the browser, and session
+     logs keep such a place without its shape. (`keptSecured` and `refuseBody` in `web/accounts/places.mjs`; the yes
+     is asked by `js/ws/accountsync.js` and recorded as `origin.service.kept_yes_at`.)
    - **Session logs** (while "Share my sessions" is on, the default, said where it's switched): kept 90 days to
      improve Tobler. They hold what was typed, what the analyst did, and the outlines of the places used, as made;
      never a file's bytes, a document's text or an API key. Signed in, they carry the account's id, and deleting the

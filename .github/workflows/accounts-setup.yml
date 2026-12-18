@@ -51,6 +51,10 @@ jobs:
           npx wrangler d1 info tobler-accounts
           npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const d of JSON.parse(s)) if(d.name==="tobler-accounts") console.log("DATABASE_ID="+d.uuid)})'
           npx wrangler d1 execute tobler-accounts --remote --file accounts/schema.sql --yes
+          # Columns added to tables made earlier (CREATE TABLE IF NOT EXISTS leaves an existing table as it is):
+          # places.body_key (step 5, 18 Dec).
+          if npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT body_key FROM places LIMIT 0" >/dev/null 2>&1; then echo "places.body_key exists"
+          else npx wrangler d1 execute tobler-accounts --remote --yes --command "ALTER TABLE places ADD COLUMN body_key TEXT"; fi
           npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT name FROM sqlite_master WHERE type IN ('table','index') ORDER BY name"
       - name: Keys
         if: startsWith(env.PART, 'key')

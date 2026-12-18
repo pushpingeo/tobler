@@ -50,9 +50,11 @@ CREATE INDEX IF NOT EXISTS keys_user ON keys (user_id);
 
 -- A place's index row. Its body (geometry, origin, proposal, layers, run and answer ids) is an R2 object.
 CREATE TABLE IF NOT EXISTS places (
-  id          TEXT PRIMARY KEY,               -- 'pl_' + 22 base64url characters; desk places keep their 'm<n>-…' ids
+  id          TEXT PRIMARY KEY,               -- 'pl_' + 22 base64url characters; a place keeps the id it was made with
+                                              -- (the page's UUIDs, the MCP desk's 'm<n>-…')
   name        TEXT NOT NULL,
   version     INTEGER NOT NULL DEFAULT 1,     -- compare-and-set: a write names the version it read
+  body_key    TEXT,                           -- the R2 object (tobler-places) holding this version's body (step 5)
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   deleted_at  TEXT
@@ -78,4 +80,14 @@ CREATE TABLE IF NOT EXISTS log_days (
   user_id     TEXT NOT NULL,
   day         TEXT NOT NULL,                  -- YYYY-MM-DD, UTC
   PRIMARY KEY (user_id, day)
+);
+
+-- MCP desks copied into their account's places, once per key (accounts step 5, 18 Dec; web/accounts/places.mjs
+-- copyDeskOnce). The row is written before the copy, so a second call never copies twice.
+CREATE TABLE IF NOT EXISTS desk_copies (
+  key_hash    TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL,
+  copied_at   TEXT NOT NULL,
+  places      INTEGER,                        -- how many came across
+  skipped     INTEGER                         -- how many couldn't (secured, or not a place)
 );

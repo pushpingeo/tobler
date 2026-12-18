@@ -4,6 +4,49 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 18 Dec 2026 (~08:00): accounts, step 5: the place store under accounts (Rob's yeses 06:42 and 06:44)
+
+- **LOG_SALT is live on the preview** (06:40). `worker-secrets-check.yml` read 20 secrets and named LOG_SALT 21st, so
+  it could never show it; it now reads every name it lists. `worker-deploy.yml` dispatched by hand: tobler-api-beta's
+  version 7784f353 loaded LOG_SALT and serves. asktobler.com keeps the plain hash until the next release. Not read
+  back: a stored log entry's hash (that needs the log-reading key, an Actions secret).
+- **Storage** (Rob's yes to a new bucket, 06:42): D1 `places` is the index (now with `body_key`) and `tuples` the
+  owner (`user:<id>`); R2 `tobler-places` (WEUR, no expiry, `r2-places-setup.yml`) holds `p/<place>/v<n>-<rand>.json`
+  (the body) and `p/<place>/runs/<hash>.json` (full run records, immutable). Not `tobler-runs`: its 90-day rule covers
+  the whole bucket, which would break invariant 7. One module, `web/accounts/places.mjs`, for the web and MCP.
+- **Compare-and-set:** the body goes to a new object, then one `UPDATE … WHERE version = ?` moves D1 on; the loser's
+  object is removed and it gets 409 with the current version. Each object name is new (the random part), so two
+  writers never overwrite each other's object before D1 decides. The replaced body is removed (no version history
+  kept; nobody asked for it yet). A new place: the place row first, then its owner tuple, so an owner tuple is never
+  written for someone else's place.
+- **Ids:** a place keeps the id it was made with (the page's UUIDs, the desk's `m<n>-…`, new `pl_…`), so its runs'
+  `place_id` still point at it. A desk id already taken by another place gets a new `pl_` id when copied.
+- **The page** (`js/ws/accountsync.js`, `js/accountplaces.js`): signed in, places and runs save to the account and the
+  browser project isn't saved (never both live); on load the account's newest 50 places and their runs open at once,
+  with a line saying so; opening writes nothing back (a baseline is taken after the restore). Work from before
+  signing in stays in the browser, not shown, for step 6. Signing out reloads the page, so the account's places
+  don't stay on it. A save that meets a newer version is refused, said on the page, and that place stops saving
+  until a reload (nothing merges). A proposed place nobody took up isn't saved, as before signed out; the last site
+  deleted now reaches the account (`paintTree` saves on an empty tree when signed in only, so the signed-out "Pick
+  up where you left off?" offer isn't disturbed). Deleting a place on the page is a soft delete (`deleted_at`); its
+  objects stay until account deletion (step 7) erases them.
+- **Secured-service places** (Rob, 06:44, invariant 7 reworded in `CLAUDE.md`): kept only after a yes asked once on
+  the page (`origin.service.kept_yes_at`), and only the layer's name, kind, licence, dates and wkid of the service
+  (`keptSecured`): never its address, host, layer number or feature ids. Judgement call: `origin.features`' labels
+  (the picked features' names, like the place's own name) are kept as part of how it was made. Without the yes the
+  place and its runs stay in this browser, in a project of their own (`account-local`). A run with secured data
+  always stays in the browser; the server refuses it whatever the page sends.
+- **MCP** (`mcp/accountdesk.mjs`): a key on an account has the account's newest 50 places as its desk; candidates,
+  counters and a waiting file stay on the key's own R2 desk. The old desk is copied in once (D1 `desk_copies`),
+  with a Worker log line and a session-log entry. Only new or changed places are written, with compare-and-set; a
+  stale one fails the call with words saying why. Nothing is deleted from the account, and the engine's 50-site and
+  90-day trims are skipped for account desks (`desk.account`). Keys with no account are as before.
+- **Limits:** a body up to 10 MB, a run record up to 25 MB, 2,000 places an account. Picked, not measured.
+- **Tested:** `test/placestore.test.mjs` (10), `mcp/test/accountdesk.test.mjs` (6), `scripts/browser-signin.mjs`
+  54 of 54 (desktop and phone; the new checks in 2c and 4), `browser-outofdate`, `browser-sheet`, `browser-fixtures`,
+  `npm test`, `web/` tests, the web Worker's dry-run bundle (PLACES bound) and an esbuild bundle of the MCP side.
+  Not tested: against the real D1 and R2 before deploy (after: below), a real MCP key on an account.
+
 ## 18 Dec 2026 (~06:15): the visitor id is keyed with a secret salt (Rob's yes, 06:02)
 
 - tobler-api's visitor id (counters and session logs) is now HMAC-SHA256 of the IP keyed with `LOG_SALT`, first 12

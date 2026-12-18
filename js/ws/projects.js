@@ -9,19 +9,30 @@ import { paintStatus, refreshCard } from "./cards.js";
 import { el, note } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import { CHANNEL } from "../runnav.js";
+import { accountState, signedIn } from "./account.js";
+import { restoreAccount, syncAccount, baselineRestored } from "./accountsync.js";
 
 // ---- projects kept in this browser (js/projectstore.js) ---------------------------------------------------------
-// The places and screens are saved as they change and put back on reload. Nothing leaves the browser. A new project
-// keeps the old one, which the sites-and-screens strip can open again.
+// The places and screens are saved as they change and put back on reload. Signed out, nothing leaves the browser. A
+// new project keeps the old one, which the sites-and-screens strip can open again. Signed in (accounts step 5), the
+// account keeps them instead (js/ws/accountsync.js), and the browser project is left as it was.
 export let project;
 let saveTimer = null;
 let resumeOffer = null; // { saved, card } while the person hasn't chosen Resume or Start new
 export function saveSoon() {
   if (project.restoring) return;
+  // Signed in, the account keeps the page's places (js/ws/accountsync.js) and the browser project isn't saved: never
+  // both live (invariant 7). Who's signed in is asked once on load; a save waits for the answer.
+  if (signedIn() || project.account) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { syncAccount(); }, 700);
+    return;
+  }
   // New work before the person chose Resume or Start new: it's a new project, and the old one stays as it was.
   if (resumeOffer) startFresh();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
+    if ((await accountState()).signed_in) { project.account = true; syncAccount(); return; }
     if (!places.size && !runs.size) return;
     if (!project.id) { project.id = newProjectId(); project.created_at = new Date().toISOString(); store.set("project", project.id); }
     const list = [...places.values()];
@@ -32,6 +43,7 @@ export function saveSoon() {
   }, 700);
 }
 export async function restoreProject() {
+  if ((await accountState()).signed_in) { project.account = true; return restoreFromAccount(); }
   try { project.earlier = (await listProjects()).filter((p) => p.id !== project.id); } catch { project.earlier = []; }
   if (!project.id) { paintTree(); return; }
   let saved = null;
@@ -44,6 +56,18 @@ export async function restoreProject() {
   if (chosen === project.id || project.openNow) { applyRestore(saved); return; }
   offerResume(saved);
   paintTree();
+}
+// Signed in: the account's places and runs, opened at once (they're the account's, not a choice between projects).
+// Work kept in the browser from before signing in isn't shown here; step 6 offers to move it in.
+async function restoreFromAccount() {
+  project.earlier = [];
+  let saved;
+  try { saved = await restoreAccount(); }
+  catch (e) { note(`Your account's places didn't load: ${e.message}. Reload to try again; places made now are saved to your account.`); paintTree(); return; }
+  if (!saved.places.length && !saved.runs.length) { paintTree(); return; }
+  const more = saved.total > saved.shown ? ` (the newest ${saved.shown} of ${saved.total})` : "";
+  applyRestore(saved, { where: `from your account${more}` });
+  baselineRestored();
 }
 function offerResume(saved) {
   const nSites = saved.places?.length || 0, nRuns = saved.runs?.length || 0;
@@ -72,7 +96,7 @@ function startFresh() {
   project.earlier = [{ id: saved.id, name: saved.name, updated_at: saved.updated_at, sites: saved.places?.length || 0, screens: saved.runs?.length || 0 }, ...project.earlier.filter((x) => x.id !== saved.id)];
   paintTree();
 }
-function applyRestore(saved) {
+function applyRestore(saved, { where = "kept in this browser" } = {}) {
   project.restoring = true;
   project.created_at = saved.created_at;
   try {
@@ -102,7 +126,7 @@ function applyRestore(saved) {
     back();
     whenMapIdle(back);
     const nSites = saved.places?.length || 0, nRuns = saved.runs?.length || 0;
-    note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}, kept in this browser.`);
+    note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}, ${where}.`);
   } finally {
     project.restoring = false;
   }

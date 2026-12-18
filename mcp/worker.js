@@ -10,7 +10,8 @@
 //
 // Three Durable Objects:
 //   Desk   one per key (named by the key's SHA-256): the key's places and candidates (in R2), and one
-//          call at a time, so two calls can't overwrite each other's places
+//          call at a time, so two calls can't overwrite each other's places. A key on an account keeps its places in
+//          the account instead (tobler-places and D1, shared with the web app; mcp/accountdesk.mjs, 18 Dec)
 //   Ledger one per day: spend and screens across every key (the circuit breaker), and each account's (or unattached
 //          key's) daily counts, so keys on one account share one allowance
 //   Box    the container that runs Tobler's tools in Node (mcp/server.mjs); started on demand, stopped when idle
@@ -19,6 +20,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { rpc, keyFrom, whichKey, allowanceOf, loggedDeskCall, SERVER, INSTRUCTIONS, MAP_INSTRUCTIONS } from "./desk.mjs";
 import { checkCode, runIdOf } from "../js/storedruns.js";
+import { accountDesk } from "./accountdesk.mjs";
+import { fromD1 } from "../web/accounts/auth.mjs";
 import TOOLS from "./tools.json";
 import KEYS from "./keys.json";
 // The map view (MCP Apps): its page, MapLibre and the view's libraries (the MCP Apps SDK and Terra Draw), as text
@@ -118,11 +121,26 @@ export class Desk extends DurableObject {
       if (key.account && db) await db.run("INSERT OR IGNORE INTO log_days (user_id, day) VALUES (?, ?)", key.account, e.at.slice(0, 10));
       return env.LOGS.get(env.LOGS.idFromName(`logs:${e.at.slice(0, 10)}`)).add(e, +env.LOG_RETENTION_DAYS || 90);
     } : null;
+    const oldDesk = {
+      get: async () => { const o = await env.RUNS.get(deskKey); return o ? o.json() : null; },
+      put: (d) => env.RUNS.put(deskKey, JSON.stringify(d), { httpMetadata: { contentType: "application/json" }, customMetadata: { key: key.id } }),
+    };
+    // A key on an account keeps its sites in the account, shared with the web app (accounts step 5, 18 Dec;
+    // mcp/accountdesk.mjs). Other keys keep the desk as before: the newest 50 sites, 90 days, in tobler-runs.
+    const desks = key.account && env.ACCOUNTS && env.PLACES
+      ? accountDesk(key, { db: fromD1(env.ACCOUNTS), bucket: env.PLACES, oldDesk, log: (line) => {
+        // The desk's one-time copy into the account: in the Worker's log and the session logs the digest reads.
+        console.log(line);
+        const at = new Date().toISOString();
+        if (toLogs) this.ctx.waitUntil(toLogs({ at, visitor: `mcp:${key.id}`, session: `mcp-${key.id}-${at.slice(0, 10)}`, seq: Date.parse(at) % 1e9,
+          page: "mcp", body: JSON.stringify({ at, mcp: { key: key.id, note: line } }) }).catch(() => {}));
+      } })
+      : { loadDesk: async () => (await oldDesk.get()) || { places: [] }, saveDesk: (d) => oldDesk.put(d) };
     return loggedDeskCall(name, args, key, {
       base: env.PUBLIC_BASE || "https://asktobler.com",
       capUsd: +env.SPEND_CAP_USD || 6, capScreens: +env.SCREENS_CAP || 80,
-      loadDesk: async () => { const o = await env.RUNS.get(deskKey); return o ? o.json() : { places: [] }; },
-      saveDesk: (d) => env.RUNS.put(deskKey, JSON.stringify(d), { httpMetadata: { contentType: "application/json" }, customMetadata: { key: key.id } }),
+      loadDesk: desks.loadDesk,
+      saveDesk: desks.saveDesk,
       engine: (tool, a, d, { code = null, checkOnly = false } = {}) => box(env, { tool, args: a, desk: d, code, ...(checkOnly ? { checkOnly } : {}) }, key.hash),
       // Counted against the account's allowance (or the key's own, for a key with no account) in the day's Ledger, so
       // two keys on one account share one count (Rob, 17 Dec ~15:29). Counts kept on this desk before 17 Dec are left.

@@ -1,0 +1,62 @@
+// The page's side of the account's place store (accounts step 5, 18 Dec; the server: web/accounts/places.mjs through
+// tobler-web's /places). No DOM: js/ws/accountsync.js decides when to call. Only ever called while signed in
+// (invariant 7: signed out, no request carries a place).
+//
+// A Tracker remembers, per place, the version last read or written and what was sent, so a save sends only what
+// changed and always names the version it read (compare-and-set). A 409 means the account holds a newer version:
+// the tracker marks the place as conflicted and stops saving it; nothing merges.
+
+const J = { "content-type": "application/json" };
+
+export function placeApi(fetchFn = (...a) => fetch(...a)) {
+  const go = async (path, opts = {}) => {
+    const r = await fetchFn(path, { credentials: "same-origin", cache: "no-store", ...opts });
+    const body = await r.json().catch(() => null);
+    return { status: r.status, body };
+  };
+  return {
+    list: () => go("/places"),
+    get: (id) => go(`/places/${encodeURIComponent(id)}`),
+    put: (id, version, body) => go(`/places/${encodeURIComponent(id)}`, { method: "PUT", headers: J, body: JSON.stringify({ version, body }) }),
+    remove: (id) => go(`/places/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    putRun: (id, text) => go(`/places/${encodeURIComponent(id)}/runs`, { method: "POST", headers: J, body: text }),
+    getRun: (id, hash) => go(`/places/${encodeURIComponent(id)}/runs/${encodeURIComponent(hash)}`),
+  };
+}
+
+export function createTracker() {
+  const seen = new Map(); // place id → { version, sent, conflicted }
+  const runsSent = new Map(); // record text → hash
+  return {
+    loaded(id, version, body) { seen.set(id, { version, sent: JSON.stringify(body), conflicted: false }); },
+    /** After a restore: what the page would send for a place it just loaded is what the account holds. No request. */
+    baseline(id, body) { const was = seen.get(id); if (was && !was.conflicted) was.sent = JSON.stringify(body); },
+    has: (id) => seen.has(id),
+    /** The run hashes last sent or read for a place ([] for a new one). */
+    lastRuns(id) { try { return JSON.parse(seen.get(id)?.sent || "{}").runs || []; } catch { return []; } },
+    conflicted: (id) => !!seen.get(id)?.conflicted,
+    ids: () => [...seen.keys()],
+    /** Save `body` if it differs from what was last sent. → { saved } | { unchanged } | { conflict, current } | { refused, error, reason } */
+    async save(api, id, body) {
+      const was = seen.get(id);
+      if (was?.conflicted) return { conflict: true, current: null, already: true };
+      const text = JSON.stringify(body);
+      if (was && was.sent === text) return { unchanged: true };
+      const { status, body: out } = await api.put(id, was?.version ?? 0, body);
+      if (status === 200) { seen.set(id, { version: out.version, sent: text, conflicted: false }); return { saved: true, version: out.version }; }
+      if (status === 409) { seen.set(id, { ...(was || { version: 0, sent: null }), conflicted: true }); return { conflict: true, current: out?.current || null }; }
+      return { refused: true, status, error: out?.error || `HTTP ${status}`, reason: out?.reason || null };
+    },
+    /** Keep a run record for a place; the same record text twice is sent once. → hash or null. */
+    async saveRun(api, id, record) {
+      const text = JSON.stringify(record);
+      if (runsSent.has(text)) return runsSent.get(text);
+      const { status, body } = await api.putRun(id, text);
+      if (status !== 200) return null;
+      runsSent.set(text, body.hash);
+      return body.hash;
+    },
+    runSent(record, hash) { runsSent.set(JSON.stringify(record), hash); },
+    forget(id) { seen.delete(id); },
+  };
+}

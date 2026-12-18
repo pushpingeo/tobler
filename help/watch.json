@@ -209,7 +209,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "7ccd956b00d7",
+        "CLAUDE.md": "319120302289",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -224,7 +224,7 @@
         "js/nativefeatures.js#readLayer": "239e8cd2ac44",
         "catalogue/readable-crs.json": "1fb45a606dc5"
       },
-      "reviewed": "2026-12-17"
+      "reviewed": "2026-12-18"
     }
   },
   "repo": {
@@ -232,18 +232,18 @@
       "sources": {
         "js/run/": "539c22cbb8a3",
         "js/workflows/": "ba82b84099f7",
-        "js/ws/": "c6e48125c9ab",
+        "js/ws/": "dd4a2cf827ea",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
         "scripts/browser-*.mjs": "a30eeecd7052",
-        ".github/workflows/": "f5d75b126474",
+        ".github/workflows/": "1ec28f22bbac",
         "catalogue/readers.json#default": "c891f35ea89e",
         "catalogue/readers.json#fallback": "30a0924a3360",
         "catalogue/pins.json#read": "36e0b7062f77",
         "test/invariants.test.mjs": "9988fa58f365",
         "package.json#scripts": "3a70a9b4d6d4"
       },
-      "reviewed": "2026-12-17"
+      "reviewed": "2026-12-18"
     }
   }
 }

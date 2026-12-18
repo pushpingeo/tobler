@@ -1,13 +1,22 @@
 // Sign-in, on the preview only for now (accounts step 3, 17 Dec; tobler-web's /auth/*, web/accounts/auth.mjs).
 // The settings dialog's Account box appears only where tobler-web says accounts are available; everywhere else (the
-// release, github.io, a local check) the page asks nothing and works exactly as before. Signing in changes nothing else
-// yet: places, runs and files still stay in this browser (invariant 7); nothing here sends a place anywhere.
+// release, github.io, a local check) the page asks nothing and works exactly as before. Signing in decides
+// whether the page keeps places in this browser or in the account (js/ws/accountsync.js, step 5, 18 Dec).
 // Session logs (js/sharelog.js) go to tobler-web's own /logs where accounts are open (logsUrl), so the server can put
 // the account's id on a signed-in entry from the session cookie; the page never names the account itself.
 import { isWebHost } from "../config.js";
 import { $ } from "./state.js";
 
 let box, status, me = { available: false, signed_in: false };
+let asked = null;
+
+/** Who's signed in, asked once per page load: { available, signed_in, email? }. Not a web host: never asks. */
+export function accountState() {
+  if (!asked) asked = isWebHost(location.hostname) ? refresh().then(() => me) : Promise.resolve(me);
+  return asked;
+}
+/** Signed in on this page (as last asked). */
+export const signedIn = () => !!(me.available && me.signed_in);
 
 /** Where session logs go: tobler-web's /logs where accounts are open here, else `fallback` (tobler-api's /logs). */
 export const logsUrl = (fallback) => (me.available ? "/logs" : fallback);
@@ -15,6 +24,7 @@ export const logsUrl = (fallback) => (me.available ? "/logs" : fallback);
 const say = (text) => { status.textContent = text; };
 
 function paint() {
+  if (!box) return;
   box.hidden = !me.available;
   if (!me.available) return;
   box.querySelector(".signed-out").hidden = me.signed_in;
@@ -23,6 +33,7 @@ function paint() {
 }
 
 async function refresh() {
+  if (!box) box = $("account");
   try {
     const r = await fetch("/auth/me", { credentials: "same-origin", cache: "no-store" });
     me = r.ok ? await r.json() : { available: false, signed_in: false };
@@ -43,8 +54,10 @@ async function askLink() {
 
 async function signOut() {
   try { await fetch("/auth/signout", { method: "POST", credentials: "same-origin" }); } catch { /* refreshed below */ }
-  say("Signed out.");
+  say("Signed out. Reloading: this page now keeps places in this browser.");
   await refresh();
+  // The account's places were on this page; signed out, they mustn't stay on it or be saved into the browser.
+  setTimeout(() => location.reload(), 600);
 }
 
 export function initAccount() {
@@ -54,5 +67,5 @@ export function initAccount() {
   box.querySelector('[data-op="account-link"]').addEventListener("click", askLink);
   box.querySelector('input[name="accountEmail"]').addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); askLink(); } });
   box.querySelector('[data-op="account-signout"]').addEventListener("click", signOut);
-  if (isWebHost(location.hostname)) refresh();
+  accountState();
 }
