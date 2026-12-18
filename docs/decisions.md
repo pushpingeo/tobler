@@ -4,6 +4,39 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 18 Dec 2026 (~17:30): the tabs follow the site; the briefing plays in its tab (Rob's feedback 16:13, yes 16:19)
+
+- **Fault, reproduced:** screen Area 1, open its Report, draw Area 2: the tabs stayed on Area 1's report (desktop and
+  phone), and Clear on the key didn't change it. Cause: `runForTabs`' last fallback, "the newest finished run of any
+  site". **Now** (`js/tabrules.js`): only the run on the map, and only while its site is the one in focus (the site the
+  chat is about, `W.focusName`); a re-run being judged keeps its site's last screen. A new site leaves only Map (an open
+  view goes back to Map and says "Report closed: Area 2 hasn't been screened yet"); Clear leaves only Map; choosing a
+  screen's card (`showRunOnMap`) puts its site in focus without scrolling the chat, so its tabs come back. Not moved by
+  a run landing, a restore or a bring-in (`keepFocus`), so drawing Area 2 while Area 1 is judged isn't undone.
+  Judgement call: a site's card alone doesn't bring back its last screen's tabs; the map would still show the other
+  screen, and the tabs follow what's on the map.
+- **Briefing in its tab** (Rob: a new browser tab was "a very ugly user experience"): `video.html?embed=1` in a frame,
+  like the Report: the whole record from the workspace, its own brand and views hidden, "Open as a page" beside it,
+  paused when the tab is left. **Isolation:** the workspace now sends `COOP: same-origin` and
+  `COEP: credentialless` (`web/_headers`), so the briefing inside it is isolated and the voice gets threads. Why
+  credentialless and not require-corp (the architect's worry, design section 6): outside files load as before, minus
+  cookies, and need no header of their own; tiles and publishers are CORS reads already. The popups it cuts off
+  already had a second way back: ArcGIS sign-in (`oauth.html`) and "Open as a page" (`js/runnav.js`) both use a
+  BroadcastChannel. Safari ignores credentialless: one thread there, as before.
+- **Tested:** `test/tabrules.test.mjs` (new, 5), `test/voice.test.mjs` (isolation rule updated), `npm test`, web tests;
+  `browser-tabs` 47 of 47, desktop and phone (new: the briefing in its tab, isolated, paused on leaving; a second
+  site; the card bringing tabs back; Clear); every browser check on the branch in Actions (`browser-nightly`, run
+  50343215522). **Not tested:** a real phone, Safari, Firefox, the ArcGIS sign-in popup against the real arcgis.com
+  under the new headers (its BroadcastChannel path is the one the check covers), the voice actually playing with
+  threads inside the tab (the checks don't fetch the voice files there).
+- **Found while measuring (not fixed here):** a place whose id isn't a UUID (MCP desk ids `m<n>-…`, new `pl_…`) is
+  dropped when the page opens the account: Terra Draw refuses the id (`addShape` → `continue` in
+  `applyRestore`), with no message. Its runs still load. Loose-ends F102.
+- **Corrected measurement:** the 15:45 entry's "1.09 MB raw, 75 KB gzipped" came from a replay file whose features
+  carry no geometry. A real full UK record (`test/fixtures/runs/granary-wind-farm.json`, 1.4 MB) is about 290 KB
+  gzipped. `scripts/measure-account-open.mjs` (new): 20 places, one UK screen each, phone, CPU 4×: full records 27.8 MB
+  raw, 5.9 MB on the wire (about 30 s on slow 4G), 17 s to put them in the page, an 11 s freeze, 299 MB of heap;
+  slimmed, 4.2 MB, 0.8 MB (4 s), 12 s, a 7 s freeze, 98 MB. Slim-first is next.
 ## 18 Dec 2026 (~17:20): popups, the pointer over a finding and the topic's swatch (Rob, 17:07)
 
 - **Pointer:** the hover pointer over findings (`ws/map.js`, since 8 Dec) never showed: Terra Draw's select mode
