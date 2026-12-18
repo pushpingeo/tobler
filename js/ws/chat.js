@@ -462,7 +462,7 @@ function runChanged(record) {
 }
 export function paintAdded(entry) {
   const r = entry.record.tobler_run;
-  const box = entry.card.querySelector(".added");
+  const box = entry.card?.querySelector(".added");
   if (!box) return;
   const added = r.added || [];
   box.hidden = !added.length;

@@ -33,14 +33,59 @@ let busy = null, again = false;
 const securedPlace = (p) => p?.origin?.method === "service" && p.origin?.service?.secured === true;
 const tellOnce = (k, text) => { if (!told.has(k)) { told.add(k); note(text); } };
 
+// ---- slim-first (Rob, 18 Dec ~21:30) -------------------------------------------------------------------------------
+// The account opens with full records only for the screens the map shows (the server's openLines decides: the newest
+// place with screens, and the place asked for). The others arrive slim (js/share.js slimRun: the flags' features,
+// simplified) and are held without a card. A slim record is never shown on the map, opened in a tab, read by a re-run
+// or saved back: fullRun() fetches the full record first. slimOf: record → { place, hash }.
+const slimOf = new WeakMap();
+export const isSlim = (record) => slimOf.has(record);
+const fetching = new Map(); // hash → promise of the full record
+/** The full record for a slim one (the same record back if it isn't slim). Throws if the account doesn't answer. */
+export function fullRun(record) {
+  const s = slimOf.get(record);
+  if (!s) return Promise.resolve(record);
+  if (!fetching.has(s.hash)) {
+    fetching.set(s.hash, (async () => {
+      const r = await api.getRun(s.place, s.hash);
+      if (r.status !== 200 || !r.body?.tobler_run) throw new Error(r.body?.error || `the screen didn't load (HTTP ${r.status})`);
+      T.runSent(r.body, s.hash);
+      return r.body;
+    })().finally(() => fetching.delete(s.hash)));
+  }
+  return fetching.get(s.hash);
+}
+let onFull = null; // (entry, full) → the page swaps it in (js/ws/runcard.js upgradeHeld)
+export const whenFull = (fn) => { onFull = fn; };
+/** Every slim screen of a place made full, before a re-run reads the place's earlier screens. */
+export async function fullForPlace(id) {
+  for (const e of [...runs.values()]) {
+    if (e.record.tobler_run.place_id !== id || !isSlim(e.record)) continue;
+    const full = await fullRun(e.record);
+    onFull?.(e, full);
+  }
+}
+/** Screens, studies and budgets wait until their place's earlier screens are full (they're compared and carried). */
+export function guardScreening(s) {
+  for (const k of ["screen", "study", "budget"]) {
+    const f = s[k];
+    if (typeof f !== "function") continue;
+    s[k] = async function (...args) {
+      const place = args.find((a) => a && typeof a === "object" && "feature" in a && "id" in a);
+      if (place) await fullForPlace(place.id);
+      return f.apply(this, args);
+    };
+  }
+}
+
 /** The account's places and runs, plus what this browser keeps beside them: { places, runs, counts, shown, total }. */
-export async function restoreAccount() {
+export async function restoreAccount({ full = null } = {}) {
   const out = { places: [], runs: [], counts: { Point: 0, Line: 0, Area: 0 }, shown: 0, total: 0 };
   // One request (tobler-web's openLines): the newest DESK places, newest first, each followed by its full runs. The
   // page puts places back oldest first, as before.
   const got = [];
   let cur = null;
-  for await (const line of api.open()) {
+  for await (const line of api.open({ slim: true, full })) {
     if (line.total != null) { out.total = line.total; continue; }
     if (line.place) {
       const { schema, runs: hashes = [], ...snap } = line.place.body;
@@ -49,7 +94,11 @@ export async function restoreAccount() {
       got.push(cur);
       continue;
     }
-    if (line.run && line.record && cur && line.run.place === cur.snap.id) { T.runSent(line.record, line.run.hash); cur.runs.push(line.record); }
+    if (line.run && line.record && cur && line.run.place === cur.snap.id) {
+      if (line.run.slim) slimOf.set(line.record, { place: line.run.place, hash: line.run.hash });
+      else T.runSent(line.record, line.run.hash);
+      cur.runs.push(line.record);
+    }
   }
   for (const g of got.reverse()) { out.places.push(g.snap); out.runs.push(...g.runs); }
   out.shown = out.places.length;
@@ -113,6 +162,8 @@ async function syncOnce() {
     // grows (step 7, 18 Dec: once moved copies leave the browser, a dropped screen would be lost for good).
     const hashes = [...T.lastRuns(p.id)];
     for (const rec of byPlace.get(p.id) || []) {
+      // A slim screen is already in the account under its hash; it's never sent back (only the full record is kept).
+      if (isSlim(rec)) { const h = slimOf.get(rec).hash; if (!hashes.includes(h)) hashes.push(h); continue; }
       if (holdsSecured(rec)) { local.runs.push(rec); tellOnce(`run-secured:${p.id}`, `A screen of ${p.name} read a secured layer, so it stays in this browser, not in your account.`); continue; }
       const h = await T.saveRun(api, p.id, rec);
       if (h && !hashes.includes(h)) hashes.push(h);

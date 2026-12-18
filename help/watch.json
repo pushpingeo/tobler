@@ -213,7 +213,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "579612192268",
+        "CLAUDE.md": "ff26636df190",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",

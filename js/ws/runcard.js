@@ -33,8 +33,9 @@ import { withExtras, focusPlace } from "./places.js";
 import { project, saveSoon, newProject, openProject } from "./projects.js";
 import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
-import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold } from "./chat.js";
+import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold, note } from "./chat.js";
 import { setSheet } from "./sheet.js";
+import { fullRun, whenFull, isSlim } from "./accountsync.js";
 import * as M from "../measure.js";
 
 // ---- run cards: a screening run, flags first --------------------------------------------------
@@ -92,13 +93,48 @@ export function paintTree() {
     run: (id) => {
       const e = runs.get(id);
       if (!e) return;
+      if (!e.card) { openHeld(e); return; }
       showRunOnMap(e.record);
       e.card.scrollIntoView({ block: "start", behavior: "smooth" });
       paintTree();
     },
-  }, { open: treeOpen, project: { earlier: project.earlier, onNew: newProject, onOpen: openProject } });
+  }, { open: treeOpen, project: { earlier: project.earlier, onNew: newProject, onOpen: openProject, account: signedIn() } });
   tree.addEventListener("toggle", () => { treeOpen = tree.open; });
   slot.replaceChildren(tree);
+}
+
+// ---- held screens (slim-first, 18 Dec) ----------------------------------------------------------------------------
+// An account's earlier screens arrive slim and are held here without a card: listed under Sites and screens, never on
+// the map. Picking one fetches its full record (js/ws/accountsync.js fullRun), then it's shown as any screen is.
+export function holdRun(record) {
+  const r = record.tobler_run;
+  const siteF = record.features.find((f) => f.properties.role === "site");
+  runs.set(r.id, { record, card: null, held: true, km: r.assessed_within_km, area: isArea(siteF) });
+  queueMicrotask(paintTree);
+}
+// A held screen made full by something else (a re-run of its place): the session gets it; its card waits to be picked.
+export function upgradeHeld(entry, full) {
+  if (!entry || entry.record === full) return;
+  host.screening.restore(full);
+  entry.record = full;
+}
+whenFull(upgradeHeld);
+export async function openHeld(entry) {
+  if (entry.opening) return entry.opening;
+  activity(`Opening ${entry.record.tobler_run.id} (${entry.record.tobler_run.site.name}) from your account…`, true, "pulse");
+  entry.opening = (async () => {
+    try {
+      const full = isSlim(entry.record) ? await fullRun(entry.record) : entry.record;
+      upgradeHeld(entry, full);
+      runs.delete(full.tobler_run.id); // showRun puts it back, with its card, as the newest
+      showRun(full);
+      activity("");
+    } catch (e) {
+      activity("");
+      note(`That screen didn't open from your account: ${e.message}. Try again in a moment.`);
+    } finally { entry.opening = null; }
+  })();
+  return entry.opening;
 }
 
 // Feedback rows (js/feedback.js): each piece goes into the session log and the shared log, beside the turns.
@@ -259,7 +295,7 @@ export function showRun(record, { interim = false } = {}) {
   showRunOnMap(record, { fit: W.interim?.record.tobler_run.id !== r.id, keepFocus: true });
   // Older cards step back when a run lands (the cold UX review, 1 Dec; Rob: yes): the place's earlier run cards and
   // its own card fold to their header and one line. Nothing is removed, and a tap on the header opens one again.
-  for (const e of runs.values()) if (e !== entry && e.record.tobler_run.place_id === r.place_id) setFold(e.card, true);
+  for (const e of runs.values()) if (e !== entry && e.card && e.record.tobler_run.place_id === r.place_id) setFold(e.card, true);
   { const pl = places.get(r.place_id); if (pl?.card?.isConnected && pl.status !== "proposed" && pl.status !== "revising") setFold(pl.card, true); }
   // On a phone a run card opens the sheet at half height and starts at its heading, so the findings on the map and
   // the card are seen together (Rob, 14 Dec, R10, from the panel review: replaces 30 Nov's tall sheet). The handle
@@ -275,6 +311,7 @@ export function showRun(record, { interim = false } = {}) {
 export function checkRuns() {
   let moved = false;
   for (const entry of runs.values()) {
+    if (!entry.card) continue; // a held screen (slim-first) is checked when it's opened
     const r = entry.record.tobler_run;
     const change = siteChange(entry.record, places.get(r.place_id) || null);
     const state = `${change?.text || ""}|${r.replaced_by || ""}`;

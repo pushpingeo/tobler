@@ -106,7 +106,10 @@ isn't built.
   once `/auth/me` says signed in), older `?p=` links still work. The Briefing tab is `video.html?embed=1` the same way (18 Dec ~16:30; was a new browser
   tab), paused when the tab is left; the workspace is cross-origin isolated with `credentialless` (`web/_headers`) so
   the voice inside it gets threads (Safari ignores it: one thread, as always there). Signed in, the page
-  opens the account in one request (`GET /places?open=1`, full records; slim-first waits on measurements, Rob 18 Dec).
+  opens the account in one request, slim-first (`GET /places?open=1&slim=1`, 18 Dec ~21:30): full records only for the
+  screens the map shows (the newest place with screens, and `?place=`'s), the rest as their slim copy (saved beside the full
+  record in R2), held without a card (`holdRun` in `ws/runcard.js`) and fetched in full before they're shown, opened in a
+  tab or re-run (`fullRun`, `guardScreening` in `ws/accountsync.js`); a slim record is never saved back.
 - **A place is in the drawing tool only while it's drawn or adjusted** (1 Dec). Terra Draw redraws everything it holds
   on every pointer move, so places at rest are "parked": drawn by Tobler's own `aoi` layer from `p.feature` (the
   record of a place's geometry), put back by Adjust (`park`, `unpark` in `ws/places.js`). The shape being drawn has

@@ -4,13 +4,13 @@ import { $, store, places, counts, runs } from "./state.js";
 import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
 import { splitParts, newPlace, addShape, focusPlace } from "./places.js";
 import { host } from "./host.js";
-import { paintTree, showRun, checkRuns } from "./runcard.js";
+import { paintTree, showRun, checkRuns, holdRun, openHeld } from "./runcard.js";
 import { paintStatus, refreshCard } from "./cards.js";
 import { el, note } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import { CHANNEL } from "../runnav.js";
 import { accountState, signedIn } from "./account.js";
-import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies } from "./accountsync.js";
+import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies, isSlim } from "./accountsync.js";
 
 // ---- projects kept in this browser (js/projectstore.js) ---------------------------------------------------------
 // The places and screens are saved as they change and put back on reload. Signed out, nothing leaves the browser. A
@@ -76,7 +76,7 @@ export async function restoreProject() {
 async function restoreFromAccount() {
   project.earlier = [];
   let saved;
-  try { saved = await restoreAccount(); }
+  try { saved = await restoreAccount({ full: project.openPlace || null }); }
   catch (e) { note(`Your account's places didn't load: ${e.message}. Reload to try again; places made now are saved to your account.`); paintTree(); return; }
   if (saved.places.length || saved.runs.length) {
     const more = saved.total > saved.shown ? ` (the newest ${saved.shown} of ${saved.total})` : "";
@@ -130,7 +130,11 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
       refreshCard(p);
     }
     Object.assign(counts, saved.counts || {});
+    // Slim-first (18 Dec): a screen the account sent slim is held without a card until it's picked (Sites and screens);
+    // only the full ones, the screens the map shows, get their cards now.
+    let held = 0;
     for (const record of saved.runs || []) {
+      if (isSlim(record)) { host.screening.reserve(record.tobler_run.id); holdRun(record); held++; continue; }
       host.screening.restore(record);
       showRun(record);
     }
@@ -150,7 +154,7 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
     back();
     whenMapIdle(back);
     const nSites = (saved.places?.length || 0) - notShown.length, nRuns = saved.runs?.length || 0;
-    note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}, ${where}.`);
+    note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}, ${where}.${held ? ` ${held === 1 ? "One earlier screen is" : `${held} earlier screens are`} under Sites and screens; pick one to open it.` : ""}`);
     // A site that can't go on the map is said, never skipped quietly (F102: it was dropped with no message).
     if (notShown.length) note(`${notShown.length === 1 ? "One site" : `${notShown.length} sites`} couldn't be shown on the map: ${notShown.join("; ")}. ${notShown.length === 1 ? "It's still kept, and its screens load" : "They're still kept, and their screens load"} as usual.`);
   } finally {
@@ -175,6 +179,7 @@ export function openProject(id) {
 function showPlace(id, { instant = false } = {}) {
   const run = [...runs.values()].reverse().find((e) => e.record.tobler_run.place_id === id && !e.record.tobler_run.interim);
   // Asked for by place (a report's Map tab, ?place=): that site comes into focus, so its tabs show.
+  if (run && !run.card) { openHeld(run); return true; } // held (slim-first): opened from the account first
   if (run) { showRunOnMap(run.record, { instant }); return true; }
   const p = places.get(id);
   if (p) { focusPlace(p, { scroll: false }); fitTo(p.feature, { maxZoom: 14, instant }); return true; }

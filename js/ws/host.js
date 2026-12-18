@@ -18,6 +18,7 @@ import { makeChoiceCard, paintStatus } from "./cards.js";
 import { progressEvent, stopProgress } from "./progress.js";
 import { showRun } from "./runcard.js";
 import { el, note, activity, paintExamples, said, traceLine, paintChips, offerSkills, showOffer, askAssetType } from "./chat.js";
+import { guardScreening } from "./accountsync.js";
 
 // ---- the host: what the analyst's tools can see and do -------------------------------------
 // What every screen reads (js/core.js): the catalogue files, the skills and the industry profile, loaded after start-up.
@@ -193,6 +194,8 @@ export function initHost() {
       }
     },
   });
+  // Slim-first (18 Dec): a screen waits until its place's earlier screens are full records (they're compared and carried).
+  guardScreening(host.screening);
   tools = createPlaceTools(host);
   Promise.all([
     loadCore(read, { data: core, withProfile: false }),

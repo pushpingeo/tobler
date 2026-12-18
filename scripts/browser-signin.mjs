@@ -42,7 +42,7 @@ import { openReport, closeReport } from "./report-tab.mjs";
 import { cite } from "./scripted-refs.mjs";
 import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
 import { handleLogs } from "../web/accounts/logs.mjs";
-import { handlePlaces, putPlace } from "../web/accounts/places.mjs";
+import { handlePlaces, putPlace, putRun } from "../web/accounts/places.mjs";
 import { handleAccount } from "../web/accounts/deleteaccount.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
@@ -140,6 +140,8 @@ async function files(route) {
 const CENTRE = [-3.6123457, 55.9812347];
 const r7 = (v) => Math.round(v * 1e7) / 1e7;
 const sq = turf.bboxPolygon(turf.bbox(turf.buffer(turf.point(CENTRE), 0.4, { units: "kilometers" })));
+// A real full UK record (slim-first's held screen).
+const OLD_RUN = (({ record, ...r }) => record || r)(JSON.parse(readFileSync(new URL("../test/fixtures/runs/granary-wind-farm.json", import.meta.url), "utf8")));
 const SITE = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [sq.geometry.coordinates[0].map((c) => c.map(r7))] } };
 const MARKS = SITE.geometry.coordinates[0].flat().map((v) => String(v).slice(0, String(v).indexOf(".") + 6)); // 5 decimals: about 1 m
 
@@ -303,6 +305,16 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const deskId = `m7-desk${label}`;
   const deskPut = await putPlace({ db, bucket }, `user:${uid}`, deskId, { version: 0, body: { id: deskId, name: "Desk site", alias: "Desk site", kind: "Polygon", feature: SITE, status: "accepted", origin: { method: "drawn" }, edits: [], runs: [] } });
   check(deskPut.ok, `${label}: a desk-made place goes into the account (${deskPut.error || "ok"})`);
+  // Slim-first (18 Dec): an older place with a screen of its own; on opening, only the newest place with screens comes
+  // full, so this screen arrives slim and is held without a card until picked.
+  const oldId = `m8-older${label}`;
+  const oldRec = structuredClone(OLD_RUN); oldRec.tobler_run.id = "R90"; oldRec.tobler_run.place_id = oldId;
+  const oldSite = oldRec.features.find((f) => f.properties.role === "site");
+  const OLD_AT = Date.parse("2026-12-01T09:00:00Z");
+  await putPlace({ db, bucket, now: OLD_AT }, `user:${uid}`, oldId, { version: 0, body: { id: oldId, name: "Older site", alias: "Older site", kind: "Polygon", feature: { type: "Feature", properties: {}, geometry: oldSite.geometry }, status: "accepted", origin: { method: "drawn" }, edits: [], runs: [] } });
+  const oldRun = await putRun({ db, bucket }, `user:${uid}`, oldId, JSON.stringify(oldRec));
+  const oldPut = await putPlace({ db, bucket, now: OLD_AT + 1000 }, `user:${uid}`, oldId, { version: 1, body: { id: oldId, name: "Older site", alias: "Older site", kind: "Polygon", feature: { type: "Feature", properties: {}, geometry: oldSite.geometry }, status: "accepted", origin: { method: "drawn" }, edits: [], runs: [oldRun.hash] } });
+  check(oldRun.ok && oldPut.ok, `${label}: an older place with a screen goes into the account (${oldRun.error || oldPut.error || "ok"})`);
   // A reload opens the account's places and the screen.
   const sentAtReload = sent.length;
   await page.reload();
@@ -314,7 +326,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(back.names.includes("Desk site") && !/couldn't be shown/.test(back.note), `${label}: a place made through MCP (id ${deskId}) opens on the web page (${back.names.join(", ")})`);
   // One request opens the account (the shell's tabs, 18 Dec: GET /places?open=1), not one per place and run.
   const opens = sent.slice(sentAtReload).filter((r) => r.url.startsWith(`${BASE}/places`) && r.method === "GET");
-  check(opens.filter((r) => r.url === `${BASE}/places?open=1`).length === 1, `${label}: the reload opens the account with one request, GET /places?open=1 (then: ${opens.map((r) => r.url.slice(BASE.length)).join(", ")})`);
+  check(opens.filter((r) => r.url.startsWith(`${BASE}/places?open=1`)).length === 1 && opens.every((r) => r.url.startsWith(`${BASE}/places?open=1`)), `${label}: the reload opens the account with one request, GET /places?open=1 (then: ${opens.map((r) => r.url.slice(BASE.length)).join(", ")})`);
   // The Report tab, signed in: the page inside reads the whole run from the workspace, which had it from the account.
   if (await page.locator('.run [data-op="report"]').count()) {
     if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
@@ -324,9 +336,28 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     await page.screenshot({ path: `/tmp/signin-${label}-report-tab.png` });
     await closeReport(page);
   }
+  // Slim-first: the older screen came slim, is held without a card and is said; the request asked for slim.
+  check(opens.some((r) => r.url === `${BASE}/places?open=1&slim=1`), `${label}: the page opens the account slim-first (?open=1&slim=1)`);
+  const heldNow = await page.evaluate(() => { const e = window.__ws.runs.get("R90"); return { has: !!e, card: !!e?.card, shared: !!e?.record.tobler_run.shared }; });
+  check(heldNow.has && !heldNow.card && heldNow.shared && /One earlier screen is under Sites and screens/.test(back.note) && await page.locator('.run[data-run="R90"]').count() === 0,
+    `${label}: the older screen arrives slim and is held without a card, and the note says where it is (${JSON.stringify(heldNow)})`);
   const versionsBefore = JSON.stringify(accountPlaces(uid).map((r) => r.version));
+  const runPostsBefore = sent.filter((r) => r.method === "POST" && /\/places\/[^/]+\/runs$/.test(r.url)).length;
   await page.waitForTimeout(1500);
   check(JSON.stringify(accountPlaces(uid).map((r) => r.version)) === versionsBefore, `${label}: opening the account's places writes nothing back`);
+  // Picked under Sites and screens: the full record comes from the account, then its card; the slim copy is never sent back.
+  if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
+  await page.evaluate(() => { const t = document.querySelector("#sitetree details"); if (t) t.open = true; });
+  await page.locator('#sitetree [data-run="R90"]').click();
+  await page.waitForSelector('.run[data-run="R90"]', { timeout: 20000 }).catch(() => null);
+  const picked = await page.evaluate(() => { const e = window.__ws.runs.get("R90"); return { card: !!e?.card, shared: !!e?.record.tobler_run.shared, features: e?.record.features.length || 0, onMap: window.__ws.shownRun || null }; });
+  check(picked.card && !picked.shared && picked.features === OLD_RUN.features.length && sent.some((r) => r.method === "GET" && r.url === `${BASE}/places/${oldId}/runs/${oldRun.hash}`),
+    `${label}: picking the held screen fetches its full record and builds its card (${JSON.stringify(picked)})`);
+  await page.waitForTimeout(1500);
+  check(sent.filter((r) => r.method === "POST" && /\/places\/[^/]+\/runs$/.test(r.url)).length === runPostsBefore && JSON.stringify(bodyOf(accountPlaces(uid).find((r) => r.id === oldId)).runs) === JSON.stringify([oldRun.hash]),
+    `${label}: no screen is sent back to the account (slim or full), and the older place still lists its one screen`);
+  check((await page.locator("#sitetree .kept").textContent()) === "Kept in your account.", `${label}: signed in, Sites and screens says the work is kept in the account, not this browser`);
+  await page.screenshot({ path: `/tmp/signin-${label}-held-picked.png` });
 
   // 2d. Step 6: "no" moves nothing and isn't asked again; Settings asks again; a yes moves it, marked in the browser.
   const projOf = () => page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("tobler"); q.onsuccess = () => { const t = q.result.transaction("projects").objectStore("projects").getAll(); t.onsuccess = () => ok(t.result); }; }));
@@ -470,7 +501,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => /1 share link/.test(document.querySelector("#account-delete .del-links").textContent), null, { timeout: 5000 }).catch(() => {});
   const dlgText = await page.locator("#account-delete").textContent();
   const goBtn = page.locator('[data-op="account-delete-go"]');
-  check(/can't be undone/.test(dlgText) && /4 sites/.test(dlgText) /* Area 2, Org site, Area 1 moved in, and the desk site (F102) */ && /1 share link/.test(dlgText) && await goBtn.isDisabled()
+  check(/can't be undone/.test(dlgText) && /5 sites/.test(dlgText) /* Area 2, Org site, Area 1 moved in, the desk site (F102) and the older site (slim-first) */ && /1 share link/.test(dlgText) && await goBtn.isDisabled()
     && await page.locator("#account-delete .local-line").isVisible() && !(await page.locator('#account-delete input[name="clearLocal"]').isChecked()),
     `${label}: the dialog says what goes (${(/Your [^.]*sites[^.]*\./.exec(dlgText) || [""])[0]}), shows the browser's own copy unticked, and waits for the email`);
   await page.screenshot({ path: `/tmp/signin-${label}-delete.png` });

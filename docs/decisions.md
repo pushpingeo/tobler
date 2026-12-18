@@ -4,6 +4,37 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 18 Dec 2026 (~22:30): slim-first on open (Rob's choices, ~21:30)
+
+- **Rob's choices:** the screens the map shows open full, the rest slim; the slim copy saved beside the full record;
+  only the shown screens get cards now, the rest are listed under Sites and screens until picked; the account only
+  (browser projects unchanged; a separate cap for them, loose-ends H28).
+- **Server** (`web/accounts/places.mjs`): `putRun` also keeps `p/<place>/runs/<hash>.slim.json` (`js/share.js`
+  `slimRun`, the link's form: the flags' features, simplified). `GET /places?open=1&slim=1[&full=<id>]`: full records
+  for the newest place that has screens (the page shows its last screen) and for `full` (`?place=`); the rest slim,
+  each line marked `slim: true`. A run kept before today gets its slim copy on first open, then stored. A record that
+  can't be slimmed (a link's, already slim) goes full. Without `slim=1`, as before.
+- **Page:** a slim record is held without a card (`holdRun`, `ws/runcard.js`) and never reaches the map, a tab, the
+  session or the account. Picking it (Sites and screens, the tabs' screen picker, a `?place=` from a report) fetches the
+  full record (`fullRun`, `ws/accountsync.js`), then shows it as any screen. Before a screen, study or budget runs on a
+  place, its held screens are made full (`guardScreening`), because a run is compared with the last one and carries its
+  brought-in layers (`carried`, `linkPrevious` in `js/run/session.js`): a slim record there could change an answer.
+  The session reserves a held screen's id (`reserve`, new, additive) so a new run never reuses it. Sync sends a slim
+  record's hash and never the record. "Picked up where you left off" says how many earlier screens are under Sites and
+  screens. Also fixed: signed in, Sites and screens said "Kept in this browser only"; it now says "Kept in your
+  account."
+- **Measured** (`scripts/measure-account-open.mjs`, new `--slim-first`; 20 places, one real UK screen each, phone, CPU
+  4×, this machine): before 44.6 s in all (29.6 s on the wire at slow 4G, 15 s in the page), longest task 8.1 s, 14.2 s
+  blocked, 316 MB heap; after 9.5 s (5.5 s wire, 4 s page), longest task 2.6 s, 6.6 s blocked, 71 MB.
+- **Tested:** `test/placestore.test.mjs` (new: slim copies, which lines are full, a copy made on first open, `full=`,
+  the old form unchanged), `npm test` 129 of 129, web tests; `browser-signin` 116 of 116, desktop and phone (new: the
+  slim request, an older screen held without a card and said, picking it fetches the full record and builds its card,
+  nothing sent back, the tree's footer), `browser-tabs` 47 of 47, `browser-run-card`, `browser-outofdate` 50 of 50,
+  `browser-panel` 28 of 28. **No replay gate run:** the gate's path (`js/core.js`, the stages) doesn't change; the only
+  run-side change is `reserve`, which the gate never calls. The next release's gate covers these commits. **Not
+  tested:** a real account on beta, a real phone, re-running a held screen's site from the chat (the guard is in place
+  and the re-run card path passes; the analyst's tool path to a held place isn't scripted).
+
 ## 18 Dec 2026 (~21:15): F102 fixed: a place made through MCP opens on the web page (Rob's yes, 20:59)
 
 - **Reproduced** with `scripts/measure-account-open.mjs` (`ID_STYLE=desk`, 3 places): 0 sites and 3 screens on the
@@ -15,7 +46,7 @@ Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   only the sites shown.
 - **Side effect worth knowing:** Settings → Account → Delete counts the page's sites, so before this fix it undercounted
   an account holding MCP-made places (the deletion itself is server-side and was always whole).
-- **Tested:** `test/placeid.test.mjs` (new), `npm test` 129 of 129 (before the new file; 130 with it), web tests;
+- **Tested:** `test/placeid.test.mjs` (new), `npm test` 129 of 129, web tests;
   `browser-signin` 104 of 104, desktop and phone (new: a desk-made place in the account opens on the page; on the old
   code it fails, 100 of 104), `browser-draw`, `browser-tabs` 47 of 47. **Not tested:** a real MCP key's place on beta.
 

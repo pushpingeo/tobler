@@ -22,6 +22,7 @@ import * as U from "../units.js";
 import { setSheet } from "./sheet.js";
 import { showRunOnMap, chooseRun } from "./map.js";
 import { el, note } from "./chat.js";
+import { openHeld } from "./runcard.js";
 
 const phone = () => innerWidth <= 720;
 const T = { current: "map", shown: null, frameKey: "", briefKey: "", dataKey: "", headKey: "" };
@@ -156,6 +157,7 @@ async function paintView(entry) {
 function showRunFor(id) {
   const e = runs.get(id);
   if (!e) return;
+  if (!e.card) { openHeld(e).then(() => paintTabs()); return; } // held (slim-first): its full record first
   showRunOnMap(e.record);
   paintTabs();
 }
@@ -206,7 +208,8 @@ export function initTabs() {
     shown[(i + (ev.key === "ArrowRight" ? 1 : shown.length - 1)) % shown.length].focus();
   });
   // The embedded report asks for the run's whole record by the link's run (js/runsource.js fromWorkspace).
-  window.__toblerRunFor = (linked) => { for (const e of runs.values()) if (sameRun(e.record, linked)) return e.record; return null; };
+  // A held screen (slim-first) isn't offered: its record here is slim, so the page reads the full one from the account.
+  window.__toblerRunFor = (linked) => { for (const e of runs.values()) if (e.card && sameRun(e.record, linked)) return e.record; return null; };
   window.__toblerTabs = { state: () => ({ ...T, visible: [...strip.querySelectorAll("[data-tab]:not([hidden])")].map((b) => b.dataset.tab), stripHidden: strip.hidden }), open: openTab };
   paintTabs();
 }

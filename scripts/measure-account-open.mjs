@@ -5,7 +5,8 @@
 // out from the gzipped size at Lighthouse's slow 4G (1.6 Mbit/s, 150 ms), because a route's reply skips the browser's
 // network throttling. With --slim each run is sent as js/share.js slimRun makes it, to see what slim-first would save.
 // Measures: until every place and run is in the page (window.__ws), the longest main-thread task, and the JS heap.
-// Run: node scripts/measure-account-open.mjs <record.json> [--places=20] [--slim] [--cpu=4] [chrome path]
+// --slim-first answers as the server does since 18 Dec (the newest place full, the rest slim and marked).
+// Run: node scripts/measure-account-open.mjs <record.json> [--places=20] [--slim | --slim-first] [--cpu=4] [chrome path]
 import { chromium } from "playwright-core";
 import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
@@ -16,7 +17,7 @@ import { slimRun } from "../js/share.js";
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const a = args.find((x) => x.startsWith(`--${k}=`)); return a ? a.split("=")[1] : d; };
-const N = +opt("places", 20), CPU = +opt("cpu", 4), SLIM = args.includes("--slim");
+const N = +opt("places", 20), CPU = +opt("cpu", 4), SLIM = args.includes("--slim"), FIRST = args.includes("--slim-first");
 const file = args.find((x) => !x.startsWith("--") && x.endsWith(".json"));
 const CHROME = args.find((x) => !x.startsWith("--") && !x.endsWith(".json")) || "/usr/bin/google-chrome";
 if (!file) { console.error("Give a run record (a replay run file or a record)."); process.exit(2); }
@@ -36,7 +37,10 @@ for (let i = 1; i <= N; i++) {
   rec.tobler_run.id = `R${i}`; rec.tobler_run.place_id = id;
   const body = { id, name: `Site ${i}`, alias: `Area ${i}`, kind: "Polygon", feature: { type: "Feature", properties: {}, geometry: site.geometry }, status: "accepted", origin: { method: "drawn" }, edits: [], runs: [`h${i}`] };
   lines.push(JSON.stringify({ place: { id, version: 1, updated_at: new Date().toISOString(), body } }));
-  lines.push(`{"run":${JSON.stringify({ place: id, hash: `h${i}` })},"record":${JSON.stringify(SLIM ? slimRun(rec) : rec)}}`);
+  // --slim-first: as tobler-web answers ?open=1&slim=1 (18 Dec): the newest place (the first line) full, the rest slim
+  // and marked, so the page holds them without cards.
+  const slimHere = SLIM || (FIRST && i > 1);
+  lines.push(`{"run":${JSON.stringify({ place: id, hash: `h${i}`, ...(FIRST && i > 1 ? { slim: true } : {}) })},"record":${JSON.stringify(slimHere ? slimRun(rec) : rec)}}`);
 }
 const OPEN = lines.join("\n") + "\n";
 const rawBytes = Buffer.byteLength(OPEN), gz = gzipSync(OPEN).length;
@@ -75,7 +79,7 @@ await page.waitForTimeout(1500);
 const m = await page.evaluate(() => ({ long: window.__long, heap: performance.memory?.usedJSHeapSize || 0, places: window.__ws.places.size, runs: window.__ws.runs.size }));
 const longest = Math.max(0, ...m.long.map((x) => x.ms));
 const blocked = m.long.reduce((a, x) => a + x.ms, 0);
-console.log(JSON.stringify({ places: N, runs: m.runs, slim: SLIM, cpu: `${CPU}x`, open_raw_mb: +(rawBytes / 1e6).toFixed(1), open_gzip_kb: Math.round(gz / 1e3),
+console.log(JSON.stringify({ places: N, runs: m.runs, slim: SLIM ? "all" : FIRST ? "slim-first" : false, cpu: `${CPU}x`, open_raw_mb: +(rawBytes / 1e6).toFixed(1), open_gzip_kb: Math.round(gz / 1e3),
   wire_s_slow4g: +(wireMs / 1000).toFixed(1), page_until_all_in_s: +(loadedMs / 1000).toFixed(1), est_total_s: +((loadedMs + wireMs) / 1000).toFixed(1),
   longest_task_s: +(longest / 1000).toFixed(1), main_thread_blocked_s: +(blocked / 1000).toFixed(1), js_heap_mb: Math.round(m.heap / 1e6) }));
 await browser.close();

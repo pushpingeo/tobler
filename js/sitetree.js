@@ -71,10 +71,10 @@ export function buildTree(model, on, { open = false, project = null } = {}) {
 }
 
 // Kept in this browser: start a new project (the current one stays), or open an earlier one.
-function projectFoot({ earlier = [], onNew, onOpen }) {
+function projectFoot({ earlier = [], onNew, onOpen, account = false }) {
   const foot = document.createElement("div");
   foot.className = "project-foot";
-  const kept = Object.assign(document.createElement("p"), { className: "kept", textContent: "Kept in this browser only." });
+  const kept = Object.assign(document.createElement("p"), { className: "kept", textContent: account ? "Kept in your account." : "Kept in this browser only." });
   const nb = Object.assign(document.createElement("button"), { type: "button", className: "new-project", textContent: "Start a new project" });
   nb.addEventListener("click", () => onNew?.());
   foot.append(kept, nb);

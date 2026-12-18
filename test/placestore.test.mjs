@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { putPlace, getPlace, listPlaces, putRun, getRun, deskPlaces, copyDeskOnce, handlePlaces, placeBody, newPlaceId, PLACE_ID } from "../web/accounts/places.mjs";
+import { putPlace, getPlace, listPlaces, putRun, getRun, deskPlaces, copyDeskOnce, handlePlaces, placeBody, newPlaceId, PLACE_ID, openLines, slimKey, runKey } from "../web/accounts/places.mjs";
 import { sha256hex, COOKIE } from "../web/accounts/auth.mjs";
 
 let n = 0;
@@ -229,6 +229,46 @@ await test("/places?open=1: one request opens the newest places with their full 
   // Signed out: nothing. (Reads from another site are left to the browser, as for every GET here: no CORS header.)
   assert.equal((await handlePlaces(req("/places?open=1", { cookie: false }), S)).status, 401);
   assert.equal(res.headers.get("access-control-allow-origin"), null);
+});
+
+// Slim-first (Rob, 18 Dec ~21:30): a kept run gets a slim copy beside it; opening slim sends full records only for the
+// newest place with screens (and the one asked for), the rest slim and marked; an older run gets its slim copy on first open.
+await test("slim-first: full for the map's screens, slim (marked) for the rest; slim copies made once", async () => {
+  const user = "user:u_slim0003";
+  sql.prepare("INSERT INTO users (id, email, created_at) VALUES (?, ?, ?)").run("u_slim0003", "slim@example.com", "2026-12-17T00:00:00Z");
+  const rec = JSON.parse(readFileSync(new URL("./fixtures/runs/granary-wind-farm.json", import.meta.url), "utf8"));
+  const base = rec.record || rec;
+  const ids = [], hashes = [];
+  for (let i = 0; i < 3; i++) {
+    const id = newPlaceId();
+    const r = structuredClone(base); r.tobler_run.id = `R${i + 1}`; r.tobler_run.place_id = id;
+    await putPlace({ ...S, now: T0 + 1000 * i }, user, id, { version: 0, body: { ...pagePlace(id), runs: [] } });
+    const out = await putRun(S, user, id, JSON.stringify(r));
+    assert.ok(out.ok);
+    ids.push(id); hashes.push(out.hash);
+    await putPlace({ ...S, now: T0 + 1000 * i + 500 }, user, id, { version: 1, body: { ...pagePlace(id), runs: [out.hash] } });
+  }
+  // Kept with a slim copy beside it, much smaller, marked as shared.
+  const slimText = objects.get(slimKey(ids[0], hashes[0]));
+  assert.ok(slimText && slimText.length < objects.get(runKey(ids[0], hashes[0])).length / 3);
+  assert.ok(JSON.parse(slimText).tobler_run.shared);
+  // An older run, kept before slim copies: made on first open, then stored.
+  objects.delete(slimKey(ids[1], hashes[1]));
+  const lines = []; for await (const l of openLines(S, user, { slim: true })) lines.push(JSON.parse(l));
+  const runs = lines.filter((l) => l.run);
+  assert.equal(runs.length, 3);
+  const newest = ids[2];
+  assert.ok(runs.every((l) => (l.run.place === newest) === !l.run.slim), "only the newest place's screen is full");
+  assert.ok(runs.filter((l) => l.run.slim).every((l) => l.record.tobler_run.shared));
+  assert.ok(objects.has(slimKey(ids[1], hashes[1])), "the older run's slim copy is kept for next time");
+  // The place asked for (?place=) is full too.
+  const asked = []; for await (const l of openLines(S, user, { slim: true, full: ids[0] })) asked.push(JSON.parse(l));
+  assert.ok(asked.find((l) => l.run?.place === ids[0]) && !asked.find((l) => l.run?.place === ids[0]).run.slim);
+  // Without slim, as before: every record full, nothing marked.
+  const all = []; for await (const l of openLines(S, user)) all.push(JSON.parse(l));
+  assert.ok(all.filter((l) => l.run).every((l) => !l.run.slim && !l.record.tobler_run.shared));
+  // The full record is still what getRun gives.
+  assert.ok(!JSON.parse(await getRun(S, user, ids[0], hashes[0])).tobler_run.shared);
 });
 
 console.log(`${n} place store tests passed`);

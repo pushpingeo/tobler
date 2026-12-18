@@ -171,6 +171,12 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     assetTable() { return tableNow(); },
     // A run saved in this browser (js/projectstore.js), put back on reload: the analyst can read it again, and new
     // runs carry on numbering after it (R3 after R1 and R2), so ids never repeat in a project.
+    // A run the page holds only in slim form (slim-first, 18 Dec): its id is taken, so a new run never reuses it, but
+    // the session doesn't hold it, so nothing (carried layers, the comparison with the last run) reads a slim record.
+    reserve(id) {
+      const k = +String(id || "").replace(/^R/, "");
+      if (Number.isFinite(k) && k > n) n = k;
+    },
     restore(record) {
       const id = record?.tobler_run?.id;
       if (!id) return;

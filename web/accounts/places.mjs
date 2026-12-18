@@ -22,6 +22,7 @@
 // node:sqlite in tests); bucket: R2's binding shape (get → { text(), json() } | null, put, delete). Pure otherwise.
 import { can, placesFor } from "./can.mjs";
 import { holdsSecured } from "../../js/storedruns.js";
+import { slimRun } from "../../js/share.js";
 
 // A place keeps the id it was made with, so its runs (tobler_run.place_id) still point at it: the page's are UUIDs
 // (js/ws/host.js, Terra Draw), MCP's desk's `m<n>-…`, and new ones made here `pl_…`.
@@ -46,6 +47,16 @@ export async function runHashOf(text) {
 const iso = (ms) => new Date(ms).toISOString();
 const bodyKey = (id, version) => `p/${id}/v${version}-${rand()}.json`;
 export const runKey = (id, hash) => `p/${id}/runs/${hash}.json`;
+// The slim copy beside it (slim-first, Rob 18 Dec ~21:30): js/share.js slimRun, made once when the run is kept (older
+// runs: the first time they're opened). Only for opening the account quickly; the full record stays the record.
+export const slimKey = (id, hash) => `p/${id}/runs/${hash}.slim.json`;
+/** The slim copy's text for a record, or null when it can't be slimmed (then the full record is sent instead). */
+export function slimText(record) {
+  try {
+    if (!record?.tobler_run || record.tobler_run.shared) return null; // a link's record is slim already
+    return JSON.stringify(slimRun(record));
+  } catch { return null; }
+}
 
 /** A page snapshot or a desk place → a place body (a plain copy of the kept keys, deep-copied). */
 export function placeBody(p = {}) {
@@ -184,6 +195,8 @@ export async function putRun({ db, bucket }, subject, id, text) {
   const hash = await runHashOf(text);
   const key = runKey(id, hash);
   if (!(await bucket.head?.(key))) await bucket.put(key, text, { httpMetadata: { contentType: "application/json" } });
+  const sk = slimKey(id, hash);
+  if (!(await bucket.head?.(sk))) { const slim = slimText(record); if (slim) await bucket.put(sk, slim, { httpMetadata: { contentType: "application/json" } }); }
   return { ok: true, hash };
 }
 
@@ -206,28 +219,51 @@ export async function getRun({ db, bucket }, subject, id, hash) {
  * is; raw line breaks (in valid JSON only ever whitespace between tokens) become spaces so each record stays on its
  * line. `ahead` places, and `ahead` runs of a place, are read at once.
  */
-export async function* openLines({ db, bucket }, subject, { limit = 50, ahead = 4 } = {}) {
+export async function* openLines({ db, bucket }, subject, { limit = 50, ahead = 4, slim = false, full = null } = {}) {
   const list = await listPlaces(db, subject);
   const rows = list.slice(0, limit);
   yield JSON.stringify({ total: list.length, shown: rows.length });
+  // Slim-first (Rob, 18 Dec ~21:30): full records only for the screens the page puts on the map: the newest place
+  // that has screens (the page shows its last one), and the place asked for by `full` (?place=). The rest go slim,
+  // marked, and the page fetches a full record before it shows, opens or re-runs that screen.
+  let fullDone = false;
   for (let i = 0; i < rows.length; i += ahead) {
     const got = await Promise.all(rows.slice(i, i + ahead).map((r) => getPlace({ db, bucket }, subject, r.id)));
     for (const g of got) {
       if (!g) continue;
       yield JSON.stringify({ place: { id: g.id, version: g.version, updated_at: g.updated_at, body: g.body } });
       const hashes = [...new Set((Array.isArray(g.body?.runs) ? g.body.runs : []).filter((h) => RUN_HASH.test(String(h))))];
+      const whole = !slim || g.id === full || (!fullDone && hashes.length > 0);
+      if (whole && hashes.length) fullDone = true;
       for (let j = 0; j < hashes.length; j += ahead) {
-        const texts = await Promise.all(hashes.slice(j, j + ahead).map(async (h) => {
-          const obj = await bucket.get(runKey(g.id, h));
-          return obj ? obj.text() : null;
-        }));
+        const texts = await Promise.all(hashes.slice(j, j + ahead).map((h) => (whole ? readFull(bucket, g.id, h) : readSlim(bucket, g.id, h))));
         for (let k = 0; k < texts.length; k++) {
-          if (texts[k] == null) continue;
-          yield `{"run":${JSON.stringify({ place: g.id, hash: hashes[j + k] })},"record":${texts[k].replace(/[\r\n]+/g, " ")}}`;
+          const t = texts[k];
+          if (t == null) continue;
+          const run = { place: g.id, hash: hashes[j + k], ...(t.slim ? { slim: true } : {}) };
+          yield `{"run":${JSON.stringify(run)},"record":${t.text.replace(/[\r\n]+/g, " ")}}`;
         }
       }
     }
   }
+}
+async function readFull(bucket, id, h) {
+  const obj = await bucket.get(runKey(id, h));
+  return obj ? { text: await obj.text() } : null;
+}
+// The slim copy, made now from the full record if this run was kept before slim copies were (then stored for next time).
+// A record that can't be slimmed goes full.
+async function readSlim(bucket, id, h) {
+  const obj = await bucket.get(slimKey(id, h));
+  if (obj) return { text: await obj.text(), slim: true };
+  const whole = await readFull(bucket, id, h);
+  if (!whole) return null;
+  let rec;
+  try { rec = JSON.parse(whole.text); } catch { return whole; }
+  const slim = slimText(rec);
+  if (!slim) return whole;
+  try { await bucket.put(slimKey(id, h), slim, { httpMetadata: { contentType: "application/json" } }); } catch { /* sent anyway */ }
+  return { text: slim, slim: true };
 }
 
 // ---- MCP desks (tobler-mcp's Desk, for a key on an account) ------------------------------------------------------
@@ -276,6 +312,7 @@ export async function copyDeskOnce({ db, bucket, now = Date.now() }, subject, ke
 // ---- tobler-web's /places (the page, signed in) -------------------------------------------------------------------
 //   GET  /places                       the account's places: [{ id, name, version, updated_at, relation }]
 //   GET  /places?open=1                the newest 50 places with their full runs, as lines of JSON (openLines)
+//        &slim=1[&full=<id>]           the same, slim-first: full only for the map's screens, the rest slim and marked
 //   GET  /places/<id>                  { id, name, version, updated_at, body }
 //   PUT  /places/<id>                  { version, body } → { version } · 409 { error, current } · 400 { error, reason? }
 //   DELETE /places/<id>                removed from the account's list (soft: kept until the account is deleted)
@@ -296,7 +333,8 @@ export async function handlePlaces(request, { db, bucket, now = Date.now() }) {
   const [, id, sub, hash] = parts;
   const m = request.method;
   if (parts.length === 1 && m === "GET" && new URL(request.url).searchParams.get("open") === "1") {
-    const it = openLines(deps, user.subject);
+    const q = new URL(request.url).searchParams;
+    const it = openLines(deps, user.subject, { slim: q.get("slim") === "1", full: PLACE_ID.test(String(q.get("full") || "")) ? q.get("full") : null });
     const enc = new TextEncoder();
     const stream = new ReadableStream({
       async pull(c) {

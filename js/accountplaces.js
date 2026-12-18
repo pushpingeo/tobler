@@ -16,9 +16,11 @@ export function placeApi(fetchFn = (...a) => fetch(...a)) {
   };
   return {
     list: () => go("/places"),
-    /** The newest 50 places and their full runs in one request (tobler-web's openLines): yields each line, parsed. */
-    async *open() {
-      const r = await fetchFn("/places?open=1", { credentials: "same-origin", cache: "no-store" });
+    /** The newest 50 places and their runs in one request (tobler-web's openLines): yields each line, parsed. With
+     * `slim`, only the map's screens come full (the newest place with screens, and `full`); the rest are marked slim. */
+    async *open({ slim = false, full = null } = {}) {
+      const q = `${slim ? "&slim=1" : ""}${full ? `&full=${encodeURIComponent(full)}` : ""}`;
+      const r = await fetchFn(`/places?open=1${q}`, { credentials: "same-origin", cache: "no-store" });
       if (r.status !== 200) {
         const body = await r.json().catch(() => null);
         throw Object.assign(new Error(body?.error || `the account's places didn't load (HTTP ${r.status})`), { status: r.status });
