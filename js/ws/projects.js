@@ -117,12 +117,13 @@ function startFresh() {
 function applyRestore(saved, { where = "kept in this browser" } = {}) {
   project.restoring = true;
   project.created_at = saved.created_at;
+  const notShown = [];
   try {
     for (const snap of saved.places || []) {
       const mode = snap.feature.geometry.type === "Point" ? "point" : /LineString/.test(snap.feature.geometry.type) ? "linestring" : "polygon";
       const { main } = splitParts(snap.feature.geometry);
       const bad = addShape(snap.id, main, mode);
-      if (bad) continue;
+      if (bad) { notShown.push(`${snap.name || snap.alias || "a site"} (${bad.reason})`); continue; }
       const p = newPlace(snap.id, snap.feature, { status: snap.status, origin: snap.origin, extraParts: snap.extraParts || [], name: snap.name, given: snap.given });
       Object.assign(p, { alias: snap.alias, edits: snap.edits || [], former: snap.former, scale: snap.scale, scaleFrom: snap.scaleFrom || p.scaleFrom });
       paintStatus(p);
@@ -148,8 +149,10 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
     if (lastSite && !project.openPlace) focusPlace(lastSite, { scroll: false });
     back();
     whenMapIdle(back);
-    const nSites = saved.places?.length || 0, nRuns = saved.runs?.length || 0;
+    const nSites = (saved.places?.length || 0) - notShown.length, nRuns = saved.runs?.length || 0;
     note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}, ${where}.`);
+    // A site that can't go on the map is said, never skipped quietly (F102: it was dropped with no message).
+    if (notShown.length) note(`${notShown.length === 1 ? "One site" : `${notShown.length} sites`} couldn't be shown on the map: ${notShown.join("; ")}. ${notShown.length === 1 ? "It's still kept, and its screens load" : "They're still kept, and their screens load"} as usual.`);
   } finally {
     project.restoring = false;
   }

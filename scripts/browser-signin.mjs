@@ -42,7 +42,7 @@ import { openReport, closeReport } from "./report-tab.mjs";
 import { cite } from "./scripted-refs.mjs";
 import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
 import { handleLogs } from "../web/accounts/logs.mjs";
-import { handlePlaces } from "../web/accounts/places.mjs";
+import { handlePlaces, putPlace } from "../web/accounts/places.mjs";
 import { handleAccount } from "../web/accounts/deleteaccount.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
@@ -298,6 +298,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const org = accountPlaces(uid).find((r) => r.name === "Org site");
   check(org && bodyOf(org).origin.service.layer === "Sites" && !objects.get(org.body_key).includes("SECRETORG") && bodyOf(org).origin.service.kept_yes_at,
     `${label}: after the yes it's kept, with the layer's name and without the service's address`);
+  // F102 (18 Dec): a site made through MCP keeps the desk's id (m<n>-…), which Terra Draw's default rule refused, so the
+  // page dropped it on opening the account, with no message. Put one in the account as MCP's desk does.
+  const deskId = `m7-desk${label}`;
+  const deskPut = await putPlace({ db, bucket }, `user:${uid}`, deskId, { version: 0, body: { id: deskId, name: "Desk site", alias: "Desk site", kind: "Polygon", feature: SITE, status: "accepted", origin: { method: "drawn" }, edits: [], runs: [] } });
+  check(deskPut.ok, `${label}: a desk-made place goes into the account (${deskPut.error || "ok"})`);
   // A reload opens the account's places and the screen.
   const sentAtReload = sent.length;
   await page.reload();
@@ -306,6 +311,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const back = await page.evaluate(() => ({ names: [...window.__ws.places.values()].map((p) => p.name), runs: window.__ws.runs.size, note: [...document.querySelectorAll(".msg.note")].map((n) => n.textContent).join(" ") }));
   check(back.names.includes("Area 2") && back.names.includes("Org site") && back.runs >= 1 && /from your account/.test(back.note),
     `${label}: a reload opens the account's places and screen (${back.names.join(", ")}; ${back.runs} run)`);
+  check(back.names.includes("Desk site") && !/couldn't be shown/.test(back.note), `${label}: a place made through MCP (id ${deskId}) opens on the web page (${back.names.join(", ")})`);
   // One request opens the account (the shell's tabs, 18 Dec: GET /places?open=1), not one per place and run.
   const opens = sent.slice(sentAtReload).filter((r) => r.url.startsWith(`${BASE}/places`) && r.method === "GET");
   check(opens.filter((r) => r.url === `${BASE}/places?open=1`).length === 1, `${label}: the reload opens the account with one request, GET /places?open=1 (then: ${opens.map((r) => r.url.slice(BASE.length)).join(", ")})`);
@@ -464,7 +470,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => /1 share link/.test(document.querySelector("#account-delete .del-links").textContent), null, { timeout: 5000 }).catch(() => {});
   const dlgText = await page.locator("#account-delete").textContent();
   const goBtn = page.locator('[data-op="account-delete-go"]');
-  check(/can't be undone/.test(dlgText) && /3 sites/.test(dlgText) && /1 share link/.test(dlgText) && await goBtn.isDisabled()
+  check(/can't be undone/.test(dlgText) && /4 sites/.test(dlgText) /* Area 2, Org site, Area 1 moved in, and the desk site (F102) */ && /1 share link/.test(dlgText) && await goBtn.isDisabled()
     && await page.locator("#account-delete .local-line").isVisible() && !(await page.locator('#account-delete input[name="clearLocal"]').isChecked()),
     `${label}: the dialog says what goes (${(/Your [^.]*sites[^.]*\./.exec(dlgText) || [""])[0]}), shows the browser's own copy unticked, and waits for the email`);
   await page.screenshot({ path: `/tmp/signin-${label}-delete.png` });

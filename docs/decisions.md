@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 18 Dec 2026 (~21:15): F102 fixed: a place made through MCP opens on the web page (Rob's yes, 20:59)
+
+- **Reproduced** with `scripts/measure-account-open.mjs` (`ID_STYLE=desk`, 3 places): 0 sites and 3 screens on the
+  page, while the note said "3 sites". Terra Draw's default id rule accepts only 36-character ids, so MCP desk ids
+  (`m<n>-…`) and the store's `pl_…` were refused and `applyRestore` skipped them quietly.
+- **Now:** one id rule, `js/placeid.js` (`PLACE_ID`, moved from `web/accounts/places.mjs`, which re-exports it), given
+  to Terra Draw as its `idStrategy` in `ws/map.js`: it still makes UUIDs and accepts any place id. A place that still
+  can't go on the map is said in a note with its reason, not skipped quietly, and "Picked up where you left off" counts
+  only the sites shown.
+- **Side effect worth knowing:** Settings → Account → Delete counts the page's sites, so before this fix it undercounted
+  an account holding MCP-made places (the deletion itself is server-side and was always whole).
+- **Tested:** `test/placeid.test.mjs` (new), `npm test` 129 of 129 (before the new file; 130 with it), web tests;
+  `browser-signin` 104 of 104, desktop and phone (new: a desk-made place in the account opens on the page; on the old
+  code it fails, 100 of 104), `browser-draw`, `browser-tabs` 47 of 47. **Not tested:** a real MCP key's place on beta.
+
 ## 18 Dec 2026 (~17:30): the tabs follow the site; the briefing plays in its tab (Rob's feedback 16:13, yes 16:19)
 
 - **Fault, reproduced:** screen Area 1, open its Report, draw Area 2: the tabs stayed on Area 1's report (desktop and

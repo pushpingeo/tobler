@@ -25,7 +25,8 @@ import { holdsSecured } from "../../js/storedruns.js";
 
 // A place keeps the id it was made with, so its runs (tobler_run.place_id) still point at it: the page's are UUIDs
 // (js/ws/host.js, Terra Draw), MCP's desk's `m<n>-…`, and new ones made here `pl_…`.
-export const PLACE_ID = /^(pl_[A-Za-z0-9_-]{22}|m\d{1,6}-[a-z0-9]{4,16}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+export { PLACE_ID } from "../../js/placeid.js";
+import { PLACE_ID } from "../../js/placeid.js";
 export const RUN_HASH = /^[A-Za-z0-9_-]{22}$/;
 export const LIMITS = { body_bytes: 10 * 1024 * 1024, run_bytes: 25 * 1024 * 1024, places_per_account: 2000 };
 const USER = /^user:([A-Za-z0-9_-]{4,64})$/;

@@ -6,6 +6,7 @@ import { paintTabs } from "./tabs.js";
 import { latinLabels } from "../basemaplabels.js";
 import { sameFeatureInParts, siteOnlyFids } from "../joins.js";
 import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
+import { drawIdStrategy } from "../placeid.js";
 import * as turf from "../vendor/turf.js";
 import * as R from "../reference.js";
 import { TOPICS, TOPIC_IDS, topicOf, topicInfo, colourExpression, themeFor, bandOf, BAND_OPACITY, BIG_AREA_KM2, ringDistances } from "../findings.js";
@@ -274,6 +275,8 @@ function start() {
   const st = drawStyles();
   W.draw = new TerraDraw({
     adapter: new TerraDrawMapLibreGLAdapter({ map }),
+    // Tobler's ids, not only UUIDs: a place made through MCP or the account store keeps its id here (F102).
+    idStrategy: drawIdStrategy,
     modes: [
       new TerraDrawSelectMode({
         flags: Object.fromEntries(["point", "linestring", "polygon", "rectangle", "circle"].map((m) => [m, {
