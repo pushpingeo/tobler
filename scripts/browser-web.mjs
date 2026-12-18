@@ -57,7 +57,10 @@ await page.waitForTimeout(3000);
 const ws = await page.evaluate(async () => ({ isolated: crossOriginIsolated, cfg: (await import("./js/config.js")).CONFIG, canvas: !!document.querySelector(".maplibregl-canvas"),
   release: document.querySelector('meta[name="tobler-release"]')?.getAttribute("content") || null }));
 check(ws.canvas, "the workspace draws its map");
-check(!ws.isolated, "the workspace itself isn't isolated (it doesn't need to be)");
+// Since 18 Dec the workspace is isolated too (COEP credentialless, web/_headers): the Briefing tab's voice gets threads.
+// A release from before that (asktobler.com until the next one) isn't, and must not be: the page matches its headers.
+const wsHead = await page.request.fetch(BASE + "/", { method: "HEAD" }).then((r) => r.headers()["cross-origin-embedder-policy"] || "").catch(() => "");
+check(ws.isolated === (wsHead === "credentialless"), `the workspace is isolated exactly when it's served with COEP credentialless (isolated ${ws.isolated}; COEP "${wsHead || "none"}")`);
 if (onWebHost) {
   check(ws.cfg.osmSnapshotBase === `${BASE}/hosted/osm/`, `the OpenStreetMap copy comes through /hosted/ (${ws.cfg.osmSnapshotBase})`);
   check(ws.cfg.voiceBase.startsWith(`${BASE}/hosted/voice/`), `the voice comes through /hosted/ (${ws.cfg.voiceBase})`);
